@@ -19,7 +19,7 @@ pub mod capture;
 pub mod command;
 pub mod conflict;
 pub mod cursor;
-mod dbus;
+pub mod dbus;
 pub mod delegate;
 pub mod devices;
 pub mod doctor;

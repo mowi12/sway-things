@@ -18,17 +18,9 @@ const SERVICE: &str = "org.opensuse.CupsPkHelper.Mechanism";
 /// Its object.
 const PATH: &str = "/";
 
-/// The bus where cups-pk-helper and Avahi are.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub enum Bus {
-    /// The system bus, where it runs.
-    #[default]
-    System,
-    /// Another bus, with a stand-in for it (tests).
-    Address(String),
-    /// None: changes CUPS refuses stay refused, and no printers are found.
-    Off,
-}
+/// The bus where cups-pk-helper and Avahi are; with [`Endpoint::Off`], changes CUPS refuses stay
+/// refused, and no printers are found.
+pub type Bus = crate::dbus::Endpoint;
 
 /// The groups CUPS lets change printers on the distributions, in the order to suggest them:
 /// Debian and Ubuntu use `lpadmin`, the others `wheel` or `sys`.
@@ -54,53 +46,47 @@ fn authorization_in(file: &Path) -> Authorization {
     }
 }
 
-impl Bus {
-    /// Calls cups-pk-helper's `method` with `args`; it answers with an error text, empty when it
-    /// worked. polkit may ask the user for a password first, which the call waits for.
-    pub(super) async fn call<B>(&self, method: &str, args: &B) -> Result<(), Error>
-    where
-        B: serde::Serialize + zbus::zvariant::DynamicType,
-    {
-        let not_allowed = || Error::NotAllowed(authorization());
-        let connection = match self {
-            Self::Off => return Err(not_allowed()),
-            Self::System => zbus::Connection::system().await,
-            Self::Address(address) => match zbus::connection::Builder::address(address.as_str()) {
-                Ok(builder) => builder.build().await,
-                Err(error) => Err(error),
-            },
-        }
+/// Calls cups-pk-helper's `method` with `args` on `bus`; it answers with an error text, empty
+/// when it worked. polkit may ask the user for a password first, which the call waits for.
+pub(super) async fn call<B>(bus: &Bus, method: &str, args: &B) -> Result<(), Error>
+where
+    B: serde::Serialize + zbus::zvariant::DynamicType,
+{
+    let not_allowed = || Error::NotAllowed(authorization());
+    let connection = bus
+        .connect()
+        .await
+        .ok_or_else(not_allowed)?
         .map_err(|_| not_allowed())?;
-        let proxy = zbus::Proxy::new(&connection, SERVICE, PATH, SERVICE)
-            .await
-            .map_err(|_| not_allowed())?;
-        let reply: Result<Option<String>, zbus::Error> = proxy
-            .call_with_flags(method, MethodFlags::AllowInteractiveAuth.into(), args)
-            .await;
-        match reply {
-            Ok(None) => Ok(()),
-            Ok(Some(error)) if error.is_empty() => Ok(()),
-            Ok(Some(error)) => Err(Error::Failed(Text::data(super::clean(&error)))),
-            Err(zbus::Error::MethodError(name, message, _)) => {
-                let name = name.as_str();
-                if crate::dbus::is_gone(name) {
-                    Err(not_allowed())
-                } else if name.ends_with("NotPrivileged")
-                    || name.starts_with("org.freedesktop.PolicyKit1.Error")
-                    || name == "org.freedesktop.DBus.Error.AccessDenied"
-                {
-                    Err(Error::Denied(super::clean(&message.unwrap_or_default())))
-                } else {
-                    Err(Error::Failed(
-                        Text::new(msg!("cups-pk-helper failed: {error}"))
-                            .arg("error", super::clean(&message.unwrap_or_default())),
-                    ))
-                }
+    let proxy = zbus::Proxy::new(&connection, SERVICE, PATH, SERVICE)
+        .await
+        .map_err(|_| not_allowed())?;
+    let reply: Result<Option<String>, zbus::Error> = proxy
+        .call_with_flags(method, MethodFlags::AllowInteractiveAuth.into(), args)
+        .await;
+    match reply {
+        Ok(None) => Ok(()),
+        Ok(Some(error)) if error.is_empty() => Ok(()),
+        Ok(Some(error)) => Err(Error::Failed(Text::data(super::clean(&error)))),
+        Err(zbus::Error::MethodError(name, message, _)) => {
+            let name = name.as_str();
+            if crate::dbus::is_gone(name) {
+                Err(not_allowed())
+            } else if name.ends_with("NotPrivileged")
+                || name.starts_with("org.freedesktop.PolicyKit1.Error")
+                || name == "org.freedesktop.DBus.Error.AccessDenied"
+            {
+                Err(Error::Denied(super::clean(&message.unwrap_or_default())))
+            } else {
+                Err(Error::Failed(
+                    Text::new(msg!("cups-pk-helper failed: {error}"))
+                        .arg("error", super::clean(&message.unwrap_or_default())),
+                ))
             }
-            Err(error) => Err(Error::Failed(
-                Text::new(msg!("cups-pk-helper failed: {error}")).arg("error", error),
-            )),
         }
+        Err(error) => Err(Error::Failed(
+            Text::new(msg!("cups-pk-helper failed: {error}")).arg("error", error),
+        )),
     }
 }
 

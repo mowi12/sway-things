@@ -130,15 +130,11 @@ impl std::error::Error for Error {}
 /// [`Error::Unavailable`] without geoclue, [`Error::NotAllowed`] if it refuses Sway Things or
 /// waits for an agent to allow it, [`Error::Failed`] if it finds nothing in time.
 pub async fn locate(bus: &Bus) -> Result<Place, Error> {
-    let connection = match bus {
-        Bus::System => Connection::system().await.map_err(|_| Error::Unavailable)?,
-        Bus::Address(address) => zbus::connection::Builder::address(address.as_str())
-            .map_err(|_| Error::Unavailable)?
-            .build()
-            .await
-            .map_err(|_| Error::Unavailable)?,
-        Bus::Off => return Err(Error::Unavailable),
-    };
+    let connection = bus
+        .connect()
+        .await
+        .ok_or(Error::Unavailable)?
+        .map_err(|_| Error::Unavailable)?;
     let reply = connection
         .call_method(Some(SERVICE), MANAGER_PATH, Some(MANAGER), "GetClient", &())
         .await

@@ -52,18 +52,9 @@ const SCAN_TIMEOUT: Duration = Duration::from_secs(15);
 /// The key of the hidden network's connection, which has no row.
 const HIDDEN: &str = "hidden";
 
-/// Where the page finds NetworkManager.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub enum Bus {
-    /// The system bus, where NetworkManager runs.
-    #[default]
-    System,
-    /// Another bus, with a stand-in for NetworkManager on it (tests).
-    Address(String),
-    /// No bus: the page shows NetworkManager as unavailable (windows in tests that don't need
-    /// it).
-    Off,
-}
+/// Where the page finds NetworkManager; with `Off` it shows it as unavailable (windows in tests that
+/// don't need it).
+pub type Bus = sway_things_core::dbus::Endpoint;
 
 /// What a row stands for, found again by its key in the latest snapshot.
 #[allow(
@@ -624,11 +615,7 @@ impl NetworkPage {
     fn follow(&self, bus: Bus) {
         let weak = self.downgrade();
         let task = glib::spawn_future_local(async move {
-            let nm = match &bus {
-                Bus::System => NetworkManager::connect().await,
-                Bus::Address(address) => NetworkManager::connect_to(address).await,
-                Bus::Off => Err(Error::Unavailable(msg!("no bus").into())),
-            };
+            let nm = NetworkManager::at(&bus).await;
             let nm = match nm {
                 Ok(nm) => nm,
                 Err(error) => {
