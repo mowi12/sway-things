@@ -27,9 +27,9 @@ use sway_things_core::registry::Value;
 use sway_things_core::registry::notifications::{self as keys, swaync as swaync_keys};
 
 use super::SettingRow;
-use super::keyboard::plain_row;
 use super::list::{list_row, section_list};
 use super::live::follow_changes;
+use super::rows::plain_row;
 use crate::i18n::{msg, tr, trf};
 use crate::model::Model;
 

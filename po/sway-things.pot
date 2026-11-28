@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-11-28 11:41+0100\n"
+"POT-Creation-Date: 2026-11-28 16:37+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -5007,7 +5007,7 @@ msgstr ""
 #: crates/gui/src/widgets/bluetooth/rows.rs
 #: crates/gui/src/widgets/brightness.rs
 #: crates/gui/src/widgets/displays/canvas/geometry.rs
-#: crates/gui/src/widgets/group_row.rs crates/gui/src/widgets/network/rows.rs
+#: crates/gui/src/widgets/network/rows.rs crates/gui/src/widgets/values.rs
 #: crates/gui/src/widgets/xkb_options.rs
 msgid "Off"
 msgstr ""
@@ -6505,7 +6505,7 @@ msgid "write ${NAME}, ${NAME:-default} or ${NAME:+alternate}; $$ for a $"
 msgstr ""
 
 #: crates/core/src/registry/input.rs crates/gui/src/widgets/bar/dialog.rs
-#: crates/gui/src/widgets/group_row.rs
+#: crates/gui/src/widgets/values.rs
 msgid "On"
 msgstr ""
 
@@ -12500,12 +12500,6 @@ msgstr ""
 msgid "Press the keys; Backspace for no key, Escape to keep them"
 msgstr ""
 
-#: crates/gui/src/widgets/cursor.rs crates/gui/src/widgets/printers/details.rs
-#: crates/gui/src/widgets/printers/rows.rs
-#: crates/gui/src/widgets/wallpaper/pictures.rs
-msgid "Default"
-msgstr ""
-
 #: crates/gui/src/widgets/cursor.rs
 #, rust-format
 msgid "{size} px (default)"
@@ -12518,6 +12512,12 @@ msgstr ""
 
 #: crates/gui/src/widgets/cursor.rs
 msgid "All screens"
+msgstr ""
+
+#: crates/gui/src/widgets/cursor.rs crates/gui/src/widgets/printers/details.rs
+#: crates/gui/src/widgets/printers/rows.rs crates/gui/src/widgets/values.rs
+#: crates/gui/src/widgets/wallpaper/pictures.rs
+msgid "Default"
 msgstr ""
 
 #: crates/gui/src/widgets/device_selector.rs
@@ -13181,11 +13181,6 @@ msgstr ""
 #: crates/gui/src/widgets/group_row.rs
 #, rust-format
 msgid "{setting} {value}"
-msgstr ""
-
-#: crates/gui/src/widgets/group_row.rs
-#, rust-format
-msgid "{value} {unit}"
 msgstr ""
 
 #: crates/gui/src/widgets/keyboard.rs
@@ -14013,6 +14008,10 @@ msgstr ""
 
 #: crates/gui/src/widgets/page_view/about.rs
 msgid "Show generated config"
+msgstr ""
+
+#: crates/gui/src/widgets/pages.rs
+msgid "Settings can't be loaded"
 msgstr ""
 
 #: crates/gui/src/widgets/placeholder.rs
@@ -15442,6 +15441,11 @@ msgstr ""
 msgid "Button {number} triple-click"
 msgstr ""
 
+#: crates/gui/src/widgets/values.rs
+#, rust-format
+msgid "{value} {unit}"
+msgstr ""
+
 #: crates/gui/src/widgets/wallpaper/collections.rs
 msgid "New Collection…"
 msgstr ""
@@ -15872,10 +15876,6 @@ msgstr ""
 
 #: crates/gui/src/window.rs
 msgid "Reload"
-msgstr ""
-
-#: crates/gui/src/window.rs
-msgid "Settings can't be loaded"
 msgstr ""
 
 #: crates/gui/src/window.rs

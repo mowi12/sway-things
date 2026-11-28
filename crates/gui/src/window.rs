@@ -9,14 +9,13 @@ use gtk::glib;
 use gtk::prelude::*;
 use gtk::subclass::prelude::*;
 use sway_things_core::apply::{Pending, Until};
-use sway_things_core::registry::{self, ConfigFile, Link, Page, Registry, Value};
+use sway_things_core::registry::{ConfigFile, Link, Page, Registry};
 
 use crate::i18n::{msg, msg_plural, ntrf, tr, trf};
 use crate::model::Model;
 use crate::widgets::{
-    BluetoothBus, BluetoothPage, GeneratedWindow, NetworkBus, NetworkPage, PageView, Panes,
-    Placeholder, PrintService, PrintersPage, RegionTimePage, ScanService, Sidebar, SoundPage,
-    SoundServer, Welcome,
+    BluetoothBus, Endpoints, GeneratedWindow, NetworkBus, OPEN_LINK, PageView, Panes, PrintService,
+    SHOW_GENERATED, ScanService, Sidebar, SoundServer, Welcome,
 };
 
 /// The width of the sidebar, in pixels.
@@ -39,9 +38,7 @@ mod imp {
     use sway_things_core::registry::Page;
 
     use crate::model::Model;
-    use crate::widgets::{
-        BluetoothBus, NetworkBus, Panes, PrintService, ScanService, Sidebar, SoundServer, Welcome,
-    };
+    use crate::widgets::{Panes, Services, Sidebar, Welcome};
 
     #[derive(Debug, Default)]
     pub struct Window {
@@ -68,18 +65,8 @@ mod imp {
         pub note_dismissed: Cell<bool>,
         /// The page open last, to go back to from the welcome screen.
         pub last_page: Cell<Option<Page>>,
-        /// Where the Bluetooth page finds BlueZ.
-        pub bluetooth_bus: RefCell<BluetoothBus>,
-        /// Where the Network page finds NetworkManager.
-        pub network_bus: RefCell<NetworkBus>,
-        /// Where the Sound page finds the sound server.
-        pub sound_server: RefCell<SoundServer>,
-        /// Where Region & Time finds systemd-timedated.
-        pub region_bus: RefCell<sway_things_core::region::Bus>,
-        /// Where Printers & Scanners finds CUPS.
-        pub print_service: RefCell<PrintService>,
-        /// Where Printers & Scanners finds SANE.
-        pub scan_service: RefCell<ScanService>,
+        /// Where the pages find the services of the system.
+        pub services: Services,
         /// The banner of the safety net: keep or revert the risky change that waits.
         pub safety: gtk::Revealer,
         pub safety_text: gtk::Label,
@@ -135,15 +122,10 @@ impl Window {
     /// [`use_sound_server`](Self::use_sound_server).
     pub fn with_model(model: &Model) -> Self {
         let window: Self = glib::Object::new();
-        window.imp().bluetooth_bus.replace(BluetoothBus::Off);
-        window.imp().network_bus.replace(NetworkBus::Off);
-        window.imp().sound_server.replace(SoundServer::Off);
         window
             .imp()
-            .region_bus
-            .replace(sway_things_core::region::Bus::Off);
-        window.imp().print_service.replace(PrintService::Off);
-        window.imp().scan_service.replace(ScanService::Off);
+            .services
+            .change(|endpoints| *endpoints = Endpoints::off());
         window.build(model);
         window
     }
@@ -220,10 +202,12 @@ impl Window {
         status.append(&imp.status_button);
         imp.status.set_child(Some(&status));
 
+        self.build_actions();
         self.build_safety_net(model);
         self.build_reload(model);
         crate::theme::follow_accent(self, model);
 
+        imp.welcome.set_model(model);
         imp.welcome.connect_look_around(glib::clone!(
             #[weak(rename_to = window)]
             self,
@@ -843,148 +827,103 @@ impl Window {
     /// Points the Bluetooth page at another bus than the system bus, for tests. Takes effect
     /// when the page is built next.
     pub fn use_bluetooth_bus(&self, bus: BluetoothBus) {
-        self.imp().bluetooth_bus.replace(bus);
+        self.imp()
+            .services
+            .change(|endpoints| endpoints.bluetooth = bus);
     }
 
     /// Points the Network page at another bus than the system bus, for tests. Takes effect when
     /// the page is built next.
     pub fn use_network_bus(&self, bus: NetworkBus) {
-        self.imp().network_bus.replace(bus);
+        self.imp()
+            .services
+            .change(|endpoints| endpoints.network = bus);
     }
 
     /// Points the Sound page at another sound server than the session's, for tests. Takes effect
     /// when the page is built next.
     pub fn use_sound_server(&self, server: SoundServer) {
-        self.imp().sound_server.replace(server);
+        self.imp()
+            .services
+            .change(|endpoints| endpoints.sound = server);
     }
 
     /// Points Region & Time at another bus than the system bus, for tests. Takes effect when the
     /// page is built next.
     pub fn use_region_bus(&self, bus: sway_things_core::region::Bus) {
-        self.imp().region_bus.replace(bus);
+        self.imp()
+            .services
+            .change(|endpoints| endpoints.region = bus);
     }
 
     /// Points Printers & Scanners at another CUPS than this computer's, for tests. Takes effect
     /// when the page is built next.
     pub fn use_print_service(&self, service: PrintService) {
-        self.imp().print_service.replace(service);
+        self.imp()
+            .services
+            .change(|endpoints| endpoints.print = service);
     }
 
     /// Points Printers & Scanners at another SANE than this computer's, for tests. Takes effect
     /// when the page is built next.
     pub fn use_scan_service(&self, service: ScanService) {
-        self.imp().scan_service.replace(service);
+        self.imp()
+            .services
+            .change(|endpoints| endpoints.scan = service);
     }
 
     /// Where Printers & Scanners finds CUPS; the About section asks it there too.
     pub fn print_service(&self) -> PrintService {
-        self.imp().print_service.borrow().clone()
+        self.imp().services.endpoints().print
     }
 
     /// Where the Sound page finds the sound server; the About section asks it there too.
     pub fn sound_server(&self) -> SoundServer {
-        self.imp().sound_server.borrow().clone()
+        self.imp().services.endpoints().sound
     }
 
     /// Where the Bluetooth page finds BlueZ; the About section asks UPower there too.
     pub fn bluetooth_bus(&self) -> BluetoothBus {
-        self.imp().bluetooth_bus.borrow().clone()
+        self.imp().services.endpoints().bluetooth
     }
 
     /// Where the Network page finds NetworkManager; the About section asks it there too.
     pub fn network_bus(&self) -> NetworkBus {
-        self.imp().network_bus.borrow().clone()
+        self.imp().services.endpoints().network
+    }
+
+    /// The actions the pages ask the window for, so none of them reaches for it: show the
+    /// generated config ([`crate::widgets::show_generated`]), open a link
+    /// ([`crate::widgets::open_link`]).
+    fn build_actions(&self) {
+        let show_generated = gtk::gio::ActionEntry::builder(SHOW_GENERATED)
+            .parameter_type(Some(glib::VariantTy::STRING))
+            .activate(|window: &Self, _, parameter| {
+                let name = parameter
+                    .and_then(glib::Variant::get::<String>)
+                    .unwrap_or_default();
+                let file = ConfigFile::ALL
+                    .into_iter()
+                    .find(|file| file.file_name() == name);
+                window.show_generated(file);
+            })
+            .build();
+        let open_link = gtk::gio::ActionEntry::builder(OPEN_LINK)
+            .parameter_type(Some(glib::VariantTy::STRING))
+            .activate(|window: &Self, _, parameter| {
+                let Some(text) = parameter.and_then(glib::Variant::get::<String>) else {
+                    return;
+                };
+                if let Ok(link) = Link::parse(&text, Registry::builtin()) {
+                    window.open_link(&link);
+                }
+            })
+            .build();
+        self.add_action_entries([show_generated, open_link]);
     }
 
     fn build_page(&self, page: Page) -> PageView {
-        // Live state from the sound server, not settings; only the preference for volume above
-        // 100 % comes from the model.
-        if page == Page::Sound {
-            let body = SoundPage::new(&self.imp().sound_server.borrow());
-            if let Some(model) = self.imp().model.get() {
-                let weak = body.downgrade();
-                follow_toggle(model, registry::app::SOUND_ABOVE_100, move |above| {
-                    if let Some(body) = weak.upgrade() {
-                        body.set_above_100(above);
-                    }
-                });
-            }
-            return live_view(page, &body, body.advanced_button());
-        }
-        // Live state from BlueZ, not settings; only the preference for searching comes from the
-        // model.
-        if page == Page::Bluetooth {
-            let body = BluetoothPage::new(&self.imp().bluetooth_bus.borrow());
-            if let Some(model) = self.imp().model.get() {
-                let weak = body.downgrade();
-                follow_manual_search(model, registry::app::BLUETOOTH_SEARCH, move |manual| {
-                    if let Some(body) = weak.upgrade() {
-                        body.set_manual_search(manual);
-                    }
-                });
-            }
-            return live_view(page, &body, body.advanced_button());
-        }
-        // Live state from NetworkManager, likewise.
-        if page == Page::Network {
-            let body = NetworkPage::new(&self.imp().network_bus.borrow());
-            if let Some(model) = self.imp().model.get() {
-                let weak = body.downgrade();
-                follow_manual_search(model, registry::app::WIFI_SEARCH, move |manual| {
-                    if let Some(body) = weak.upgrade() {
-                        body.set_manual_search(manual);
-                    }
-                });
-            }
-            return live_view(page, &body, body.advanced_button());
-        }
-        // Live state from timedated; only the automatic time zone comes from the model.
-        if page == Page::RegionTime {
-            let model = self.imp().model.get();
-            let body = RegionTimePage::new(&self.imp().region_bus.borrow(), model);
-            let view = live_view(page, &body, None);
-            if let Some(model) = model.filter(|model| model.error().is_none()) {
-                let weak = body.downgrade();
-                follow_toggle(
-                    model,
-                    sway_things_core::registry::region::AUTOMATIC_TIMEZONE,
-                    move |on| {
-                        if let Some(body) = weak.upgrade() {
-                            body.set_automatic_timezone(on);
-                        }
-                    },
-                );
-                view.set_rows(body.rows());
-                view.add_page_reset(model, page);
-            }
-            return view;
-        }
-        // Live state from CUPS and SANE: nothing of it comes from the model.
-        if page == Page::PrintersScanners {
-            let body = PrintersPage::with_scanners(
-                &self.imp().print_service.borrow(),
-                &self.imp().scan_service.borrow(),
-            );
-            return live_view(page, &body, Some(body.advanced_button()));
-        }
-        let Some(model) = self.imp().model.get() else {
-            return PageView::unbuilt(page);
-        };
-        if page == Page::Wallpaper && model.error().is_none() {
-            let body = crate::widgets::wallpaper_page(model);
-            let view = PageView::new(tr(page.title()), tr(page.description()), &body);
-            view.add_page_reset(model, page);
-            return view;
-        }
-        if let Some(error) = model.error() {
-            let placeholder = Placeholder::new(
-                "dialog-error-symbolic",
-                tr(msg!("Settings can't be loaded")),
-                &error,
-            );
-            return PageView::new(tr(page.title()), tr(page.description()), &placeholder);
-        }
-        PageView::for_settings(model, page).unwrap_or_else(|| PageView::unbuilt(page))
+        crate::widgets::build_page(page, self.imp().model.get(), &self.imp().services)
     }
 
     /// Shows `message` in the banner above the page.
@@ -1115,47 +1054,4 @@ fn safety_text(model: &Model, pending: &Pending) -> String {
         msg!("Keep the change to {setting}? Reverting in {seconds} s"),
         &[("setting", &name), ("seconds", &seconds)],
     )
-}
-
-/// Calls `apply` with whether the switch `key` is on, now and whenever the settings change.
-fn follow_toggle(model: &Model, key: &str, apply: impl Fn(bool) + 'static) {
-    let Some(setting) = Registry::builtin().get(key) else {
-        return;
-    };
-    let update = move |model: &Model| {
-        apply(
-            model
-                .view(setting, None)
-                .is_some_and(|view| view.value == Value::Bool(true)),
-        );
-    };
-    update(model);
-    model.connect_changed(update);
-}
-
-/// Calls `apply` with whether the preference `key` asks for searches only on request, now and
-/// whenever the settings change.
-fn follow_manual_search(model: &Model, key: &str, apply: impl Fn(bool) + 'static) {
-    let Some(setting) = Registry::builtin().get(key) else {
-        return;
-    };
-    let update = move |model: &Model| {
-        apply(
-            model
-                .view(setting, None)
-                .is_some_and(|view| view.value == Value::Choice("manual".to_owned())),
-        );
-    };
-    update(model);
-    model.connect_changed(update);
-}
-
-/// The view of a live page (Bluetooth, Network, Sound): `body` under the page's title, with its
-/// `advanced` button, which starts the specialist tool, at the end of the header.
-fn live_view(page: Page, body: &impl IsA<gtk::Widget>, advanced: Option<gtk::Button>) -> PageView {
-    let view = PageView::new(tr(page.title()), tr(page.description()), body);
-    if let (Some(header), Some(advanced)) = (view.header(), advanced) {
-        header.set_end(&advanced);
-    }
-    view
 }

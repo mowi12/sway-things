@@ -17,17 +17,13 @@ use std::rc::Rc;
 use gtk::prelude::*;
 use gtk::{gio, glib};
 use sway_things_core::gsettings::{Gio, INTERFACE};
-use sway_things_core::look::{self, Theme};
 use sway_things_core::registry::Setting;
-use sway_things_core::sway_config::Disk;
 
 use super::SettingRow;
 use super::notice::{self, Tone};
 use crate::i18n::{msg, tr};
 use crate::theme;
 
-/// The key of the GTK theme.
-const GTK_THEME: &str = sway_things_core::registry::look::GTK_THEME;
 /// The key of the icon theme.
 const ICON_THEME: &str = sway_things_core::registry::look::ICON_THEME;
 
@@ -43,43 +39,10 @@ const SAMPLE_ICONS: [&str; 4] = [
 /// The size the sample icons are drawn at.
 const SAMPLE_SIZE: i32 = 20;
 
-thread_local! {
-    /// The installed GTK themes, read once.
-    static GTK_THEMES: Vec<Theme> = look::gtk_themes(&Disk);
-    /// The installed icon themes, read once.
-    static ICON_THEMES: Vec<Theme> = look::icon_themes(&Disk);
-}
-
 /// The choices of a setting the page offers as a drop-down, each a value and its label: the
 /// installed GTK themes and icon themes. `None` for other settings.
 pub fn choices(setting: &Setting) -> Option<Vec<(String, String)>> {
-    let themes = |themes: &Vec<Theme>| {
-        themes
-            .iter()
-            .map(|theme| (theme.name.clone(), theme.title.clone()))
-            .collect()
-    };
-    match setting.key() {
-        GTK_THEME => Some(GTK_THEMES.with(themes)),
-        ICON_THEME => Some(ICON_THEMES.with(themes)),
-        _ => None,
-    }
-}
-
-/// How a summary shows the text `value` of `setting`: a theme by its title. `None` for other
-/// settings.
-pub fn label(setting: &Setting, value: &str) -> Option<String> {
-    let title = |themes: &Vec<Theme>| {
-        themes
-            .iter()
-            .find(|theme| theme.name == value)
-            .map_or_else(|| value.to_owned(), |theme| theme.title.clone())
-    };
-    match setting.key() {
-        GTK_THEME => Some(GTK_THEMES.with(title)),
-        ICON_THEME => Some(ICON_THEMES.with(title)),
-        _ => None,
-    }
+    super::values::theme_choices(setting)
 }
 
 /// Draws the items of the icon theme drop-down with a few icons of each theme.
@@ -181,7 +144,7 @@ fn draw_samples(row: &SettingRow) {
             label.set_text(&title);
         }
         let icons = content.last_child();
-        let name = ICON_THEMES.with(|known| {
+        let name = super::values::ICON_THEMES.with(|known| {
             known
                 .iter()
                 .find(|theme| theme.title == title)

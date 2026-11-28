@@ -16,7 +16,7 @@ use super::super::device_selector::all_of_type;
 use super::SettingRow;
 use crate::i18n::{msg, tr, trf};
 use crate::style;
-use crate::widgets::group_row;
+use crate::widgets::values;
 use sway_things_core::registry::Setting;
 
 /// The note under the line: where the value comes from, or why it can't be changed. For one
@@ -65,7 +65,7 @@ pub(super) fn note(view: &SettingView, setting: &Setting, device: Option<&str>) 
                 "Apps use {value} now, set by another tool. Sway Things sets its own again when \
                  sway starts or reloads."
             ),
-            &[("value", &group_row::value_text(setting, other))],
+            &[("value", &values::value_text(setting, other))],
         ));
     }
     parts.join(" · ")

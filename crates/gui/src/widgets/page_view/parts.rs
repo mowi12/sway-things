@@ -6,6 +6,7 @@
 //! widgets below a row. [`PageView::for_settings`](super::PageView::for_settings) asks here and
 //! names no page itself.
 
+use crate::widgets::Services;
 use gtk::prelude::*;
 use sway_things_core::outputs;
 use sway_things_core::registry::{ConfigFile, Page, Setting};
@@ -40,13 +41,14 @@ pub(super) struct Before {
 pub(super) fn before_rows(
     model: &Model,
     page: Page,
+    services: &Services,
     body: &gtk::Box,
     sections: &mut Vec<Section>,
     first: &mut bool,
 ) -> Before {
     match page {
         Page::About => {
-            sections.push(about_section(model, body));
+            sections.push(about_section(model, body, services));
             sections.push(generated_section(model, body));
             *first = false;
             Before::default()
@@ -84,7 +86,22 @@ pub(super) fn before_rows(
             bar::before(model, body);
             Before::default()
         }
-        _ => Before::default(),
+        Page::MouseTouchpad
+        | Page::Keyboard
+        | Page::CursorTablet
+        | Page::Sound
+        | Page::Bluetooth
+        | Page::Network
+        | Page::PrintersScanners
+        | Page::Windows
+        | Page::Wallpaper
+        | Page::WindowBehavior
+        | Page::Workspaces
+        | Page::AppsAutostart
+        | Page::ScreenshotsClipboard
+        | Page::PowerLock
+        | Page::RegionTime
+        | Page::Accessibility => Before::default(),
     }
 }
 
@@ -104,7 +121,26 @@ pub(super) fn after_rows(
         Page::Workspaces => add_workspace_map(model, sections),
         Page::AppsAutostart => add_apps_parts(model, sections),
         Page::Notifications => follow_daemon(sections, daemon),
-        _ => {}
+        Page::Keyboard
+        | Page::CursorTablet
+        | Page::Displays
+        | Page::Sound
+        | Page::Bluetooth
+        | Page::Network
+        | Page::PrintersScanners
+        | Page::Windows
+        | Page::Wallpaper
+        | Page::AppsLookFeel
+        | Page::Bar
+        | Page::WindowBehavior
+        | Page::KeyboardShortcuts
+        | Page::ScreenshotsClipboard
+        | Page::PowerLock
+        | Page::BrightnessNightLight
+        | Page::RegionTime
+        | Page::Accessibility
+        | Page::Environment
+        | Page::About => {}
     }
 }
 
