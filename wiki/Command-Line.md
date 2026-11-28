@@ -169,6 +169,12 @@ code. A `HookEnv` without kanshi's files leaves kanshi out, also one that runs, 
 `hook launch` and `hook autostart` are `apps::launch` and `apps::autostart` in the core and need neither the settings
 nor sway, so both paths run them before anything else (`run_app_hook` in `crates/cli/src/hook.rs`).
 
+What a hook loads is one classification in the core, `command::Hook::needs`: nothing (`launch`, `autostart`,
+`clipboard`, `timezone` and the notification daemon's hooks read what they need themselves; `run_without_session`), a
+connection to sway (the four of the displays; `hook_for_user`), or the whole session (`gsettings`, `wallpaper`,
+`night-light`, `waybar`, which run like any command). `Hook::warns_of_settings_problems` says from it which hooks warn
+of the settings files' problems first: those that load the session, except `waybar`, which reports its own.
+
 ```text
 # ~/.config/kanshi/sway-things.conf (generated)
 profile sway-things-1a2b3c4d {

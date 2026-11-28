@@ -20,7 +20,6 @@ use sway_things_core::i18n::{Text, trf};
 use sway_things_core::ipc::Client;
 use sway_things_core::msg;
 use sway_things_core::outputs::hooks::{self, HookEnv};
-use sway_things_core::outputs::{self};
 use sway_things_core::paths::Paths;
 use sway_things_core::region::geo::{self, Detected};
 use sway_things_core::region::{Bus as RegionBus, Timedate};
@@ -112,18 +111,36 @@ async fn run_app_hook(hook: &Hook, err: &mut dyn Write) -> Option<Exit> {
     }
 }
 
-/// kanshi's files for `doctor`, if kanshi is installed.
-pub(super) fn kanshi_files() -> Option<outputs::kanshi::KanshiFiles> {
-    outputs::kanshi::KanshiFiles::from_env().filter(|_| outputs::kanshi::installed())
-}
-
-/// A hook for the user who runs `sway-things`: one of the apps as it is, one of the displays with
-/// their settings files and the session of `$SWAYSOCK` or, for a hook kanshi runs, sway's newest
-/// socket ([`hooks::connect`]).
-pub(super) async fn hook_for_user(hook: &Hook, err: &mut dyn Write) -> Exit {
+/// A hook that needs nothing loaded ([`Needs::Nothing`](sway_things_core::command::Needs::Nothing)), for the user
+/// who runs `sway-things`: the apps' hooks, the clipboard history's watcher, the automatic time
+/// zone and the notification daemon's hooks, each reading what it needs itself.
+pub(super) async fn run_without_session(hook: &Hook, err: &mut dyn Write) -> Exit {
     if let Some(exit) = run_app_hook(hook, err).await {
         return exit;
     }
+    match hook {
+        Hook::Clipboard => hook_clipboard(read_history, err),
+        Hook::Timezone => hook_timezone(err).await,
+        Hook::NotificationClick { .. } | Hook::NotificationDaemon | Hook::Quick { .. } => {
+            super::notify::notification_hook_for_user(hook, err).await
+        }
+        Hook::Launch { .. }
+        | Hook::Autostart
+        | Hook::Gsettings
+        | Hook::Displays
+        | Hook::Workspaces
+        | Hook::Mirror
+        | Hook::NewDisplay
+        | Hook::Wallpaper
+        | Hook::NightLight
+        | Hook::Waybar => Exit::Ok,
+    }
+}
+
+/// A hook of the displays ([`Needs::Client`](sway_things_core::command::Needs::Client)) for the user who runs
+/// `sway-things`: with their settings files and the session of `$SWAYSOCK` or, for a hook kanshi
+/// runs, sway's newest socket ([`hooks::connect`]).
+pub(super) async fn hook_for_user(hook: &Hook, err: &mut dyn Write) -> Exit {
     let mut client = match hooks::connect().await {
         Ok(client) => client,
         Err(error) => return fail_with(err, &error.text()),
@@ -132,7 +149,7 @@ pub(super) async fn hook_for_user(hook: &Hook, err: &mut dyn Write) -> Exit {
 }
 
 /// A hook of the displays (`displays`, `workspaces`, `mirror`, `new-display`) on `client` with
-/// the files of `env`, as [`outputs::hooks`] runs it.
+/// the files of `env`, as [`hooks`] runs it.
 pub(super) async fn run_display_hook(
     hook: &Hook,
     client: &mut Client,

@@ -11,7 +11,7 @@ use sway_things_core::outputs::{self, Outputs};
 use sway_things_core::registry::{Registry, Scope};
 use sway_things_core::state::StateError;
 
-use super::{Command, Exit, Io, Session, error_line, hook::kanshi_files};
+use super::{Command, Exit, Io, Session, error_line};
 
 /// What the command line needs to know of the displays to find the device a command names.
 pub(super) struct Displays {
@@ -195,4 +195,9 @@ pub(super) fn is_for_displays(key: Option<&str>) -> bool {
             .get(key)
             .is_some_and(|setting| setting.scope() == Scope::PerOutput)
     })
+}
+
+/// kanshi's files, if kanshi is installed.
+pub(super) fn kanshi_files() -> Option<outputs::kanshi::KanshiFiles> {
+    outputs::kanshi::KanshiFiles::from_env().filter(|_| outputs::kanshi::installed())
 }
