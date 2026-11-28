@@ -225,24 +225,22 @@ mod tests {
 
     /// A registry of a few settings, for ranking.
     fn sample() -> Registry {
-        Registry {
-            settings: vec![
-                Setting::toggle("sample.inside", Page::Workspaces, false)
-                    .title(Msg::new("Metaphor"))
-                    .build(),
-                Setting::toggle("sample.keyword", Page::Workspaces, false)
-                    .title(Msg::new("Something else"))
-                    .keywords(&[const { Msg::new("tap") }])
-                    .build(),
-                Setting::toggle("sample.subtitle", Page::Workspaces, false)
-                    .title(Msg::new("Another thing"))
-                    .subtitle(Msg::new("Tap it"))
-                    .build(),
-                Setting::toggle("sample.title", Page::Workspaces, false)
-                    .title(Msg::new("Tap to click"))
-                    .build(),
-            ],
-        }
+        Registry::new(vec![
+            Setting::toggle("sample.inside", Page::Workspaces, false)
+                .title(Msg::new("Metaphor"))
+                .build(),
+            Setting::toggle("sample.keyword", Page::Workspaces, false)
+                .title(Msg::new("Something else"))
+                .keywords(&[const { Msg::new("tap") }])
+                .build(),
+            Setting::toggle("sample.subtitle", Page::Workspaces, false)
+                .title(Msg::new("Another thing"))
+                .subtitle(Msg::new("Tap it"))
+                .build(),
+            Setting::toggle("sample.title", Page::Workspaces, false)
+                .title(Msg::new("Tap to click"))
+                .build(),
+        ])
     }
 
     fn sample_keys<'a>(index: &SearchIndex<'a>, query: &str) -> Vec<&'a str> {
