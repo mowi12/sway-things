@@ -62,6 +62,7 @@ pub mod windows;
 pub mod words;
 pub mod workspaces;
 
+use std::collections::HashMap;
 use std::sync::LazyLock;
 
 use crate::command::{SwayCmd, Target};
@@ -85,6 +86,9 @@ pub use value::{Choice, Kind, Value, ValueError};
 #[derive(Debug, Clone)]
 pub struct Registry {
     settings: Vec<Setting>,
+    /// The index of each setting in `settings`, by key: `get` is called for every row, every
+    /// stored value and every check.
+    index: HashMap<&'static str, usize>,
 }
 
 static BUILTIN: LazyLock<Registry> = LazyLock::new(|| {
@@ -108,10 +112,20 @@ static BUILTIN: LazyLock<Registry> = LazyLock::new(|| {
     settings.extend(region::settings());
     settings.extend(environment::settings());
     settings.extend(app::settings());
-    Registry { settings }
+    Registry::new(settings)
 });
 
 impl Registry {
+    /// A registry of `settings`, in their order.
+    fn new(settings: Vec<Setting>) -> Self {
+        let mut index = HashMap::with_capacity(settings.len());
+        for (at, setting) in settings.iter().enumerate() {
+            // The first of a key wins, as the search through the list did.
+            index.entry(setting.key()).or_insert(at);
+        }
+        Self { settings, index }
+    }
+
     /// The settings of Sway Things.
     pub fn builtin() -> &'static Self {
         &BUILTIN
@@ -119,7 +133,7 @@ impl Registry {
 
     /// The setting with this key.
     pub fn get(&self, key: &str) -> Option<&Setting> {
-        self.settings.iter().find(|setting| setting.key() == key)
+        self.settings.get(*self.index.get(key)?)
     }
 
     /// Every setting, in the order of the pages and their rows.

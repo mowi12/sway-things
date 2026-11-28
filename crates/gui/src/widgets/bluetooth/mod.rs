@@ -53,17 +53,9 @@ const SEARCH_FOR: Duration = Duration::from_secs(30);
 /// The command that lifts the soft block, for users without access to `/dev/rfkill`.
 const UNBLOCK_COMMAND: &str = "rfkill unblock bluetooth";
 
-/// Where the page finds BlueZ.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub enum Bus {
-    /// The system bus, where BlueZ runs.
-    #[default]
-    System,
-    /// Another bus, with a stand-in for BlueZ on it (tests), and without rfkill.
-    Address(String),
-    /// No bus: the page shows Bluetooth as unavailable (windows in tests that don't need it).
-    Off,
-}
+/// Where the page finds BlueZ; with `Off` it shows it as unavailable (windows in tests that
+/// don't need it).
+pub type Bus = sway_things_core::dbus::Endpoint;
 
 /// What runs on a device.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -611,11 +603,7 @@ impl BluetoothPage {
     fn follow(&self, bus: Bus) {
         let weak = self.downgrade();
         let task = glib::spawn_future_local(async move {
-            let bluez = match &bus {
-                Bus::System => Bluez::connect().await,
-                Bus::Address(address) => Bluez::connect_to(address).await,
-                Bus::Off => Err(Error::Unavailable(msg!("no bus").into())),
-            };
+            let bluez = Bluez::at(&bus).await;
             let bluez = match bluez {
                 Ok(bluez) => bluez,
                 Err(error) => {

@@ -1,13 +1,58 @@
 // SPDX-FileCopyrightText: 2026 Sway Things contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! What the D-Bus backends share (BlueZ, NetworkManager): reading properties, cleaning the names
-//! services report, and recognizing a service that isn't running. Each backend maps D-Bus errors
+//! What the D-Bus backends share (BlueZ, NetworkManager, timedated, CUPS's helper, Avahi): where
+//! a service is ([`Endpoint`]), reading properties, cleaning the names services report, and
+//! recognizing a service that isn't running. Each backend maps D-Bus errors
 //! to its own error type; the stand-ins of the tests share the private bus they run on.
 
 use std::collections::HashMap;
 
 use zbus::zvariant::OwnedValue;
+
+/// Where a D-Bus service is: on the system bus (most), on the session bus, on a private bus with a
+/// stand-in for it (tests), or nowhere.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub enum Endpoint {
+    /// The system bus.
+    #[default]
+    System,
+    /// The session bus.
+    Session,
+    /// The bus at this address, with a stand-in for the service on it (tests).
+    Address(String),
+    /// None: the service is treated as missing.
+    Off,
+}
+
+impl Endpoint {
+    /// A builder of a connection to the bus; `None` for [`Endpoint::Off`].
+    ///
+    /// # Errors
+    ///
+    /// The error of zbus for an address it can't read.
+    pub fn builder(&self) -> Option<zbus::Result<zbus::connection::Builder<'static>>> {
+        Some(match self {
+            Self::System => zbus::connection::Builder::system(),
+            Self::Session => zbus::connection::Builder::session(),
+            Self::Address(address) => zbus::connection::Builder::address(address.as_str()),
+            Self::Off => return None,
+        })
+    }
+
+    /// A connection to the bus; `None` for [`Endpoint::Off`].
+    ///
+    /// # Errors
+    ///
+    /// The error of zbus if the bus can't be reached.
+    pub async fn connect(&self) -> Option<zbus::Result<zbus::Connection>> {
+        let builder = match self.builder()? {
+            Ok(builder) => builder,
+            Err(error) => return Some(Err(error)),
+        };
+        Some(builder.build().await)
+    }
+}
 
 /// The properties of one interface of an object, by name.
 pub(crate) type Properties = HashMap<String, OwnedValue>;

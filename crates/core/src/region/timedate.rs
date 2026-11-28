@@ -24,17 +24,9 @@ const PATH: &str = "/org/freedesktop/timedate1";
 /// The standard interface for properties.
 const PROPERTIES: &str = "org.freedesktop.DBus.Properties";
 
-/// Where timedated is.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub enum Bus {
-    /// The system bus, where it runs.
-    #[default]
-    System,
-    /// Another bus, with a stand-in for it (tests).
-    Address(String),
-    /// None: the page shows that timedated isn't there.
-    Off,
-}
+/// Where timedated is; with [`Endpoint::Off`](crate::dbus::Endpoint::Off), the page shows that
+/// it isn't there.
+pub type Bus = crate::dbus::Endpoint;
 
 /// What timedated reports, read at one moment.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -183,16 +175,13 @@ impl Timedate {
 
 /// A connection to `bus`; `gone` says which service is missing with [`Bus::Off`].
 pub(super) async fn connect(bus: &Bus, gone: fn() -> Text) -> Result<Connection, Error> {
-    match bus {
-        Bus::System => Connection::system().await.map_err(|error| {
-            Error::Unavailable(Text::new(msg!("no system bus ({error})")).arg("error", error))
+    match bus.connect().await {
+        None => Err(Error::Unavailable(gone())),
+        Some(Ok(connection)) => Ok(connection),
+        Some(Err(error)) => Err(match bus {
+            Bus::Address(address) => unavailable(address, &error),
+            _ => Error::Unavailable(Text::new(msg!("no bus ({error})")).arg("error", error)),
         }),
-        Bus::Address(address) => zbus::connection::Builder::address(address.as_str())
-            .map_err(|error| unavailable(address, &error))?
-            .build()
-            .await
-            .map_err(|error| unavailable(address, &error)),
-        Bus::Off => Err(Error::Unavailable(gone())),
     }
 }
 

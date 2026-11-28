@@ -402,9 +402,14 @@ impl<V: Validate> Applier<V> {
         let (Some(client), Some(profiles)) = (&mut self.client, &mut self.profiles) else {
             return Ok(0);
         };
-        crate::outputs::mirror::heal(client, profiles)
+        let mut problems = Vec::new();
+        let started = crate::outputs::mirror::heal(client, profiles, &mut problems)
             .await
-            .map_err(ApplyError::Ipc)
+            .map_err(ApplyError::Ipc);
+        if let Some(problem) = problems.into_iter().next() {
+            self.displays_problem = Some(problem);
+        }
+        started
     }
 
     /// Forgets everything set here for the displays connected now, while kanshi sets them up:

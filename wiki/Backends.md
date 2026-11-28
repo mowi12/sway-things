@@ -44,6 +44,11 @@ trait Backend {
 | Brightness | logind `Session.SetBrightness` (no root needed); ddcutil for external monitors (see [below](#brightness-and-night-light)) |
 | Time / locale | systemd-timedated, systemd-localed (D-Bus, polkit) |
 
+Where a D-Bus service is comes from one type, `dbus::Endpoint` (the system bus, the session bus, a private bus with a
+stand-in for tests, or none), with a connection builder; BlueZ and NetworkManager connect at one with `Bluez::at` and
+`NetworkManager::at`, and the buses of the pages, of timedated, cups-pk-helper and Avahi are it. The sound server isn't
+on D-Bus and has its own `Server`.
+
 Bluetooth needs no `Backend`: it is runtime state that BlueZ owns and keeps itself, with nothing to store or generate,
 and no competing stack. `crates/core/src/bluetooth/` has a `Bluez` handle on the system bus (zbus, async-io): one
 `GetManagedObjects` call gives a snapshot of the adapters and devices, the actions are D-Bus calls, and a stream of

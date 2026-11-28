@@ -24,7 +24,7 @@ use crate::icons;
 use crate::model::Model;
 use crate::style;
 use crate::widgets::list::list_row;
-use crate::widgets::{BluetoothBus, NetworkBus, PrintService, SoundServer};
+use crate::widgets::{PrintService, SoundServer};
 
 /// The project's links below the "About" section: what they are called, their icon and where
 /// they lead.
@@ -123,21 +123,13 @@ pub(super) fn about_section(model: &Model, body: &gtk::Box, services: &Services)
 
 /// Reads the system details, asking the services at `services`.
 async fn read_details(compositor: Option<Compositor>, services: Endpoints) -> Details {
-    let nm = match services.network {
-        NetworkBus::System => NetworkManager::connect().await.ok(),
-        NetworkBus::Address(address) => NetworkManager::connect_to(&address).await.ok(),
-        NetworkBus::Off => None,
-    };
+    let nm = NetworkManager::at(&services.network).await.ok();
     let sound = match services.sound {
         SoundServer::Session => Sound::connect().ok(),
         SoundServer::Address(address) => Sound::connect_to(Some(&address)).ok(),
         SoundServer::Off => None,
     };
-    let bluez = match services.bluetooth {
-        BluetoothBus::System => Bluez::connect().await.ok(),
-        BluetoothBus::Address(address) => Bluez::connect_to(&address).await.ok(),
-        BluetoothBus::Off => None,
-    };
+    let bluez = Bluez::at(&services.bluetooth).await.ok();
     let cups = match services.print {
         PrintService::System => Cups::local().ok(),
         PrintService::At { socket, .. } => Some(Cups::at(Endpoint::Socket(socket))),

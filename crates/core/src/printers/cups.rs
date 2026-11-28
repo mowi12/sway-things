@@ -243,7 +243,7 @@ impl Cups {
     pub async fn pause(&self, name: &str) -> Result<(), Error> {
         let request = self.printer_request(op::PAUSE_PRINTER, name);
         self.change(request, ADMIN, READ_TIMEOUT, || async {
-            self.admin.call("PrinterSetEnabled", &(name, false)).await
+            admin::call(&self.admin, "PrinterSetEnabled", &(name, false)).await
         })
         .await
     }
@@ -256,14 +256,12 @@ impl Cups {
     pub async fn resume(&self, name: &str) -> Result<(), Error> {
         let request = self.printer_request(op::RESUME_PRINTER, name);
         self.change(request, ADMIN, READ_TIMEOUT, || async {
-            self.admin.call("PrinterSetEnabled", &(name, true)).await
+            admin::call(&self.admin, "PrinterSetEnabled", &(name, true)).await
         })
         .await?;
         let request = self.printer_request(op::CUPS_ACCEPT_JOBS, name);
         self.change(request, ADMIN, READ_TIMEOUT, || async {
-            self.admin
-                .call("PrinterSetAcceptJobs", &(name, true, ""))
-                .await
+            admin::call(&self.admin, "PrinterSetAcceptJobs", &(name, true, "")).await
         })
         .await
     }
@@ -276,7 +274,7 @@ impl Cups {
     pub async fn set_default(&self, name: &str) -> Result<(), Error> {
         let request = self.printer_request(op::CUPS_SET_DEFAULT, name);
         self.change(request, ADMIN, READ_TIMEOUT, || async {
-            self.admin.call("PrinterSetDefault", &(name,)).await
+            admin::call(&self.admin, "PrinterSetDefault", &(name,)).await
         })
         .await
     }
@@ -289,7 +287,7 @@ impl Cups {
     pub async fn remove(&self, name: &str) -> Result<(), Error> {
         let request = self.printer_request(op::CUPS_DELETE_PRINTER, name);
         self.change(request, ADMIN, READ_TIMEOUT, || async {
-            self.admin.call("PrinterDelete", &(name,)).await
+            admin::call(&self.admin, "PrinterDelete", &(name,)).await
         })
         .await
     }
@@ -358,27 +356,26 @@ impl Cups {
         request.add(tag::PRINTER, "printer-state", vec![Value::Enum(3)]);
         let added = self
             .change(request, ADMIN, ADD_TIMEOUT, || async {
-                self.admin
-                    .call(
-                        "PrinterAdd",
-                        &(
-                            name.as_str(),
-                            printer.uri.as_str(),
-                            "everywhere",
-                            printer.info.as_str(),
-                            printer.location.as_str(),
-                        ),
-                    )
-                    .await?;
-                self.admin
-                    .call("PrinterSetEnabled", &(name.as_str(), true))
-                    .await?;
-                self.admin
-                    .call("PrinterSetAcceptJobs", &(name.as_str(), true, ""))
-                    .await?;
-                self.admin
-                    .call("PrinterSetShared", &(name.as_str(), false))
-                    .await
+                admin::call(
+                    &self.admin,
+                    "PrinterAdd",
+                    &(
+                        name.as_str(),
+                        printer.uri.as_str(),
+                        "everywhere",
+                        printer.info.as_str(),
+                        printer.location.as_str(),
+                    ),
+                )
+                .await?;
+                admin::call(&self.admin, "PrinterSetEnabled", &(name.as_str(), true)).await?;
+                admin::call(
+                    &self.admin,
+                    "PrinterSetAcceptJobs",
+                    &(name.as_str(), true, ""),
+                )
+                .await?;
+                admin::call(&self.admin, "PrinterSetShared", &(name.as_str(), false)).await
             })
             .await;
         // CUPS 2.4.10 (Debian 13) keeps the queue of a printer it couldn't add, which would print
@@ -407,7 +404,7 @@ impl Cups {
             vec![Value::Text(info.to_owned())],
         );
         self.change(request, ADMIN, READ_TIMEOUT, || async {
-            self.admin.call("PrinterSetInfo", &(name, info)).await
+            admin::call(&self.admin, "PrinterSetInfo", &(name, info)).await
         })
         .await
     }
@@ -425,9 +422,7 @@ impl Cups {
             vec![Value::Text(location.to_owned())],
         );
         self.change(request, ADMIN, READ_TIMEOUT, || async {
-            self.admin
-                .call("PrinterSetLocation", &(name, location))
-                .await
+            admin::call(&self.admin, "PrinterSetLocation", &(name, location)).await
         })
         .await
     }
@@ -446,7 +441,7 @@ impl Cups {
             vec![Value::Boolean(shared)],
         );
         self.change(request, ADMIN, READ_TIMEOUT, || async {
-            self.admin.call("PrinterSetShared", &(name, shared)).await
+            admin::call(&self.admin, "PrinterSetShared", &(name, shared)).await
         })
         .await
     }
@@ -461,7 +456,7 @@ impl Cups {
         let mut request = self.target_request(op::CANCEL_JOB, "ipp://localhost/");
         request.add(tag::OPERATION, "job-id", vec![Value::Integer(id)]);
         self.change(request, "/jobs/", READ_TIMEOUT, || async {
-            self.admin.call("JobCancelPurge", &(id, false)).await
+            admin::call(&self.admin, "JobCancelPurge", &(id, false)).await
         })
         .await
     }

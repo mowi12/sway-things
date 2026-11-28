@@ -174,15 +174,13 @@ impl Discovery {
         let unavailable = |error: &dyn std::fmt::Display| {
             Error::Unavailable(Text::new(msg!("Avahi isn't running ({error})")).arg("error", error))
         };
-        let connection = match bus {
-            Bus::System => zbus::connection::Builder::system(),
-            Bus::Address(address) => zbus::connection::Builder::address(address.as_str()),
-            Bus::Off => return Err(Error::Unavailable(msg!("no bus").into())),
-        }
-        .map_err(|error| unavailable(&error))?
-        .build()
-        .await
-        .map_err(|error| unavailable(&error))?;
+        let connection = bus
+            .builder()
+            .ok_or_else(|| Error::Unavailable(msg!("no bus").into()))?
+            .map_err(|error| unavailable(&error))?
+            .build()
+            .await
+            .map_err(|error| unavailable(&error))?;
         // Subscribed before the browsers exist, so their first signals don't get lost.
         let rule = MatchRule::builder()
             .msg_type(Type::Signal)

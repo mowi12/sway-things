@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-11-28 16:37+0100\n"
+"POT-Creation-Date: 2026-11-28 17:14+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1599,9 +1599,18 @@ msgid "Media player keys"
 msgstr ""
 
 #: crates/core/src/bluetooth/bluez.rs crates/core/src/network/nm.rs
-#: crates/core/src/region/timedate.rs
 #, rust-format
 msgid "no system bus ({error})"
+msgstr ""
+
+#: crates/core/src/bluetooth/bluez.rs crates/core/src/network/nm.rs
+#, rust-format
+msgid "no session bus ({error})"
+msgstr ""
+
+#: crates/core/src/bluetooth/bluez.rs crates/core/src/network/nm.rs
+#: crates/core/src/printers/discovery.rs
+msgid "no bus"
 msgstr ""
 
 #: crates/core/src/bluetooth/bluez.rs crates/core/src/network/nm.rs
@@ -1611,6 +1620,7 @@ msgid "no bus at {address} ({error})"
 msgstr ""
 
 #: crates/core/src/bluetooth/bluez.rs crates/core/src/network/nm.rs
+#: crates/core/src/region/timedate.rs
 #, rust-format
 msgid "no bus ({error})"
 msgstr ""
@@ -3364,6 +3374,13 @@ msgstr ""
 msgid "the profiles for kanshi can't be written: {error}"
 msgstr ""
 
+#: crates/core/src/outputs/mirror.rs
+#, rust-format
+msgid ""
+"The workspaces moved for a mirror can't be noted in {file} ({error}), so "
+"they won't move back when the mirror ends"
+msgstr ""
+
 #: crates/core/src/outputs/new_display.rs
 #, rust-format
 msgid "New display: {display}"
@@ -3441,12 +3458,6 @@ msgstr ""
 #: crates/core/src/printers/discovery.rs
 #, rust-format
 msgid "Avahi isn't running ({error})"
-msgstr ""
-
-#: crates/core/src/printers/discovery.rs
-#: crates/gui/src/widgets/bluetooth/mod.rs
-#: crates/gui/src/widgets/network/mod.rs
-msgid "no bus"
 msgstr ""
 
 #: crates/core/src/printers/mod.rs

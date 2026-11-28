@@ -4,6 +4,7 @@
 //! The BlueZ backend: its objects on the system bus, read in one call, the methods behind the
 //! actions, the pairing agent, and a stream of its signals.
 
+use crate::dbus::Endpoint;
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, PoisonError};
@@ -80,6 +81,28 @@ impl Bluez {
             Error::Unavailable(Text::new(msg!("no system bus ({error})")).arg("error", error))
         })?;
         Self::build(builder, Some(PathBuf::from(battery::POWER_SUPPLY))).await
+    }
+
+    /// Connects to BlueZ at `endpoint`: [`Bluez::connect`] on the system bus, else
+    /// [`Bluez::connect_to`] its bus.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::Unavailable`] without a bus there or with [`Endpoint::Off`].
+    pub async fn at(endpoint: &Endpoint) -> Result<Self, Error> {
+        match endpoint {
+            Endpoint::System => Self::connect().await,
+            Endpoint::Session => {
+                let builder = zbus::connection::Builder::session().map_err(|error| {
+                    Error::Unavailable(
+                        Text::new(msg!("no session bus ({error})")).arg("error", error),
+                    )
+                })?;
+                Self::build(builder, None).await
+            }
+            Endpoint::Address(address) => Self::connect_to(address).await,
+            Endpoint::Off => Err(Error::Unavailable(msg!("no bus").into())),
+        }
     }
 
     /// Connects to the bus at `address` instead of the system bus: a private bus with a stand-in

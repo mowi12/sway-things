@@ -197,12 +197,14 @@ kanshi profile and live, with a workspace of its own for the picture (`mirror::w
 with windows on it to the display shown before its mirror starts, and again each time the hook runs (a workspace the
 user's config or another tool put there since would hide the picture, out of the pointer's reach), puts the display back
 apart if something set it among the others, and notes the workspaces in the profile (`mirror_workspaces`, with the sway
-session as `mirror_session`, so a later login gives nothing back), which `give_back_workspaces` moves back, with the
-display back at its place, when it shows its own content again; `mirror::leave_ended` has a display whose picture ended
-show a workspace like any other again, so none named after a picture stays behind; the mirror's window doesn't take the
-focus (`no_focus` by its title, in `20-output.conf` and sent before a mirror starts; a fullscreen window that takes it
-anyway gives it back, `mirror::apply_keeping_focus`). The app reads `displays.toml` again before it changes it, since
-the hook may have noted something meanwhile.
+session as `mirror_session`, so a later login gives nothing back; a note that can't be saved doesn't stop the mirror,
+but is reported, by the hook on stderr for sway's and kanshi's log and by the app with the displays' problems, through
+`best_effort`), which `give_back_workspaces` moves back, with the display back at its place, when it shows its own
+content again; `mirror::leave_ended` has a display whose picture ended show a workspace like any other again, so none
+named after a picture stays behind; the mirror's window doesn't take the focus (`no_focus` by its title, in
+`20-output.conf` and sent before a mirror starts; a fullscreen window that takes it anyway gives it back,
+`mirror::apply_keeping_focus`). The app reads `displays.toml` again before it changes it, since the hook may have noted
+something meanwhile.
 
 ### A picture that went comes back
 

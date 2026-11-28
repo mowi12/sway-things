@@ -7,6 +7,7 @@
 
 mod snapshot;
 
+use crate::dbus::Endpoint;
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
@@ -99,6 +100,28 @@ impl NetworkManager {
             Error::Unavailable(Text::new(msg!("no system bus ({error})")).arg("error", error))
         })?;
         Self::build(builder).await
+    }
+
+    /// Connects to NetworkManager at `endpoint`: [`NetworkManager::connect`] on the system bus,
+    /// else [`NetworkManager::connect_to`] its bus.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::Unavailable`] without a bus there or with [`Endpoint::Off`].
+    pub async fn at(endpoint: &Endpoint) -> Result<Self, Error> {
+        match endpoint {
+            Endpoint::System => Self::connect().await,
+            Endpoint::Session => {
+                let builder = zbus::connection::Builder::session().map_err(|error| {
+                    Error::Unavailable(
+                        Text::new(msg!("no session bus ({error})")).arg("error", error),
+                    )
+                })?;
+                Self::build(builder).await
+            }
+            Endpoint::Address(address) => Self::connect_to(address).await,
+            Endpoint::Off => Err(Error::Unavailable(msg!("no bus").into())),
+        }
     }
 
     /// Connects to the bus at `address` instead of the system bus: a private bus with a stand-in

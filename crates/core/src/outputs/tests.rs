@@ -391,7 +391,12 @@ fn the_displays_hook_switches_a_display_on_and_starts_no_mirror_without_profiles
     let dir = tempfile::tempdir().unwrap();
     let env = hook_env(dir.path(), "version = 1\n");
     let sway = with_outputs(&[ALL_OFF]);
-    let switched = block_on(super::hooks::displays(&mut sway.connect(), &env)).unwrap();
+    let switched = block_on(super::hooks::displays(
+        &mut sway.connect(),
+        &env,
+        &mut Vec::new(),
+    ))
+    .unwrap();
     assert_eq!(switched.as_deref(), Some("eDP-1"));
     assert_eq!(sway.commands(), [r#"output "eDP-1" enable"#]);
     // Nothing of kanshi's was written: the hook had no kanshi files.
@@ -403,7 +408,12 @@ fn the_displays_hook_switches_a_display_on_and_starts_no_mirror_without_profiles
         kanshi: None,
     };
     let sway = with_outputs(&[ALL_OFF]);
-    let switched = block_on(super::hooks::displays(&mut sway.connect(), &env)).unwrap();
+    let switched = block_on(super::hooks::displays(
+        &mut sway.connect(),
+        &env,
+        &mut Vec::new(),
+    ))
+    .unwrap();
     assert_eq!(switched.as_deref(), Some("eDP-1"));
 }
 
@@ -414,7 +424,12 @@ fn the_workspaces_hook_places_by_the_rule_and_leaves_sway_alone_without_one() {
     // sway places the workspaces itself (the default): nothing is asked or sent.
     let env = hook_env(dir.path(), "version = 1\n");
     let sway = desk_sway();
-    let placed = block_on(super::hooks::workspaces(&mut sway.connect(), &env)).unwrap();
+    let placed = block_on(super::hooks::workspaces(
+        &mut sway.connect(),
+        &env,
+        &mut Vec::new(),
+    ))
+    .unwrap();
     assert_eq!(placed, 0);
     assert_eq!(sway.commands(), [] as [&str; 0]);
 
@@ -424,7 +439,12 @@ fn the_workspaces_hook_places_by_the_rule_and_leaves_sway_alone_without_one() {
         "version = 1\n\n[workspaces]\nplacement = \"round_robin\"\ncount = 3\n",
     );
     let sway = desk_sway();
-    block_on(super::hooks::workspaces(&mut sway.connect(), &env)).unwrap();
+    block_on(super::hooks::workspaces(
+        &mut sway.connect(),
+        &env,
+        &mut Vec::new(),
+    ))
+    .unwrap();
     // One message, each workspace with the other displays to fall back to.
     assert_eq!(
         sway.commands(),
@@ -441,7 +461,12 @@ fn the_mirror_hook_does_nothing_without_a_profile_that_mirrors() {
     let dir = tempfile::tempdir().unwrap();
     let env = hook_env(dir.path(), "version = 1\n");
     let sway = desk_sway();
-    let started = block_on(super::hooks::mirror(&mut sway.connect(), &env)).unwrap();
+    let started = block_on(super::hooks::mirror(
+        &mut sway.connect(),
+        &env,
+        &mut Vec::new(),
+    ))
+    .unwrap();
     assert_eq!(started, 0);
     assert_eq!(sway.commands(), [] as [&str; 0]);
 }
