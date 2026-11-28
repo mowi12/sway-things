@@ -4,24 +4,6 @@
 # every placeholder `why` with the reason; see wiki/Testing.md, "Architecture tests".
 
 [[violation]]
-rule = "R2-file-cycles"
-from = "cli::displays"
-to = "cli::hook"
-why = "`displays` reuses `hook::kanshi_files`, and the hook runs `wallpaper`, which uses `displays`: the kanshi file helper moves into `displays` or a module of its own."
-
-[[violation]]
-rule = "R2-file-cycles"
-from = "cli::hook"
-to = "cli::wallpaper"
-why = "The hook dispatches to `wallpaper::hook_wallpaper`; the cycle ends when `displays` no longer uses `hook` (see that entry)."
-
-[[violation]]
-rule = "R2-file-cycles"
-from = "cli::wallpaper"
-to = "cli::displays"
-why = "`wallpaper` lists the displays through `displays::Displays`; the cycle ends when `displays` no longer uses `hook` (see that entry)."
-
-[[violation]]
 rule = "R7-participants"
 from = "core::apply"
 to = "core::apps"

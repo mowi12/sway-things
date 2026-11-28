@@ -44,7 +44,42 @@ pub enum Hook {
     Waybar,
 }
 
+/// What a hook needs before it runs: one classification the command line dispatches by.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Needs {
+    /// Nothing loaded for it: it reads what it needs itself (an app to start, the clipboard
+    /// history's switch, the notification daemon), so it starts fast and works where the settings
+    /// can't be loaded.
+    Nothing,
+    /// A connection to sway, the session of `$SWAYSOCK` or, for a hook kanshi runs, sway's newest
+    /// socket, and the files of the displays: the hooks of the displays.
+    Client,
+    /// The user's whole session: the settings, the applier and the include status.
+    Session,
+}
+
 impl Hook {
+    /// What it needs before it runs.
+    pub const fn needs(self) -> Needs {
+        match self {
+            Self::Launch
+            | Self::Autostart
+            | Self::Clipboard
+            | Self::Timezone
+            | Self::NotificationClick
+            | Self::NotificationDaemon
+            | Self::Quick => Needs::Nothing,
+            Self::Displays | Self::Workspaces | Self::Mirror | Self::NewDisplay => Needs::Client,
+            Self::Gsettings | Self::Wallpaper | Self::NightLight | Self::Waybar => Needs::Session,
+        }
+    }
+
+    /// Whether the command line warns of the problems of the settings files before it runs: a hook
+    /// that loads them ([`Needs::Session`]), except `waybar`, which reports its own.
+    pub const fn warns_of_settings_problems(self) -> bool {
+        matches!(self.needs(), Needs::Session) && !matches!(self, Self::Waybar)
+    }
+
     /// Every hook.
     pub const ALL: [Self; 15] = [
         Self::Gsettings,
@@ -158,3 +193,46 @@ impl QuickSwitch {
 
 /// The action of `sway-things hook quick` that prints the switch's state.
 pub const QUICK_STATE: &str = "state";
+
+#[cfg(test)]
+mod tests {
+    use super::{Hook, Needs};
+
+    #[test]
+    fn only_the_hooks_that_read_the_settings_load_the_session_and_warn_of_its_problems() {
+        let session: Vec<Hook> = Hook::ALL
+            .into_iter()
+            .filter(|hook| hook.needs() == Needs::Session)
+            .collect();
+        assert_eq!(
+            session,
+            [
+                Hook::Gsettings,
+                Hook::Wallpaper,
+                Hook::NightLight,
+                Hook::Waybar
+            ]
+        );
+        let warning: Vec<Hook> = Hook::ALL
+            .into_iter()
+            .filter(|hook| hook.warns_of_settings_problems())
+            .collect();
+        assert_eq!(
+            warning,
+            [Hook::Gsettings, Hook::Wallpaper, Hook::NightLight]
+        );
+        let client: Vec<Hook> = Hook::ALL
+            .into_iter()
+            .filter(|hook| hook.needs() == Needs::Client)
+            .collect();
+        assert_eq!(
+            client,
+            [
+                Hook::Displays,
+                Hook::Workspaces,
+                Hook::Mirror,
+                Hook::NewDisplay
+            ]
+        );
+    }
+}

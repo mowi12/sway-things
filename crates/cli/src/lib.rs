@@ -31,8 +31,8 @@ use anstream::{AutoStream, ColorChoice};
 use change::{Change, Reset, fail, get, reset, set, show_generated};
 use clap::builder::PossibleValuesParser;
 use clap::{Parser, Subcommand};
-use displays::{Displays, follow_combination, note_kanshi};
-use hook::{hook_clipboard, hook_for_user, kanshi_files, read_history, run_hook};
+use displays::{Displays, follow_combination, kanshi_files, note_kanshi};
+use hook::{hook_for_user, run_hook};
 use sway_things_core::apply::{Applier, Opened};
 use sway_things_core::bluetooth::Bluez;
 use sway_things_core::command;
@@ -422,18 +422,14 @@ pub async fn run_for_user(command: &Command) -> Exit {
     match command {
         Command::Doctor(args) => return doctor_for_user(args, &mut err).await,
         Command::Open { link } => return open(link.as_deref(), &mut err),
-        Command::Hook(
-            hook @ (Hook::Displays
-            | Hook::Workspaces
-            | Hook::Mirror
-            | Hook::NewDisplay
-            | Hook::Launch { .. }
-            | Hook::Autostart),
-        ) => {
+        // A hook loads only what it needs ([`command::Needs`]); one that needs the whole session
+        // runs below like any command.
+        Command::Hook(hook) if hook.name().needs() == command::Needs::Nothing => {
+            return hook::run_without_session(hook, &mut err).await;
+        }
+        Command::Hook(hook) if hook.name().needs() == command::Needs::Client => {
             return hook_for_user(hook, &mut err).await;
         }
-        Command::Hook(Hook::Clipboard) => return hook_clipboard(read_history, &mut err),
-        Command::Hook(Hook::Timezone) => return hook::hook_timezone(&mut err).await,
         Command::Screenshot { area } => return capture::screenshot(*area, &mut err).await,
         Command::Record { area } => return capture::record(*area, &mut err).await,
         Command::Clipboard(action) => return capture::clipboard(*action, &mut err).await,
@@ -445,11 +441,6 @@ pub async fn run_for_user(command: &Command) -> Exit {
                 &mut err,
             )
             .await;
-        }
-        Command::Hook(
-            hook @ (Hook::NotificationClick { .. } | Hook::NotificationDaemon | Hook::Quick { .. }),
-        ) => {
-            return notify::notification_hook_for_user(hook, &mut err).await;
         }
         Command::Notifications(command)
             if !matches!(command, NotificationsCommand::ImportSwaync { .. }) =>
@@ -680,25 +671,14 @@ async fn system_details(compositor: Option<Compositor>) -> Details {
 /// Whether `command` reports the problems of the settings files itself or reads none of them, so
 /// [`run`] doesn't warn of them first.
 fn reports_its_own_problems(command: &Command) -> bool {
+    if let Command::Hook(hook) = command {
+        return !hook.name().warns_of_settings_problems();
+    }
     matches!(
         command,
         Command::Doctor(_)
             | Command::Open { .. }
             | Command::Notifications(_)
-            | Command::Hook(
-                Hook::Displays
-                    | Hook::Workspaces
-                    | Hook::Mirror
-                    | Hook::NewDisplay
-                    | Hook::Clipboard
-                    | Hook::Timezone
-                    | Hook::Launch { .. }
-                    | Hook::Autostart
-                    | Hook::NotificationClick { .. }
-                    | Hook::NotificationDaemon
-                    | Hook::Quick { .. }
-                    | Hook::Waybar
-            )
             | Command::Screenshot { .. }
             | Command::Record { .. }
             | Command::Clipboard(_)
