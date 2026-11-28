@@ -18,6 +18,7 @@
 //! A deep link points to a row: [`PageView::point_to`] expands its group, scrolls it into view,
 //! gives its control the keyboard focus and tints it with the accent for a moment.
 
+use super::Services;
 use std::cell::RefCell;
 use std::collections::BTreeSet;
 use std::rc::Rc;
@@ -193,11 +194,11 @@ impl PageView {
     /// their sections, with a row per setting, and the generated files the page writes to below.
     /// The rows of a group of settings go below a [`GroupRow`]. Per-device settings get a
     /// [`DeviceSelector`] per input type. `None` if the page has no settings with a row.
-    pub fn for_settings(model: &Model, page: Page) -> Option<Self> {
+    pub fn for_settings(model: &Model, page: Page, services: &Services) -> Option<Self> {
         let body = gtk::Box::new(gtk::Orientation::Vertical, 0);
         let mut sections = Vec::new();
         let mut first = true;
-        let before = parts::before_rows(model, page, &body, &mut sections, &mut first);
+        let before = parts::before_rows(model, page, services, &body, &mut sections, &mut first);
         let mut section: Option<(Msg, gtk::ListBox)> = None;
         let mut groups: Vec<DeviceGroup> = Vec::new();
         let mut files: BTreeSet<ConfigFile> = parts::files(page).into_iter().collect();
@@ -589,11 +590,7 @@ fn footer(model: &Model, files: BTreeSet<ConfigFile>) -> Option<gtk::Box> {
             msg!("Show {file}"),
             &[("file", &file.file_name())],
         ))]);
-        show.connect_clicked(move |button| {
-            if let Some(window) = button.root().and_downcast::<crate::window::Window>() {
-                window.show_generated(Some(file));
-            }
-        });
+        show.connect_clicked(move |button| super::show_generated(button, Some(file)));
         let line = gtk::Box::new(gtk::Orientation::Horizontal, 8);
         line.append(&label);
         line.append(&show);

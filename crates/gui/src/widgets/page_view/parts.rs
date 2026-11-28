@@ -6,6 +6,7 @@
 //! widgets below a row. [`PageView::for_settings`](super::PageView::for_settings) asks here and
 //! names no page itself.
 
+use crate::widgets::Services;
 use gtk::prelude::*;
 use sway_things_core::outputs;
 use sway_things_core::registry::{ConfigFile, Page, Setting};
@@ -40,13 +41,14 @@ pub(super) struct Before {
 pub(super) fn before_rows(
     model: &Model,
     page: Page,
+    services: &Services,
     body: &gtk::Box,
     sections: &mut Vec<Section>,
     first: &mut bool,
 ) -> Before {
     match page {
         Page::About => {
-            sections.push(about_section(model, body));
+            sections.push(about_section(model, body, services));
             sections.push(generated_section(model, body));
             *first = false;
             Before::default()

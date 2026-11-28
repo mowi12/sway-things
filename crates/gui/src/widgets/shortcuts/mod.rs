@@ -33,7 +33,7 @@ use gtk::glib;
 use gtk::prelude::*;
 use sway_things_core::bindings::ours::{BINDINGS, Group};
 use sway_things_core::bindings::{Clash, ClashKind, DEFAULT_MODE, Listing, Row, RowKind, Source};
-use sway_things_core::registry::{Link, Page, Registry, Value};
+use sway_things_core::registry::{Page, Registry, Value};
 use sway_things_core::sway_config::bindings::{Category, Flags, Keymap, Origin};
 
 use super::setting_row::tilde;
@@ -766,10 +766,7 @@ fn owner_button_title(key: &str) -> Option<String> {
 
 /// Opens the setting `key` in `main`, the app's window.
 fn open_setting(main: &gtk::Window, key: &str) {
-    let main = main.downcast_ref::<crate::window::Window>();
-    if let (Some(main), Ok(link)) = (main, Link::parse(key, Registry::builtin())) {
-        main.open_link(&link);
-    }
+    super::open_link(main, key);
 }
 
 /// What a clash means for a binding, in words.

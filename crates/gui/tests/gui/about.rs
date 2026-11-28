@@ -52,7 +52,7 @@ pub(crate) fn check_about() -> Outcome {
         .iter()
         .map(|label| label.label().to_string())
         .collect();
-    let gtk_version = sway_things_gui::app::gtk_version();
+    let gtk_version = sway_things_gui::widgets::gtk_version();
     let dynamic = [
         env!("CARGO_PKG_VERSION").to_owned(),
         SWAYFX.to_string(),

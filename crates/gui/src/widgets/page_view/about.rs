@@ -3,6 +3,7 @@
 
 //! The sections of About & Maintenance built by hand: the system details with their copy button
 //! and the project's links, and the generated files.
+use crate::widgets::{Endpoints, Services};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::time::Duration;
@@ -52,7 +53,7 @@ const COPIED_FOR: Duration = Duration::from_secs(2);
 /// Things, the compositor, GTK, the distribution, NetworkManager, the sound server, CUPS,
 /// cups-pk-helper, the kernel and the tools the pages delegate to), a button that copies them for
 /// a bug report, then the project's links, which open in the default browser. The details are read again each time the section shows.
-pub(super) fn about_section(model: &Model, body: &gtk::Box) -> Section {
+pub(super) fn about_section(model: &Model, body: &gtk::Box, services: &Services) -> Section {
     let title = msg!("About");
     let section = Section::new(model, Page::About, title.msgid(), tr(title), true);
     body.append(&section.header);
@@ -86,21 +87,21 @@ pub(super) fn about_section(model: &Model, body: &gtk::Box) -> Section {
     let copy = copy_button(&details);
     section.body.append(&copy);
     let compositor = model.compositor();
+    let services = services.clone();
     list.connect_map(glib::clone!(
         #[strong]
         details,
         #[weak]
         copy,
-        move |list| {
-            let window = list.root().and_downcast::<crate::window::Window>();
-            let services = Services::of(window.as_ref());
+        move |_| {
+            let endpoints = services.endpoints();
             let values = values.clone();
             let details = details.clone();
             glib::spawn_future_local(glib::clone!(
                 #[weak]
                 copy,
                 async move {
-                    let read = read_details(compositor, services).await;
+                    let read = read_details(compositor, endpoints).await;
                     for (label, (_, value)) in values.iter().zip(read.lines()) {
                         label.set_label(&shown(&value));
                     }
@@ -120,29 +121,8 @@ pub(super) fn about_section(model: &Model, body: &gtk::Box) -> Section {
     section
 }
 
-/// Where the system details ask the services: where the window's pages find them.
-struct Services {
-    network: NetworkBus,
-    sound: SoundServer,
-    bluetooth: BluetoothBus,
-    print: PrintService,
-}
-
-impl Services {
-    /// Where `window`'s pages find the services; none without a window.
-    fn of(window: Option<&crate::window::Window>) -> Self {
-        use crate::window::Window;
-        Self {
-            network: window.map_or(NetworkBus::Off, Window::network_bus),
-            sound: window.map_or(SoundServer::Off, Window::sound_server),
-            bluetooth: window.map_or(BluetoothBus::Off, Window::bluetooth_bus),
-            print: window.map_or(PrintService::Off, Window::print_service),
-        }
-    }
-}
-
-/// Reads the system details, asking the `services`.
-async fn read_details(compositor: Option<Compositor>, services: Services) -> Details {
+/// Reads the system details, asking the services at `services`.
+async fn read_details(compositor: Option<Compositor>, services: Endpoints) -> Details {
     let nm = match services.network {
         NetworkBus::System => NetworkManager::connect().await.ok(),
         NetworkBus::Address(address) => NetworkManager::connect_to(&address).await.ok(),
@@ -165,7 +145,7 @@ async fn read_details(compositor: Option<Compositor>, services: Services) -> Det
     };
     Details::read(
         compositor,
-        Some(crate::app::gtk_version()),
+        Some(crate::widgets::gtk_version()),
         nm.as_ref(),
         sound.as_ref(),
         bluez.as_ref(),
@@ -300,11 +280,7 @@ pub(super) fn generated_section(model: &Model, body: &gtk::Box) -> Section {
     show.update_property(&[gtk::accessible::Property::Label(tr(msg!(
         "Show generated config"
     )))]);
-    show.connect_clicked(|button| {
-        if let Some(window) = button.root().and_downcast::<crate::window::Window>() {
-            window.show_generated(None);
-        }
-    });
+    show.connect_clicked(|button| crate::widgets::show_generated(button, None));
     let row = gtk::Box::new(gtk::Orientation::Horizontal, 12);
     row.append(&text);
     row.append(&show);

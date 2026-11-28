@@ -23,36 +23,6 @@ why = "`wallpaper` lists the displays through `displays::Displays`; the cycle en
 
 [[violation]]
 rule = "R2-file-cycles"
-from = "gui::app"
-to = "gui::window"
-why = "The application builds the window; the cycle ends when the widgets stop reaching the window and the app (see the `gui::widgets` entries)."
-
-[[violation]]
-rule = "R2-file-cycles"
-from = "gui::widgets::apps"
-to = "gui::widgets::shortcuts"
-why = "The Apps page reuses the key helpers of Keyboard Shortcuts (`GdkKeymap`, `clash_line`, `place`); on the cycle only through `widgets::shortcuts` → `window`; it ends when the widgets stop downcasting `root()` to `Window` (see those entries)."
-
-[[violation]]
-rule = "R2-file-cycles"
-from = "gui::widgets::bar::files"
-to = "gui::window"
-why = "The Bar page's files row downcasts `root()` to `Window` to open the generated config; it ends when the widgets stop downcasting `root()` to `Window` (see those entries)."
-
-[[violation]]
-rule = "R2-file-cycles"
-from = "gui::widgets::capture"
-to = "gui::widgets::shortcuts"
-why = "Screenshots & Clipboard reuses the key capture of Keyboard Shortcuts; on the cycle only through `widgets::shortcuts` → `window`; it ends when the widgets stop downcasting `root()` to `Window` (see those entries)."
-
-[[violation]]
-rule = "R2-file-cycles"
-from = "gui::widgets::capture"
-to = "gui::widgets::shortcuts::editor"
-why = "Screenshots & Clipboard reuses the key editor of Keyboard Shortcuts; on the cycle only through `widgets::shortcuts` → `window`; it ends when the widgets stop downcasting `root()` to `Window` (see those entries)."
-
-[[violation]]
-rule = "R2-file-cycles"
 from = "gui::widgets::cursor"
 to = "gui::widgets::setting_row"
 why = "The Cursor page's parts add to its setting rows, as they should; fine once the group row no longer reads the page's labels (see `group_row` → `cursor`)."
@@ -101,111 +71,15 @@ why = "The Look page's parts add to its setting rows, as they should; fine once 
 
 [[violation]]
 rule = "R2-file-cycles"
-from = "gui::widgets::page_view"
-to = "gui::widgets::apps"
-why = "The page view builds the custom pages, as it should; on the cycle only through `widgets::shortcuts` → `window`; it ends when the widgets stop downcasting `root()` to `Window` (see those entries)."
-
-[[violation]]
-rule = "R2-file-cycles"
-from = "gui::widgets::page_view"
-to = "gui::widgets::apps::autostart"
-why = "The page view builds the custom pages, as it should; on the cycle only through `widgets::shortcuts` → `window`; it ends when the widgets stop downcasting `root()` to `Window` (see those entries)."
-
-[[violation]]
-rule = "R2-file-cycles"
-from = "gui::widgets::page_view"
-to = "gui::widgets::shortcuts"
-why = "The page view builds the custom pages, as it should; on the cycle only through `widgets::shortcuts` → `window`; it ends when the widgets stop downcasting `root()` to `Window` (see those entries)."
-
-[[violation]]
-rule = "R2-file-cycles"
-from = "gui::widgets::page_view"
-to = "gui::window"
-why = "A widget reaches the window by downcasting `root()` to `Window`; it gets what it needs passed in instead."
-
-[[violation]]
-rule = "R2-file-cycles"
-from = "gui::widgets::page_view::about"
-to = "gui::app"
-why = "The About dialog reads `app::gtk_version`; the version moves into a module of its own that both use."
-
-[[violation]]
-rule = "R2-file-cycles"
-from = "gui::widgets::page_view::about"
-to = "gui::window"
-why = "A widget reaches the window by downcasting `root()` to `Window`; it gets what it needs passed in instead."
-
-[[violation]]
-rule = "R2-file-cycles"
-from = "gui::widgets::page_view::parts"
-to = "gui::widgets::apps"
-why = "The page view builds the custom pages, as it should; on the cycle only through `widgets::shortcuts` → `window`; it ends when the widgets stop downcasting `root()` to `Window` (see those entries)."
-
-[[violation]]
-rule = "R2-file-cycles"
-from = "gui::widgets::page_view::parts"
-to = "gui::widgets::bar"
-why = "The page view adds the Bar page's parts, as it should; on the cycle only through `widgets::bar::files` → `window`; it ends when the widgets stop downcasting `root()` to `Window` (see those entries)."
-
-[[violation]]
-rule = "R2-file-cycles"
-from = "gui::widgets::page_view::parts"
-to = "gui::widgets::capture"
-why = "The page view builds the custom pages, as it should; on the cycle only through `widgets::shortcuts` → `window`; it ends when the widgets stop downcasting `root()` to `Window` (see those entries)."
-
-[[violation]]
-rule = "R2-file-cycles"
-from = "gui::widgets::page_view::parts"
-to = "gui::widgets::shortcuts"
-why = "The page view builds the custom pages, as it should; on the cycle only through `widgets::shortcuts` → `window`; it ends when the widgets stop downcasting `root()` to `Window` (see those entries)."
-
-[[violation]]
-rule = "R2-file-cycles"
 from = "gui::widgets::setting_row::indicators"
 to = "gui::widgets::group_row"
 why = "`group_row` and `setting_row` share their helpers both ways (`group_row::value_text`, `setting_row::shows_directives`), and the group row reads the Cursor and Look pages' value labels: move the shared row helpers and labels into a widget module of their own that both rows use."
 
 [[violation]]
 rule = "R2-file-cycles"
-from = "gui::widgets::shortcuts"
-to = "gui::window"
-why = "A widget reaches the window by downcasting `root()` to `Window`; it gets what it needs passed in instead."
-
-[[violation]]
-rule = "R2-file-cycles"
-from = "gui::widgets::welcome"
-to = "gui::widgets::page_view"
-why = "The welcome page takes `page_view::MARGINS`; on the cycle only through `welcome` → `window` (see that entry), and the margins can move into a widget module of their own."
-
-[[violation]]
-rule = "R2-file-cycles"
-from = "gui::widgets::welcome"
-to = "gui::window"
-why = "A widget reaches the window by downcasting `root()` to `Window`; it gets what it needs passed in instead."
-
-[[violation]]
-rule = "R2-file-cycles"
 from = "gui::widgets::xkb_options"
 to = "gui::widgets::keyboard"
 why = "The XKB option browser reuses `keyboard::{follow, plain_row}`; they move into a widget module of their own (see `keyboard` → `xkb_options`)."
-
-[[violation]]
-rule = "R2-file-cycles"
-from = "gui::window"
-to = "gui::widgets::page_view"
-why = "The window builds its pages from the widgets, as it should; the cycle ends when the widgets stop reaching the window (see the `gui::widgets` entries)."
-
-[[violation]]
-rule = "R2-file-cycles"
-from = "gui::window"
-to = "gui::widgets::welcome"
-why = "The window builds its pages from the widgets, as it should; the cycle ends when the widgets stop reaching the window (see the `gui::widgets` entries)."
-
-[[violation]]
-rule = "R2-file-cycles"
-from = "gui::window::imp"
-to = "gui::widgets::welcome"
-why = "The window builds its pages from the widgets, as it should; the cycle ends when the widgets stop reaching the window (see the `gui::widgets` entries)."
 
 [[violation]]
 rule = "R7-participants"

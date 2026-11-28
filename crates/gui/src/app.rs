@@ -137,17 +137,7 @@ pub fn version_text() -> String {
     format!(
         "sway-things-gui {}\nGTK {}\n",
         env!("CARGO_PKG_VERSION"),
-        gtk_version()
-    )
-}
-
-/// The version of GTK the app runs with, not the one it was built with.
-pub fn gtk_version() -> String {
-    format!(
-        "{}.{}.{}",
-        gtk::major_version(),
-        gtk::minor_version(),
-        gtk::micro_version()
+        crate::widgets::gtk_version()
     )
 }
 

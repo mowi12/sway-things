@@ -195,21 +195,23 @@
   net, and options they don't know stay as they are.
 - **Live pages** (`crates/gui/src/widgets/bluetooth/`, `network/`, `sound/`): Bluetooth, Network and Sound show state
   that a service owns (BlueZ, NetworkManager, the sound server), not settings, so they aren't built from the registry.
-  `Window::build_page` builds each one around a handle from the core ([Backends](Backends.md)), hands it the one
-  preference it follows (`app.bluetooth_search`, `app.wifi_search`, `app.sound_above_100`) and puts its _Advanced…_
-  button, which starts the specialist tool, in the page header. Each page follows the service's change stream on the
-  main loop (`glib::spawn_future_local`, holding the page by a `WeakRef`), reads a new snapshot at most every 200 ms
-  (Sound 100 ms, `live::follow_changes`) and updates its rows in place; the tasks end in `dispose`. Bluetooth follows
-  UPower's changes too and, while the snapshot says `ChargeSource::Kernel` (no UPower, and a paired device connected or
-  a device's battery among the kernel's power supplies, which report nothing), reads a snapshot every 30 s;
-  `bluetooth/rows.rs` turns a battery into the row's text and icon. The sections, rows and hints are the shared ones of
-  `widgets/list.rs` (the notices of every page are `widgets/notice.rs`), the forget dialog is `live::confirm_forget`,
-  and `window::live_view` puts each page under its title with its _Advanced…_ button. Bluetooth and Network search only
-  while the page is on screen and the radio is on, or after _Search_ with the preference set to manual. Their dialogs
-  (`dialogs.rs`) take the pairing agent's and the secret agent's questions (Wi-Fi passwords, a VPN plugin's fields, the
-  steps of an OpenConnect sign-in), renaming, passwords, hidden networks and forgetting. Device, network and app names
-  are untrusted and only ever set as plain label text. The tests run the pages against the stand-ins of
-  `bluetooth::stand_in`, `network::stand_in` and `sound::stand_in`.
+  `Window::build_page` builds each one around a handle from the core ([Backends](Backends.md)) at the endpoint the
+  window's `Services` name (the About section reads the system details there too; a test points one at a stand-in with
+  `Window::use_network_bus` and its siblings), hands it the one preference it follows (`app.bluetooth_search`,
+  `app.wifi_search`, `app.sound_above_100`) and puts its _Advanced…_ button, which starts the specialist tool, in the
+  page header. Each page follows the service's change stream on the main loop (`glib::spawn_future_local`, holding the
+  page by a `WeakRef`), reads a new snapshot at most every 200 ms (Sound 100 ms, `live::follow_changes`) and updates its
+  rows in place; the tasks end in `dispose`. Bluetooth follows UPower's changes too and, while the snapshot says
+  `ChargeSource::Kernel` (no UPower, and a paired device connected or a device's battery among the kernel's power
+  supplies, which report nothing), reads a snapshot every 30 s; `bluetooth/rows.rs` turns a battery into the row's text
+  and icon. The sections, rows and hints are the shared ones of `widgets/list.rs` (the notices of every page are
+  `widgets/notice.rs`), the forget dialog is `live::confirm_forget`, and `window::live_view` puts each page under its
+  title with its _Advanced…_ button. Bluetooth and Network search only while the page is on screen and the radio is on,
+  or after _Search_ with the preference set to manual. Their dialogs (`dialogs.rs`) take the pairing agent's and the
+  secret agent's questions (Wi-Fi passwords, a VPN plugin's fields, the steps of an OpenConnect sign-in), renaming,
+  passwords, hidden networks and forgetting. Device, network and app names are untrusted and only ever set as plain
+  label text. The tests run the pages against the stand-ins of `bluetooth::stand_in`, `network::stand_in` and
+  `sound::stand_in`.
 - **Printers page** (`crates/gui/src/widgets/printers/`; its rows in `rows.rs`, what they do in `actions.rs`, the
   dialogs for adding a printer, its details and removing it in `dialogs.rs`, the ink and toner bars in `supplies.rs`):
   live like the pages above, but CUPS has no change stream to follow, so it reads a snapshot every 2 s while it is on
@@ -298,6 +300,10 @@
   light/dark preference; before 4.20 the app reads `org.freedesktop.appearance color-scheme` from the XDG Settings
   portal over GIO's D-Bus and follows its changes. The WCAG math (luminance, contrast ratio, text on a fill, a color
   made readable on a background) lives in `crates/core/src/theme.rs`, shared with the GUI's contrast check.
+- **No page reaches for the window**: a widget never downcasts `root()` to the window. What a page needs comes with its
+  constructor (the model, the `Services`), and what it asks of the window goes through the window's actions:
+  `win.show-generated` (`widgets::show_generated`) and `win.open-link` (`widgets::open_link`). So the widgets depend on
+  no window, and the architecture test sees no cycle between them.
 - **Concurrency**: one event loop. Futures run on the GTK main context (`glib::spawn_future_local`); I/O uses
   executor-agnostic, async-io based crates (zbus, async-process, and our own IPC wire format on async-io); the CLI uses
   `async_io::block_on`. No tokio. `crates/core` must not depend on a specific executor. This way the UI updates directly

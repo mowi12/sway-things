@@ -46,6 +46,8 @@ mod imp {
         pub(super) spinner_slot: gtk::Box,
         pub(super) spinner: RefCell<Option<gtk::Spinner>>,
         pub(super) config: RefCell<Option<PathBuf>>,
+        /// The settings, for the editor to open the config with.
+        pub(super) model: RefCell<Option<crate::model::Model>>,
     }
 
     #[glib::object_subclass]
@@ -294,6 +296,11 @@ impl Welcome {
         );
     }
 
+    /// Opens the config with the editor the settings of `model` choose.
+    pub fn set_model(&self, model: &crate::model::Model) {
+        self.imp().model.replace(Some(model.clone()));
+    }
+
     /// Opens the config in the user's text editor.
     fn open_config(&self) {
         let imp = self.imp();
@@ -301,10 +308,10 @@ impl Welcome {
             return;
         };
         imp.error.set_visible(false);
-        let window = self.root().and_downcast::<crate::window::Window>();
+        let model = imp.model.borrow().clone();
         crate::editor::open(
             self,
-            window.as_ref().and_then(crate::window::Window::model),
+            model.as_ref(),
             &config,
             None,
             glib::clone!(

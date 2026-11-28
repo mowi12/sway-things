@@ -34,6 +34,7 @@ mod region;
 mod row_layout;
 mod scroll_line;
 mod search_button;
+mod services;
 mod setting_row;
 mod shortcuts;
 mod sidebar;
@@ -63,6 +64,9 @@ pub use printers::{PrintersPage, ScanDialog, ScanService, Service as PrintServic
 pub use region::RegionTimePage;
 pub use row_layout::{RowLayout, TEXT_WIDTH};
 pub use scroll_line::{FULL_OFFSET, ScrollLine, scroller_in};
+pub use services::{
+    Endpoints, OPEN_LINK, SHOW_GENERATED, Services, gtk_version, open_link, show_generated,
+};
 pub use setting_row::SettingRow;
 pub use shortcuts::{Captured, Editor as ShortcutEditor, GdkKeymap, ShortcutList, capture};
 pub use sidebar::Sidebar;

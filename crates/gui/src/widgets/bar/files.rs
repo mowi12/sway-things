@@ -34,9 +34,7 @@ pub fn row(ctx: &Rc<Ctx>) -> gtk::Widget {
     show.connect_clicked(move |button| {
         let Some(ctx) = weak.upgrade() else { return };
         if matches!(ctx.value(keys::BACKEND), Some(Value::Choice(id)) if id == "swaybar") {
-            if let Some(window) = button.root().and_downcast::<crate::window::Window>() {
-                window.show_generated(Some(ConfigFile::Bar));
-            }
+            crate::widgets::show_generated(button, Some(ConfigFile::Bar));
         } else {
             open(&ctx, button.upcast_ref());
         }
