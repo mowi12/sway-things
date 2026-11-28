@@ -86,7 +86,22 @@ pub(super) fn before_rows(
             bar::before(model, body);
             Before::default()
         }
-        _ => Before::default(),
+        Page::MouseTouchpad
+        | Page::Keyboard
+        | Page::CursorTablet
+        | Page::Sound
+        | Page::Bluetooth
+        | Page::Network
+        | Page::PrintersScanners
+        | Page::Windows
+        | Page::Wallpaper
+        | Page::WindowBehavior
+        | Page::Workspaces
+        | Page::AppsAutostart
+        | Page::ScreenshotsClipboard
+        | Page::PowerLock
+        | Page::RegionTime
+        | Page::Accessibility => Before::default(),
     }
 }
 
@@ -106,7 +121,26 @@ pub(super) fn after_rows(
         Page::Workspaces => add_workspace_map(model, sections),
         Page::AppsAutostart => add_apps_parts(model, sections),
         Page::Notifications => follow_daemon(sections, daemon),
-        _ => {}
+        Page::Keyboard
+        | Page::CursorTablet
+        | Page::Displays
+        | Page::Sound
+        | Page::Bluetooth
+        | Page::Network
+        | Page::PrintersScanners
+        | Page::Windows
+        | Page::Wallpaper
+        | Page::AppsLookFeel
+        | Page::Bar
+        | Page::WindowBehavior
+        | Page::KeyboardShortcuts
+        | Page::ScreenshotsClipboard
+        | Page::PowerLock
+        | Page::BrightnessNightLight
+        | Page::RegionTime
+        | Page::Accessibility
+        | Page::Environment
+        | Page::About => {}
     }
 }
 

@@ -195,7 +195,8 @@
   net, and options they don't know stay as they are.
 - **Live pages** (`crates/gui/src/widgets/bluetooth/`, `network/`, `sound/`): Bluetooth, Network and Sound show state
   that a service owns (BlueZ, NetworkManager, the sound server), not settings, so they aren't built from the registry.
-  `Window::build_page` builds each one around a handle from the core ([Backends](Backends.md)) at the endpoint the
+  `widgets::build_page` (`pages.rs`, the one exhaustive `match` over the pages that builds every page, so a new page
+  can't be forgotten) builds each one around a handle from the core ([Backends](Backends.md)) at the endpoint the
   window's `Services` name (the About section reads the system details there too; a test points one at a stand-in with
   `Window::use_network_bus` and its siblings), hands it the one preference it follows (`app.bluetooth_search`,
   `app.wifi_search`, `app.sound_above_100`) and puts its _Advanced…_ button, which starts the specialist tool, in the

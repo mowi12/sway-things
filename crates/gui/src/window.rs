@@ -9,16 +9,14 @@ use gtk::glib;
 use gtk::prelude::*;
 use gtk::subclass::prelude::*;
 use sway_things_core::apply::{Pending, Until};
-use sway_things_core::registry::{self, ConfigFile, Link, Page, Registry, Value};
+use sway_things_core::registry::{ConfigFile, Link, Page, Registry};
 
 use crate::i18n::{msg, msg_plural, ntrf, tr, trf};
 use crate::model::Model;
 use crate::widgets::{
-    BluetoothBus, BluetoothPage, Endpoints, GeneratedWindow, NetworkBus, NetworkPage, PageView,
-    Panes, Placeholder, PrintService, PrintersPage, RegionTimePage, ScanService, Sidebar,
-    SoundPage, SoundServer, Welcome,
+    BluetoothBus, Endpoints, GeneratedWindow, NetworkBus, OPEN_LINK, PageView, Panes, PrintService,
+    SHOW_GENERATED, ScanService, Sidebar, SoundServer, Welcome,
 };
-use crate::widgets::{OPEN_LINK, SHOW_GENERATED};
 
 /// The width of the sidebar, in pixels.
 const SIDEBAR_WIDTH: i32 = 240;
@@ -925,93 +923,7 @@ impl Window {
     }
 
     fn build_page(&self, page: Page) -> PageView {
-        // Live state from the sound server, not settings; only the preference for volume above
-        // 100 % comes from the model.
-        let endpoints = self.imp().services.endpoints();
-        if page == Page::Sound {
-            let body = SoundPage::new(&endpoints.sound);
-            if let Some(model) = self.imp().model.get() {
-                let weak = body.downgrade();
-                follow_toggle(model, registry::app::SOUND_ABOVE_100, move |above| {
-                    if let Some(body) = weak.upgrade() {
-                        body.set_above_100(above);
-                    }
-                });
-            }
-            return live_view(page, &body, body.advanced_button());
-        }
-        // Live state from BlueZ, not settings; only the preference for searching comes from the
-        // model.
-        if page == Page::Bluetooth {
-            let body = BluetoothPage::new(&endpoints.bluetooth);
-            if let Some(model) = self.imp().model.get() {
-                let weak = body.downgrade();
-                follow_manual_search(model, registry::app::BLUETOOTH_SEARCH, move |manual| {
-                    if let Some(body) = weak.upgrade() {
-                        body.set_manual_search(manual);
-                    }
-                });
-            }
-            return live_view(page, &body, body.advanced_button());
-        }
-        // Live state from NetworkManager, likewise.
-        if page == Page::Network {
-            let body = NetworkPage::new(&endpoints.network);
-            if let Some(model) = self.imp().model.get() {
-                let weak = body.downgrade();
-                follow_manual_search(model, registry::app::WIFI_SEARCH, move |manual| {
-                    if let Some(body) = weak.upgrade() {
-                        body.set_manual_search(manual);
-                    }
-                });
-            }
-            return live_view(page, &body, body.advanced_button());
-        }
-        // Live state from timedated; only the automatic time zone comes from the model.
-        if page == Page::RegionTime {
-            let model = self.imp().model.get();
-            let body = RegionTimePage::new(&endpoints.region, model);
-            let view = live_view(page, &body, None);
-            if let Some(model) = model.filter(|model| model.error().is_none()) {
-                let weak = body.downgrade();
-                follow_toggle(
-                    model,
-                    sway_things_core::registry::region::AUTOMATIC_TIMEZONE,
-                    move |on| {
-                        if let Some(body) = weak.upgrade() {
-                            body.set_automatic_timezone(on);
-                        }
-                    },
-                );
-                view.set_rows(body.rows());
-                view.add_page_reset(model, page);
-            }
-            return view;
-        }
-        // Live state from CUPS and SANE: nothing of it comes from the model.
-        if page == Page::PrintersScanners {
-            let body = PrintersPage::with_scanners(&endpoints.print, &endpoints.scan);
-            return live_view(page, &body, Some(body.advanced_button()));
-        }
-        let Some(model) = self.imp().model.get() else {
-            return PageView::unbuilt(page);
-        };
-        if page == Page::Wallpaper && model.error().is_none() {
-            let body = crate::widgets::wallpaper_page(model);
-            let view = PageView::new(tr(page.title()), tr(page.description()), &body);
-            view.add_page_reset(model, page);
-            return view;
-        }
-        if let Some(error) = model.error() {
-            let placeholder = Placeholder::new(
-                "dialog-error-symbolic",
-                tr(msg!("Settings can't be loaded")),
-                &error,
-            );
-            return PageView::new(tr(page.title()), tr(page.description()), &placeholder);
-        }
-        PageView::for_settings(model, page, &self.imp().services)
-            .unwrap_or_else(|| PageView::unbuilt(page))
+        crate::widgets::build_page(page, self.imp().model.get(), &self.imp().services)
     }
 
     /// Shows `message` in the banner above the page.
@@ -1142,47 +1054,4 @@ fn safety_text(model: &Model, pending: &Pending) -> String {
         msg!("Keep the change to {setting}? Reverting in {seconds} s"),
         &[("setting", &name), ("seconds", &seconds)],
     )
-}
-
-/// Calls `apply` with whether the switch `key` is on, now and whenever the settings change.
-fn follow_toggle(model: &Model, key: &str, apply: impl Fn(bool) + 'static) {
-    let Some(setting) = Registry::builtin().get(key) else {
-        return;
-    };
-    let update = move |model: &Model| {
-        apply(
-            model
-                .view(setting, None)
-                .is_some_and(|view| view.value == Value::Bool(true)),
-        );
-    };
-    update(model);
-    model.connect_changed(update);
-}
-
-/// Calls `apply` with whether the preference `key` asks for searches only on request, now and
-/// whenever the settings change.
-fn follow_manual_search(model: &Model, key: &str, apply: impl Fn(bool) + 'static) {
-    let Some(setting) = Registry::builtin().get(key) else {
-        return;
-    };
-    let update = move |model: &Model| {
-        apply(
-            model
-                .view(setting, None)
-                .is_some_and(|view| view.value == Value::Choice("manual".to_owned())),
-        );
-    };
-    update(model);
-    model.connect_changed(update);
-}
-
-/// The view of a live page (Bluetooth, Network, Sound): `body` under the page's title, with its
-/// `advanced` button, which starts the specialist tool, at the end of the header.
-fn live_view(page: Page, body: &impl IsA<gtk::Widget>, advanced: Option<gtk::Button>) -> PageView {
-    let view = PageView::new(tr(page.title()), tr(page.description()), body);
-    if let (Some(header), Some(advanced)) = (view.header(), advanced) {
-        header.set_end(&advanced);
-    }
-    view
 }
