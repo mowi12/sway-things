@@ -15,7 +15,7 @@ use std::rc::Rc;
 
 use gtk::prelude::*;
 use gtk::{gdk, glib};
-use sway_things_core::cursor::{self, CursorTheme, DEFAULT_SIZE, DEFAULT_THEME};
+use sway_things_core::cursor::{DEFAULT_SIZE, DEFAULT_THEME};
 use sway_things_core::registry::{MAP_AUTOMATIC, MAP_DESKTOP, Registry, Setting, Value};
 use sway_things_core::sway_config::Disk;
 
@@ -36,46 +36,15 @@ const MAPS: [&str; 2] = [
 /// The size the arrows of the theme list are drawn at.
 const PREVIEW_SIZE: i32 = 24;
 
-thread_local! {
-    /// The installed cursor themes, read once.
-    static THEMES: Vec<CursorTheme> = cursor::themes(&Disk);
-}
-
 /// The choices of a setting the page offers as a drop-down, each a value and its label: the
 /// themes, the sizes of the theme in effect, and the screens. `None` for other settings.
 pub fn choices(model: &Model, setting: &Setting) -> Option<Vec<(String, String)>> {
     match setting.key() {
-        THEME => Some(theme_choices()),
+        THEME => Some(super::values::cursor_theme_choices()),
         SIZE => Some(size_choices(model)),
         key if MAPS.contains(&key) => Some(screen_choices(model)),
         _ => None,
     }
-}
-
-/// How a summary shows the text `value` of `setting`: a cursor theme by the label of its
-/// choice ("Default", or the theme's title). `None` for other settings.
-pub fn label(setting: &Setting, value: &str) -> Option<String> {
-    (setting.key() == THEME).then(|| {
-        theme_choices()
-            .into_iter()
-            .find(|(name, _)| name == value)
-            .map_or_else(|| value.to_owned(), |(_, label)| label)
-    })
-}
-
-/// Default first, then the installed themes by title. A theme called `default` is what Default
-/// loads anyway, so it isn't listed twice.
-fn theme_choices() -> Vec<(String, String)> {
-    let mut choices = vec![(DEFAULT_THEME.to_owned(), tr(msg!("Default")).to_owned())];
-    THEMES.with(|themes| {
-        choices.extend(
-            themes
-                .iter()
-                .filter(|theme| theme.name != DEFAULT_THEME)
-                .map(|theme| (theme.name.clone(), theme.title.clone())),
-        );
-    });
-    choices
 }
 
 /// The theme in effect.
@@ -94,7 +63,7 @@ fn theme_in_effect(model: &Model) -> String {
 /// the common sizes.
 fn size_choices(model: &Model) -> Vec<(String, String)> {
     let theme = theme_in_effect(model);
-    let mut sizes = THEMES.with(|themes| {
+    let mut sizes = super::values::CURSOR_THEMES.with(|themes| {
         themes
             .iter()
             .find(|known| known.name == theme)
@@ -214,7 +183,7 @@ fn draw_previews(row: &SettingRow) {
 /// The arrow of the theme titled `title`, at the size the list draws it, or `None` if it can't be
 /// read. Default shows the arrow of the theme called `default`, if there is one.
 fn preview(title: &str) -> Option<gdk::Texture> {
-    THEMES.with(|themes| {
+    super::values::CURSOR_THEMES.with(|themes| {
         let theme = themes
             .iter()
             .find(|theme| theme.title == title)

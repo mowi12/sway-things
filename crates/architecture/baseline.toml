@@ -22,66 +22,6 @@ to = "cli::displays"
 why = "`wallpaper` lists the displays through `displays::Displays`; the cycle ends when `displays` no longer uses `hook` (see that entry)."
 
 [[violation]]
-rule = "R2-file-cycles"
-from = "gui::widgets::cursor"
-to = "gui::widgets::setting_row"
-why = "The Cursor page's parts add to its setting rows, as they should; fine once the group row no longer reads the page's labels (see `group_row` → `cursor`)."
-
-[[violation]]
-rule = "R2-file-cycles"
-from = "gui::widgets::group_row"
-to = "gui::widgets::cursor"
-why = "`group_row` and `setting_row` share their helpers both ways (`group_row::value_text`, `setting_row::shows_directives`), and the group row reads the Cursor and Look pages' value labels: move the shared row helpers and labels into a widget module of their own that both rows use."
-
-[[violation]]
-rule = "R2-file-cycles"
-from = "gui::widgets::group_row"
-to = "gui::widgets::look"
-why = "`group_row` and `setting_row` share their helpers both ways (`group_row::value_text`, `setting_row::shows_directives`), and the group row reads the Cursor and Look pages' value labels: move the shared row helpers and labels into a widget module of their own that both rows use."
-
-[[violation]]
-rule = "R2-file-cycles"
-from = "gui::widgets::group_row"
-to = "gui::widgets::setting_row"
-why = "A group row is made of setting rows, as it should; fine once the shared helpers leave `group_row` and `setting_row` (see `group_row` → `setting_row::controls`)."
-
-[[violation]]
-rule = "R2-file-cycles"
-from = "gui::widgets::group_row"
-to = "gui::widgets::setting_row::controls"
-why = "`group_row` and `setting_row` share their helpers both ways (`group_row::value_text`, `setting_row::shows_directives`), and the group row reads the Cursor and Look pages' value labels: move the shared row helpers and labels into a widget module of their own that both rows use."
-
-[[violation]]
-rule = "R2-file-cycles"
-from = "gui::widgets::group_row::imp"
-to = "gui::widgets::setting_row"
-why = "A group row is made of setting rows, as it should; fine once the shared helpers leave `group_row` and `setting_row` (see `group_row` → `setting_row::controls`)."
-
-[[violation]]
-rule = "R2-file-cycles"
-from = "gui::widgets::keyboard"
-to = "gui::widgets::xkb_options"
-why = "The Keyboard page embeds the XKB option browser, and the browser reuses `keyboard::{follow, plain_row}`: move those two helpers into a widget module of their own."
-
-[[violation]]
-rule = "R2-file-cycles"
-from = "gui::widgets::look"
-to = "gui::widgets::setting_row"
-why = "The Look page's parts add to its setting rows, as they should; fine once the group row no longer reads the page's labels (see `group_row` → `look`)."
-
-[[violation]]
-rule = "R2-file-cycles"
-from = "gui::widgets::setting_row::indicators"
-to = "gui::widgets::group_row"
-why = "`group_row` and `setting_row` share their helpers both ways (`group_row::value_text`, `setting_row::shows_directives`), and the group row reads the Cursor and Look pages' value labels: move the shared row helpers and labels into a widget module of their own that both rows use."
-
-[[violation]]
-rule = "R2-file-cycles"
-from = "gui::widgets::xkb_options"
-to = "gui::widgets::keyboard"
-why = "The XKB option browser reuses `keyboard::{follow, plain_row}`; they move into a widget module of their own (see `keyboard` → `xkb_options`)."
-
-[[violation]]
 rule = "R7-participants"
 from = "core::apply"
 to = "core::apps"

@@ -304,7 +304,9 @@
 - **No page reaches for the window**: a widget never downcasts `root()` to the window. What a page needs comes with its
   constructor (the model, the `Services`), and what it asks of the window goes through the window's actions:
   `win.show-generated` (`widgets::show_generated`) and `win.open-link` (`widgets::open_link`). So the widgets depend on
-  no window, and the architecture test sees no cycle between them.
+  no window, and the architecture test sees no cycle between them. Helpers several building blocks share live in a unit
+  of their own below them: `widgets::values` (a value in words, the installed themes the Cursor and Look pages offer),
+  `widgets::rows` (a row of a page's own that looks like a setting row, following the model and a row's device).
 - **Concurrency**: one event loop. Futures run on the GTK main context (`glib::spawn_future_local`); I/O uses
   executor-agnostic, async-io based crates (zbus, async-process, and our own IPC wire format on async-io); the CLI uses
   `async_io::block_on`. No tokio. `crates/core` must not depend on a specific executor. This way the UI updates directly

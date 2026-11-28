@@ -18,7 +18,7 @@ use gtk::subclass::prelude::*;
 use sway_things_core::registry::Value;
 
 use super::SettingRow;
-use super::keyboard::{follow, plain_row};
+use super::rows::{follow, plain_row};
 use crate::i18n::{Msg, msg, tr};
 use crate::model::Model;
 use crate::xkb;

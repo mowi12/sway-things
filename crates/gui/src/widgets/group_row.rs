@@ -14,7 +14,7 @@ use std::rc::Rc;
 use gtk::prelude::*;
 use gtk::subclass::prelude::*;
 use gtk::{gdk, glib};
-use sway_things_core::registry::{Kind, Setting, SettingGroup, Value};
+use sway_things_core::registry::{Kind, SettingGroup, Value};
 
 use super::SettingRow;
 use super::setting_row::shows_directives;
@@ -325,7 +325,7 @@ impl GroupRow {
 
         let texts: Vec<String> = views
             .iter()
-            .map(|(setting, view)| value_text(setting, &view.value))
+            .map(|(setting, view)| super::values::value_text(setting, &view.value))
             .collect();
         imp.summary_text.set_text(&texts.join(" · "));
         let named: Vec<String> = views
@@ -421,39 +421,11 @@ fn swatch() -> Swatch {
     (area, color)
 }
 
-/// `value` as the summary shows it.
-pub(super) fn value_text(setting: &Setting, value: &Value) -> String {
-    if let (Some(unit), Value::Integer(_) | Value::Decimal(_)) = (setting.unit(), value) {
-        // TRANSLATORS: A number and its unit symbol, such as "3 s" or "12 px".
-        return trf(
-            msg!("{value} {unit}"),
-            &[("value", value), ("unit", &tr(unit.symbol()))],
-        );
-    }
-    if let Some(label) = match value {
-        Value::Text(text) => {
-            super::cursor::label(setting, text).or_else(|| super::look::label(setting, text))
-        }
-        _ => None,
-    } {
-        return label;
-    }
-    match (setting.kind(), value) {
-        (Kind::Bool { .. }, Value::Bool(true)) => tr(msg!("On")).to_owned(),
-        (Kind::Bool { .. }, Value::Bool(false)) => tr(msg!("Off")).to_owned(),
-        (Kind::Choice { choices, .. }, Value::Choice(id)) => choices
-            .iter()
-            .find(|choice| choice.id == id)
-            .map_or_else(|| id.clone(), |choice| tr(choice.label).to_owned()),
-        _ => value.to_string(),
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use sway_things_core::registry::{Registry, Value};
 
-    use super::value_text;
+    use crate::widgets::values::value_text;
 
     #[test]
     fn a_number_shows_its_unit_after_a_space() {
