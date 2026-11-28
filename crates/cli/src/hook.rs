@@ -32,7 +32,12 @@ use super::{Exit, Hook, Io, Session, fail_with, notify};
 /// `hook displays`: switches a display on if none is on ([`hooks::displays`]). Quiet when there
 /// is nothing to do; it says on stderr which display it switched on, for sway's log.
 pub(super) async fn hook_displays(client: &mut Client, env: &HookEnv, err: &mut dyn Write) -> Exit {
-    match hooks::displays(client, env).await {
+    let mut problems = Vec::new();
+    let switched = hooks::displays(client, env, &mut problems).await;
+    for problem in &problems {
+        let _ = writeln!(err, "{}", super::error_line(&problem.translated()));
+    }
+    match switched {
         Ok(Some(name)) => {
             let _ = writeln!(
                 err,
@@ -57,6 +62,10 @@ pub(super) async fn hook_displays(client: &mut Client, env: &HookEnv, err: &mut 
 async fn hook_new_display(client: &mut Client, env: &HookEnv, err: &mut dyn Write) -> Exit {
     match hooks::new_display(client, env).await {
         Ok(hooks::NewDisplay::Nothing | hooks::NewDisplay::Remembered) => Exit::Ok,
+        Ok(hooks::NewDisplay::RememberedWith(problem)) => {
+            let _ = writeln!(err, "{}", super::error_line(&problem.translated()));
+            Exit::Ok
+        }
         Ok(hooks::NewDisplay::NotAsked(text)) => {
             let _ = writeln!(err, "{}", text.translated());
             Exit::Ok
@@ -156,11 +165,12 @@ pub(super) async fn run_display_hook(
     env: &HookEnv,
     err: &mut dyn Write,
 ) -> Exit {
+    let mut problems = Vec::new();
     let done = match hook {
         Hook::Displays => return hook_displays(client, env, err).await,
         Hook::NewDisplay => return hook_new_display(client, env, err).await,
-        Hook::Workspaces => hooks::workspaces(client, env).await,
-        Hook::Mirror => hooks::mirror(client, env).await,
+        Hook::Workspaces => hooks::workspaces(client, env, &mut problems).await,
+        Hook::Mirror => hooks::mirror(client, env, &mut problems).await,
         Hook::Gsettings
         | Hook::Wallpaper
         | Hook::Clipboard
@@ -175,6 +185,10 @@ pub(super) async fn run_display_hook(
             return Exit::Ok;
         }
     };
+    // For sway's and kanshi's log.
+    for problem in &problems {
+        let _ = writeln!(err, "{}", super::error_line(&problem.translated()));
+    }
     match done {
         Ok(_) => Exit::Ok,
         Err(error) => fail_with(err, &error.text()),

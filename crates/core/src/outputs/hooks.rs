@@ -70,7 +70,11 @@ impl HookEnv {
 /// # Errors
 ///
 /// The IPC error of switching a display on; the other steps are best effort.
-pub async fn displays(client: &mut Client, env: &HookEnv) -> Result<Option<String>, IpcError> {
+pub async fn displays(
+    client: &mut Client,
+    env: &HookEnv,
+    problems: &mut Vec<Text>,
+) -> Result<Option<String>, IpcError> {
     // The file of ours for kanshi is there before anything else: kanshi rejects its whole config
     // over an include it can't find, and then sets up nothing at all. Where it was missing (or
     // emptied) and kanshi gave up over it, kanshi is started now that it can read its config.
@@ -91,7 +95,8 @@ pub async fn displays(client: &mut Client, env: &HookEnv) -> Result<Option<Strin
     let ensured = outputs::ensure_one_on(client).await;
     // The mirrors may be gone: started again (nothing changes where kanshi's profile did it
     // already). The workspaces are placed by `hook workspaces`, which runs at the same time.
-    let _ = mirror(client, env).await;
+    // Its IPC errors are those of a picture that doesn't start: a display is on all the same.
+    let _ = mirror(client, env, problems).await;
     ensured
 }
 
@@ -101,7 +106,14 @@ pub async fn displays(client: &mut Client, env: &HookEnv) -> Result<Option<Strin
 /// # Errors
 ///
 /// The IPC errors.
-pub async fn workspaces(client: &mut Client, env: &HookEnv) -> Result<usize, IpcError> {
+///
+/// What couldn't be done on the side (the workspaces moved for a mirror noted) is added to
+/// `problems`.
+pub async fn workspaces(
+    client: &mut Client,
+    env: &HookEnv,
+    problems: &mut Vec<Text>,
+) -> Result<usize, IpcError> {
     let Some(state) = env.state() else {
         return Ok(0);
     };
@@ -114,7 +126,8 @@ pub async fn workspaces(client: &mut Client, env: &HookEnv) -> Result<usize, Ipc
     let placed = workspaces::apply(client, &state, profiles.as_ref()).await;
     if let Some(mut profiles) = profiles {
         // A picture of this combination that went (its window closed, say) comes back.
-        let _ = mirror::heal(client, &mut profiles).await;
+        // Its IPC errors are those of a picture that doesn't start: the placement stands.
+        let _ = mirror::heal(client, &mut profiles, problems).await;
         // kanshi just applied a profile, maybe a copy of the user's own made before they
         // changed it: the copies are made again, and kanshi reads them if they changed (and
         // runs this hook once more, which then finds them as they are).
@@ -130,7 +143,13 @@ pub async fn workspaces(client: &mut Client, env: &HookEnv) -> Result<usize, Ipc
 /// # Errors
 ///
 /// The IPC errors of reading the outputs and of moving the workspaces of a mirrored display.
-pub async fn mirror(client: &mut Client, env: &HookEnv) -> Result<usize, IpcError> {
+///
+/// What couldn't be done on the side is added to `problems`, as with [`workspaces`].
+pub async fn mirror(
+    client: &mut Client,
+    env: &HookEnv,
+    problems: &mut Vec<Text>,
+) -> Result<usize, IpcError> {
     let Some(mut profiles) = env.profiles() else {
         return Ok(0);
     };
@@ -139,7 +158,7 @@ pub async fn mirror(client: &mut Client, env: &HookEnv) -> Result<usize, IpcErro
     }
     // The workspaces of a display that shows another one's picture go to that one first, noted
     // so they come back when it shows its own content again.
-    let started = mirror::start(client, &mut profiles).await?;
+    let started = mirror::start(client, &mut profiles, problems).await?;
     // Last: kanshi runs this hook again after reading its file, and finds everything noted.
     let _ = refresh_kanshi(env, &profiles).await;
     Ok(started)
@@ -152,6 +171,9 @@ pub enum NewDisplay {
     Nothing,
     /// The combination with the new display is remembered and set up.
     Remembered,
+    /// Remembered and set up, but something on the side couldn't be done: one line for kanshi's
+    /// log.
+    RememberedWith(Text),
     /// The new display wasn't asked about, for this reason: one line for kanshi's log, as
     /// nothing is wrong with the displays.
     NotAsked(Text),
@@ -253,8 +275,12 @@ async fn remember_new_combination(
     // kanshi applies the new profile, which runs the hooks of the workspaces and the pictures;
     // the pictures start here too, in case kanshi doesn't run its hooks (or isn't there).
     let _ = refresh_kanshi(env, &profiles).await;
-    mirror::start(client, &mut profiles).await?;
-    Ok(NewDisplay::Remembered)
+    let mut problems = Vec::new();
+    mirror::start(client, &mut profiles, &mut problems).await?;
+    Ok(match problems.into_iter().next() {
+        Some(problem) => NewDisplay::RememberedWith(problem),
+        None => NewDisplay::Remembered,
+    })
 }
 
 /// The outputs once they stand: unchanged for 1.5 seconds, at most ten seconds.

@@ -13,7 +13,10 @@ use std::process::{Command, Stdio};
 
 use super::Outputs;
 use super::profiles::Profiles;
+use crate::best_effort::best_effort;
 use crate::command::{SwayCmd, SwayText};
+use crate::i18n::Text;
+use crate::msg;
 
 /// The title of the windows of the mirrors Sway Things starts, by which it finds them again.
 pub const TITLE: &str = "Sway Things mirror";
@@ -162,6 +165,7 @@ pub fn missing(profiles: &Profiles, outputs: &Outputs) -> bool {
 pub async fn start(
     client: &mut crate::ipc::Client,
     profiles: &mut Profiles,
+    problems: &mut Vec<Text>,
 ) -> Result<usize, crate::ipc::IpcError> {
     if !profiles.iter().any(super::profiles::Profile::mirrors) {
         return Ok(0);
@@ -180,16 +184,12 @@ pub async fn start(
         }
     }
     // Noted also when a command failed: the workspaces that did move find their way back.
-    match gather_workspaces(client, profiles).await {
-        Ok(0) => {}
-        Ok(_) => {
-            let _ = profiles.save();
-        }
-        Err(error) => {
-            let _ = profiles.save();
-            return Err(error);
-        }
+    let gathered = gather_workspaces(client, profiles).await;
+    if !matches!(gathered, Ok(0)) {
+        let path = profiles.path().to_owned();
+        best_effort(profiles.save(), problems, |error| not_saved(&path, &error));
     }
+    gathered?;
     let found = Outputs::new(&client.outputs().await?);
     let _ = client.run(&no_focus_command()).await;
     let started = apply_keeping_focus(client, profiles, &found).await?;
@@ -291,6 +291,7 @@ async fn keep_focus(
 pub async fn heal(
     client: &mut crate::ipc::Client,
     profiles: &mut Profiles,
+    problems: &mut Vec<Text>,
 ) -> Result<usize, crate::ipc::IpcError> {
     if !profiles.iter().any(super::profiles::Profile::mirrors) {
         return Ok(0);
@@ -299,7 +300,18 @@ pub async fn heal(
     if !missing(profiles, &found) {
         return Ok(0);
     }
-    start(client, profiles).await
+    start(client, profiles, problems).await
+}
+
+/// The problem that the workspaces moved for a picture couldn't be noted in `path`: they don't
+/// come back when the picture ends.
+fn not_saved(path: &std::path::Path, error: &std::io::Error) -> Text {
+    Text::new(msg!(
+        "The workspaces moved for a mirror can't be noted in {file} ({error}), so they won't move \
+         back when the mirror ends"
+    ))
+    .arg("file", path.display())
+    .arg("error", error)
 }
 
 /// Moves the workspaces that stand on a display about to show another one's picture to that other

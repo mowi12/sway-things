@@ -106,8 +106,16 @@ pub const CORE_LAYERS: &[Layer] = &[
     Layer {
         name: "foundation",
         modules: &[
-            "i18n", "atomic", "delegate", "dbus", "systemd", "version", "watch", "session",
+            "i18n",
+            "atomic",
+            "delegate",
+            "dbus",
+            "systemd",
+            "version",
+            "watch",
+            "session",
             "manifest",
+            "best_effort",
         ],
     },
     Layer {

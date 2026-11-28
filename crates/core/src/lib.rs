@@ -12,6 +12,7 @@ pub mod apply;
 pub mod apps;
 mod atomic;
 pub mod bar;
+pub mod best_effort;
 pub mod bindings;
 pub mod bluetooth;
 pub mod brightness;
