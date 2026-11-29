@@ -25,16 +25,15 @@ mod autostart;
 mod dialogs;
 
 use std::cell::{Cell, RefCell};
-use std::collections::HashMap;
 use std::path::Path;
 use std::rc::Rc;
 
 use gtk::glib;
 use gtk::prelude::*;
+use sway_things_core::apps::App;
 use sway_things_core::apps::autostart::{self as core_autostart, RUNNER, Runner, Runners, Systemd};
 use sway_things_core::apps::launchers::{self, Binding};
 use sway_things_core::apps::mime::{self, Kind, Source};
-use sway_things_core::apps::{App, installed};
 use sway_things_core::bindings::{ClashKind, DEFAULT_MODE, Listing, RowKind};
 use sway_things_core::paths::Dirs;
 use sway_things_core::registry::{Registry, Setting, Value};
@@ -60,10 +59,6 @@ const FALLBACK_ICON: &str = "application-x-executable";
 thread_local! {
     /// The XDG directories of this session, read once.
     static DIRS: Option<Dirs> = Dirs::from_env();
-    /// The installed apps, read once.
-    static APPS: Vec<App> = DIRS.with(|dirs| dirs.as_ref().map(installed::installed).unwrap_or_default());
-    /// The icon of each program an installed app runs, by the program's file name, read once.
-    static PROGRAM_ICONS: HashMap<String, String> = program_icons();
     /// What systemd said about its autostart target, once it answered.
     static SYSTEMD: Cell<Option<Systemd>> = const { Cell::new(None) };
 }
@@ -73,33 +68,9 @@ fn dirs() -> Option<Dirs> {
     DIRS.with(Clone::clone)
 }
 
-/// The installed apps.
-fn apps() -> Vec<App> {
-    APPS.with(Clone::clone)
-}
-
-/// The icons of the programs the installed apps run, by file name (`foot`, `alacritty`).
-fn program_icons() -> HashMap<String, String> {
-    let Some(dirs) = dirs() else {
-        return HashMap::new();
-    };
-    let mut icons = HashMap::new();
-    APPS.with(|apps| {
-        for app in apps {
-            let Some(icon) = &app.icon else {
-                continue;
-            };
-            let Ok(args) = app.entry.command(&app.path, &dirs.languages) else {
-                continue;
-            };
-            if let Some(program) = args.first().and_then(|program| program.rsplit('/').next()) {
-                icons
-                    .entry(program.to_owned())
-                    .or_insert_with(|| icon.clone());
-            }
-        }
-    });
-    icons
+/// The installed apps, as [`crate::apps::preload`] read them at startup.
+fn apps() -> &'static [App] {
+    crate::apps::installed()
 }
 
 /// The icon of the app that runs the program of the command line `command`, if one is
@@ -107,7 +78,7 @@ fn program_icons() -> HashMap<String, String> {
 fn command_icon(command: &str) -> Option<String> {
     let program = command.split_whitespace().next()?;
     let name = program.rsplit('/').next()?;
-    PROGRAM_ICONS.with(|icons| icons.get(name).cloned())
+    crate::apps::program_icon(name).map(str::to_owned)
 }
 
 /// Whether `setting` gets a row of its own: not the lists of autostart entries, which the
@@ -154,7 +125,7 @@ fn text_of(model: &Model, key: &str) -> Option<String> {
 
 /// The installed app of ID `id`, if any.
 fn app(id: &str) -> Option<App> {
-    APPS.with(|apps| apps.iter().find(|app| app.id == id).cloned())
+    apps().iter().find(|app| app.id == id).cloned()
 }
 
 /// The name of the app of ID `id`, or the ID if it isn't installed.
@@ -175,7 +146,7 @@ fn app_icon(id: &str) -> String {
 fn default_picks(model: Option<&Model>, kind: Kind) -> Option<Picks> {
     let dirs = dirs()?;
     let apps = apps();
-    let shown = mime::shown(&dirs, kind, &apps);
+    let shown = mime::shown(&dirs, kind, apps);
     let stored = model
         .and_then(|model| text_of(model, kind.key()))
         .filter(|id| !id.is_empty());
@@ -199,7 +170,7 @@ fn default_picks(model: Option<&Model>, kind: Kind) -> Option<Picks> {
         None => (tr(msg!("No app")).to_owned(), Pick::default()),
     };
     let candidates: Vec<&App> = kind
-        .candidates(&apps)
+        .candidates(apps)
         .into_iter()
         .filter(|app| Some(&app.id) != base_id.as_ref() || Some(&app.id) == stored.as_ref())
         .collect();
@@ -296,7 +267,7 @@ fn binding_picks(model: Option<&Model>, binding: Binding) -> Picks {
         configured(model, &listing, binding)
     });
     let found = match dirs() {
-        Some(dirs) if binding.key == launchers::TERMINAL => launchers::terminals(&dirs, &apps()),
+        Some(dirs) if binding.key == launchers::TERMINAL => launchers::terminals(&dirs, apps()),
         Some(dirs) => launchers::launchers(&dirs),
         None => Vec::new(),
     };
@@ -691,7 +662,7 @@ fn default_note(model: &Model, kind: Kind, note: &gtk::Box) {
             &[("app", &app.name)],
         ))),
         Some(_) => {
-            let shown = mime::shown(&dirs, kind, &apps);
+            let shown = mime::shown(&dirs, kind, apps);
             let Some(now) = shown.now else {
                 return;
             };

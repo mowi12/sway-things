@@ -181,17 +181,18 @@
   be pressed and says why.
 - **Apps & Autostart page** (`crates/gui/src/widgets/apps/`): the default app, terminal and launcher rows are drop-downs
   of the installed apps, drawn with their icons by factories of their own (the open list adds a line below an item, such
-  as where the default comes from). Their choices follow the model (`SettingRow::set_choices`, from `apps::below`): the
-  first item, no choice, is named after the app or command in effect without one, which isn't offered twice. The note
-  below a row says only what goes wrong. The keys of the terminal and launcher use the button of keys of Screenshots &
-  Clipboard (`capture::follow`). The `AutostartList` (`apps/autostart.rs`), above the runner's row in the "Autostart"
-  section, puts Sway Things' entries, the XDG autostart entries and the user's `exec` lines in one section list
-  (`widgets::list`) and the entries that don't start in this session in a second one in an expander, a line each,
-  rebuilt when the model changes; its switches change `autostart.entries` and `autostart.hidden` item by item
-  (`Model::list`, `Model::set`). A click on a line opens its details (`apps/dialogs.rs`), where _Remove_ changes
-  `autostart.entries` and _Start Now_ starts the entry (`Model::start_autostart`, whose queue builds the `exec` through
-  the core); _Add App…_ and the command it asks for use the Network page's `Dialog`. The two lists have no rows of their
-  own.
+  as where the default comes from). The installed apps and the icon of each program they run come from
+  `crates/gui/src/apps.rs`, read once at startup in `gio::spawn_blocking` while the model loads (`apps::preload`),
+  before the window is built. Their choices follow the model (`SettingRow::set_choices`, from `apps::below`): the first
+  item, no choice, is named after the app or command in effect without one, which isn't offered twice. The note below a
+  row says only what goes wrong. The keys of the terminal and launcher use the button of keys of Screenshots & Clipboard
+  (`capture::follow`). The `AutostartList` (`apps/autostart.rs`), above the runner's row in the "Autostart" section,
+  puts Sway Things' entries, the XDG autostart entries and the user's `exec` lines in one section list (`widgets::list`)
+  and the entries that don't start in this session in a second one in an expander, a line each, rebuilt when the model
+  changes; its switches change `autostart.entries` and `autostart.hidden` item by item (`Model::list`, `Model::set`). A
+  click on a line opens its details (`apps/dialogs.rs`), where _Remove_ changes `autostart.entries` and _Start Now_
+  starts the entry (`Model::start_autostart`, whose queue builds the `exec` through the core); _Add App…_ and the
+  command it asks for use the Network page's `Dialog`. The two lists have no rows of their own.
 - **XKB options** (`crates/gui/src/widgets/xkb_options.rs`): below the options row, drop-downs for what Caps Lock does
   (`ctrl:nocaps`, `caps:escape`, `caps:swapescape`, `caps:none`), the Compose key (`compose:`) and the layout switching
   shortcut (`grp:`), a switch for `ctrl:swap_lalt_lctl`, and the `OptionBrowser`: every option of the rules by group,

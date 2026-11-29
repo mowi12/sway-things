@@ -39,7 +39,7 @@ use sway_things_core::version::{SwayFxVersion, SwayVersion};
 use sway_things_gui::model::Model;
 use sway_things_gui::widgets::{BluetoothBus, NetworkBus, SoundServer};
 use sway_things_gui::window::Window;
-use sway_things_gui::{icons, style, themes, xkb};
+use sway_things_gui::{apps, icons, style, themes, xkb};
 
 type Outcome = Result<(), String>;
 
@@ -195,6 +195,7 @@ fn check() -> Outcome {
     icons::register();
     glib::MainContext::default().block_on(xkb::preload());
     glib::MainContext::default().block_on(themes::preload());
+    glib::MainContext::default().block_on(apps::preload());
     if let Some(settings) = gtk::Settings::default() {
         settings.set_gtk_enable_animations(false);
     }
