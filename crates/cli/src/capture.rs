@@ -101,6 +101,10 @@ async fn report(title: Msg, error: &CaptureError, err: &mut Stream<'_>) -> Exit 
     let text = error.text().translated();
     writeln!(err, "{}", error_line(&text));
     if let Ok(notifier) = Notifier::connect().await {
+        #[allow(
+            clippy::let_underscore_must_use,
+            reason = "the error is on stderr already; the notification only shows it too"
+        )]
         let _ = notifier
             .show(&Notification {
                 summary: tr(title).to_owned(),
@@ -290,7 +294,7 @@ pub async fn record(area: Option<RecordArea>, err: &mut Stream<'_>) -> Exit {
         // Stopped: another press may start a new one while this one shows where the file is.
         drop(lock);
         for (recording, ended) in &stopped {
-            notify_stopped(recording, *ended).await;
+            notify_stopped(recording, *ended, err).await;
         }
         return Exit::Ok;
     }
@@ -305,8 +309,8 @@ pub async fn record(area: Option<RecordArea>, err: &mut Stream<'_>) -> Exit {
 }
 
 /// Says where the file of a stopped recording is, in place of the notification that said it
-/// records, with _Open_.
-async fn notify_stopped(recording: &rec::Recording, ended: bool) {
+/// records, with _Open_. A file that can't be opened is said on `err`.
+async fn notify_stopped(recording: &rec::Recording, ended: bool, err: &mut Stream<'_>) {
     let Ok(notifier) = Notifier::connect().await else {
         return;
     };
@@ -327,7 +331,9 @@ async fn notify_stopped(recording: &rec::Recording, ended: bool) {
         image: None,
     };
     if let (Ok(Some(_)), Some(file)) = (notifier.show_and_wait(&notification, LISTEN).await, file) {
-        let _ = open_file(file);
+        if let Err(error) = open_file(file) {
+            writeln!(err, "{}", error_line(&error));
+        }
     }
 }
 
@@ -380,6 +386,11 @@ async fn start_recording(settings: &Settings, region: bool) -> Result<(), Captur
     if started.is_err() {
         // The notification goes; `report` says why.
         if let Some(notifier) = &notifier {
+            #[allow(
+                clippy::let_underscore_must_use,
+                reason = "a notification that can't be closed goes when it times out, and the \
+                          error is reported either way"
+            )]
             let _ = notifier.close(id).await;
         }
     }
