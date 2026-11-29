@@ -9,7 +9,6 @@
 //! - [`Line`]: one binding line with its options, keys and command, and its [`Identity`]: what
 //!   makes a later line replace it or an unbind remove it.
 //! - [`BindCommand`]: the command of a binding, read into the actions the pages know.
-//! - [`item`]: the items of `shortcuts.bindings` as text.
 //! - [`Origin`] and [`FileLine`]: who wrote a binding line, and a line of Sway Things' own file.
 //!
 //! They use only the sway layer and `i18n`, so the command builders and the registry's checks
@@ -34,7 +33,6 @@
 
 mod command;
 mod file_line;
-pub mod item;
 pub mod keys;
 mod line;
 mod origin;
@@ -47,5 +45,4 @@ pub use keys::{Combo, Device, Key, KeyError, Modifiers};
 pub use line::{Flags, Identity, Keymap, Kind, Line, LineError, LineErrorKind};
 pub use origin::Origin;
 
-#[cfg(test)]
 pub(crate) use line::keys_index;

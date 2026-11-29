@@ -9,6 +9,8 @@
 //! lines ([`crate::bindings::ours`]), which the applier sends to a running sway as the
 //! difference to what it has ([`crate::bindings::live`]).
 
+pub mod item;
+
 use super::{Apply, Choice, Page, Setting, Value, ValueError, When};
 use crate::msg;
 use crate::sway_config::bindings::Modifiers;
@@ -89,14 +91,14 @@ pub fn modifier(stored: Option<&Value>) -> Modifiers {
 /// becomes a comment of the generated file, which `doctor` reports, and `sway-things set` and the
 /// app refuse it ([`parse_strict`](crate::bindings::ours::parse_strict)).
 ///
-/// The items are read by `bindings::item`, which imports neither the registry nor the
-/// state, so the registry stays the bottom layer.
+/// The items are read by [`item`], which uses only the binding lines of the sway layer, so the
+/// registry uses nothing above it.
 ///
 /// # Errors
 ///
 /// [`ValueError::NotABinding`] with the reason of [`parse`](crate::bindings::ours::parse).
 pub fn check_item(text: &str) -> Result<(), ValueError> {
-    crate::sway_config::bindings::item::parse(text)
+    item::parse(text)
         .map(|_| ())
         .map_err(|error| ValueError::NotABinding(error.kind()))
 }

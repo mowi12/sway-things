@@ -29,12 +29,6 @@ why = "The command line runs the follow-ups of `set` and `reset` through the par
 
 [[violation]]
 rule = "R3-front-ends"
-from = "cli::change"
-to = "core::sway_config::bindings::item::parse_strict"
-why = "`set` checks a binding item with the parser of the items, which lives in the sway layer. Repair: move the item format of `shortcuts.bindings` (`sway_config::bindings::item`) out of the sway layer."
-
-[[violation]]
-rule = "R3-front-ends"
 from = "cli::hook"
 to = "core::ipc::Client"
 why = "The hooks of the displays get the sway client the command line connected for the session the hook runs in. Repair: a use case of the core that connects and runs a hook, so the command line passes only the hook."
@@ -56,18 +50,6 @@ rule = "R3-front-ends"
 from = "gui::model::watch"
 to = "core::ipc::events::Reloads"
 why = "The window follows sway's reloads with the event stream of the sway layer. Repair: a watch of the core that connects to the socket itself and hands out the reloads."
-
-[[violation]]
-rule = "R3-front-ends"
-from = "gui::widgets::shortcuts::editor"
-to = "core::sway_config::bindings::item::parse"
-why = "The shortcut editor reads a stored binding item with the parser of the items, which lives in the sway layer. Repair: move the item format of `shortcuts.bindings` (`sway_config::bindings::item`) out of the sway layer."
-
-[[violation]]
-rule = "R3-front-ends"
-from = "gui::widgets::shortcuts::editor"
-to = "core::sway_config::bindings::item::parse_item"
-why = "The shortcut editor checks a new binding line with the parser of the items, which lives in the sway layer. Repair: move the item format of `shortcuts.bindings` (`sway_config::bindings::item`) out of the sway layer."
 
 [[violation]]
 rule = "R3-front-ends"

@@ -291,22 +291,23 @@ every edge to a higher layer. Keys and defaults other modules share with it are 
 there: `outputs::MODE` is `registry::output::MODE`, `gsettings::INTERFACE` is `registry::look::INTERFACE`, `editor::KEY`
 is `registry::app::EDITOR_COMMAND`, the editor command's word splitting is `registry::words`, and the wallpaper keys and
 the check of a collection name are `registry::wallpaper`, re-exported by `wallpaper`. The keys of Keyboard Shortcuts are
-`registry::shortcuts` (re-exported by `bindings::ours`), with the main modifier they stand for; the check of its binding
-lines reads them with the binding reader of the sway layer (`sway_config::bindings`: `item`, `line`, `keys`, `command`,
-and who wrote a line, `Origin` and `FileLine`), which uses only `sway_config::line`, `command` and `i18n`. A `SwayCmd`
-holds a binding line as its two rendered texts (`Line::sway_cmd`), so `command` doesn't name the reader's types. The
-keys, defaults and checks of Screenshots & Clipboard are `registry::capture` (re-exported by `capture`, `capture::name`
-and `capture::shortcuts`); the check of its keys uses `sway_config::bindings::keys` the same way. The keys of Apps &
-Autostart, the kinds of default apps, the autostart entries and the checks of their values are `registry::apps`
-(re-exported by `apps::launchers`, `apps::mime`, `apps::autostart` and `apps::entry`); the checks of the terminal's and
-launcher's commands and keys use the same binding reader. The same holds for the other pure checks a value check needs:
-environment.d's syntax, the output name of xdg-desktop-portal-wlr and the variables handed to the user manager are
-`registry::environment` (re-exported by `environment::syntax`, `environment::screencast` and `apps::autostart`), a
-locale's name is `registry::region` (re-exported by `region::locales`), a module name of waybar is `registry::bar`
-(re-exported by `bar`), and the launcher of a bar taken over is `command::bar::LAUNCHER`. A key that code reads by name,
-in the core or a front end, is a constant of the registry module that defines the setting
-(`registry::app::SAFETY_NET_TIMEOUT`, `registry::windows::FOCUSED_CHILD_BORDER`, `registry::input::XKB_LAYOUT`, …),
-never a string literal; the architecture test checks it (R4).
+`registry::shortcuts` (re-exported by `bindings::ours`), with the main modifier they stand for and the items of the
+bindings as text (`registry::shortcuts::item`: read, checked and written back); they read a line with the binding reader
+of the sway layer (`sway_config::bindings`: `line`, `keys`, `command`, and who wrote a line, `Origin` and `FileLine`),
+which uses only `sway_config::line`, `command` and `i18n`. A `SwayCmd` holds a binding line as its two rendered texts
+(`Line::sway_cmd`), so `command` doesn't name the reader's types. The keys, defaults and checks of Screenshots &
+Clipboard are `registry::capture` (re-exported by `capture`, `capture::name` and `capture::shortcuts`); the check of its
+keys uses `sway_config::bindings::keys` the same way. The keys of Apps & Autostart, the kinds of default apps, the
+autostart entries and the checks of their values are `registry::apps` (re-exported by `apps::launchers`, `apps::mime`,
+`apps::autostart` and `apps::entry`); the checks of the terminal's and launcher's commands and keys use the same binding
+reader. The same holds for the other pure checks a value check needs: environment.d's syntax, the output name of
+xdg-desktop-portal-wlr and the variables handed to the user manager are `registry::environment` (re-exported by
+`environment::syntax`, `environment::screencast` and `apps::autostart`), a locale's name is `registry::region`
+(re-exported by `region::locales`), a module name of waybar is `registry::bar` (re-exported by `bar`), and the launcher
+of a bar taken over is `command::bar::LAUNCHER`. A key that code reads by name, in the core or a front end, is a
+constant of the registry module that defines the setting (`registry::app::SAFETY_NET_TIMEOUT`,
+`registry::windows::FOCUSED_CHILD_BORDER`, `registry::input::XKB_LAYOUT`, …), never a string literal; the architecture
+test checks it (R4).
 
 Pages that don't fit the row model are hand-written GTK widgets: the Displays canvas, the pages of the live services
 (Bluetooth, Network, Sound), the list of bindings on Keyboard Shortcuts with its dialog, the key buttons and notes of
