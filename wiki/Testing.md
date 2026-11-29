@@ -48,7 +48,9 @@ tests that need a running sway, a display or the stand-ins for D-Bus services, t
   a stored value GSettings can't take) and its fixes
 - The command line in-process against the stand-in for sway and a fake validator (`crates/cli/tests/run.rs`; the
   stand-in comes from the core's `test-support` feature), and the binary in a temporary home with the stand-in in
-  `$SWAYSOCK` for the commands that write nothing (`crates/cli/tests/binary.rs`)
+  `$SWAYSOCK` for the commands that write nothing (`crates/cli/tests/binary.rs`), among them `hook mirror` in a session
+  of its own with stand-ins for `wl-mirror` and `setsid`, so it neither sees nor ends the mirrors of whoever runs the
+  tests: workspaces it moves but can't note in `displays.toml` are reported on stderr
 - Bluetooth: the snapshot from BlueZ's objects (adapters, devices, battery, names cleaned of control characters), the
   batteries of UPower and the kernel's power supplies (sample directories) tied to devices by object path or address,
   never by a serial that isn't an address, to the computer's own battery or to a device that isn't connected (the same

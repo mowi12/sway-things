@@ -19,7 +19,7 @@ use std::time::{Duration, Instant};
 use sway_things_core::doctor::Section;
 use sway_things_core::environment::portals::Component;
 use sway_things_core::i18n::{self, DOMAIN};
-use sway_things_core::ipc::stand_in::{FakeSway, obedient};
+use sway_things_core::ipc::stand_in::{FakeSway, SWAY_1_10, message, obedient};
 use sway_things_core::packages::Manager;
 
 struct Home {
@@ -577,4 +577,101 @@ fn open_fails_without_the_app() {
         text(&output.stderr).starts_with("error: can't start "),
         "{output:?}"
     );
+}
+
+/// The message types of sway's IPC that the stand-in of the mirror hook answers.
+const RUN_COMMAND: u32 = 0;
+const GET_WORKSPACES: u32 = 1;
+const GET_OUTPUTS: u32 = 3;
+const GET_TREE: u32 = 4;
+
+/// A sway with the laptop's panel and a projector (no serials, so named by their connectors),
+/// workspace 2 with a window on the projector and none focused (so the hook doesn't wait for the
+/// focus), on which every command succeeds.
+fn sway_with_a_projector() -> FakeSway {
+    const OUTPUTS: &str = r#"[
+      {"name": "eDP-1", "active": true, "primary": false, "make": "A", "model": "Panel",
+       "serial": "Unknown", "modes": [{"width": 1920, "height": 1080, "refresh": 60000}],
+       "rect": {"x": 0, "y": 0, "width": 1920, "height": 1080}},
+      {"name": "HDMI-A-1", "active": true, "primary": false, "make": "B", "model": "Projector",
+       "serial": "Unknown", "modes": [{"width": 1920, "height": 1080, "refresh": 60000}],
+       "rect": {"x": 1920, "y": 0, "width": 1920, "height": 1080}}
+    ]"#;
+    const WORKSPACES: &str = r#"[
+      {"id": 2, "num": 2, "name": "2", "layout": "splith", "visible": true, "focused": false,
+       "urgent": false, "representation": "H[foot]", "orientation": "horizontal",
+       "output": "HDMI-A-1", "rect": {"x": 1920, "y": 0, "width": 1920, "height": 1080}}
+    ]"#;
+    const TREE: &str = r#"{
+      "id": 1, "name": "root", "type": "root", "border": "none", "current_border_width": 0,
+      "layout": "splith", "orientation": "horizontal", "percent": null,
+      "rect": {"x": 0, "y": 0, "width": 3840, "height": 1080},
+      "window_rect": {"x": 0, "y": 0, "width": 0, "height": 0},
+      "deco_rect": {"x": 0, "y": 0, "width": 0, "height": 0},
+      "geometry": {"x": 0, "y": 0, "width": 0, "height": 0},
+      "urgent": false, "focused": false, "focus": [], "sticky": false,
+      "floating_nodes": [], "nodes": []
+    }"#;
+    FakeSway::with_version(SWAY_1_10, |kind, _| match kind {
+        GET_OUTPUTS => message(kind, OUTPUTS),
+        GET_WORKSPACES => message(kind, WORKSPACES),
+        GET_TREE => message(kind, TREE),
+        RUN_COMMAND => message(kind, r#"[{"success": true}]"#),
+        _ => message(kind, "{}"),
+    })
+}
+
+#[test]
+fn the_mirror_hook_reports_workspaces_it_moved_but_cant_note() {
+    let mut home = Home::new("version = 1\n", INCLUDE);
+    home.sway = sway_with_a_projector();
+    let root = home.dir.path();
+    // The projector shows the panel. The file has no header of ours, so it is read but not
+    // written: the workspaces moved off the projector can't be noted.
+    let displays = root.join("config/sway-things/displays.toml");
+    let profiles = "version = 1\n\n[[profile]]\n\n[profile.output.eDP-1]\nenabled = true\n\n\
+                    [profile.output.HDMI-A-1]\nenabled = true\nmirror = \"eDP-1\"\n";
+    fs::write(&displays, profiles).unwrap();
+    // `wl-mirror` is found, and `setsid` (which would start it) only notes how it was asked.
+    let bin = root.join("bin");
+    fs::create_dir_all(&bin).unwrap();
+    for (program, script) in [
+        ("wl-mirror", "#!/bin/sh\nexit 1\n"),
+        ("setsid", "#!/bin/sh\nprintf '%s\\n' \"$@\" > \"$0.args\"\n"),
+    ] {
+        fs::write(bin.join(program), script).unwrap();
+        fs::set_permissions(bin.join(program), fs::Permissions::from_mode(0o755)).unwrap();
+    }
+    // A session of its own, so the hook neither sees nor ends the mirrors of whoever runs the
+    // tests.
+    let runtime = root.join("runtime");
+    fs::create_dir_all(&runtime).unwrap();
+    fs::set_permissions(&runtime, fs::Permissions::from_mode(0o700)).unwrap();
+
+    let output = home.run_with(
+        &["hook", "mirror"],
+        &[
+            ("XDG_RUNTIME_DIR", runtime.to_str().unwrap()),
+            ("WAYLAND_DISPLAY", "wayland-sway-things-test"),
+        ],
+    );
+
+    // For kanshi's log, and the hook still succeeds.
+    assert_eq!(output.status.code(), Some(0), "{output:?}");
+    let err = text(&output.stderr);
+    assert!(err.contains("can't be noted"), "{err}");
+    assert!(err.contains(&displays.display().to_string()), "{err}");
+    // The workspace still went to the panel, and the mirror was still started.
+    let commands = home.sway.commands().join("\n");
+    assert!(
+        commands.contains(r#"workspace "2" output "eDP-1""#),
+        "{commands}"
+    );
+    let started = fs::read_to_string(bin.join("setsid.args")).unwrap();
+    assert!(
+        started.contains("--fullscreen-output\nHDMI-A-1\n"),
+        "{started}"
+    );
+    // The file was left as it was.
+    assert_eq!(fs::read_to_string(&displays).unwrap(), profiles);
 }
