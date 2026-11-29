@@ -149,6 +149,10 @@ pub struct XkbRules {
 
 impl XkbRules {
     /// [`load`](Self::load) from disk.
+    ///
+    /// # Blocking
+    ///
+    /// Reads the XKB rules files of the system, which are large.
     pub fn load_on_disk() -> (Self, Vec<RulesError>) {
         Self::load(&Disk)
     }

@@ -223,6 +223,11 @@ impl Applier<SwayValidator> {
     /// follows it ([`Applier::follow`]), and generates for whoever sets up the displays
     /// ([`crate::sway_outputs::Displays::detect`]). The app and the command line start with this.
     ///
+    /// # Blocking
+    ///
+    /// Reads the user's sway config and every file it includes, and lists the
+    /// directories its include globs point into.
+    ///
     /// # Errors
     ///
     /// [`ApplyError::Paths`] if the directories of the files can't be found, and the errors of

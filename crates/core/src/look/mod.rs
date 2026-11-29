@@ -125,11 +125,19 @@ pub fn icon_dirs(files: &impl Files) -> Vec<PathBuf> {
 }
 
 /// The installed GTK themes on disk, as [`gtk_themes`] lists them.
+///
+/// # Blocking
+///
+/// Lists the theme directories of the home directory and the XDG data directories.
 pub fn gtk_themes_on_disk() -> Vec<Theme> {
     gtk_themes(&Disk)
 }
 
 /// The installed icon themes on disk, as [`icon_themes`] lists them.
+///
+/// # Blocking
+///
+/// Lists the icon directories of the home directory and the XDG data directories.
 pub fn icon_themes_on_disk() -> Vec<Theme> {
     icon_themes(&Disk)
 }

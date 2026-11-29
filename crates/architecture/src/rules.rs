@@ -125,6 +125,10 @@ pub const NOT_BLOCKING: &[(&str, &str)] = &[
         "reads /proc, which the kernel serves from memory, for a running process",
     ),
     (
+        "core::bar::takeover::in_order",
+        "parses the app's own generated 75-bar.conf, one small file without includes",
+    ),
+    (
         "core::state::history::list",
         "reads the app's own state directory, which holds a few snapshots",
     ),

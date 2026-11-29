@@ -150,6 +150,11 @@ fn find(main: &Path, overlay: &Overlay<'_>) -> Found {
 impl IncludeStatus {
     /// [`detect`](Self::detect) on the real file system: reads the sway config at `main` from
     /// disk and looks for includes of the generated files in `locations`.
+    ///
+    /// # Blocking
+    ///
+    /// Reads the user's sway config and every file it includes, and lists the
+    /// directories its include globs point into.
     pub fn detect_on_disk(main: Option<&Path>, locations: &Locations) -> Self {
         Self::detect(main, &Disk, locations)
     }

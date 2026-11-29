@@ -25,6 +25,10 @@ pub enum MainConfig {
 
 impl MainConfig {
     /// The path of the file, looked up now for [`MainConfig::Default`]; `None` if there is none.
+    ///
+    /// # Blocking
+    ///
+    /// Looks on disk for the config sway finds without a session, for [`MainConfig::Default`].
     pub fn path(&self) -> Option<PathBuf> {
         match self {
             Self::Path(path) => Some(path.clone()),
@@ -56,6 +60,11 @@ pub struct IncludeWatch {
 impl IncludeWatch {
     /// Reads the config and starts watching it.
     ///
+    /// # Blocking
+    ///
+    /// Reads the user's sway config and every file it includes, and lists the
+    /// directories its include globs point into.
+    ///
     /// # Errors
     ///
     /// [`WatchError`] if the system refuses to watch.
@@ -66,6 +75,11 @@ impl IncludeWatch {
     /// Like [`IncludeWatch::new`], starting from `status`, the include status of `main` read a
     /// moment ago (by [`Applier::open`](crate::apply::Applier::open)): what changed since is
     /// reported like any later change.
+    ///
+    /// # Blocking
+    ///
+    /// Reads the user's sway config again and every file it includes, and lists the
+    /// directories its include globs point into.
     ///
     /// # Errors
     ///
@@ -78,6 +92,12 @@ impl IncludeWatch {
         Self::watching(main, locations, watch::DEBOUNCE, status)
     }
 
+    /// Like [`IncludeWatch::new`], with `debounce`.
+    ///
+    /// # Blocking
+    ///
+    /// Reads the user's sway config and every file it includes, and lists the
+    /// directories its include globs point into.
     fn with_debounce(
         main: MainConfig,
         locations: Locations,
@@ -87,6 +107,12 @@ impl IncludeWatch {
         Self::watching(main, locations, debounce, status)
     }
 
+    /// Watches what `main` consists of as `status` says, and reports what changed since.
+    ///
+    /// # Blocking
+    ///
+    /// Reads the user's sway config again and every file it includes, and lists the
+    /// directories its include globs point into.
     fn watching(
         main: MainConfig,
         locations: Locations,
@@ -145,6 +171,11 @@ impl IncludeWatch {
 
     /// Reads the config again and watches the files it consists of now. Returns whether the
     /// status changed.
+    ///
+    /// # Blocking
+    ///
+    /// Reads the user's sway config and every file it includes, and lists the
+    /// directories its include globs point into.
     fn refresh(&mut self) -> bool {
         let mut status = self.detect();
         let targets = targets(&self.main, &status);
@@ -164,6 +195,12 @@ impl IncludeWatch {
         changed
     }
 
+    /// The include status of the config now.
+    ///
+    /// # Blocking
+    ///
+    /// Reads the user's sway config and every file it includes, and lists the
+    /// directories its include globs point into.
     fn detect(&self) -> IncludeStatus {
         IncludeStatus::detect_on_disk(self.main.path().as_deref(), &self.locations)
     }
@@ -171,6 +208,10 @@ impl IncludeWatch {
 
 /// What to watch for `status`: the files the config consists of or could consist of, and the
 /// directories its includes point into.
+///
+/// # Blocking
+///
+/// Goes through the real file system for the paths of [`MainConfig::Default`].
 fn targets(main: &MainConfig, status: &IncludeStatus) -> Targets {
     let mut files: BTreeSet<PathBuf> = match main {
         MainConfig::Path(path) => BTreeSet::from([path.clone()]),
