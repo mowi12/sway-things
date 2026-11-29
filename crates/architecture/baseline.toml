@@ -50,9 +50,3 @@ rule = "R3-front-ends"
 from = "gui::widgets::wallpaper::preview"
 to = "core::ipc::Client"
 why = "The wallpaper page connects to sway to show the next picture of a collection now. Repair: a use case of the wallpaper that connects to sway itself."
-
-[[violation]]
-rule = "R5-blocking-calls"
-from = "gui::xkb::rules"
-to = "core::xkb::XkbRules::load_on_disk"
-why = "The keyboard pages read the XKB rules on the main context when one first needs them. Repair: read them once at startup in `gio::spawn_blocking`, and fill the pages in once they arrive."
