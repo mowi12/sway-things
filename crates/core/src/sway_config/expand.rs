@@ -661,6 +661,10 @@ mod tests {
     proptest! {
         #[test]
         fn any_pattern_expands_or_fails_cleanly(pattern in "\\PC{0,60}") {
+            #[allow(
+                clippy::let_underscore_must_use,
+                reason = "the test checks only that it returns, not what"
+            )]
             let _ = expanded(&pattern);
         }
 
@@ -668,6 +672,10 @@ mod tests {
         fn shell_like_patterns_expand_or_fail_cleanly(
             pattern in "[-a-z/.*?\\[\\]!^~$ {}'\"\\\\`()]{0,40}"
         ) {
+            #[allow(
+                clippy::let_underscore_must_use,
+                reason = "the test checks only that it returns, not what"
+            )]
             let _ = expanded(&pattern);
         }
     }

@@ -106,6 +106,13 @@ pub(crate) fn short_name(name: &str) -> &str {
 
 /// A private session bus for the stand-ins of the tests: `dbus-daemon` with its socket in a
 /// directory of its own, and a connection to it.
+/// Drops the result of a signal a stand-in of the tests sends. One that can't be sent fails the
+/// test that waits for it, which says more than the stand-in could.
+#[cfg(any(test, feature = "test-support"))]
+pub(crate) fn sent(result: zbus::Result<()>) {
+    drop(result);
+}
+
 #[cfg(any(test, feature = "test-support"))]
 pub(crate) struct TestBus {
     /// The directory of the socket; removed when dropped.

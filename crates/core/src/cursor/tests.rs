@@ -83,7 +83,15 @@ fn refuses_broken_files() {
 fn every_prefix_of_a_file_is_refused_or_read() {
     let file = xcursor_file(&[8, 16]);
     for end in 0..file.len() {
+        #[allow(
+            clippy::let_underscore_must_use,
+            reason = "the test checks only that it returns, not what"
+        )]
         let _ = xcursor::sizes(&file[..end]);
+        #[allow(
+            clippy::let_underscore_must_use,
+            reason = "the test checks only that it returns, not what"
+        )]
         let _ = xcursor::image(&file[..end], 16);
     }
 }

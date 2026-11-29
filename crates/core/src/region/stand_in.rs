@@ -119,7 +119,7 @@ impl Timedated {
             )));
         }
         lock(&self.shared).timezone = zone;
-        let _ = self.timezone_changed(&emitter).await;
+        crate::dbus::sent(self.timezone_changed(&emitter).await);
         Ok(())
     }
 
@@ -136,7 +136,7 @@ impl Timedated {
             return Err(zbus::fdo::Error::Failed("NTP not supported".to_owned()));
         }
         lock(&self.shared).ntp = on;
-        let _ = self.n_t_p_changed(&emitter).await;
+        crate::dbus::sent(self.n_t_p_changed(&emitter).await);
         Ok(())
     }
 
@@ -207,7 +207,7 @@ impl Localed1 {
             }
         }
         lock(&self.shared).locale = locale;
-        let _ = self.locale_changed(&emitter).await;
+        crate::dbus::sent(self.locale_changed(&emitter).await);
         Ok(())
     }
 
@@ -266,7 +266,7 @@ impl GeoClient {
         }
         let none = zbus::zvariant::ObjectPath::from_static_str_unchecked("/");
         let location = zbus::zvariant::ObjectPath::from_static_str_unchecked(GEO_LOCATION);
-        let _ = Self::location_updated(&emitter, none, location).await;
+        crate::dbus::sent(Self::location_updated(&emitter, none, location).await);
         Ok(())
     }
 

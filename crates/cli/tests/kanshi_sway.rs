@@ -167,6 +167,10 @@ impl Sway {
 
 impl Drop for Sway {
     fn drop(&mut self) {
+        #[allow(
+            clippy::let_underscore_must_use,
+            reason = "a sway that doesn't take `exit` is ended below"
+        )]
         let _ = self.msg(&["exit"]);
         if wait_for(|| self.child.try_wait().ok().flatten()).is_none() {
             sway_things_core::child::end(&mut self.child);

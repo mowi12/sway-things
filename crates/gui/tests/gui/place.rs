@@ -37,8 +37,12 @@ fn on_screen(widget: &impl IsA<gtk::Widget>, scroller: &gtk::ScrolledWindow) -> 
 }
 
 /// Scrolls `scroller` so that `widget` is about in the middle, and waits for the layout.
-fn scroll_to(window: &Window, scroller: &gtk::ScrolledWindow, widget: &impl IsA<gtk::Widget>) {
-    scroll_to_part(window, scroller, widget, 0.5);
+fn scroll_to(
+    window: &Window,
+    scroller: &gtk::ScrolledWindow,
+    widget: &impl IsA<gtk::Widget>,
+) -> Outcome {
+    scroll_to_part(window, scroller, widget, 0.5)
 }
 
 /// Scrolls `scroller` so that `widget` is `part` of the way down its visible part, and waits for
@@ -48,12 +52,12 @@ fn scroll_to_part(
     scroller: &gtk::ScrolledWindow,
     widget: &impl IsA<gtk::Widget>,
     part: f64,
-) {
+) -> Outcome {
     let adjustment = scroller.vadjustment();
     if let Some(y) = on_screen(widget, scroller) {
         adjustment.set_value(adjustment.value() + f64::from(y) - adjustment.page_size() * part);
     }
-    let _ = settle(window);
+    settle(window)
 }
 
 /// Checks that `widget`, which was `before` from the top of the visible part of `scroller`, is
@@ -104,7 +108,7 @@ fn kept(
     title: &str,
     change: &str,
 ) -> Outcome {
-    let _ = settle(window);
+    settle(window)?;
     let now = scroller.vadjustment().value();
     ensure(
         (now - value).abs() < 1.0,
@@ -129,7 +133,7 @@ fn check_binding_place() -> Outcome {
     )?;
     // Remove: the binding stays as a removed one, with the focus.
     let item = list_item(&window, "Split vertically")?;
-    scroll_to(&window, &scroller, &item);
+    scroll_to(&window, &scroller, &item)?;
     let value = adjustment.value();
     ensure(value > 50.0, "  the page didn't scroll down")?;
     item.grab_focus();
@@ -193,7 +197,7 @@ fn check_binding_place() -> Outcome {
         .ok_or_else(|| format!("  no row after Run firefox in {shown:?}"))?
         .clone();
     let item = list_item(&window, "Run firefox")?;
-    scroll_to(&window, &scroller, &item);
+    scroll_to(&window, &scroller, &item)?;
     let value = adjustment.value();
     item.grab_focus();
     item.activate();
@@ -225,12 +229,12 @@ fn check_switch_place() -> Outcome {
     // Low on screen: the page gets shorter below the switch too, so higher up, the page would
     // end before the switch is back in place, and the check would only see GTK keep the page at
     // its end.
-    scroll_to_part(&window, &scroller, &switch, 0.75);
+    scroll_to_part(&window, &scroller, &switch, 0.75)?;
     switch.grab_focus();
     let before = on_screen(&switch, &scroller);
     switch.set_active(false);
     wait_for_model(&fixture.model)?;
-    let _ = settle(&window);
+    settle(&window)?;
     in_place(&switch, &scroller, before, "the switch")?;
     ensure(
         gtk::prelude::GtkWindowExt::focus(&window).as_ref()
@@ -241,12 +245,12 @@ fn check_switch_place() -> Outcome {
     let modifier = row(&window, "shortcuts.modifier")?;
     let choice = find::<gtk::DropDown>(modifier.upcast_ref())
         .ok_or_else(|| "  the main modifier has no drop-down".to_owned())?;
-    scroll_to(&window, &scroller, &choice);
+    scroll_to(&window, &scroller, &choice)?;
     choice.grab_focus();
     let before = on_screen(&choice, &scroller);
     choice.set_selected(1);
     wait_for_model(&fixture.model)?;
-    let _ = settle(&window);
+    settle(&window)?;
     // The keys get shorter, and the page with them: at its end, it can't stay quite in place.
     in_place(&choice, &scroller, before, "the main modifier")?;
     ensure(

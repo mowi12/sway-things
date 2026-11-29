@@ -218,8 +218,9 @@ impl StandIn {
     pub fn device_volume_works(&self, name: &str) -> bool {
         let changed = self.pactl(&["set-sink-volume", name, "37%"]).is_ok()
             && Self::wait_for_text(|| self.pactl(&["get-sink-volume", name]), " 37%", 20).is_ok();
-        let _ = self.pactl(&["set-sink-volume", name, "100%"]);
-        changed
+        // A volume that doesn't go back would mislead the tests after this one, too.
+        let reset = self.pactl(&["set-sink-volume", name, "100%"]).is_ok();
+        changed && reset
     }
 
     /// Starts an app named `app` that plays silence until the stand-in is dropped.

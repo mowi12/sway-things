@@ -92,7 +92,7 @@ fn check_osd_switch() -> Outcome {
     )?;
     switch.set_active(true);
     wait_for_model(&fixture.model)?;
-    let _ = settle(&window);
+    settle(&window)?;
     let raised = run_until(Duration::from_secs(2), || {
         list_item(&window, "Raise the volume, with an on-screen display").is_ok()
     });

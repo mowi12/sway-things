@@ -230,6 +230,10 @@ fn server_dir(server_bin: &Path, bin: &Path) -> Result<(), Error> {
     }
     if let Ok(filters) = std::fs::read_dir(server_bin.join("filter")) {
         for filter in filters.flatten() {
+            #[allow(
+                clippy::let_underscore_must_use,
+                reason = "a filter that can't be linked is left out, and a test that needs it fails on that"
+            )]
             let _ = std::os::unix::fs::symlink(
                 filter.path(),
                 bin.join("filter").join(filter.file_name()),
@@ -348,6 +352,10 @@ impl Drop for FakePrinter {
             *stop = true;
         }
         // Wakes the listener up, so it sees the stop.
+        #[allow(
+            clippy::let_underscore_must_use,
+            reason = "a listener that is gone already needs no waking"
+        )]
         let _ = TcpStream::connect(("127.0.0.1", self.port));
     }
 }
