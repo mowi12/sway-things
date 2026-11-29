@@ -20,7 +20,7 @@ use sway_things_core::apps::installed::App;
 use super::autostart::change;
 use super::{DIRS, apps, command_tile, editor_button, show_icon};
 use crate::i18n::{Msg, msg, tr};
-use crate::model::Model;
+use crate::model::{Model, Start};
 use crate::style;
 use crate::widgets::network::dialogs::Dialog;
 use crate::widgets::setting_row::tilde;
@@ -246,12 +246,13 @@ fn actions(model: &Model, details: &Details, window: &gtk::Window) -> gtk::Box {
             }
         ));
         buttons.append(&remove);
-        let command = model
+        // Offered only for an entry that sway can start.
+        let item = model
             .list(ENTRIES)
             .get(index)
-            .and_then(|item| Entry::parse(item).ok())
-            .and_then(|entry| entry.command().ok());
-        if let Some(command) = command {
+            .cloned()
+            .filter(|item| Entry::parse(item).is_ok_and(|entry| entry.command().is_ok()));
+        if let Some(item) = item {
             let start = gtk::Button::with_label(tr(START_NOW));
             start.set_tooltip_text(Some(tr(msg!(
                 "Starts it now, as at login. If it runs already, it may start a second time"
@@ -259,7 +260,7 @@ fn actions(model: &Model, details: &Details, window: &gtk::Window) -> gtk::Box {
             start.connect_clicked(glib::clone!(
                 #[weak]
                 model,
-                move |_| model.run_command(command.clone())
+                move |_| model.start_autostart(Start::Entry(item.clone()))
             ));
             buttons.append(&start);
         }

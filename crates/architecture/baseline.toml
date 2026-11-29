@@ -47,18 +47,6 @@ why = "The notification hooks connect to the sway of the daemon's session and ha
 
 [[violation]]
 rule = "R3-front-ends"
-from = "gui::model"
-to = "core::command::SwayCmd"
-why = "The model's queue takes a raw sway command to run in the session. Repair: a named operation (`SessionOp::StartAutostart`) whose command the core builds."
-
-[[violation]]
-rule = "R3-front-ends"
-from = "gui::model::queue"
-to = "core::command::SwayCmd"
-why = "The model's queue runs a raw sway command in the session. Repair: a named operation (`SessionOp::StartAutostart`) whose command the core builds."
-
-[[violation]]
-rule = "R3-front-ends"
 from = "gui::model::watch"
 to = "core::ipc::Client"
 why = "The window watches the session (input devices, outputs, reloads) on a sway client it connects itself. Repair: watches of the core that connect to the socket themselves and hand out what changed."
@@ -68,18 +56,6 @@ rule = "R3-front-ends"
 from = "gui::model::watch"
 to = "core::ipc::events::Reloads"
 why = "The window follows sway's reloads with the event stream of the sway layer. Repair: a watch of the core that connects to the socket itself and hands out the reloads."
-
-[[violation]]
-rule = "R3-front-ends"
-from = "gui::widgets::apps"
-to = "core::command::SwayCmd"
-why = "The apps page builds the sway command that starts the autostart entries now. Repair: a named operation (`SessionOp::StartAutostart`) whose command the core builds."
-
-[[violation]]
-rule = "R3-front-ends"
-from = "gui::widgets::apps"
-to = "core::command::text::SwayText"
-why = "The apps page builds the sway command that starts the autostart entries now. Repair: a named operation (`SessionOp::StartAutostart`) whose command the core builds."
 
 [[violation]]
 rule = "R3-front-ends"

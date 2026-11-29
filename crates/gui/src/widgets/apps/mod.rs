@@ -46,7 +46,7 @@ use super::SettingRow;
 use super::setting_row::tilde;
 use super::shortcuts::{GdkKeymap, clash_line, place};
 use crate::i18n::{Msg, msg, tr, trf};
-use crate::model::Model;
+use crate::model::{Model, Start};
 use crate::style;
 
 // Messages used inside `glib::clone!` blocks, which xgettext can't look into: they are marked
@@ -824,7 +824,7 @@ fn fill_runner(model: &Model, note: &gtk::Box, systemd: Option<Systemd>) {
             &editor_button(model, &line.file, Some(line.line)),
         ));
     }
-    if let Some(ours) = runners.ours {
+    if runners.ours.is_some() {
         let start = gtk::Button::with_label(tr(msg!("Start Them Now")));
         start.set_valign(gtk::Align::Center);
         start.set_tooltip_text(Some(tr(msg!(
@@ -834,11 +834,7 @@ fn fill_runner(model: &Model, note: &gtk::Box, systemd: Option<Systemd>) {
         start.connect_clicked(glib::clone!(
             #[weak]
             model,
-            move |_| {
-                if let Ok(line) = sway_things_core::command::SwayText::new(ours.line()) {
-                    model.run_command(sway_things_core::command::SwayCmd::exec(line, false));
-                }
-            }
+            move |_| model.start_autostart(Start::All)
         ));
         note.append(&line_with(
             tr(msg!("Sway Things starts them at each login")),

@@ -134,9 +134,18 @@ enum Op {
     Persist,
     /// An operation of the displays that isn't a change of one setting.
     Displays(DisplaysOp),
-    /// An operation of the session: loading, writing and reloading the files, a command, the
-    /// bar.
+    /// An operation of the session: loading, writing and reloading the files, starting the
+    /// autostart entries, the bar.
     Session(SessionOp),
+}
+
+/// What [`Model::start_autostart`] starts now.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Start {
+    /// The XDG autostart entries, with the runner Sway Things starts them with at login.
+    All,
+    /// One item of `autostart.entries`, as stored.
+    Entry(String),
 }
 
 /// What the model does with the session and its files, besides changing a setting.
@@ -150,9 +159,9 @@ enum SessionOp {
     SwayReloaded,
     /// Writes a generated file that was changed outside Sway Things.
     Overwrite(ConfigFile),
-    /// Runs a command in the session now: an autostart entry started by hand. It stores
-    /// nothing, so it needs no include line.
-    Run(sway_things_core::command::SwayCmd),
+    /// Starts autostart entries in the session now, by hand. It stores nothing, so it needs no
+    /// include line.
+    StartAutostart(Start),
     /// Stores the module definitions of the bar and sets up the bar with them.
     BarModules(sway_things_core::bar::Modules),
     /// Has the waybar processes of the session that run our config read it again.
@@ -572,11 +581,11 @@ impl Model {
         self.queue(Op::Session(SessionOp::ReloadSway));
     }
 
-    /// Runs `command` in the session now, after what is queued: an autostart entry started by
-    /// hand. Changes not saved yet are saved first, so the files it needs are there. Without a
-    /// session, the window says so.
-    pub fn run_command(&self, command: sway_things_core::command::SwayCmd) {
-        self.queue(Op::Session(SessionOp::Run(command)));
+    /// Starts `start` in the session now, after what is queued, as at login. Changes not saved
+    /// yet are saved first, so the files it needs are there. Without a session, the window says
+    /// so.
+    pub fn start_autostart(&self, start: Start) {
+        self.queue(Op::Session(SessionOp::StartAutostart(start)));
     }
 
     /// What Sway Things writes to each generated file for the current settings. Nothing is
