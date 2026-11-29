@@ -324,7 +324,7 @@ fn an_edge_to_a_higher_layer_breaks_the_layers_but_no_cycle_rule() -> Result {
 }
 
 #[test]
-fn apply_generate_and_doctor_reach_a_feature_only_through_the_participants() -> Result {
+fn apply_and_generate_reach_a_feature_only_through_the_participants() -> Result {
     let graph = graph(&[
         (
             "lib.rs",
@@ -334,7 +334,7 @@ fn apply_generate_and_doctor_reach_a_feature_only_through_the_participants() -> 
             "apply.rs",
             "fn a() { crate::participant::lines(); crate::outputs::g(); crate::state::s(); }",
         ),
-        ("doctor.rs", "fn d() { crate::participant::lines(); }"),
+        ("doctor.rs", "fn d() { crate::outputs::g(); }"),
         ("generate.rs", "fn g() { crate::outputs::g(); }"),
         ("participant.rs", "pub fn lines() { crate::outputs::g(); }"),
         ("outputs.rs", "pub fn g() {}"),

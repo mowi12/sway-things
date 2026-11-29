@@ -130,8 +130,10 @@ The rules, in `crates/architecture/src/rules.rs`:
   cycle inside one unit, like `network::agent` and `network::nm::snapshot` or `widgets::apps::autostart` and
   `widgets::apps::dialogs`, is allowed. Crate roots and the edges R1 reports are left out: every cycle through an edge
   to a higher layer ends when R1's repair moves it.
-- **R7, participants** (`R7-participants`): `apply`, `generate` and `doctor` may not use a module of the features layer;
-  they reach a feature through the participant list ([Participants](Architecture.md#participants)).
+- **R7, participants** (`R7-participants`): `apply` and `generate` may not use a module of the features layer; they
+  reach a feature through the participant list ([Participants](Architecture.md#participants)), so a new feature adds a
+  participant rather than an arm in each of them. `doctor` isn't under the rule: it checks every feature by design, one
+  file per feature in `doctor/`.
 - **R3, front ends** (`R3-front-ends`): `cli` and `gui` don't use the core's sway layer (`command`, `sway_config`,
   `ipc`) or the participants; they reach sway through the core's use cases
   ([Front ends](Architecture.md#layers-of-the-core)). It is checked per item, not per module: `FRONT_END_VALUES` in

@@ -232,6 +232,29 @@ fn doctor_reports_without_writing() {
     assert!(!home.dir.path().join("state").exists());
 }
 
+#[test]
+fn doctor_looks_at_the_machine_without_a_session_and_without_the_companion_tools() {
+    // No `$SWAYSOCK`, no session bus and no programs in `$PATH`: at a TTY without sway.
+    let home = Home::new("version = 1\n", "");
+    let output = home
+        .command(&["doctor"], &[])
+        .env_remove("SWAYSOCK")
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(5), "{output:?}");
+    let out = text(&output.stdout);
+    assert!(
+        checks(&out).starts_with(
+            "Compositor\n  problem  No sway session runs (SWAYSOCK isn't set), and sway can't be run: "
+        ),
+        "{out}"
+    );
+    // The checks of the machine that need neither: the XDG directories and the portals.
+    assert!(out.contains("\nApps & Autostart\n"), "{out}");
+    assert!(out.contains("\nEnvironment\n"), "{out}");
+    assert!(out.ends_with("2 problems, 3 warnings.\n"), "{out}");
+}
+
 /// The pseudo-translation of `text`: recognizable, and different from the English text.
 fn pseudo(text: &str) -> String {
     format!("[\u{2039}{}\u{203a}]", text.to_uppercase())
