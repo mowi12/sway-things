@@ -41,6 +41,20 @@ pub mod mirror;
 pub mod modes;
 pub mod new_display;
 pub mod profiles;
+
+impl crate::conflict::SessionOutputs for Outputs {
+    fn identifier_of(&self, selector: &str) -> Option<&str> {
+        self.find(selector).map(Output::identifier)
+    }
+
+    fn identifiers(&self) -> Vec<&str> {
+        self.iter().map(Output::identifier).collect()
+    }
+
+    fn session_value(&self, identifier: &str, key: &str) -> Option<Value> {
+        self.get(identifier)?.session_value(key)
+    }
+}
 #[cfg(test)]
 mod tests;
 pub mod workspaces;

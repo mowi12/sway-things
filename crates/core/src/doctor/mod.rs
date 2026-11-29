@@ -412,7 +412,9 @@ impl<V: Validate> Checkup<'_, V> {
                 entry.device,
                 conflict::Known {
                     devices: None,
-                    outputs: self.outputs,
+                    outputs: self
+                        .outputs
+                        .map(|outputs| outputs as &dyn conflict::SessionOutputs),
                 },
             ) else {
                 continue;

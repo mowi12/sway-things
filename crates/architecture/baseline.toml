@@ -18,12 +18,6 @@ why = "A change of the bindings is worked out as the difference of the whole tab
 [[violation]]
 rule = "R7-participants"
 from = "core::apply"
-to = "core::conflict"
-why = "Every change checks its conflicts with the user's config through `conflict`, which is no feature of its own but sits in the features layer. Repair: move `conflict` down to the state layer."
-
-[[violation]]
-rule = "R7-participants"
-from = "core::apply"
 to = "core::notifications::bus"
 why = "The applier keeps the notification daemon's files and switches the daemon itself (`keep_daemon_files`, `switch_daemon`), with three fields of its own. Repair: the daemon's participant holds them."
 
@@ -161,18 +155,6 @@ why = "The applier names the bar for its problems and the bar's setup after pers
 
 [[violation]]
 rule = "R7-participants"
-from = "core::apply::page"
-to = "core::conflict"
-why = "Every change checks its conflicts with the user's config through `conflict`, which is no feature of its own but sits in the features layer. Repair: move `conflict` down to the state layer."
-
-[[violation]]
-rule = "R7-participants"
-from = "core::apply::risky"
-to = "core::conflict"
-why = "Every change checks its conflicts with the user's config through `conflict`, which is no feature of its own but sits in the features layer. Repair: move `conflict` down to the state layer."
-
-[[violation]]
-rule = "R7-participants"
 from = "core::apply::risky"
 to = "core::outputs"
 why = "The displays, kanshi and the mirrors are part of the applier and its safety net (9 fields, `Displays`). Repair: a displays participant (`DisplaysSync`) holds them; the last step of the seam, since it touches the safety net."
@@ -188,12 +170,6 @@ rule = "R7-participants"
 from = "core::doctor"
 to = "core::capture::tools"
 why = "The doctor's checks of `capture` read it directly. Repair: the participant of `capture` gives its checks (async today, so a `checks` method of the seam first needs an async form)."
-
-[[violation]]
-rule = "R7-participants"
-from = "core::doctor"
-to = "core::conflict"
-why = "The doctor's checks of `conflict` read it directly. Repair: the participant of `conflict` gives its checks (async today, so a `checks` method of the seam first needs an async form)."
 
 [[violation]]
 rule = "R7-participants"

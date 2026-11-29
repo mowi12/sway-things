@@ -286,8 +286,7 @@ fn session_value(setting: &Setting, device: Option<&str>, known: Known<'_>) -> O
     }
     known
         .outputs?
-        .get(device?)?
-        .session_value(setting.key())
+        .session_value(device?, setting.key())
         .filter(|value| setting.check(value).is_ok())
 }
 
