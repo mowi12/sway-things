@@ -207,7 +207,7 @@ st-page .st-wallpaper-subtitle {
 }
 
 /* Thumbnails of pictures and collections */
-/* The 16:10 frame of a picture in the grids; its background color follows the display's
+/* The 16:10 frame of a picture in the grids; the color behind it follows the display's
    (images.rs) */
 st-page .st-wallpaper-frame,
 st-page .st-wallpaper-swatch {

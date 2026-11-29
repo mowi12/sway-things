@@ -88,10 +88,11 @@
   with the settings and pictures of the open one (_Add Pictures…_, _Add Folder…_, a click removes one, _Delete
   Collection…_); and colors. The tab's buttons sit at the end of the row of the tabs (a `RowLayout`). Every tile of the
   grids is a 16:10 frame that the picture fills, cut off where it doesn't fit; a folder or an empty collection shows the
-  background color of the edited output (`images::frame`, one style sheet swapped when the color changes). Folders are
-  listed and thumbnails decoded and scaled off the main loop (`gio::spawn_blocking`; a pixbuf can't leave its thread, so
-  its pixels become a `gdk::MemoryTexture`), once per picture. A picked picture is stored with `~/` for the home folder;
-  picking one, or a color, stops a collection on that output.
+  background color of the edited output (`images::frame`: a picture of the color under the frame's content, all of them
+  given the new color when it changes, since a stylesheet for it would restyle the whole window). Folders are listed and
+  thumbnails decoded and scaled off the main loop (`gio::spawn_blocking`; a pixbuf can't leave its thread, so its pixels
+  become a `gdk::MemoryTexture`), once per picture. A picked picture is stored with `~/` for the home folder; picking
+  one, or a color, stops a collection on that output.
 - **Keyboard page** (`crates/gui/src/widgets/keyboard.rs`): `PageView` adds the page's own widgets below some rows. The
   XKB rules come from `crates/gui/src/xkb.rs`, read once at startup in `gio::spawn_blocking` while the model loads
   (`xkb::preload`), before the window is built. Below the layouts, a `LayoutList` (a row per layout with a drag handle,
