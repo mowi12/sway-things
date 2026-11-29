@@ -443,7 +443,7 @@ impl SoundPage {
         side.volume_row.set_child(Some(&line));
         plain_row(&side.volume_row);
         side.list.append(&side.volume_row);
-        let _ = side.volume.set(control);
+        crate::cell::init(&side.volume, control);
     }
 
     /// Sends the volume and mute of the output (`output`) or input shown, from `control`.
@@ -670,11 +670,9 @@ impl SoundPage {
     /// Starts `tool`.
     fn open_advanced(&self, tool: Tool) {
         match tool.launch() {
-            Ok(mut child) => {
+            Ok(child) => {
                 // Waiting reaps it once it ends, so it doesn't stay behind as a zombie.
-                glib::spawn_future_local(async move {
-                    let _ = child.status().await;
-                });
+                glib::spawn_future_local(sway_things_core::child::reap(child));
             }
             Err(error) => self.show_error(&trf(
                 msg!("{tool} can’t be started: {error}"),

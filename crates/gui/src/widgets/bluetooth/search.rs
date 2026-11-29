@@ -162,6 +162,10 @@ impl BluetoothPage {
         if let Some(bluez) = imp.bluez.borrow().clone() {
             glib::spawn_future_local(async move {
                 // The radio may be off or BlueZ gone; then there's nothing to stop.
+                #[allow(
+                    clippy::let_underscore_must_use,
+                    reason = "the radio may be off or BlueZ gone; then there is nothing to stop"
+                )]
                 let _ = bluez.stop_discovery(&path).await;
             });
         }
@@ -170,11 +174,9 @@ impl BluetoothPage {
     /// Starts blueman-manager.
     pub(super) fn open_blueman(&self) {
         match delegate::BLUEMAN.launch() {
-            Ok(mut child) => {
+            Ok(child) => {
                 // Waiting reaps it once it ends, so it doesn't stay behind as a zombie.
-                glib::spawn_future_local(async move {
-                    let _ = child.status().await;
-                });
+                glib::spawn_future_local(sway_things_core::child::reap(child));
             }
             Err(error) => self.show_error(&trf(
                 msg!("Blueman can't be started: {error}"),

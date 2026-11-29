@@ -196,6 +196,10 @@ impl NetworkPage {
                 }
             } else {
                 // NetworkManager may be gone; then there's nothing to unregister.
+                #[allow(
+                    clippy::let_underscore_must_use,
+                    reason = "NetworkManager may be gone; then there is nothing to unregister"
+                )]
                 let _ = nm.unregister_agent().await;
             }
         });

@@ -216,7 +216,7 @@ impl Model {
             }
             // Best effort, quietly: the hooks of kanshi and sway try again.
             Op::HealMirrors => {
-                let _ = applier.heal_mirrors().await;
+                sway_things_core::best_effort::repeated_later(applier.heal_mirrors().await);
             }
             Op::FollowCombination => {
                 if let Err(error) = applier.follow_combination().await {

@@ -143,7 +143,7 @@ fn draw(
         );
         cairo.rectangle(0.5, 0.5, width - 1.0, height - 1.0);
         cairo.set_line_width(1.0);
-        let _ = cairo.stroke();
+        crate::draw::done(cairo.stroke());
     };
     if known {
         let fraction = fraction.clamp(0.0, 1.0);
@@ -169,7 +169,7 @@ fn draw(
                 let band = (height - 2.0) / count;
                 cairo.rectangle(1.0, 1.0 + band * i, filled, band);
             }
-            let _ = cairo.fill();
+            crate::draw::done(cairo.fill());
         }
     }
     outline(cairo);

@@ -152,6 +152,10 @@ impl NetworkPage {
         };
         glib::spawn_future_local(async move {
             // A failed scan only means an older list; NetworkManager scans by itself too.
+            #[allow(
+                clippy::let_underscore_must_use,
+                reason = "a failed scan only means an older list; NetworkManager scans by itself too"
+            )]
             let _ = nm.request_scan(&device).await;
         });
     }

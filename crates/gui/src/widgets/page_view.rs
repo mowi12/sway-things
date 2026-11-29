@@ -119,7 +119,7 @@ mod imp {
             self.scroller
                 .set_policy(gtk::PolicyType::Automatic, gtk::PolicyType::Automatic);
             self.scroller.set_child(Some(&clamp));
-            let _ = self.clamp.set(clamp);
+            crate::cell::init(&self.clamp, clamp);
             self.scroller.set_parent(&*self.obj());
         }
 
@@ -322,7 +322,7 @@ impl PageView {
         if let Some(header) = self.header() {
             header.set_end(&button);
         }
-        let _ = self.imp().reset.set(button);
+        crate::cell::init(&self.imp().reset, button);
     }
 
     /// The arrangement of the displays, on the Displays page.

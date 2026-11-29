@@ -261,11 +261,9 @@ impl PrintersPage {
 
     /// Starts system-config-printer, or opens CUPS's web interface without it.
     pub(super) fn open_advanced(&self) {
-        if let Ok(mut child) = delegate::SYSTEM_CONFIG_PRINTER.launch() {
+        if let Ok(child) = delegate::SYSTEM_CONFIG_PRINTER.launch() {
             // Waiting reaps it once it ends, so it doesn't stay behind as a zombie.
-            glib::spawn_future_local(async move {
-                let _ = child.status().await;
-            });
+            glib::spawn_future_local(sway_things_core::child::reap(child));
             return;
         }
         // At the port this CUPS is reached on.

@@ -84,7 +84,7 @@ impl DeviceSelector {
     pub fn new(kind: InputType) -> Self {
         let selector: Self = glib::Object::new();
         let imp = selector.imp();
-        let _ = imp.kind.set(kind);
+        crate::cell::init(&imp.kind, kind);
         if let Some(layout) = selector.layout_manager().and_downcast::<gtk::BoxLayout>() {
             layout.set_spacing(24);
         }

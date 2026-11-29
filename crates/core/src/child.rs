@@ -43,6 +43,16 @@ pub async fn end_unblocked(child: &mut async_process::Child) {
     let _ = child.status().await;
 }
 
+/// Waits for `child`, a program started to run on its own (an app the page opens), so it doesn't
+/// stay behind as a zombie once it ends. How it ended isn't asked for.
+pub async fn reap(mut child: async_process::Child) {
+    #[allow(
+        clippy::let_underscore_must_use,
+        reason = "how a program that runs on its own ended isn't asked for; the wait only reaps it"
+    )]
+    let _ = child.status().await;
+}
+
 #[cfg(test)]
 mod tests {
     use std::process::{Command, Stdio};

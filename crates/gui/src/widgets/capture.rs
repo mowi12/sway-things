@@ -488,6 +488,10 @@ fn recording_status() -> gtk::Widget {
         // sign goes once the recorder ended.
         button.set_sensitive(false);
         glib::spawn_future_local(async move {
+            #[allow(
+                clippy::let_underscore_must_use,
+                reason = "the wait only reaps the command: its notification says how the recording went"
+            )]
             let _ = process.wait_future().await;
         });
     });
@@ -548,6 +552,10 @@ fn follow_history(model: &Model) {
             // Off the main loop: the lock can be held for seconds, and the process scan takes a
             // moment too.
             glib::spawn_future_local(async move {
+                #[allow(
+                    clippy::let_underscore_must_use,
+                    reason = "sync_history returns nothing; an error here is only a panic in it, already reported on stderr"
+                )]
                 let _ = gtk::gio::spawn_blocking(move || sync_history(&wanted)).await;
             });
         });
@@ -563,6 +571,10 @@ fn sync_history(wanted: &Mutex<(bool, u32)>) {
     let read = || *wanted.lock().unwrap_or_else(PoisonError::into_inner);
     // Without a session or while the hook holds the lock for long, the hook at the next start of
     // sway does it.
+    #[allow(
+        clippy::let_underscore_must_use,
+        reason = "the hook at the next start of sway follows the switch and size from the settings"
+    )]
     let _ = clipboard::follow(read);
 }
 

@@ -191,7 +191,7 @@ pub(super) fn own_size_into(
             if repeat {
                 cairo.source().set_extend(gtk::cairo::Extend::Repeat);
             }
-            let _ = cairo.paint();
+            crate::draw::done(cairo.paint());
         });
     });
 }

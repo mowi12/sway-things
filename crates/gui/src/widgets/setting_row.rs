@@ -305,7 +305,7 @@ impl SettingRow {
         }
 
         self.connect_control(&control);
-        let _ = imp.control.set(control);
+        crate::cell::init(&imp.control, control);
 
         if let Some(model) = imp.model.get() {
             model.connect_changed(glib::clone!(

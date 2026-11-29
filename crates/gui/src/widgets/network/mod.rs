@@ -227,6 +227,10 @@ mod imp {
             if self.agent.replace(false) {
                 if let Some(nm) = self.nm.borrow().clone() {
                     glib::spawn_future_local(async move {
+                        #[allow(
+                            clippy::let_underscore_must_use,
+                            reason = "NetworkManager also forgets the agent when our connection closes"
+                        )]
                         let _ = nm.unregister_agent().await;
                     });
                 }
@@ -803,11 +807,9 @@ impl NetworkPage {
     /// Starts nm-connection-editor with `args`.
     fn open_editor(&self, args: &[&str]) {
         match delegate::NM_CONNECTION_EDITOR.launch_with(args) {
-            Ok(mut child) => {
+            Ok(child) => {
                 // Waiting reaps it once it ends, so it doesn't stay behind as a zombie.
-                glib::spawn_future_local(async move {
-                    let _ = child.status().await;
-                });
+                glib::spawn_future_local(sway_things_core::child::reap(child));
             }
             Err(error) => {
                 self.show_error(&trf(

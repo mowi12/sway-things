@@ -627,6 +627,10 @@ fn monitor_row(monitor: &Monitor, level: &Result<Level, ddc::DdcError>) -> gtk::
             glib::spawn_future_local(async move {
                 let mut next = Some(value);
                 while let Some(value) = next {
+                    #[allow(
+                        clippy::let_underscore_must_use,
+                        reason = "a monitor that doesn't take a value keeps its own level, and the slider can be moved again"
+                    )]
                     let _ = gtk::gio::spawn_blocking(move || ddc::set(bus, value)).await;
                     next = wanted.take();
                 }

@@ -71,6 +71,10 @@ impl BluetoothPage {
         let path = path.to_owned();
         glib::spawn_future_local(async move {
             // The pairing may have ended already; its result is reported by the pairing itself.
+            #[allow(
+                clippy::let_underscore_must_use,
+                reason = "the pairing may have ended already; its result is reported by the pairing itself"
+            )]
             let _ = bluez.cancel_pairing(&path).await;
         });
     }

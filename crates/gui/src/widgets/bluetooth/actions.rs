@@ -250,6 +250,10 @@ impl BluetoothPage {
 /// The call that cancels `action` on the device at `path`. Its error is dropped: the call may come
 /// after the action ended, and the canceled call reports the outcome.
 pub(super) async fn cancel_call(bluez: &Bluez, action: Action, path: &str) {
+    #[allow(
+        clippy::let_underscore_must_use,
+        reason = "the call may come after the action ended, and the canceled call reports the outcome"
+    )]
     let _ = match action {
         Action::Pair => bluez.cancel_pairing(path).await,
         _ => bluez.disconnect_device(path).await,
