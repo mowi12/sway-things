@@ -16,7 +16,7 @@ use sway_things_core::include::{IncludeStatus, ReadOnly, WriteAccess};
 use sway_things_core::registry::{ConfigFile, Page, Value};
 use sway_things_core::sway_outputs::Outputs;
 
-use super::{DisplaysOp, Model, Op, SessionOp, explained, is_risky};
+use super::{Model, Op, SessionOp, explained, is_risky};
 use crate::i18n::{msg, tr, trf};
 
 impl Model {
@@ -158,93 +158,6 @@ impl Model {
                 msg!("The layout can't be switched: {error}"),
                 &[("error", &error.text().translated())],
             ));
-        }
-    }
-
-    /// Tells `applier` who sets up the displays now: kanshi may have been set up or gone since
-    /// the app opened. When that changed, the files are written again (unless `persisting`
-    /// already), so the lines for the displays go or come back.
-    pub(super) fn follow_displays(&self, applier: &mut Applier, persisting: bool) {
-        let before = self.imp().displays.get();
-        // Not before every change: a look reads `/proc` and kanshi's config.
-        self.look_for_kanshi();
-        let displays = self.imp().displays.get();
-        applier
-            .sessions_mut()
-            .displays()
-            .session()
-            .set_setup(displays);
-        if displays != before && persisting {
-            // Written with this very change: once is enough.
-            self.imp()
-                .queue
-                .borrow_mut()
-                .retain(|op| !matches!(op, Op::Persist));
-        }
-    }
-
-    /// Runs an operation of the displays that isn't a change of a setting: a mirror, the
-    /// workspaces, following the combination kanshi set up.
-    async fn displays_now(
-        &self,
-        applier: &mut Applier,
-        op: DisplaysOp,
-        access: Result<WriteAccess, ReadOnly>,
-    ) {
-        match op {
-            DisplaysOp::SetMirror { target, mirror } => {
-                match applier
-                    .sessions_mut()
-                    .displays()
-                    .set_mirror(&target, mirror)
-                    .await
-                {
-                    Ok(()) => {
-                        // While a rule places the workspaces, the display takes none now, or
-                        // takes them again. sway keeps the displays it was told for each
-                        // workspace until it reloads, and a number that still led onto the
-                        // picture would hide it: reloaded at once, without asking.
-                        let places =
-                            sway_things_core::outputs::workspaces::Rule::of(applier.state())
-                                .places();
-                        if places {
-                            self.queue(Op::Session(SessionOp::ReloadSway));
-                        }
-                    }
-                    Err(error) => self.emit_problem(&trf(
-                        msg!("The display wasn\u{2019}t mirrored: {error}."),
-                        &[("error", &error.text().translated())],
-                    )),
-                }
-            }
-            DisplaysOp::MoveAlong(places) => {
-                // Nothing waits any more (kept or reverted meanwhile): nothing to move along.
-                match applier.move_along(&places).await {
-                    Ok(()) | Err(ApplyError::NothingPending) => {}
-                    Err(error) => self.emit_problem(&trf(
-                        msg!("The other displays weren\u{2019}t moved along: {error}."),
-                        &[("error", &error.text().translated())],
-                    )),
-                }
-            }
-            // Best effort, quietly: the hooks of kanshi and sway try again.
-            DisplaysOp::HealMirrors => {
-                sway_things_core::best_effort::repeated_later(
-                    applier.sessions_mut().displays().heal_mirrors().await,
-                );
-            }
-            DisplaysOp::FollowCombination => {
-                if let Err(error) = applier.sessions_mut().displays().follow_combination().await {
-                    self.emit_problem(&trf(
-                        msg!("The settings of the displays weren\u{2019}t updated: {error}."),
-                        &[("error", &error.text().translated())],
-                    ));
-                }
-            }
-            DisplaysOp::FixPlacement { workspace, display } => {
-                self.fix_placement_now(applier, &workspace, &display, access)
-                    .await;
-            }
         }
     }
 

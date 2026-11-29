@@ -5,10 +5,14 @@
 //! connected now.
 //!
 //! A card per display that takes workspaces, from left to right, holds the numbers the
-//! placement rule gives it ([`Model::placement`]). A click on a number sends it to the next
-//! display; dragging it onto another card puts it there. Either makes the placement fixed for
-//! this combination of displays ([`Model::fix_placement`]), starting from what the rule gave.
+//! placement rule gives it ([`DisplaysController::placement`]). A click on a number sends it to
+//! the next display; dragging it onto another card puts it there. Either makes the placement
+//! fixed for this combination of displays ([`DisplaysController::fix_placement`]), starting from
+//! what the rule gave.
 //! While sway places the workspaces itself, the map is hidden.
+//!
+//! [`DisplaysController::placement`]: crate::model::DisplaysController::placement
+//! [`DisplaysController::fix_placement`]: crate::model::DisplaysController::fix_placement
 
 use std::collections::BTreeMap;
 
@@ -100,9 +104,14 @@ impl WorkspaceMap {
         while let Some(child) = self.cards.first_child() {
             self.cards.remove(&child);
         }
-        let placement = model.placement().unwrap_or_default();
+        let placement = model.displays().placement().unwrap_or_default();
         let outputs = model.outputs().unwrap_or_default();
-        let mirrors: Vec<String> = model.mirrors().unwrap_or_default().into_keys().collect();
+        let mirrors: Vec<String> = model
+            .displays()
+            .mirrors()
+            .unwrap_or_default()
+            .into_keys()
+            .collect();
         let shown = targets(&outputs, &mirrors);
         let labels: Vec<String> = shown.iter().map(|output| short_label(output)).collect();
         // Two displays of a brand are told apart by their connectors.
@@ -200,7 +209,7 @@ fn card(
         button.connect_clicked(glib::clone!(
             #[weak]
             model,
-            move |_| model.fix_placement(&workspace, &to)
+            move |_| model.displays().fix_placement(&workspace, &to)
         ));
         let source = gtk::DragSource::new();
         source.set_actions(gdk::DragAction::MOVE);
@@ -226,7 +235,7 @@ fn card(
             let Ok(name) = value.get::<String>() else {
                 return false;
             };
-            model.fix_placement(&name, &display);
+            model.displays().fix_placement(&name, &display);
             true
         }
     ));

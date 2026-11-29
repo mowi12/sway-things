@@ -541,7 +541,7 @@ impl Canvas {
                     .map(|((id, _), new)| (id.clone(), Value::Text(format!("{},{}", new.x, new.y))))
                     .collect();
                 if !places.is_empty() {
-                    model.move_along(places);
+                    model.displays().move_along(places);
                 }
             }
             return;
@@ -577,7 +577,7 @@ impl Canvas {
             .map(|(id, rect)| (id.clone(), Value::Text(format!("{},{}", rect.x, rect.y))))
             .collect();
         if !places.is_empty() {
-            model.move_along(places);
+            model.displays().move_along(places);
         }
     }
 

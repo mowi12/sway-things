@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-11-29 18:37+0100\n"
+"POT-Creation-Date: 2026-11-29 19:05+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -10284,7 +10284,22 @@ msgstr ""
 msgid "Collapsed sections can’t be remembered: {error}"
 msgstr ""
 
-#: crates/gui/src/model.rs
+#: crates/gui/src/model/displays.rs
+#, rust-format
+msgid "The display wasn’t mirrored: {error}."
+msgstr ""
+
+#: crates/gui/src/model/displays.rs
+#, rust-format
+msgid "The other displays weren’t moved along: {error}."
+msgstr ""
+
+#: crates/gui/src/model/displays.rs
+#, rust-format
+msgid "The settings of the displays weren’t updated: {error}."
+msgstr ""
+
+#: crates/gui/src/model/displays.rs
 #, rust-format
 msgid "The workspaces weren’t placed: {error}."
 msgstr ""
@@ -10296,21 +10311,6 @@ msgstr ""
 
 #: crates/gui/src/model/queue.rs
 msgid "The layout can only be switched in a running sway session."
-msgstr ""
-
-#: crates/gui/src/model/queue.rs
-#, rust-format
-msgid "The display wasn’t mirrored: {error}."
-msgstr ""
-
-#: crates/gui/src/model/queue.rs
-#, rust-format
-msgid "The other displays weren’t moved along: {error}."
-msgstr ""
-
-#: crates/gui/src/model/queue.rs
-#, rust-format
-msgid "The settings of the displays weren’t updated: {error}."
 msgstr ""
 
 #: crates/gui/src/model/queue.rs

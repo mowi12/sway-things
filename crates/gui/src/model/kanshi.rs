@@ -13,7 +13,7 @@ impl Model {
     /// every two seconds: the model changes often while a display is dragged, and a look reads
     /// `/proc`. kanshi's config and sway's are watched, so a change of those is seen at once
     /// ([`Model::look_at_kanshi`]).
-    pub fn look_for_kanshi(&self) {
+    pub(super) fn look_for_kanshi(&self) {
         let recently = self.imp().kanshi_looked.get().is_some_and(|then| {
             std::time::Instant::now().duration_since(then) < std::time::Duration::from_secs(2)
         });
@@ -52,7 +52,7 @@ impl Model {
     pub(super) fn saw_kanshi(&self, look: KanshiLook) -> bool {
         let seen = *self.imp().kanshi.borrow() != look;
         self.imp().kanshi.replace(look);
-        let displays = self.displays();
+        let displays = self.detect_displays();
         let changed = self.imp().displays.replace(displays) != displays;
         if changed {
             // The rows show what the displays run with, or what is stored, and the lines for

@@ -59,9 +59,9 @@ safety net for risky display changes stays the applier's.
 `doctor` alike. The lines at the end of `20-output.conf` that start and serve kanshi and the display guard come from the
 first participant, `Displays`, which reads who sets up the displays from `participant::Context`. Our `exec kanshi` is
 dropped once a kanshi runs as a unit of its own (its control group is named after it). Nothing is run. The app looks at
-most every two seconds (`Model::look_for_kanshi`, which reads `/proc` and kanshi's config on a thread of its own and
-keeps what it saw for the page) and watches kanshi's config and ours, so an include line added or moved shows at once,
-and has kanshi read its config again then. A model made for tests never looks.
+most every two seconds (`DisplaysController::look_for_kanshi`, which reads `/proc` and kanshi's config on a thread of
+its own and keeps what it saw for the page) and watches kanshi's config and ours, so an include line added or moved
+shows at once, and has kanshi read its config again then. A model made for tests never looks.
 
 ### Following the connected displays
 
