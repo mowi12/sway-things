@@ -24,12 +24,6 @@ why = "Every change checks its conflicts with the user's config through `conflic
 [[violation]]
 rule = "R7-participants"
 from = "core::apply"
-to = "core::gsettings"
-why = "The applier copies a setting with a GSettings key to GSettings for every change (`GSettingsStore`). Repair: a GSettings participant that follows a change."
-
-[[violation]]
-rule = "R7-participants"
-from = "core::apply"
 to = "core::notifications::bus"
 why = "The applier keeps the notification daemon's files and switches the daemon itself (`keep_daemon_files`, `switch_daemon`), with three fields of its own. Repair: the daemon's participant holds them."
 
@@ -167,12 +161,6 @@ why = "The applier names the bar for its problems and the bar's setup after pers
 
 [[violation]]
 rule = "R7-participants"
-from = "core::apply::error"
-to = "core::devices"
-why = "Risky changes of input devices and their errors use `devices` (the lockout of a device). Repair: the devices' participant gives the lockout, or `devices::Lockout` moves down."
-
-[[violation]]
-rule = "R7-participants"
 from = "core::apply::page"
 to = "core::conflict"
 why = "Every change checks its conflicts with the user's config through `conflict`, which is no feature of its own but sits in the features layer. Repair: move `conflict` down to the state layer."
@@ -182,12 +170,6 @@ rule = "R7-participants"
 from = "core::apply::risky"
 to = "core::conflict"
 why = "Every change checks its conflicts with the user's config through `conflict`, which is no feature of its own but sits in the features layer. Repair: move `conflict` down to the state layer."
-
-[[violation]]
-rule = "R7-participants"
-from = "core::apply::risky"
-to = "core::devices"
-why = "Risky changes of input devices and their errors use `devices` (the lockout of a device). Repair: the devices' participant gives the lockout, or `devices::Lockout` moves down."
 
 [[violation]]
 rule = "R7-participants"
@@ -212,12 +194,6 @@ rule = "R7-participants"
 from = "core::doctor"
 to = "core::conflict"
 why = "The doctor's checks of `conflict` read it directly. Repair: the participant of `conflict` gives its checks (async today, so a `checks` method of the seam first needs an async form)."
-
-[[violation]]
-rule = "R7-participants"
-from = "core::doctor"
-to = "core::gsettings"
-why = "The doctor's checks of `gsettings` read it directly. Repair: the participant of `gsettings` gives its checks (async today, so a `checks` method of the seam first needs an async form)."
 
 [[violation]]
 rule = "R7-participants"

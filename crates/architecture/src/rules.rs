@@ -131,7 +131,7 @@ pub const CORE_LAYERS: &[Layer] = &[
     },
     Layer {
         name: "state",
-        modules: &["paths", "state", "include", "ui_state"],
+        modules: &["paths", "state", "include", "ui_state", "devices", "gsettings"],
     },
     Layer {
         name: "features",
@@ -144,10 +144,8 @@ pub const CORE_LAYERS: &[Layer] = &[
             "capture",
             "conflict",
             "cursor",
-            "devices",
             "editor",
             "environment",
-            "gsettings",
             "look",
             "network",
             "night_light",
