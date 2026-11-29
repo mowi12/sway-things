@@ -127,6 +127,16 @@ enum Op {
     Revert,
     /// Saves the settings files and writes the generated files.
     Persist,
+    /// An operation of the displays that isn't a change of one setting.
+    Displays(DisplaysOp),
+    /// An operation of the session: loading, writing and reloading the files, a command, the
+    /// bar.
+    Session(SessionOp),
+}
+
+/// What the model does with the displays, besides changing their settings.
+#[derive(Debug, Clone, PartialEq)]
+enum DisplaysOp {
     /// Has a display show another one, or its own content again.
     SetMirror {
         target: String,
@@ -143,6 +153,11 @@ enum Op {
     /// Starts a picture of the combination connected now again that doesn't run
     /// ([`outputs::Session::heal_mirrors`](sway_things_core::outputs::Session::heal_mirrors)).
     HealMirrors,
+}
+
+/// What the model does with the session and its files, besides changing a setting.
+#[derive(Debug, Clone, PartialEq)]
+enum SessionOp {
     /// Loads the settings files that changed on disk.
     Reload,
     /// Saves, then asks sway to reload its config.
@@ -575,14 +590,14 @@ impl Model {
     /// Saves the changes and asks sway to reload its config, so the changes that wait for a
     /// reload take effect. A failure is shown in the banner above the page.
     pub fn reload_sway(&self) {
-        self.queue(Op::ReloadSway);
+        self.queue(Op::Session(SessionOp::ReloadSway));
     }
 
     /// Runs `command` in the session now, after what is queued: an autostart entry started by
     /// hand. Changes not saved yet are saved first, so the files it needs are there. Without a
     /// session, the window says so.
     pub fn run_command(&self, command: sway_things_core::command::SwayCmd) {
-        self.queue(Op::Run(command));
+        self.queue(Op::Session(SessionOp::Run(command)));
     }
 
     /// What Sway Things writes to each generated file for the current settings. Nothing is
@@ -614,7 +629,7 @@ impl Model {
     /// Writes the generated `file` although it was changed outside Sway Things, after the user
     /// agreed. A failure is shown in the banner above the page.
     pub fn overwrite(&self, file: ConfigFile) {
-        self.queue(Op::Overwrite(file));
+        self.queue(Op::Session(SessionOp::Overwrite(file)));
     }
 
     /// Whether the section `section` (a [`section_id`](sway_things_core::ui_state::section_id))
@@ -789,7 +804,7 @@ impl Model {
     /// Moves other displays along with the trial of a display's new size that waits, to
     /// `places` ("x,y" by display).
     pub fn move_along(&self, places: Vec<(String, Value)>) {
-        self.queue(Op::MoveAlong(places));
+        self.queue(Op::Displays(DisplaysOp::MoveAlong(places)));
     }
 
     /// After a risky change is kept or reverted: the stored values of the displays follow the
@@ -799,8 +814,8 @@ impl Model {
         self.imp()
             .queue
             .borrow_mut()
-            .retain(|op| *op != Op::FollowCombination);
-        self.queue(Op::FollowCombination);
+            .retain(|op| *op != Op::Displays(DisplaysOp::FollowCombination));
+        self.queue(Op::Displays(DisplaysOp::FollowCombination));
     }
 
     /// Every binding of the user's config and of Sway Things, as last read and stored; `keymap`
@@ -1007,10 +1022,10 @@ impl Model {
         target: &str,
         mirror: Option<sway_things_core::outputs::mirror::Mirror>,
     ) {
-        self.queue(Op::SetMirror {
+        self.queue(Op::Displays(DisplaysOp::SetMirror {
             target: target.to_owned(),
             mirror,
-        });
+        }));
     }
 
     /// The module definitions of the bar, read from `bar.jsonc` again (it may have been edited
@@ -1035,7 +1050,7 @@ impl Model {
 
     /// Stores `modules` as the module definitions of the bar and sets up the bar with them.
     pub fn set_bar_modules(&self, modules: sway_things_core::bar::Modules) {
-        self.queue(Op::BarModules(modules));
+        self.queue(Op::Session(SessionOp::BarModules(modules)));
     }
 
     /// What the bar the settings set up looks like, for the preview on the Bar page; with
@@ -1115,16 +1130,16 @@ impl Model {
 
     /// Has the waybar processes of the session that run our config read it again.
     pub fn reload_bar(&self) {
-        self.queue(Op::ReloadBar);
+        self.queue(Op::Session(SessionOp::ReloadBar));
     }
 
     /// Puts `workspace` on `display` (by its name in the settings) in the fixed placement for
     /// the displays connected now, and places the workspaces.
     pub fn fix_placement(&self, workspace: &str, display: &str) {
-        self.queue(Op::FixPlacement {
+        self.queue(Op::Displays(DisplaysOp::FixPlacement {
             workspace: workspace.to_owned(),
             display: display.to_owned(),
-        });
+        }));
     }
 
     /// Whether a change is queued or in progress.
@@ -1155,18 +1170,8 @@ impl Model {
             | Op::Keep
             | Op::Revert
             | Op::Persist
-            | Op::Reload
-            | Op::ReloadSway
-            | Op::SwayReloaded
-            | Op::FollowCombination
-            | Op::MoveAlong(_)
-            | Op::HealMirrors
-            | Op::Overwrite(_)
-            | Op::Run(_)
-            | Op::FixPlacement { .. }
-            | Op::SetMirror { .. }
-            | Op::BarModules(_)
-            | Op::ReloadBar => false,
+            | Op::Displays(_)
+            | Op::Session(_) => false,
         })
     }
 

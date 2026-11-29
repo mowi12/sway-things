@@ -267,11 +267,16 @@
   the devices with stored values after every change (`Devices::set_stored`); without one only those are listed, and
   `devices_known` is false. Rows read from a copy of the state, so they never wait for a change in progress. A change is
   queued and sent one at a time; a setting that changes again before its turn sends only its newest value (a slider
-  being dragged). The files are saved `SAVE_DELAY` after the last change. The model reports `changed` (rows read again;
-  a row with a newer value on its way keeps it), `failed` (per setting) and `problem` (shown in a banner above the page:
-  a generated file sway rejected or that was changed outside). Every `changed` goes through `Model::emit_changed`: in a
-  debug build with `SWAY_THINGS_MEASURE_CHANGED` set, each one writes to stderr how many callbacks it ran and how long
-  they took (`model/measure.rs`).
+  being dragged). The queue holds `Op`s: the changes of settings and the safety net's Keep and Revert directly, the
+  operations of the displays as `Op::Displays(DisplaysOp)` (a mirror, the fixed placement, following kanshi's
+  combination, moving along with a trial, healing a picture) and those of the session as `Op::Session(SessionOp)`
+  (loading the settings files, reloading sway, overwriting a generated file, a command, the bar); the queue hands each
+  group to its own function, which reaches the core's stateful parts through `Applier::sessions_mut`. The files are
+  saved `SAVE_DELAY` after the last change. The model reports `changed` (rows read again; a row with a newer value on
+  its way keeps it), `failed` (per setting) and `problem` (shown in a banner above the page: a generated file sway
+  rejected or that was changed outside). Every `changed` goes through `Model::emit_changed`: in a debug build with
+  `SWAY_THINGS_MEASURE_CHANGED` set, each one writes to stderr how many callbacks it ran and how long they took
+  (`model/measure.rs`).
 - **Welcome screen and status banner:** while the include status isn't active, the window shows `Welcome` in the content
   pane instead of the page: the core's explanation of the status (`IncludeStatus::explanation`, without the line), the
   line with a copy button, a button that opens the config in the user's editor (`editor::open`, see

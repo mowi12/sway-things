@@ -16,7 +16,7 @@ use sway_things_core::include::{IncludeStatus, ReadOnly, WriteAccess};
 use sway_things_core::registry::{ConfigFile, Page, Value};
 use sway_things_core::sway_outputs::Outputs;
 
-use super::{Model, Op, explained, is_risky};
+use super::{DisplaysOp, Model, Op, SessionOp, explained, is_risky};
 use crate::i18n::{msg, tr, trf};
 
 impl Model {
@@ -185,9 +185,14 @@ impl Model {
 
     /// Runs an operation of the displays that isn't a change of a setting: a mirror, the
     /// workspaces, following the combination kanshi set up.
-    pub(super) async fn displays_now(&self, applier: &mut Applier, op: Op) {
+    async fn displays_now(
+        &self,
+        applier: &mut Applier,
+        op: DisplaysOp,
+        access: Result<WriteAccess, ReadOnly>,
+    ) {
         match op {
-            Op::SetMirror { target, mirror } => {
+            DisplaysOp::SetMirror { target, mirror } => {
                 match applier
                     .sessions_mut()
                     .displays()
@@ -203,7 +208,7 @@ impl Model {
                             sway_things_core::outputs::workspaces::Rule::of(applier.state())
                                 .places();
                         if places {
-                            self.queue(Op::ReloadSway);
+                            self.queue(Op::Session(SessionOp::ReloadSway));
                         }
                     }
                     Err(error) => self.emit_problem(&trf(
@@ -212,7 +217,7 @@ impl Model {
                     )),
                 }
             }
-            Op::MoveAlong(places) => {
+            DisplaysOp::MoveAlong(places) => {
                 // Nothing waits any more (kept or reverted meanwhile): nothing to move along.
                 match applier.move_along(&places).await {
                     Ok(()) | Err(ApplyError::NothingPending) => {}
@@ -223,12 +228,12 @@ impl Model {
                 }
             }
             // Best effort, quietly: the hooks of kanshi and sway try again.
-            Op::HealMirrors => {
+            DisplaysOp::HealMirrors => {
                 sway_things_core::best_effort::repeated_later(
                     applier.sessions_mut().displays().heal_mirrors().await,
                 );
             }
-            Op::FollowCombination => {
+            DisplaysOp::FollowCombination => {
                 if let Err(error) = applier.sessions_mut().displays().follow_combination().await {
                     self.emit_problem(&trf(
                         msg!("The settings of the displays weren\u{2019}t updated: {error}."),
@@ -236,7 +241,10 @@ impl Model {
                     ));
                 }
             }
-            _ => {}
+            DisplaysOp::FixPlacement { workspace, display } => {
+                self.fix_placement_now(applier, &workspace, &display, access)
+                    .await;
+            }
         }
     }
 
@@ -390,10 +398,7 @@ impl Model {
             (Op::LetConfigWin(report), Err(read_only)) => {
                 self.emit_failed(report.key(), report.device(), &explained(&read_only));
             }
-            (Op::Overwrite(file), Ok(access)) => {
-                self.persist_now(&mut applier, &[file], &access).await;
-            }
-            (Op::ResetPage(_) | Op::ReloadSway | Op::Overwrite(_), Err(read_only)) => {
+            (Op::ResetPage(_), Err(read_only)) => {
                 self.emit_problem(&explained(&read_only));
             }
             (Op::Reset { key, device }, Ok(access)) => {
@@ -439,33 +444,33 @@ impl Model {
                 )),
             },
             (Op::Persist, Ok(access)) => self.persist_now(&mut applier, &[], &access).await,
-            (Op::Reload, Ok(access)) => {
-                applier.reload(&access).await;
-            }
-            (Op::ReloadSway, Ok(access)) => self.reload_sway_now(&mut applier, &access).await,
-            (Op::SwayReloaded, _) => applier.reloaded(),
-            (Op::Run(command), access) => self.run_now(&mut applier, &command, access.ok()).await,
-            (op @ (Op::SetMirror { .. } | Op::FollowCombination | Op::MoveAlong(_)), _) => {
-                self.displays_now(&mut applier, op).await;
-            }
-            (Op::HealMirrors, _) => self.displays_now(&mut applier, Op::HealMirrors).await,
-            (Op::FixPlacement { workspace, display }, access) => {
-                self.fix_placement_now(&mut applier, &workspace, &display, access)
-                    .await;
-            }
-            (op @ (Op::BarModules(_) | Op::ReloadBar), access) => {
-                self.bar_now(&mut applier, op, access).await;
-            }
-            // Nothing can be saved or loaded without the include line; it is shown elsewhere.
-            (Op::Persist | Op::Reload, Err(_)) => {}
+            // Nothing can be saved without the include line; it is shown elsewhere.
+            (Op::Persist, Err(_)) => {}
+            (Op::Displays(op), access) => self.displays_now(&mut applier, op, access).await,
+            (Op::Session(op), access) => self.session_now(&mut applier, op, access).await,
         }
         self.give_back(applier, was_pending);
     }
 
-    /// The bar's operations: storing the module definitions, and reloading waybar.
-    async fn bar_now(&self, applier: &mut Applier, op: Op, access: Result<WriteAccess, ReadOnly>) {
+    /// Runs an operation of the session: loading and writing the files, reloading sway, a
+    /// command, the bar's module definitions and reloading waybar.
+    async fn session_now(
+        &self,
+        applier: &mut Applier,
+        op: SessionOp,
+        access: Result<WriteAccess, ReadOnly>,
+    ) {
         match (op, access) {
-            (Op::BarModules(modules), Ok(access)) => {
+            (SessionOp::Reload, Ok(access)) => {
+                applier.reload(&access).await;
+            }
+            // Nothing can be loaded without the include line; it is shown elsewhere.
+            (SessionOp::Reload, Err(_)) => {}
+            (SessionOp::ReloadSway, Ok(access)) => self.reload_sway_now(applier, &access).await,
+            (SessionOp::Overwrite(file), Ok(access)) => {
+                self.persist_now(applier, &[file], &access).await;
+            }
+            (SessionOp::BarModules(modules), Ok(access)) => {
                 if let Err(error) = applier
                     .sessions_mut()
                     .bar()
@@ -475,10 +480,13 @@ impl Model {
                     self.emit_problem(&error.text().translated());
                 }
             }
-            (Op::BarModules(_), Err(read_only)) => self.emit_problem(&explained(&read_only)),
-            _ => {
-                applier.sessions_mut().bar().reload().await;
-            }
+            (
+                SessionOp::ReloadSway | SessionOp::Overwrite(_) | SessionOp::BarModules(_),
+                Err(read_only),
+            ) => self.emit_problem(&explained(&read_only)),
+            (SessionOp::SwayReloaded, _) => applier.reloaded(),
+            (SessionOp::Run(command), access) => self.run_now(applier, &command, access.ok()).await,
+            (SessionOp::ReloadBar, _) => applier.sessions_mut().bar().reload().await,
         }
     }
 
