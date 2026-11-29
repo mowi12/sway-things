@@ -63,7 +63,7 @@ use std::fmt;
 use std::io;
 use std::path::{Path, PathBuf};
 
-use crate::sway_config::Files;
+use crate::sway_config::{Disk, Files};
 
 pub use parse::parse;
 
@@ -148,6 +148,11 @@ pub struct XkbRules {
 }
 
 impl XkbRules {
+    /// [`load`](Self::load) from disk.
+    pub fn load_on_disk() -> (Self, Vec<RulesError>) {
+        Self::load(&Disk)
+    }
+
     /// Reads the rules registry of the system through `files`: `evdev.xml` in
     /// [`rules_dir`], and `evdev.extras.xml` merged into it if it exists.
     ///

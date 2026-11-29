@@ -83,7 +83,7 @@ impl IncludeWatch {
         locations: Locations,
         debounce: Duration,
     ) -> Result<Self, WatchError> {
-        let status = IncludeStatus::detect(main.path().as_deref(), &Disk, &locations);
+        let status = IncludeStatus::detect_on_disk(main.path().as_deref(), &locations);
         Self::watching(main, locations, debounce, status)
     }
 
@@ -165,7 +165,7 @@ impl IncludeWatch {
     }
 
     fn detect(&self) -> IncludeStatus {
-        IncludeStatus::detect(self.main.path().as_deref(), &Disk, &self.locations)
+        IncludeStatus::detect_on_disk(self.main.path().as_deref(), &self.locations)
     }
 }
 

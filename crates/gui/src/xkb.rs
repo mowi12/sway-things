@@ -7,7 +7,6 @@
 use std::sync::OnceLock;
 
 use gtk::glib;
-use sway_things_core::sway_config::Disk;
 use sway_things_core::xkb::{Item, XkbRules};
 
 /// The XKB rules of the system. A file that can't be read is logged; without the base file the
@@ -15,7 +14,7 @@ use sway_things_core::xkb::{Item, XkbRules};
 pub fn rules() -> &'static XkbRules {
     static RULES: OnceLock<XkbRules> = OnceLock::new();
     RULES.get_or_init(|| {
-        let (rules, errors) = XkbRules::load(&Disk);
+        let (rules, errors) = XkbRules::load_on_disk();
         for error in errors {
             glib::g_warning!("sway-things", "XKB rules: {error}");
         }

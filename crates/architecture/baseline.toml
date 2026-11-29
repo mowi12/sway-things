@@ -29,12 +29,6 @@ why = "The command line runs the follow-ups of `set` and `reset` through the par
 
 [[violation]]
 rule = "R3-front-ends"
-from = "cli"
-to = "core::sway_config::files::Disk"
-why = "The doctor reads the include status with the sway layer's file reader. Repair: `IncludeStatus::detect_on_disk`."
-
-[[violation]]
-rule = "R3-front-ends"
 from = "cli::change"
 to = "core::sway_config::bindings::item::parse_strict"
 why = "`set` checks a binding item with the parser of the items, which lives in the sway layer. Repair: move the item format of `shortcuts.bindings` (`sway_config::bindings::item`) out of the sway layer."
@@ -89,18 +83,6 @@ why = "The apps page builds the sway command that starts the autostart entries n
 
 [[violation]]
 rule = "R3-front-ends"
-from = "gui::widgets::bar::status"
-to = "core::sway_config::files::Disk"
-why = "The bar page finds and reads a status bar config to import with the sway layer's file reader. Repair: `_on_disk` forms of the bar's import."
-
-[[violation]]
-rule = "R3-front-ends"
-from = "gui::widgets::cursor"
-to = "core::sway_config::files::Disk"
-why = "The cursor page renders a theme's preview with the sway layer's file reader. Repair: an `_on_disk` form of the preview."
-
-[[violation]]
-rule = "R3-front-ends"
 from = "gui::widgets::shortcuts::editor"
 to = "core::sway_config::bindings::item::parse"
 why = "The shortcut editor reads a stored binding item with the parser of the items, which lives in the sway layer. Repair: move the item format of `shortcuts.bindings` (`sway_config::bindings::item`) out of the sway layer."
@@ -119,21 +101,9 @@ why = "The note of the on-screen display hands the parsed sway config to SwayOSD
 
 [[violation]]
 rule = "R3-front-ends"
-from = "gui::widgets::values"
-to = "core::sway_config::files::Disk"
-why = "The lists of cursor, GTK and icon themes are read with the sway layer's file reader. Repair: `_on_disk` forms of the theme lists."
-
-[[violation]]
-rule = "R3-front-ends"
 from = "gui::widgets::wallpaper::preview"
 to = "core::ipc::Client"
 why = "The wallpaper page connects to sway to show the next picture of a collection now. Repair: a use case of the wallpaper that connects to sway itself."
-
-[[violation]]
-rule = "R3-front-ends"
-from = "gui::xkb"
-to = "core::sway_config::files::Disk"
-why = "The keyboard layouts are read from the xkb rules with the sway layer's file reader. Repair: an `_on_disk` form of `XkbRules::load`."
 
 [[violation]]
 rule = "R7-participants"

@@ -8,7 +8,6 @@
 use sway_things_core::cursor::{self, CursorTheme, DEFAULT_THEME};
 use sway_things_core::look::{self, Theme};
 use sway_things_core::registry::{Kind, Setting, Value};
-use sway_things_core::sway_config::Disk;
 
 use crate::i18n::{msg, tr, trf};
 
@@ -21,11 +20,11 @@ const ICON_THEME: &str = sway_things_core::registry::look::ICON_THEME;
 
 thread_local! {
     /// The installed cursor themes, read once.
-    pub static CURSOR_THEMES: Vec<CursorTheme> = cursor::themes(&Disk);
+    pub static CURSOR_THEMES: Vec<CursorTheme> = cursor::themes_on_disk();
     /// The installed GTK themes, read once.
-    pub static GTK_THEMES: Vec<Theme> = look::gtk_themes(&Disk);
+    pub static GTK_THEMES: Vec<Theme> = look::gtk_themes_on_disk();
     /// The installed icon themes, read once.
-    pub static ICON_THEMES: Vec<Theme> = look::icon_themes(&Disk);
+    pub static ICON_THEMES: Vec<Theme> = look::icon_themes_on_disk();
 }
 
 /// `value` as the summary shows it.

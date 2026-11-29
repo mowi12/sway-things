@@ -25,7 +25,7 @@ use super::modules::Modules;
 use crate::i18n::Text;
 use crate::msg;
 use crate::registry::{Registry, Value, bar as keys};
-use crate::sway_config::Files;
+use crate::sway_config::{Disk, Files};
 
 /// waybar's directories of the user, as `Config::CONFIG_DIRS` (0.16) has them, after
 /// `$WAYBAR_CONFIG_DIR`. The system's (`/etc/xdg/waybar`) holds waybar's default config, which
@@ -80,6 +80,20 @@ fn dirs(files: &dyn Files) -> Vec<PathBuf> {
         }
     }
     dirs
+}
+
+/// [`find`] on disk.
+pub fn find_on_disk(ours: &Path) -> Option<Found> {
+    find(&Disk, ours)
+}
+
+/// [`read`] from disk.
+///
+/// # Errors
+///
+/// Those of [`read`].
+pub fn read_on_disk(found: &Found) -> Result<Imported, ImportError> {
+    read(found, &Disk)
 }
 
 /// The user's waybar config and stylesheet, as waybar without `-c` finds them, leaving out
