@@ -3,7 +3,8 @@
 
 //! What one `changed` of the model costs: in a debug build with `SWAY_THINGS_MEASURE_CHANGED`
 //! set, each emission writes to stderr how many callbacks it ran and how long they took, followed
-//! by its slowest callbacks with the place they subscribed. A release build measures nothing.
+//! by its slowest callbacks with the place they subscribed; a page can time steps of its own
+//! work with [`part`]. A release build measures nothing.
 
 use std::cell::RefCell;
 use std::cmp::Reverse;
@@ -41,6 +42,21 @@ pub(super) fn called(subscribed: &'static Location<'static>, callback: impl FnOn
     callback();
     let took = start.elapsed();
     CALLED.with(|called| called.borrow_mut().push((subscribed, took)));
+}
+
+/// Runs `step`, a part of the work of a page, and writes how long it took as part `name` when
+/// measuring; inside an emission, before the emission's own lines.
+pub(crate) fn part<T>(name: &str, step: impl FnOnce() -> T) -> T {
+    if !on() {
+        return step();
+    }
+    let start = Instant::now();
+    let result = step();
+    eprintln!(
+        "sway-things-gui: changed: part {name}, {} µs",
+        start.elapsed().as_micros()
+    );
+    result
 }
 
 /// Runs `emit`, the emission of `changed`, and writes what it cost when measuring.

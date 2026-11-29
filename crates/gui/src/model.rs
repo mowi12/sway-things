@@ -39,7 +39,7 @@
 mod changed;
 mod displays;
 mod kanshi;
-mod measure;
+pub(crate) mod measure;
 mod queue;
 mod watch;
 

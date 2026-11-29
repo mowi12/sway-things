@@ -42,6 +42,7 @@ use sway_things_core::wallpaper::{self, CHANGE, COLLECTION, Change, INTERVAL, OR
 use super::RowLayout;
 use crate::i18n::{Msg, msg, tr, trf};
 use crate::model::Model;
+use crate::model::measure::part;
 use crate::style;
 use crate::widgets::setting_row::tilde;
 
@@ -104,7 +105,7 @@ pub fn page(model: &Model) -> gtk::Box {
     model.connect_changed(move |_| {
         if let Some(ui) = weak.upgrade() {
             ui.refresh();
-            ui.follow_timers();
+            part("wallpaper timers", || ui.follow_timers());
         }
     });
     let weak = Rc::downgrade(&ui);
@@ -625,10 +626,10 @@ impl Ui {
     /// Brings every part to the model.
     fn refresh(self: &Rc<Self>) {
         self.syncing.set(true);
-        self.refresh_notice();
+        part("wallpaper notice", || self.refresh_notice());
         let separate = self.is_separate();
         self.same.set_active(!separate);
-        let outputs = self.outputs();
+        let outputs = part("wallpaper outputs", || self.outputs());
         if separate {
             let selected = self.selected.borrow().clone();
             if !selected
@@ -639,12 +640,15 @@ impl Ui {
             }
         }
         let target = self.target();
-        self.refresh_preview(&outputs, separate);
-        self.refresh_current(target.as_deref());
-        self.refresh_folder();
-        self.refresh_default(target.as_deref());
-        self.select_picture(target.as_deref());
-        self.refresh_collections(target.as_deref());
+        let target = target.as_deref();
+        part("wallpaper preview", || {
+            self.refresh_preview(&outputs, separate);
+        });
+        part("wallpaper current", || self.refresh_current(target));
+        part("wallpaper folder", || self.refresh_folder());
+        part("wallpaper default", || self.refresh_default(target));
+        part("wallpaper selection", || self.select_picture(target));
+        part("wallpaper collections", || self.refresh_collections(target));
         self.syncing.set(false);
     }
 

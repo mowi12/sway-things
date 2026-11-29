@@ -340,6 +340,7 @@ pub fn below(model: &Model, row: &SettingRow) -> Vec<gtk::Widget> {
 }
 
 /// Calls `refresh` now and whenever `model` changes, while `widget` exists.
+#[track_caller]
 pub(crate) fn follow(model: &Model, widget: &impl IsA<gtk::Widget>, refresh: impl Fn() + 'static) {
     refresh();
     let weak = widget.as_ref().downgrade();
