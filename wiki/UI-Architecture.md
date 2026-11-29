@@ -253,8 +253,8 @@
   options and a command's output are only ever set as plain label text.
 - **Workspaces page** (`crates/gui/src/widgets/workspaces.rs`): below the rows of `workspaces.count` and
   `workspaces.placement`, a map with a card per display that takes workspaces, holding the numbers the placement rule
-  gives it (`Model::placement`). A click on a number sends it to the next display, a drag onto another card puts it
-  there; either makes the placement fixed for this combination (`Model::fix_placement`), see
+  gives it (`DisplaysController::placement`). A click on a number sends it to the next display, a drag onto another card
+  puts it there; either makes the placement fixed for this combination (`DisplaysController::fix_placement`), see
   [Outputs](Outputs.md#workspace-placement). While sway places the workspaces itself, the map is hidden.
 - **Cursor & Tablet and Apps Look & Feel** (`crates/gui/src/widgets/cursor.rs`, `look.rs`): rows from the registry with
   page parts that `PageView` adds: drop-downs of the installed cursor themes (each with its arrow) and of the sizes the
@@ -262,14 +262,31 @@
   themes and of the icon themes (each with a few of its icons); and notes at the top of Apps Look & Feel when GSettings
   has no `org.gnome.desktop.interface` or no Settings portal reports the style ([GSettings](Backends.md#gsettings)).
 - **Model** (`crates/gui/src/model.rs`; its queue of operations in `model/queue.rs`, the watchers in `model/watch.rs`,
-  what it sees of kanshi in `model/kanshi.rs`): owns the core's `Applier`, the include status and the watchers of the
-  user's config and the settings files. In a session it also runs a `DeviceWatch` on a connection of its own, and lists
-  the devices with stored values after every change (`Devices::set_stored`); without one only those are listed, and
-  `devices_known` is false. Rows read from a copy of the state, so they never wait for a change in progress. A change is
-  queued and sent one at a time; a setting that changes again before its turn sends only its newest value (a slider
-  being dragged). The files are saved `SAVE_DELAY` after the last change. The model reports `changed` (rows read again;
-  a row with a newer value on its way keeps it), `failed` (per setting) and `problem` (shown in a banner above the page:
-  a generated file sway rejected or that was changed outside).
+  what it sees of kanshi in `model/kanshi.rs`, the displays' part in `model/displays.rs`): owns the core's `Applier`,
+  the include status and the watchers of the user's config and the settings files. In a session it also runs a
+  `DeviceWatch` on a connection of its own, and lists the devices with stored values after every change
+  (`Devices::set_stored`); without one only those are listed, and `devices_known` is false. Rows read from a copy of the
+  state, so they never wait for a change in progress. A change is queued and sent one at a time; a setting that changes
+  again before its turn sends only its newest value (a slider being dragged). The queue holds `Op`s: the changes of
+  settings and the safety net's Keep and Revert directly, the operations of the displays as `Op::Displays(DisplaysOp)`
+  (a mirror, the fixed placement, following kanshi's combination, moving along with a trial, healing a picture) and
+  those of the session as `Op::Session(SessionOp)` (loading the settings files, reloading sway, overwriting a generated
+  file, a command, the bar); the queue hands each group to its own function, which reaches the core's stateful parts
+  through `Applier::sessions_mut`. The pages that show the displays (Displays, Workspaces, the pictures of Wallpaper)
+  reach the displays' part through a `DisplaysController` (`Model::displays`, a handle on the model): what is read of
+  the displays besides their settings (the pictures, the placement of the workspaces, whether they were arranged here,
+  what the model saw of kanshi and who sets up the displays) and the operations that queue a `DisplaysOp`. A row asks
+  the model itself only whether kanshi sets up its setting (`Model::kanshi_sets_up`). The files are saved `SAVE_DELAY`
+  after the last change. The model reports `changed` (rows read again; a row with a newer value on its way keeps it),
+  `failed` (per setting) and `problem` (shown in a banner above the page: a generated file sway rejected or that was
+  changed outside). What changed is gathered (`model/changed.rs`) and said once the main loop is idle, before the next
+  frame, so a burst of changes costs one re-read: the stored settings that differ after an operation (value or file), or
+  everything when anything else changed (the user's config, the devices and outputs, the change that waits, the changes
+  that wait for a reload, the remembered displays, a look at kanshi; `Model::emit_changed`). A `SettingRow` or
+  `GroupRow` follows `changed` with `Model::connect_changed_reading` and reads again only when one of the settings its
+  view reads changed (`SettingView::reads`, plus whether the lines of the sway config are shown); every other subscriber
+  (`Model::connect_changed`) on each `changed`. In a debug build with `SWAY_THINGS_MEASURE_CHANGED` set, each `changed`
+  writes to stderr how many callbacks it ran and how long they took (`model/measure.rs`).
 - **Welcome screen and status banner:** while the include status isn't active, the window shows `Welcome` in the content
   pane instead of the page: the core's explanation of the status (`IncludeStatus::explanation`, without the line), the
   line with a copy button, a button that opens the config in the user's editor (`editor::open`, see

@@ -36,10 +36,16 @@
 //! [`DeviceWatch`] reads them again on each `input` event of sway, and the devices that only have
 //! stored values are listed too. Without a session only those are known.
 
+mod changed;
+mod displays;
 mod kanshi;
+mod measure;
 mod queue;
 mod watch;
 
+use self::changed::Changed;
+pub use self::displays::DisplaysController;
+use self::displays::DisplaysOp;
 pub use self::kanshi::KanshiLook;
 use std::rc::Rc;
 
@@ -53,7 +59,7 @@ use sway_things_core::conflict::{Known, Report};
 use sway_things_core::devices::Devices;
 use sway_things_core::generate::{self, GeneratedFile, Locations, OnDisk};
 use sway_things_core::gsettings::{GSettingsStore, INTERFACE};
-use sway_things_core::include::{IncludeStatus, IncludeWatch, ReadOnly, WriteAccess};
+use sway_things_core::include::{IncludeStatus, IncludeWatch, ReadOnly};
 use sway_things_core::ipc::Compositor;
 use sway_things_core::live::Waiting;
 use sway_things_core::outputs::profiles::Profiles;
@@ -126,22 +132,16 @@ enum Op {
     Revert,
     /// Saves the settings files and writes the generated files.
     Persist,
-    /// Has a display show another one, or its own content again.
-    SetMirror {
-        target: String,
-        mirror: Option<sway_things_core::outputs::mirror::Mirror>,
-    },
-    /// Puts a workspace on a display, by its name in the settings, in the fixed placement for
-    /// the displays connected now, and places them.
-    FixPlacement { workspace: String, display: String },
-    /// While kanshi sets up the displays: has the stored values of the displays follow the
-    /// combination connected now ([`outputs::Session::follow_combination`](sway_things_core::outputs::Session::follow_combination)).
-    FollowCombination,
-    /// Moves other displays along with the trial of a display's new size, to these places.
-    MoveAlong(Vec<(String, Value)>),
-    /// Starts a picture of the combination connected now again that doesn't run
-    /// ([`outputs::Session::heal_mirrors`](sway_things_core::outputs::Session::heal_mirrors)).
-    HealMirrors,
+    /// An operation of the displays that isn't a change of one setting.
+    Displays(DisplaysOp),
+    /// An operation of the session: loading, writing and reloading the files, a command, the
+    /// bar.
+    Session(SessionOp),
+}
+
+/// What the model does with the session and its files, besides changing a setting.
+#[derive(Debug, Clone, PartialEq)]
+enum SessionOp {
     /// Loads the settings files that changed on disk.
     Reload,
     /// Saves, then asks sway to reload its config.
@@ -223,6 +223,10 @@ mod imp {
         pub(super) error: RefCell<Option<String>>,
         pub(super) queue: RefCell<VecDeque<super::Op>>,
         pub(super) busy: Cell<bool>,
+        /// What changed since the model last said `changed`, while that waits to be said.
+        pub(super) gathered: RefCell<Option<super::Changed>>,
+        /// What changed, while the model says `changed`.
+        pub(super) saying: RefCell<Option<super::Changed>>,
         /// Who set up the displays when last looked.
         pub(super) displays: Cell<sway_things_core::sway_outputs::Displays>,
         /// What was seen of kanshi when last looked.
@@ -408,7 +412,7 @@ impl Model {
         let model = self.downgrade();
         settings.connect_changed(None, move |_, _| {
             if let Some(model) = model.upgrade() {
-                model.emit_by_name::<()>("changed", &[]);
+                model.emit_changed();
             }
         });
         self.imp().desktop_watch.replace(Some(settings));
@@ -447,7 +451,7 @@ impl Model {
     }
 
     /// Who sets up the displays: kanshi if it is set up for it (for a model that looks).
-    fn displays(&self) -> sway_things_core::sway_outputs::Displays {
+    fn detect_displays(&self) -> sway_things_core::sway_outputs::Displays {
         if !self.imp().looks_for_kanshi.get() {
             return sway_things_core::sway_outputs::Displays::Sway;
         }
@@ -458,24 +462,15 @@ impl Model {
             })
     }
 
-    /// Whether the model looks at the machine for kanshi at all (not one made for tests).
-    pub fn looks_for_kanshi(&self) -> bool {
-        self.imp().looks_for_kanshi.get()
-    }
-
-    /// Who set up the displays when the model last looked.
-    pub fn displays_backend(&self) -> sway_things_core::sway_outputs::Displays {
-        self.imp().displays.get()
-    }
-
     /// Whether kanshi set up the displays when the model last looked.
-    pub fn kanshi_runs(&self) -> bool {
+    fn kanshi_runs(&self) -> bool {
         self.imp().displays.get().is_kanshi()
     }
 
-    /// What the model saw of kanshi when it last looked.
-    pub fn kanshi(&self) -> KanshiLook {
-        self.imp().kanshi.borrow().clone()
+    /// Whether kanshi sets up `setting` rather than Sway Things: a setting of the displays while
+    /// kanshi set them up when the model last looked.
+    pub fn kanshi_sets_up(&self, setting: &Setting) -> bool {
+        self.kanshi_runs() && setting.sets_up_display()
     }
 
     /// The input devices: in a session the connected ones, then those that only have stored
@@ -574,14 +569,14 @@ impl Model {
     /// Saves the changes and asks sway to reload its config, so the changes that wait for a
     /// reload take effect. A failure is shown in the banner above the page.
     pub fn reload_sway(&self) {
-        self.queue(Op::ReloadSway);
+        self.queue(Op::Session(SessionOp::ReloadSway));
     }
 
     /// Runs `command` in the session now, after what is queued: an autostart entry started by
     /// hand. Changes not saved yet are saved first, so the files it needs are there. Without a
     /// session, the window says so.
     pub fn run_command(&self, command: sway_things_core::command::SwayCmd) {
-        self.queue(Op::Run(command));
+        self.queue(Op::Session(SessionOp::Run(command)));
     }
 
     /// What Sway Things writes to each generated file for the current settings. Nothing is
@@ -613,7 +608,7 @@ impl Model {
     /// Writes the generated `file` although it was changed outside Sway Things, after the user
     /// agreed. A failure is shown in the banner above the page.
     pub fn overwrite(&self, file: ConfigFile) {
-        self.queue(Op::Overwrite(file));
+        self.queue(Op::Session(SessionOp::Overwrite(file)));
     }
 
     /// Whether the section `section` (a [`section_id`](sway_things_core::ui_state::section_id))
@@ -663,7 +658,7 @@ impl Model {
         let core = self.imp().core.borrow();
         let core = core.as_ref()?;
         // kanshi sets up the displays: no line of ours competes with the user's.
-        if self.kanshi_runs() && setting.sets_up_display() {
+        if self.kanshi_sets_up(setting) {
             return None;
         }
         Report::check(&core.status, setting, device, core.known())
@@ -744,29 +739,6 @@ impl Model {
         (plan.removed.len(), plan.kept)
     }
 
-    /// Puts `workspace` on `display` in the fixed placement and places the workspaces.
-    async fn fix_placement_now(
-        &self,
-        applier: &mut Applier,
-        workspace: &str,
-        display: &str,
-        access: Result<WriteAccess, ReadOnly>,
-    ) {
-        let placed = match access {
-            Ok(access) => applier
-                .fix_placement(workspace, display, &access)
-                .await
-                .map_err(|error| error.text().translated()),
-            Err(read_only) => Err(explained(&read_only)),
-        };
-        if let Err(error) = placed {
-            self.emit_problem(&trf(
-                msg!("The workspaces weren\u{2019}t placed: {error}."),
-                &[("error", &error)],
-            ));
-        }
-    }
-
     /// Removes every stored value of `page`, except those of settings that can lock the user
     /// out ([`Model::page_reset`]).
     pub fn reset_page(&self, page: Page) {
@@ -785,12 +757,6 @@ impl Model {
         self.follow_after_trial();
     }
 
-    /// Moves other displays along with the trial of a display's new size that waits, to
-    /// `places` ("x,y" by display).
-    pub fn move_along(&self, places: Vec<(String, Value)>) {
-        self.queue(Op::MoveAlong(places));
-    }
-
     /// After a risky change is kept or reverted: the stored values of the displays follow the
     /// combination again, which they don't while it waits (displays may have come or gone
     /// meanwhile). A follow queued before the change is done moves behind it.
@@ -798,8 +764,8 @@ impl Model {
         self.imp()
             .queue
             .borrow_mut()
-            .retain(|op| *op != Op::FollowCombination);
-        self.queue(Op::FollowCombination);
+            .retain(|op| *op != Op::Displays(DisplaysOp::FollowCombination));
+        self.queue(Op::Displays(DisplaysOp::FollowCombination));
     }
 
     /// Every binding of the user's config and of Sway Things, as last read and stored; `keymap`
@@ -871,7 +837,7 @@ impl Model {
         }
         // The user's sway config may start kanshi now, or no longer.
         self.look_at_kanshi();
-        self.emit_by_name::<()>("changed", &[]);
+        self.emit_changed();
     }
 
     /// The compositor the settings are checked against: the running one, else the installed
@@ -897,7 +863,7 @@ impl Model {
     /// Looks for programs in `path` instead of `$PATH`, for tests, and reads everything again.
     pub fn set_search_path(&self, path: Option<std::ffi::OsString>) {
         self.imp().search_path.replace(path);
-        self.emit_by_name::<()>("changed", &[]);
+        self.emit_changed();
     }
 
     /// The files for the notification daemons, if they are written.
@@ -927,91 +893,6 @@ impl Model {
             .map(|core| core.locations.clone())
     }
 
-    /// Where each workspace goes on the displays connected now, by the Workspaces page's rule,
-    /// count and fixed placement, by display name; empty while sway places them. `None` before
-    /// the settings are loaded.
-    pub fn placement(&self) -> Option<std::collections::BTreeMap<String, String>> {
-        use sway_things_core::outputs::workspaces;
-        let core = self.imp().core.borrow();
-        let core = core.as_ref()?;
-        let profiles = core.profiles.as_ref();
-        let mirrors = workspaces::mirrored(profiles, &core.outputs);
-        Some(workspaces::place(
-            workspaces::Rule::of(&core.state),
-            &core.outputs,
-            &mirrors,
-            workspaces::count(&core.state),
-            &workspaces::fixed(profiles, &core.outputs),
-        ))
-    }
-
-    /// The display each display of the connected combination mirrors, by name. `None` without
-    /// remembered displays.
-    pub fn mirrors(
-        &self,
-    ) -> Option<std::collections::BTreeMap<String, sway_things_core::outputs::mirror::Mirror>> {
-        let core = self.imp().core.borrow();
-        let core = core.as_ref()?;
-        let profiles = core.profiles.as_ref()?;
-        let names: Vec<&str> = core
-            .outputs
-            .iter()
-            .filter(|output| output.is_connected())
-            .map(sway_things_core::sway_outputs::Output::identifier)
-            .collect();
-        Some(
-            profiles
-                .of(&names)
-                .map_or_else(Default::default, |profile| {
-                    profile
-                        .outputs()
-                        .filter_map(|(name, setup)| Some((name.to_owned(), setup.mirror.clone()?)))
-                        .collect()
-                }),
-        )
-    }
-
-    /// Whether the displays connected now were set up here: a remembered combination with its
-    /// displays, not only a placement of its workspaces. `None` if that isn't known.
-    pub fn arranged_here(&self) -> Option<bool> {
-        let core = self.imp().core.borrow();
-        let core = core.as_ref()?;
-        let profiles = core.profiles.as_ref()?;
-        let names: Vec<&str> = core
-            .outputs
-            .iter()
-            .filter(|output| output.is_connected())
-            .map(sway_things_core::sway_outputs::Output::identifier)
-            .collect();
-        Some(profiles.arranged(&names).is_some())
-    }
-
-    /// Whether the file for kanshi holds copies of the user's own profiles: while Sway Things
-    /// places the workspaces, or a combination shows a picture.
-    pub fn adopts_profiles(&self) -> bool {
-        let core = self.imp().core.borrow();
-        core.as_ref().is_some_and(|core| {
-            sway_things_core::outputs::workspaces::Placing::of(&core.state).is_some()
-                || core.profiles.as_ref().is_some_and(|profiles| {
-                    profiles
-                        .iter()
-                        .any(sway_things_core::outputs::profiles::Profile::mirrors)
-                })
-        })
-    }
-
-    /// Has the display `target` show `mirror`, or with `None` its own content again.
-    pub fn set_mirror(
-        &self,
-        target: &str,
-        mirror: Option<sway_things_core::outputs::mirror::Mirror>,
-    ) {
-        self.queue(Op::SetMirror {
-            target: target.to_owned(),
-            mirror,
-        });
-    }
-
     /// The module definitions of the bar, read from `bar.jsonc` again (it may have been edited
     /// by hand).
     ///
@@ -1034,7 +915,7 @@ impl Model {
 
     /// Stores `modules` as the module definitions of the bar and sets up the bar with them.
     pub fn set_bar_modules(&self, modules: sway_things_core::bar::Modules) {
-        self.queue(Op::BarModules(modules));
+        self.queue(Op::Session(SessionOp::BarModules(modules)));
     }
 
     /// What the bar the settings set up looks like, for the preview on the Bar page; with
@@ -1114,16 +995,7 @@ impl Model {
 
     /// Has the waybar processes of the session that run our config read it again.
     pub fn reload_bar(&self) {
-        self.queue(Op::ReloadBar);
-    }
-
-    /// Puts `workspace` on `display` (by its name in the settings) in the fixed placement for
-    /// the displays connected now, and places the workspaces.
-    pub fn fix_placement(&self, workspace: &str, display: &str) {
-        self.queue(Op::FixPlacement {
-            workspace: workspace.to_owned(),
-            display: display.to_owned(),
-        });
+        self.queue(Op::Session(SessionOp::ReloadBar));
     }
 
     /// Whether a change is queued or in progress.
@@ -1154,18 +1026,8 @@ impl Model {
             | Op::Keep
             | Op::Revert
             | Op::Persist
-            | Op::Reload
-            | Op::ReloadSway
-            | Op::SwayReloaded
-            | Op::FollowCombination
-            | Op::MoveAlong(_)
-            | Op::HealMirrors
-            | Op::Overwrite(_)
-            | Op::Run(_)
-            | Op::FixPlacement { .. }
-            | Op::SetMirror { .. }
-            | Op::BarModules(_)
-            | Op::ReloadBar => false,
+            | Op::Displays(_)
+            | Op::Session(_) => false,
         })
     }
 
@@ -1222,15 +1084,6 @@ impl Model {
     /// can't start.
     pub fn emit_problem(&self, message: &str) {
         self.emit_by_name::<()>("problem", &[&message]);
-    }
-
-    /// Calls `callback` when the state or the include status changed.
-    pub fn connect_changed<F: Fn(&Self) + 'static>(&self, callback: F) -> glib::SignalHandlerId {
-        self.connect_closure(
-            "changed",
-            false,
-            closure_local!(move |model: &Self| callback(model)),
-        )
     }
 
     /// Calls `callback` with the key, the device and the message when a change failed.

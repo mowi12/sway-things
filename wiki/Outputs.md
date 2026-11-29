@@ -59,9 +59,9 @@ safety net for risky display changes stays the applier's.
 `doctor` alike. The lines at the end of `20-output.conf` that start and serve kanshi and the display guard come from the
 first participant, `Displays`, which reads who sets up the displays from `participant::Context`. Our `exec kanshi` is
 dropped once a kanshi runs as a unit of its own (its control group is named after it). Nothing is run. The app looks at
-most every two seconds (`Model::look_for_kanshi`, which reads `/proc` and kanshi's config on a thread of its own and
-keeps what it saw for the page) and watches kanshi's config and ours, so an include line added or moved shows at once,
-and has kanshi read its config again then. A model made for tests never looks.
+most every two seconds (`DisplaysController::look_for_kanshi`, which reads `/proc` and kanshi's config on a thread of
+its own and keeps what it saw for the page) and watches kanshi's config and ours, so an include line added or moved
+shows at once, and has kanshi read its config again then. A model made for tests never looks.
 
 ### Following the connected displays
 
@@ -227,14 +227,14 @@ picture of another combination. `start` runs one at a time in a session (the loc
 waited for at most fifteen seconds) and reads `displays.toml` again once it has it, so a hook's save never drops what
 another one noted. It runs where Sway Things runs anyway: `hook workspaces` (kanshi's profiles and every start and
 reload of sway while a rule places), `hook displays` and `hook mirror` (which start them as before), and the app
-(`outputs::Session::heal_mirrors`, queued as `Op::HealMirrors` when it opens and three seconds after the last change of
-the outputs, `HEAL_AFTER`, so kanshi's own hooks went first). `mirror::apply` takes a lock in `$XDG_RUNTIME_DIR`
-(`session::Lock`), so two of them never start a picture twice. A `session::Lock` is a file made with `create_new`
-holding a token (process number, time, counter); `Drop` removes it only while it still holds that token. One whose
-process is gone (or older than ten minutes) is taken over by moving it aside first, which only one process can do, and
-put back with a hard link if what was moved was a newer lock. The focus goes back only if it is on a picture's workspace
-and the workspace that had it is still there; looking stops as soon as the pictures' windows are shown (and 0.3 seconds
-later), or the user went to another workspace, at most after three seconds.
+(`outputs::Session::heal_mirrors`, queued as `DisplaysOp::HealMirrors` when it opens and three seconds after the last
+change of the outputs, `HEAL_AFTER`, so kanshi's own hooks went first). `mirror::apply` takes a lock in
+`$XDG_RUNTIME_DIR` (`session::Lock`), so two of them never start a picture twice. A `session::Lock` is a file made with
+`create_new` holding a token (process number, time, counter); `Drop` removes it only while it still holds that token.
+One whose process is gone (or older than ten minutes) is taken over by moving it aside first, which only one process can
+do, and put back with a hard link if what was moved was a newer lock. The focus goes back only if it is on a picture's
+workspace and the workspace that had it is still there; looking stops as soon as the pictures' windows are shown (and
+0.3 seconds later), or the user went to another workspace, at most after three seconds.
 
 ## A new display asks once
 

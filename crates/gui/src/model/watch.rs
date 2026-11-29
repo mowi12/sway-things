@@ -6,14 +6,13 @@
 use std::path::PathBuf;
 
 use gtk::glib;
-use gtk::prelude::*;
 use gtk::subclass::prelude::*;
 use sway_things_core::devices::{DeviceWatch, Devices};
 use sway_things_core::include::IncludeWatch;
 use sway_things_core::ipc::{Client, Reloads};
 use sway_things_core::sway_outputs::{OutputWatch, Outputs};
 
-use super::{Model, NO_DEVICES, NO_DISPLAYS, NO_RELOADS, Op};
+use super::{DisplaysOp, Model, NO_DEVICES, NO_DISPLAYS, NO_RELOADS, Op, SessionOp};
 use crate::i18n::trf;
 
 /// How long the displays stand unchanged before the app looks whether a picture went
@@ -39,7 +38,7 @@ impl Model {
             self,
             async move {
                 while watcher.changed().await.is_some() {
-                    model.queue(Op::Reload);
+                    model.queue(Op::Session(SessionOp::Reload));
                 }
             }
         ));
@@ -117,7 +116,7 @@ impl Model {
             core.outputs = outputs;
             core.outputs_known = false;
         }
-        self.emit_by_name::<()>("changed", &[]);
+        self.emit_changed();
     }
 
     /// Takes the connected outputs of `outputs`, and lists those with stored values too.
@@ -129,9 +128,9 @@ impl Model {
             core.outputs_known = true;
         }
         // While kanshi sets up the displays, the stored values follow what it set up.
-        self.queue(Op::FollowCombination);
+        self.queue(Op::Displays(DisplaysOp::FollowCombination));
         self.heal_mirrors_later();
-        self.emit_by_name::<()>("changed", &[]);
+        self.emit_changed();
     }
 
     /// Once the displays stand (no change for [`HEAL_AFTER`]: kanshi sets them up and runs its
@@ -149,7 +148,7 @@ impl Model {
             async move {
                 glib::timeout_future(HEAL_AFTER).await;
                 if model.imp().outputs_seen.get() == seen {
-                    model.queue(Op::HealMirrors);
+                    model.queue(Op::Displays(DisplaysOp::HealMirrors));
                 }
             }
         ));
@@ -179,7 +178,7 @@ impl Model {
                 // An event that can't be read is skipped; the events after it still come.
                 while let Some(reloaded) = reloads.next().await {
                     if reloaded.is_ok() {
-                        model.queue(Op::SwayReloaded);
+                        model.queue(Op::Session(SessionOp::SwayReloaded));
                     }
                 }
             }
@@ -194,6 +193,6 @@ impl Model {
             core.devices = devices;
             core.devices_known = true;
         }
-        self.emit_by_name::<()>("changed", &[]);
+        self.emit_changed();
     }
 }

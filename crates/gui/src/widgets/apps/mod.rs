@@ -762,7 +762,7 @@ fn ask_systemd(model: &Model) {
         async move {
             let answer = core_autostart::systemd().await;
             SYSTEMD.with(|systemd| systemd.set(Some(answer)));
-            model.emit_by_name::<()>("changed", &[]);
+            model.emit_changed();
         }
     ));
 }

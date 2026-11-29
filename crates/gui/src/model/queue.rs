@@ -6,7 +6,6 @@
 use std::time::Instant;
 
 use gtk::glib;
-use gtk::prelude::*;
 use gtk::subclass::prelude::*;
 use sway_things_core::apply::{Applier, ApplyError, Countdown, Pending, SAVE_DELAY};
 use sway_things_core::command::input::{InputSelector, XkbSwitch};
@@ -17,7 +16,7 @@ use sway_things_core::include::{IncludeStatus, ReadOnly, WriteAccess};
 use sway_things_core::registry::{ConfigFile, Page, Value};
 use sway_things_core::sway_outputs::Outputs;
 
-use super::{Model, Op, explained, is_risky};
+use super::{Changed, Model, Op, SessionOp, explained, is_risky};
 use crate::i18n::{msg, tr, trf};
 
 impl Model {
@@ -162,85 +161,6 @@ impl Model {
         }
     }
 
-    /// Tells `applier` who sets up the displays now: kanshi may have been set up or gone since
-    /// the app opened. When that changed, the files are written again (unless `persisting`
-    /// already), so the lines for the displays go or come back.
-    pub(super) fn follow_displays(&self, applier: &mut Applier, persisting: bool) {
-        let before = self.imp().displays.get();
-        // Not before every change: a look reads `/proc` and kanshi's config.
-        self.look_for_kanshi();
-        let displays = self.imp().displays.get();
-        applier
-            .sessions_mut()
-            .displays()
-            .session()
-            .set_setup(displays);
-        if displays != before && persisting {
-            // Written with this very change: once is enough.
-            self.imp()
-                .queue
-                .borrow_mut()
-                .retain(|op| !matches!(op, Op::Persist));
-        }
-    }
-
-    /// Runs an operation of the displays that isn't a change of a setting: a mirror, the
-    /// workspaces, following the combination kanshi set up.
-    pub(super) async fn displays_now(&self, applier: &mut Applier, op: Op) {
-        match op {
-            Op::SetMirror { target, mirror } => {
-                match applier
-                    .sessions_mut()
-                    .displays()
-                    .set_mirror(&target, mirror)
-                    .await
-                {
-                    Ok(()) => {
-                        // While a rule places the workspaces, the display takes none now, or
-                        // takes them again. sway keeps the displays it was told for each
-                        // workspace until it reloads, and a number that still led onto the
-                        // picture would hide it: reloaded at once, without asking.
-                        let places =
-                            sway_things_core::outputs::workspaces::Rule::of(applier.state())
-                                .places();
-                        if places {
-                            self.queue(Op::ReloadSway);
-                        }
-                    }
-                    Err(error) => self.emit_problem(&trf(
-                        msg!("The display wasn\u{2019}t mirrored: {error}."),
-                        &[("error", &error.text().translated())],
-                    )),
-                }
-            }
-            Op::MoveAlong(places) => {
-                // Nothing waits any more (kept or reverted meanwhile): nothing to move along.
-                match applier.move_along(&places).await {
-                    Ok(()) | Err(ApplyError::NothingPending) => {}
-                    Err(error) => self.emit_problem(&trf(
-                        msg!("The other displays weren\u{2019}t moved along: {error}."),
-                        &[("error", &error.text().translated())],
-                    )),
-                }
-            }
-            // Best effort, quietly: the hooks of kanshi and sway try again.
-            Op::HealMirrors => {
-                sway_things_core::best_effort::repeated_later(
-                    applier.sessions_mut().displays().heal_mirrors().await,
-                );
-            }
-            Op::FollowCombination => {
-                if let Err(error) = applier.sessions_mut().displays().follow_combination().await {
-                    self.emit_problem(&trf(
-                        msg!("The settings of the displays weren\u{2019}t updated: {error}."),
-                        &[("error", &error.text().translated())],
-                    ));
-                }
-            }
-            _ => {}
-        }
-    }
-
     /// Removes every stored value of `page`, except those of risky settings.
     pub(super) async fn reset_page_now(
         &self,
@@ -348,7 +268,7 @@ impl Model {
                 }
                 model.imp().busy.set(false);
                 // Who waited for the queue to be done (`is_busy`) looks again.
-                model.emit_by_name::<()>("changed", &[]);
+                model.changed(Changed::nothing());
                 model.plan_save();
             }
         ));
@@ -391,10 +311,7 @@ impl Model {
             (Op::LetConfigWin(report), Err(read_only)) => {
                 self.emit_failed(report.key(), report.device(), &explained(&read_only));
             }
-            (Op::Overwrite(file), Ok(access)) => {
-                self.persist_now(&mut applier, &[file], &access).await;
-            }
-            (Op::ResetPage(_) | Op::ReloadSway | Op::Overwrite(_), Err(read_only)) => {
+            (Op::ResetPage(_), Err(read_only)) => {
                 self.emit_problem(&explained(&read_only));
             }
             (Op::Reset { key, device }, Ok(access)) => {
@@ -440,33 +357,33 @@ impl Model {
                 )),
             },
             (Op::Persist, Ok(access)) => self.persist_now(&mut applier, &[], &access).await,
-            (Op::Reload, Ok(access)) => {
-                applier.reload(&access).await;
-            }
-            (Op::ReloadSway, Ok(access)) => self.reload_sway_now(&mut applier, &access).await,
-            (Op::SwayReloaded, _) => applier.reloaded(),
-            (Op::Run(command), access) => self.run_now(&mut applier, &command, access.ok()).await,
-            (op @ (Op::SetMirror { .. } | Op::FollowCombination | Op::MoveAlong(_)), _) => {
-                self.displays_now(&mut applier, op).await;
-            }
-            (Op::HealMirrors, _) => self.displays_now(&mut applier, Op::HealMirrors).await,
-            (Op::FixPlacement { workspace, display }, access) => {
-                self.fix_placement_now(&mut applier, &workspace, &display, access)
-                    .await;
-            }
-            (op @ (Op::BarModules(_) | Op::ReloadBar), access) => {
-                self.bar_now(&mut applier, op, access).await;
-            }
-            // Nothing can be saved or loaded without the include line; it is shown elsewhere.
-            (Op::Persist | Op::Reload, Err(_)) => {}
+            // Nothing can be saved without the include line; it is shown elsewhere.
+            (Op::Persist, Err(_)) => {}
+            (Op::Displays(op), access) => self.displays_now(&mut applier, op, access).await,
+            (Op::Session(op), access) => self.session_now(&mut applier, op, access).await,
         }
         self.give_back(applier, was_pending);
     }
 
-    /// The bar's operations: storing the module definitions, and reloading waybar.
-    async fn bar_now(&self, applier: &mut Applier, op: Op, access: Result<WriteAccess, ReadOnly>) {
+    /// Runs an operation of the session: loading and writing the files, reloading sway, a
+    /// command, the bar's module definitions and reloading waybar.
+    async fn session_now(
+        &self,
+        applier: &mut Applier,
+        op: SessionOp,
+        access: Result<WriteAccess, ReadOnly>,
+    ) {
         match (op, access) {
-            (Op::BarModules(modules), Ok(access)) => {
+            (SessionOp::Reload, Ok(access)) => {
+                applier.reload(&access).await;
+            }
+            // Nothing can be loaded without the include line; it is shown elsewhere.
+            (SessionOp::Reload, Err(_)) => {}
+            (SessionOp::ReloadSway, Ok(access)) => self.reload_sway_now(applier, &access).await,
+            (SessionOp::Overwrite(file), Ok(access)) => {
+                self.persist_now(applier, &[file], &access).await;
+            }
+            (SessionOp::BarModules(modules), Ok(access)) => {
                 if let Err(error) = applier
                     .sessions_mut()
                     .bar()
@@ -476,10 +393,13 @@ impl Model {
                     self.emit_problem(&error.text().translated());
                 }
             }
-            (Op::BarModules(_), Err(read_only)) => self.emit_problem(&explained(&read_only)),
-            _ => {
-                applier.sessions_mut().bar().reload().await;
-            }
+            (
+                SessionOp::ReloadSway | SessionOp::Overwrite(_) | SessionOp::BarModules(_),
+                Err(read_only),
+            ) => self.emit_problem(&explained(&read_only)),
+            (SessionOp::SwayReloaded, _) => applier.reloaded(),
+            (SessionOp::Run(command), access) => self.run_now(applier, &command, access.ok()).await,
+            (SessionOp::ReloadBar, _) => applier.sessions_mut().bar().reload().await,
         }
     }
 
@@ -550,15 +470,54 @@ impl Model {
                 self.revert_at(countdown);
             }
         }
+        let mut change = Changed::All;
         if let Some(core) = self.imp().core.borrow_mut().as_mut() {
+            let waiting = applier.waiting().clone();
+            let profiles = applier.sessions().displays().profiles().cloned();
+            // A change that waits locks other rows and shows its tried value: everything.
+            let others_same = pending.is_none()
+                && core.pending.is_none()
+                && core.waiting == waiting
+                && core.profiles == profiles;
+            if others_same {
+                change = Changed::Keys(changed_keys(&core.state, applier.state()));
+            }
             core.state = applier.state().clone();
             core.devices.set_stored(&core.state);
             core.outputs.set_stored(&core.state);
             core.pending = pending;
-            core.waiting = applier.waiting().clone();
-            core.profiles = applier.sessions().displays().profiles().cloned();
+            core.waiting = waiting;
+            core.profiles = profiles;
             core.applier = Some(applier);
         }
-        self.emit_by_name::<()>("changed", &[]);
+        self.changed(change);
     }
+}
+
+/// The settings whose stored value, or the file it is stored in, differs between `before` and
+/// `after`, for any device.
+fn changed_keys(
+    before: &sway_things_core::state::State,
+    after: &sway_things_core::state::State,
+) -> std::collections::BTreeSet<&'static str> {
+    use std::collections::BTreeMap;
+    let stored = |state: &sway_things_core::state::State| {
+        state
+            .entries()
+            .into_iter()
+            .map(|entry| {
+                (
+                    (entry.device.map(str::to_owned), entry.setting.key()),
+                    (entry.value.clone(), entry.layer),
+                )
+            })
+            .collect::<BTreeMap<_, _>>()
+    };
+    let (before, after) = (stored(before), stored(after));
+    before
+        .iter()
+        .filter(|(key, value)| after.get(*key) != Some(*value))
+        .chain(after.iter().filter(|(key, _)| !before.contains_key(*key)))
+        .map(|((_, key), _)| *key)
+        .collect()
 }

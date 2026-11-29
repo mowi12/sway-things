@@ -242,15 +242,16 @@ impl Arrangement {
             fix.set_sensitive(!waits);
         }
         // Displays come and go with kanshi starting at a login, so look again.
-        model.look_for_kanshi();
+        model.displays().look_for_kanshi();
         // A model made for tests doesn't look at the machine.
-        self.show_kanshi(model, known && model.looks_for_kanshi(), outputs);
+        self.show_kanshi(model, known && model.displays().looks_for_kanshi(), outputs);
         self.empty.set_text(message.unwrap_or_default());
         self.empty.set_visible(message.is_some());
         self.canvas.set_visible(message.is_none());
         self.hint.set_visible(message.is_none());
         // A display that shows another one's picture stands apart: parked, saying whose.
         let showing = model
+            .displays()
             .mirrors()
             .unwrap_or_default()
             .into_iter()
@@ -618,6 +619,7 @@ fn show_rows_for(
 fn showing_picture(model: &Model, identifier: Option<&str>) -> bool {
     identifier.is_some_and(|identifier| {
         model
+            .displays()
             .mirrors()
             .is_some_and(|mirrors| mirrors.contains_key(identifier))
     })

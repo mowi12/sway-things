@@ -661,7 +661,7 @@ impl Ui {
             .filter(|output| output.is_connected())
             .cloned()
             .collect();
-        let mirrors = self.model.mirrors().unwrap_or_default();
+        let mirrors = self.model.displays().mirrors().unwrap_or_default();
         let showing: Vec<Output> = connected
             .iter()
             .filter(|output| {

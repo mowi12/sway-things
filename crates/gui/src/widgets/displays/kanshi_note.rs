@@ -126,7 +126,7 @@ fn without_kanshi(look: &crate::model::KanshiLook) -> Option<(String, bool)> {
 
 /// The note for displays that the user's own kanshi profile `name` (quoted) sets up.
 fn set_up_by_theirs(model: &Model, name: &str) -> String {
-    if model.adopts_profiles() {
+    if model.displays().adopts_profiles() {
         trf(
             msg!(
                 "These displays are set up by your kanshi profile {name}, and Sway Things places \
@@ -153,8 +153,8 @@ pub(super) fn kanshi_says(
     outputs: &Outputs,
 ) -> (Option<String>, Option<String>, bool) {
     // What the model saw when it last looked: nothing is read from the machine here.
-    let look = model.kanshi();
-    let displays = model.displays_backend();
+    let look = model.displays().kanshi();
+    let displays = model.displays().setup();
     // A profile of the user's that kanshi applies instead of ours, for these displays.
     let connected: Vec<&str> = outputs
         .iter()
@@ -166,7 +166,7 @@ pub(super) fn kanshi_says(
     });
     // Without a combination set up here, the first of the user's profiles after the line that
     // matches sets the displays up.
-    let theirs: Option<String> = (model.arranged_here() == Some(false))
+    let theirs: Option<String> = (model.displays().arranged_here() == Some(false))
         .then(|| {
             kanshi::overriding(&look.after_ours, &connected, |criteria| {
                 identified(outputs, criteria)

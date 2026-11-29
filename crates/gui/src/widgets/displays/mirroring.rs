@@ -120,7 +120,7 @@ impl Mirroring {
                 .ok()
                 .and_then(|index| Scaling::ALL.get(index).copied())
                 .unwrap_or_default();
-            model.set_mirror(
+            model.displays().set_mirror(
                 &target,
                 of.map(|of| Mirror {
                     of,
@@ -158,7 +158,7 @@ impl Mirroring {
             return;
         };
         self.target.replace(Some(target.to_owned()));
-        let mirrors = model.mirrors().unwrap_or_default();
+        let mirrors = model.displays().mirrors().unwrap_or_default();
         // No chains, no cycles: only a display that shows its own content can be shown, and a
         // display shown elsewhere keeps its own.
         let shown_elsewhere = mirrors.values().any(|mirror| mirror.of == target);
@@ -191,7 +191,7 @@ impl Mirroring {
         let waits = model.pending_change().is_some();
         let note = if waits {
             Some(tr(msg!("Keep or revert the change first")))
-        } else if !model.kanshi_runs() {
+        } else if !model.displays().kanshi_runs() {
             Some(tr(msg!(
                 "Needs kanshi, which remembers each combination of displays (see above)"
             )))
