@@ -36,12 +36,14 @@
 //! [`DeviceWatch`] reads them again on each `input` event of sway, and the devices that only have
 //! stored values are listed too. Without a session only those are known.
 
+mod changed;
 mod displays;
 mod kanshi;
 mod measure;
 mod queue;
 mod watch;
 
+use self::changed::Changed;
 pub use self::displays::DisplaysController;
 use self::displays::DisplaysOp;
 pub use self::kanshi::KanshiLook;
@@ -221,6 +223,10 @@ mod imp {
         pub(super) error: RefCell<Option<String>>,
         pub(super) queue: RefCell<VecDeque<super::Op>>,
         pub(super) busy: Cell<bool>,
+        /// What changed since the model last said `changed`, while that waits to be said.
+        pub(super) gathered: RefCell<Option<super::Changed>>,
+        /// What changed, while the model says `changed`.
+        pub(super) saying: RefCell<Option<super::Changed>>,
         /// Who set up the displays when last looked.
         pub(super) displays: Cell<sway_things_core::sway_outputs::Displays>,
         /// What was seen of kanshi when last looked.
@@ -1078,24 +1084,6 @@ impl Model {
     /// can't start.
     pub fn emit_problem(&self, message: &str) {
         self.emit_by_name::<()>("problem", &[&message]);
-    }
-
-    /// Tells everyone who reads the model to read again: the state, the include status or what
-    /// the model knows of the session changed.
-    pub fn emit_changed(&self) {
-        measure::emission(|| self.emit_by_name::<()>("changed", &[]));
-    }
-
-    /// Calls `callback` when the state or the include status changed.
-    pub fn connect_changed<F: Fn(&Self) + 'static>(&self, callback: F) -> glib::SignalHandlerId {
-        self.connect_closure(
-            "changed",
-            false,
-            closure_local!(move |model: &Self| {
-                measure::called();
-                callback(model);
-            }),
-        )
     }
 
     /// Calls `callback` with the key, the device and the message when a change failed.

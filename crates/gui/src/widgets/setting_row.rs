@@ -65,6 +65,19 @@ const SLIDER_MINIMUM_WIDTH: i32 = 120;
 /// The preference that shows the line of the sway config in every row.
 const DIRECTIVES_KEY: &str = sway_things_core::registry::app::SHOW_DIRECTIVES;
 
+/// The settings whose stored values the row of `setting` shows: what its view reads, and
+/// whether the lines of the sway config are shown.
+pub(in crate::widgets) fn reads(
+    setting: &'static Setting,
+) -> std::collections::BTreeSet<&'static str> {
+    let mut reads = sway_things_core::view::SettingView::reads(
+        setting,
+        sway_things_core::registry::Registry::builtin(),
+    );
+    reads.insert(DIRECTIVES_KEY);
+    reads
+}
+
 /// The control of a row.
 #[derive(Debug)]
 enum Control {
@@ -308,11 +321,14 @@ impl SettingRow {
         crate::cell::init(&imp.control, control);
 
         if let Some(model) = imp.model.get() {
-            model.connect_changed(glib::clone!(
-                #[weak(rename_to = row)]
-                self,
-                move |_| row.refresh()
-            ));
+            model.connect_changed_reading(
+                reads(setting),
+                glib::clone!(
+                    #[weak(rename_to = row)]
+                    self,
+                    move |_| row.refresh()
+                ),
+            );
             model.connect_failed(glib::clone!(
                 #[weak(rename_to = row)]
                 self,

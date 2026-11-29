@@ -125,11 +125,20 @@ impl GroupRow {
         crate::cell::init(&imp.members, members);
         row.build();
         row.set_expanded(false);
-        model.connect_changed(glib::clone!(
-            #[weak]
-            row,
-            move |_| row.refresh()
-        ));
+        let reads = row
+            .members()
+            .iter()
+            .filter_map(SettingRow::setting)
+            .flat_map(super::setting_row::reads)
+            .collect();
+        model.connect_changed_reading(
+            reads,
+            glib::clone!(
+                #[weak]
+                row,
+                move |_| row.refresh()
+            ),
+        );
         row.refresh();
         row
     }

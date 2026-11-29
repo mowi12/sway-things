@@ -279,9 +279,14 @@
   the model itself only whether kanshi sets up its setting (`Model::kanshi_sets_up`). The files are saved `SAVE_DELAY`
   after the last change. The model reports `changed` (rows read again; a row with a newer value on its way keeps it),
   `failed` (per setting) and `problem` (shown in a banner above the page: a generated file sway rejected or that was
-  changed outside). Every `changed` goes through `Model::emit_changed`: in a debug build with
-  `SWAY_THINGS_MEASURE_CHANGED` set, each one writes to stderr how many callbacks it ran and how long they took
-  (`model/measure.rs`).
+  changed outside). What changed is gathered (`model/changed.rs`) and said once the main loop is idle, before the next
+  frame, so a burst of changes costs one re-read: the stored settings that differ after an operation (value or file), or
+  everything when anything else changed (the user's config, the devices and outputs, the change that waits, the changes
+  that wait for a reload, the remembered displays, a look at kanshi; `Model::emit_changed`). A `SettingRow` or
+  `GroupRow` follows `changed` with `Model::connect_changed_reading` and reads again only when one of the settings its
+  view reads changed (`SettingView::reads`, plus whether the lines of the sway config are shown); every other subscriber
+  (`Model::connect_changed`) on each `changed`. In a debug build with `SWAY_THINGS_MEASURE_CHANGED` set, each `changed`
+  writes to stderr how many callbacks it ran and how long they took (`model/measure.rs`).
 - **Welcome screen and status banner:** while the include status isn't active, the window shows `Welcome` in the content
   pane instead of the page: the core's explanation of the status (`IncludeStatus::explanation`, without the line), the
   line with a copy button, a button that opens the config in the user's editor (`editor::open`, see

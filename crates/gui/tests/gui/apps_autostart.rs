@@ -202,8 +202,11 @@ fn check_autostart_details() -> Outcome {
         run_until(Duration::from_secs(2), || autostart_dialog().is_none()),
         "  the dialog stays after Remove",
     )?;
+    // The list reads the XDG autostart entries on a thread of its own after the change.
     ensure(
-        line_with(&autostart_rows(&window), "swayidle").is_err(),
+        run_until(Duration::from_secs(2), || {
+            line_with(&autostart_rows(&window), "swayidle").is_err()
+        }),
         "  the removed entry is still listed",
     )?;
     window.destroy();
@@ -261,6 +264,10 @@ fn check_autostart_add() -> Outcome {
         items.last().map(String::as_str) == Some("exec waybar"),
         &format!("  stored {items:?}"),
     )?;
+    // The list reads the XDG autostart entries on a thread of its own after the change.
+    run_until(Duration::from_secs(2), || {
+        line_with(&autostart_rows(&window), "waybar").is_ok()
+    });
     line_with(&autostart_rows(&window), "waybar")?;
     window.destroy();
     Ok(())

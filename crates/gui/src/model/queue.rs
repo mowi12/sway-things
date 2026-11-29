@@ -16,7 +16,7 @@ use sway_things_core::include::{IncludeStatus, ReadOnly, WriteAccess};
 use sway_things_core::registry::{ConfigFile, Page, Value};
 use sway_things_core::sway_outputs::Outputs;
 
-use super::{Model, Op, SessionOp, explained, is_risky};
+use super::{Changed, Model, Op, SessionOp, explained, is_risky};
 use crate::i18n::{msg, tr, trf};
 
 impl Model {
@@ -268,7 +268,7 @@ impl Model {
                 }
                 model.imp().busy.set(false);
                 // Who waited for the queue to be done (`is_busy`) looks again.
-                model.emit_changed();
+                model.changed(Changed::nothing());
                 model.plan_save();
             }
         ));
@@ -470,15 +470,54 @@ impl Model {
                 self.revert_at(countdown);
             }
         }
+        let mut change = Changed::All;
         if let Some(core) = self.imp().core.borrow_mut().as_mut() {
+            let waiting = applier.waiting().clone();
+            let profiles = applier.sessions().displays().profiles().cloned();
+            // A change that waits locks other rows and shows its tried value: everything.
+            let others_same = pending.is_none()
+                && core.pending.is_none()
+                && core.waiting == waiting
+                && core.profiles == profiles;
+            if others_same {
+                change = Changed::Keys(changed_keys(&core.state, applier.state()));
+            }
             core.state = applier.state().clone();
             core.devices.set_stored(&core.state);
             core.outputs.set_stored(&core.state);
             core.pending = pending;
-            core.waiting = applier.waiting().clone();
-            core.profiles = applier.sessions().displays().profiles().cloned();
+            core.waiting = waiting;
+            core.profiles = profiles;
             core.applier = Some(applier);
         }
-        self.emit_changed();
+        self.changed(change);
     }
+}
+
+/// The settings whose stored value, or the file it is stored in, differs between `before` and
+/// `after`, for any device.
+fn changed_keys(
+    before: &sway_things_core::state::State,
+    after: &sway_things_core::state::State,
+) -> std::collections::BTreeSet<&'static str> {
+    use std::collections::BTreeMap;
+    let stored = |state: &sway_things_core::state::State| {
+        state
+            .entries()
+            .into_iter()
+            .map(|entry| {
+                (
+                    (entry.device.map(str::to_owned), entry.setting.key()),
+                    (entry.value.clone(), entry.layer),
+                )
+            })
+            .collect::<BTreeMap<_, _>>()
+    };
+    let (before, after) = (stored(before), stored(after));
+    before
+        .iter()
+        .filter(|(key, value)| after.get(*key) != Some(*value))
+        .chain(after.iter().filter(|(key, _)| !before.contains_key(*key)))
+        .map(|((_, key), _)| *key)
+        .collect()
 }
