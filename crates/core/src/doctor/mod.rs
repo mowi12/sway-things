@@ -69,7 +69,7 @@ pub struct Checkup<'a, V> {
     pub validator: &'a V,
     /// The outputs of the session, if one runs: a line of the user's that names an output by
     /// its connector competes with a value stored by its make, model and serial.
-    pub outputs: Option<&'a crate::sway_outputs::Outputs>,
+    pub outputs: Option<crate::sway_outputs::Outputs>,
     /// Who sets up the displays: with kanshi, no `output` lines are generated.
     pub displays: crate::sway_outputs::Displays,
     /// kanshi's files, if kanshi is installed: what is checked of them.
@@ -84,13 +84,67 @@ pub struct Checkup<'a, V> {
     pub gsettings: &'a dyn GSettingsStore,
     /// The XDG directories and the session's systemd, for the default apps and the autostart
     /// entries; `None` for a checkup that doesn't look at the machine.
-    pub apps: Option<&'a apps::AppsCheck>,
+    pub apps: Option<apps::AppsCheck>,
     /// What this computer has for scanners; `None` for a checkup that doesn't look at the
     /// machine.
-    pub scanners: Option<&'a crate::scanners::Look>,
+    pub scanners: Option<crate::scanners::Look>,
     /// Sway Things' files of the Environment page and the XDG desktop portals; `None` for a
     /// checkup that doesn't look at the machine.
-    pub environment: Option<&'a environment::EnvironmentCheck>,
+    pub environment: Option<environment::EnvironmentCheck>,
+}
+
+impl<'a, V: Validate> Checkup<'a, V> {
+    /// The checkup for the user who runs Sway Things, which also looks at the machine: the
+    /// outputs of the running sway, who sets up the displays, kanshi's files, the notification
+    /// daemon, the `$PATH` the hooks run from, the user's GSettings, the XDG directories and
+    /// systemd, the scanners and the XDG desktop portals. What isn't there (a session, a session
+    /// bus, a home directory, a companion tool) is left out, so it works at a TTY too.
+    pub async fn for_user(
+        found: &'a Found,
+        state: &'a State,
+        locations: &'a Locations,
+        status: &'a IncludeStatus,
+        validator: &'a V,
+    ) -> Self {
+        let outputs = match crate::ipc::Client::connect().await {
+            Ok(mut client) => client
+                .outputs()
+                .await
+                .ok()
+                .map(|found| crate::sway_outputs::Outputs::new(&found)),
+            Err(_) => None,
+        };
+        // They read `/proc`, the user's files and `/sys/bus/usb/devices`: on the blocking pool.
+        let (displays, kanshi, scanners) = {
+            let (status, locations, profiles) = (
+                status.clone(),
+                locations.clone(),
+                state.paths().displays().to_path_buf(),
+            );
+            blocking::unblock(move || {
+                let displays = crate::outputs::detect_displays(&status, &locations)
+                    .with_profiles(crate::outputs::profiles::Profiles::load(&profiles).is_ok());
+                (displays, kanshi::files(), crate::scanners::Look::read())
+            })
+            .await
+        };
+        Self {
+            found,
+            state,
+            locations,
+            status,
+            validator,
+            outputs,
+            displays,
+            kanshi,
+            notifications: DaemonLook::for_user().await,
+            path: std::env::var_os("PATH"),
+            gsettings: &gsettings::Gio,
+            apps: apps::AppsCheck::for_user().await,
+            scanners: Some(scanners),
+            environment: environment::EnvironmentCheck::for_user().await,
+        }
+    }
 }
 
 impl<V: Validate> Checkup<'_, V> {
@@ -143,7 +197,7 @@ impl<V: Validate> Checkup<'_, V> {
         self.bar(&mut findings);
         progress(Step::Section(Section::Conflicts));
         self.conflicts(&mut findings);
-        if let Some(check) = self.apps {
+        if let Some(check) = &self.apps {
             progress(Step::Section(Section::Apps));
             // They list the application and autostart directories: on the blocking pool.
             let (check, state, status, locations) = (
@@ -161,11 +215,11 @@ impl<V: Validate> Checkup<'_, V> {
                 .await,
             );
         }
-        if let Some(look) = self.scanners {
+        if let Some(look) = &self.scanners {
             progress(Step::Section(Section::Scanners));
             scanners::findings(look, &mut findings);
         }
-        if let Some(check) = self.environment {
+        if let Some(check) = &self.environment {
             progress(Step::Section(Section::Environment));
             environment::findings(check, self.state, self.locations, &mut findings);
         }
@@ -414,6 +468,7 @@ impl<V: Validate> Checkup<'_, V> {
                     devices: None,
                     outputs: self
                         .outputs
+                        .as_ref()
                         .map(|outputs| outputs as &dyn conflict::SessionOutputs),
                 },
             ) else {

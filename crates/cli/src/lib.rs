@@ -32,7 +32,7 @@ use anstream::{AutoStream, ColorChoice};
 use change::{Change, Reset, fail, get, reset, set, show_generated};
 use clap::builder::PossibleValuesParser;
 use clap::{Parser, Subcommand};
-use displays::{Displays, follow_combination, kanshi_files, note_kanshi};
+use displays::{Displays, follow_combination, note_kanshi};
 use hook::{hook_for_user, run_hook};
 use sway_things_core::apply::{Applier, Opened};
 use sway_things_core::bluetooth::Bluez;
@@ -40,14 +40,11 @@ use sway_things_core::command;
 use sway_things_core::conflict::{Known, SessionOutputs};
 use sway_things_core::doctor::{Checkup, Found, Installed};
 use sway_things_core::generate::{Locations, SwayValidator, Validate};
-use sway_things_core::gsettings::Gio;
 use sway_things_core::i18n::{tr, trf};
 use sway_things_core::include::IncludeStatus;
-use sway_things_core::ipc::Client;
 use sway_things_core::ipc::Compositor;
 use sway_things_core::msg;
 use sway_things_core::network::NetworkManager;
-use sway_things_core::outputs::{self};
 use sway_things_core::participant::{self, Done};
 use sway_things_core::paths::{Layer, Paths};
 use sway_things_core::printers::Cups;
@@ -601,37 +598,7 @@ async fn doctor_for_user(args: &DoctorArgs, out: &mut Stream<'_>, err: &mut Stre
     let status = IncludeStatus::detect_on_disk(main.path().as_deref(), &locations);
     look.spinner.say(tr(msg!("Collecting the system details…")));
     let system = system_details(found.compositor()).await;
-    let apps_check = sway_things_core::doctor::apps::AppsCheck::for_user().await;
-    let scanners = sway_things_core::scanners::Look::read();
-    look.spinner
-        .say(tr(msg!("Asking the XDG desktop portals…")));
-    let environment_check =
-        sway_things_core::doctor::environment::EnvironmentCheck::for_user().await;
-    let outputs = match Client::connect().await {
-        Ok(mut client) => client
-            .outputs()
-            .await
-            .ok()
-            .map(|found| Outputs::new(&found)),
-        Err(_) => None,
-    };
-    let checkup = Checkup {
-        found: &found,
-        state: &state,
-        locations: &locations,
-        status: &status,
-        validator: &validator,
-        outputs: outputs.as_ref(),
-        displays: outputs::detect_displays(&status, &locations)
-            .with_profiles(outputs::profiles::Profiles::load(state.paths().displays()).is_ok()),
-        kanshi: kanshi_files(),
-        notifications: notify::daemon_look().await,
-        path: std::env::var_os("PATH"),
-        gsettings: &Gio,
-        apps: apps_check.as_ref(),
-        scanners: Some(&scanners),
-        environment: environment_check.as_ref(),
-    };
+    let checkup = Checkup::for_user(&found, &state, &locations, &status, &validator).await;
     doctor_with(&checkup, Some(&system), args, out, &look).await
 }
 
@@ -921,7 +888,7 @@ async fn doctor_in<V: Validate>(
         locations: applier.locations(),
         status: &session.status,
         validator: applier.validator(),
-        outputs: outputs.as_ref(),
+        outputs,
         displays: applier.sessions().displays().setup(),
         kanshi: applier.sessions().displays().kanshi_files().cloned(),
         notifications: None,

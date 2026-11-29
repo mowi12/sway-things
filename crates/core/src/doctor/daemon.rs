@@ -10,11 +10,12 @@ use crate::i18n::Text;
 use crate::msg;
 use crate::notifications::files::{Files, Inclusion};
 use crate::notifications::starts::{self, Origin};
-use crate::notifications::{Daemon, Server, mako};
+use crate::notifications::{Daemon, Notifications, Server, mako};
 use crate::registry::Value;
 use crate::registry::notifications::START;
 
-/// What the checkup knows of the notification daemon: what the caller asked the bus.
+/// What the checkup knows of the notification daemon: what the session bus says and what is
+/// installed.
 #[derive(Debug, Clone)]
 pub struct DaemonLook {
     /// The files for the daemons.
@@ -27,6 +28,38 @@ pub struct DaemonLook {
     pub activatable: Vec<Daemon>,
     /// The config the running daemon was given with `-c` ([`starts::config_arg`]).
     pub running_config: Option<std::path::PathBuf>,
+}
+
+impl DaemonLook {
+    /// What this user's session has: the daemon that runs on the session bus (asked without
+    /// starting one), the files for it and the daemons installed. `None` without a session bus
+    /// (at a TTY), where no daemon could run, or without a home directory.
+    pub async fn for_user() -> Option<Self> {
+        let files = Files::from_env()?;
+        let bus = Notifications::session().await.ok()?;
+        let server = bus.server().await.ok()?;
+        let pid = server.as_ref().and_then(|server| server.pid);
+        // They read the bus's service files, `/proc` and the directories of `$PATH`: on the
+        // blocking pool.
+        let (activatable, running_config, installed) = blocking::unblock(move || {
+            (
+                starts::activatable(),
+                pid.and_then(starts::config_arg),
+                Daemon::KNOWN
+                    .into_iter()
+                    .filter(|daemon| daemon.installed())
+                    .collect(),
+            )
+        })
+        .await;
+        Some(Self {
+            files,
+            server,
+            installed,
+            activatable,
+            running_config,
+        })
+    }
 }
 
 impl<V: Validate> Checkup<'_, V> {

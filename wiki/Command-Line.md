@@ -76,7 +76,12 @@ with what the app reads.
 `crates/core/src/doctor/` checks everything between a stored value and sway, for `sway-things doctor` and later the
 About & Maintenance page. `Checkup::diagnose` reads and validates, and writes nothing. It returns a `Diagnosis`: a list
 of findings, each with a severity (`ok`, `warning`, `problem`), a stable code, a message, details, a hint how to fix it,
-the file and line, the setting and device where they apply, and what `--fix` does about it. The CLI only renders it.
+the file and line, the setting and device where they apply, and what `--fix` does about it. `Checkup::for_user` gathers
+what the user's own checkup looks at besides the settings: the outputs of the running sway, who sets up the displays and
+kanshi's files, the notification daemon, the `$PATH` the hooks run from, GSettings, the XDG directories and systemd, the
+scanners and the portals, off the executor where it reads files or runs programs; what isn't there (a session, a session
+bus, a companion tool) is left out. A checkup built field by field, as the tests build it, looks only at what it is
+given. The CLI passes the compositor, the settings and the include status it found and renders the diagnosis.
 
 | Section | Codes | What is checked |
 | --- | --- | --- |

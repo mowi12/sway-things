@@ -6,12 +6,6 @@
 [[violation]]
 rule = "R3-front-ends"
 from = "cli"
-to = "core::ipc::Client"
-why = "The command line connects to sway for the hooks that need a client and for the outputs the doctor shows. Repair: the core's doctor reads the outputs itself, and a use case of the core connects and runs a hook, so the command line passes only the hook."
-
-[[violation]]
-rule = "R3-front-ends"
-from = "cli"
 to = "core::participant::Change"
 why = "The command line runs the follow-ups of `set` and `reset` (the clipboard history's watcher, the night light's tool) through the participants. Repair: the applier runs the follow-ups of a change (`applier.sessions().follow_ups(keys)`)."
 

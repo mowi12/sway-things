@@ -233,30 +233,6 @@ fn same_session() -> bool {
     }
 }
 
-/// What the doctor checks of the notification daemon: the one that runs on the session bus
-/// (asked without starting one), the files for it and the daemons installed. `None` without a
-/// session bus (at a TTY), where no daemon could run.
-pub(super) async fn daemon_look() -> Option<sway_things_core::doctor::DaemonLook> {
-    use sway_things_core::notifications::{files::Files, starts};
-    let files = Files::from_env()?;
-    let bus = Notifications::session().await.ok()?;
-    let server = bus.server().await.ok()?;
-    let running_config = server
-        .as_ref()
-        .and_then(|server| server.pid)
-        .and_then(starts::config_arg);
-    Some(sway_things_core::doctor::DaemonLook {
-        files,
-        server,
-        activatable: starts::activatable(),
-        running_config,
-        installed: Daemon::KNOWN
-            .into_iter()
-            .filter(|daemon| daemon.installed())
-            .collect(),
-    })
-}
-
 /// The daemon that runs, or the error to print.
 async fn server(bus: &Notifications) -> Result<Server, String> {
     match bus.server().await {

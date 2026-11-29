@@ -11,6 +11,12 @@ use crate::generate::Validate;
 use crate::i18n::Text;
 use crate::msg;
 
+/// kanshi's files for this user, if kanshi is installed.
+pub(super) fn files() -> Option<crate::outputs::kanshi::KanshiFiles> {
+    use crate::outputs::kanshi;
+    kanshi::KanshiFiles::from_env().filter(|_| kanshi::installed())
+}
+
 impl<V: Validate> Checkup<'_, V> {
     /// Whether sway and kanshi can run `sway-things`: the generated config and kanshi's profiles
     /// run it by name for the hooks (the display guard, the workspaces, the pictures), so it
@@ -259,6 +265,7 @@ impl<V: Validate> Checkup<'_, V> {
         // matched with the displays connected now.
         let named = |criteria: &str| {
             self.outputs
+                .as_ref()
                 .and_then(|outputs| outputs.find(criteria))
                 .map_or_else(
                     || criteria.to_owned(),

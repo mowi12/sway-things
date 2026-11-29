@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-11-29 19:05+0100\n"
+"POT-Creation-Date: 2026-11-29 20:42+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -422,10 +422,6 @@ msgstr ""
 
 #: crates/cli/src/lib.rs
 msgid "Collecting the system details…"
-msgstr ""
-
-#: crates/cli/src/lib.rs
-msgid "Asking the XDG desktop portals…"
 msgstr ""
 
 #: crates/cli/src/lib.rs
