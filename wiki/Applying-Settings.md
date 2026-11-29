@@ -48,19 +48,24 @@
 - **`persist`** saves the settings files, generates every file and writes those that changed. The result has the outcome
   per file, so the caller can show sway's errors with the settings behind them and ask before it overwrites a file that
   was changed outside. The CLI calls it right after the change. The GUI asks the applier when saving is due, 500 ms
-  after the last change, and waits for that with a timer of its main loop. In order, it saves the settings, remembers
-  the displays and keeps kanshi's file, prepares what the lines name, has the stateful parts keep their files
-  (`Sessions::before_write`: the notification daemon's), then generates and writes, keeps the files of other programs
-  and runs their follow-ups, and has the parts follow what was written (`Sessions::after_write`: the bar is set up).
+  after the last change, and waits for that with a timer of its main loop. In order, it saves the settings, prepares
+  what the lines name, has the stateful parts do what comes first (`Sessions::before_write`: the displays are remembered
+  and kanshi's file kept, then the notification daemon's files), then generates and writes, keeps the files of other
+  programs and runs their follow-ups, and has the parts follow what was written (`Sessions::after_write`: the bar is set
+  up).
 - **Stateful parts** (`participant::Sessions`): a feature that keeps state between changes and does async work around
-  persisting is a part of `Sessions`, one typed field each: the notification daemon (`notifications::Session`) and the
-  bar (`bar::Session`). The applier calls every part through the same hooks: `touched` for each change it makes,
-  `follow` with the user's sway config, `before_write` and `after_write` in `persist`, and `problems`, each told once
-  (`Applier::problems`, which the CLI and the GUI show). A part never sees `Applier`: for each call it is lent a
-  `live::Live` made of the applier's fields (the client, the state, the changes that wait, whether a risky change waits,
-  the directory of the generated files), so the applier's fields stay private and a part is tested on a `Live` of its
-  own. The front ends read a part through `applier.sessions()` (`sessions().daemon().bus()`) and use its operations
-  through `applier.sessions_mut()`, which lends the `Live` too (`sessions_mut().bar().reload()`).
+  persisting is a part of `Sessions`, one typed field each: the displays while kanshi sets them up (`outputs::Session`),
+  the notification daemon (`notifications::Session`) and the bar (`bar::Session`). The applier calls every part through
+  the same hooks: `touched` for each change it makes, `follow` with the user's sway config, `before_write` and
+  `after_write` in `persist`, and `problems`, each told once (`Applier::problems`, which the CLI and the GUI show). A
+  part never sees `Applier`: for each call it is lent a `live::Live` made of the applier's fields (the client, the
+  state, the changes that wait, the setting of a risky change that waits, the directory of the generated files), so the
+  applier's fields stay private and a part is tested on a `Live` of its own. The front ends read a part through
+  `applier.sessions()` (`sessions().daemon().bus()`) and use its operations through `applier.sessions_mut()`, which
+  lends the `Live` too (`sessions_mut().bar().reload()`, `sessions_mut().displays().set_mirror(…)`). The applier asks
+  the parts what it needs while applying, as data: whether kanshi sets up a setting (`kanshi_sets_up`), whether the
+  displays were touched (`touched_displays`, after a revert). `Applier::fix_placement` stays a use case of the applier:
+  the displays' part fixes the placement, and the applier changes the rule to fixed like any setting.
 - **Changes on disk:** when the watcher reports the settings files, `reload` loads them, sends the changed settings
   (those of one directive once) and leaves the rest to `persist`. The file wins, so a command that fails undoes nothing
   and is reported. Risky settings aren't sent; they are in effect after the next reload of sway.

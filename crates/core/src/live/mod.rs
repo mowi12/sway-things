@@ -15,6 +15,7 @@ pub use waiting::{Until, Waiting, WaitingChange};
 use std::path::Path;
 
 use crate::ipc::Client;
+use crate::registry::{Setting, SwayMapping, Value};
 use crate::state::State;
 
 /// What a part may use of the applier for one call: borrowed, never kept.
@@ -26,20 +27,38 @@ pub struct Live<'a> {
     pub state: &'a mut State,
     /// The changes that wait for a reload or the next login.
     pub waiting: &'a mut Waiting,
-    /// Whether a risky change waits to be kept or reverted.
-    pub risky_waits: bool,
+    /// The setting of the risky change that waits to be kept or reverted, if one does.
+    pub pending: Option<&'static str>,
     /// The directory of the generated sway files, which the user's config includes.
     pub generated: &'a Path,
 }
 
 impl Live<'_> {
+    /// Notes a change of `setting` for `device` that takes effect when sway reloads, with `was`
+    /// its stored value before, then drops the waiting changes that are undone. Without a
+    /// session, sway reads the generated files when it starts, so nothing waits.
+    pub fn wait_for_reload(
+        &mut self,
+        setting: &'static Setting,
+        device: Option<&str>,
+        was: Option<Value>,
+    ) {
+        if self.client.is_none() {
+            return;
+        }
+        let file = setting.sway().map(SwayMapping::file);
+        self.waiting
+            .note(setting.key(), device, Until::Reload, file, was);
+        self.waiting.settle(self.state);
+    }
+
     /// The same borrows for a shorter call, so one `Live` serves several.
     pub fn reborrow(&mut self) -> Live<'_> {
         Live {
             client: self.client.as_deref_mut(),
             state: self.state,
             waiting: self.waiting,
-            risky_waits: self.risky_waits,
+            pending: self.pending,
             generated: self.generated,
         }
     }

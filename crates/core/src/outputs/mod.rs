@@ -16,10 +16,13 @@ pub mod mirror;
 pub mod modes;
 pub mod new_display;
 pub mod profiles;
+mod session;
 
 #[cfg(test)]
 mod tests;
 pub mod workspaces;
+
+pub use session::{DisplaySync, DisplaysError, Session};
 
 use crate::ipc::types::{Event, EventType};
 use crate::ipc::{Client, Events, IpcError};

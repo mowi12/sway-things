@@ -37,7 +37,7 @@ pub(super) fn get<V: Validate>(
     // What the app shows: while kanshi sets up the displays, their shared value and no line.
     let effect = InEffect {
         pending: session.applier.pending(),
-        kanshi: outputs.filter(|_| session.applier.displays().is_kanshi()),
+        kanshi: outputs.filter(|_| session.applier.sessions().displays().setup().is_kanshi()),
     };
     let shown = |setting, device| {
         let view = SettingView::with_desktop(

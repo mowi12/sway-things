@@ -620,7 +620,7 @@ impl<V: Validate> Applier<V> {
         }
         // The trial marked the displays as changed here, which keeps their values from following
         // the combination until they are remembered: the next save does that (to what it was).
-        if self.displays_touched {
+        if self.sessions.touched_displays() {
             self.unsaved_since.get_or_insert_with(Instant::now);
         }
         Ok(Effect::Live { commands: sent })

@@ -172,7 +172,7 @@ async fn keep(
         client: None,
         state,
         waiting: &mut waiting,
-        risky_waits: false,
+        pending: None,
         // The daemon's part reads nothing of sway's files.
         generated: std::path::Path::new("/nonexistent"),
     };

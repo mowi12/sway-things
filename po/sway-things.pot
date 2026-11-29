@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-11-29 18:06+0100\n"
+"POT-Creation-Date: 2026-11-29 18:37+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -647,11 +647,6 @@ msgstr ""
 msgid "can't write the output: {error}"
 msgstr ""
 
-#: crates/core/src/apply/displays.rs
-#, rust-format
-msgid "the displays can't be remembered in {file}: {error}"
-msgstr ""
-
 #: crates/core/src/apply/error.rs
 #, rust-format
 msgid "{key} can only be changed with the safety net"
@@ -676,12 +671,12 @@ msgstr ""
 msgid "{key} has no safety net; change it directly"
 msgstr ""
 
-#: crates/core/src/apply/error.rs
+#: crates/core/src/apply/error.rs crates/core/src/outputs/session.rs
 #, rust-format
 msgid "keep or revert the change of {key} first"
 msgstr ""
 
-#: crates/core/src/apply/error.rs
+#: crates/core/src/apply/error.rs crates/core/src/outputs/session.rs
 msgid ""
 "a display can't show one that shows another display itself, or be shown "
 "elsewhere while it shows another"
@@ -698,7 +693,7 @@ msgstr ""
 msgid "no change waits to be kept or reverted"
 msgstr ""
 
-#: crates/core/src/apply/error.rs
+#: crates/core/src/apply/error.rs crates/core/src/outputs/session.rs
 #, rust-format
 msgid ""
 "{key} can lock you out, so it is only tried in a running sway session, where "
@@ -717,12 +712,6 @@ msgstr ""
 #: crates/core/src/apply/error.rs
 #, rust-format
 msgid "{files} couldn't be written, so sway wouldn't read the changes"
-msgstr ""
-
-#: crates/core/src/apply/mod.rs
-#, rust-format
-msgid ""
-"{error} ({file}); the displays are set up from the sway config meanwhile"
 msgstr ""
 
 #: crates/core/src/apps/launch.rs
@@ -2951,7 +2940,8 @@ msgid ""
 "sway rejected the new {file}, so the old one stays: line {number}: {message}"
 msgstr ""
 
-#: crates/core/src/generate/write.rs crates/core/src/state/mod.rs
+#: crates/core/src/generate/write.rs crates/core/src/outputs/session.rs
+#: crates/core/src/state/mod.rs
 #, rust-format
 msgid "{file}: {error}"
 msgstr ""
@@ -3415,6 +3405,17 @@ msgstr ""
 
 #: crates/core/src/outputs/profiles.rs
 msgid "the remembered displays aren't in a form Sway Things knows"
+msgstr ""
+
+#: crates/core/src/outputs/session.rs
+#, rust-format
+msgid ""
+"{error} ({file}); the displays are set up from the sway config meanwhile"
+msgstr ""
+
+#: crates/core/src/outputs/session.rs
+#, rust-format
+msgid "the displays can't be remembered in {file}: {error}"
 msgstr ""
 
 #: crates/core/src/paths.rs

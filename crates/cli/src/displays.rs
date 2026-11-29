@@ -113,7 +113,10 @@ pub(super) async fn note_kanshi<V: Validate>(
     reset: bool,
     io: &mut Io<'_, '_, '_>,
 ) {
-    if exit != Exit::Ok || !session.applier.displays().is_kanshi() || !is_for_displays(Some(key)) {
+    if exit != Exit::Ok
+        || !session.applier.sessions().displays().setup().is_kanshi()
+        || !is_for_displays(Some(key))
+    {
         return;
     }
     // Someone else's file in the place of ours: nothing reaches kanshi.
@@ -181,10 +184,16 @@ pub(super) async fn follow_combination<V: Validate>(
     key: &str,
     io: &mut Io<'_, '_, '_>,
 ) {
-    if !session.applier.displays().is_kanshi() || !is_for_displays(Some(key)) {
+    if !session.applier.sessions().displays().setup().is_kanshi() || !is_for_displays(Some(key)) {
         return;
     }
-    if let Err(error) = session.applier.follow_combination().await {
+    if let Err(error) = session
+        .applier
+        .sessions_mut()
+        .displays()
+        .follow_combination()
+        .await
+    {
         io.note(error_line(&error.text().translated()));
     }
 }

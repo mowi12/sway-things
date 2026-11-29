@@ -135,12 +135,12 @@ enum Op {
     /// the displays connected now, and places them.
     FixPlacement { workspace: String, display: String },
     /// While kanshi sets up the displays: has the stored values of the displays follow the
-    /// combination connected now ([`Applier::follow_combination`]).
+    /// combination connected now ([`outputs::Session::follow_combination`](sway_things_core::outputs::Session::follow_combination)).
     FollowCombination,
     /// Moves other displays along with the trial of a display's new size, to these places.
     MoveAlong(Vec<(String, Value)>),
     /// Starts a picture of the combination connected now again that doesn't run
-    /// ([`Applier::heal_mirrors`]).
+    /// ([`outputs::Session::heal_mirrors`](sway_things_core::outputs::Session::heal_mirrors)).
     HealMirrors,
     /// Loads the settings files that changed on disk.
     Reload,
@@ -298,7 +298,10 @@ impl Model {
         match Self::connect().await {
             Ok((applier, watch)) => {
                 let state_watch = applier.state().watch();
-                model.imp().displays.set(applier.displays());
+                model
+                    .imp()
+                    .displays
+                    .set(applier.sessions().displays().setup());
                 model.start(applier, watch.status().clone(), true);
                 // kanshi started or stopped since the files were written: the lines for the
                 // displays go or come back. Only a file as Sway Things wrote it is replaced.
@@ -366,7 +369,7 @@ impl Model {
         let desktop = applier.gsettings();
         let core = Core {
             ui,
-            profiles: applier.profiles().cloned(),
+            profiles: applier.sessions().displays().profiles().cloned(),
             state: applier.state().clone(),
             pending: applier.pending().cloned(),
             waiting: applier.waiting().clone(),

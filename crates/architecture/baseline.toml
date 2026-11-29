@@ -5,48 +5,6 @@
 
 [[violation]]
 rule = "R7-participants"
-from = "core::apply"
-to = "core::outputs::kanshi"
-why = "The displays, kanshi and the mirrors are part of the applier and its safety net (9 fields, `Displays`). Repair: a displays participant (`DisplaysSync`) holds them; the last step of the seam, since it touches the safety net."
-
-[[violation]]
-rule = "R7-participants"
-from = "core::apply"
-to = "core::outputs::profiles"
-why = "The displays, kanshi and the mirrors are part of the applier and its safety net (9 fields, `Displays`). Repair: a displays participant (`DisplaysSync`) holds them; the last step of the seam, since it touches the safety net."
-
-[[violation]]
-rule = "R7-participants"
-from = "core::apply::displays"
-to = "core::outputs"
-why = "The displays, kanshi and the mirrors are part of the applier and its safety net (9 fields, `Displays`). Repair: a displays participant (`DisplaysSync`) holds them; the last step of the seam, since it touches the safety net."
-
-[[violation]]
-rule = "R7-participants"
-from = "core::apply::displays"
-to = "core::outputs::kanshi"
-why = "The displays, kanshi and the mirrors are part of the applier and its safety net (9 fields, `Displays`). Repair: a displays participant (`DisplaysSync`) holds them; the last step of the seam, since it touches the safety net."
-
-[[violation]]
-rule = "R7-participants"
-from = "core::apply::displays"
-to = "core::outputs::mirror"
-why = "The displays, kanshi and the mirrors are part of the applier and its safety net (9 fields, `Displays`). Repair: a displays participant (`DisplaysSync`) holds them; the last step of the seam, since it touches the safety net."
-
-[[violation]]
-rule = "R7-participants"
-from = "core::apply::displays"
-to = "core::outputs::profiles"
-why = "The displays, kanshi and the mirrors are part of the applier and its safety net (9 fields, `Displays`). Repair: a displays participant (`DisplaysSync`) holds them; the last step of the seam, since it touches the safety net."
-
-[[violation]]
-rule = "R7-participants"
-from = "core::apply::displays"
-to = "core::outputs::workspaces"
-why = "The displays, kanshi and the mirrors are part of the applier and its safety net (9 fields, `Displays`). Repair: a displays participant (`DisplaysSync`) holds them; the last step of the seam, since it touches the safety net."
-
-[[violation]]
-rule = "R7-participants"
 from = "core::doctor"
 to = "core::capture::tools"
 why = "The doctor's checks of `capture` read it directly. Repair: the participant of `capture` gives its checks (async today, so a `checks` method of the seam first needs an async form)."

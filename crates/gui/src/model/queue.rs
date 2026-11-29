@@ -170,7 +170,11 @@ impl Model {
         // Not before every change: a look reads `/proc` and kanshi's config.
         self.look_for_kanshi();
         let displays = self.imp().displays.get();
-        applier.set_displays(displays);
+        applier
+            .sessions_mut()
+            .displays()
+            .session()
+            .set_setup(displays);
         if displays != before && persisting {
             // Written with this very change: once is enough.
             self.imp()
@@ -185,7 +189,12 @@ impl Model {
     pub(super) async fn displays_now(&self, applier: &mut Applier, op: Op) {
         match op {
             Op::SetMirror { target, mirror } => {
-                match applier.set_mirror(&target, mirror).await {
+                match applier
+                    .sessions_mut()
+                    .displays()
+                    .set_mirror(&target, mirror)
+                    .await
+                {
                     Ok(()) => {
                         // While a rule places the workspaces, the display takes none now, or
                         // takes them again. sway keeps the displays it was told for each
@@ -216,10 +225,12 @@ impl Model {
             }
             // Best effort, quietly: the hooks of kanshi and sway try again.
             Op::HealMirrors => {
-                sway_things_core::best_effort::repeated_later(applier.heal_mirrors().await);
+                sway_things_core::best_effort::repeated_later(
+                    applier.sessions_mut().displays().heal_mirrors().await,
+                );
             }
             Op::FollowCombination => {
-                if let Err(error) = applier.follow_combination().await {
+                if let Err(error) = applier.sessions_mut().displays().follow_combination().await {
                     self.emit_problem(&trf(
                         msg!("The settings of the displays weren\u{2019}t updated: {error}."),
                         &[("error", &error.text().translated())],
@@ -530,9 +541,6 @@ impl Model {
     /// risky change that started waiting (none waited with the countdown `was_pending`), and
     /// tells the rows.
     pub(super) fn give_back(&self, mut applier: Applier, was_pending: Option<Countdown>) {
-        if let Some(problem) = applier.take_displays_problem() {
-            self.emit_problem(&problem.translated());
-        }
         for problem in applier.problems() {
             self.emit_problem(&problem.translated());
         }
@@ -548,7 +556,7 @@ impl Model {
             core.outputs.set_stored(&core.state);
             core.pending = pending;
             core.waiting = applier.waiting().clone();
-            core.profiles = applier.profiles().cloned();
+            core.profiles = applier.sessions().displays().profiles().cloned();
             core.applier = Some(applier);
         }
         self.emit_by_name::<()>("changed", &[]);
