@@ -9,6 +9,7 @@
 #![warn(missing_docs)]
 
 pub mod app;
+pub mod apps;
 pub mod args;
 pub mod cell;
 pub mod contrast;

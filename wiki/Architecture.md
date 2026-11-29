@@ -101,7 +101,7 @@ Each module starts with a doc comment that says what it is for; this map is wher
 | cli | `lib`, `main`, `change`, `hook`, `capture`, `notify`, `light`, `displays`, `doctor`, `output`, `prompt`, `spinner` | the arguments and `run`; get, set, reset and show-generated; the hooks; screenshot, record and clipboard; `notifications` and the hooks of the notification daemon; `brightness`, `night-light` and its hook; the displays a command names; the doctor's report, `get`'s output, the safety-net prompt, the spinner ([Command Line](Command-Line.md)) |
 | gui | `app`, `args`, `window`, `model` | the application, its argument, the main window, the settings behind it ([UI Architecture](UI-Architecture.md)) |
 | gui | `widgets` | every building block and custom page, one module each |
-| gui | `theme`, `style`, `icons`, `contrast`, `i18n`, `xkb`, `editor` | colors, the style sheet, bundled icons, the runtime contrast check, translations, the XKB names, opening the editor |
+| gui | `theme`, `style`, `icons`, `contrast`, `i18n`, `xkb`, `themes`, `apps`, `editor` | colors, the style sheet, bundled icons, the runtime contrast check, translations, the XKB names, the installed themes and apps (each read once at startup, off the main context), opening the editor |
 
 ### Layers of the core
 

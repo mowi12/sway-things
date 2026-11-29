@@ -354,8 +354,9 @@ pub(super) fn open_add(from: &gtk::Widget, model: &Model) {
     let parent = parent_of(from);
     let desktops = DIRS.with(|dirs| dirs.as_ref().map(|dirs| dirs.desktops.clone()));
     let mut apps: Vec<App> = apps()
-        .into_iter()
+        .iter()
         .filter(|app| app.shown_in(&desktops.clone().unwrap_or_default()))
+        .cloned()
         .collect();
     apps.sort_by_key(|app| app.name.to_lowercase());
     let added: Vec<String> = model

@@ -157,6 +157,7 @@ fn main() -> ExitCode {
     sway_things_gui::icons::register();
     glib::MainContext::default().block_on(sway_things_gui::xkb::preload());
     glib::MainContext::default().block_on(sway_things_gui::themes::preload());
+    glib::MainContext::default().block_on(sway_things_gui::apps::preload());
     let Some(settings) = gtk::Settings::default() else {
         eprintln!("error: no GTK settings");
         return ExitCode::FAILURE;
