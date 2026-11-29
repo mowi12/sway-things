@@ -291,7 +291,10 @@
   `GroupRow` follows `changed` with `Model::connect_changed_reading` and reads again only when one of the settings its
   view reads changed (`SettingView::reads`, plus whether the lines of the sway config are shown); every other subscriber
   (`Model::connect_changed`) on each `changed`. In a debug build with `SWAY_THINGS_MEASURE_CHANGED` set, each `changed`
-  writes to stderr how many callbacks it ran and how long they took (`model/measure.rs`).
+  writes to stderr how many callbacks it ran and how long they took (`sway-things-gui: changed: N callbacks, M µs`),
+  then up to five of its slowest callbacks with the place they subscribed
+  (`sway-things-gui: changed: callback <file>:<line>:<column>, M µs`, from `#[track_caller]` on both `connect_changed`
+  functions; `model/measure.rs`).
 - **Welcome screen and status banner:** while the include status isn't active, the window shows `Welcome` in the content
   pane instead of the page: the core's explanation of the status (`IncludeStatus::explanation`, without the line), the
   line with a copy button, a button that opens the config in the user's editor (`editor::open`, see
