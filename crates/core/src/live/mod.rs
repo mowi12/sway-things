@@ -12,6 +12,8 @@ mod waiting;
 
 pub use waiting::{Until, Waiting, WaitingChange};
 
+use std::path::Path;
+
 use crate::ipc::Client;
 use crate::state::State;
 
@@ -26,4 +28,19 @@ pub struct Live<'a> {
     pub waiting: &'a mut Waiting,
     /// Whether a risky change waits to be kept or reverted.
     pub risky_waits: bool,
+    /// The directory of the generated sway files, which the user's config includes.
+    pub generated: &'a Path,
+}
+
+impl Live<'_> {
+    /// The same borrows for a shorter call, so one `Live` serves several.
+    pub fn reborrow(&mut self) -> Live<'_> {
+        Live {
+            client: self.client.as_deref_mut(),
+            state: self.state,
+            waiting: self.waiting,
+            risky_waits: self.risky_waits,
+            generated: self.generated,
+        }
+    }
 }

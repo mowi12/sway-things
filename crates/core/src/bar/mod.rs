@@ -31,12 +31,15 @@ pub mod modules;
 pub mod preview;
 pub mod process;
 pub mod script;
+mod session;
 pub mod starter;
 pub mod style;
 pub mod swaybar;
 pub mod takeover;
 pub mod templates;
 pub mod waybar;
+
+pub use session::{Bar, Session};
 
 use std::path::{Path, PathBuf};
 

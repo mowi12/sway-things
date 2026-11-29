@@ -608,17 +608,18 @@ there.
   waybar is started (`setsid -f waybar -c … -s …`, an argument list), after checking that it is installed, and checked
   to run our config a moment later. What went wrong (not installed, `setsid` or `kill` missing, waybar ended at once) is
   noted in `$XDG_RUNTIME_DIR/sway-things-waybar.problem` for the page and `doctor`.
-- **Applied at once** (`Applier::keep_bar`, after every `persist`, and `Applier::set_bar_modules`): with waybar, the
-  files are written where they changed, and only the waybar processes of this session that run our config get `SIGUSR2`
-  (`kill -s USR2 -- <pids>`), which has waybar read its config and stylesheet again; one that ended 1.5 s later is
-  started again once, and the page says that a module option may be one waybar can't take. If nothing else starts
-  waybar, none of ours runs and waybar is installed, sway starts the hook over IPC (`exec sway-things hook waybar`, once
-  per run). With swaybar, its lines are sent over IPC when they changed or the bar isn't there: `bar sway-things …`
-  changes the bar, or makes it and starts swaybar. What runs is looked at each time instead of remembered, so handing
-  the bar back works from the command line and right after the app started: a swaybar of ours that sway reports
-  (`GET_BAR_CONFIG`) and that isn't invisible is hidden (`bar sway-things mode invisible`) until sway reloads, and a
-  waybar of ours ends (`SIGTERM`) while nothing else starts waybar. Processes are only looked at, and sway only asked
-  about its bars, by the user's own applier (`Applier::open`), never by one made for tests.
+- **Applied at once** (`bar::Session::keep`, the bar's part of `participant::Sessions`, after every `persist`, and
+  `set_modules` for the page through `applier.sessions_mut().bar()`): with waybar, the files are written where they
+  changed, and only the waybar processes of this session that run our config get `SIGUSR2` (`kill -s USR2 -- <pids>`),
+  which has waybar read its config and stylesheet again; one that ended 1.5 s later is started again once, and the page
+  says that a module option may be one waybar can't take. If nothing else starts waybar, none of ours runs and waybar is
+  installed, sway starts the hook over IPC (`exec sway-things hook waybar`, once per run). With swaybar, its lines are
+  sent over IPC when they changed or the bar isn't there: `bar sway-things …` changes the bar, or makes it and starts
+  swaybar. What runs is looked at each time instead of remembered, so handing the bar back works from the command line
+  and right after the app started: a swaybar of ours that sway reports (`GET_BAR_CONFIG`) and that isn't invisible is
+  hidden (`bar sway-things mode invisible`) until sway reloads, and a waybar of ours ends (`SIGTERM`) while nothing else
+  starts waybar. Processes are only looked at, and sway only asked about its bars, by the user's own applier
+  (`Applier::open`), never by one made for tests.
 - **`75-bar.conf`**: with waybar `exec_always sway-things hook waybar`, and while the bar shows only while a key is held
   the bar config it follows (`bar sway-things-waybar swaybar_command true`, `… mode hide`, `… modifier Mod4`); the hook
   writes the files (they may have come with the dotfiles from another machine), then runs `process::ensure`. With

@@ -33,13 +33,13 @@ mod tests;
 use crate::command::SwayCmd;
 use crate::manifest::Wanted;
 use crate::paths::Dirs;
-use crate::registry::{ConfigFile, Registry, Setting};
+use crate::registry::{ConfigFile, Registry, Setting, Value};
 use crate::state::State;
 use crate::sway_config::{Directive, SwayConfig};
 
 pub use follow_up::{Done, FollowUp, merged};
 pub use line::{Line, Source};
-pub use sessions::Sessions;
+pub use sessions::{Sessions, SessionsMut};
 
 /// What a participant makes its lines from.
 #[derive(Debug, Clone, Copy)]
@@ -96,6 +96,19 @@ pub trait Participant: Sync {
     /// Whether a change of `key` is applied as a change of the bindings: as the difference of
     /// the whole table to what the user's config binds ([`crate::bindings::live`]).
     fn binds(&self, _key: &str) -> bool {
+        false
+    }
+
+    /// Whether a change of `setting`, which isn't sent to sway as a directive, takes effect only
+    /// when sway reloads: with its value `now` (what the state holds, or what the change sets)
+    /// and `before`, in `state`.
+    fn waits_for_reload(
+        &self,
+        _setting: &Setting,
+        _state: &State,
+        _now: Option<&Value>,
+        _before: Option<&Value>,
+    ) -> bool {
         false
     }
 
@@ -160,6 +173,19 @@ pub fn binding_commands(
     now: &State,
 ) -> Result<Vec<SwayCmd>, crate::sway_config::bindings::LineError> {
     crate::bindings::live::commands(directives, position, before, now)
+}
+
+/// Whether a change of `setting` takes effect only when sway reloads, as a participant says
+/// ([`Participant::waits_for_reload`]).
+pub fn waits_for_reload(
+    setting: &Setting,
+    state: &State,
+    now: Option<&Value>,
+    before: Option<&Value>,
+) -> bool {
+    PARTICIPANTS
+        .iter()
+        .any(|participant| participant.waits_for_reload(setting, state, now, before))
 }
 
 /// Whether a participant has to [prepare](Participant::prepare) after a live change of

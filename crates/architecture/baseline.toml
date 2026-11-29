@@ -6,12 +6,6 @@
 [[violation]]
 rule = "R7-participants"
 from = "core::apply"
-to = "core::bar"
-why = "The applier names the bar for its problems and the bar's setup after persist. Repair: the bar's participant reports them."
-
-[[violation]]
-rule = "R7-participants"
-from = "core::apply"
 to = "core::outputs"
 why = "The displays, kanshi and the mirrors are part of the applier and its safety net (9 fields, `Displays`). Repair: a displays participant (`DisplaysSync`) holds them; the last step of the seam, since it touches the safety net."
 
@@ -26,42 +20,6 @@ rule = "R7-participants"
 from = "core::apply"
 to = "core::outputs::profiles"
 why = "The displays, kanshi and the mirrors are part of the applier and its safety net (9 fields, `Displays`). Repair: a displays participant (`DisplaysSync`) holds them; the last step of the seam, since it touches the safety net."
-
-[[violation]]
-rule = "R7-participants"
-from = "core::apply::bar"
-to = "core::bar"
-why = "The applier sets up the bar after persist itself (`keep_bar`: waybar's files, its process, swaybar's lines). Repair: the bar's participant keeps them, with the applier's bar fields."
-
-[[violation]]
-rule = "R7-participants"
-from = "core::apply::bar"
-to = "core::bar::modules"
-why = "The applier sets up the bar after persist itself (`keep_bar`: waybar's files, its process, swaybar's lines). Repair: the bar's participant keeps them, with the applier's bar fields."
-
-[[violation]]
-rule = "R7-participants"
-from = "core::apply::bar"
-to = "core::bar::process"
-why = "The applier sets up the bar after persist itself (`keep_bar`: waybar's files, its process, swaybar's lines). Repair: the bar's participant keeps them, with the applier's bar fields."
-
-[[violation]]
-rule = "R7-participants"
-from = "core::apply::bar"
-to = "core::bar::starter"
-why = "The applier sets up the bar after persist itself (`keep_bar`: waybar's files, its process, swaybar's lines). Repair: the bar's participant keeps them, with the applier's bar fields."
-
-[[violation]]
-rule = "R7-participants"
-from = "core::apply::bar"
-to = "core::bar::swaybar"
-why = "The applier sets up the bar after persist itself (`keep_bar`: waybar's files, its process, swaybar's lines). Repair: the bar's participant keeps them, with the applier's bar fields."
-
-[[violation]]
-rule = "R7-participants"
-from = "core::apply::bar"
-to = "core::bar::waybar"
-why = "The applier sets up the bar after persist itself (`keep_bar`: waybar's files, its process, swaybar's lines). Repair: the bar's participant keeps them, with the applier's bar fields."
 
 [[violation]]
 rule = "R7-participants"
@@ -92,12 +50,6 @@ rule = "R7-participants"
 from = "core::apply::displays"
 to = "core::outputs::workspaces"
 why = "The displays, kanshi and the mirrors are part of the applier and its safety net (9 fields, `Displays`). Repair: a displays participant (`DisplaysSync`) holds them; the last step of the seam, since it touches the safety net."
-
-[[violation]]
-rule = "R7-participants"
-from = "core::apply::error"
-to = "core::bar::modules"
-why = "The applier names the bar for its problems and the bar's setup after persist. Repair: the bar's participant reports them."
 
 [[violation]]
 rule = "R7-participants"

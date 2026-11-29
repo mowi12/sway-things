@@ -268,6 +268,8 @@ mod tests {
             state,
             waiting: &mut waiting,
             risky_waits: false,
+            // The daemon's part reads nothing of sway's files.
+            generated: std::path::Path::new("/nonexistent"),
         };
         block_on(session.keep_files(&mut live));
     }
