@@ -15,12 +15,17 @@
 //!
 //! GTK 4.20 and newer follow the desktop's light/dark preference by themselves. Older GTK
 //! doesn't, so [`follow_color_scheme`] reads it from the XDG Settings portal
-//! (`org.freedesktop.appearance color-scheme`) and follows its changes.
+//! (`org.freedesktop.appearance color-scheme`, through the core's
+//! [`Appearance`](sway_things_core::environment::portals::appearance::Appearance)) and follows
+//! its changes.
 
 use std::cell::RefCell;
 
+use futures_lite::StreamExt;
 use gtk::glib;
 use gtk::prelude::*;
+use sway_things_core::dbus::Endpoint;
+use sway_things_core::environment::portals::appearance::{Appearance, ColorScheme};
 use sway_things_core::registry::{Registry, Value};
 use sway_things_core::theme::{Accent, Rgb};
 
@@ -248,10 +253,11 @@ pub fn follow_color_scheme() {
     glib::spawn_future_local(async move {
         // What the user's GTK settings say without a preference from the desktop.
         let initial = settings.is_gtk_application_prefer_dark_theme();
-        let apply = |scheme: u32| {
-            settings.set_gtk_application_prefer_dark_theme(prefers_dark(scheme).unwrap_or(initial));
+        let apply = |scheme: ColorScheme| {
+            settings
+                .set_gtk_application_prefer_dark_theme(scheme.prefers_dark().unwrap_or(initial));
         };
-        if let Err(error) = portal::follow(apply).await {
+        if let Err(error) = follow(apply).await {
             glib::g_debug!(
                 "sway-things",
                 "no light/dark preference from the portal: {error}"
@@ -260,109 +266,34 @@ pub fn follow_color_scheme() {
     });
 }
 
+/// Calls `apply` with the `color-scheme` the portal on the session bus reports, and again with
+/// each change, for as long as the app runs.
+async fn follow(apply: impl Fn(ColorScheme)) -> Result<(), String> {
+    let Some(appearance) = Appearance::connect(&Endpoint::Session).await else {
+        return Ok(());
+    };
+    let appearance = appearance.map_err(|error| error.to_string())?;
+    // First the subscription, so a change in between isn't missed.
+    let mut changes = appearance
+        .changes()
+        .await
+        .map_err(|error| error.to_string())?;
+    if let Some(scheme) = appearance.color_scheme().await {
+        apply(scheme);
+    }
+    while let Some(scheme) = changes.next().await {
+        apply(scheme);
+    }
+    Ok(())
+}
+
 /// Whether the XDG Settings portal reports a light/dark preference, which is how GTK 4,
 /// libadwaita and the browsers learn it. Without a backend that provides it (such as
 /// xdg-desktop-portal-gtk) they don't, whatever GSettings says.
 pub async fn portal_has_color_scheme() -> bool {
-    portal::current().await.is_some()
-}
-
-/// Whether the portal's `color-scheme` asks for dark: 1 dark, 2 light, otherwise no preference.
-fn prefers_dark(scheme: u32) -> Option<bool> {
-    match scheme {
-        1 => Some(true),
-        2 => Some(false),
-        _ => None,
-    }
-}
-
-/// The XDG Settings portal over GIO's D-Bus.
-mod portal {
-    use gtk::gio::{self, prelude::*};
-    use gtk::glib;
-
-    const DESTINATION: &str = "org.freedesktop.portal.Desktop";
-    const PATH: &str = "/org/freedesktop/portal/desktop";
-    const INTERFACE: &str = "org.freedesktop.portal.Settings";
-    const NAMESPACE: &str = "org.freedesktop.appearance";
-    const KEY: &str = "color-scheme";
-
-    /// Calls `apply` with the `color-scheme` the portal reports, and again with each change, for
-    /// as long as the app runs.
-    pub(super) async fn follow(apply: impl Fn(u32)) -> Result<(), glib::Error> {
-        let proxy = gio::DBusProxy::for_bus_future(
-            gio::BusType::Session,
-            gio::DBusProxyFlags::DO_NOT_LOAD_PROPERTIES,
-            None,
-            DESTINATION,
-            PATH,
-            INTERFACE,
-        )
-        .await?;
-        // First the subscription, so a change in between isn't missed. The signal comes on
-        // GIO's thread; the channel brings it to the main loop.
-        let (sender, changes) = async_channel::unbounded();
-        proxy.connect_g_signal(None, move |_, _, signal, parameters| {
-            if signal != "SettingChanged" {
-                return;
-            }
-            let Some((namespace, key, value)) = parameters.get::<(String, String, glib::Variant)>()
-            else {
-                return;
-            };
-            if namespace == NAMESPACE && key == KEY {
-                if let Some(scheme) = value.get::<u32>() {
-                    sway_things_core::channel::tell_blocking(&sender, scheme);
-                }
-            }
-        });
-        if let Some(scheme) = read(&proxy).await {
-            apply(scheme);
-        }
-        while let Ok(scheme) = changes.recv().await {
-            apply(scheme);
-        }
-        Ok(())
-    }
-
-    /// The current `color-scheme`, or `None` without a portal or a backend that has it.
-    pub(super) async fn current() -> Option<u32> {
-        let proxy = gio::DBusProxy::for_bus_future(
-            gio::BusType::Session,
-            gio::DBusProxyFlags::DO_NOT_LOAD_PROPERTIES,
-            None,
-            DESTINATION,
-            PATH,
-            INTERFACE,
-        )
-        .await
-        .ok()?;
-        read(&proxy).await
-    }
-
-    /// The current `color-scheme`: `ReadOne` (portal version 2), else the older `Read`, which
-    /// wraps the value in one more variant. `None` if the portal has none.
-    async fn read(proxy: &gio::DBusProxy) -> Option<u32> {
-        let arguments = (NAMESPACE, KEY).to_variant();
-        let reply = match proxy
-            .call_future("ReadOne", Some(&arguments), gio::DBusCallFlags::NONE, -1)
-            .await
-        {
-            Ok(reply) => reply,
-            Err(_) => proxy
-                .call_future("Read", Some(&arguments), gio::DBusCallFlags::NONE, -1)
-                .await
-                .ok()?,
-        };
-        let mut value = reply.try_child_value(0)?;
-        // Unwrap `v` until the number. `as_variant` only takes a `v`: GLib warns otherwise.
-        while value.is_type(glib::VariantTy::VARIANT) {
-            let Some(inner) = value.as_variant() else {
-                break;
-            };
-            value = inner;
-        }
-        value.get::<u32>()
+    match Appearance::connect(&Endpoint::Session).await {
+        Some(Ok(appearance)) => appearance.color_scheme().await.is_some(),
+        _ => false,
     }
 }
 
@@ -371,15 +302,7 @@ mod tests {
     use sway_things_core::command::Color;
     use sway_things_core::theme::{Accent, Rgb};
 
-    use super::{prefers_dark, stylesheet};
-
-    #[test]
-    fn the_portals_color_scheme_maps_to_dark_light_or_nothing() {
-        assert_eq!(prefers_dark(1), Some(true));
-        assert_eq!(prefers_dark(2), Some(false));
-        assert_eq!(prefers_dark(0), None);
-        assert_eq!(prefers_dark(7), None);
-    }
+    use super::stylesheet;
 
     #[test]
     fn the_stylesheet_fills_with_the_color_and_inks_with_the_readable_one() {

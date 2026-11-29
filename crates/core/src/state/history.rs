@@ -20,7 +20,11 @@
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{SystemTime, UNIX_EPOCH};
+
+use jiff::Timestamp;
+use jiff::civil::DateTime;
+use jiff::tz::TimeZone;
 
 /// How many snapshots are kept. Older ones are deleted.
 pub(super) const LIMIT: usize = 50;
@@ -143,19 +147,15 @@ pub(super) fn read(history: &Path, id: &str, paths: &[&Path]) -> io::Result<Vec<
         .collect()
 }
 
-/// `YYYYMMDDTHHMMSSZ` in UTC. A time before 1970 counts as 1970.
+/// The format of a snapshot's time: `YYYYMMDDTHHMMSSZ`, in UTC.
+const FORMAT: &str = "%Y%m%dT%H%M%SZ";
+
+/// `time` as [`FORMAT`] has it. A time before 1970 counts as 1970.
 fn timestamp(time: SystemTime) -> String {
-    let seconds = time
-        .duration_since(UNIX_EPOCH)
-        .map_or(0, |since| since.as_secs());
-    let (days, second_of_day) = (seconds / 86_400, seconds % 86_400);
-    let (year, month, day) = civil_from_days(days);
-    format!(
-        "{year:04}{month:02}{day:02}T{:02}{:02}{:02}Z",
-        second_of_day / 3600,
-        second_of_day % 3600 / 60,
-        second_of_day % 60
-    )
+    Timestamp::try_from(time.max(UNIX_EPOCH))
+        .unwrap_or(Timestamp::UNIX_EPOCH)
+        .strftime(FORMAT)
+        .to_string()
 }
 
 /// Reads a snapshot name: a timestamp as written by [`timestamp`], and an optional counter.
@@ -169,65 +169,30 @@ fn parse_id(id: &str) -> Option<Snapshot> {
     }) {
         return None;
     }
+    // Exactly the digits and letters `timestamp` writes: `%Y` alone would take a sign or more
+    // digits.
     let bytes = stamp.as_bytes();
-    if bytes.len() != 16 || bytes[8] != b'T' || bytes[15] != b'Z' {
-        return None;
-    }
-    let number = |range: std::ops::Range<usize>| -> Option<u64> {
-        let digits = stamp.get(range)?;
-        digits
-            .bytes()
-            .all(|byte| byte.is_ascii_digit())
-            .then(|| digits.parse().ok())?
+    let digits = |range: std::ops::Range<usize>| {
+        bytes
+            .get(range)
+            .is_some_and(|digits| digits.iter().all(u8::is_ascii_digit))
     };
-    let (year, month, day) = (number(0..4)?, number(4..6)?, number(6..8)?);
-    let (hour, minute, second) = (number(9..11)?, number(11..13)?, number(13..15)?);
-    if year < 1970
-        || !(1..=12).contains(&month)
-        || !(1..=31).contains(&day)
-        || hour > 23
-        || minute > 59
-        || second > 59
+    if bytes.len() != 16 || bytes[8] != b'T' || bytes[15] != b'Z' || !digits(0..8) || !digits(9..15)
     {
         return None;
     }
-    let seconds = days_from_civil(year, month, day) * 86_400 + hour * 3600 + minute * 60 + second;
+    let taken = DateTime::strptime(FORMAT, stamp)
+        .ok()?
+        .to_zoned(TimeZone::UTC)
+        .ok()?
+        .timestamp();
+    if taken < Timestamp::UNIX_EPOCH {
+        return None;
+    }
     Some(Snapshot {
         id: id.to_owned(),
-        taken_at: UNIX_EPOCH + Duration::from_secs(seconds),
+        taken_at: SystemTime::from(taken),
     })
-}
-
-/// The date of the day `days` after 1970-01-01, in the Gregorian calendar. This is Howard
-/// Hinnant's `civil_from_days`, for days from 1970 on.
-fn civil_from_days(days: u64) -> (u64, u64, u64) {
-    // Day 0 of this count is 0000-03-01: years start in March, so a leap day is the last day.
-    let days = days + 719_468;
-    let era = days / 146_097;
-    let day_of_era = days % 146_097;
-    let year_of_era =
-        (day_of_era - day_of_era / 1460 + day_of_era / 36_524 - day_of_era / 146_096) / 365;
-    let day_of_year = day_of_era - (365 * year_of_era + year_of_era / 4 - year_of_era / 100);
-    let month_from_march = (5 * day_of_year + 2) / 153;
-    let day = day_of_year - (153 * month_from_march + 2) / 5 + 1;
-    let month = if month_from_march < 10 {
-        month_from_march + 3
-    } else {
-        month_from_march - 9
-    };
-    let year = year_of_era + era * 400 + u64::from(month <= 2);
-    (year, month, day)
-}
-
-/// The inverse of [`civil_from_days`], for dates from 1970 on.
-fn days_from_civil(year: u64, month: u64, day: u64) -> u64 {
-    let year = year - u64::from(month <= 2);
-    let era = year / 400;
-    let year_of_era = year % 400;
-    let month_from_march = if month > 2 { month - 3 } else { month + 9 };
-    let day_of_year = (153 * month_from_march + 2) / 5 + day - 1;
-    let day_of_era = year_of_era * 365 + year_of_era / 4 - year_of_era / 100 + day_of_year;
-    era * 146_097 + day_of_era - 719_468
 }
 
 #[cfg(test)]
@@ -236,7 +201,7 @@ mod tests {
     use std::path::{Path, PathBuf};
     use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-    use super::{File, civil_from_days, days_from_civil, list, parse_id, read, take, timestamp};
+    use super::{File, list, parse_id, read, take, timestamp};
 
     fn at(seconds: u64) -> SystemTime {
         UNIX_EPOCH + Duration::from_secs(seconds)
@@ -279,10 +244,15 @@ mod tests {
             timestamp(UNIX_EPOCH - Duration::from_secs(5)),
             "19700101T000000Z"
         );
-        // Every day of 140 years converts back to itself.
-        for days in 0..(140 * 366) {
-            let (year, month, day) = civil_from_days(days);
-            assert_eq!(days_from_civil(year, month, day), days);
+    }
+
+    proptest::proptest! {
+        /// Every second from 1970 to 2999 is written as a name that reads back as that second.
+        #[test]
+        fn a_timestamp_reads_back_as_its_second(seconds in 0..32_503_680_000_u64) {
+            let stamp = timestamp(at(seconds));
+            let snapshot = parse_id(&stamp);
+            proptest::prop_assert_eq!(snapshot.map(|snapshot| snapshot.taken_at()), Some(at(seconds)));
         }
     }
 
@@ -300,6 +270,7 @@ mod tests {
             "20261110 142355Z",
             "20261310T142355Z",
             "20261100T142355Z",
+            "20260231T142355Z",
             "20261110T242355Z",
             "19691231T235959Z",
             "20261110T142355Z-2",

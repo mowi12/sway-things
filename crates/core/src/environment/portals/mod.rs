@@ -22,6 +22,16 @@
 //! `ScreenCast` and `Screenshot`, and no `Inhibit` (gtk's needs services sway doesn't have, so
 //! apps fall back to Wayland's idle inhibitor). It is only written where
 //! the user has no configuration of their own there that it would hide or replace.
+//!
+//! What the Settings portal reports of the light/dark preference is read in [`appearance`].
+
+pub mod appearance;
+#[cfg(any(test, feature = "test-support"))]
+#[allow(
+    missing_docs,
+    reason = "zbus's interface macro adds an undocumented method for the portal's signal"
+)]
+pub mod stand_in;
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
