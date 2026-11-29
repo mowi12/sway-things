@@ -5,7 +5,8 @@
 //! together, scaling with the grip and making room for a slot.
 
 use sway_things_core::command::output::Transform;
-use sway_things_core::outputs::{Output, Rect, layout};
+use sway_things_core::outputs::layout;
+use sway_things_core::sway_outputs::{Output, Rect};
 
 use super::{Drag, Layout, Shown};
 use crate::i18n::{msg, tr, trf};
@@ -209,7 +210,7 @@ pub(super) fn keep_together(
 #[cfg(test)]
 mod tests {
     use super::{resized, scale_for_grip};
-    use sway_things_core::outputs::Rect;
+    use sway_things_core::sway_outputs::Rect;
 
     const TILE: Rect = Rect {
         x: 0,

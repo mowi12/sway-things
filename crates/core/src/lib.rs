@@ -52,6 +52,7 @@ pub mod session;
 pub mod sound;
 pub mod state;
 pub mod sway_config;
+pub mod sway_outputs;
 pub mod swayosd;
 pub mod system;
 mod systemd;

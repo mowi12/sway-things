@@ -26,10 +26,10 @@ use zbus::{Connection, MatchRule, MessageStream};
 
 use super::mirror::{Mirror, Scaling};
 use super::profiles::{Profile, Profiles};
-use super::{Output, Outputs};
 use crate::i18n::Text;
 use crate::msg;
 use crate::push;
+use crate::sway_outputs::{Output, Outputs};
 
 /// How long the question waits for an answer.
 pub const WAIT: Duration = Duration::from_secs(120);
@@ -399,8 +399,8 @@ async fn close(connection: &Connection, id: u32) {
 #[cfg(test)]
 mod tests {
     use super::{Answer, Decision, decide, note_asked_in};
-    use crate::outputs::Outputs;
     use crate::outputs::profiles::{Profile, Profiles};
+    use crate::sway_outputs::Outputs;
 
     /// A display of sway's `GET_OUTPUTS`, on at `x`.
     fn display(name: &str, model: &str, x: i32, focused: bool) -> String {

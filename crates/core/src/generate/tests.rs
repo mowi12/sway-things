@@ -886,7 +886,7 @@ fn with_kanshi_the_displays_get_no_output_lines() {
         Registry::builtin(),
         &stored,
         SWAY_1_10,
-        super::Displays::Kanshi { start: false },
+        crate::sway_outputs::Displays::Kanshi { start: false },
     );
     let output = text(&files, ConfigFile::Output);
     // kanshi doesn't set backgrounds: the wallpaper stays.

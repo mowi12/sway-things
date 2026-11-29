@@ -225,9 +225,9 @@ the config or the settings files changed on disk.
 - **`seat` options** count for `seat *` and the default seat, `seat0`: Sway Things sets every seat with `seat *`, and
   sway takes the cursor of the default seat for `XCURSOR_THEME`. Lines for other seats are left out.
 - **`output` settings** merge per output the same way: for one output, the last line wins among those for `*`, for its
-  name and for its identifier (`Known::outputs`, any `SessionOutputs` such as `outputs::Outputs`, matches a line by name
-  with the output stored by its identifier; without the outputs only lines for `*` and the identifier count). sway's own
-  merging depends on whether the output is connected while it reads the line (`store_output_config` in
+  name and for its identifier (`Known::outputs`, any `SessionOutputs` such as `sway_outputs::Outputs`, matches a line by
+  name with the output stored by its identifier; without the outputs only lines for `*` and the identifier count).
+  sway's own merging depends on whether the output is connected while it reads the line (`store_output_config` in
   `sway/config/output.c`): at a reload it is, and the last line wins as reported; at a login it usually isn't yet, and a
   line by the identifier (as Sway Things writes it) wins over one by the name wherever it stands. The report follows the
   reload, which is when a change made in the app meets the user's lines.

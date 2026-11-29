@@ -100,7 +100,7 @@ impl SettingRow {
                 model.outputs().is_some_and(|outputs| {
                     outputs
                         .get(shown)
-                        .is_some_and(sway_things_core::outputs::Output::is_connected)
+                        .is_some_and(sway_things_core::sway_outputs::Output::is_connected)
                 })
             })
         });

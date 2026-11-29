@@ -31,8 +31,9 @@ use sway_things_core::command::output::Mode;
 use sway_things_core::outputs::modes;
 
 use sway_things_core::outputs::layout::{self, overlaps};
-use sway_things_core::outputs::{ENABLED, MODE, Output, Outputs, POSITION, Rect};
+use sway_things_core::outputs::{ENABLED, MODE, POSITION};
 use sway_things_core::registry::{Setting, Value};
+use sway_things_core::sway_outputs::{Output, Outputs, Rect};
 
 pub use canvas::Canvas;
 pub(crate) use canvas::{View, measure, short_label};
@@ -788,8 +789,9 @@ mod tests {
                       {"width": 2560, "height": 1440, "refresh": 143912},
                       {"width": 1920, "height": 1080, "refresh": 60000}],
             "current_mode": {"width": 2560, "height": 1440, "refresh": 59951}}]"#;
-        let outputs =
-            sway_things_core::outputs::Outputs::new(&serde_json::from_str::<Vec<_>>(json).unwrap());
+        let outputs = sway_things_core::sway_outputs::Outputs::new(
+            &serde_json::from_str::<Vec<_>>(json).unwrap(),
+        );
         let output = outputs.find("DP-4");
         assert_eq!(
             refresh_choices(output, Some("2560x1440@59.951Hz")),

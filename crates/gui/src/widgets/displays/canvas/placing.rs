@@ -5,8 +5,9 @@
 //! canvas, and placing each part in it.
 use gtk::prelude::*;
 use gtk::subclass::prelude::*;
+use sway_things_core::outputs::layout;
 use sway_things_core::outputs::layout::Guide;
-use sway_things_core::outputs::{Rect, layout};
+use sway_things_core::sway_outputs::Rect;
 
 use super::labels::{fit_labels, tile_labels};
 use super::{Canvas, GRIP, GUIDE_BEYOND, GUIDE_WIDTH, SLOT_WIDTH, View};

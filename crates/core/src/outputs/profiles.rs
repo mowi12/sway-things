@@ -37,7 +37,7 @@ use toml_edit::{DocumentMut, Item, Table, value};
 
 use super::mirror::{Mirror, Scaling};
 use super::workspaces::Placing;
-use super::{ENABLED, MODE, Output, Outputs, POSITION, SCALE, TRANSFORM};
+use super::{ENABLED, MODE, POSITION, SCALE, TRANSFORM};
 use crate::atomic;
 use crate::command::Hook;
 use crate::command::output::{Mode, Transform, parse_position};
@@ -45,6 +45,7 @@ use crate::i18n::Text;
 use crate::msg;
 use crate::registry::Value;
 use crate::state::State;
+use crate::sway_outputs::{Output, Outputs};
 use crate::{push, pushln};
 
 const VERSION: i64 = 1;
@@ -1132,7 +1133,7 @@ mod tests {
             rule: crate::outputs::workspaces::Rule::RoundRobin,
             count: 10,
         });
-    use crate::outputs::Outputs;
+    use crate::sway_outputs::Outputs;
 
     fn outputs(json: &str) -> Outputs {
         Outputs::new(&serde_json::from_str::<Vec<_>>(json).unwrap())

@@ -68,7 +68,7 @@ impl<V: Validate> Applier<V> {
     /// line's values are sent, as [`Applier::let_config_win`] does for all settings of its
     /// directive; else sway's default, as [`Applier::reset`] does. `known` matches the lines with
     /// the devices and outputs. While kanshi sets up the displays, a reset of the Displays page
-    /// also forgets the profile of the displays connected ([`Applier::forget_displays`]), so what
+    /// also forgets the profile of the displays connected (`outputs::Session::forget_displays`), so what
     /// set them up before applies again.
     pub async fn reset_page(
         &mut self,
@@ -91,8 +91,13 @@ impl<V: Validate> Applier<V> {
                 errors.failed.push((key, device, error));
             }
         }
-        if page == Page::Displays && self.displays.is_kanshi() {
-            errors.displays = self.forget_displays(access).await.err();
+        if page == Page::Displays && self.sessions.displays_setup().is_kanshi() {
+            errors.displays = self
+                .sessions
+                .forget_displays(&mut live!(self), access)
+                .await
+                .err()
+                .map(ApplyError::Displays);
         }
         errors
     }
@@ -133,9 +138,7 @@ impl<V: Validate> Applier<V> {
     ) -> Option<Report> {
         let setting = self.state.registry().get(key)?;
         // Nothing stored: nothing to reset, and the rest of the directive stays.
-        if self.state.get(key, device).is_none()
-            || (self.displays.is_kanshi() && setting.sets_up_display())
-        {
+        if self.state.get(key, device).is_none() || self.sessions.kanshi_sets_up(setting) {
             return None;
         }
         Report::check(status, setting, device, known)
@@ -155,7 +158,7 @@ impl<V: Validate> Applier<V> {
     ) -> Option<Report> {
         let registry = self.state.registry();
         let setting = registry.get(key)?;
-        if self.displays.is_kanshi() && setting.sets_up_display() {
+        if self.sessions.kanshi_sets_up(setting) {
             return None;
         }
         let whole = registry

@@ -9,9 +9,10 @@
 use std::path::PathBuf;
 
 use super::Pending;
-use crate::outputs::{Outputs, POSITION};
+use crate::outputs::POSITION;
 use crate::registry::{Setting, Value, Values};
 use crate::state::State;
+use crate::sway_outputs::Outputs;
 use crate::view::SettingView;
 
 /// What is in effect besides the settings files.
@@ -105,10 +106,11 @@ impl<V: Values> Values for Tried<'_, V> {
 #[cfg(test)]
 mod tests {
     use super::{InEffect, in_effect};
-    use crate::outputs::{Outputs, SCALE};
+    use crate::outputs::SCALE;
     use crate::paths::Paths;
     use crate::registry::{Registry, Value};
     use crate::state::State;
+    use crate::sway_outputs::Outputs;
     use crate::view::{SettingView, Source};
 
     const TWO: &str = r#"[

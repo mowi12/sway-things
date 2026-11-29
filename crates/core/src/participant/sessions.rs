@@ -10,20 +10,24 @@ use crate::i18n::Text;
 use crate::include::WriteAccess;
 use crate::live::Live;
 use crate::registry::Setting;
+use crate::state::State;
 use crate::sway_config::SwayConfig;
-use crate::{bar, notifications};
+use crate::sway_outputs::Displays;
+use crate::{bar, notifications, outputs};
 
 /// The stateful parts of the features, one each.
 #[derive(Debug, Default)]
 pub struct Sessions {
+    displays: outputs::Session,
     daemon: notifications::Session,
     bar: bar::Session,
 }
 
 impl Sessions {
     /// The parts for this user's session, with their files in their usual places.
-    pub(crate) async fn open() -> Self {
+    pub(crate) async fn open(state: &State) -> Self {
         Self {
+            displays: outputs::Session::open(state),
             daemon: notifications::Session::open().await,
             bar: bar::Session::for_user(),
         }
@@ -36,7 +40,60 @@ impl Sessions {
 
     /// Notes that the applier changed `setting`.
     pub(crate) fn touched(&mut self, setting: &Setting) {
+        self.displays.touched(setting);
         self.daemon.touched(setting);
+    }
+
+    /// Who sets up the displays.
+    pub(crate) fn displays_setup(&self) -> Displays {
+        self.displays.setup()
+    }
+
+    /// Has `setup` set up the displays from now on.
+    pub(crate) fn set_displays_setup(&mut self, setup: Displays) {
+        self.displays.set_setup(setup);
+    }
+
+    /// Whether kanshi sets up `setting`, so sway's lines and the live commands leave it alone.
+    pub(crate) fn kanshi_sets_up(&self, setting: &Setting) -> bool {
+        self.displays.kanshi_sets_up(setting)
+    }
+
+    /// Whether a setting of the displays changed since they were last remembered.
+    pub(crate) fn touched_displays(&self) -> bool {
+        self.displays.touched_displays()
+    }
+
+    /// After a change of the placement of the workspaces: kanshi's profiles follow and the
+    /// workspaces are placed now.
+    pub(crate) async fn placement_changed(&mut self, live: &mut Live<'_>) {
+        self.displays.placement_changed(live).await;
+    }
+
+    /// Forgets what was set here for the displays connected now ([`outputs::Session::forget_displays`]).
+    pub(crate) async fn forget_displays(
+        &mut self,
+        live: &mut Live<'_>,
+        access: &WriteAccess,
+    ) -> Result<bool, Text> {
+        self.displays
+            .forget_displays(live, access)
+            .await
+            .map_err(|error| error.text())
+    }
+
+    /// Fixes `workspace` on `display` ([`outputs::Session::fix_placement`]); says whether the
+    /// rule still has to become fixed.
+    pub(crate) async fn fix_placement(
+        &mut self,
+        live: &mut Live<'_>,
+        workspace: &str,
+        display: &str,
+    ) -> Result<bool, Text> {
+        self.displays
+            .fix_placement(live, workspace, display)
+            .await
+            .map_err(|error| error.text())
     }
 
     /// Follows the user's sway config.
@@ -44,9 +101,10 @@ impl Sessions {
         self.bar.follow(config.clone());
     }
 
-    /// What the parts do before the generated files are written: the notification daemon's
-    /// files.
+    /// What the parts do before the generated files are written: the displays are remembered
+    /// and kanshi's file kept, then the notification daemon's files.
     pub(crate) async fn before_write(&mut self, live: &mut Live<'_>) {
+        self.displays.before_write(live).await;
         self.daemon.keep_files(live).await;
     }
 
@@ -58,10 +116,19 @@ impl Sessions {
 
     /// What went wrong in the parts since last asked, each told once.
     pub fn problems(&mut self) -> Vec<Text> {
-        [self.daemon.take_problem(), self.bar.take_problem()]
-            .into_iter()
-            .flatten()
-            .collect()
+        [
+            self.displays.take_problem(),
+            self.daemon.take_problem(),
+            self.bar.take_problem(),
+        ]
+        .into_iter()
+        .flatten()
+        .collect()
+    }
+
+    /// The displays' part.
+    pub fn displays(&self) -> &outputs::Session {
+        &self.displays
     }
 
     /// The notification daemon's part.
@@ -87,6 +154,11 @@ impl<'a> SessionsMut<'a> {
     /// The notification daemon's part, to change.
     pub fn daemon(&mut self) -> &mut notifications::Session {
         &mut self.sessions.daemon
+    }
+
+    /// The displays' part, with its operations.
+    pub fn displays(&mut self) -> outputs::DisplaySync<'_> {
+        outputs::DisplaySync::new(&mut self.sessions.displays, self.live.reborrow())
     }
 
     /// The bar's part, with its operations.

@@ -241,7 +241,12 @@ pub(super) async fn run_hook<V: Validate>(
     }
     let env = HookEnv {
         paths: Some(session.applier.state().paths().clone()),
-        kanshi: session.applier.kanshi_files().cloned(),
+        kanshi: session
+            .applier
+            .sessions()
+            .displays()
+            .kanshi_files()
+            .cloned(),
     };
     match session.applier.client() {
         Some(client) => run_display_hook(hook, client, &env, io.err).await,

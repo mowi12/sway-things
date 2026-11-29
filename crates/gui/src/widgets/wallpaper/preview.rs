@@ -10,10 +10,10 @@ use std::rc::Rc;
 use gtk::prelude::*;
 use gtk::{gio, glib};
 use sway_things_core::ipc::Client;
-use sway_things_core::outputs::{Output, Rect};
 use sway_things_core::registry::Value;
 use sway_things_core::registry::wallpaper::{COLOR, FILL};
 use sway_things_core::state::State;
+use sway_things_core::sway_outputs::{Output, Rect};
 use sway_things_core::wallpaper::{self, Collection, Moment};
 
 use super::collections::describe;

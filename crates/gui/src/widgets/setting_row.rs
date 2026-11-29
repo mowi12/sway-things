@@ -598,7 +598,11 @@ impl SettingRow {
             && device.as_deref().is_some_and(|device| {
                 model
                     .outputs()
-                    .and_then(|outputs| outputs.get(device).map(outputs::Output::is_enabled))
+                    .and_then(|outputs| {
+                        outputs
+                            .get(device)
+                            .map(sway_things_core::sway_outputs::Output::is_enabled)
+                    })
                     .unwrap_or(false)
             });
         if on_anyway {

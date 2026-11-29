@@ -23,9 +23,9 @@ use crate::devices::{Devices, Lockout, Sending};
 use crate::generate::Validate;
 use crate::include::{IncludeStatus, WriteAccess};
 use crate::ipc::{Client, Compositor};
-use crate::outputs::Outputs;
 use crate::registry::{Apply, Block, Scope, Setting, Value};
 use crate::state::{State, StateError};
+use crate::sway_outputs::Outputs;
 use crate::view::{SettingView, Source};
 
 /// The preference that says how long a risky change waits to be kept.
@@ -620,7 +620,7 @@ impl<V: Validate> Applier<V> {
         }
         // The trial marked the displays as changed here, which keeps their values from following
         // the combination until they are remembered: the next save does that (to what it was).
-        if self.displays_touched {
+        if self.sessions.touched_displays() {
             self.unsaved_since.get_or_insert_with(Instant::now);
         }
         Ok(Effect::Live { commands: sent })
@@ -808,7 +808,7 @@ impl<V: Validate> Applier<V> {
         }
         let furthest = outputs
             .enabled()
-            .filter_map(crate::outputs::Output::rect)
+            .filter_map(crate::sway_outputs::Output::rect)
             .max_by_key(|rect| (rect.right(), std::cmp::Reverse(rect.y)))?;
         let mut with_place = changes.to_vec();
         with_place.push((

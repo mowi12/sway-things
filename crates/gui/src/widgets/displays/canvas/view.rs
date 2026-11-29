@@ -5,7 +5,7 @@
 //! that fits it in, where each tile goes, and the size the area asks for. The Displays canvas and
 //! the Wallpaper page's preview both place their tiles with it, so the two show the outputs alike.
 
-use sway_things_core::outputs::Rect;
+use sway_things_core::sway_outputs::Rect;
 
 /// The room around the arrangement in the area, in pixels.
 pub(crate) const PADDING: f64 = 24.0;
@@ -104,7 +104,7 @@ pub(crate) fn bounds(rects: &[Rect]) -> Option<Rect> {
 #[cfg(test)]
 mod tests {
     use super::{PADDING, View, bounds};
-    use sway_things_core::outputs::Rect;
+    use sway_things_core::sway_outputs::Rect;
 
     fn rect(x: i32, y: i32, width: i32, height: i32) -> Rect {
         Rect {

@@ -66,6 +66,8 @@ pub enum ApplyError {
     },
     /// A display can't show another one that is shown elsewhere or shows another itself.
     Mirror,
+    /// An operation of the displays' part couldn't be done: why.
+    Displays(Text),
     /// No risky change waits to be kept or reverted.
     NothingPending,
     /// A risky change can only be tried in a running session.
@@ -137,6 +139,7 @@ impl ApplyError {
             Self::PendingChange { key } => {
                 Text::new(msg!("keep or revert the change of {key} first")).arg("key", key)
             }
+            Self::Displays(why) => why.clone(),
             Self::Mirror => msg!(
                 "a display can't show one that shows another display itself, or be shown \
                  elsewhere while it shows another"
@@ -194,6 +197,7 @@ impl std::error::Error for ApplyError {
             | Self::PendingChange { .. }
             | Self::NothingPending
             | Self::Mirror
+            | Self::Displays(_)
             | Self::NoSession { .. }
             | Self::DisplaysNeedSession { .. }
             | Self::Lockout { .. }

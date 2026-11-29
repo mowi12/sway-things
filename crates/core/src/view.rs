@@ -421,7 +421,8 @@ mod tests {
             "model": "B", "serial": "C", "scale": 2.0, "transform": "normal", "modes": [],
             "current_mode": {"width": 2880, "height": 1800, "refresh": 120000},
             "rect": {"x": 0, "y": 0, "width": 1440, "height": 900}}]"#;
-        let outputs = crate::outputs::Outputs::new(&serde_json::from_str::<Vec<_>>(json).unwrap());
+        let outputs =
+            crate::sway_outputs::Outputs::new(&serde_json::from_str::<Vec<_>>(json).unwrap());
         let known = Known {
             devices: None,
             outputs: Some(&outputs),

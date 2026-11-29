@@ -11,12 +11,12 @@
 
 use std::process::{Command, Stdio};
 
-use super::Outputs;
 use super::profiles::Profiles;
 use crate::best_effort::{self, best_effort};
 use crate::command::{SwayCmd, SwayText};
 use crate::i18n::Text;
 use crate::msg;
+use crate::sway_outputs::Outputs;
 
 /// The title of the windows of the mirrors Sway Things starts, by which it finds them again.
 pub const TITLE: &str = "Sway Things mirror";
@@ -332,7 +332,7 @@ pub async fn gather_workspaces(
     let names: Vec<&str> = outputs
         .iter()
         .filter(|output| output.is_connected())
-        .map(super::Output::identifier)
+        .map(crate::sway_outputs::Output::identifier)
         .collect();
     let Some(profile) = profiles.of(&names) else {
         return Ok(0);
@@ -539,7 +539,7 @@ pub async fn leave_ended(
     let names: Vec<&str> = outputs
         .iter()
         .filter(|output| output.is_connected())
-        .map(super::Output::identifier)
+        .map(crate::sway_outputs::Output::identifier)
         .collect();
     // The displays whose picture runs on: theirs stay.
     let kept: Vec<&str> = profiles.of(&names).map_or_else(Vec::new, |profile| {
@@ -619,7 +619,7 @@ fn wanted(profiles: &Profiles, outputs: &Outputs) -> Vec<Vec<String>> {
     let names: Vec<&str> = outputs
         .iter()
         .filter(|output| output.is_connected())
-        .map(super::Output::identifier)
+        .map(crate::sway_outputs::Output::identifier)
         .collect();
     let Some(profile) = profiles.of(&names) else {
         return Vec::new();
@@ -648,7 +648,11 @@ fn wanted(profiles: &Profiles, outputs: &Outputs) -> Vec<Vec<String>> {
 fn startable<'a>(
     profile: &'a super::profiles::Profile,
     outputs: &'a Outputs,
-) -> Vec<(&'a super::Output, &'a super::Output, &'a Mirror)> {
+) -> Vec<(
+    &'a crate::sway_outputs::Output,
+    &'a crate::sway_outputs::Output,
+    &'a Mirror,
+)> {
     if !installed() {
         return Vec::new();
     }

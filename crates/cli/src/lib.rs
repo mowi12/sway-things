@@ -39,7 +39,7 @@ use sway_things_core::bluetooth::Bluez;
 use sway_things_core::command;
 use sway_things_core::conflict::{Known, SessionOutputs};
 use sway_things_core::doctor::{Checkup, Found, Installed};
-use sway_things_core::generate::{self, Locations, SwayValidator, Validate};
+use sway_things_core::generate::{Locations, SwayValidator, Validate};
 use sway_things_core::gsettings::Gio;
 use sway_things_core::i18n::{tr, trf};
 use sway_things_core::include::IncludeStatus;
@@ -47,7 +47,7 @@ use sway_things_core::ipc::Client;
 use sway_things_core::ipc::Compositor;
 use sway_things_core::msg;
 use sway_things_core::network::NetworkManager;
-use sway_things_core::outputs::{self, Outputs};
+use sway_things_core::outputs::{self};
 use sway_things_core::participant::{self, Done};
 use sway_things_core::paths::{Layer, Paths};
 use sway_things_core::printers::Cups;
@@ -55,6 +55,7 @@ use sway_things_core::registry::{ConfigFile, Link, Registry};
 use sway_things_core::sound::Sound;
 use sway_things_core::state::State;
 use sway_things_core::sway_config::Disk;
+use sway_things_core::sway_outputs::Outputs;
 use sway_things_core::system::{self, Details};
 use wallpaper::{follow_collections, wallpaper};
 
@@ -622,7 +623,7 @@ async fn doctor_for_user(args: &DoctorArgs, out: &mut Stream<'_>, err: &mut Stre
         status: &status,
         validator: &validator,
         outputs: outputs.as_ref(),
-        displays: generate::Displays::detect(&status, &locations)
+        displays: outputs::detect_displays(&status, &locations)
             .with_profiles(outputs::profiles::Profiles::load(state.paths().displays()).is_ok()),
         kanshi: kanshi_files(),
         notifications: notify::daemon_look().await,
@@ -922,8 +923,8 @@ async fn doctor_in<V: Validate>(
         status: &session.status,
         validator: applier.validator(),
         outputs: outputs.as_ref(),
-        displays: applier.displays(),
-        kanshi: applier.kanshi_files().cloned(),
+        displays: applier.sessions().displays().setup(),
+        kanshi: applier.sessions().displays().kanshi_files().cloned(),
         notifications: None,
         path: None,
         gsettings: desktop.as_ref(),
@@ -982,7 +983,7 @@ mod tests {
 #[cfg(test)]
 mod display_tests {
     use super::displays::resolve_display;
-    use sway_things_core::outputs::Outputs;
+    use sway_things_core::sway_outputs::Outputs;
 
     #[test]
     fn a_display_named_by_its_name_is_stored_by_its_identifier() {

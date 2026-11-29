@@ -97,7 +97,7 @@ impl Setup {
             status: &self.status,
             validator: &self.validator,
             outputs: None,
-            displays: crate::generate::Displays::Sway,
+            displays: crate::sway_outputs::Displays::Sway,
             kanshi: None,
             notifications: None,
             path: None,
@@ -360,7 +360,7 @@ fn a_line_naming_a_display_by_its_connector_competes_with_its_identifier() {
     );
     let json = r#"[{"name": "DP-4", "active": true, "primary": false, "make": "A",
         "model": "B", "serial": "C", "modes": []}]"#;
-    let outputs = crate::outputs::Outputs::new(&serde_json::from_str::<Vec<_>>(json).unwrap());
+    let outputs = crate::sway_outputs::Outputs::new(&serde_json::from_str::<Vec<_>>(json).unwrap());
     let checkup = Checkup {
         outputs: Some(&outputs),
         ..setup.checkup()
@@ -870,7 +870,7 @@ fn what_the_copies_of_the_users_kanshi_profiles_cant_cover_is_reported() {
         checkup.kanshi = Some(crate::outputs::kanshi::KanshiFiles::in_dir(&kanshi));
         block_on(checkup.diagnose())
     };
-    let diagnosis = checkup(crate::generate::Displays::Kanshi { start: false });
+    let diagnosis = checkup(crate::sway_outputs::Displays::Kanshi { start: false });
     let found = with(&diagnosis, Code::KanshiProfileCopy);
     assert_eq!(found.len(), 2, "{diagnosis:#?}");
     assert!(
@@ -891,7 +891,7 @@ fn what_the_copies_of_the_users_kanshi_profiles_cant_cover_is_reported() {
     );
     // Without kanshi setting up the displays, nothing is copied, so nothing is reported.
     none(
-        &checkup(crate::generate::Displays::Sway),
+        &checkup(crate::sway_outputs::Displays::Sway),
         Code::KanshiProfileCopy,
     );
 }

@@ -7,7 +7,7 @@
 use gtk::glib;
 use gtk::prelude::*;
 use gtk::subclass::prelude::*;
-use sway_things_core::outputs::Rect;
+use sway_things_core::sway_outputs::Rect;
 
 use crate::widgets::displays::View;
 

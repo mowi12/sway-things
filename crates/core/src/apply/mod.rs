@@ -38,7 +38,20 @@
 //! # }
 //! ```
 
-mod displays;
+/// The [`Live`] an applier lends its stateful parts, made of its own fields, which stay
+/// borrowed apart from `sessions`.
+macro_rules! live {
+    ($applier:expr) => {
+        crate::live::Live {
+            client: $applier.client.as_mut(),
+            state: &mut $applier.state,
+            waiting: &mut $applier.waiting,
+            pending: $applier.pending.as_ref().map(crate::apply::Pending::key),
+            generated: $applier.locations.directory(),
+        }
+    };
+}
+
 mod error;
 mod page;
 mod risky;
@@ -46,7 +59,7 @@ mod risky;
 mod tests;
 mod view;
 
-use crate::live::{Live, Until, Waiting};
+use crate::live::{Until, Waiting};
 pub use error::ApplyError;
 pub use page::{PageReset, PageResetErrors, resets_to_users_line};
 pub use risky::{Countdown, Pending, Trial, Tried, TriedValue};
@@ -64,16 +77,13 @@ use crate::gsettings::{self, GSettingsError, GSettingsStore, Gio, NoGSettings};
 use crate::i18n::Text;
 use crate::include::{IncludeStatus, MainConfig, WriteAccess};
 use crate::ipc::{Client, Compositor, IpcError, Unmet};
-use crate::msg;
-use crate::outputs::Outputs;
-use crate::outputs::kanshi::{self, KanshiFiles};
-use crate::outputs::profiles::Profiles;
 use crate::paths::{Layer, Paths};
 use crate::registry::{
     Apply, ConfigFile, Registry, Scope, Setting, SwayMapping, Value, Values, workspaces,
 };
 use crate::state::{ChangedKey, Changes, State, StateError};
 use crate::sway_config::Disk;
+use crate::sway_outputs::Outputs;
 
 /// How long the app waits after the last change before it saves, so a burst of changes (a slider
 /// being dragged) is saved once.
@@ -181,29 +191,6 @@ pub struct Applier<V = SwayValidator> {
     waiting: Waiting,
     /// Where settings with a GSettings key are copied to.
     gsettings: Rc<dyn GSettingsStore>,
-    /// Who sets up the displays: kanshi means no `output` lines are generated.
-    displays: generate::Displays,
-    /// The setups of the displays per combination, for kanshi. `None` until loaded, or if
-    /// they can't be: then nothing is remembered and nothing is written for kanshi.
-    profiles: Option<Profiles>,
-    /// kanshi's files, if kanshi is installed; `None` for an applier made for tests.
-    kanshi_files: Option<KanshiFiles>,
-    /// Whether a setting of the displays changed since they were last remembered: only then
-    /// is what they run with remembered for their combination.
-    displays_touched: bool,
-    /// What went wrong with the remembered displays or kanshi's files, to tell the user once.
-    displays_problem: Option<Text>,
-    /// While kanshi sets up the displays: the combination of displays (their names, sorted)
-    /// the stored values of the displays were made for; `None` until known.
-    combination: Option<Vec<String>>,
-    /// When that combination came.
-    combination_since: Option<Instant>,
-    /// Whether sway was asked to start kanshi already ([`Applier::remember_displays`]).
-    kanshi_started: bool,
-    /// Whether the file of ours for kanshi was missing (or empty) when the applier opened: a
-    /// kanshi started before rejected its whole config over it and gave up, so it is started
-    /// once the file is there ([`Applier::keep_kanshi_file`]).
-    kanshi_file_missing: bool,
     /// The user's sway config, with the index of the first directive sway reads after the
     /// generated files: what a change of the bindings is worked out against. `None` until
     /// [`Applier::follow`]; bindings then change with a reload.
@@ -214,20 +201,6 @@ pub struct Applier<V = SwayValidator> {
     /// The stateful parts of the features (the notification daemon), which work on a [`Live`]
     /// lent from the fields above; for an applier made for tests they write and ask nothing.
     sessions: crate::participant::Sessions,
-}
-
-/// The [`Live`] an applier lends its stateful parts, made of its own fields, which stay
-/// borrowed apart from `sessions`.
-macro_rules! live {
-    ($applier:expr) => {
-        Live {
-            client: $applier.client.as_mut(),
-            state: &mut $applier.state,
-            waiting: &mut $applier.waiting,
-            risky_waits: $applier.pending.is_some(),
-            generated: $applier.locations.directory(),
-        }
-    };
 }
 
 /// What [`Applier::open`] made: an applier ready for every operation, and what it read to get
@@ -248,7 +221,7 @@ impl Applier<SwayValidator> {
     /// their usual places ([`Paths::from_env`], [`Locations::from_env`]), and makes the applier
     /// ready for every operation: it reads the [`IncludeStatus`] of the main sway config and
     /// follows it ([`Applier::follow`]), and generates for whoever sets up the displays
-    /// ([`generate::Displays::detect`]). The app and the command line start with this.
+    /// ([`crate::sway_outputs::Displays::detect`]). The app and the command line start with this.
     ///
     /// # Errors
     ///
@@ -259,25 +232,8 @@ impl Applier<SwayValidator> {
         let locations = Locations::from_env().map_err(ApplyError::Paths)?;
         let state = State::load(Registry::builtin(), paths);
         let mut applier = Self::connect(state, locations).await?;
-        match Profiles::load(applier.state.paths().displays()) {
-            Ok(profiles) => applier.profiles = Some(profiles),
-            Err(error) => {
-                applier.displays_problem = Some(
-                    Text::new(msg!(
-                        "{error} ({file}); the displays are set up from the sway config meanwhile"
-                    ))
-                    .text("error", error.text())
-                    .arg("file", applier.state.paths().displays().display()),
-                );
-            }
-        }
-        applier.kanshi_files = KanshiFiles::from_env().filter(|_| kanshi::installed());
-        applier.kanshi_file_missing = applier
-            .kanshi_files
-            .as_ref()
-            .is_some_and(|files| !files.ours_is_written());
         applier.apps_dirs = crate::paths::Dirs::from_env();
-        applier.sessions = crate::participant::Sessions::open().await;
+        applier.sessions = crate::participant::Sessions::open(&applier.state).await;
         let main = match applier.client() {
             Some(client) => match client.version().await {
                 Ok(version) if !version.loaded_config_file_name.is_empty() => {
@@ -289,7 +245,8 @@ impl Applier<SwayValidator> {
         };
         let status = IncludeStatus::detect(main.path().as_deref(), &Disk, applier.locations());
         // While kanshi sets up the displays, no output lines of ours contradict it.
-        applier.set_displays(generate::Displays::detect(&status, applier.locations()));
+        let setup = crate::participant::detect_displays(&status, applier.locations());
+        applier.sessions.set_displays_setup(setup);
         applier.follow(&status);
         Ok(Opened {
             applier,
@@ -339,15 +296,6 @@ impl<V: Validate> Applier<V> {
             pending: None,
             waiting: Waiting::default(),
             gsettings: Rc::new(NoGSettings),
-            displays: generate::Displays::Sway,
-            profiles: None,
-            kanshi_files: None,
-            displays_touched: false,
-            displays_problem: None,
-            combination: None,
-            combination_since: None,
-            kanshi_started: false,
-            kanshi_file_missing: false,
             user_config: None,
             apps_dirs: None,
             sessions: crate::participant::Sessions::for_tests(),
@@ -373,15 +321,6 @@ impl<V: Validate> Applier<V> {
             pending: None,
             waiting: Waiting::default(),
             gsettings: Rc::new(NoGSettings),
-            displays: generate::Displays::Sway,
-            profiles: None,
-            kanshi_files: None,
-            displays_touched: false,
-            displays_problem: None,
-            combination: None,
-            combination_since: None,
-            kanshi_started: false,
-            kanshi_file_missing: false,
             user_config: None,
             apps_dirs: None,
             sessions: crate::participant::Sessions::for_tests(),
@@ -463,7 +402,7 @@ impl<V: Validate> Applier<V> {
             self.state.registry(),
             &self.state,
             self.compositor,
-            self.displays,
+            self.sessions.displays_setup(),
         )
     }
 
@@ -489,21 +428,9 @@ impl<V: Validate> Applier<V> {
         self.apps_dirs = dirs;
     }
 
-    /// Generates for displays set up by `displays` from now on ([`generate::Displays::detect`]
-    /// says who runs). Sway by default.
-    pub fn set_displays(&mut self, displays: generate::Displays) {
-        // Without the remembered displays (a file that can't be read), kanshi would get nothing
-        // of what is set here: sway keeps setting them up from our lines.
-        let unreadable = self.profiles.is_none() && self.kanshi_files.is_some();
-        self.displays = displays.with_profiles(!unreadable);
-    }
-
-    /// Notes that `setting` changed, so the displays are remembered at the next save if it is
-    /// one of theirs.
+    /// Notes that `setting` changed, for the stateful parts (the displays are remembered at the
+    /// next save if it is one of theirs).
     pub(crate) fn touch(&mut self, setting: &Setting) {
-        if setting.sets_up_display() {
-            self.displays_touched = true;
-        }
         self.sessions.touched(setting);
     }
 
@@ -520,19 +447,37 @@ impl<V: Validate> Applier<V> {
     }
 
     /// What went wrong on the side since last asked, each told once: in the stateful parts of
-    /// the features (the notification daemon's files, the bar).
+    /// the features (the remembered displays and kanshi's files, the notification daemon's
+    /// files, the bar).
     pub fn problems(&mut self) -> Vec<Text> {
         self.sessions.problems()
     }
 
-    /// What went wrong with the remembered displays or kanshi's files since last asked.
-    pub fn take_displays_problem(&mut self) -> Option<Text> {
-        self.displays_problem.take()
-    }
-
-    /// Who sets up the displays, as [`Applier::set_displays`] said.
-    pub fn displays(&self) -> generate::Displays {
-        self.displays
+    /// Puts `workspace` on `display` (by its name in the settings) in the placement as it is now
+    /// for the displays connected, remembers that as their fixed placement, saved at once, and
+    /// makes the rule fixed, which places the workspaces. The displays' part does the first;
+    /// changing the rule is a change of a setting like any other.
+    ///
+    /// # Errors
+    ///
+    /// [`ApplyError::Displays`] if the displays' part can't do its part, and the errors of the
+    /// change of the rule.
+    pub async fn fix_placement(
+        &mut self,
+        workspace: &str,
+        display: &str,
+        access: &WriteAccess,
+    ) -> Result<(), ApplyError> {
+        let rule_to_fix = self
+            .sessions
+            .fix_placement(&mut live!(self), workspace, display)
+            .await
+            .map_err(ApplyError::Displays)?;
+        if rule_to_fix {
+            let fixed = Value::Choice("fixed".to_owned());
+            self.set(workspaces::PLACEMENT, None, fixed, access).await?;
+        }
+        Ok(())
     }
 
     /// When to call [`Applier::persist`]: [`SAVE_DELAY`] after the last change that isn't
@@ -601,7 +546,7 @@ impl<V: Validate> Applier<V> {
     /// would take it, and the next look at the displays would put back what they run with.
     fn displays_need_session(&self, key: &str) -> Result<(), ApplyError> {
         let setting = self.setting(key)?;
-        if self.displays.is_kanshi() && setting.sets_up_display() && self.client.is_none() {
+        if self.sessions.kanshi_sets_up(setting) && self.client.is_none() {
             return Err(ApplyError::DisplaysNeedSession { key: setting.key() });
         }
         Ok(())
@@ -617,7 +562,7 @@ impl<V: Validate> Applier<V> {
         let setting = self.setting(key)?;
         // A position, a mode or switching off is for one display at a time anyway.
         let for_each = device.is_none()
-            && self.displays.is_kanshi()
+            && self.sessions.displays_setup().is_kanshi()
             && setting.sets_up_display()
             && !setting.is_one_at_a_time();
         let Some(client) = self.client.as_mut().filter(|_| for_each) else {
@@ -870,9 +815,7 @@ impl<V: Validate> Applier<V> {
                     self.unsaved_since = Some(Instant::now());
                 }
                 if [workspaces::PLACEMENT, workspaces::COUNT].contains(&setting.key()) {
-                    self.write_profiles_for_kanshi().await;
-                    // Best effort: the hook places them again when sway starts or reloads.
-                    crate::best_effort::repeated_later(self.place_now().await);
+                    self.sessions.placement_changed(&mut live!(self)).await;
                 }
                 let not_copied = self.copy_to_gsettings(setting);
                 Ok(Applied {
@@ -1063,8 +1006,6 @@ impl<V: Validate> Applier<V> {
         self.unsaved_since = None;
         let saved = self.state.is_dirty();
         self.state.save(access)?;
-        self.remember_displays().await;
-        self.keep_kanshi_file().await;
         self.prepare_lines().await;
         self.sessions.before_write(&mut live!(self)).await;
         let files = self.generate();

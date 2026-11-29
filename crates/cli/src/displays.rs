@@ -7,9 +7,10 @@
 use sway_things_core::generate::Validate;
 use sway_things_core::i18n::{tr, trf};
 use sway_things_core::msg;
-use sway_things_core::outputs::{self, Outputs};
+use sway_things_core::outputs::{self};
 use sway_things_core::registry::{Registry, Scope};
 use sway_things_core::state::StateError;
+use sway_things_core::sway_outputs::Outputs;
 
 use super::{Command, Exit, Io, Session, error_line};
 
@@ -112,7 +113,10 @@ pub(super) async fn note_kanshi<V: Validate>(
     reset: bool,
     io: &mut Io<'_, '_, '_>,
 ) {
-    if exit != Exit::Ok || !session.applier.displays().is_kanshi() || !is_for_displays(Some(key)) {
+    if exit != Exit::Ok
+        || !session.applier.sessions().displays().setup().is_kanshi()
+        || !is_for_displays(Some(key))
+    {
         return;
     }
     // Someone else's file in the place of ours: nothing reaches kanshi.
@@ -161,7 +165,7 @@ pub(super) async fn overriding_profiles<V: Validate>(
     let connected: Vec<&str> = found
         .iter()
         .filter(|output| output.is_connected())
-        .map(outputs::Output::identifier)
+        .map(sway_things_core::sway_outputs::Output::identifier)
         .collect();
     let names = outputs::kanshi::overriding(&files.before_ours(), &connected, |criteria| {
         found.find(criteria).map_or_else(
@@ -180,10 +184,16 @@ pub(super) async fn follow_combination<V: Validate>(
     key: &str,
     io: &mut Io<'_, '_, '_>,
 ) {
-    if !session.applier.displays().is_kanshi() || !is_for_displays(Some(key)) {
+    if !session.applier.sessions().displays().setup().is_kanshi() || !is_for_displays(Some(key)) {
         return;
     }
-    if let Err(error) = session.applier.follow_combination().await {
+    if let Err(error) = session
+        .applier
+        .sessions_mut()
+        .displays()
+        .follow_combination()
+        .await
+    {
         io.note(error_line(&error.text().translated()));
     }
 }

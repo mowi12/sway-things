@@ -3,9 +3,11 @@
 > Part of the [architecture](Architecture.md). Displays: reading the outputs, the arrangement, display profiles with
 > kanshi, workspace placement and mirroring.
 
-`crates/core/src/outputs/` is the list of outputs for the Displays page, the display selector of the Wallpaper page,
-per-output settings and the lockout protection. The Cursor & Tablet page offers its connected outputs as the screens a
-drawing tablet or a touchscreen can map to.
+`crates/core/src/sway_outputs.rs` is the list of outputs as sway reports them (`Outputs`, `Output`, `OutputWatch`): for
+the Displays page, the display selector of the Wallpaper page, per-output settings and the lockout protection. It is in
+the state layer, so the applier's safety net reads it like the input devices. The Cursor & Tablet page offers its
+connected outputs as the screens a drawing tablet or a touchscreen can map to. `crates/core/src/outputs/` is the feature
+built on it: kanshi's profiles, mirroring, the placement of the workspaces and the hooks.
 
 ## The output list
 
@@ -42,37 +44,46 @@ drawing tablet or a touchscreen can map to.
 
 ## Display profiles with kanshi
 
+The display sync is the displays' part of `participant::Sessions` (`outputs::Session`,
+[Applying Settings](Applying-Settings.md)): it holds who sets up the displays, the remembered profiles, kanshi's files,
+the combination the stored values were made for and its problem, and works on the `live::Live` the applier lends it. Its
+operations (following the combination, mirroring, healing the pictures, placing the workspaces) are reached through
+`applier.sessions_mut().displays()`, and it is tested on a `Live` against the sway stand-in without an applier; the
+safety net for risky display changes stays the applier's.
+
 ### When kanshi is in charge
 
-`generate::Displays::detect` makes kanshi the display backend when it is installed (`kanshi` in `$PATH`) and its config
-includes ours, or there is none (it is then created with the include line); `Displays::with_profiles` goes back to sway
-while `displays.toml` can't be read, for the app, the command line and `doctor` alike. Our `exec kanshi` is dropped once
-a kanshi runs as a unit of its own (its control group is named after it). Nothing is run. The app looks at most every
-two seconds (`Model::look_for_kanshi`, which reads `/proc` and kanshi's config on a thread of its own and keeps what it
-saw for the page) and watches kanshi's config and ours, so an include line added or moved shows at once, and has kanshi
-read its config again then. A model made for tests never looks.
+`outputs::detect_displays` makes kanshi the display backend (`sway_outputs::Displays`) when it is installed (`kanshi` in
+`$PATH`) and its config includes ours, or there is none (it is then created with the include line);
+`Displays::with_profiles` goes back to sway while `displays.toml` can't be read, for the app, the command line and
+`doctor` alike. The lines at the end of `20-output.conf` that start and serve kanshi and the display guard come from the
+first participant, `Displays`, which reads who sets up the displays from `participant::Context`. Our `exec kanshi` is
+dropped once a kanshi runs as a unit of its own (its control group is named after it). Nothing is run. The app looks at
+most every two seconds (`Model::look_for_kanshi`, which reads `/proc` and kanshi's config on a thread of its own and
+keeps what it saw for the page) and watches kanshi's config and ours, so an include line added or moved shows at once,
+and has kanshi read its config again then. A model made for tests never looks.
 
 ### Following the connected displays
 
 With kanshi, per-output settings are stored as always, so a row shows exactly the value set (never a value sway reports
 back, like a scale of 1.2999999523, which a control would send again) and the canvas flows the layout along with a new
-size. They stand for the combination connected now: `Applier::follow_combination` (the app runs it whenever sway reports
-a change of the outputs, the command line before a change of a display) replaces them with the profile of a combination
-that comes back, or with what the displays run with for one never set up here, and drops the values of displays that
-aren't connected and that a remembered combination holds (those of a display set up before kanshi did it stay). For ten
-seconds after the combination came, while kanshi sets it up, and until a setting of the displays changes here, they keep
-following; a change from elsewhere after that is left as it is. A change made here and not saved yet when the
-combination changes is remembered for the combination it was made for first. Following never runs while a risky change
-waits, and isn't saved on its own (a save per dock and undock would push the user's changes out of the history). A value
-for every display is stored for each one connected, and one stored for every display before kanshi set them up is
-dropped then (a profile takes it for a display without its own meanwhile). Without a session, a display's setting isn't
-changed at all (`ApplyError::DisplaysNeedSession`): it would reach neither sway's lines nor a profile. Nothing is sent:
-kanshi sets the displays up.
+size. They stand for the combination connected now: `outputs::Session::follow_combination` (the app runs it whenever
+sway reports a change of the outputs, the command line before a change of a display) replaces them with the profile of a
+combination that comes back, or with what the displays run with for one never set up here, and drops the values of
+displays that aren't connected and that a remembered combination holds (those of a display set up before kanshi did it
+stay). For ten seconds after the combination came, while kanshi sets it up, and until a setting of the displays changes
+here, they keep following; a change from elsewhere after that is left as it is. A change made here and not saved yet
+when the combination changes is remembered for the combination it was made for first. Following never runs while a risky
+change waits, and isn't saved on its own (a save per dock and undock would push the user's changes out of the history).
+A value for every display is stored for each one connected, and one stored for every display before kanshi set them up
+is dropped then (a profile takes it for a display without its own meanwhile). Without a session, a display's setting
+isn't changed at all (`ApplyError::DisplaysNeedSession`): it would reach neither sway's lines nor a profile. Nothing is
+sent: kanshi sets the displays up.
 
 ### Remembering the profiles
 
 When the settings are saved after a per-output setting changed (`Applier::touch`) and no risky change waits,
-`Applier::remember_displays` makes the profile of the connected outputs from the stored values
+`outputs::Session::remember_displays` makes the profile of the connected outputs from the stored values
 (`outputs::profiles::Profile::stored`, what they run with where nothing is stored) and remembers it for their
 combination in `displays.toml` next to the settings files (`Profiles`), unless the combination changed since the values
 were made for it, writes `~/.config/kanshi/sway-things.conf` from all of them (`kanshi_config`: a profile per
@@ -90,13 +101,14 @@ places, which is the scale that was set.
 
 `outputs::kanshi::KanshiFiles` writes only a file that starts with our header or is empty (people make an empty one so
 kanshi starts), and never the user's config except to create it. kanshi rejects its whole config over an include it
-can't find, so the file is kept there and current at every save (`Applier::keep_kanshi_file`), also when no display was
-ever set up, and `hook displays` writes it at every start and reload of sway and starts kanshi if it gave up over it.
-Each profile says in comment lines which workspaces go on which display by the rule (`Profile::placement_lines`, from
-`workspaces::place_on`, the same placement the hook makes), above the command that places them, so the file shows what
-is set. `Applier::forget_displays` (the page's reset, while kanshi sets up the displays) drops the profile of the
-displays connected with their stored values, pictures and placement and has kanshi read the file again, so what set them
-up before applies again: a profile of the user's own, or what they run with.
+can't find, so the file is kept there and current at every save (`outputs::Session::keep_kanshi_file`), also when no
+display was ever set up, and `hook displays` writes it at every start and reload of sway and starts kanshi if it gave up
+over it. Each profile says in comment lines which workspaces go on which display by the rule
+(`Profile::placement_lines`, from `workspaces::place_on`, the same placement the hook makes), above the command that
+places them, so the file shows what is set. `outputs::Session::forget_displays` (the page's reset, while kanshi sets up
+the displays) drops the profile of the displays connected with their stored values, pictures and placement and has
+kanshi read the file again, so what set them up before applies again: a profile of the user's own, or what they run
+with.
 
 ### sway's lines and the hook
 
@@ -215,8 +227,8 @@ picture of another combination. `start` runs one at a time in a session (the loc
 waited for at most fifteen seconds) and reads `displays.toml` again once it has it, so a hook's save never drops what
 another one noted. It runs where Sway Things runs anyway: `hook workspaces` (kanshi's profiles and every start and
 reload of sway while a rule places), `hook displays` and `hook mirror` (which start them as before), and the app
-(`Applier::heal_mirrors`, queued as `Op::HealMirrors` when it opens and three seconds after the last change of the
-outputs, `HEAL_AFTER`, so kanshi's own hooks went first). `mirror::apply` takes a lock in `$XDG_RUNTIME_DIR`
+(`outputs::Session::heal_mirrors`, queued as `Op::HealMirrors` when it opens and three seconds after the last change of
+the outputs, `HEAL_AFTER`, so kanshi's own hooks went first). `mirror::apply` takes a lock in `$XDG_RUNTIME_DIR`
 (`session::Lock`), so two of them never start a picture twice. A `session::Lock` is a file made with `create_new`
 holding a token (process number, time, counter); `Drop` removes it only while it still holds that token. One whose
 process is gone (or older than ten minutes) is taken over by moving it aside first, which only one process can do, and

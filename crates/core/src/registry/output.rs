@@ -8,7 +8,7 @@
 //! an empty mode or position, and a scale that renders no command until it is stored. sway has no
 //! command that goes back to its own choice, so removing such a value takes effect after a reload
 //! of sway. The app shows what sway runs with instead of the default
-//! ([`Output::session_value`](crate::outputs::Output::session_value)).
+//! ([`Output::session_value`](crate::sway_outputs::Output::session_value)).
 
 use super::read::{self, ReadError};
 use super::{

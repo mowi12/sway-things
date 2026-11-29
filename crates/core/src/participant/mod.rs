@@ -48,6 +48,8 @@ pub struct Context<'a> {
     pub registry: &'a Registry,
     /// The stored settings.
     pub state: &'a State,
+    /// Who sets up the displays.
+    pub displays: crate::sway_outputs::Displays,
 }
 
 /// A change that is in effect now: what follows it is worked out from this.
@@ -126,6 +128,7 @@ pub trait Participant: Sync {
 
 /// Every participant, in the order of their lines in each generated file.
 pub static PARTICIPANTS: &[&dyn Participant] = &[
+    &lines::Displays,
     &lines::Bindings,
     &lines::Autostart,
     &lines::Bar,
@@ -173,6 +176,15 @@ pub fn binding_commands(
     now: &State,
 ) -> Result<Vec<SwayCmd>, crate::sway_config::bindings::LineError> {
     crate::bindings::live::commands(directives, position, before, now)
+}
+
+/// Who sets up the displays, for the user's sway config `status` and our files at `locations`
+/// ([`crate::outputs::detect_displays`]).
+pub fn detect_displays(
+    status: &crate::include::IncludeStatus,
+    locations: &crate::paths::Locations,
+) -> crate::sway_outputs::Displays {
+    crate::outputs::detect_displays(status, locations)
 }
 
 /// Whether a change of `setting` takes effect only when sway reloads, as a participant says

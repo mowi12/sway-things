@@ -15,9 +15,9 @@ use std::time::Duration;
 
 use async_io::{Timer, block_on};
 use futures_lite::future;
-use sway_things_core::outputs::Outputs;
 use sway_things_core::outputs::new_display::{Answer, Asked, Decision, Question, ask_on, decide};
 use sway_things_core::outputs::profiles::{Profile, Profiles};
+use sway_things_core::sway_outputs::Outputs;
 use zbus::object_server::SignalEmitter;
 use zbus::zvariant::OwnedValue;
 use zbus::{Connection, interface};

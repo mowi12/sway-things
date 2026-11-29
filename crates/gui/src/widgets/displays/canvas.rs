@@ -34,8 +34,9 @@ use gtk::glib::closure_local;
 use gtk::prelude::*;
 use gtk::subclass::prelude::*;
 use sway_things_core::outputs::layout::{self, Guide};
-use sway_things_core::outputs::{MODE, Outputs, POSITION, Rect, SCALE, TRANSFORM};
+use sway_things_core::outputs::{MODE, POSITION, SCALE, TRANSFORM};
 use sway_things_core::registry::Value;
+use sway_things_core::sway_outputs::{Outputs, Rect};
 use sway_things_core::view::Source;
 
 use crate::i18n::{msg, tr};
@@ -159,7 +160,7 @@ mod imp {
     use gtk::glib::subclass::Signal;
     use gtk::prelude::*;
     use gtk::subclass::prelude::*;
-    use sway_things_core::outputs::Rect;
+    use sway_things_core::sway_outputs::Rect;
 
     use crate::model::Model;
 

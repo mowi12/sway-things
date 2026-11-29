@@ -56,11 +56,11 @@ use sway_things_core::gsettings::{GSettingsStore, INTERFACE};
 use sway_things_core::include::{IncludeStatus, IncludeWatch, ReadOnly, WriteAccess};
 use sway_things_core::ipc::Compositor;
 use sway_things_core::live::Waiting;
-use sway_things_core::outputs::Outputs;
 use sway_things_core::outputs::profiles::Profiles;
 use sway_things_core::paths::Layer;
 use sway_things_core::registry::{Apply, ConfigFile, Page, Setting, Value};
 use sway_things_core::state::State;
+use sway_things_core::sway_outputs::Outputs;
 use sway_things_core::ui_state::UiState;
 use sway_things_core::view::SettingView;
 
@@ -135,12 +135,12 @@ enum Op {
     /// the displays connected now, and places them.
     FixPlacement { workspace: String, display: String },
     /// While kanshi sets up the displays: has the stored values of the displays follow the
-    /// combination connected now ([`Applier::follow_combination`]).
+    /// combination connected now ([`outputs::Session::follow_combination`](sway_things_core::outputs::Session::follow_combination)).
     FollowCombination,
     /// Moves other displays along with the trial of a display's new size, to these places.
     MoveAlong(Vec<(String, Value)>),
     /// Starts a picture of the combination connected now again that doesn't run
-    /// ([`Applier::heal_mirrors`]).
+    /// ([`outputs::Session::heal_mirrors`](sway_things_core::outputs::Session::heal_mirrors)).
     HealMirrors,
     /// Loads the settings files that changed on disk.
     Reload,
@@ -224,7 +224,7 @@ mod imp {
         pub(super) queue: RefCell<VecDeque<super::Op>>,
         pub(super) busy: Cell<bool>,
         /// Who set up the displays when last looked.
-        pub(super) displays: Cell<sway_things_core::generate::Displays>,
+        pub(super) displays: Cell<sway_things_core::sway_outputs::Displays>,
         /// What was seen of kanshi when last looked.
         pub(super) kanshi: RefCell<super::KanshiLook>,
         /// When the displays page last looked for kanshi.
@@ -298,7 +298,10 @@ impl Model {
         match Self::connect().await {
             Ok((applier, watch)) => {
                 let state_watch = applier.state().watch();
-                model.imp().displays.set(applier.displays());
+                model
+                    .imp()
+                    .displays
+                    .set(applier.sessions().displays().setup());
                 model.start(applier, watch.status().clone(), true);
                 // kanshi started or stopped since the files were written: the lines for the
                 // displays go or come back. Only a file as Sway Things wrote it is replaced.
@@ -366,7 +369,7 @@ impl Model {
         let desktop = applier.gsettings();
         let core = Core {
             ui,
-            profiles: applier.profiles().cloned(),
+            profiles: applier.sessions().displays().profiles().cloned(),
             state: applier.state().clone(),
             pending: applier.pending().cloned(),
             waiting: applier.waiting().clone(),
@@ -444,14 +447,15 @@ impl Model {
     }
 
     /// Who sets up the displays: kanshi if it is set up for it (for a model that looks).
-    fn displays(&self) -> generate::Displays {
+    fn displays(&self) -> sway_things_core::sway_outputs::Displays {
         if !self.imp().looks_for_kanshi.get() {
-            return generate::Displays::Sway;
+            return sway_things_core::sway_outputs::Displays::Sway;
         }
         let core = self.imp().core.borrow();
-        core.as_ref().map_or(generate::Displays::Sway, |core| {
-            generate::Displays::detect(&core.status, &core.locations)
-        })
+        core.as_ref()
+            .map_or(sway_things_core::sway_outputs::Displays::Sway, |core| {
+                sway_things_core::outputs::detect_displays(&core.status, &core.locations)
+            })
     }
 
     /// Whether the model looks at the machine for kanshi at all (not one made for tests).
@@ -460,7 +464,7 @@ impl Model {
     }
 
     /// Who set up the displays when the model last looked.
-    pub fn displays_backend(&self) -> generate::Displays {
+    pub fn displays_backend(&self) -> sway_things_core::sway_outputs::Displays {
         self.imp().displays.get()
     }
 
@@ -953,7 +957,7 @@ impl Model {
             .outputs
             .iter()
             .filter(|output| output.is_connected())
-            .map(sway_things_core::outputs::Output::identifier)
+            .map(sway_things_core::sway_outputs::Output::identifier)
             .collect();
         Some(
             profiles
@@ -977,7 +981,7 @@ impl Model {
             .outputs
             .iter()
             .filter(|output| output.is_connected())
-            .map(sway_things_core::outputs::Output::identifier)
+            .map(sway_things_core::sway_outputs::Output::identifier)
             .collect();
         Some(profiles.arranged(&names).is_some())
     }
