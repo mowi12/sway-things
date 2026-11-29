@@ -121,7 +121,8 @@ top-level module fails the test until it has a layer there and here.
 | 6 use cases | `apply`, `doctor` |
 
 A layer is assigned per top-level module, its submodules included. Features may use each other as long as no cycle
-forms. `apply`, `generate` and `doctor` reach a feature only through the [participants](#participants).
+forms. `apply` and `generate` reach a feature only through the [participants](#participants); `doctor` checks every
+feature itself, one file per feature.
 
 The front ends (`cli`, `gui`) sit above the use cases: they don't use the sway layer or the participants, so what is
 sent to sway, read from it and watched is decided in the core. They may use the values of the sway layer that talk to
@@ -474,10 +475,10 @@ before they are written (`prepare`, the wallpaper's links); and says what follow
 (`follow_ups`). Follow-ups are data (`FollowUp`: the clipboard history's watcher, the night light's tool, the user
 manager reading environment.d again, the portals restarting); the one who applies runs them off its main loop
 (`FollowUp::run`) and reports what they say (`Done`): `Applier::persist` the ones of the files it wrote, the command
-line the ones of a change. So `generate`, `apply` and `doctor` don't name the features, and the architecture test holds
-them to it (`R7-participants`); what they still name is in the baseline, each with the participant that takes it over:
-the displays and kanshi, and the doctor's checks. A participant also says when a change it holds takes effect only at a
-reload (`waits_for_reload`: swaybar's font taken away).
+line the ones of a change. So `generate` and `apply` don't name the features, and the architecture test holds them to it
+(`R7-participants`). The doctor does name them: it checks every feature by design, one file per feature in `doctor/`. A
+participant also says when a change it holds takes effect only at a reload (`waits_for_reload`: swaybar's font taken
+away).
 
 A feature that keeps state between changes or does async work around persisting is a part of `participant::Sessions`
 instead (the notification daemon, `notifications::Session`; the bar, `bar::Session`): the applier calls each part

@@ -11,8 +11,8 @@
 //!   (`network::agent` and `network::nm::snapshot` may cycle, `widgets::keyboard` and
 //!   `widgets::xkb_options` may not).
 //!
-//! - [`PARTICIPANTS`] (R7): `apply`, `generate` and `doctor` reach a feature only through the
-//!   participant list (`core::participant`), not by naming the feature's module.
+//! - [`PARTICIPANTS`] (R7): `apply` and `generate` reach a feature only through the participant
+//!   list (`core::participant`), not by naming the feature's module.
 //! - [`FRONT_ENDS`] (R3): the front ends (`cli`, `gui`) don't use the core's sway layer
 //!   (`command`, `sway_config`, `ipc`) or the participants, except the values of
 //!   [`FRONT_END_VALUES`]; they reach sway through the core's use cases.
@@ -46,7 +46,9 @@ pub const FILE_CYCLES: &str = "R2-file-cycles";
 pub const PARTICIPANTS: &str = "R7-participants";
 
 /// The top-level modules of the core that may name a feature only through `participant` (R7).
-pub const THROUGH_PARTICIPANTS: &[&str] = &["apply", "generate", "doctor"];
+/// Not `doctor`: it checks every feature by design, one file per feature in `doctor/`, so naming
+/// them is its job; in `apply` and `generate` an arm per feature was the problem.
+pub const THROUGH_PARTICIPANTS: &[&str] = &["apply", "generate"];
 
 /// The layer of the features, which [`THROUGH_PARTICIPANTS`] doesn't name.
 const FEATURES: &str = "features";
@@ -328,9 +330,9 @@ pub fn layers(graph: &Graph) -> Vec<Violation> {
         .collect()
 }
 
-/// The edges from `apply`, `generate` or `doctor` to a module of the features layer (R7): they
-/// reach a feature through the participant list instead, so a new feature adds a participant
-/// rather than an arm in each of them.
+/// The edges from `apply` or `generate` to a module of the features layer (R7): they reach a
+/// feature through the participant list instead, so a new feature adds a participant rather than
+/// an arm in each of them.
 pub fn participants(graph: &Graph) -> Vec<Violation> {
     let modules = graph.modules();
     let core = core_unit(graph);
@@ -356,7 +358,7 @@ pub fn participants(graph: &Graph) -> Vec<Violation> {
                 to: to.name.clone(),
                 location: location(graph, edge),
                 message: format!(
-                    "{} uses the feature module {}; `apply`, `generate` and `doctor` reach a feature only \
+                    "{} uses the feature module {}; `apply` and `generate` reach a feature only \
                      through the participant list. Add what it needs to the feature's participant \
                      (core::participant) and use it from there",
                     from.name, to.name
