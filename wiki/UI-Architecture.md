@@ -306,11 +306,13 @@
   writes to stderr how many callbacks it ran and how long they took (`sway-things-gui: changed: N callbacks, M µs`),
   then up to five of its slowest callbacks with the place they subscribed
   (`sway-things-gui: changed: callback <file>:<line>:<column>, M µs`, from `#[track_caller]` on both `connect_changed`
-  functions and on the helpers that subscribe for a part, `widgets::rows::follow` and the Bar page's `follow`;
-  `model/measure.rs`). A page times steps of its own work with `measure::part`
+  functions and on the helpers that subscribe for a part, `widgets::rows::follow` and the Bar page's `follow` and
+  `follow_present`; `model/measure.rs`). A page times steps of its own work with `measure::part`
   (`sway-things-gui: changed: part <name>, M µs`, inside an emission before its lines); the Wallpaper page does so for
   the stages of its refresh and of the line of what the edited output shows, the Bar page for the stylesheets, the
-  current look and the small bars of the looks and for the stylesheets and the items of the preview.
+  current look and the small bars of the looks and for the stylesheets and the items of the preview, and `theme.rs` for
+  loading the accent stylesheet. Every step whose name ends in `load` loads a stylesheet, so the emissions that restyle
+  the whole window can be told from the rest.
 - **Welcome screen and status banner:** while the include status isn't active, the window shows `Welcome` in the content
   pane instead of the page: the core's explanation of the status (`IncludeStatus::explanation`, without the line), the
   line with a copy button, a button that opens the config in the user's editor (`editor::open`, see
