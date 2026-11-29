@@ -25,11 +25,12 @@ mod session;
 #[cfg(test)]
 mod tests;
 
+use crate::command::SwayCmd;
 use crate::manifest::Wanted;
 use crate::paths::Dirs;
 use crate::registry::{ConfigFile, Registry, Setting};
 use crate::state::State;
-use crate::sway_config::SwayConfig;
+use crate::sway_config::{Directive, SwayConfig};
 
 pub use follow_up::{Done, FollowUp, merged};
 pub use line::{Line, Source};
@@ -135,6 +136,24 @@ pub fn binds(key: &str) -> bool {
     PARTICIPANTS
         .iter()
         .any(|participant| participant.binds(key))
+}
+
+/// The IPC commands that bring the bindings of a running sway from those of `before` to those of
+/// `now`, with the user's `directives`, of which sway reads those from `position` on after the
+/// generated files. A change of the bindings is worked out on the whole table, not per
+/// participant: one participant's binding can take the keys of another's.
+///
+/// # Errors
+///
+/// A [`LineError`](crate::sway_config::bindings::LineError) if a binding that changes can't be sent exactly:
+/// then a reload of sway is the way.
+pub fn binding_commands(
+    directives: &[Directive],
+    position: Option<usize>,
+    before: &State,
+    now: &State,
+) -> Result<Vec<SwayCmd>, crate::sway_config::bindings::LineError> {
+    crate::bindings::live::commands(directives, position, before, now)
 }
 
 /// Whether a participant has to [prepare](Participant::prepare) after a live change of

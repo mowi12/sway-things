@@ -474,7 +474,7 @@ impl<V: Validate> Applier<V> {
 
     /// Follows the user's config in `status` from now on; call it again when the config changes.
     /// A change of the bindings is worked out against it, so it is sent to sway at once
-    /// ([`crate::bindings::live`]), and the bar's style follows the colors it sets for the
+    /// ([`crate::participant::binding_commands`]), and the bar's style follows the colors it sets for the
     /// windows, which also says what starts waybar. [`Applier::open`] follows the status it read;
     /// an applier made for tests follows none until this is called: a change of the bindings
     /// then takes effect with a reload of sway.
@@ -887,17 +887,17 @@ impl<V: Validate> Applier<V> {
     /// a binding that can't be sent exactly, the change waits for a reload. After a command
     /// failed, the bindings of `before` are put back as far as sway allows.
     async fn apply_bindings(&mut self, before: &State) -> Result<Effect, ApplyError> {
-        use crate::bindings::live;
+        use crate::participant::binding_commands;
         if self.client.is_none() {
             return Ok(Effect::NoSession);
         }
         let Some((directives, position)) = &self.user_config else {
             return Ok(Effect::AfterReload);
         };
-        let Ok(commands) = live::commands(directives, *position, before, &self.state) else {
+        let Ok(commands) = binding_commands(directives, *position, before, &self.state) else {
             return Ok(Effect::AfterReload);
         };
-        let undo = live::commands(directives, *position, &self.state, before).unwrap_or_default();
+        let undo = binding_commands(directives, *position, &self.state, before).unwrap_or_default();
         let Some(client) = &mut self.client else {
             return Ok(Effect::NoSession);
         };

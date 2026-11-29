@@ -12,12 +12,6 @@ why = "The applier names the bar for its problems and the bar's setup after pers
 [[violation]]
 rule = "R7-participants"
 from = "core::apply"
-to = "core::bindings::live"
-why = "A change of the bindings is worked out as the difference of the whole table (`bindings::live`). Repair: the bindings' participant gives the commands of a change."
-
-[[violation]]
-rule = "R7-participants"
-from = "core::apply"
 to = "core::notifications::bus"
 why = "The applier keeps the notification daemon's files and switches the daemon itself (`keep_daemon_files`, `switch_daemon`), with three fields of its own. Repair: the daemon's participant holds them."
 
