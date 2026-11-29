@@ -33,6 +33,7 @@ pub mod gsettings;
 pub mod i18n;
 pub mod include;
 pub mod ipc;
+pub mod live;
 pub mod look;
 pub mod manifest;
 pub mod network;

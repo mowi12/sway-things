@@ -154,3 +154,71 @@ fn swaync_s_panel_is_closed() -> Result<()> {
         Ok(())
     })
 }
+
+/// Stores `value` for `key`, tells `session` as the applier does, and has it keep its files on
+/// a `Live` without a session of sway.
+async fn keep(
+    state: &mut sway_things_core::state::State,
+    session: &mut sway_things_core::notifications::Session,
+    key: &str,
+    value: sway_things_core::registry::Value,
+) -> Result<()> {
+    use sway_things_core::live::{Live, Waiting};
+    use sway_things_core::registry::Registry;
+    state.set(key, None, value, None)?;
+    session.touched(Registry::builtin().get(key).ok_or("no such setting")?);
+    let mut waiting = Waiting::default();
+    let mut live = Live {
+        client: None,
+        state,
+        waiting: &mut waiting,
+        risky_waits: false,
+    };
+    session.keep_files(&mut live).await;
+    Ok(())
+}
+
+#[test]
+#[ignore = "needs dbus-daemon; run scripts/check-integration.sh"]
+fn the_daemons_part_has_the_running_daemon_read_its_files_and_leaves_one_it_didnt_start()
+-> Result<()> {
+    use sway_things_core::notifications::Session;
+    use sway_things_core::notifications::files::Files;
+    use sway_things_core::paths::Paths;
+    use sway_things_core::registry::notifications::{START, swaync::TIMEOUT};
+    use sway_things_core::registry::{Registry, Value};
+    use sway_things_core::state::State;
+    run(async {
+        let dir = tempfile::tempdir()?;
+        std::fs::write(dir.path().join("settings.toml"), "version = 1\n")?;
+        let paths = Paths::new(dir.path(), dir.path(), "host")?;
+        let mut state = State::load(Registry::builtin(), paths);
+        let home = dir.path().join("home");
+        let files = Files::new(Some(home.clone()), &home.join(".config"));
+        // swaync has our (empty) file, so it is written whatever is installed.
+        std::fs::create_dir_all(files.swaync_config.parent().ok_or("no parent")?)?;
+        std::fs::write(&files.swaync_config, "")?;
+        let mut stand_in = StandIn::start()?;
+        stand_in.run(Daemon::Swaync, false).await?;
+        let mut session = Session::default();
+        let bus = Notifications::new(stand_in.connect().await?);
+        session.set_files(files.clone(), Some(bus));
+
+        // A setting of the page: the files are written, and swaync reads them again.
+        keep(&mut state, &mut session, TIMEOUT, Value::Integer(3)).await?;
+        assert_eq!(session.take_problem(), None);
+        assert!(std::fs::read_to_string(&files.swaync_config)?.contains("\"timeout\": 3"));
+        assert_eq!(stand_in.record().reloads, 1);
+
+        // mako chosen while a swaync that Sway Things didn't start runs: it is left alone, and
+        // the problem says how to switch.
+        let mako = Value::Choice("mako".to_owned());
+        keep(&mut state, &mut session, START, mako).await?;
+        let problem = session.take_problem().ok_or("no problem")?;
+        assert!(
+            problem.english().contains("wasn't started by Sway Things"),
+            "{problem:?}"
+        );
+        Ok(())
+    })
+}

@@ -18,6 +18,7 @@ pub mod bus;
 pub mod click;
 pub mod files;
 pub mod mako;
+mod session;
 #[cfg(any(test, feature = "test-support"))]
 #[allow(
     missing_docs,
@@ -34,6 +35,7 @@ use crate::registry::{self, Registry, Value, notifications as keys, windows};
 use crate::state::State;
 
 pub use bus::{Notifications, Server};
+pub use session::Session;
 
 /// The first line of every file Sway Things writes for a notification daemon (and, as a
 /// `$comment`, the first member of swaync's `config.json`). A file that starts with it was

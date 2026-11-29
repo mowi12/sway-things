@@ -528,7 +528,7 @@ impl Model {
         if let Some(problem) = applier.take_displays_problem() {
             self.emit_problem(&problem.translated());
         }
-        if let Some(problem) = applier.take_daemon_problem() {
+        for problem in applier.problems() {
             self.emit_problem(&problem.translated());
         }
         if let Some(problem) = applier.take_bar_problem() {

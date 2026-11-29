@@ -39,7 +39,6 @@
 //! ```
 
 mod bar;
-mod daemon;
 mod displays;
 mod error;
 mod page;
@@ -47,13 +46,12 @@ mod risky;
 #[cfg(test)]
 mod tests;
 mod view;
-mod waiting;
 
+use crate::live::{Live, Until, Waiting};
 pub use error::ApplyError;
 pub use page::{PageReset, PageResetErrors, resets_to_users_line};
 pub use risky::{Countdown, Pending, Trial, Tried, TriedValue};
 pub use view::{InEffect, in_effect};
-pub use waiting::{Until, Waiting, WaitingChange};
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
@@ -214,13 +212,9 @@ pub struct Applier<V = SwayValidator> {
     /// The XDG directories the files of other programs go to ([`crate::apps::files`],
     /// [`crate::environment`]); `None` for an applier made for tests, which writes none.
     apps_dirs: Option<crate::paths::Dirs>,
-    /// The notification daemon's files and the session bus, or `None` for an applier made for
-    /// tests: then nothing is written for the daemon and nothing is asked on the bus.
-    daemon: Option<daemon::DaemonFiles>,
-    /// What changed for the notification daemon since its files were last written.
-    daemon_changes: daemon::Changes,
-    /// What went wrong with the files of the notification daemon, to tell the user once.
-    daemon_problem: Option<Text>,
+    /// The stateful parts of the features (the notification daemon), which work on a [`Live`]
+    /// lent from the fields above; for an applier made for tests they write and ask nothing.
+    sessions: crate::participant::Sessions,
     /// What the bar was last set up with, and what it needs to be set up.
     bar: bar::BarRun,
 }
@@ -272,10 +266,7 @@ impl Applier<SwayValidator> {
             .as_ref()
             .is_some_and(|files| !files.ours_is_written());
         applier.apps_dirs = crate::paths::Dirs::from_env();
-        if let Some(files) = crate::notifications::files::Files::from_env() {
-            let bus = crate::notifications::Notifications::session().await.ok();
-            applier.set_daemon_files(files, bus);
-        }
+        applier.sessions = crate::participant::Sessions::open().await;
         applier.bar.processes = true;
         let main = match applier.client() {
             Some(client) => match client.version().await {
@@ -349,9 +340,7 @@ impl<V: Validate> Applier<V> {
             kanshi_file_missing: false,
             user_config: None,
             apps_dirs: None,
-            daemon: None,
-            daemon_changes: daemon::Changes::default(),
-            daemon_problem: None,
+            sessions: crate::participant::Sessions::for_tests(),
             bar: bar::BarRun::default(),
         }
     }
@@ -386,9 +375,7 @@ impl<V: Validate> Applier<V> {
             kanshi_file_missing: false,
             user_config: None,
             apps_dirs: None,
-            daemon: None,
-            daemon_changes: daemon::Changes::default(),
-            daemon_problem: None,
+            sessions: crate::participant::Sessions::for_tests(),
             bar: bar::BarRun::default(),
         }
     }
@@ -509,14 +496,24 @@ impl<V: Validate> Applier<V> {
         if setting.sets_up_display() {
             self.displays_touched = true;
         }
-        if setting.key() == crate::registry::notifications::START {
-            self.daemon_changes.start = true;
-        }
-        if setting.key().starts_with("notifications.")
-            || setting.key().starts_with("windows.focused.")
-        {
-            self.daemon_changes.settings = true;
-        }
+        self.sessions.touched(setting);
+    }
+
+    /// The stateful parts of the features, such as `sessions().daemon().bus()`.
+    pub fn sessions(&self) -> &crate::participant::Sessions {
+        &self.sessions
+    }
+
+    /// The stateful parts of the features, to change, such as
+    /// `sessions_mut().daemon_mut().set_files(…)`.
+    pub fn sessions_mut(&mut self) -> &mut crate::participant::Sessions {
+        &mut self.sessions
+    }
+
+    /// What went wrong on the side since last asked, each told once: in the stateful parts of
+    /// the features (the notification daemon's files).
+    pub fn problems(&mut self) -> Vec<Text> {
+        self.sessions.problems()
     }
 
     /// What went wrong with the remembered displays or kanshi's files since last asked.
@@ -1066,7 +1063,13 @@ impl<V: Validate> Applier<V> {
         self.remember_displays().await;
         self.keep_kanshi_file().await;
         self.prepare_lines().await;
-        self.keep_daemon_files().await;
+        let mut live = Live {
+            client: self.client.as_mut(),
+            state: &mut self.state,
+            waiting: &mut self.waiting,
+            risky_waits: self.pending.is_some(),
+        };
+        self.sessions.before_write(&mut live).await;
         let files = self.generate();
         let files =
             generate::write(&files, &self.locations, &self.validator, overwrite, access).await?;

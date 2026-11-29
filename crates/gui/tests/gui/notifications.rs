@@ -45,7 +45,7 @@ fn check_notifications_dnd() -> Outcome {
         SWAY,
     );
     let home = dir.path().join("home");
-    applier.set_daemon_files(
+    applier.sessions_mut().daemon_mut().set_files(
         Files::new(Some(home.clone()), &home.join(".config")),
         Some(Notifications::new(page_bus)),
     );

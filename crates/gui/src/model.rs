@@ -48,13 +48,14 @@ use gtk::glib;
 use gtk::glib::closure_local;
 use gtk::prelude::*;
 use gtk::subclass::prelude::*;
-use sway_things_core::apply::{Applier, Opened, Pending, Persisted, Waiting};
+use sway_things_core::apply::{Applier, Opened, Pending, Persisted};
 use sway_things_core::conflict::{Known, Report};
 use sway_things_core::devices::Devices;
 use sway_things_core::generate::{self, GeneratedFile, Locations, OnDisk};
 use sway_things_core::gsettings::{GSettingsStore, INTERFACE};
 use sway_things_core::include::{IncludeStatus, IncludeWatch, ReadOnly, WriteAccess};
 use sway_things_core::ipc::Compositor;
+use sway_things_core::live::Waiting;
 use sway_things_core::outputs::Outputs;
 use sway_things_core::outputs::profiles::Profiles;
 use sway_things_core::paths::Layer;
@@ -371,8 +372,8 @@ impl Model {
             waiting: applier.waiting().clone(),
             compositor: applier.compositor(),
             locations: applier.locations().clone(),
-            daemon_files: applier.daemon_files().cloned(),
-            daemon_bus: applier.daemon_bus().cloned(),
+            daemon_files: applier.sessions().daemon().files().cloned(),
+            daemon_bus: applier.sessions().daemon().bus().cloned(),
             applier: Some(applier),
             status,
             devices,

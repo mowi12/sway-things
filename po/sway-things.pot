@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-11-29 12:20+0100\n"
+"POT-Creation-Date: 2026-11-29 17:40+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -651,14 +651,6 @@ msgstr ""
 msgid ""
 "waybar ended when it read its config again, and was started again; if it "
 "ends again, a module option may be one it can't take"
-msgstr ""
-
-#: crates/core/src/apply/daemon.rs
-#, rust-format
-msgid ""
-"{running} runs and wasn't started by Sway Things, so it is left alone: quit "
-"it and remove what starts it (a line of your sway config or a systemd unit), "
-"then {chosen} starts with the next login"
 msgstr ""
 
 #: crates/core/src/apply/displays.rs
@@ -3351,6 +3343,14 @@ msgstr ""
 #: crates/core/src/notifications/files.rs crates/core/src/outputs/kanshi.rs
 #, rust-format
 msgid "{file} wasn't written by Sway Things, so it is left alone"
+msgstr ""
+
+#: crates/core/src/notifications/session.rs
+#, rust-format
+msgid ""
+"{running} runs and wasn't started by Sway Things, so it is left alone: quit "
+"it and remove what starts it (a line of your sway config or a systemd unit), "
+"then {chosen} starts with the next login"
 msgstr ""
 
 #: crates/core/src/outputs/hooks.rs

@@ -16,12 +16,17 @@
 //!   end runs off its main loop ([`FollowUp::run`]).
 //!
 //! The order of [`PARTICIPANTS`] is the order of their lines in each file.
+//!
+//! A feature that keeps state between changes or does async work around persisting (the
+//! notification daemon) is a part of [`Sessions`] instead, which the applier calls through the
+//! same hooks for every part.
 
 mod files;
 mod follow_up;
 mod line;
 mod lines;
 mod session;
+mod sessions;
 #[cfg(test)]
 mod tests;
 
@@ -34,6 +39,7 @@ use crate::sway_config::{Directive, SwayConfig};
 
 pub use follow_up::{Done, FollowUp, merged};
 pub use line::{Line, Source};
+pub use sessions::Sessions;
 
 /// What a participant makes its lines from.
 #[derive(Debug, Clone, Copy)]
