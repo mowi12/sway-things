@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-11-29 20:42+0100\n"
+"POT-Creation-Date: 2026-11-29 21:28+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -10268,6 +10268,10 @@ msgstr ""
 #: crates/gui/src/model.rs
 #, rust-format
 msgid "Changes to the settings files from outside won't show: {error}"
+msgstr ""
+
+#: crates/gui/src/model.rs
+msgid "Your sway config can't be watched."
 msgstr ""
 
 #: crates/gui/src/model.rs

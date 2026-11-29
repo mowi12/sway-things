@@ -49,7 +49,7 @@ use self::displays::DisplaysOp;
 pub use self::kanshi::KanshiLook;
 use std::rc::Rc;
 
-use crate::i18n::{Msg, msg, trf};
+use crate::i18n::{Msg, msg, tr, trf};
 use gtk::glib;
 use gtk::glib::closure_local;
 use gtk::prelude::*;
@@ -354,8 +354,13 @@ impl Model {
         } = Applier::open()
             .await
             .map_err(|error| error.text().translated())?;
-        let watch = IncludeWatch::starting_from(main, applier.locations().clone(), status)
-            .map_err(|error| error.text().translated())?;
+        let locations = applier.locations().clone();
+        let watch = gtk::gio::spawn_blocking(move || {
+            IncludeWatch::starting_from(main, locations, status)
+                .map_err(|error| error.text().translated())
+        })
+        .await
+        .unwrap_or_else(|_| Err(tr(msg!("Your sway config can't be watched.")).to_owned()))?;
         Ok((applier, watch))
     }
 
