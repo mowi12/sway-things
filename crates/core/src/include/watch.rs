@@ -103,7 +103,7 @@ impl IncludeWatch {
         locations: Locations,
         debounce: Duration,
     ) -> Result<Self, WatchError> {
-        let status = IncludeStatus::detect_on_disk(main.path().as_deref(), &locations);
+        let status = detect(&main, &locations);
         Self::watching(main, locations, debounce, status)
     }
 
@@ -130,7 +130,13 @@ impl IncludeWatch {
             targets,
         };
         // What changed between reading and watching.
-        watch.refresh();
+        let read = reread(
+            &watch.main,
+            &watch.locations,
+            watch.debounce,
+            &watch.targets,
+        );
+        watch.take(read);
         Ok(watch)
     }
 
@@ -140,70 +146,113 @@ impl IncludeWatch {
     }
 
     /// Waits until the status changed and returns the new one. `None` if watching stopped
-    /// unexpectedly.
+    /// unexpectedly. The config is read again off the executor.
     pub async fn changed(&mut self) -> Option<&IncludeStatus> {
         loop {
             self.watcher.changed().await?;
-            if self.refresh() {
+            let main = self.main.clone();
+            let locations = self.locations.clone();
+            let targets = self.targets.clone();
+            let debounce = self.debounce;
+            let read =
+                blocking::unblock(move || reread(&main, &locations, debounce, &targets)).await;
+            if self.take(read) {
                 return Some(&self.status);
             }
         }
     }
 
     /// Like [`IncludeWatch::changed`], but blocks the thread.
+    ///
+    /// # Blocking
+    ///
+    /// Waits for a change, then reads the user's sway config and every file it includes, and
+    /// lists the directories its include globs point into.
     pub fn changed_blocking(&mut self) -> Option<&IncludeStatus> {
         loop {
             self.watcher.changed_blocking()?;
-            if self.refresh() {
+            let read = reread(&self.main, &self.locations, self.debounce, &self.targets);
+            if self.take(read) {
                 return Some(&self.status);
             }
         }
     }
 
     /// The new status if files changed since the last call and the status with them.
+    ///
+    /// # Blocking
+    ///
+    /// Reads the user's sway config and every file it includes, and lists the directories its
+    /// include globs point into, if files changed.
     pub fn try_changed(&mut self) -> Option<&IncludeStatus> {
         let mut reported = false;
         while self.watcher.try_changed().is_some() {
             reported = true;
         }
-        (reported && self.refresh()).then_some(&self.status)
+        if !reported {
+            return None;
+        }
+        let read = reread(&self.main, &self.locations, self.debounce, &self.targets);
+        self.take(read).then_some(&self.status)
     }
 
-    /// Reads the config again and watches the files it consists of now. Returns whether the
-    /// status changed.
-    ///
-    /// # Blocking
-    ///
-    /// Reads the user's sway config and every file it includes, and lists the
-    /// directories its include globs point into.
-    fn refresh(&mut self) -> bool {
-        let mut status = self.detect();
-        let targets = targets(&self.main, &status);
-        if targets != self.targets {
-            // If the system refuses, the old watches stay; the next report tries again.
-            if let Ok(watcher) =
-                Watcher::with_directories(targets.0.clone(), targets.1.clone(), self.debounce)
-            {
-                self.watcher = watcher;
-                self.targets = targets;
-                // What changed in the new files before they were watched.
-                status = self.detect();
-            }
+    /// Keeps what [`reread`] found: the status, and the watcher of the files the config consists
+    /// of now if they changed. Returns whether the status changed.
+    fn take(&mut self, read: Reread) -> bool {
+        if let Some((watcher, targets)) = read.watching {
+            self.watcher = watcher;
+            self.targets = targets;
         }
-        let changed = status != self.status;
-        self.status = status;
+        let changed = read.status != self.status;
+        self.status = read.status;
         changed
     }
+}
 
+/// What [`reread`] found.
+struct Reread {
     /// The include status of the config now.
-    ///
-    /// # Blocking
-    ///
-    /// Reads the user's sway config and every file it includes, and lists the
-    /// directories its include globs point into.
-    fn detect(&self) -> IncludeStatus {
-        IncludeStatus::detect_on_disk(self.main.path().as_deref(), &self.locations)
+    status: IncludeStatus,
+    /// A watcher of the files and directories the config consists of now, and what it watches;
+    /// `None` if they are the same as before, or if the system refused to watch them (the old
+    /// watches stay then, and the next report tries again).
+    watching: Option<(Watcher, Targets)>,
+}
+
+/// Reads the config `main` again and, if the files it consists of differ from `watched`, starts
+/// watching the new ones.
+///
+/// # Blocking
+///
+/// Reads the user's sway config and every file it includes, and lists the directories its
+/// include globs point into.
+fn reread(
+    main: &MainConfig,
+    locations: &Locations,
+    debounce: Duration,
+    watched: &Targets,
+) -> Reread {
+    let mut status = detect(main, locations);
+    let now = targets(main, &status);
+    let mut watching = None;
+    if now != *watched {
+        if let Ok(watcher) = Watcher::with_directories(now.0.clone(), now.1.clone(), debounce) {
+            // What changed in the new files before they were watched.
+            status = detect(main, locations);
+            watching = Some((watcher, now));
+        }
     }
+    Reread { status, watching }
+}
+
+/// The include status of the config `main` now.
+///
+/// # Blocking
+///
+/// Reads the user's sway config and every file it includes, and lists the directories its
+/// include globs point into.
+fn detect(main: &MainConfig, locations: &Locations) -> IncludeStatus {
+    IncludeStatus::detect_on_disk(main.path().as_deref(), locations)
 }
 
 /// What to watch for `status`: the files the config consists of or could consist of, and the

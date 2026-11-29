@@ -194,9 +194,10 @@ from the rules registry of xkeyboard-config. It only reads.
   checked by parsing it back. If sway reads the config of the system (`/etc/sway/config`) or none, the instructions say
   to create `$XDG_CONFIG_HOME/sway/config` first.
 - **Watching:** `IncludeWatch` keeps the status current. It watches the main config, every included file, include paths
-  that don't exist yet and the directories the includes point into, reads the config again after each report, and
-  reports only when the status differs. Without a session it looks up sway's default config again on every change, so a
-  config created later is found. The writes of Sway Things to its own files change nothing and aren't reported.
+  that don't exist yet and the directories the includes point into, reads the config again after each report (the async
+  `changed` in `blocking::unblock`, off the executor), and reports only when the status differs. Without a session it
+  looks up sway's default config again on every change, so a config created later is found. The writes of Sway Things to
+  its own files change nothing and aren't reported.
 
 ## Conflict detection
 
