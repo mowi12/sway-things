@@ -82,7 +82,6 @@ use crate::registry::{
     Apply, ConfigFile, Registry, Scope, Setting, SwayMapping, Value, Values, workspaces,
 };
 use crate::state::{ChangedKey, Changes, State, StateError};
-use crate::sway_config::Disk;
 use crate::sway_outputs::Outputs;
 
 /// How long the app waits after the last change before it saves, so a burst of changes (a slider
@@ -223,11 +222,6 @@ impl Applier<SwayValidator> {
     /// follows it ([`Applier::follow`]), and generates for whoever sets up the displays
     /// ([`crate::sway_outputs::Displays::detect`]). The app and the command line start with this.
     ///
-    /// # Blocking
-    ///
-    /// Reads the user's sway config and every file it includes, and lists the
-    /// directories its include globs point into.
-    ///
     /// # Errors
     ///
     /// [`ApplyError::Paths`] if the directories of the files can't be found, and the errors of
@@ -248,7 +242,11 @@ impl Applier<SwayValidator> {
             },
             None => MainConfig::Default,
         };
-        let status = IncludeStatus::detect(main.path().as_deref(), &Disk, applier.locations());
+        let (looked_up, locations) = (main.clone(), applier.locations().clone());
+        let status = blocking::unblock(move || {
+            IncludeStatus::detect_on_disk(looked_up.path().as_deref(), &locations)
+        })
+        .await;
         // While kanshi sets up the displays, no output lines of ours contradict it.
         let setup = crate::participant::detect_displays(&status, applier.locations());
         applier.sessions.set_displays_setup(setup);

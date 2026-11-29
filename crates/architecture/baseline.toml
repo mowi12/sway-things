@@ -53,24 +53,9 @@ why = "The wallpaper page connects to sway to show the next picture of a collect
 
 [[violation]]
 rule = "R5-blocking-calls"
-from = "core::apply::Applier::open"
-to = "core::sway_config::files::Disk"
-why = "The include status of the user's sway config is read on the executor that polls `open`. Repair: read it in `blocking::unblock`."
-
-
-[[violation]]
-rule = "R5-blocking-calls"
-from = "gui::model::Model::connect"
-to = "core::apply::Applier::open"
-why = "The window opens the applier, which reads the user's sway config on the main context. Repair: `Applier::open` reads it in `blocking::unblock`."
-
-
-[[violation]]
-rule = "R5-blocking-calls"
 from = "gui::model::Model::connect"
 to = "core::include::watch::IncludeWatch::starting_from"
 why = "The window starts watching the user's sway config on the main context, which reads it again. Repair: start the watch in `gio::spawn_blocking`."
-
 
 [[violation]]
 rule = "R5-blocking-calls"
@@ -78,10 +63,8 @@ from = "gui::widgets::bar::status::Status::import_line"
 to = "core::bar::import::find_on_disk"
 why = "The bar status looks for the user's waybar config on the main context. Repair: look for it in the `gio::spawn_blocking` of `Status::update` and hand it to the main context."
 
-
 [[violation]]
 rule = "R5-blocking-calls"
 from = "gui::xkb::rules"
 to = "core::xkb::XkbRules::load_on_disk"
 why = "The keyboard pages read the XKB rules on the main context when one first needs them. Repair: read them once at startup in `gio::spawn_blocking`, and fill the pages in once they arrive."
-
