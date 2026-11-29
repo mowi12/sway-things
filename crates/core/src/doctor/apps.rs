@@ -6,7 +6,6 @@
 //! session: whether something runs the XDG autostart entries, or two things do.
 
 use super::{Code, Finding, Severity};
-use crate::apps::Dirs;
 use crate::apps::autostart::{self, Runner, Runners, Starts, Systemd};
 use crate::apps::files::{self, Problem};
 use crate::apps::mime::Kind;
@@ -15,6 +14,7 @@ use crate::i18n::Text;
 use crate::include::IncludeStatus;
 use crate::manifest::{Manifest, Ownership};
 use crate::msg;
+use crate::paths::Dirs;
 use crate::state::State;
 
 /// What the checks of the apps look at besides the settings: the XDG directories of the user

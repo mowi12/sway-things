@@ -6,12 +6,6 @@
 [[violation]]
 rule = "R7-participants"
 from = "core::apply"
-to = "core::apps"
-why = "The applier holds the XDG directories (`apps::Dirs`) the participants' files go to. Repair: move `Dirs` down next to `paths`."
-
-[[violation]]
-rule = "R7-participants"
-from = "core::apply"
 to = "core::bar"
 why = "The applier names the bar for its problems and the bar's setup after persist. Repair: the bar's participant reports them."
 
@@ -246,12 +240,6 @@ why = "The doctor's checks of `scanners` read it directly. Repair: the participa
 [[violation]]
 rule = "R7-participants"
 from = "core::doctor::apps"
-to = "core::apps"
-why = "The doctor's checks of `apps` read it directly. Repair: the participant of `apps` gives its checks (async today, so a `checks` method of the seam first needs an async form)."
-
-[[violation]]
-rule = "R7-participants"
-from = "core::doctor::apps"
 to = "core::apps::autostart"
 why = "The doctor's checks of `apps` read it directly. Repair: the participant of `apps` gives its checks (async today, so a `checks` method of the seam first needs an async form)."
 
@@ -344,12 +332,6 @@ rule = "R7-participants"
 from = "core::doctor::daemon"
 to = "core::notifications::starts"
 why = "The doctor's checks of `notifications` read it directly. Repair: the participant of `notifications` gives its checks (async today, so a `checks` method of the seam first needs an async form)."
-
-[[violation]]
-rule = "R7-participants"
-from = "core::doctor::environment"
-to = "core::apps"
-why = "The doctor's checks of `apps` read it directly. Repair: the participant of `apps` gives its checks (async today, so a `checks` method of the seam first needs an async form)."
 
 [[violation]]
 rule = "R7-participants"

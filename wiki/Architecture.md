@@ -82,7 +82,7 @@ Each module starts with a doc comment that says what it is for; this map is wher
 | Crate | Module | What it is |
 | --- | --- | --- |
 | core | `registry` | every setting, defined once ([Settings registry](#settings-registry)) |
-| core | `paths`, `state`, `ui_state`, `watch`, `atomic`, `best_effort` | where Sway Things keeps its files, the settings files, the window state, the file watcher, atomic writes, steps whose failure is noted for the caller instead of stopping the whole ([State](#state)) |
+| core | `paths`, `state`, `ui_state`, `watch`, `atomic`, `best_effort` | where Sway Things keeps its files and the XDG directories of the session (`paths::Dirs`), the settings files, the window state, the file watcher, atomic writes, steps whose failure is noted for the caller instead of stopping the whole ([State](#state)) |
 | core | `push`, `child`, `channel` | building a `String` with `push!`/`pushln!`, ending and reaping child processes, handing a value to a channel whose receiver may be gone ([Results that may fail](#results-that-may-fail)) |
 | core | `generate`, `manifest`, `command`, `version` | the generated sway files and the record of every generated file, the typed sway commands, version gating ([Generated files](#generated-files-and-the-file-rule), [command builders](Applying-Settings.md#sway-command-builders)) |
 | core | `apply`, `view` | changing a setting end to end, and what a row shows ([Applying Settings](Applying-Settings.md)) |

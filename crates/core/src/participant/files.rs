@@ -6,8 +6,8 @@
 //! xdg-desktop-portal-wlr.
 
 use super::{FollowUp, Participant};
-use crate::apps::Dirs;
 use crate::manifest::Wanted;
+use crate::paths::Dirs;
 use crate::state::State;
 
 /// The files of Apps & Autostart: the default apps list, the switched-off autostart entries and

@@ -14,10 +14,10 @@
 
 use std::path::{Path, PathBuf};
 
-use crate::apps::Dirs;
 use crate::capture::tools::Program;
 use crate::manifest::HEADER;
 use crate::manifest::Wanted;
+use crate::paths::Dirs;
 use crate::registry::Value;
 pub use crate::registry::environment::is_output_name;
 use crate::registry::environment::{SCREENCAST_CHOOSER, SCREENCAST_OUTPUT};

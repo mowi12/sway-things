@@ -19,9 +19,9 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use super::Dirs;
 use super::installed::App;
 use crate::manifest::HEADER;
+use crate::paths::Dirs;
 use crate::registry::Value;
 pub use crate::registry::apps::{Kind, check_id};
 use crate::state::State;

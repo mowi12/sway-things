@@ -7,11 +7,11 @@
 
 use std::path::PathBuf;
 
-use super::Dirs;
 use super::entry::ExecError;
 use super::installed::{self, App};
 use crate::i18n::Text;
 use crate::msg;
+use crate::paths::Dirs;
 
 /// The terminals an app with `Terminal=true` can be started in, each with the argument before
 /// the command, in the order they are tried. `xdg-terminal-exec` comes first: it follows the

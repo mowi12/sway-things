@@ -26,9 +26,9 @@
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
-use crate::apps::Dirs;
 use crate::manifest::HEADER;
 use crate::manifest::Wanted;
+use crate::paths::Dirs;
 use crate::registry::Value;
 use crate::registry::environment::PORTAL_CONFIG;
 use crate::state::State;

@@ -10,9 +10,9 @@
 
 use gtk::glib;
 use gtk::prelude::*;
-use sway_things_core::apps::Dirs;
 use sway_things_core::environment::screencast::{self, Chooser};
 use sway_things_core::packages::Manager;
+use sway_things_core::paths::Dirs;
 use sway_things_core::registry::environment::{SCREENCAST_CHOOSER, SCREENCAST_OUTPUT};
 use sway_things_core::registry::{Kind, Setting};
 

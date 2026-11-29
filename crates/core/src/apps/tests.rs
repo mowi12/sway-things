@@ -9,11 +9,12 @@ use super::autostart::{self, Entry, Item, Place, Runner, Runners, Starts, System
 use super::entry::{DesktopEntry, ExecError, locale_variants, split_exec};
 use super::files::{self, Problem, Wanted};
 use super::installed::{self, shows_in};
+use super::launch;
 use super::launchers::{self, Binding, LAUNCHER, TERMINAL};
 use super::mime::{self, Kind, Source};
-use super::{Dirs, launch};
 use crate::command::{SwayCmd, SwayText, Target, model};
 use crate::manifest::{HEADER, Manifest};
+use crate::paths::Dirs;
 use crate::paths::Paths;
 use crate::registry::{Registry, ValueError};
 use crate::state::State;

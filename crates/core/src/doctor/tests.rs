@@ -899,8 +899,8 @@ fn what_the_copies_of_the_users_kanshi_profiles_cant_cover_is_reported() {
 #[test]
 fn the_default_apps_and_the_autostart_runner_are_checked() {
     use super::apps::AppsCheck;
-    use crate::apps::Dirs;
     use crate::apps::autostart::Systemd;
+    use crate::paths::Dirs;
 
     let setup = Setup::new(
         "version = 1\n\n[apps.default]\nbrowser = \"firefox.desktop\"\n",

@@ -25,8 +25,8 @@ mod session;
 #[cfg(test)]
 mod tests;
 
-use crate::apps::Dirs;
 use crate::manifest::Wanted;
+use crate::paths::Dirs;
 use crate::registry::{ConfigFile, Registry, Setting};
 use crate::state::State;
 use crate::sway_config::SwayConfig;
