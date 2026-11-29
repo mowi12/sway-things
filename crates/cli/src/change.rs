@@ -25,7 +25,7 @@ pub(super) fn get<V: Validate>(
     device: Option<&str>,
     known: Known<'_>,
     json: bool,
-    io: &mut Io<'_>,
+    io: &mut Io<'_, '_, '_>,
 ) -> Exit {
     let state = session.applier.state();
     let desktop = session.applier.gsettings();
@@ -132,7 +132,7 @@ pub(super) async fn set<V: Validate>(
     change: &Change<'_>,
     overwrite: bool,
     prompt: &mut impl Prompt,
-    io: &mut Io<'_>,
+    io: &mut Io<'_, '_, '_>,
 ) -> Exit {
     let Some(access) = write_access(session, io) else {
         return Exit::ReadOnly;
@@ -203,7 +203,7 @@ pub(super) async fn set<V: Validate>(
 
 /// Warns about the GSettings keys a change couldn't be copied to: the change is made, but GTK
 /// apps keep their own value.
-pub(super) fn warn_not_copied(applied: &Applied, io: &mut Io<'_>) {
+pub(super) fn warn_not_copied(applied: &Applied, io: &mut Io<'_, '_, '_>) {
     for error in &applied.not_copied {
         io.warn(error.text().translated());
     }
@@ -217,7 +217,7 @@ pub(super) async fn try_risky<V: Validate>(
     value: &Value,
     access: &WriteAccess,
     prompt: &mut impl Prompt,
-    io: &mut Io<'_>,
+    io: &mut Io<'_, '_, '_>,
 ) -> Result<Result<Applied, ApplyError>, Exit> {
     let tried = session
         .applier
@@ -252,7 +252,7 @@ pub(super) async fn keep_or_revert<V: Validate>(
     trial: Trial,
     access: &WriteAccess,
     prompt: &mut impl Prompt,
-    io: &mut Io<'_>,
+    io: &mut Io<'_, '_, '_>,
 ) -> Result<Result<Applied, ApplyError>, Exit> {
     if let Some(pending) = session.applier.pending() {
         io.note(trf(
@@ -283,7 +283,7 @@ pub(super) async fn keep_or_revert<V: Validate>(
 }
 
 /// Refuses a risky change without someone to ask or `--yes`.
-pub(super) fn refuse_risky(setting: &Setting, io: &mut Io<'_>) -> Exit {
+pub(super) fn refuse_risky(setting: &Setting, io: &mut Io<'_, '_, '_>) -> Exit {
     io.error(trf(
         msg!(
             "{setting} can lock you out, so it is only changed after you keep it in a terminal; \
@@ -308,7 +308,7 @@ pub(super) async fn reset<V: Validate>(
     reset_of: &Reset<'_>,
     overwrite: bool,
     prompt: &mut impl Prompt,
-    io: &mut Io<'_>,
+    io: &mut Io<'_, '_, '_>,
 ) -> Exit {
     let Some(access) = write_access(session, io) else {
         return Exit::ReadOnly;
@@ -397,12 +397,12 @@ pub(super) async fn reset<V: Validate>(
 pub(super) fn show_generated<V: Validate>(
     session: &Session<V>,
     file: Option<&str>,
-    io: &mut Io<'_>,
+    io: &mut Io<'_, '_, '_>,
 ) -> Exit {
     let files = session.applier.generate();
     if let Some(name) = file {
         if let Some(file) = files.iter().find(|file| file.file().file_name() == name) {
-            let _ = io.out.write_all(file.text().as_bytes());
+            io.out.write_all(file.text().as_bytes());
         }
         return Exit::Ok;
     }
@@ -414,7 +414,7 @@ pub(super) fn show_generated<V: Validate>(
         first = false;
         let path = session.applier.locations().path(file.file());
         io.out(format_args!("# ==> {} <==", path.display()));
-        let _ = io.out.write_all(file.text().as_bytes());
+        io.out.write_all(file.text().as_bytes());
     }
     if first {
         io.note(tr(msg!(
@@ -425,7 +425,10 @@ pub(super) fn show_generated<V: Validate>(
 }
 
 /// The permission to change settings, or `None` after telling the user how to get it.
-pub(super) fn write_access<V>(session: &Session<V>, io: &mut Io<'_>) -> Option<WriteAccess> {
+pub(super) fn write_access<V>(
+    session: &Session<V>,
+    io: &mut Io<'_, '_, '_>,
+) -> Option<WriteAccess> {
     match session.status.write_access() {
         Ok(access) => Some(access),
         Err(read_only) => {
@@ -441,7 +444,7 @@ pub(super) async fn persist<V: Validate>(
     session: &mut Session<V>,
     overwrite: bool,
     access: &WriteAccess,
-    io: &mut Io<'_>,
+    io: &mut Io<'_, '_, '_>,
 ) -> Exit {
     let overwrite: &[ConfigFile] = if overwrite { &ConfigFile::ALL } else { &[] };
     let persisted = match session.applier.persist(overwrite, access).await {
@@ -555,7 +558,7 @@ pub(super) fn effect_note(effect: &Effect) -> Option<String> {
 }
 
 /// Reports `error` and returns the exit code it stands for.
-pub(super) fn fail(io: &mut Io<'_>, error: &ApplyError) -> Exit {
+pub(super) fn fail(io: &mut Io<'_, '_, '_>, error: &ApplyError) -> Exit {
     io.error(error.text().translated());
     match error {
         ApplyError::State(

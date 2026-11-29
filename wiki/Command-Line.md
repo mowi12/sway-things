@@ -57,12 +57,15 @@ with what the app reads.
 - **Writing:** a generated file that was changed outside is left alone and reported; the settings are saved, and the
   same command with `--overwrite` replaces the file. When sway rejects a generated file, each rejected line is shown
   with the settings it comes from. Problems in the settings files are warnings on stderr.
+- **Output that can't be written:** a command runs to its end whatever happens to its output; each stream keeps its
+  first write error (`Stream`). A closed pipe (`sway-things get | head`) ends with the command's own exit code and no
+  message; any other error on stdout (a full disk) is said on stderr and exits with 1.
 - **Exit codes:**
 
   | Code | Meaning |
   | --- | --- |
   | 0 | done |
-  | 1 | failure: sway rejected a command or a generated file, a file can't be read or written, no sway to ask, the app can't be found or started; for `doctor`, `--fix` couldn't write |
+  | 1 | failure: sway rejected a command or a generated file, a file can't be read or written, no sway to ask, the app can't be found or started, the output can't be written; for `doctor`, `--fix` couldn't write |
   | 2 | usage: wrong arguments, an unknown key or page, a value the setting doesn't take, `--device` for a setting that isn't per device |
   | 3 | read-only: the include line is missing |
   | 4 | refused: a risky setting without a terminal or `--yes`, a change that wasn't kept, a setting the compositor doesn't support, a lockout, a generated file changed outside and not overwritten |

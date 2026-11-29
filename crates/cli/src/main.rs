@@ -17,7 +17,8 @@ fn main() -> ExitCode {
     cli.color.write_global();
     // sway runs `sway-things -b <id>` as a bar of the user's that Sway Things took over.
     if let Some(id) = &cli.bar {
-        return sway_things_cli::run_bar(id, &mut std::io::stderr()).into();
+        let mut stderr = std::io::stderr();
+        return sway_things_cli::run_bar(id, &mut sway_things_cli::Stream::new(&mut stderr)).into();
     }
     // Without a command, `sway-things` starts the app or brings its window up.
     let command = cli.command.unwrap_or(Command::Open { link: None });

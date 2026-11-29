@@ -3,7 +3,7 @@
 
 //! What `get` prints: a line per setting for people, JSON for scripts.
 
-use std::io::Write;
+use crate::Stream;
 use std::path::PathBuf;
 
 use serde_json::{Value as Json, json};
@@ -153,7 +153,7 @@ impl Shown {
 }
 
 /// Every setting of `all`, those of the whole session first, then those of each device under it.
-pub(crate) fn list(all: &[Shown], paths: &Paths, out: &mut dyn Write) {
+pub(crate) fn list(all: &[Shown], paths: &Paths, out: &mut Stream<'_>) {
     let mut device = None;
     for shown in all {
         if shown.device != device {
@@ -170,13 +170,13 @@ pub(crate) fn list(all: &[Shown], paths: &Paths, out: &mut dyn Write) {
                     // TRANSLATORS: The heading of a device's settings in `sway-things get`.
                     trf(msg!("device {device}"), &[("device", device)])
                 };
-                let _ = writeln!(out, "\n{heading}");
+                writeln!(out, "\n{heading}");
             }
         }
         if shown.device.is_some() {
-            let _ = writeln!(out, "  {}", shown.text_in_group(paths));
+            writeln!(out, "  {}", shown.text_in_group(paths));
         } else {
-            let _ = writeln!(out, "{}", shown.text(paths));
+            writeln!(out, "{}", shown.text(paths));
         }
     }
 }

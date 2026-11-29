@@ -6,9 +6,9 @@
 //! On a terminal, the text is colored and a spinner on stderr tells which check runs; see
 //! [`Look`].
 
+use crate::Stream;
 use std::borrow::Cow;
 use std::fmt;
-use std::io::Write;
 use std::path::Path;
 
 use anstyle::{AnsiColor, Style};
@@ -104,7 +104,7 @@ pub async fn doctor<V: Validate>(
     checkup: &Checkup<'_, V>,
     system: Option<&Details>,
     args: &DoctorArgs,
-    out: &mut dyn Write,
+    out: &mut Stream<'_>,
 ) -> Exit {
     doctor_with(checkup, system, args, out, &Look::default()).await
 }
@@ -114,7 +114,7 @@ pub async fn doctor_with<V: Validate>(
     checkup: &Checkup<'_, V>,
     system: Option<&Details>,
     args: &DoctorArgs,
-    out: &mut dyn Write,
+    out: &mut Stream<'_>,
     look: &Look,
 ) -> Exit {
     let spinner = &look.spinner;
@@ -128,7 +128,7 @@ pub async fn doctor_with<V: Validate>(
         .await;
     spinner.clear();
     if args.json {
-        let _ = writeln!(out, "{}", json(&diagnosis, fixed.as_ref(), checkup, system));
+        writeln!(out, "{}", json(&diagnosis, fixed.as_ref(), checkup, system));
     } else {
         let paint = Paint { color: look.color };
         if let Some(system) = system {
@@ -289,17 +289,17 @@ impl fmt::Display for Painted<'_> {
 }
 
 /// The system details, under their heading, then a blank line.
-fn system_text(system: &Details, paint: Paint, out: &mut dyn Write) {
-    let _ = writeln!(out, "{}", paint.paint(HEADING, tr(system::heading())));
+fn system_text(system: &Details, paint: Paint, out: &mut Stream<'_>) {
+    writeln!(out, "{}", paint.paint(HEADING, tr(system::heading())));
     for (label, value) in system.lines() {
-        let _ = writeln!(
+        writeln!(
             out,
             "  {}: {}",
             label.translated(),
             value.text().translated()
         );
     }
-    let _ = writeln!(out);
+    writeln!(out);
 }
 
 /// The system details for scripts: a value or `null` each, and whether each tool is installed.
@@ -330,15 +330,15 @@ fn text<V>(
     checkup: &Checkup<'_, V>,
     args: &DoctorArgs,
     paint: Paint,
-    out: &mut dyn Write,
+    out: &mut Stream<'_>,
 ) {
     let status_width = status_word(Severity::Ok).chars().count();
     let indent = " ".repeat(2 + status_width + 2);
     if let Some(fixed) = fixed {
         // TRANSLATORS: The heading of what `sway-things doctor --fix` did.
-        let _ = writeln!(out, "{}", paint.paint(HEADING, tr(msg!("Fix"))));
+        writeln!(out, "{}", paint.paint(HEADING, tr(msg!("Fix"))));
         if let Some(message) = fixed.message() {
-            let _ = writeln!(out, "  {}", message.translated());
+            writeln!(out, "  {}", message.translated());
         }
         if let Fixed::Done(report) = fixed {
             for (file, outcome) in report {
@@ -354,16 +354,16 @@ fn text<V>(
                         |problem| problem.translated(),
                     ),
                 };
-                let _ = writeln!(out, "  {line}");
+                writeln!(out, "  {line}");
                 if let Outcome::Invalid(lines) = outcome {
                     for invalid in lines {
                         let invalid = crate::output::invalid_line(invalid);
-                        let _ = writeln!(out, "{indent}{}", paint.paint(DIM, &invalid));
+                        writeln!(out, "{indent}{}", paint.paint(DIM, &invalid));
                     }
                 }
             }
         }
-        let _ = writeln!(out);
+        writeln!(out);
     }
 
     let mut first = true;
@@ -377,20 +377,20 @@ fn text<V>(
             continue;
         }
         if !first {
-            let _ = writeln!(out);
+            writeln!(out);
         }
         first = false;
-        let _ = writeln!(out, "{}", paint.paint(HEADING, tr(section.title())));
+        writeln!(out, "{}", paint.paint(HEADING, tr(section.title())));
         for finding in findings {
             finding_text(finding, &indent, paint, out);
         }
     }
 
-    let _ = writeln!(out);
-    let _ = writeln!(out, "{}", summary(diagnosis, paint));
+    writeln!(out);
+    writeln!(out, "{}", summary(diagnosis, paint));
     if !args.fix && diagnosis.can_fix(true) {
         let command = paint.paint(COMMAND, "sway-things doctor --fix");
-        let _ = writeln!(
+        writeln!(
             out,
             "{}",
             trf(
@@ -440,12 +440,12 @@ fn summary(diagnosis: &Diagnosis, paint: Paint) -> String {
     )
 }
 
-fn finding_text(finding: &Finding, indent: &str, paint: Paint, out: &mut dyn Write) {
+fn finding_text(finding: &Finding, indent: &str, paint: Paint, out: &mut Stream<'_>) {
     let message = finding.message.translated();
     let mut lines = message.lines();
     let status = status_word(finding.severity);
     let (word, padding) = status.split_at(status.trim_end().len());
-    let _ = writeln!(
+    writeln!(
         out,
         "  {}{padding}  {}",
         paint.paint(severity_style(finding.severity), word),
@@ -488,15 +488,15 @@ fn finding_text(finding: &Finding, indent: &str, paint: Paint, out: &mut dyn Wri
         ),
         None => paint.paint(DIM, text).to_string(),
     };
-    let _ = writeln!(out, "{indent}{line}");
+    writeln!(out, "{indent}{line}");
 }
 
 /// `line` after `indent`, in `style`; an empty line stays empty.
-fn write_indented(out: &mut dyn Write, indent: &str, line: &str, style: Style, paint: Paint) {
+fn write_indented(out: &mut Stream<'_>, indent: &str, line: &str, style: Style, paint: Paint) {
     if line.is_empty() {
-        let _ = writeln!(out);
+        writeln!(out);
     } else {
-        let _ = writeln!(out, "{indent}{}", paint.paint(style, line));
+        writeln!(out, "{indent}{}", paint.paint(style, line));
     }
 }
 

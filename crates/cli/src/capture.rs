@@ -10,6 +10,8 @@
 
 use std::ffi::OsString;
 use std::io::Write;
+
+use crate::Stream;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::Duration;
@@ -92,12 +94,12 @@ fn tilde(path: &Path) -> String {
 
 /// Says `error` on standard error and in a notification titled `title`, unless it is a
 /// canceled selection. Returns the exit status.
-async fn report(title: Msg, error: &CaptureError, err: &mut dyn Write) -> Exit {
+async fn report(title: Msg, error: &CaptureError, err: &mut Stream<'_>) -> Exit {
     if *error == CaptureError::Canceled {
         return Exit::Ok;
     }
     let text = error.text().translated();
-    let _ = writeln!(err, "{}", error_line(&text));
+    writeln!(err, "{}", error_line(&text));
     if let Ok(notifier) = Notifier::connect().await {
         let _ = notifier
             .show(&Notification {
@@ -112,7 +114,7 @@ async fn report(title: Msg, error: &CaptureError, err: &mut dyn Write) -> Exit {
 }
 
 /// `screenshot`: takes the screenshot, then notifies or opens the editor.
-pub async fn screenshot(area: ShotArea, err: &mut dyn Write) -> Exit {
+pub async fn screenshot(area: ShotArea, err: &mut Stream<'_>) -> Exit {
     let settings = settings();
     let mut client = hooks::connect().await.ok();
     let taken = match shot::target(area.into(), client.as_mut()).await {
@@ -129,7 +131,7 @@ pub async fn screenshot(area: ShotArea, err: &mut dyn Write) -> Exit {
     };
     if let Some(error) = &shot.failed {
         // Half of it worked: the notification says which, and stderr why.
-        let _ = writeln!(err, "{}", error_line(&error.text().translated()));
+        writeln!(err, "{}", error_line(&error.text().translated()));
     }
     let partial = shot.failed.is_some();
     match settings.afterwards {
@@ -148,7 +150,7 @@ pub async fn screenshot(area: ShotArea, err: &mut dyn Write) -> Exit {
 /// The notification after a screenshot: the picture, where it went (and which half of _Copy
 /// and save_ didn't work), _Open_ for a saved one and _Edit_ while an editor is installed;
 /// waits for a button. A saved picture isn't kept in memory meanwhile: _Edit_ opens the file.
-async fn notify_shot(mut shot: Shot, err: &mut dyn Write) {
+async fn notify_shot(mut shot: Shot, err: &mut Stream<'_>) {
     let Ok(notifier) = Notifier::connect().await else {
         return;
     };
@@ -186,7 +188,7 @@ async fn notify_shot(mut shot: Shot, err: &mut dyn Write) {
         Ok(Some(action)) if action == "open" => {
             if let Some(path) = &shot.path {
                 if let Err(error) = open_file(path) {
-                    let _ = writeln!(err, "{}", error_line(&error));
+                    writeln!(err, "{}", error_line(&error));
                 }
             }
         }
@@ -266,7 +268,7 @@ fn spawn_with_input(
 /// `record`: stops the recording that runs, or starts one. A lock of the session is held from
 /// looking for a recording until a new one runs, so a second press meanwhile starts none, however
 /// long the region is being selected.
-pub async fn record(area: Option<RecordArea>, err: &mut dyn Write) -> Exit {
+pub async fn record(area: Option<RecordArea>, err: &mut Stream<'_>) -> Exit {
     let lock = match Lock::take("sway-things-record.lock") {
         Ok(lock) => lock,
         // Another press is busy with it: this one does nothing.
@@ -385,7 +387,7 @@ async fn start_recording(settings: &Settings, region: bool) -> Result<(), Captur
 }
 
 /// `clipboard pick` and `clipboard clear`.
-pub async fn clipboard(action: Clipboard, err: &mut dyn Write) -> Exit {
+pub async fn clipboard(action: Clipboard, err: &mut Stream<'_>) -> Exit {
     match action {
         Clipboard::Pick => match history::pick() {
             Ok(()) => Exit::Ok,
@@ -394,7 +396,7 @@ pub async fn clipboard(action: Clipboard, err: &mut dyn Write) -> Exit {
         Clipboard::Clear => match history::clear() {
             Ok(()) => Exit::Ok,
             Err(error) => {
-                let _ = writeln!(err, "{}", error_line(&error.text().translated()));
+                writeln!(err, "{}", error_line(&error.text().translated()));
                 Exit::Failure
             }
         },

@@ -4,7 +4,7 @@
 //! `brightness`, `night-light` and `hook night-light`: the Brightness & Night Light page from the
 //! command line, through [`sway_things_core::brightness`] and [`sway_things_core::night_light`].
 
-use std::io::Write;
+use crate::Stream;
 
 use clap::Subcommand;
 use sway_things_core::brightness::{self, Device, Logind};
@@ -56,8 +56,8 @@ fn device_of(name: Option<&str>) -> Result<Device, Text> {
 pub(super) async fn brightness(
     action: &BrightnessAction,
     device: Option<&str>,
-    out: &mut dyn Write,
-    err: &mut dyn Write,
+    out: &mut Stream<'_>,
+    err: &mut Stream<'_>,
 ) -> Exit {
     let device = match device_of(device) {
         Ok(device) => device,
@@ -65,7 +65,7 @@ pub(super) async fn brightness(
     };
     let raw = match action {
         BrightnessAction::Get => {
-            let _ = writeln!(out, "{}%", device.percent());
+            writeln!(out, "{}%", device.percent());
             return Exit::Ok;
         }
         BrightnessAction::Set { value } => {
@@ -97,7 +97,7 @@ pub(super) async fn run<V: Validate>(
     command: &Command,
     session: &mut Session<V>,
     prompt: &mut impl Prompt,
-    io: &mut Io<'_>,
+    io: &mut Io<'_, '_, '_>,
 ) -> Exit {
     match command {
         Command::Brightness { action, device } => {
@@ -114,7 +114,7 @@ pub(super) async fn night_light<V: Validate>(
     switch: Switch,
     session: &mut Session<V>,
     prompt: &mut impl Prompt,
-    io: &mut Io<'_>,
+    io: &mut Io<'_, '_, '_>,
 ) -> Exit {
     let on = match switch {
         Switch::On => true,
@@ -139,7 +139,7 @@ pub(super) fn starts_its_own<V>(session: &Session<V>) -> bool {
 
 /// Has the night light's tool follow the settings of `session` ([`night_light::sync`]) and says
 /// on `err` why it runs none. [`Exit::Failure`] only if it couldn't look.
-pub(super) fn follow_night_light<V: Validate>(session: &Session<V>, err: &mut dyn Write) -> Exit {
+pub(super) fn follow_night_light<V: Validate>(session: &Session<V>, err: &mut Stream<'_>) -> Exit {
     let external = starts_its_own(session);
     match night_light::sync(session.applier.state(), external) {
         Ok(synced) => {
@@ -151,9 +151,9 @@ pub(super) fn follow_night_light<V: Validate>(session: &Session<V>, err: &mut dy
 }
 
 /// Says on `err` why the night light runs none, if it doesn't.
-pub(super) fn report(synced: &Synced, external: bool, err: &mut dyn Write) {
+pub(super) fn report(synced: &Synced, external: bool, err: &mut Stream<'_>) {
     if let Some(foreign) = &synced.foreign {
-        let _ = writeln!(
+        writeln!(
             err,
             "{}",
             trf(
@@ -165,7 +165,7 @@ pub(super) fn report(synced: &Synced, external: bool, err: &mut dyn Write) {
             )
         );
     } else if external {
-        let _ = writeln!(
+        writeln!(
             err,
             "{}",
             sway_things_core::i18n::tr(msg!(
@@ -174,12 +174,12 @@ pub(super) fn report(synced: &Synced, external: bool, err: &mut dyn Write) {
         );
     }
     if let Some(problem) = &synced.problem {
-        let _ = writeln!(err, "{}", super::error_line(&problem.text().translated()));
+        writeln!(err, "{}", super::error_line(&problem.text().translated()));
     }
 }
 
 /// `hook night-light`: starts the tool as the settings say, or ends it.
-pub(super) fn hook_night_light<V: Validate>(session: &Session<V>, io: &mut Io<'_>) -> Exit {
+pub(super) fn hook_night_light<V: Validate>(session: &Session<V>, io: &mut Io<'_, '_, '_>) -> Exit {
     follow_night_light(session, io.err)
 }
 

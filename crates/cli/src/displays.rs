@@ -26,7 +26,7 @@ impl Displays {
     pub(super) async fn of<V: Validate>(
         command: &Command,
         session: &mut Session<V>,
-        io: &mut Io<'_>,
+        io: &mut Io<'_, '_, '_>,
     ) -> Result<Self, Exit> {
         let listed = match (command, session.applier.client()) {
             (
@@ -110,7 +110,7 @@ pub(super) async fn note_kanshi<V: Validate>(
     key: &str,
     exit: Exit,
     reset: bool,
-    io: &mut Io<'_>,
+    io: &mut Io<'_, '_, '_>,
 ) {
     if exit != Exit::Ok || !session.applier.displays().is_kanshi() || !is_for_displays(Some(key)) {
         return;
@@ -178,7 +178,7 @@ pub(super) async fn overriding_profiles<V: Validate>(
 pub(super) async fn follow_combination<V: Validate>(
     session: &mut Session<V>,
     key: &str,
-    io: &mut Io<'_>,
+    io: &mut Io<'_, '_, '_>,
 ) {
     if !session.applier.displays().is_kanshi() || !is_for_displays(Some(key)) {
         return;
