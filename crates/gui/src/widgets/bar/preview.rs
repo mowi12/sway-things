@@ -28,6 +28,7 @@ use sway_things_core::registry::{Value, bar as keys};
 
 use super::{Ctx, dialog, follow, mimic};
 use crate::i18n::{Msg, msg, tr, trf};
+use crate::model::measure::part;
 
 /// A preview item that opens its settings.
 pub(super) const OPENS: Msg = msg!("{item}: {value}. Opens its settings");
@@ -593,30 +594,32 @@ fn refresh(ctx: &Rc<Ctx>, class: &str, provider: &gtk::CssProvider, parts: &Part
     ];
     let modules = ctx.shown_modules();
     let mut extra = Extra::None;
-    let stylesheets = if waybar {
-        let user = ctx.shown_user_css();
-        let preview_css = ctx
-            .model()
-            .bar_preview_css(bar_class, &modules, (*user).as_ref());
-        let css = preview_css
-            .as_ref()
-            .map_or("", |preview_css| preview_css.css.as_str());
-        let bar_css = format!(
-            "{}{css}{}",
-            mimic::reset(bar_class),
-            mimic::focus_ring(bar_class)
-        );
-        extra = preview_css.map_or(Extra::None, |preview_css| preview_css.extra);
-        [String::new(), bar_css]
-    } else {
-        let shape = Shape {
-            height: integer(keys::HEIGHT),
-            spacing: 0,
-            margins: [0; 4],
-            scale: 1.0,
-        };
-        [css(class, &look, shape), String::new()]
-    };
+    let stylesheets = part("bar preview css", || {
+        if waybar {
+            let user = ctx.shown_user_css();
+            let preview_css = ctx
+                .model()
+                .bar_preview_css(bar_class, &modules, (*user).as_ref());
+            let css = preview_css
+                .as_ref()
+                .map_or("", |preview_css| preview_css.css.as_str());
+            let bar_css = format!(
+                "{}{css}{}",
+                mimic::reset(bar_class),
+                mimic::focus_ring(bar_class)
+            );
+            extra = preview_css.map_or(Extra::None, |preview_css| preview_css.extra);
+            [String::new(), bar_css]
+        } else {
+            let shape = Shape {
+                height: integer(keys::HEIGHT),
+                spacing: 0,
+                margins: [0; 4],
+                scale: 1.0,
+            };
+            [css(class, &look, shape), String::new()]
+        }
+    });
     // Loading a stylesheet restyles the whole window: only when its text changed.
     {
         let mut loaded = parts.built.loaded.borrow_mut();
@@ -626,7 +629,7 @@ fn refresh(ctx: &Rc<Ctx>, class: &str, provider: &gtk::CssProvider, parts: &Part
             .zip([provider, bar_provider])
         {
             if css != loaded {
-                provider.load_from_string(css);
+                part("bar preview load", || provider.load_from_string(css));
                 loaded.clone_from(css);
             }
         }
@@ -736,49 +739,51 @@ fn refresh(ctx: &Rc<Ctx>, class: &str, provider: &gtk::CssProvider, parts: &Part
     let mut no_icon_font = false;
     let mut commands = false;
     let mut shown_items = Vec::new();
-    for ((_, lane, lane_class), names) in lanes.into_iter().zip(names) {
-        let items = gtk::Box::new(orientation, if waybar { spacing } else { 0 });
-        if waybar {
-            items.add_css_class(lane_class);
-        }
-        let mut words = Vec::new();
-        for name in names {
-            let title = item_title(&modules, &name);
-            let sample = if waybar {
-                item_sample(&modules, &name)
-            } else {
-                swaybar_sample(ctx, &name)
-            };
-            let said = sample
-                .as_deref()
-                .map(spoken)
-                .filter(|value| !value.is_empty());
-            words.push(match &said {
-                Some(value) if *value != title => {
-                    trf(WITH_VALUE, &[("item", &title), ("value", value)])
-                }
-                _ => title.clone(),
-            });
+    part("bar preview items", || {
+        for ((_, lane, lane_class), names) in lanes.into_iter().zip(names) {
+            let items = gtk::Box::new(orientation, if waybar { spacing } else { 0 });
             if waybar {
-                commands |= has_command(&modules, &name, 0);
-                if let Some((widget, iconless)) = mimic::item(ctx, &modules, &name) {
-                    no_icon_font |= iconless;
-                    items.append(&widget);
-                    shown_items.push((name.clone(), widget.upcast()));
-                }
-            } else {
-                let (button, iconless) = item_button(ctx, &name, &title, sample.as_deref());
-                no_icon_font |= iconless;
-                items.append(&button);
+                items.add_css_class(lane_class);
             }
+            let mut words = Vec::new();
+            for name in names {
+                let title = item_title(&modules, &name);
+                let sample = if waybar {
+                    item_sample(&modules, &name)
+                } else {
+                    swaybar_sample(ctx, &name)
+                };
+                let said = sample
+                    .as_deref()
+                    .map(spoken)
+                    .filter(|value| !value.is_empty());
+                words.push(match &said {
+                    Some(value) if *value != title => {
+                        trf(WITH_VALUE, &[("item", &title), ("value", value)])
+                    }
+                    _ => title.clone(),
+                });
+                if waybar {
+                    commands |= has_command(&modules, &name, 0);
+                    if let Some((widget, iconless)) = mimic::item(ctx, &modules, &name) {
+                        no_icon_font |= iconless;
+                        items.append(&widget);
+                        shown_items.push((name.clone(), widget.upcast()));
+                    }
+                } else {
+                    let (button, iconless) = item_button(ctx, &name, &title, sample.as_deref());
+                    no_icon_font |= iconless;
+                    items.append(&button);
+                }
+            }
+            counts.push(words.len());
+            if words.is_empty() {
+                words.push(tr(NOTHING).to_owned());
+            }
+            sentences.push(trf(LANE, &[("lane", &lane), ("items", &words.join(", "))]));
+            boxes.push(items);
         }
-        counts.push(words.len());
-        if words.is_empty() {
-            words.push(tr(NOTHING).to_owned());
-        }
-        sentences.push(trf(LANE, &[("lane", &lane), ("items", &words.join(", "))]));
-        boxes.push(items);
-    }
+    });
     ctx.set_shown(shown_items);
     let mut boxes = boxes.into_iter();
     let lanes_box = if waybar { bar_lanes } else { strip };

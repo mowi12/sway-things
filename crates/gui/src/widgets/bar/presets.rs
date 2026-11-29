@@ -28,6 +28,7 @@ use super::preview::fresh_class;
 use super::toast::Toast;
 use super::{Ctx, follow, mimic};
 use crate::i18n::{Msg, msg, tr, trf};
+use crate::model::measure::part;
 
 /// Said once a preset is applied.
 const APPLIED: Msg = msg!("Applied the look “{preset}”. Your items stay as they are.");
@@ -144,7 +145,7 @@ impl Presets {
                 }
             }
             draw_thumbs(&ctx, &thumbs, &provider, &drawn);
-            let current = ctx.model().bar_preset();
+            let current = part("bar cards current preset", || ctx.model().bar_preset());
             for (id, card) in &cards {
                 card.select(current == Some(*id));
             }
@@ -189,17 +190,20 @@ fn draw_thumbs(
         all[all.len().saturating_sub(2)..].to_vec()
     };
     let mut rules = String::new();
-    for thumb in thumbs {
-        rules.push_str(&mimic::reset(&thumb.class));
-        if let Some(css) = ctx.model().bar_preset_css(
-            Some(thumb.preset.id),
-            &thumb.class,
-            &modules,
-            (*user).as_ref(),
-        ) {
-            rules.push_str(&css.css);
+    // The stylesheet of each look, generated and confined to its card.
+    part("bar cards css", || {
+        for thumb in thumbs {
+            rules.push_str(&mimic::reset(&thumb.class));
+            if let Some(css) = ctx.model().bar_preset_css(
+                Some(thumb.preset.id),
+                &thumb.class,
+                &modules,
+                (*user).as_ref(),
+            ) {
+                rules.push_str(&css.css);
+            }
         }
-    }
+    });
     pushln!(
         rules,
         ".st-bar-scale {{ transform: scale({SCALE}); transform-origin: 0 0; }}"
@@ -209,10 +213,12 @@ fn draw_thumbs(
         return;
     }
     drawn.replace(key);
-    provider.load_from_string(&rules);
-    for thumb in thumbs {
-        fill_thumb(ctx, thumb, &modules, [&left, &center, &right]);
-    }
+    part("bar cards load", || provider.load_from_string(&rules));
+    part("bar cards bars", || {
+        for thumb in thumbs {
+            fill_thumb(ctx, thumb, &modules, [&left, &center, &right]);
+        }
+    });
 }
 
 /// Puts the small bar of `thumb` with the items `lanes` in its place: in the sizes of its look,
