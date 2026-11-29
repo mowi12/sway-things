@@ -92,6 +92,10 @@ pub enum Works {
 
 impl Need {
     /// Whether what is needed is there, looking at the system's files and `$PATH`.
+    ///
+    /// # Blocking
+    ///
+    /// Lists the system's directories and those of `$PATH`.
     pub fn check(self) -> Works {
         self.check_in(Path::new("/"), std::env::var_os("PATH").as_deref())
     }

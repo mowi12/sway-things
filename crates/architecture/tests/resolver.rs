@@ -759,16 +759,20 @@ fn primitives_block() -> Result {
 }
 
 #[test]
-fn blocking_follows_path_calls_but_not_method_calls() -> Result {
+fn blocking_follows_path_calls_and_calls_on_self_but_no_other_method_calls() -> Result {
     let graph = graph(&[
         ("lib.rs", "mod a; mod b; mod c;"),
         (
             "a.rs",
             "pub fn scan() { let _ = std::fs::read_dir(\"/x\"); }\n\
-             pub struct Folder;\nimpl Folder {\n\
+             pub struct Folder { inner: Inner }\nimpl Folder {\n\
              pub fn pictures(&self) { scan(); }\n\
              pub fn new() -> Self { Self::open(); Folder }\n\
-             fn open() { crate::a::scan(); } }",
+             fn open() { crate::a::scan(); }\n\
+             pub fn shown(&self) { self.pictures(); }\n\
+             pub fn label(&self) { self.name(); self.inner.pictures(); }\n\
+             fn name(&self) {} }\n\
+             pub struct Inner;\nimpl Inner { pub fn pictures(&self) { scan(); } }",
         ),
         (
             "b.rs",
@@ -788,6 +792,8 @@ fn blocking_follows_path_calls_but_not_method_calls() -> Result {
             "core::a::Folder::new",
             "core::a::Folder::open",
             "core::a::Folder::pictures",
+            "core::a::Folder::shown",
+            "core::a::Inner::pictures",
             "core::a::scan",
             "core::b::by_import",
             "core::b::by_type",
