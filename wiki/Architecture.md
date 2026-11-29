@@ -405,11 +405,12 @@ position = "1920,0"
   registry entries.
 - **Export / import (planned):** `settings.toml` (plus overlays) _is_ the export format.
 - **History:** before a save replaces anything, both files as they are on disk go to `history/` as one snapshot, also if
-  they were changed outside in the meantime. A snapshot equal to the newest one is skipped, and the newest 50 are kept.
-  If the snapshot can't be written, nothing is replaced. Restoring a snapshot loads both files from it, comments and
-  unknown keys included (a file that didn't exist then becomes empty), and is written by a normal save, which takes a
-  snapshot in turn, so a restore can be undone. A snapshot of a file that can't be loaded can't be restored. Restoring
-  is built in the core (`State::restore`); no page or command offers it yet.
+  they were changed outside in the meantime. A snapshot is named after its time in UTC (`YYYYMMDDTHHMMSSZ`, written and
+  read with `jiff`), with a counter (`-02`) for more than one in a second. A snapshot equal to the newest one is
+  skipped, and the newest 50 are kept. If the snapshot can't be written, nothing is replaced. Restoring a snapshot loads
+  both files from it, comments and unknown keys included (a file that didn't exist then becomes empty), and is written
+  by a normal save, which takes a snapshot in turn, so a restore can be undone. A snapshot of a file that can't be
+  loaded can't be restored. Restoring is built in the core (`State::restore`); no page or command offers it yet.
 - **Backups:** we never write user files, so we never need to back them up. `history/` covers our own state.
 - **Window state:** `ui.toml` lists the collapsed sections by page id and section id (the English section title in
   lowercase words joined by dashes, `focused-tab-title`), version 1. It is UI state, not a setting, so it lives per
