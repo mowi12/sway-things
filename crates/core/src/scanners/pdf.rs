@@ -13,7 +13,7 @@
 //! The files come from scanimage, and so from a scanner's backend: they are parsed with bounds
 //! checked everywhere, and a file that isn't what it should be is an error, never a panic.
 
-use std::fmt::Write as _;
+use crate::{push, pushln};
 
 /// Why a page can't go into a PDF.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -256,7 +256,7 @@ pub fn write(pages: &[(Page, u32)]) -> Vec<u8> {
     object(&mut out, &mut offsets, b"<< /Type /Catalog /Pages 2 0 R >>");
     let mut kids = String::new();
     for id in &page_ids {
-        let _ = write!(kids, "{id} 0 R ");
+        push!(kids, "{id} 0 R ");
     }
     object(
         &mut out,
@@ -312,9 +312,9 @@ pub fn write(pages: &[(Page, u32)]) -> Vec<u8> {
     let xref = out.len();
     let mut table = format!("xref\n0 {}\n0000000000 65535 f \n", offsets.len() + 1);
     for offset in &offsets {
-        let _ = writeln!(table, "{offset:010} 00000 n ");
+        pushln!(table, "{offset:010} 00000 n ");
     }
-    let _ = write!(
+    push!(
         table,
         "trailer\n<< /Size {} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n",
         offsets.len() + 1

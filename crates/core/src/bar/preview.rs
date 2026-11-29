@@ -18,11 +18,11 @@
 //! preview's style provider skips.
 
 use std::collections::HashSet;
-use std::fmt::Write as _;
 use std::io::Read as _;
 use std::path::{Component, Path, PathBuf};
 
 use super::style::{self, css_string};
+use crate::pushln;
 use crate::state::State;
 use crate::sway_config::SwayConfig;
 
@@ -137,7 +137,7 @@ pub fn scope(css: &str, root: &str, base: Option<&Path>) -> String {
                 let color = ident(prelude);
                 let definition = rewrite.value(&prelude[color.len()..]);
                 if let (false, Some(definition)) = (color.is_empty(), definition) {
-                    let _ = writeln!(out, "@define-color {prefix}{color} {};", definition.trim());
+                    pushln!(out, "@define-color {prefix}{color} {};", definition.trim());
                 }
             }
             // `@import` (nothing is fetched or read), `@keyframes` and the rest.

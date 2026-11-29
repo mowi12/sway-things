@@ -10,12 +10,11 @@
 //! stylesheet only holds rules [`super::style`] made from checked values, plus the user's own
 //! stylesheet, which stays theirs, by an `@import`.
 
-use std::fmt::Write as _;
-
 use serde_json::{Map, Value};
 
 use super::modules::Modules;
 use super::{HEADER, HEADER_HINT, WaybarFiles, jsonc, style, value};
+use crate::pushln;
 use crate::registry::{Value as Setting, bar as keys};
 use crate::state::State;
 use crate::sway_config::SwayConfig;
@@ -120,7 +119,7 @@ pub fn style_text(state: &State) -> String {
     text.push_str("@import url(\"theme.css\");\n");
     if let Some(path) = style::extra_css_active(state) {
         if let Some(url) = style::file_url(&path) {
-            let _ = writeln!(text, "@import url(\"{url}\");");
+            pushln!(text, "@import url(\"{url}\");");
         }
     }
     text

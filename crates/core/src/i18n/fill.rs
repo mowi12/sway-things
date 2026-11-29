@@ -8,7 +8,9 @@
 //! after the lookup. Translators can move the placeholders around, and xgettext flags such a
 //! string as `rust-format`.
 
-use std::fmt::{self, Write as _};
+use std::fmt;
+
+use crate::push;
 
 /// A value for a placeholder: its name (without the braces) and what to put in.
 pub type Arg<'a> = (&'a str, &'a dyn fmt::Display);
@@ -37,7 +39,7 @@ pub fn fill(text: &str, args: &[Arg<'_>]) -> String {
             });
         if let Some((value, after)) = value {
             // Writing to a String can't fail.
-            let _ = write!(filled, "{value}");
+            push!(filled, "{value}");
             rest = after;
         } else {
             filled.push_str(&tail[..1]);

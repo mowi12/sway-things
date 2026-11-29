@@ -20,9 +20,9 @@ use sway_things_core::bar::style::{
 use sway_things_core::registry::{Value, bar as keys};
 
 use std::cell::RefCell;
-use std::fmt::Write as _;
 
 use sway_things_core::bar::Modules;
+use sway_things_core::pushln;
 
 use super::preview::fresh_class;
 use super::toast::Toast;
@@ -196,7 +196,7 @@ fn draw_thumbs(ctx: &Ctx, thumbs: &[Thumb], provider: &gtk::CssProvider, drawn: 
             rules.push_str(&css.css);
         }
     }
-    let _ = writeln!(
+    pushln!(
         rules,
         ".st-bar-scale {{ transform: scale({SCALE}); transform-origin: 0 0; }}"
     );

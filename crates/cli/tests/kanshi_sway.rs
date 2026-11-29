@@ -12,7 +12,6 @@
 //! display and no kanshi. Not on SwayFX, which can't apply a display setup in a container.
 
 use std::error::Error;
-use std::fmt::Write as _;
 use std::fs;
 use std::os::unix::fs::PermissionsExt as _;
 use std::path::{Path, PathBuf};
@@ -20,6 +19,8 @@ use std::process::{Child, Command, Output, Stdio};
 use std::time::{Duration, Instant};
 
 use serde_json::Value;
+
+use sway_things_core::pushln;
 
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
 
@@ -35,7 +36,7 @@ fn user_config(ours: &Path, scale: &str) -> String {
         ours.display()
     );
     for number in 1..=4 {
-        let _ = writeln!(
+        pushln!(
             text,
             "    exec swaymsg workspace {number} output HEADLESS-2, workspace {number}, move \
              workspace to output HEADLESS-2"

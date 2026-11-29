@@ -14,9 +14,9 @@
 //! character too. Nothing here runs anything: an `exec` line is only text that is copied, or left
 //! out.
 
-use std::fmt::Write as _;
-
 use sha2::{Digest, Sha256};
+
+use crate::{push, pushln};
 
 /// A display of a profile that is any one display, whichever (`output *`).
 pub const ONE: &str = "*";
@@ -84,7 +84,7 @@ impl UserProfile {
         let digest = hash.finalize();
         let mut name = String::from("sway-things-of-");
         for byte in digest.iter().take(4) {
-            let _ = write!(name, "{byte:02x}");
+            push!(name, "{byte:02x}");
         }
         name
     }
@@ -105,18 +105,18 @@ impl UserProfile {
             .map(|char| if char.is_control() { ' ' } else { char })
             .collect();
         if places {
-            let _ = writeln!(
+            pushln!(
                 block,
                 "# Your profile \u{201c}{named}\u{201d} from {from}, as you wrote it, but for the \
                  lines that place workspaces:\n# Sway Things places them."
             );
         } else {
-            let _ = writeln!(
+            pushln!(
                 block,
                 "# Your profile \u{201c}{named}\u{201d} from {from}, as you wrote it."
             );
         }
-        let _ = writeln!(block, "profile {} {{", self.copy_name());
+        pushln!(block, "profile {} {{", self.copy_name());
         for statement in &self.statements {
             if statement.kind == Kind::OurHook
                 || (places && statement.kind == Kind::PlacesWorkspaces)
@@ -125,14 +125,14 @@ impl UserProfile {
             }
             let mut lines = statement.text.lines();
             if let Some(first) = lines.next() {
-                let _ = writeln!(block, "    {}", first.trim_start());
+                pushln!(block, "    {}", first.trim_start());
             }
             for line in lines {
-                let _ = writeln!(block, "{line}");
+                pushln!(block, "{line}");
             }
         }
         for line in extra {
-            let _ = writeln!(block, "    {line}");
+            pushln!(block, "    {line}");
         }
         block.push_str("}\n");
         Some(block)

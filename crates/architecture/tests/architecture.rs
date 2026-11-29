@@ -8,7 +8,6 @@
 //! then give every new entry its reason; see `wiki/Testing.md`, "Architecture tests".
 
 use std::collections::BTreeSet;
-use std::fmt::Write as _;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -17,6 +16,7 @@ use architecture::blocking::Analysis;
 use architecture::graph::Graph;
 use architecture::rules::{self, Violation};
 use architecture::workspace;
+use sway_things_core::pushln;
 use sway_things_core::registry::Registry;
 
 const UPDATE: &str = "SWAY_THINGS_UPDATE_BASELINE";
@@ -101,27 +101,35 @@ fn the_rules_match_the_baseline() {
     }
     let mut report = String::new();
     for violation in &comparison.new {
-        let _ = writeln!(
+        pushln!(
             report,
             "{}: {}: {} → {}\n  {}.\n  If it can't be repaired now, add it to the baseline with a reason: \
              {UPDATE}=1 cargo test -p sway-things-architecture, then write its `why`.\n",
-            violation.rule, violation.location, violation.from, violation.to, violation.message
+            violation.rule,
+            violation.location,
+            violation.from,
+            violation.to,
+            violation.message
         );
     }
     for entry in &comparison.stale {
-        let _ = writeln!(
+        pushln!(
             report,
             "{}: {} → {} no longer occurs: remove it from crates/architecture/baseline.toml (or rewrite the file \
              with {UPDATE}=1).\n",
-            entry.rule, entry.from, entry.to
+            entry.rule,
+            entry.from,
+            entry.to
         );
     }
     for entry in &comparison.unexplained {
-        let _ = writeln!(
+        pushln!(
             report,
             "{}: {} → {} has no reason: write in its `why` in crates/architecture/baseline.toml why it is \
              accepted and how it will be repaired.\n",
-            entry.rule, entry.from, entry.to
+            entry.rule,
+            entry.from,
+            entry.to
         );
     }
     panic!("the code doesn't match the baseline:\n\n{report}");

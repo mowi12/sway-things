@@ -15,12 +15,11 @@
 //! - [`import`] reads a swaync config (the user's) as a starting point: the options that have
 //!   a setting become stored values, the others are passed through as they are.
 
-use std::fmt::Write as _;
-
 use serde_json::{Map, Value as Json, json};
 
 use super::{HEADER, Stored};
 use crate::command::{Hook, QuickSwitch};
+use crate::push;
 use crate::registry::notifications::{self as keys, swaync};
 use crate::registry::{Registry, Value};
 
@@ -243,7 +242,7 @@ pub fn style(stored: &Stored<'_>, gtk: Gtk) -> String {
     let mut root = Vec::new();
     if let Some(colors) = stored.colors() {
         // swaync 0.11 (GTK 3) names its colors; 0.12 (GTK 4) uses the variables below.
-        let _ = write!(
+        push!(
             text,
             "\n@define-color noti-bg {};\n@define-color text-color {};\n\
              @define-color noti-border-color {};\n@define-color bg-selected {};\n",

@@ -9,8 +9,6 @@
 //! the boxes `.modules-left`, `.modules-center` and `.modules-right`, which is how one rule
 //! reaches every module; workspaces are buttons in `#workspaces`.
 
-use std::fmt::Write as _;
-
 use super::modules::Modules;
 use super::value;
 use crate::command::Color;
@@ -19,6 +17,7 @@ use crate::msg;
 use crate::registry::{Registry, Value, bar as keys, windows};
 use crate::state::State;
 use crate::sway_config::SwayConfig;
+use crate::{push, pushln};
 
 /// The colors of a generated stylesheet.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -171,7 +170,7 @@ pub fn file_url(path: &str) -> Option<String> {
         if byte.is_ascii_alphanumeric() || b"/-._~".contains(&byte) {
             url.push(char::from(byte));
         } else {
-            let _ = write!(url, "%{byte:02X}");
+            push!(url, "%{byte:02X}");
         }
     }
     Some(url)
@@ -259,7 +258,7 @@ pub fn stylesheet(state: &State, sway: Option<&SwayConfig>, modules: &Modules) -
             // waybar's own look, with the font of the Bar page after it, so it wins.
             let mut css = super::modules::WAYBAR_DEFAULT_STYLE.to_owned();
             if let Some(font) = &font {
-                let _ = write!(css, "\n/* The font of the Bar page */\n{}", font_rule(font));
+                push!(css, "\n/* The font of the Bar page */\n{}", font_rule(font));
             }
             return css;
         }
@@ -315,16 +314,16 @@ fn font_declarations(font: &CssFont) -> String {
     let mut css = String::new();
     let families = css_font_family(&font.family);
     if !families.is_empty() {
-        let _ = writeln!(css, "    font-family: {families};");
+        pushln!(css, "    font-family: {families};");
     }
     if let Some((size, unit)) = font.size {
-        let _ = writeln!(css, "    font-size: {size}{unit};");
+        pushln!(css, "    font-size: {size}{unit};");
     }
     if let Some(weight) = font.weight {
-        let _ = writeln!(css, "    font-weight: {weight};");
+        pushln!(css, "    font-weight: {weight};");
     }
     if font.italic {
-        let _ = writeln!(css, "    font-style: italic;");
+        pushln!(css, "    font-style: italic;");
     }
     css
 }
@@ -553,7 +552,7 @@ pub fn generated(
     let mut css = String::new();
     // Tabular figures: a clock or a percentage keeps its width while its digits change, so
     // nothing beside it moves.
-    let _ = writeln!(
+    pushln!(
         css,
         "* {{\n    min-height: 0;\n    font-feature-settings: \"tnum\";"
     );
@@ -564,7 +563,7 @@ pub fn generated(
     // The GTK theme stops at the bar: many themes (and a gtk.css of the user's) fill every box
     // and frame every button, which would show as gray squares behind the pills and under the
     // pointer. Everything in the lanes starts clear, in the bar's text color.
-    let _ = write!(
+    push!(
         css,
         "window#waybar > box,\n.modules-left,\n.modules-center,\n.modules-right,\n{boxes} {{\n    \
          background-color: transparent;\n    background-image: none;\n    border: none;\n    \
@@ -593,7 +592,7 @@ pub fn generated(
     if look.pills {
         // A pill per item, 4 px apart, its frame drawn inside it (a pill whose modules are all
         // empty takes no room). The label of a module on its own fills it, in its shape.
-        let _ = write!(
+        push!(
             css,
             "window#waybar {{\n    background: transparent;\n    color: {text};\n}}\n\n\
              {top} {{\n    background-color: {fill};\n    box-shadow: inset 0 0 0 1px {border};\n    \
@@ -605,7 +604,7 @@ pub fn generated(
             text = css_color(text, 1.0),
         );
     } else {
-        let _ = write!(
+        push!(
             css,
             "window#waybar {{\n    background-color: {fill};\n    border-radius: {radius}px;\n    \
              color: {text};\n}}\n\n{top} {{\n    padding: 0;\n    margin: 0;\n    \
@@ -619,7 +618,7 @@ pub fn generated(
     // area under the pointer is a smaller pill in the pill. A group in a group is only a part of
     // the outer pill.
     let member_padding_css = if look.pills { member_padding } else { padding };
-    let _ = write!(
+    push!(
         css,
         "{member} {{\n    padding: 0 {member_padding_css}px;\n    margin: {INSET}px 0;\n    \
          border-radius: {inner}px;\n    transition: background-color 180ms ease, color 180ms ease;\n}}\n\n"
@@ -635,14 +634,14 @@ pub fn generated(
         .map(|group| format!("#{}", group.id))
         .collect();
     if !outer.is_empty() && look.pills {
-        let _ = write!(
+        push!(
             css,
             "{} {{\n    padding: 0 {INSET}px;\n}}\n\n",
             outer.join(",\n")
         );
     }
     if !nested.is_empty() {
-        let _ = write!(
+        push!(
             css,
             "{} {{\n    padding: 0;\n    margin: 0;\n    background-color: transparent;\n    \
              box-shadow: none;\n}}\n\n",
@@ -650,7 +649,7 @@ pub fn generated(
         );
     }
     // What a drawer hides is a little quieter than what always shows.
-    let _ = write!(
+    push!(
         css,
         "{} {{\n    color: {};\n}}\n\n",
         lanes(" .drawer-child"),
@@ -664,7 +663,7 @@ pub fn generated(
     } else {
         String::new()
     };
-    let _ = write!(
+    push!(
         css,
         "{} {{\n    background-color: {hover};{frame}\n}}\n\n{} {{\n    background-color: {hover};\n}}\n\n",
         join(&[
@@ -684,7 +683,7 @@ pub fn generated(
         if id.is_empty() {
             continue;
         }
-        let _ = write!(
+        push!(
             css,
             "#custom-ai-usage.{id}.logo,\n#custom-ai-alert.{id}.logo,\n#custom-ai-detail.{id}.logo {{\n    \
              background-image: url({url});\n    background-repeat: no-repeat;\n    \
@@ -695,7 +694,7 @@ pub fn generated(
             left = member_padding_css + 19,
         );
     }
-    let _ = write!(
+    push!(
         css,
         "tooltip,\ntooltip.background {{\n    background-color: {tooltip};\n    \
          border: 1px solid {border};\n    border-radius: {tooltip_radius}px;\n}}\n\n\
@@ -745,7 +744,7 @@ fn button_rules(look: &Look, inner: i64) -> String {
     let reset = "background-color: transparent;\n    background-image: none;\n    border: none;\n    \
                  box-shadow: none;\n    text-shadow: none;\n    outline-style: none;";
     let mut css = String::new();
-    let _ = write!(
+    push!(
         css,
         "{buttons} {{\n    {reset}\n    border-radius: {inner}px;\n    min-height: 0;\n    \
          transition: background-color 180ms ease, color 180ms ease;\n}}\n\n\
@@ -796,7 +795,7 @@ fn state_rules(look: &Look) -> String {
         join(&selectors)
     };
     let mut css = String::new();
-    let _ = write!(
+    push!(
         css,
         "{quiet} {{\n    color: {dim};\n}}\n\n\
          {ok} {{\n    color: {ok_color};\n}}\n\n\
@@ -833,7 +832,7 @@ fn pomodoro_rules(look: &Look) -> String {
     let ok = ok_on(background);
     let tint = |color: Color, alpha: f64| css_color(color, alpha);
     let mut css = String::new();
-    let _ = write!(
+    push!(
         css,
         "#custom-pomodoro.idle {{\n    color: {dim};\n}}\n\n\
          #custom-pomodoro.work {{\n    color: {work_text};\n    background-color: {work};\n    \

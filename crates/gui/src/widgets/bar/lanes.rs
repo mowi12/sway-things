@@ -21,7 +21,6 @@
 //! opens its drawer there.
 
 use std::cell::{Cell, RefCell};
-use std::fmt::Write as _;
 use std::rc::Rc;
 
 use gtk::gdk;
@@ -29,6 +28,7 @@ use gtk::glib;
 use gtk::prelude::*;
 use sway_things_core::bar::groups::{self, Drawer, Place};
 use sway_things_core::bar::{Modules, catalog};
+use sway_things_core::push;
 use sway_things_core::registry::{Value, bar as keys};
 
 use super::preview::{group_title, item_missing, item_sample, item_title, spoken};
@@ -358,9 +358,9 @@ impl Lane {
                 );
                 if groups::is_group(name) {
                     let definition = modules.definition(name).unwrap_or_default();
-                    let _ = write!(line, "\u{1f}{:?}", groups::drawer(&definition));
+                    push!(line, "\u{1f}{:?}", groups::drawer(&definition));
                     for member in groups::members_of(modules, name) {
-                        let _ = write!(
+                        push!(
                             line,
                             "\u{1f}{member}\u{1f}{}\u{1f}{}",
                             item_title(modules, &member),

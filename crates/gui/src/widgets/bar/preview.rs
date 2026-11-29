@@ -13,7 +13,6 @@
 //! text of the status command, in the colors of its look.
 
 use std::cell::{Cell, RefCell};
-use std::fmt::Write as _;
 use std::path::PathBuf;
 use std::rc::Rc;
 
@@ -24,6 +23,7 @@ use sway_things_core::bar::preview::Extra;
 use sway_things_core::bar::style::{self, Look};
 use sway_things_core::bar::{Backend, Modules, groups, kind_of, modules::members, templates};
 use sway_things_core::command::Color;
+use sway_things_core::push;
 use sway_things_core::registry::{Value, bar as keys};
 
 use super::{Ctx, dialog, follow, mimic};
@@ -99,23 +99,23 @@ pub(crate) fn css(class: &str, look: &Look, shape: Shape) -> String {
         Some(described) => {
             let families = style::css_font_family(&described.family);
             if !families.is_empty() {
-                let _ = write!(font, "font-family: {families};");
+                push!(font, "font-family: {families};");
             }
             let size =
                 described.size.map_or(
                     13.0,
                     |(size, unit)| if unit == "px" { size } else { size * 4.0 / 3.0 },
                 );
-            let _ = write!(font, "font-size: {:.1}px;", size * shape.scale);
+            push!(font, "font-size: {:.1}px;", size * shape.scale);
             if let Some(weight) = described.weight {
-                let _ = write!(font, "font-weight: {weight};");
+                push!(font, "font-weight: {weight};");
             }
             if described.italic {
                 font.push_str("font-style: italic;");
             }
         }
         None => {
-            let _ = write!(font, "font-size: {:.1}px;", 13.0 * shape.scale);
+            push!(font, "font-size: {:.1}px;", 13.0 * shape.scale);
         }
     }
     let [top, right, bottom, left] = shape.margins;

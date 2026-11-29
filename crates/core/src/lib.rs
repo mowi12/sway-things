@@ -41,6 +41,7 @@ pub mod packages;
 pub mod participant;
 pub mod paths;
 pub mod printers;
+pub mod push;
 pub mod region;
 pub mod registry;
 pub mod scanners;

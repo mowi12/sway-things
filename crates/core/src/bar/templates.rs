@@ -27,6 +27,7 @@ use serde_json::{Map, Value};
 use super::{BarError, WaybarFiles, process};
 use crate::i18n::Msg;
 use crate::msg;
+use crate::push;
 
 /// The line every script of a template has near its top; a script without it isn't one of
 /// ours and is never written over.
@@ -433,11 +434,10 @@ pub enum Installed {
 /// The SHA-256 of `bytes`, as `sha256sum` prints it.
 fn sha256(bytes: &[u8]) -> String {
     use sha2::{Digest, Sha256};
-    use std::fmt::Write as _;
     Sha256::digest(bytes)
         .iter()
         .fold(String::new(), |mut hex, byte| {
-            let _ = write!(hex, "{byte:02x}");
+            push!(hex, "{byte:02x}");
             hex
         })
 }

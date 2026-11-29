@@ -14,7 +14,6 @@
 //!   up or down.
 
 use std::cell::{Cell, RefCell};
-use std::fmt::Write as _;
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -23,6 +22,7 @@ use gtk::prelude::*;
 use sway_things_core::notifications::files::{Files, Inclusion};
 use sway_things_core::notifications::starts::{self, Origin, StartLine};
 use sway_things_core::notifications::{Daemon, Notifications, Server, mako, swaync};
+use sway_things_core::push;
 use sway_things_core::registry::Value;
 use sway_things_core::registry::notifications::{self as keys, swaync as swaync_keys};
 
@@ -470,7 +470,7 @@ fn notes(
             &[("daemons", &names.join(", "))],
         );
         for line in &user_lines {
-            let _ = write!(
+            push!(
                 text,
                 "
 {}:{}: {}",
@@ -480,7 +480,7 @@ fn notes(
             );
         }
         if chosen.is_some() {
-            let _ = write!(text, "\n{}", tr(msg!("Start with sway, below")));
+            push!(text, "\n{}", tr(msg!("Start with sway, below")));
         }
         notes.push(note(&text, None));
     }
@@ -562,7 +562,7 @@ fn mako_note(files: &Files) -> Option<gtk::Widget> {
         ),
     };
     if let Some(target) = files.mako_ours_target() {
-        let _ = write!(
+        push!(
             text,
             "\n{}",
             trf(

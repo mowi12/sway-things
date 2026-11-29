@@ -4,8 +4,8 @@
 //! How the Network page says things: the details of a device and its addresses, the signal and
 //! the security of a network, the kind of a VPN.
 
-use std::fmt::Write as _;
 use sway_things_core::network::{ConnectionKind, Device, Error, IpConfig, Security};
+use sway_things_core::push;
 
 use crate::i18n::{Msg, msg, tr, trf};
 
@@ -68,7 +68,7 @@ pub(super) fn first_address(config: Option<&IpConfig>) -> Option<String> {
 /// `bytes` in hexadecimal, as a key that holds any SSID.
 pub(super) fn hex(bytes: &[u8]) -> String {
     bytes.iter().fold(String::new(), |mut out, byte| {
-        let _ = write!(out, "{byte:02x}");
+        push!(out, "{byte:02x}");
         out
     })
 }

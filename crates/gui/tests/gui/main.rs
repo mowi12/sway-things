@@ -65,7 +65,6 @@ mod swayosd;
 mod wallpaper;
 mod welcome;
 
-use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::time::{Duration, Instant};
