@@ -26,7 +26,7 @@ use sway_things_core::pushln;
 
 use super::preview::fresh_class;
 use super::toast::Toast;
-use super::{Ctx, follow, mimic};
+use super::{Ctx, follow_present, mimic};
 use crate::i18n::{Msg, msg, tr, trf};
 use crate::model::measure::part;
 
@@ -126,7 +126,7 @@ impl Presets {
         // The rules loaded and what the small bars were built from.
         let drawn = RefCell::new((String::new(), String::new()));
         let weak = Rc::downgrade(ctx);
-        follow(ctx.model(), &root, move || {
+        follow_present(ctx, &root, move || {
             let Some(ctx) = weak.upgrade() else { return };
             let extra = ctx
                 .model()
@@ -218,7 +218,11 @@ fn draw_thumbs(
     if *loaded != rules {
         part("bar cards load", || provider.load_from_string(&rules));
     }
-    let key = format!("{left:?}{center:?}{right:?}{}{rules}", modules.text());
+    let key = format!(
+        "{left:?}{center:?}{right:?}{}{}{rules}",
+        modules.text(),
+        ctx.present().checked()
+    );
     *loaded = rules;
     if *built == key {
         return;
@@ -246,6 +250,7 @@ fn fill_thumb(ctx: &Ctx, thumb: &Thumb, modules: &Modules, lanes: [&[String]; 3]
         i32::try_from(number.clamp(0, 200)).unwrap_or(0)
     };
     let bar = mimic::mini_bar(
+        &ctx.present(),
         modules,
         lanes,
         &thumb.class,

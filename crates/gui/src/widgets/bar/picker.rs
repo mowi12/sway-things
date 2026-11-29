@@ -237,8 +237,9 @@ fn pick_row(ctx: &Ctx, modules: &Modules, pick: Pick) -> (gtk::ListBoxRow, Strin
     };
     let mut badges: Vec<(String, bool)> = Vec::new();
     let mut available = true;
+    let present = ctx.present();
     if let Pick::Module(module) = pick {
-        if let Works::No(need) = module.need.check() {
+        if let Works::No(need) = present.works(module.need) {
             match need {
                 Need::Battery | Need::Backlight | Need::Bluetooth | Need::Thermal => {
                     available = false;
@@ -259,7 +260,7 @@ fn pick_row(ctx: &Ctx, modules: &Modules, pick: Pick) -> (gtk::ListBoxRow, Strin
         }
     }
     if let Pick::Template(template) = pick {
-        let missing = template.missing();
+        let missing = present.missing(template.needs);
         if !missing.is_empty() {
             badges.push((
                 trf(

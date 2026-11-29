@@ -18,7 +18,7 @@ use std::rc::Rc;
 
 use gtk::glib;
 use gtk::prelude::*;
-use sway_things_core::bar::catalog::{self, Works};
+use sway_things_core::bar::catalog::{self, Present, Works};
 use sway_things_core::bar::preview::Extra;
 use sway_things_core::bar::style::{self, Look};
 use sway_things_core::bar::{Backend, Modules, groups, kind_of, modules::members, templates};
@@ -26,7 +26,7 @@ use sway_things_core::command::Color;
 use sway_things_core::push;
 use sway_things_core::registry::{Value, bar as keys};
 
-use super::{Ctx, dialog, follow, mimic};
+use super::{Ctx, dialog, follow_present, mimic};
 use crate::i18n::{Msg, msg, tr, trf};
 use crate::model::measure::part;
 
@@ -275,9 +275,9 @@ pub(crate) fn spoken(text: &str) -> String {
         .join(" ")
 }
 
-/// Why item `name` can't work here, if it can't.
-pub(crate) fn item_missing(name: &str) -> Option<String> {
-    match catalog::find(name)?.need.check() {
+/// Why item `name` can't work here, if it can't, as `present` says.
+pub(crate) fn item_missing(present: &Present, name: &str) -> Option<String> {
+    match present.works(catalog::find(name)?.need) {
         Works::Yes => None,
         Works::No(need) => Some(tr(need.missing()).to_owned()),
     }
@@ -393,7 +393,7 @@ impl Preview {
             summary,
             built: Built::default(),
         };
-        follow(ctx.model(), &root, move || {
+        follow_present(ctx, &root, move || {
             if let Some(ctx) = weak.upgrade() {
                 let text = refresh(&ctx, &class, &provider, &parts);
                 set_caption(&parts.caption, &text, wider.get());
@@ -725,11 +725,13 @@ fn refresh(ctx: &Rc<Ctx>, class: &str, provider: &gtk::CssProvider, parts: &Part
         }
     });
     // The items are built again only when what they show changed: their names and
-    // definitions, the samples of swaybar's, the stylesheets (whether a font has a glyph).
+    // definitions, the samples of swaybar's, the stylesheets (whether a font has a glyph), and
+    // whether what the items need was checked.
     let status_command = ctx.value(keys::STATUS_COMMAND);
     let built_from = format!(
-        "{backend:?}|{vertical}|{spacing}|{names:?}|{status_command:?}|{extra:?}|{stylesheets:?}|{}",
-        modules.text()
+        "{backend:?}|{vertical}|{spacing}|{names:?}|{status_command:?}|{extra:?}|{stylesheets:?}|{}|{}",
+        modules.text(),
+        ctx.present().checked()
     );
     if let Some((from, caption)) = parts.built.items.borrow().as_ref() {
         if *from == built_from {

@@ -33,9 +33,11 @@ mod toast;
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use gtk::glib;
 use gtk::prelude::*;
+use gtk::{gio, glib};
+use sway_things_core::bar::catalog::Present;
 use sway_things_core::bar::preview::{Scoped, UserCss};
+use sway_things_core::bar::templates::TEMPLATES;
 use sway_things_core::bar::{Modules, style};
 use sway_things_core::registry::{Registry, Value, bar as keys};
 use sway_things_core::theme;
@@ -73,6 +75,21 @@ pub(crate) struct Ctx {
     /// The stylesheets of the preview and the looks as confined last, for
     /// [`Model::bar_preset_css`].
     scoped: RefCell<Scoped>,
+    /// What the modules and the templates need that is there, checked off the main loop when
+    /// the page is built ([`Ctx::check_present`]); everything counts as there before.
+    present: RefCell<Rc<Present>>,
+    /// What draws again once that check is done.
+    when_checked: WhenChecked,
+}
+
+/// The parts that draw again once [`Ctx::present`] was checked.
+#[derive(Default)]
+struct WhenChecked(RefCell<Vec<Rc<dyn Fn()>>>);
+
+impl std::fmt::Debug for WhenChecked {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(formatter, "WhenChecked({} parts)", self.0.borrow().len())
+    }
 }
 
 thread_local! {
@@ -97,6 +114,8 @@ impl Ctx {
                         shown_modules: RefCell::new(None),
                         shown_user_css: RefCell::new(None),
                         scoped: RefCell::new(Scoped::default()),
+                        present: RefCell::new(Rc::new(Present::default())),
+                        when_checked: WhenChecked::default(),
                     })
                 })
                 .clone()
@@ -219,6 +238,36 @@ impl Ctx {
         self.scoped.borrow_mut()
     }
 
+    /// What the modules and the templates need that is there, as far as checked.
+    pub(crate) fn present(&self) -> Rc<Present> {
+        Rc::clone(&self.present.borrow())
+    }
+
+    /// Checks off the main loop what the modules of the catalog and the templates need, then
+    /// draws the parts that show it again.
+    fn check_present(self: &Rc<Self>) {
+        let checking = gio::spawn_blocking(|| {
+            Present::check(
+                TEMPLATES
+                    .iter()
+                    .flat_map(|template| template.needs.iter().copied()),
+            )
+        });
+        let weak = Rc::downgrade(self);
+        glib::spawn_future_local(async move {
+            let Ok(present) = checking.await else {
+                glib::g_warning!("sway-things", "Bar: checking what the modules need stopped");
+                return;
+            };
+            let Some(ctx) = weak.upgrade() else { return };
+            ctx.present.replace(Rc::new(present));
+            let again: Vec<_> = ctx.when_checked.0.borrow().clone();
+            for refresh in again {
+                refresh();
+            }
+        });
+    }
+
     /// What `cell` of the context keeps, else what `read` reads, kept until the main loop turns
     /// to its next source.
     fn kept<T: 'static>(
@@ -284,6 +333,7 @@ impl Ctx {
 pub fn before(model: &Model, body: &gtk::Box) {
     BUILDING.with(|building| building.replace(None));
     let ctx = Ctx::current(model);
+    ctx.check_present();
     let preview = preview::Preview::new(&ctx);
     body.append(preview.widget());
     let card = backend::card(&ctx);
@@ -389,6 +439,25 @@ pub fn below(model: &Model, row: &SettingRow) -> Vec<gtk::Widget> {
         keys::STATUS_COMMAND => vec![files::row(&ctx)],
         _ => Vec::new(),
     }
+}
+
+/// Like [`follow`], and calls `refresh` again once [`Ctx::present`] was checked: for a part
+/// that shows whether its items can work here.
+#[track_caller]
+pub(crate) fn follow_present(
+    ctx: &Rc<Ctx>,
+    widget: &impl IsA<gtk::Widget>,
+    refresh: impl Fn() + 'static,
+) {
+    let refresh: Rc<dyn Fn()> = Rc::new(refresh);
+    let weak = widget.as_ref().downgrade();
+    let again = Rc::clone(&refresh);
+    ctx.when_checked.0.borrow_mut().push(Rc::new(move || {
+        if weak.upgrade().is_some() {
+            again();
+        }
+    }));
+    follow(ctx.model(), widget, move || refresh());
 }
 
 /// Calls `refresh` now and whenever `model` changes, while `widget` exists.

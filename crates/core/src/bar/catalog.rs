@@ -9,6 +9,7 @@
 //! format strings get a preview ([`preview`]) with sample values for the placeholders a module
 //! fills in.
 
+use std::collections::HashSet;
 use std::path::Path;
 
 use crate::i18n::Msg;
@@ -61,7 +62,7 @@ const fn opt(key: &'static str, title: Msg, kind: Kind) -> Opt {
 }
 
 /// What a module needs to work.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Need {
     /// Nothing beyond waybar.
     Nothing,
@@ -152,6 +153,80 @@ impl Need {
             Self::Pulse => msg!("Needs PipeWire's pipewire-pulse or PulseAudio"),
             Self::PowerProfiles => msg!("Needs power-profiles-daemon or tuned-ppd"),
         }
+    }
+}
+
+/// What is there for the modules of [`MODULES`] and a list of programs, checked once
+/// ([`Present::check`]), so a page asks it without looking at the disk again. Before the
+/// check ([`Present::default`]) everything counts as there.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Present {
+    /// The needs of the modules that aren't there.
+    needs: HashSet<Need>,
+    /// The programs checked that aren't installed.
+    programs: HashSet<&'static str>,
+    /// Whether it was checked.
+    checked: bool,
+}
+
+impl Present {
+    /// Checks every need of [`MODULES`] and whether each of `programs` is installed.
+    ///
+    /// # Blocking
+    ///
+    /// Lists the system's directories and those of `$PATH`.
+    pub fn check(programs: impl IntoIterator<Item = &'static str>) -> Self {
+        let path = std::env::var_os("PATH");
+        Self::check_in(Path::new("/"), path.as_deref(), programs)
+    }
+
+    /// [`Present::check`] with the system's files under `root` and `$PATH` given, for tests.
+    ///
+    /// # Blocking
+    ///
+    /// Reads the directories under `root` and `$PATH`.
+    pub fn check_in(
+        root: &Path,
+        path: Option<&std::ffi::OsStr>,
+        programs: impl IntoIterator<Item = &'static str>,
+    ) -> Self {
+        let wanted: HashSet<Need> = MODULES.iter().map(|module| module.need).collect();
+        let needs = wanted
+            .into_iter()
+            .filter(|need| Need::check_in(*need, root, path) != Works::Yes)
+            .collect();
+        let programs = programs
+            .into_iter()
+            .filter(|program| crate::delegate::find_program(program, path).is_none())
+            .collect();
+        Self {
+            needs,
+            programs,
+            checked: true,
+        }
+    }
+
+    /// Whether `need` is there, as the check found; [`Works::Yes`] before it.
+    pub fn works(&self, need: Need) -> Works {
+        if self.needs.contains(&need) {
+            Works::No(need)
+        } else {
+            Works::Yes
+        }
+    }
+
+    /// Those of `programs` the check found missing.
+    pub fn missing<'a>(&self, programs: &[&'a str]) -> Vec<&'a str> {
+        programs
+            .iter()
+            .copied()
+            .filter(|program| self.programs.contains(program))
+            .collect()
+    }
+
+    /// Whether it was checked, not made by [`Present::default`].
+    pub fn checked(&self) -> bool {
+        self.checked
     }
 }
 
@@ -1185,5 +1260,25 @@ mod tests {
             Need::Program("waybar").check_in(root.path(), None),
             Works::No(Need::Program("waybar"))
         );
+    }
+
+    #[test]
+    fn what_is_present_is_checked_once() {
+        use std::os::unix::fs::PermissionsExt as _;
+        let before = Present::default();
+        assert!(!before.checked());
+        assert_eq!(before.works(Need::Battery), Works::Yes);
+        assert_eq!(before.missing(&["gone"]), [] as [&str; 0]);
+        let root = tempfile::tempdir().unwrap();
+        let bin = root.path().join("bin");
+        std::fs::create_dir_all(&bin).unwrap();
+        std::fs::write(bin.join("here"), "").unwrap();
+        std::fs::set_permissions(bin.join("here"), std::fs::Permissions::from_mode(0o755)).unwrap();
+        let present = Present::check_in(root.path(), Some(bin.as_os_str()), ["here", "gone"]);
+        assert!(present.checked());
+        assert_eq!(present.works(Need::Battery), Works::No(Need::Battery));
+        assert_eq!(present.works(Need::Nothing), Works::Yes);
+        // Only the programs checked can be missing.
+        assert_eq!(present.missing(&["here", "gone", "other"]), ["gone"]);
     }
 }

@@ -24,6 +24,7 @@ use std::rc::Rc;
 
 use gtk::prelude::*;
 use gtk::{gio, glib};
+use sway_things_core::bar::catalog::Present;
 use sway_things_core::bar::preview::css_name;
 use sway_things_core::bar::{Modules, catalog, groups, kind_of, modules::members};
 use sway_things_core::registry::wallpaper::IMAGE;
@@ -144,7 +145,7 @@ pub(super) fn provider_for(widget: &impl IsA<gtk::Widget>) -> gtk::CssProvider {
 /// missing for it; `None` where waybar shows nothing on a quiet desktop.
 pub(super) fn item(ctx: &Rc<Ctx>, modules: &Modules, name: &str) -> Option<(ModuleBox, bool)> {
     let mut iconless = false;
-    let (widget, shown) = module(modules, name, 0, &mut iconless)?;
+    let (widget, shown) = module(&ctx.present(), modules, name, 0, &mut iconless)?;
     let title = item_title(modules, name);
     let shown = if shown.is_empty() {
         title.clone()
@@ -198,6 +199,7 @@ pub(super) fn item(ctx: &Rc<Ctx>, modules: &Modules, name: &str) -> Option<(Modu
 /// rules of the class `class`: what a card of a look shows, built as the preview builds it, but
 /// not to be clicked. `spacing` is waybar's space between items, `height` its height.
 pub(super) fn mini_bar(
+    present: &Present,
     modules: &Modules,
     lanes: [&[String]; 3],
     class: &str,
@@ -222,7 +224,7 @@ pub(super) fn mini_bar(
         let items = gtk::Box::new(gtk::Orientation::Horizontal, spacing);
         items.add_css_class(lane);
         for name in names {
-            if let Some((widget, _)) = module(modules, name, 0, &mut iconless) {
+            if let Some((widget, _)) = module(present, modules, name, 0, &mut iconless) {
                 items.append(&widget);
             }
         }
@@ -236,15 +238,19 @@ pub(super) fn mini_bar(
     root
 }
 
-/// The `widget` of module `name` and the text it shows, at `depth` in groups.
+/// The `widget` of module `name` and the text it shows, at `depth` in groups; none for one
+/// that can't work here, as `present` says.
 fn module(
+    present: &Present,
     modules: &Modules,
     name: &str,
     depth: u8,
     iconless: &mut bool,
 ) -> Option<(ModuleBox, String)> {
     let kind = kind_of(name);
-    if depth > MAX_DEPTH || item_missing(name).is_some() || matches!(kind, "sway/mode" | "privacy")
+    if depth > MAX_DEPTH
+        || item_missing(present, name).is_some()
+        || matches!(kind, "sway/mode" | "privacy")
     {
         return None;
     }
@@ -252,7 +258,7 @@ fn module(
     let (id, class) = css_name(name);
     let outer = ModuleBox::new();
     let (content, shown): (gtk::Widget, String) = if kind.starts_with("group/") {
-        group(modules, definition.as_ref(), depth, iconless)
+        group(present, modules, definition.as_ref(), depth, iconless)
     } else {
         match kind {
             "sway/workspaces" => workspaces(definition.as_ref(), iconless),
@@ -323,6 +329,7 @@ fn module(
 /// before the first one when it opens toward the left, and gives them its children's class. The
 /// drawer opens while the pointer is over the group.
 fn group(
+    present: &Present,
     modules: &Modules,
     definition: Option<&serde_json::Map<String, serde_json::Value>>,
     depth: u8,
@@ -333,7 +340,7 @@ fn group(
     let drawer = definition.and_then(groups::drawer);
     let mut words = Vec::new();
     let mut add = |into: &gtk::Box, member: &str, class: Option<&str>| {
-        if let Some((widget, text)) = module(modules, member, depth + 1, iconless) {
+        if let Some((widget, text)) = module(present, modules, member, depth + 1, iconless) {
             if let Some(class) = class {
                 widget.add_css_class(class);
             }
