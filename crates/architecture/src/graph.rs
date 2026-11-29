@@ -326,6 +326,11 @@ impl Graph {
                 if let Some(defined) = item_name(&item) {
                     self.modules[id].defined.insert(defined);
                 }
+                if let Item::Macro(mac) = &item {
+                    for local in thread_locals(&mac.mac) {
+                        self.modules[id].defined.insert(local.ident.to_string());
+                    }
+                }
                 kept.push(item);
                 continue;
             };
@@ -855,6 +860,48 @@ pub(crate) fn trait_item_attrs(item: &TraitItem) -> &[Attribute] {
         TraitItem::Macro(item) => &item.attrs,
         _ => &[],
     }
+}
+
+/// A `static` declared in a `thread_local!`.
+pub(crate) struct ThreadLocal {
+    /// Its attributes, the doc comment among them.
+    pub attrs: Vec<Attribute>,
+    /// Its name.
+    pub ident: syn::Ident,
+    /// Its initializer, `const { … }` included.
+    pub init: syn::Expr,
+}
+
+/// The statics a `thread_local!` (also `std::thread_local!`) declares; none for another macro or
+/// a body that doesn't parse.
+pub(crate) fn thread_locals(mac: &syn::Macro) -> Vec<ThreadLocal> {
+    if mac
+        .path
+        .segments
+        .last()
+        .is_none_or(|segment| segment.ident != "thread_local")
+    {
+        return Vec::new();
+    }
+    mac.parse_body_with(|input: syn::parse::ParseStream<'_>| {
+        let mut out = Vec::new();
+        while !input.is_empty() {
+            let attrs = input.call(Attribute::parse_outer)?;
+            input.parse::<syn::Visibility>()?;
+            input.parse::<syn::Token![static]>()?;
+            let ident = input.parse()?;
+            input.parse::<syn::Token![:]>()?;
+            input.parse::<syn::Type>()?;
+            input.parse::<syn::Token![=]>()?;
+            let init = input.parse()?;
+            if !input.is_empty() {
+                input.parse::<syn::Token![;]>()?;
+            }
+            out.push(ThreadLocal { attrs, ident, init });
+        }
+        Ok(out)
+    })
+    .unwrap_or_default()
 }
 
 fn item_name(item: &Item) -> Option<String> {

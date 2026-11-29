@@ -152,15 +152,18 @@ The rules, in `crates/architecture/src/rules.rs`:
   primitives that wait (`std::thread::sleep`, `read_dir`, `block_on`, a synchronous `std::process` call, the session
   lock's `wait`, and any use of `core::sway_config::files::Disk`, the real file system behind the parser's `Files`,
   which reads and lists through methods) and follows calls by path (`a::f()`, `Type::f()`, `Self::f()`, an imported
-  `f()`, a function passed as a value) and methods called on `self` (`self.f()`); what runs inside
-  `gio::spawn_blocking`, `blocking::unblock` or `std::thread::spawn` doesn't count. Whole-file reads and writes are no
-  primitives, and a few fast, bounded reads of `/proc`, the state directory and the generated bar file don't block
-  (`NOT_BLOCKING` in `rules.rs`, each with its reason). A core function has a `# Blocking` section in its docs exactly
-  when it blocks (`R5-blocking-docs`; methods of trait impls are left out). Nothing blocks the GUI's main context: a GUI
-  function that may run there (one no other GUI function calls by path, like a signal handler or a page's setup, or one
-  such a function calls outside `gio::spawn_blocking`) may not use a primitive or a blocking core function, and no
-  `async fn` of the core may block the executor that polls it (`R5-blocking-calls`). The command line has no main loop
-  and is left out; a core `async fn` that only it runs is still reported.
+  `f()`, a function passed as a value) and methods called on `self` (`self.f()`). The initializer of a `static` or a
+  `thread_local!` (but a `const { … }` one) is a function of its own, named after the static, and every use of the
+  static (`APPS.with(…)`, `*NAMES`, also by path) calls it: it runs on the first use, which may be any of them. What
+  runs inside `gio::spawn_blocking`, `blocking::unblock` or `std::thread::spawn` doesn't count. Whole-file reads and
+  writes are no primitives, and a few fast, bounded reads of `/proc`, the state directory and the generated bar file
+  don't block (`NOT_BLOCKING` in `rules.rs`, each with its reason). A core function has a `# Blocking` section in its
+  docs exactly when it blocks (`R5-blocking-docs`; methods of trait impls and the initializers of statics are left out,
+  the functions that use a static say it). Nothing blocks the GUI's main context: a GUI function that may run there (one
+  no other GUI function calls by path, like a signal handler or a page's setup, or one such a function calls outside
+  `gio::spawn_blocking`) may not use a primitive or a blocking core function, and no `async fn` of the core may block
+  the executor that polls it (`R5-blocking-calls`). The command line has no main loop and is left out; a core `async fn`
+  that only it runs is still reported.
 
 **Baseline.** The violations accepted until they are repaired are in `crates/architecture/baseline.toml`, one entry per
 rule and edge (`rule`, `from`, `to`) with `why`: the reason and the planned repair. The test fails on a violation that
@@ -180,12 +183,13 @@ its description.
 sequences that resolve to a module of the workspace, so a path a macro builds itself is missed. Single-segment paths
 (`load()` after `use crate::state::load`) count through their `use`, an item a glob brings in through the glob's module.
 Resolution is by name: it doesn't tell a module from a function of the same name in another namespace. R5 follows a
-method called on `self` (`self.f()` is `Self::f`), but no other method call (`x.f()`, `self.field.f()`), whose receiver
-is unknown without types, so blocking reached only through such a method is missed (`wallpaper::cycle::prepare` reads a
-directory through `Collection::pictures`). Neither does it see what the initializer of a `static` or `thread_local!`
-runs on first use (`APPS` in `widgets/apps/mod.rs` lists the installed apps). Its `std::process` check is a heuristic: a
-function counts when it names `std::process::Command` or `Child` and calls `.status()`, `.output()`, `.wait()` or
-`.wait_with_output()`.
+method called on `self` (`self.f()` is `Self::f`), but no other method call (`x.f()`, `self.field.f()`): its receiver is
+unknown without types, and going by the method's name alone would tie every `.list()` or `.get()` to whichever types of
+the workspace have one, so blocking reached only through such a method is missed; call it by path
+(`Collection::pictures(&collection, …)`) where it matters. A static counts as used where it is named in upper case
+(`APPS`) or by path, as Rust names statics; a static named otherwise is seen only by path. Its `std::process` check is a
+heuristic: a function counts when it names `std::process::Command` or `Child` and calls `.status()`, `.output()`,
+`.wait()` or `.wait_with_output()`.
 
 ## Fuzzing
 

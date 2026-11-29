@@ -960,3 +960,73 @@ fn a_core_function_says_blocking_exactly_when_it_blocks() -> Result {
     );
     Ok(())
 }
+
+#[test]
+fn a_use_of_a_static_runs_its_initializer() -> Result {
+    let graph = core_and_gui(
+        &[
+            ("lib.rs", "pub mod files;"),
+            (
+                "files.rs",
+                "/// Lists.\n///\n/// # Blocking\n///\n/// Reads a directory.\n\
+                 pub fn list() -> u8 { let _ = std::fs::read_dir(\"/x\"); 0 }\n\
+                 pub static NAMES: LazyLock<u8> = LazyLock::new(|| list());\n\
+                 /// Names.\npub fn names() -> u8 { *NAMES }",
+            ),
+        ],
+        &[
+            ("lib.rs", "mod lists; mod page;"),
+            (
+                "lists.rs",
+                "use sway_things_core::files;\n\
+                 thread_local! {\n\
+                 /// Listed once.\n\
+                 pub static LISTED: Vec<u8> = vec![files::list()];\n\
+                 static EMPTY: Cell<u8> = const { Cell::new(0) }\n\
+                 }\n\
+                 pub static LAZY: LazyLock<u8> = LazyLock::new(|| files::list());\n\
+                 static PLAIN: OnceLock<u8> = OnceLock::new();\n\
+                 pub fn count() -> usize { LISTED.with(Vec::len) }\n\
+                 fn quiet() { EMPTY.with(Cell::get); let _ = PLAIN.get(); }\n\
+                 fn local() { let listed = 1; let _ = listed; }\n\
+                 fn off() { let _ = gtk::gio::spawn_blocking(|| *LAZY); }",
+            ),
+            (
+                "page.rs",
+                "fn build() { crate::lists::LISTED.with(|_| ()); }",
+            ),
+        ],
+    )?;
+    assert_eq!(
+        blocking(&graph, &[]),
+        names(&[
+            "core::files::NAMES",
+            "core::files::list",
+            "core::files::names",
+            "gui::lists::LAZY",
+            "gui::lists::LISTED",
+            "gui::lists::count",
+            "gui::page::build"
+        ])
+    );
+    // The initializer reaches the core on the main context; `LAZY` is used only in a thread.
+    assert_eq!(
+        calls(&graph),
+        [found(
+            rules::BLOCKING_CALLS,
+            "gui::lists::LISTED",
+            "core::files::list"
+        )]
+    );
+    // The function that uses the static says it blocks, not the static.
+    let analysis = Analysis::build(&graph, &[]);
+    assert_eq!(
+        violations(rules::blocking_docs(&graph, &analysis)),
+        [found(
+            rules::BLOCKING_DOCS,
+            "core::files::names",
+            "missing # Blocking"
+        )]
+    );
+    Ok(())
+}

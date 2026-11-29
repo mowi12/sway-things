@@ -5,10 +5,11 @@
 //! primitives that wait for something.
 //!
 //! **Nodes** are the functions with a body: free functions, associated functions and methods
-//! (named after the type, `core::session::lock::Lock::wait`), and the default methods of traits.
-//! Functions nested in a body, the initializers of `static`s and `thread_local!`s, and the items
-//! the module graph leaves out (`#[cfg(test)]`, `test-support`) are none: what an initializer
-//! runs on first use isn't seen.
+//! (named after the type, `core::session::lock::Lock::wait`), and the default methods of traits;
+//! and the initializers of the `static`s and `thread_local!`s of a module, named after the static
+//! (`gui::widgets::apps::DIRS`), but a `const { … }` one: what runs on the static's first use.
+//! Functions and statics nested in a body and the items the module graph leaves out
+//! (`#[cfg(test)]`, `test-support`) are none.
 //!
 //! **Primitives** ([`Primitive`]):
 //! - `std::thread::sleep`;
@@ -30,9 +31,10 @@
 //!
 //! **Calls** are paths that name a function node: `a::b::f(..)`, `Type::f(..)`, `Self::f(..)`,
 //! `f(..)` after `use a::b::f`, and such a path passed as a value (`.map(Self::read)`), and a method
-//! called on `self` (`self.f()`, as `Self::f`). Other method calls (`x.f()`, `self.field.f()`) are
-//! not followed: without types their receiver is unknown. Calls inside macro bodies that parse as
-//! expressions (`format!`, `glib::clone!`) count.
+//! called on `self` (`self.f()`, as `Self::f`). A use of a static calls its initializer: its path,
+//! or its name alone when written in upper case (`APPS.with(..)`), which a local never is. Other
+//! method calls (`x.f()`, `self.field.f()`) are not followed: without types their receiver is
+//! unknown. Calls inside macro bodies that parse as expressions (`format!`, `glib::clone!`) count.
 //!
 //! A function **blocks** when its body uses a primitive or calls a function that blocks. What runs
 //! in the closure (or the function) given to `gio::spawn_blocking`, `blocking::unblock` or
@@ -119,6 +121,19 @@ pub struct Use {
     pub off_thread: bool,
 }
 
+/// What a function node is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Origin {
+    /// A free function, an associated function or method of a type, or a default method of a
+    /// trait.
+    Function,
+    /// A method that implements a trait method (`impl Trait for Type`).
+    TraitImpl,
+    /// The initializer of a `static` or a `thread_local!`, named after the static: what runs on
+    /// its first use.
+    Static,
+}
+
 /// A function node.
 #[derive(Debug, Clone)]
 pub struct Function {
@@ -132,8 +147,8 @@ pub struct Function {
     pub location: String,
     /// Whether it is an `async fn`.
     pub is_async: bool,
-    /// Whether it implements a trait method (`impl Trait for Type`).
-    pub trait_impl: bool,
+    /// What it is: a function, a method of a trait impl, or the initializer of a static.
+    pub origin: Origin,
     /// Whether its doc comment has a `# Blocking` section.
     pub documented: bool,
     /// The primitives and functions its body uses.
@@ -322,88 +337,152 @@ fn path_segments(path: &syn::Path) -> Vec<String> {
 
 /// The functions of one module's items.
 fn collect(graph: &Graph, module: usize, items: &[Item], out: &mut Vec<Function>) {
-    let file = &graph.modules()[module].file;
-    let name_of = |key: &(usize, Vec<String>)| {
-        format!("{}::{}", graph.modules()[key.0].name, key.1.join("::"))
-    };
     for item in items {
         if graph::test_only(graph::item_attrs(item)) {
             continue;
         }
         match item {
-            Item::Fn(function) => {
-                let key = (module, vec![function.sig.ident.to_string()]);
-                let uses = body_uses(graph, module, None, &function.sig, &function.block);
-                out.push(Function {
+            Item::Fn(function) => out.push(node(
+                graph,
+                module,
+                None,
+                &function.sig,
+                &function.block,
+                &function.attrs,
+                Origin::Function,
+            )),
+            Item::Static(item) => {
+                out.extend(initializer(
+                    graph,
                     module,
-                    name: name_of(&key),
-                    key,
-                    location: format!("{file}:{}", graph::line(function.sig.ident.span())),
-                    is_async: function.sig.asyncness.is_some(),
-                    trait_impl: false,
-                    documented: documented(&function.attrs),
-                    uses,
-                });
+                    &item.ident,
+                    &item.attrs,
+                    &item.expr,
+                ));
+            }
+            Item::Macro(item) => {
+                for local in graph::thread_locals(&item.mac) {
+                    if !graph::test_only(&local.attrs) {
+                        out.extend(initializer(
+                            graph,
+                            module,
+                            &local.ident,
+                            &local.attrs,
+                            &local.init,
+                        ));
+                    }
+                }
             }
             Item::Impl(implementation) => {
                 let Some(owner) = self_type(graph, module, &implementation.self_ty) else {
                     continue;
                 };
+                let origin = if implementation.trait_.is_some() {
+                    Origin::TraitImpl
+                } else {
+                    Origin::Function
+                };
                 for item in &implementation.items {
-                    let ImplItem::Fn(function) = item else {
-                        continue;
-                    };
-                    if graph::test_only(&function.attrs) {
-                        continue;
+                    if let ImplItem::Fn(function) = item {
+                        if !graph::test_only(&function.attrs) {
+                            out.push(node(
+                                graph,
+                                module,
+                                Some(&owner),
+                                &function.sig,
+                                &function.block,
+                                &function.attrs,
+                                origin,
+                            ));
+                        }
                     }
-                    let mut path = owner.1.clone();
-                    path.push(function.sig.ident.to_string());
-                    let key = (owner.0, path);
-                    let uses =
-                        body_uses(graph, module, Some(&owner), &function.sig, &function.block);
-                    out.push(Function {
-                        module,
-                        name: name_of(&key),
-                        key,
-                        location: format!("{file}:{}", graph::line(function.sig.ident.span())),
-                        is_async: function.sig.asyncness.is_some(),
-                        trait_impl: implementation.trait_.is_some(),
-                        documented: documented(&function.attrs),
-                        uses,
-                    });
                 }
             }
             Item::Trait(definition) => {
                 let owner = (module, vec![definition.ident.to_string()]);
                 for item in &definition.items {
-                    let TraitItem::Fn(function) = item else {
-                        continue;
-                    };
-                    let Some(block) = &function.default else {
-                        continue;
-                    };
-                    if graph::test_only(&function.attrs) {
-                        continue;
+                    if let TraitItem::Fn(function) = item {
+                        if let (Some(block), false) =
+                            (&function.default, graph::test_only(&function.attrs))
+                        {
+                            out.push(node(
+                                graph,
+                                module,
+                                Some(&owner),
+                                &function.sig,
+                                block,
+                                &function.attrs,
+                                Origin::Function,
+                            ));
+                        }
                     }
-                    let mut path = owner.1.clone();
-                    path.push(function.sig.ident.to_string());
-                    let key = (owner.0, path);
-                    let uses = body_uses(graph, module, Some(&owner), &function.sig, block);
-                    out.push(Function {
-                        module,
-                        name: name_of(&key),
-                        key,
-                        location: format!("{file}:{}", graph::line(function.sig.ident.span())),
-                        is_async: function.sig.asyncness.is_some(),
-                        trait_impl: false,
-                        documented: documented(&function.attrs),
-                        uses,
-                    });
                 }
             }
             _ => {}
         }
     }
+}
+
+/// The node of a function of `module` with a body: a free one, or one of the type or trait
+/// `owner` (its module and path).
+fn node(
+    graph: &Graph,
+    module: usize,
+    owner: Option<&(usize, Vec<String>)>,
+    signature: &syn::Signature,
+    block: &syn::Block,
+    attrs: &[Attribute],
+    origin: Origin,
+) -> Function {
+    let (defining, mut path) = owner.cloned().unwrap_or((module, Vec::new()));
+    path.push(signature.ident.to_string());
+    let key = (defining, path);
+    Function {
+        module,
+        name: format!("{}::{}", graph.modules()[key.0].name, key.1.join("::")),
+        key,
+        location: format!(
+            "{}:{}",
+            graph.modules()[module].file,
+            graph::line(signature.ident.span())
+        ),
+        is_async: signature.asyncness.is_some(),
+        origin,
+        documented: documented(attrs),
+        uses: body_uses(graph, module, owner, |body| {
+            body.visit_signature(signature);
+            body.visit_block(block);
+        }),
+    }
+}
+
+/// The node of the initializer `init` of the static `ident` of `module`: what runs on its first
+/// use. `None` for a `const { … }` initializer, which runs at compile time.
+fn initializer(
+    graph: &Graph,
+    module: usize,
+    ident: &syn::Ident,
+    attrs: &[Attribute],
+    init: &Expr,
+) -> Option<Function> {
+    if matches!(init, Expr::Const(_)) {
+        return None;
+    }
+    let key = (module, vec![ident.to_string()]);
+    Some(Function {
+        module,
+        name: format!("{}::{ident}", graph.modules()[module].name),
+        key,
+        location: format!(
+            "{}:{}",
+            graph.modules()[module].file,
+            graph::line(ident.span())
+        ),
+        is_async: false,
+        origin: Origin::Static,
+        documented: documented(attrs),
+        uses: body_uses(graph, module, None, |body| body.visit_expr(init)),
+    })
 }
 
 /// The module and path that define the type of an `impl`.
@@ -421,12 +500,12 @@ fn self_type(graph: &Graph, module: usize, ty: &syn::Type) -> Option<(usize, Vec
     }
 }
 
-fn body_uses(
-    graph: &Graph,
+/// The uses of a body, which `fill` visits.
+fn body_uses<'g>(
+    graph: &'g Graph,
     module: usize,
-    owner: Option<&(usize, Vec<String>)>,
-    signature: &syn::Signature,
-    block: &syn::Block,
+    owner: Option<&'g (usize, Vec<String>)>,
+    fill: impl FnOnce(&mut Body<'g>),
 ) -> Vec<Use> {
     let mut body = Body {
         graph,
@@ -437,8 +516,7 @@ fn body_uses(
         names_process: false,
         process_calls: Vec::new(),
     };
-    body.visit_signature(signature);
-    body.visit_block(block);
+    fill(&mut body);
     let mut uses = body.uses;
     if body.names_process {
         uses.extend(
@@ -548,6 +626,15 @@ fn primitive(path: &[String]) -> Option<Primitive> {
     }
 }
 
+/// Whether a name is written in upper case, as statics and constants are (`APPS`, `MAX_2`).
+fn is_upper_case(ident: &syn::Ident) -> bool {
+    let name = ident.to_string();
+    name.chars().any(|c| c.is_ascii_uppercase())
+        && name
+            .chars()
+            .all(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || c == '_')
+}
+
 fn names_process(path: &[String]) -> bool {
     let path: Vec<&str> = path.iter().map(String::as_str).collect();
     matches!(path.as_slice(), ["std", "process", "Command" | "Child", ..])
@@ -577,9 +664,12 @@ impl<'ast> Visit<'ast> for Body<'_> {
 
     fn visit_expr_path(&mut self, path: &'ast syn::ExprPath) {
         // A single name is a function only when called: `x` alone is mostly a local variable,
-        // which may share the name of a function.
+        // which may share the name of a function. A name in upper case (`APPS`) is a static or a
+        // constant, never a local: its use runs the static's initializer.
         if path.qself.is_none()
-            && (path.path.segments.len() > 1 || path.path.leading_colon.is_some())
+            && (path.path.segments.len() > 1
+                || path.path.leading_colon.is_some()
+                || path.path.get_ident().is_some_and(is_upper_case))
         {
             self.expr_path(&path.path);
         }

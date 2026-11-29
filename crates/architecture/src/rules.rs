@@ -31,7 +31,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::blocking::{Analysis, Target};
+use crate::blocking::{Analysis, Origin, Target};
 use crate::graph::{Edge, Graph, Module};
 use crate::literals;
 
@@ -656,14 +656,17 @@ pub fn stand_ins(graph: &Graph) -> Vec<Violation> {
 
 /// The functions of the core whose docs don't say right whether they block (R5): one that blocks
 /// needs a `# Blocking` section, one that doesn't may not have one. Methods of trait impls are left
-/// out; their docs are the trait's.
+/// out, their docs are the trait's; so are the initializers of statics, whose blocking the
+/// functions that use the static carry.
 pub fn blocking_docs(graph: &Graph, analysis: &Analysis) -> Vec<Violation> {
     let modules = graph.modules();
     analysis
         .functions
         .iter()
         .enumerate()
-        .filter(|(_, function)| crate_of(&modules[function.module]) == CORE && !function.trait_impl)
+        .filter(|(_, function)| {
+            crate_of(&modules[function.module]) == CORE && function.origin == Origin::Function
+        })
         .filter_map(|(node, function)| {
             let blocks = analysis.blocks(node);
             if blocks == function.documented {
