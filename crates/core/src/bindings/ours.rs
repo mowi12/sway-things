@@ -27,12 +27,12 @@ use crate::sway_config::bindings::keys::{self, Modifiers};
 use crate::sway_config::bindings::{FileLine, Origin};
 use crate::sway_config::bindings::{Flags, Line, LineError};
 
+pub use crate::registry::shortcuts::item::{
+    CHANGE, Item, item_text, parse, parse_item, parse_strict,
+};
 pub use crate::registry::shortcuts::{
     BINDINGS, BRIGHTNESS, BRIGHTNESS_OSD, MODIFIER, PLAYER, PLAYER_OSD, VOLUME, VOLUME_OSD,
     check_item, modifier_of,
-};
-pub use crate::sway_config::bindings::item::{
-    CHANGE, Item, item_text, parse, parse_item, parse_strict,
 };
 
 /// The main modifier stored in `state`.

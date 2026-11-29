@@ -795,7 +795,7 @@ names it.
   consists only of letters, digits, `-`, `_` and `.` (no `/`, so nothing leads out of the directories), and an entry's
   command line can't start with `-`: an option of sway's `exec` (`--no-startup-id`) would reach the shell as its
   command. _Start Now_ and _Start Them Now_ save what isn't saved yet (the systemd unit, an entry just changed), then
-  send the same `exec` over IPC.
+  send the same `exec` over IPC, built by the core (`Entry::command`, `Runner::command`).
 - **The user's `exec` lines** (`hand_written`): every top-level `exec` and `exec_always` of the user's config with file
   and line, and the runner of XDG autostart entries one starts (`dex` with `-a`/`--autostart`, or a line naming
   `xdg-desktop-autostart.target` or Sway Things' unit; a session target such as `sway-session.target` counts only

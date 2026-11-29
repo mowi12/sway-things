@@ -37,7 +37,7 @@ mod tests;
 
 use std::path::{Path, PathBuf};
 
-use crate::sway_config::Files;
+use crate::sway_config::{Disk, Files};
 
 /// The themes GTK 3 builds in, found without a directory.
 pub const BUILTIN_GTK_THEMES: [&str; 2] = ["Adwaita", "HighContrast"];
@@ -122,6 +122,16 @@ pub fn icon_dirs(files: &impl Files) -> Vec<PathBuf> {
         .map(|dir| dir.join("icons"))
         .collect();
     with_home_dir(files, dirs, ".icons")
+}
+
+/// The installed GTK themes on disk, as [`gtk_themes`] lists them.
+pub fn gtk_themes_on_disk() -> Vec<Theme> {
+    gtk_themes(&Disk)
+}
+
+/// The installed icon themes on disk, as [`icon_themes`] lists them.
+pub fn icon_themes_on_disk() -> Vec<Theme> {
+    icon_themes(&Disk)
 }
 
 /// The installed GTK themes with those GTK builds in, sorted by title (ignoring case).

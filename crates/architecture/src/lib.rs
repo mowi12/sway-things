@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! Architecture tests of Sway Things: the module graph of the crates `core`, `cli` and `gui`, the
-//! rules it must follow (layers of the core, no cycles, no spelled-out keys and hooks, stand-ins only
-//! for tests) and the baseline of the violations that are accepted until they are repaired.
+//! rules it must follow (layers of the core, front ends that reach sway only through the core, no
+//! cycles, no spelled-out keys and hooks, stand-ins only for tests) and the baseline of the
+//! violations that are accepted until they are repaired.
 //!
 //! The checks themselves are the integration tests in `tests/`; this library builds the graph,
 //! evaluates the rules and reads and writes the baseline. It is a dev-only crate: never built by the

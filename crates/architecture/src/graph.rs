@@ -119,6 +119,23 @@ pub enum Named {
     Item(usize, Vec<String>),
 }
 
+impl Named {
+    /// The module that defines what the path names, or the module itself.
+    pub fn module(&self) -> usize {
+        match self {
+            Self::Module(module) | Self::Item(module, _) => *module,
+        }
+    }
+
+    /// The name of the item as its module defines it (`Type` for `Type::f`); `None` for a module.
+    pub fn item(&self) -> Option<&str> {
+        match self {
+            Self::Module(_) => None,
+            Self::Item(_, path) => path.first().map(String::as_str),
+        }
+    }
+}
+
 /// An edge: `from` uses something defined in `to`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Edge {
@@ -130,27 +147,27 @@ pub struct Edge {
     pub lines: Vec<usize>,
 }
 
+/// One item that a module uses from another module: the finer grain of an [`Edge`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Use {
+    /// The using module.
+    pub from: usize,
+    /// The module that defines the item.
+    pub to: usize,
+    /// The item's name as `to` defines it (`Type` for `Type::f`); `None` where the module itself is
+    /// used: a glob import, or a public re-export of the module.
+    pub item: Option<String>,
+    /// The lines in `from`'s file where it is used, sorted; 0 where unknown.
+    pub lines: Vec<usize>,
+}
+
 /// The module graph of a set of units.
 pub struct Graph {
     modules: Vec<Module>,
     roots: Vec<usize>,
     externs: BTreeMap<String, usize>,
     edges: BTreeMap<(usize, usize), BTreeSet<usize>>,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Target {
-    Module(usize),
-    /// An item (function, type, constant, …) defined in this module.
-    Item(usize),
-}
-
-impl Target {
-    fn module(self) -> usize {
-        match self {
-            Self::Module(module) | Self::Item(module) => module,
-        }
-    }
+    uses: BTreeMap<(usize, usize, Option<String>), BTreeSet<usize>>,
 }
 
 /// The `(module, name)` lookups a resolution has made, so an import or glob loop ends.
@@ -168,6 +185,7 @@ impl Graph {
             roots: Vec::new(),
             externs: BTreeMap::new(),
             edges: BTreeMap::new(),
+            uses: BTreeMap::new(),
         };
         for (index, unit) in units.iter().enumerate() {
             let text = unit
@@ -191,9 +209,14 @@ impl Graph {
                 collector.visit_item(item);
             }
             let found = collector.found;
-            for (to, line) in found {
+            for (to, item, line) in found {
                 if to != module {
                     graph.edges.entry((module, to)).or_default().insert(line);
+                    graph
+                        .uses
+                        .entry((module, to, item))
+                        .or_default()
+                        .insert(line);
                 }
             }
         }
@@ -217,6 +240,25 @@ impl Graph {
             .map(|(&(from, to), lines)| Edge {
                 from,
                 to,
+                lines: lines.iter().copied().collect(),
+            })
+            .collect()
+    }
+
+    /// Whether the module with the full name `module` defines an item `name` itself.
+    pub fn defines(&self, module: &str, name: &str) -> bool {
+        self.module(module)
+            .is_some_and(|module| self.modules[module].defined.contains(name))
+    }
+
+    /// All uses of an item (or a module) of another module, sorted by `from`, `to` and the item.
+    pub fn uses(&self) -> Vec<Use> {
+        self.uses
+            .iter()
+            .map(|((from, to, item), lines)| Use {
+                from: *from,
+                to: *to,
+                item: item.clone(),
                 lines: lines.iter().copied().collect(),
             })
             .collect()
@@ -334,64 +376,6 @@ impl Graph {
         module.items = kept;
         Ok(id)
     }
-
-    /// Resolves a path as written in module `ctx`.
-    fn resolve(&self, ctx: usize, segments: &[String], seen: &mut Seen) -> Option<Target> {
-        let (first, mut rest) = segments.split_first()?;
-        let unit = self.modules[ctx].unit;
-        let mut current = match first.as_str() {
-            "::" => {
-                let (name, after) = rest.split_first()?;
-                rest = after;
-                Target::Module(*self.externs.get(name)?)
-            }
-            "crate" => Target::Module(*self.roots.get(unit)?),
-            "self" => Target::Module(ctx),
-            "super" => Target::Module(self.modules[ctx].parent?),
-            name => match self.lookup(ctx, name, seen) {
-                Some(target) => target,
-                None => Target::Module(*self.externs.get(name)?),
-            },
-        };
-        for segment in rest {
-            current = match current {
-                Target::Module(module) => match segment.as_str() {
-                    "self" => current,
-                    "super" => Target::Module(self.modules[module].parent?),
-                    name => self
-                        .lookup(module, name, seen)
-                        .unwrap_or(Target::Item(module)),
-                },
-                // An associated item or a variant: still defined where the type is.
-                Target::Item(_) => current,
-            };
-        }
-        Some(current)
-    }
-
-    /// Finds what `name` means in `module`: a child module, an import, an item defined there, or a
-    /// name a glob import brings in.
-    fn lookup(&self, module: usize, name: &str, seen: &mut Seen) -> Option<Target> {
-        if !seen.insert((module, name.to_owned())) {
-            return None;
-        }
-        let data = &self.modules[module];
-        if let Some(&child) = data.children.get(name) {
-            return Some(Target::Module(child));
-        }
-        if let Some(segments) = data.imports.get(name) {
-            return self.resolve(module, segments, seen);
-        }
-        if data.defined.contains(name) {
-            return Some(Target::Item(module));
-        }
-        data.globs
-            .iter()
-            .find_map(|glob| match self.resolve(module, glob, seen) {
-                Some(Target::Module(source)) if source != module => self.lookup(source, name, seen),
-                _ => None,
-            })
-    }
 }
 
 impl Graph {
@@ -450,14 +434,17 @@ impl Graph {
         if data.defined.contains(name) {
             return Some(Named::Item(module, vec![name.to_owned()]));
         }
-        data.globs
-            .iter()
-            .find_map(|glob| match self.resolve_named_in(module, glob, seen) {
+        // The path of a glob is resolved with its own copy of the lookups made so far: the
+        // lookups it makes itself (`sway_things_core`, `ipc`) would otherwise count as made when
+        // the path that asked for `name` goes on to the same modules.
+        data.globs.iter().find_map(|glob| {
+            match self.resolve_named_in(module, glob, &mut seen.clone()) {
                 Some(Named::Module(source)) if source != module => {
                     self.lookup_named(source, name, seen)
                 }
                 _ => None,
-            })
+            }
+        })
     }
 
     /// A path written in module `ctx` with its first segment replaced through the module's
@@ -637,14 +624,19 @@ impl<'ast> Visit<'ast> for Uses {
 struct Edges<'g> {
     graph: &'g Graph,
     from: usize,
-    found: Vec<(usize, usize)>,
+    found: Vec<(usize, Option<String>, usize)>,
 }
 
 impl Edges<'_> {
     fn path(&mut self, segments: &[String], line: usize) {
-        if let Some(target) = self.graph.resolve(self.from, segments, &mut Seen::new()) {
-            self.found.push((target.module(), line));
+        if let Some(named) = self.graph.resolve_named(self.from, segments) {
+            self.add(&named, line);
         }
+    }
+
+    fn add(&mut self, named: &Named, line: usize) {
+        self.found
+            .push((named.module(), named.item().map(str::to_owned), line));
     }
 
     /// Scans a token stream for `a::b…` sequences (macro bodies, attribute arguments).
@@ -711,12 +703,12 @@ impl<'ast> Visit<'ast> for Edges<'_> {
         for leaf in use_leaves(item) {
             match leaf {
                 Leaf::Named { segments, line, .. } => {
-                    match self.graph.resolve(self.from, &segments, &mut Seen::new()) {
+                    match self.graph.resolve_named(self.from, &segments) {
                         // Importing a module is no edge by itself; the paths through it are. A
                         // public re-export of a module is part of this module's API, so it counts.
-                        Some(Target::Module(module)) if public => self.found.push((module, line)),
-                        Some(Target::Module(_)) | None => {}
-                        Some(Target::Item(module)) => self.found.push((module, line)),
+                        Some(named @ Named::Module(_)) if public => self.add(&named, line),
+                        Some(Named::Module(_)) | None => {}
+                        Some(named @ Named::Item(..)) => self.add(&named, line),
                     }
                 }
                 Leaf::Glob { segments, line } => self.path(&segments, line),

@@ -11,6 +11,7 @@
 
 use std::path::{Path, PathBuf};
 
+use crate::include::IncludeStatus;
 use crate::sway_config::SwayConfig;
 
 /// The client the bindings run.
@@ -48,18 +49,18 @@ pub enum Server {
 }
 
 /// Whether the server runs for this session, or what starts it: an `exec` or `exec_always` of
-/// the user's `config` with `swayosd-server` in it (outside the files Sway Things generates in
-/// `ours`), or an enabled systemd user unit of SwayOSD. Reads `/proc` and the directories of
-/// the units; nothing is run.
+/// the user's config as `status` read it, with `swayosd-server` in it (outside the files Sway
+/// Things generates in `ours`), or an enabled systemd user unit of SwayOSD. Reads `/proc` and
+/// the directories of the units; nothing is run.
 ///
 /// # Blocking
 ///
 /// Reads the systemd user unit directories.
-pub fn server(config: &SwayConfig, ours: &Path) -> Server {
+pub fn server(status: &IncludeStatus, ours: &Path) -> Server {
     if !crate::outputs::session_processes(SERVER).is_empty() {
         return Server::Runs;
     }
-    started(config, ours, &unit_directories())
+    started(status.config(), ours, &unit_directories())
 }
 
 /// What starts the server, without asking whether it runs: `config` outside `ours`, then the

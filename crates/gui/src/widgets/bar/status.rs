@@ -19,7 +19,6 @@ use sway_things_core::bar::import::{self, Found};
 use sway_things_core::bar::process::{self, Edit, Handover, Starter, TakesEffect};
 use sway_things_core::bar::{Backend, WaybarFiles, tilde};
 use sway_things_core::registry::{Value, bar as keys};
-use sway_things_core::sway_config::Disk;
 
 use crate::i18n::{Msg, msg, tr, trf};
 use crate::model::Model;
@@ -681,7 +680,7 @@ impl Status {
 
     /// The user's own waybar config, with _Import as starting point…_, if there is one.
     fn import_line(&self, model: &Model, files: &WaybarFiles) {
-        let Some(found) = import::find(&Disk, &files.dir) else {
+        let Some(found) = import::find_on_disk(&files.dir) else {
             return;
         };
         let line = gtk::Box::new(gtk::Orientation::Horizontal, 12);
@@ -844,7 +843,7 @@ fn run_import(button: &gtk::Button, model: &Model, found: &Found) {
         #[weak]
         button,
         async move {
-            let read = gtk::gio::spawn_blocking(move || import::read(&found, &Disk)).await;
+            let read = gtk::gio::spawn_blocking(move || import::read_on_disk(&found)).await;
             button.set_sensitive(true);
             let window = button.root().and_downcast::<gtk::Window>();
             let imported = match read {

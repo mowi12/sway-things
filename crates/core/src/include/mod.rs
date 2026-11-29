@@ -62,7 +62,7 @@ use crate::i18n::Text;
 use crate::paths::Locations;
 use crate::registry::ConfigFile;
 use crate::sway_config::{
-    Diagnostic, DiagnosticKind, Directive, Files, Include, SwayConfig, parse,
+    Diagnostic, DiagnosticKind, Directive, Disk, Files, Include, SwayConfig, parse,
 };
 use crate::{msg, msg_plural};
 
@@ -148,6 +148,12 @@ fn find(main: &Path, overlay: &Overlay<'_>) -> Found {
 }
 
 impl IncludeStatus {
+    /// [`detect`](Self::detect) on the real file system: reads the sway config at `main` from
+    /// disk and looks for includes of the generated files in `locations`.
+    pub fn detect_on_disk(main: Option<&Path>, locations: &Locations) -> Self {
+        Self::detect(main, &Disk, locations)
+    }
+
     /// Reads the sway config at `main` through `files` and looks for includes of the generated
     /// files in `locations`. `main` is the config sway loads: the one `GET_VERSION` names in a
     /// session, otherwise [`default_path`](crate::sway_config::default_path); `None` if there

@@ -17,7 +17,6 @@ use gtk::prelude::*;
 use gtk::{gdk, glib};
 use sway_things_core::cursor::{DEFAULT_SIZE, DEFAULT_THEME};
 use sway_things_core::registry::{MAP_AUTOMATIC, MAP_DESKTOP, Registry, Setting, Value};
-use sway_things_core::sway_config::Disk;
 
 use super::SettingRow;
 use crate::i18n::{msg, tr, trf};
@@ -193,7 +192,7 @@ fn preview(title: &str) -> Option<gdk::Texture> {
                     .flatten()
             })?;
         let size = u32::try_from(PREVIEW_SIZE).ok()?;
-        let image = theme.preview(&Disk, size).ok()?;
+        let image = theme.preview_on_disk(size).ok()?;
         let width = i32::try_from(image.width).ok()?;
         let height = i32::try_from(image.height).ok()?;
         let stride = usize::try_from(image.width).ok()?.checked_mul(4)?;

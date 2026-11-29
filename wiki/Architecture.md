@@ -121,11 +121,18 @@ top-level module fails the test until it has a layer there and here.
 | 6 use cases | `apply`, `doctor` |
 
 A layer is assigned per top-level module, its submodules included. Features may use each other as long as no cycle
-forms. `apply`, `generate` and `doctor` reach a feature only through the [participants](#participants). In `cli` and
-`gui`, cycles are allowed only inside one top-level module, and in the GUI only inside one `widgets::<x>`, one per page
-or building block (`widgets::apps::autostart` and `widgets::apps::dialogs` may use each other; `widgets::keyboard` and
-`widgets::xkb_options`, or `window` and `widgets`, may not). The violations of today are listed, each with its repair,
-in `crates/architecture/baseline.toml`.
+forms. `apply`, `generate` and `doctor` reach a feature only through the [participants](#participants).
+
+The front ends (`cli`, `gui`) sit above the use cases: they don't use the sway layer or the participants, so what is
+sent to sway, read from it and watched is decided in the core. They may use the values of the sway layer that talk to
+nothing and that pages show or the command line maps from (a color, an input type, a display's mode, the types of a
+binding line, the compositor), listed in `FRONT_END_VALUES` in `crates/architecture/src/rules.rs` (`R3-front-ends`,
+[Testing](Testing.md#architecture-tests)).
+
+In `cli` and `gui`, cycles are allowed only inside one top-level module, and in the GUI only inside one `widgets::<x>`,
+one per page or building block (`widgets::apps::autostart` and `widgets::apps::dialogs` may use each other;
+`widgets::keyboard` and `widgets::xkb_options`, or `window` and `widgets`, may not). The violations of today are listed,
+each with its repair, in `crates/architecture/baseline.toml`.
 
 ## Settings registry
 
@@ -284,22 +291,23 @@ every edge to a higher layer. Keys and defaults other modules share with it are 
 there: `outputs::MODE` is `registry::output::MODE`, `gsettings::INTERFACE` is `registry::look::INTERFACE`, `editor::KEY`
 is `registry::app::EDITOR_COMMAND`, the editor command's word splitting is `registry::words`, and the wallpaper keys and
 the check of a collection name are `registry::wallpaper`, re-exported by `wallpaper`. The keys of Keyboard Shortcuts are
-`registry::shortcuts` (re-exported by `bindings::ours`), with the main modifier they stand for; the check of its binding
-lines reads them with the binding reader of the sway layer (`sway_config::bindings`: `item`, `line`, `keys`, `command`,
-and who wrote a line, `Origin` and `FileLine`), which uses only `sway_config::line`, `command` and `i18n`. A `SwayCmd`
-holds a binding line as its two rendered texts (`Line::sway_cmd`), so `command` doesn't name the reader's types. The
-keys, defaults and checks of Screenshots & Clipboard are `registry::capture` (re-exported by `capture`, `capture::name`
-and `capture::shortcuts`); the check of its keys uses `sway_config::bindings::keys` the same way. The keys of Apps &
-Autostart, the kinds of default apps, the autostart entries and the checks of their values are `registry::apps`
-(re-exported by `apps::launchers`, `apps::mime`, `apps::autostart` and `apps::entry`); the checks of the terminal's and
-launcher's commands and keys use the same binding reader. The same holds for the other pure checks a value check needs:
-environment.d's syntax, the output name of xdg-desktop-portal-wlr and the variables handed to the user manager are
-`registry::environment` (re-exported by `environment::syntax`, `environment::screencast` and `apps::autostart`), a
-locale's name is `registry::region` (re-exported by `region::locales`), a module name of waybar is `registry::bar`
-(re-exported by `bar`), and the launcher of a bar taken over is `command::bar::LAUNCHER`. A key that code reads by name,
-in the core or a front end, is a constant of the registry module that defines the setting
-(`registry::app::SAFETY_NET_TIMEOUT`, `registry::windows::FOCUSED_CHILD_BORDER`, `registry::input::XKB_LAYOUT`, …),
-never a string literal; the architecture test checks it (R4).
+`registry::shortcuts` (re-exported by `bindings::ours`), with the main modifier they stand for and the items of the
+bindings as text (`registry::shortcuts::item`: read, checked and written back); they read a line with the binding reader
+of the sway layer (`sway_config::bindings`: `line`, `keys`, `command`, and who wrote a line, `Origin` and `FileLine`),
+which uses only `sway_config::line`, `command` and `i18n`. A `SwayCmd` holds a binding line as its two rendered texts
+(`Line::sway_cmd`), so `command` doesn't name the reader's types. The keys, defaults and checks of Screenshots &
+Clipboard are `registry::capture` (re-exported by `capture`, `capture::name` and `capture::shortcuts`); the check of its
+keys uses `sway_config::bindings::keys` the same way. The keys of Apps & Autostart, the kinds of default apps, the
+autostart entries and the checks of their values are `registry::apps` (re-exported by `apps::launchers`, `apps::mime`,
+`apps::autostart` and `apps::entry`); the checks of the terminal's and launcher's commands and keys use the same binding
+reader. The same holds for the other pure checks a value check needs: environment.d's syntax, the output name of
+xdg-desktop-portal-wlr and the variables handed to the user manager are `registry::environment` (re-exported by
+`environment::syntax`, `environment::screencast` and `apps::autostart`), a locale's name is `registry::region`
+(re-exported by `region::locales`), a module name of waybar is `registry::bar` (re-exported by `bar`), and the launcher
+of a bar taken over is `command::bar::LAUNCHER`. A key that code reads by name, in the core or a front end, is a
+constant of the registry module that defines the setting (`registry::app::SAFETY_NET_TIMEOUT`,
+`registry::windows::FOCUSED_CHILD_BORDER`, `registry::input::XKB_LAYOUT`, …), never a string literal; the architecture
+test checks it (R4).
 
 Pages that don't fit the row model are hand-written GTK widgets: the Displays canvas, the pages of the live services
 (Bluetooth, Network, Sound), the list of bindings on Keyboard Shortcuts with its dialog, the key buttons and notes of

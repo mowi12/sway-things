@@ -4,12 +4,12 @@
 //! The items of `shortcuts.bindings` as text: one binding line in sway's syntax, or a change of a
 //! binding of the user's (`unbindsym … => bindsym …`), read and written back.
 //!
-//! It imports neither the registry nor the state, so the registry's check of the items
-//! ([`crate::registry::shortcuts::check_item`]) reads them here without depending on the modules
-//! built on it. [`super::ours`] re-exports everything.
+//! It lives next to the setting, so the registry's check of the items
+//! ([`super::check_item`]) reads them without depending on the features built on it, and it uses
+//! only the binding lines of the sway layer. [`crate::bindings::ours`] re-exports everything.
 
-use super::keys::{self, Modifiers};
-use super::line::{Line, LineError};
+use crate::sway_config::bindings::keys::{self, Modifiers};
+use crate::sway_config::bindings::{BindCommand, CommandError, Line, LineError, keys_index};
 use crate::sway_config::line::split_args;
 
 /// What separates the unbind of a change item from the binding that takes its place.
@@ -73,7 +73,7 @@ pub fn parse(text: &str) -> Result<Item, LineError> {
 ///
 /// # Errors
 ///
-/// Those of [`parse`], and [`super::CommandError::UnknownCommand`].
+/// Those of [`parse`], and [`CommandError::UnknownCommand`].
 pub fn parse_strict(text: &str) -> Result<Item, LineError> {
     parse_as(text, true)
 }
@@ -109,9 +109,9 @@ pub fn parse_item(text: &str) -> Result<Line, LineError> {
 fn parse_line(text: &str, strict: bool) -> Result<Line, LineError> {
     if text.contains('\\') || text.chars().any(char::is_control) {
         return Err(LineError::Command(if text.contains('\\') {
-            super::CommandError::Backslash
+            CommandError::Backslash
         } else {
-            super::CommandError::ControlCharacter
+            CommandError::ControlCharacter
         }));
     }
     let words: Vec<String> = split_args(text.as_bytes())
@@ -134,16 +134,16 @@ fn parse_line(text: &str, strict: bool) -> Result<Line, LineError> {
         })
         .collect();
     let mut line = Line::read(name, &resolved)?;
-    if let Some(keys) = args.get(super::line::keys_index(args)) {
+    if let Some(keys) = args.get(keys_index(args)) {
         line.keys.clone_from(keys);
     }
     // Both renderings must work, which checks the keys, the device and the command.
     line.config(Modifiers::SUPER, false)?;
     if let Some(command) = &line.command {
         let command = if strict {
-            super::BindCommand::checked(command)?
+            BindCommand::checked(command)?
         } else {
-            super::BindCommand::new(command)?
+            BindCommand::new(command)?
         };
         line.command = Some(command.as_str().to_owned());
     }

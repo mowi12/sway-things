@@ -32,7 +32,7 @@ pub mod xcursor;
 
 use std::path::{Path, PathBuf};
 
-use crate::sway_config::Files;
+use crate::sway_config::{Disk, Files};
 
 pub use crate::registry::cursor::{DEFAULT_SIZE, DEFAULT_THEME};
 
@@ -71,6 +71,15 @@ impl CursorTheme {
     ) -> Result<xcursor::Image, xcursor::XcursorError> {
         let bytes = arrow(files, &self.dir).ok_or(xcursor::XcursorError::NoImage)?;
         xcursor::image(&bytes, size)
+    }
+
+    /// [`preview`](Self::preview) read from disk.
+    ///
+    /// # Errors
+    ///
+    /// An [`xcursor::XcursorError`] if no arrow cursor can be read.
+    pub fn preview_on_disk(&self, size: u32) -> Result<xcursor::Image, xcursor::XcursorError> {
+        self.preview(&Disk, size)
     }
 }
 
@@ -123,6 +132,11 @@ fn expand_home(files: &impl Files, dir: &str) -> PathBuf {
         (Some(rest), Some(home)) => Path::new(&home).join(rest),
         _ => PathBuf::from(dir),
     }
+}
+
+/// The installed cursor themes on disk, as [`themes`] lists them.
+pub fn themes_on_disk() -> Vec<CursorTheme> {
+    themes(&Disk)
 }
 
 /// The installed cursor themes, sorted by title (ignoring case). Each name is listed once, from

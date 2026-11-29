@@ -54,7 +54,6 @@ use sway_things_core::printers::Cups;
 use sway_things_core::registry::{ConfigFile, Link, Registry};
 use sway_things_core::sound::Sound;
 use sway_things_core::state::State;
-use sway_things_core::sway_config::Disk;
 use sway_things_core::sway_outputs::Outputs;
 use sway_things_core::system::{self, Details};
 use wallpaper::{follow_collections, wallpaper};
@@ -599,7 +598,7 @@ async fn doctor_for_user(args: &DoctorArgs, out: &mut Stream<'_>, err: &mut Stre
     look.spinner.say(tr(msg!("Asking sway for its version…")));
     let (found, main) = Found::detect(&validator).await;
     look.spinner.say(tr(msg!("Reading your sway config…")));
-    let status = IncludeStatus::detect(main.path().as_deref(), &Disk, &locations);
+    let status = IncludeStatus::detect_on_disk(main.path().as_deref(), &locations);
     look.spinner.say(tr(msg!("Collecting the system details…")));
     let system = system_details(found.compositor()).await;
     let apps_check = sway_things_core::doctor::apps::AppsCheck::for_user().await;

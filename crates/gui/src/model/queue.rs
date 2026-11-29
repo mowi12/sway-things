@@ -8,6 +8,7 @@ use std::time::Instant;
 use gtk::glib;
 use gtk::subclass::prelude::*;
 use sway_things_core::apply::{Applier, ApplyError, Countdown, Pending, SAVE_DELAY};
+use sway_things_core::apps::autostart::{Entry, Runner};
 use sway_things_core::command::input::{InputSelector, XkbSwitch};
 use sway_things_core::conflict::Known;
 use sway_things_core::devices::{Devices, switch_layout};
@@ -16,7 +17,7 @@ use sway_things_core::include::{IncludeStatus, ReadOnly, WriteAccess};
 use sway_things_core::registry::{ConfigFile, Page, Value};
 use sway_things_core::sway_outputs::Outputs;
 
-use super::{Changed, Model, Op, SessionOp, explained, is_risky};
+use super::{Changed, Model, Op, SessionOp, Start, explained, is_risky};
 use crate::i18n::{msg, tr, trf};
 
 impl Model {
@@ -398,7 +399,9 @@ impl Model {
                 Err(read_only),
             ) => self.emit_problem(&explained(&read_only)),
             (SessionOp::SwayReloaded, _) => applier.reloaded(),
-            (SessionOp::Run(command), access) => self.run_now(applier, &command, access.ok()).await,
+            (SessionOp::StartAutostart(start), access) => {
+                self.start_now(applier, &start, access.ok()).await;
+            }
             (SessionOp::ReloadBar, _) => applier.sessions_mut().bar().reload().await,
         }
     }
@@ -416,14 +419,9 @@ impl Model {
         }
     }
 
-    /// Runs `command` in the session, after saving what isn't saved yet with `access`, and tells
-    /// the window if it can't.
-    async fn run_now(
-        &self,
-        applier: &mut Applier,
-        command: &sway_things_core::command::SwayCmd,
-        access: Option<WriteAccess>,
-    ) {
+    /// Starts `start` in the session, after saving what isn't saved yet with `access`, and tells
+    /// the window if it can't. With no runner stored, there is nothing to start.
+    async fn start_now(&self, applier: &mut Applier, start: &Start, access: Option<WriteAccess>) {
         // The command may need what is only in memory yet: the unit of the systemd runner, an
         // entry just changed. Saved first, as before a reload, unless saving is left to the user.
         let autosave = self
@@ -437,11 +435,27 @@ impl Model {
                 self.persist_now(applier, &[], access).await;
             }
         }
+        let command = match start {
+            Start::All => match Runner::stored(applier.state()) {
+                Some(runner) => runner.command().map_err(|error| error.text()),
+                None => return,
+            },
+            Start::Entry(item) => Entry::parse(item)
+                .and_then(|entry| entry.command())
+                .map_err(|error| error.text()),
+        };
+        let command = match command {
+            Ok(command) => command,
+            Err(error) => {
+                self.emit_problem(&error.translated());
+                return;
+            }
+        };
         let Some(client) = applier.client() else {
             self.emit_problem(tr(msg!("Only in a running sway session")));
             return;
         };
-        if let Err(error) = client.run(command).await {
+        if let Err(error) = client.run(&command).await {
             self.emit_problem(&error.text().translated());
         }
     }

@@ -25,7 +25,7 @@ use std::path::{Path, PathBuf};
 
 use super::entry::DesktopEntry;
 use super::installed::{shows_in, single_line};
-use crate::command::{Hook, SwayCmd, SwayText};
+use crate::command::{Hook, SwayCmd, SwayText, TextError};
 use crate::manifest::HEADER;
 use crate::paths::Dirs;
 use crate::registry::Value;
@@ -84,6 +84,16 @@ impl Runner {
             Self::Dex => "dex --autostart --environment sway".to_owned(),
         }
     }
+
+    /// The `exec` command that starts it: written to `70-autostart.conf`, or sent to sway to
+    /// start the entries now.
+    ///
+    /// # Errors
+    ///
+    /// A [`TextError`] for a command line sway can't take.
+    pub fn command(self) -> Result<SwayCmd, TextError> {
+        SwayText::new(self.line()).map(|line| SwayCmd::exec(line, false))
+    }
 }
 
 /// The items of `autostart.entries` stored in `state`, as written.
@@ -116,9 +126,7 @@ pub struct FileLine {
 pub fn file_lines(state: &State) -> Vec<FileLine> {
     let mut lines = Vec::new();
     if let Some(runner) = Runner::stored(state) {
-        let command = SwayText::new(runner.line())
-            .map(|line| SwayCmd::exec(line, false))
-            .map_err(|error| error.to_string());
+        let command = runner.command().map_err(|error| error.to_string());
         lines.push(FileLine {
             key: RUNNER,
             command,

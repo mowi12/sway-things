@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Sway Things contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! The architecture test: the rules of the module graph of `core`, `cli` and `gui` (layers,
+//! The architecture test: the rules of the module graph of `core`, `cli` and `gui` (layers, front ends,
 //! cycles, literals, stand-ins, blocking calls) match the baseline in `baseline.toml`.
 //!
 //! Rewrite the baseline with `SWAY_THINGS_UPDATE_BASELINE=1 cargo test -p sway-things-architecture`,
@@ -64,6 +64,25 @@ fn every_function_that_may_not_block_exists() {
 }
 
 #[test]
+fn every_value_the_front_ends_may_use_exists() {
+    let graph = graph().unwrap();
+    let missing: Vec<&str> = rules::FRONT_END_VALUES
+        .iter()
+        .copied()
+        .filter(|path| {
+            path.rsplit_once("::")
+                .is_none_or(|(module, item)| !graph.defines(module, item))
+        })
+        .collect();
+    assert!(
+        missing.is_empty(),
+        "these items of FRONT_END_VALUES in crates/architecture/src/rules.rs aren't defined there (any more): {}. \
+         Name each by the module that defines it, or remove it",
+        missing.join(", ")
+    );
+}
+
+#[test]
 fn the_rules_match_the_baseline() {
     let graph = graph().unwrap();
     let keys: BTreeSet<String> = Registry::builtin()
@@ -73,6 +92,7 @@ fn the_rules_match_the_baseline() {
     let mut violations: Vec<Violation> = rules::layers(&graph);
     violations.extend(rules::module_cycles(&graph));
     violations.extend(rules::participants(&graph));
+    violations.extend(rules::front_ends(&graph));
     violations.extend(rules::file_cycles(&graph));
     violations.extend(rules::key_literals(&graph, &keys));
     violations.extend(rules::hook_literals(&graph));
