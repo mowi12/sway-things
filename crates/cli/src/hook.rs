@@ -359,7 +359,7 @@ pub(super) async fn hook_waybar<V: Validate>(
         return Exit::Ok;
     }
     if let Ok(access) = session.status.write_access() {
-        let modules = match session.applier.bar_modules() {
+        let modules = match bar::Session::modules(state) {
             Ok(modules) => modules,
             Err(error) => {
                 io.error(error.text().translated());

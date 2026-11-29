@@ -465,11 +465,12 @@ manager reading environment.d again, the portals restarting); the one who applie
 (`FollowUp::run`) and reports what they say (`Done`): `Applier::persist` the ones of the files it wrote, the command
 line the ones of a change. So `generate`, `apply` and `doctor` don't name the features, and the architecture test holds
 them to it (`R7-participants`); what they still name is in the baseline, each with the participant that takes it over:
-the displays and kanshi, the bar's process and the doctor's checks.
+the displays and kanshi, and the doctor's checks. A participant also says when a change it holds takes effect only at a
+reload (`waits_for_reload`: swaybar's font taken away).
 
 A feature that keeps state between changes or does async work around persisting is a part of `participant::Sessions`
-instead (the notification daemon, `notifications::Session`): the applier calls each part through the same hooks and
-lends it a `live::Live` for the call ([Applying Settings](Applying-Settings.md)).
+instead (the notification daemon, `notifications::Session`; the bar, `bar::Session`): the applier calls each part
+through the same hooks and lends it a `live::Live` for the call ([Applying Settings](Applying-Settings.md)).
 
 ## Generated files and the file rule
 

@@ -2559,7 +2559,7 @@ fn persisting_has_the_parts_of_the_session_keep_their_files_before_the_generated
     setup
         .applier
         .sessions_mut()
-        .daemon_mut()
+        .daemon()
         .set_files(files.clone(), None);
     setup
         .set(POSITION, Value::Choice("bottom-left".to_owned()))

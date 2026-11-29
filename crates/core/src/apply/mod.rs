@@ -38,7 +38,6 @@
 //! # }
 //! ```
 
-mod bar;
 mod displays;
 mod error;
 mod page;
@@ -215,8 +214,20 @@ pub struct Applier<V = SwayValidator> {
     /// The stateful parts of the features (the notification daemon), which work on a [`Live`]
     /// lent from the fields above; for an applier made for tests they write and ask nothing.
     sessions: crate::participant::Sessions,
-    /// What the bar was last set up with, and what it needs to be set up.
-    bar: bar::BarRun,
+}
+
+/// The [`Live`] an applier lends its stateful parts, made of its own fields, which stay
+/// borrowed apart from `sessions`.
+macro_rules! live {
+    ($applier:expr) => {
+        Live {
+            client: $applier.client.as_mut(),
+            state: &mut $applier.state,
+            waiting: &mut $applier.waiting,
+            risky_waits: $applier.pending.is_some(),
+            generated: $applier.locations.directory(),
+        }
+    };
 }
 
 /// What [`Applier::open`] made: an applier ready for every operation, and what it read to get
@@ -267,7 +278,6 @@ impl Applier<SwayValidator> {
             .is_some_and(|files| !files.ours_is_written());
         applier.apps_dirs = crate::paths::Dirs::from_env();
         applier.sessions = crate::participant::Sessions::open().await;
-        applier.bar.processes = true;
         let main = match applier.client() {
             Some(client) => match client.version().await {
                 Ok(version) if !version.loaded_config_file_name.is_empty() => {
@@ -341,7 +351,6 @@ impl<V: Validate> Applier<V> {
             user_config: None,
             apps_dirs: None,
             sessions: crate::participant::Sessions::for_tests(),
-            bar: bar::BarRun::default(),
         }
     }
 
@@ -376,7 +385,6 @@ impl<V: Validate> Applier<V> {
             user_config: None,
             apps_dirs: None,
             sessions: crate::participant::Sessions::for_tests(),
-            bar: bar::BarRun::default(),
         }
     }
 
@@ -470,7 +478,7 @@ impl<V: Validate> Applier<V> {
             status.config().directives.clone(),
             status.position(ConfigFile::Bindings),
         ));
-        self.set_sway_config(status.config().clone());
+        self.sessions.follow(status.config());
     }
 
     /// Writes the files of other programs for `dirs` from now on (default apps, switched-off
@@ -504,14 +512,15 @@ impl<V: Validate> Applier<V> {
         &self.sessions
     }
 
-    /// The stateful parts of the features, to change, such as
-    /// `sessions_mut().daemon_mut().set_files(…)`.
-    pub fn sessions_mut(&mut self) -> &mut crate::participant::Sessions {
-        &mut self.sessions
+    /// The stateful parts of the features with what they may use of the applier, for their
+    /// operations, such as `sessions_mut().bar().reload()` or
+    /// `sessions_mut().daemon().set_files(…)`.
+    pub fn sessions_mut(&mut self) -> crate::participant::SessionsMut<'_> {
+        crate::participant::SessionsMut::new(&mut self.sessions, live!(self))
     }
 
     /// What went wrong on the side since last asked, each told once: in the stateful parts of
-    /// the features (the notification daemon's files).
+    /// the features (the notification daemon's files, the bar).
     pub fn problems(&mut self) -> Vec<Text> {
         self.sessions.problems()
     }
@@ -930,18 +939,12 @@ impl<V: Validate> Applier<V> {
         over: &BTreeMap<String, Value>,
     ) -> Result<Effect, ApplyError> {
         if setting.sway().is_none() {
-            // A setting a hook sends (the placement of the workspaces) can need a reload.
-            // swaybar has no font that means "sway's own": one taken away applies when sway
-            // reloads.
-            let font = crate::registry::bar::FONT;
-            let empty = |value: Option<&Value>| {
-                value.is_none_or(|value| matches!(value, Value::Text(text) if text.is_empty()))
-            };
-            if setting.key() == font
-                && crate::bar::Backend::of(&self.state) == crate::bar::Backend::Swaybar
-                && empty(over.get(font).or_else(|| self.state.get(font, None)))
-                && !empty(previous.and_then(|state| state.get(font, None)))
-            {
+            // A setting a hook sends (the placement of the workspaces) can need a reload, and so
+            // can one a participant says only a reload applies (swaybar's font taken away).
+            let key = setting.key();
+            let now = over.get(key).or_else(|| self.state.get(key, device));
+            let before = previous.and_then(|state| state.get(key, device));
+            if crate::participant::waits_for_reload(setting, &self.state, now, before) {
                 return Ok(Effect::AfterReload);
             }
             return Ok(match setting.apply() {
@@ -1063,13 +1066,7 @@ impl<V: Validate> Applier<V> {
         self.remember_displays().await;
         self.keep_kanshi_file().await;
         self.prepare_lines().await;
-        let mut live = Live {
-            client: self.client.as_mut(),
-            state: &mut self.state,
-            waiting: &mut self.waiting,
-            risky_waits: self.pending.is_some(),
-        };
-        self.sessions.before_write(&mut live).await;
+        self.sessions.before_write(&mut live!(self)).await;
         let files = self.generate();
         let files =
             generate::write(&files, &self.locations, &self.validator, overwrite, access).await?;
@@ -1090,7 +1087,7 @@ impl<V: Validate> Applier<V> {
             files,
             others,
         };
-        self.keep_bar(access).await;
+        self.sessions.after_write(&mut live!(self), access).await;
         let unwritten: Vec<ConfigFile> = persisted.problems().map(|(file, _)| file).collect();
         self.waiting.written(&unwritten);
         Ok(persisted)

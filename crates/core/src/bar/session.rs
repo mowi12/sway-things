@@ -1,7 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Sway Things contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Keeping the bar set up as the settings say, after each save ([`Applier::persist`]).
+//! The bar's part of applying ([`crate::participant::Sessions`]): keeping the bar set up as the
+//! settings say after each save, and the bar's operations for the Bar page.
 //!
 //! With waybar, the config and stylesheet of Sway Things are written where they changed, and
 //! the waybar processes of this session that run them read them again (`SIGUSR2`). If nothing
@@ -10,48 +11,50 @@
 //! are sent over IPC when they changed, which makes the bar or changes it live. Handing the bar
 //! back hides swaybar until sway reloads, and ends a waybar our hook started.
 
-use super::{Applier, ApplyError};
-use crate::bar::process::{self, Starter};
-use crate::bar::{Backend, Modules, WaybarFiles, swaybar, waybar};
+use super::process::{self, Starter};
+use super::{Backend, Modules, ModulesError, WaybarFiles, swaybar, waybar};
 use crate::command::{SwayCmd, Target};
-use crate::generate::Validate;
 use crate::i18n::Text;
 use crate::include::WriteAccess;
+use crate::live::Live;
 use crate::msg;
+use crate::state::State;
 use crate::sway_config::SwayConfig;
 
-/// What the applier knows and did about the bar.
+/// What is known and was done about the bar between changes.
 #[derive(Debug, Default)]
-pub(crate) struct BarRun {
+pub struct Session {
     /// Whether processes are looked at, signaled and started: only for the user's own applier
-    /// ([`Applier::open`]), never for one made for tests.
-    pub(crate) processes: bool,
+    /// ([`Session::for_user`]), never for one made for tests.
+    processes: bool,
     /// The user's sway config, for the colors of the windows and for what starts waybar.
-    pub(crate) sway: Option<SwayConfig>,
+    sway: Option<SwayConfig>,
     /// The swaybar lines sent last in this run, so the same ones aren't sent again.
-    pub(crate) sent: Option<Vec<String>>,
+    sent: Option<Vec<String>>,
     /// Whether sway was asked to start waybar already.
-    pub(crate) started: bool,
+    started: bool,
     /// What went wrong, to tell the user once.
-    pub(crate) problem: Option<Text>,
+    problem: Option<Text>,
 }
 
-impl<V: Validate> Applier<V> {
-    /// Tells the applier the user's sway config: the bar's style can follow the colors it sets
-    /// for the windows, and what starts waybar decides whether ours is started. Part of
-    /// [`Applier::follow`].
-    pub(crate) fn set_sway_config(&mut self, config: SwayConfig) {
-        self.bar.sway = Some(config);
+impl Session {
+    /// The part for the user's own applier, which looks at, signals and starts the processes.
+    pub fn for_user() -> Self {
+        Self {
+            processes: true,
+            ..Self::default()
+        }
+    }
+
+    /// Follows the user's sway config: the bar's style can follow the colors it sets for the
+    /// windows, and what starts waybar decides whether ours is started.
+    pub fn follow(&mut self, config: SwayConfig) {
+        self.sway = Some(config);
     }
 
     /// What went wrong with the bar since last asked.
-    pub fn take_bar_problem(&mut self) -> Option<Text> {
-        self.bar.problem.take()
-    }
-
-    /// The files Sway Things writes for waybar.
-    pub fn waybar_files(&self) -> Option<WaybarFiles> {
-        WaybarFiles::of(&self.state)
+    pub fn take_problem(&mut self) -> Option<Text> {
+        self.problem.take()
     }
 
     /// The module definitions of the bar, read from `bar.jsonc` again (it may have been edited
@@ -59,10 +62,10 @@ impl<V: Validate> Applier<V> {
     ///
     /// # Errors
     ///
-    /// [`ApplyError::BarModules`] if the file can't be read.
-    pub fn bar_modules(&self) -> Result<Modules, ApplyError> {
-        match Modules::path_of(&self.state) {
-            Some(path) => Modules::load(&path).map_err(ApplyError::BarModules),
+    /// A [`ModulesError`] if the file can't be read.
+    pub fn modules(state: &State) -> Result<Modules, ModulesError> {
+        match Modules::path_of(state) {
+            Some(path) => Modules::load(&path),
             None => Ok(Modules::default()),
         }
     }
@@ -71,26 +74,25 @@ impl<V: Validate> Applier<V> {
     ///
     /// # Errors
     ///
-    /// [`ApplyError::BarModules`] if the file can't be written (or isn't ours).
-    pub async fn set_bar_modules(
+    /// A [`ModulesError`] if the file can't be written (or isn't ours).
+    pub async fn set_modules(
         &mut self,
+        live: &mut Live<'_>,
         modules: &Modules,
         access: &WriteAccess,
-    ) -> Result<(), ApplyError> {
-        if let Some(path) = Modules::path_of(&self.state) {
-            modules
-                .save(&path, access)
-                .map_err(ApplyError::BarModules)?;
+    ) -> Result<(), ModulesError> {
+        if let Some(path) = Modules::path_of(live.state) {
+            modules.save(&path, access)?;
         }
-        self.keep_bar(access).await;
+        self.keep(live, access).await;
         Ok(())
     }
 
     /// Has the waybar processes of this session that run our config read it again; one that
     /// ends then is started again once. What went wrong is noted for
-    /// [`Applier::take_bar_problem`].
-    pub async fn reload_bar(&mut self) {
-        if let (true, Some(files)) = (self.bar.processes, self.waybar_files()) {
+    /// [`Session::take_problem`].
+    pub async fn reload(&mut self, live: &mut Live<'_>) {
+        if let (true, Some(files)) = (self.processes, WaybarFiles::of(live.state)) {
             self.reload_waybar(&files).await;
         }
     }
@@ -99,7 +101,7 @@ impl<V: Validate> Applier<V> {
     async fn reload_waybar(&mut self, files: &WaybarFiles) {
         match process::reload(files).await {
             Ok(process::Reloaded::Restarted) => {
-                self.bar.problem = Some(
+                self.problem = Some(
                     msg!(
                         "waybar ended when it read its config again, and was started again; \
                          if it ends again, a module option may be one it can't take"
@@ -110,48 +112,48 @@ impl<V: Validate> Applier<V> {
             Ok(_) => process::note(None),
             Err(error) => {
                 process::note(Some(error));
-                self.bar.problem = Some(error.text());
+                self.problem = Some(error.text());
             }
         }
     }
 
     /// How waybar is started outside Sway Things' files, as the user's sway config and the
     /// running processes say; `/proc` is read on the blocking pool.
-    pub async fn bar_starter(&self) -> Starter {
-        let (Some(config), Some(files)) = (self.bar.sway.as_ref(), self.waybar_files()) else {
+    pub async fn starter(&self, live: &Live<'_>) -> Starter {
+        let (Some(config), Some(files)) = (self.sway.as_ref(), WaybarFiles::of(live.state)) else {
             return Starter::Nothing;
         };
-        let running = if self.bar.processes {
+        let running = if self.processes {
             process::running_unblocked().await
         } else {
             Vec::new()
         };
-        Starter::detect(config, self.locations.directory(), &running, &files)
+        Starter::detect(config, live.generated, &running, &files)
     }
 
     /// Sets up the bar as the settings say: see the module's description. What runs is looked
     /// at each time, not remembered, so a change from the command line or the first one after
     /// the app started hands the bar back as well.
-    pub(crate) async fn keep_bar(&mut self, access: &WriteAccess) {
-        let backend = Backend::of(&self.state);
-        let Some(files) = self.waybar_files() else {
+    pub async fn keep(&mut self, live: &mut Live<'_>, access: &WriteAccess) {
+        let backend = Backend::of(live.state);
+        let Some(files) = WaybarFiles::of(live.state) else {
             return;
         };
         if backend == Backend::Waybar {
-            self.keep_waybar(&files, access).await;
-            self.note_waybar_hold().await;
-        } else if self.bar.processes && !self.bar_starter().await.is_elsewhere() {
+            self.keep_waybar(live, &files, access).await;
+            self.note_waybar_hold(live).await;
+        } else if self.processes && !self.starter(live).await.is_elsewhere() {
             // Handed back: a waybar of ours that our include started ends.
             if let Err(error) = process::stop_async(&files).await {
-                self.bar.problem = Some(error.text());
+                self.problem = Some(error.text());
             }
         }
         // Only the user's own applier looks for a swaybar of ours to hide; one made for tests
         // asks sway nothing it didn't ask before.
-        if backend != Backend::Swaybar && !self.bar.processes {
+        if backend != Backend::Swaybar && !self.processes {
             return;
         }
-        let Some(client) = &mut self.client else {
+        let Some(client) = live.client.as_deref_mut() else {
             return;
         };
         let id = crate::command::bar::ID;
@@ -170,13 +172,13 @@ impl<V: Validate> Applier<V> {
             {
                 // Nothing hides it before sway reloads: the page says why it still shows.
                 if let Err(error) = client.run(&crate::command::bar::mode(false)).await {
-                    self.bar.problem = Some(error.text());
+                    self.problem = Some(error.text());
                 }
             }
-            self.bar.sent = None;
+            self.sent = None;
             return;
         }
-        let commands: Vec<SwayCmd> = swaybar::lines(&self.state, None)
+        let commands: Vec<SwayCmd> = swaybar::lines(live.state, None)
             .into_iter()
             .filter_map(|line| match line {
                 swaybar::Line::Command(_, command) => Some(command),
@@ -187,29 +189,29 @@ impl<V: Validate> Applier<V> {
             .iter()
             .filter_map(|command| command.render(Target::Ipc).ok())
             .collect();
-        if !ours_exists || self.bar.sent.as_ref() != Some(&sent) {
+        if !ours_exists || self.sent.as_ref() != Some(&sent) {
             for command in &commands {
                 // A command sway refuses is a comment in the file too, which the next reload
                 // reads.
                 crate::best_effort::repeated_later(client.run(command).await);
             }
         }
-        self.bar.sent = Some(sent);
+        self.sent = Some(sent);
     }
 
     /// While waybar shows only while a key is held, sway needs the bar config waybar follows
     /// (`75-bar.conf` has it, but only a reload of sway reads it: over IPC its first line would
     /// start a swaybar). Until sway has it, the change waits for a reload, so the reload banner
     /// offers one; the hook has waybar ask for the bar config again then.
-    async fn note_waybar_hold(&mut self) {
+    async fn note_waybar_hold(&mut self, live: &mut Live<'_>) {
         use crate::registry::bar as keys;
-        if !self.bar.processes {
+        if !self.processes {
             return;
         }
-        let Some(client) = &mut self.client else {
+        let Some(client) = live.client.as_deref_mut() else {
             return;
         };
-        let hold = crate::bar::hold_key(&self.state);
+        let hold = crate::bar::hold_key(live.state);
         let known = client
             .bar_ids()
             .await
@@ -221,7 +223,7 @@ impl<V: Validate> Applier<V> {
             crate::best_effort::repeated_later(client.run(&modifier).await);
         }
         if hold.is_some() && !known {
-            self.waiting.note(
+            live.waiting.note(
                 keys::VISIBILITY,
                 None,
                 crate::live::Until::Reload,
@@ -229,47 +231,101 @@ impl<V: Validate> Applier<V> {
                 Some(crate::registry::Value::Choice("always".to_owned())),
             );
         } else {
-            self.waiting.forget(keys::VISIBILITY, None);
+            live.waiting.forget(keys::VISIBILITY, None);
         }
     }
 
     /// Writes waybar's files and has ours read them, or has sway start it through the hook.
-    async fn keep_waybar(&mut self, files: &WaybarFiles, access: &WriteAccess) {
-        let modules = match self.bar_modules() {
+    async fn keep_waybar(
+        &mut self,
+        live: &mut Live<'_>,
+        files: &WaybarFiles,
+        access: &WriteAccess,
+    ) {
+        let modules = match Self::modules(live.state) {
             Ok(modules) => modules,
             Err(error) => {
-                self.bar.problem = Some(error.text());
+                self.problem = Some(error.text());
                 return;
             }
         };
-        match waybar::write(files, &self.state, &modules, self.bar.sway.as_ref(), access) {
-            Ok(true) if self.bar.processes => self.reload_waybar(files).await,
+        match waybar::write(files, live.state, &modules, self.sway.as_ref(), access) {
+            Ok(true) if self.processes => self.reload_waybar(files).await,
             Ok(_) => {}
-            Err(error) => self.bar.problem = Some(error.text()),
+            Err(error) => self.problem = Some(error.text()),
         }
-        if !self.bar.processes || self.bar.started || self.client.is_none() {
+        if !self.processes || self.started || live.client.is_none() {
             return;
         }
         if !process::ours_unblocked(files).await.is_empty()
-            || self.bar_starter().await.is_elsewhere()
+            || self.starter(live).await.is_elsewhere()
         {
             return;
         }
         if !process::installed() {
-            self.bar.problem = Some(process::ProcessError::NotInstalled.text());
+            self.problem = Some(process::ProcessError::NotInstalled.text());
             return;
         }
         // The hook starts it under its lock, with sway's environment, as at the next login.
-        self.bar.started = true;
-        if let Some(client) = &mut self.client {
+        self.started = true;
+        if let Some(client) = live.client.as_deref_mut() {
             let start = SwayCmd::new("exec")
                 .keyword("sway-things")
                 .keyword("hook")
                 .keyword("waybar");
             // Nothing starts it before the next login: the page says why it doesn't run.
             if let Err(error) = client.run(&start).await {
-                self.bar.problem = Some(error.text());
+                self.problem = Some(error.text());
             }
         }
+    }
+}
+
+/// The bar's part with what it may use of the applier, for the Bar page's operations
+/// (`applier.sessions_mut().bar()`).
+#[derive(Debug)]
+pub struct Bar<'a> {
+    session: &'a mut Session,
+    live: Live<'a>,
+}
+
+impl<'a> Bar<'a> {
+    /// The part `session` on `live`.
+    pub fn new(session: &'a mut Session, live: Live<'a>) -> Self {
+        Self { session, live }
+    }
+
+    /// The module definitions of the bar, read from `bar.jsonc` again.
+    ///
+    /// # Errors
+    ///
+    /// A [`ModulesError`] if the file can't be read.
+    pub fn modules(&self) -> Result<Modules, ModulesError> {
+        Session::modules(self.live.state)
+    }
+
+    /// Stores `modules` in `bar.jsonc` and sets up the bar with them.
+    ///
+    /// # Errors
+    ///
+    /// A [`ModulesError`] if the file can't be written (or isn't ours).
+    pub async fn set_modules(
+        &mut self,
+        modules: &Modules,
+        access: &WriteAccess,
+    ) -> Result<(), ModulesError> {
+        self.session
+            .set_modules(&mut self.live, modules, access)
+            .await
+    }
+
+    /// Has the waybar processes of this session that run our config read it again.
+    pub async fn reload(&mut self) {
+        self.session.reload(&mut self.live).await;
+    }
+
+    /// How waybar is started outside Sway Things' files.
+    pub async fn starter(&self) -> Starter {
+        self.session.starter(&self.live).await
     }
 }

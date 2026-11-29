@@ -456,13 +456,18 @@ impl Model {
     async fn bar_now(&self, applier: &mut Applier, op: Op, access: Result<WriteAccess, ReadOnly>) {
         match (op, access) {
             (Op::BarModules(modules), Ok(access)) => {
-                if let Err(error) = applier.set_bar_modules(&modules, &access).await {
+                if let Err(error) = applier
+                    .sessions_mut()
+                    .bar()
+                    .set_modules(&modules, &access)
+                    .await
+                {
                     self.emit_problem(&error.text().translated());
                 }
             }
             (Op::BarModules(_), Err(read_only)) => self.emit_problem(&explained(&read_only)),
             _ => {
-                applier.reload_bar().await;
+                applier.sessions_mut().bar().reload().await;
             }
         }
     }
@@ -529,9 +534,6 @@ impl Model {
             self.emit_problem(&problem.translated());
         }
         for problem in applier.problems() {
-            self.emit_problem(&problem.translated());
-        }
-        if let Some(problem) = applier.take_bar_problem() {
             self.emit_problem(&problem.translated());
         }
         let pending = applier.pending().cloned();

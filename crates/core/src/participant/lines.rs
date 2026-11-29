@@ -6,7 +6,7 @@
 
 use super::{Context, Line, Participant, Source};
 use crate::command::Target;
-use crate::registry::{ConfigFile, Page, Setting};
+use crate::registry::{ConfigFile, Page, Setting, Value};
 use crate::state::State;
 use crate::sway_config::bindings::Origin;
 
@@ -76,6 +76,24 @@ impl Participant for Autostart {
 pub(super) struct Bar;
 
 impl Participant for Bar {
+    /// swaybar has no font that means sway's own: one taken away applies when sway reloads.
+    fn waits_for_reload(
+        &self,
+        setting: &Setting,
+        state: &State,
+        now: Option<&Value>,
+        before: Option<&Value>,
+    ) -> bool {
+        use crate::bar::Backend;
+        let empty = |value: Option<&Value>| {
+            value.is_none_or(|value| matches!(value, Value::Text(text) if text.is_empty()))
+        };
+        setting.key() == crate::registry::bar::FONT
+            && Backend::of(state) == Backend::Swaybar
+            && empty(now)
+            && !empty(before)
+    }
+
     fn lines(&self, ctx: &Context<'_>) -> Vec<(ConfigFile, Line)> {
         use crate::bar::{Backend, swaybar};
         use crate::registry::bar as keys;

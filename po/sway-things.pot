@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-11-29 17:40+0100\n"
+"POT-Creation-Date: 2026-11-29 18:06+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -645,12 +645,6 @@ msgstr ""
 #: crates/cli/src/stream.rs
 #, rust-format
 msgid "can't write the output: {error}"
-msgstr ""
-
-#: crates/core/src/apply/bar.rs
-msgid ""
-"waybar ended when it read its config again, and was started again; if it "
-"ends again, a module option may be one it can't take"
 msgstr ""
 
 #: crates/core/src/apply/displays.rs
@@ -1385,6 +1379,12 @@ msgstr ""
 msgid ""
 "waybar ended right after it read the config of Sway Things; run waybar -c "
 "with it in a terminal to see why"
+msgstr ""
+
+#: crates/core/src/bar/session.rs
+msgid ""
+"waybar ended when it read its config again, and was started again; if it "
+"ends again, a module option may be one it can't take"
 msgstr ""
 
 #: crates/core/src/bar/style.rs

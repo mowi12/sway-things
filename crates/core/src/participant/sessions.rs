@@ -7,14 +7,17 @@
 //! same hooks without naming the feature; each part works on a [`Live`] the applier lends it.
 
 use crate::i18n::Text;
+use crate::include::WriteAccess;
 use crate::live::Live;
-use crate::notifications;
 use crate::registry::Setting;
+use crate::sway_config::SwayConfig;
+use crate::{bar, notifications};
 
 /// The stateful parts of the features, one each.
 #[derive(Debug, Default)]
 pub struct Sessions {
     daemon: notifications::Session,
+    bar: bar::Session,
 }
 
 impl Sessions {
@@ -22,6 +25,7 @@ impl Sessions {
     pub(crate) async fn open() -> Self {
         Self {
             daemon: notifications::Session::open().await,
+            bar: bar::Session::for_user(),
         }
     }
 
@@ -35,24 +39,58 @@ impl Sessions {
         self.daemon.touched(setting);
     }
 
+    /// Follows the user's sway config.
+    pub(crate) fn follow(&mut self, config: &SwayConfig) {
+        self.bar.follow(config.clone());
+    }
+
     /// What the parts do before the generated files are written: the notification daemon's
     /// files.
     pub(crate) async fn before_write(&mut self, live: &mut Live<'_>) {
         self.daemon.keep_files(live).await;
     }
 
+    /// What the parts do after the generated files and the files of other programs were
+    /// written: the bar is set up.
+    pub(crate) async fn after_write(&mut self, live: &mut Live<'_>, access: &WriteAccess) {
+        self.bar.keep(live, access).await;
+    }
+
     /// What went wrong in the parts since last asked, each told once.
     pub fn problems(&mut self) -> Vec<Text> {
-        self.daemon.take_problem().into_iter().collect()
+        [self.daemon.take_problem(), self.bar.take_problem()]
+            .into_iter()
+            .flatten()
+            .collect()
     }
 
     /// The notification daemon's part.
     pub fn daemon(&self) -> &notifications::Session {
         &self.daemon
     }
+}
+
+/// The parts with what they may use of the applier, for the front ends' operations
+/// (`applier.sessions_mut()`).
+#[derive(Debug)]
+pub struct SessionsMut<'a> {
+    sessions: &'a mut Sessions,
+    live: Live<'a>,
+}
+
+impl<'a> SessionsMut<'a> {
+    /// The parts `sessions` on `live`.
+    pub(crate) fn new(sessions: &'a mut Sessions, live: Live<'a>) -> Self {
+        Self { sessions, live }
+    }
 
     /// The notification daemon's part, to change.
-    pub fn daemon_mut(&mut self) -> &mut notifications::Session {
-        &mut self.daemon
+    pub fn daemon(&mut self) -> &mut notifications::Session {
+        &mut self.sessions.daemon
+    }
+
+    /// The bar's part, with its operations.
+    pub fn bar(&mut self) -> bar::Bar<'_> {
+        bar::Bar::new(&mut self.sessions.bar, self.live.reborrow())
     }
 }
