@@ -210,8 +210,7 @@ impl StandIn {
 
     /// Stops it, as when `cups.service` stops.
     pub fn stop(&mut self) {
-        let _ = self.cupsd.kill();
-        let _ = self.cupsd.wait();
+        crate::child::end(&mut self.cupsd);
     }
 }
 
@@ -832,11 +831,9 @@ impl Services {
 impl Drop for Services {
     fn drop(&mut self) {
         for mock in &mut self.mocks {
-            let _ = mock.kill();
-            let _ = mock.wait();
+            crate::child::end(mock);
         }
-        let _ = self.daemon.kill();
-        let _ = self.daemon.wait();
+        crate::child::end(&mut self.daemon);
     }
 }
 

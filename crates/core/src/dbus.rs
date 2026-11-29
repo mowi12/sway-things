@@ -144,7 +144,7 @@ impl TestBus {
         }
         let address = address.trim().to_owned();
         if address.is_empty() {
-            let _ = daemon.kill();
+            crate::child::end(&mut daemon);
             return Err("dbus-daemon printed no address".into());
         }
         let connection = zbus::connection::Builder::address(address.as_str())?

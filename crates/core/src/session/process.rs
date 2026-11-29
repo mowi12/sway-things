@@ -116,7 +116,8 @@ pub fn marked(name: &str, marker: &str) -> Vec<Found> {
         .collect()
 }
 
-/// Sends `signal` (`TERM`, `INT`) to the processes `pids` with `kill`.
+/// Sends `signal` (`TERM`, `INT`) to the processes `pids` with `kill`. A process that ended
+/// meanwhile gets nothing, which is what was asked for.
 ///
 /// # Blocking
 ///
@@ -125,6 +126,11 @@ pub fn signal(pids: &[u32], signal: &str) {
     if pids.is_empty() {
         return;
     }
+    #[allow(
+        clippy::let_underscore_must_use,
+        reason = "kill fails only for a process that ended already, or when it can't run, and then \
+                  there is nothing else to end it with"
+    )]
     let _ = Command::new("kill")
         .args(["-s", signal])
         .args(pids.iter().map(ToString::to_string))

@@ -72,7 +72,7 @@ impl SecretPrompt {
     /// gives up connecting.
     pub fn answer(self, password: String) {
         // NetworkManager may have stopped waiting; then nobody does.
-        let _ = self.reply.try_send(password);
+        crate::channel::offer(&self.reply, password);
     }
 }
 
@@ -99,7 +99,7 @@ impl VpnPrompt {
     /// prompt cancels the question, and NetworkManager gives up connecting.
     pub fn answer(self, values: Vec<String>) {
         // NetworkManager may have stopped waiting; then nobody does.
-        let _ = self.reply.try_send(values);
+        crate::channel::offer(&self.reply, values);
     }
 }
 
@@ -132,7 +132,7 @@ impl SignIn {
 
     /// Answers the field of the last [`SignInStep::Ask`].
     pub fn answer(&self, value: String) {
-        let _ = self.answers.try_send(value);
+        crate::channel::offer(&self.answers, value);
     }
 }
 
@@ -408,7 +408,7 @@ impl Agent {
     /// Stops the VPN question about the connection at `path`, if one is under way.
     fn stop_vpn(&self, path: &str) {
         if let Some(stop) = lock(&self.running).remove(path) {
-            let _ = stop.try_send(());
+            crate::channel::offer(&stop, ());
         }
     }
 }

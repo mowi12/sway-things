@@ -297,7 +297,7 @@ pub(super) async fn sign_in(
                 match piece {
                     Output::Line(line) => {
                         if line.starts_with("Spawning external browser") {
-                            let _ = steps.send(SignInStep::Browser).await;
+                            crate::channel::tell(steps, SignInStep::Browser).await;
                         }
                         if line.trim().is_empty() || is_progress(&line) {
                             continue;
@@ -434,7 +434,7 @@ impl Running {
 impl Drop for Running {
     fn drop(&mut self) {
         if let Some(child) = self.0.as_mut() {
-            let _ = child.kill();
+            crate::child::kill(child);
         }
     }
 }

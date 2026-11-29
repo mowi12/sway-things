@@ -165,13 +165,7 @@ impl<V: Validate> Applier<V> {
                     .arg("chosen", chosen.title()),
                 );
             };
-            let _ = async_process::Command::new("kill")
-                .arg(pid.to_string())
-                .stdin(async_process::Stdio::null())
-                .stdout(async_process::Stdio::null())
-                .stderr(async_process::Stdio::null())
-                .status()
-                .await;
+            blocking::unblock(move || crate::session::process::signal(&[pid], "TERM")).await;
             // It gives up the name as it ends.
             for _ in 0..30 {
                 if matches!(bus.server().await, Ok(None)) {

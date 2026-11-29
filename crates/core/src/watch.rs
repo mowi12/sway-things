@@ -90,7 +90,7 @@ impl Watcher {
         let events = sender.clone();
         let notifier = notify::recommended_watcher(move |event| {
             // The receiver is gone once the watcher is dropped; nobody is listening then.
-            let _ = events.send(Message::Event(event));
+            crate::channel::tell_thread(&events, Message::Event(event));
         })
         .map_err(WatchError)?;
         let mut watches = Watches {
@@ -135,7 +135,7 @@ impl Watcher {
 impl Drop for Watcher {
     fn drop(&mut self) {
         // The thread may be gone already.
-        let _ = self.stop.send(Message::Stop);
+        crate::channel::tell_thread(&self.stop, Message::Stop);
     }
 }
 

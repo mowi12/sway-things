@@ -75,7 +75,7 @@ impl Meter {
                     let _ = stream.discard();
                     if let Some(level) = level {
                         // A reader that is behind misses a value, never the newest.
-                        let _ = send.try_send(level);
+                        crate::channel::offer(&send, level);
                     }
                 })));
             let attr = BufferAttr {

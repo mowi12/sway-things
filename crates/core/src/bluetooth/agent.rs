@@ -87,7 +87,7 @@ impl Prompt {
     pub fn answer(self, answer: Answer) {
         if let Some(reply) = self.reply {
             // The pairing may have ended already; then nobody waits for the answer.
-            let _ = reply.try_send(answer);
+            crate::channel::offer(&reply, answer);
         }
     }
 }
@@ -169,7 +169,7 @@ impl Agent {
             reply: None,
         };
         // Without a page there's nobody to show it to; the pairing goes on.
-        let _ = self.events.send(AgentEvent::Prompt(prompt)).await;
+        crate::channel::tell(&self.events, AgentEvent::Prompt(prompt)).await;
     }
 
     /// Asks a yes-or-no question.
@@ -283,7 +283,7 @@ impl Agent {
         #[zbus(connection)] connection: &Connection,
     ) -> Result<(), AgentError> {
         from_bluez(&header, connection).await?;
-        let _ = self.events.send(AgentEvent::Cancel).await;
+        crate::channel::tell(&self.events, AgentEvent::Cancel).await;
         Ok(())
     }
 }

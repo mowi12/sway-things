@@ -588,7 +588,7 @@ impl Lock {
                 .and_then(|modified| modified.elapsed().ok())
                 .is_some_and(|age| age > Duration::from_secs(15));
             if stale {
-                let _ = std::fs::remove_file(&path);
+                crate::atomic::remove_leftover(&path);
                 continue;
             }
             if Instant::now() >= until {
@@ -602,7 +602,7 @@ impl Lock {
 impl Drop for Lock {
     fn drop(&mut self) {
         if std::fs::read_to_string(&self.path).is_ok_and(|held| held == self.token) {
-            let _ = std::fs::remove_file(&self.path);
+            crate::atomic::remove_leftover(&self.path);
         }
     }
 }

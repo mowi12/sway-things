@@ -41,8 +41,7 @@ pub struct StandIn {
 impl Drop for StandIn {
     fn drop(&mut self) {
         self.server = None;
-        let _ = self.bus.daemon.kill();
-        let _ = self.bus.daemon.wait();
+        crate::child::end(&mut self.bus.daemon);
     }
 }
 

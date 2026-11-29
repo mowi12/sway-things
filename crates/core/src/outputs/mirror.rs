@@ -708,15 +708,8 @@ pub fn stop() {
 ///
 /// Waits for `kill`.
 fn kill(pids: &[String]) {
-    if pids.is_empty() {
-        return;
-    }
-    let _ = Command::new("kill")
-        .args(pids)
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .status();
+    let pids: Vec<u32> = pids.iter().filter_map(|pid| pid.parse().ok()).collect();
+    crate::session::process::signal(&pids, "TERM");
 }
 
 #[cfg(test)]

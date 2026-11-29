@@ -312,7 +312,7 @@ mod portal {
             };
             if namespace == NAMESPACE && key == KEY {
                 if let Some(scheme) = value.get::<u32>() {
-                    let _ = sender.send_blocking(scheme);
+                    sway_things_core::channel::tell_blocking(&sender, scheme);
                 }
             }
         });

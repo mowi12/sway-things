@@ -123,8 +123,7 @@ struct Bus {
 
 impl Drop for Bus {
     fn drop(&mut self) {
-        let _ = self.daemon.kill();
-        let _ = self.daemon.wait();
+        sway_things_core::child::end(&mut self.daemon);
     }
 }
 

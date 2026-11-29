@@ -270,7 +270,7 @@ pub(super) fn record_with(
             Err(failure) => failure,
         };
         // Only the file this attempt made goes.
-        let _ = std::fs::remove_file(&file);
+        crate::atomic::remove_leftover(&file);
         match failure {
             Failure::Ended(error) => ended = Some(error),
             Failure::Other(error) => return Err(error),

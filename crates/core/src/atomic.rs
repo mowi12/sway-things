@@ -135,10 +135,21 @@ impl Staged {
 impl Drop for Staged {
     fn drop(&mut self) {
         if !self.committed {
-            // Best effort: what counts is the error or the result that led here.
-            let _ = fs::remove_file(&self.temporary);
+            remove_leftover(&self.temporary);
         }
     }
+}
+
+/// Removes `path`, which only a step that didn't finish, or a lock let go, leaves behind: a
+/// temporary file, a lock, a file a failed step had started. What counts is the error or the
+/// result that led here, so a file that is gone already, or can't be removed, is no failure of
+/// its own.
+pub(crate) fn remove_leftover(path: &Path) {
+    #[allow(
+        clippy::let_underscore_must_use,
+        reason = "a leftover that can't be removed changes nothing about the step it is left from"
+    )]
+    let _ = fs::remove_file(path);
 }
 
 #[cfg(test)]

@@ -117,9 +117,7 @@ pub fn point(link: &Path, picture: &Path) -> io::Result<()> {
         _ => {}
     }
     std::os::unix::fs::symlink(picture, &staged)?;
-    std::fs::rename(&staged, link).inspect_err(|_| {
-        let _ = std::fs::remove_file(&staged);
-    })
+    std::fs::rename(&staged, link).inspect_err(|_| crate::atomic::remove_leftover(&staged))
 }
 
 /// Why the picture would change now.

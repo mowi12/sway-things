@@ -339,8 +339,7 @@ impl std::fmt::Debug for StandIn {
 
 impl Drop for StandIn {
     fn drop(&mut self) {
-        let _ = self.bus.daemon.kill();
-        let _ = self.bus.daemon.wait();
+        crate::child::end(&mut self.bus.daemon);
     }
 }
 

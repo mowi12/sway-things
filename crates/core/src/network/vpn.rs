@@ -375,7 +375,7 @@ impl Running {
 impl Drop for Running {
     fn drop(&mut self) {
         if let Some(child) = self.0.as_mut() {
-            let _ = child.kill();
+            crate::child::kill(child);
         }
     }
 }

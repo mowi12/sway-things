@@ -182,8 +182,7 @@ fn check_osd_server() -> Outcome {
         fixture.model.set_search_path(Some(path_with(bin.path())));
         server_note(&window).is_none()
     });
-    let _ = child.kill();
-    let _ = child.wait();
+    sway_things_core::child::end(&mut child);
     ensure(gone, "  the note stays while the server runs")?;
     window.destroy();
     Ok(())

@@ -98,8 +98,7 @@ impl StandIn {
     /// Stops BlueZ's stand-in, as when `bluetooth.service` stops; everything in it is gone.
     pub fn stop_bluez(&mut self) {
         if let Some(mut mock) = self.mock.take() {
-            let _ = mock.kill();
-            let _ = mock.wait();
+            crate::child::end(&mut mock);
         }
     }
 
@@ -129,8 +128,7 @@ impl StandIn {
     /// Stops UPower's stand-in, as when `upower.service` stops.
     pub fn stop_upower(&mut self) {
         if let Some(mut upower) = self.upower.take() {
-            let _ = upower.kill();
-            let _ = upower.wait();
+            crate::child::end(&mut upower);
         }
     }
 
@@ -514,7 +512,6 @@ impl Drop for StandIn {
     fn drop(&mut self) {
         self.stop_bluez();
         self.stop_upower();
-        let _ = self.daemon.kill();
-        let _ = self.daemon.wait();
+        crate::child::end(&mut self.daemon);
     }
 }

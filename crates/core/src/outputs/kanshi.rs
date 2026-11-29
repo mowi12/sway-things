@@ -463,8 +463,7 @@ pub async fn reload() {
     })
     .await;
     if !finished {
-        let _ = child.kill();
-        let _ = child.status().await;
+        crate::child::end_unblocked(&mut child).await;
     }
 }
 

@@ -17,6 +17,8 @@ pub mod bindings;
 pub mod bluetooth;
 pub mod brightness;
 pub mod capture;
+pub mod channel;
+pub mod child;
 pub mod command;
 pub mod conflict;
 pub mod cursor;

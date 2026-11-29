@@ -43,7 +43,7 @@ impl Prompt for Terminal {
                 Ok(0) | Err(_) => None,
                 Ok(_) => Some(line),
             };
-            let _ = sender.send_blocking(answer);
+            sway_things_core::channel::tell_blocking(&sender, answer);
         });
         let mut terminal = io::stderr();
         // A question that can't be shown leaves the countdown, which reverts the change.

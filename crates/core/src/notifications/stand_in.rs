@@ -252,7 +252,7 @@ impl StandIn {
         }
         let address = address.trim().to_owned();
         if address.is_empty() {
-            let _ = daemon.kill();
+            crate::child::end(&mut daemon);
             return Err("dbus-daemon printed no address".into());
         }
         Ok(Self {
@@ -349,7 +349,6 @@ impl StandIn {
 impl Drop for StandIn {
     fn drop(&mut self) {
         self.server = None;
-        let _ = self.daemon.kill();
-        let _ = self.daemon.wait();
+        crate::child::end(&mut self.daemon);
     }
 }

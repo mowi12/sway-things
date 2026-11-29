@@ -169,8 +169,7 @@ impl Drop for Sway {
     fn drop(&mut self) {
         let _ = self.msg(&["exit"]);
         if wait_for(|| self.child.try_wait().ok().flatten()).is_none() {
-            let _ = self.child.kill();
-            let _ = self.child.wait();
+            sway_things_core::child::end(&mut self.child);
         }
     }
 }

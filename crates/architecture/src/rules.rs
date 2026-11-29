@@ -117,6 +117,8 @@ pub const CORE_LAYERS: &[Layer] = &[
             "manifest",
             "best_effort",
             "push",
+            "child",
+            "channel",
         ],
     },
     Layer {
