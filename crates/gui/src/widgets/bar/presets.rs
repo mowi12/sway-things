@@ -180,6 +180,7 @@ fn draw_thumbs(
     drawn: &RefCell<String>,
 ) {
     let modules = ctx.shown_modules();
+    let user = ctx.shown_user_css();
     let take = |key, count: usize| ctx.list(key).into_iter().take(count).collect::<Vec<_>>();
     let left = take(keys::MODULES_LEFT, 2);
     let center = take(keys::MODULES_CENTER, 1);
@@ -190,10 +191,12 @@ fn draw_thumbs(
     let mut rules = String::new();
     for thumb in thumbs {
         rules.push_str(&mimic::reset(&thumb.class));
-        if let Some(css) = ctx
-            .model()
-            .bar_preset_css(Some(thumb.preset.id), &thumb.class, &modules)
-        {
+        if let Some(css) = ctx.model().bar_preset_css(
+            Some(thumb.preset.id),
+            &thumb.class,
+            &modules,
+            (*user).as_ref(),
+        ) {
             rules.push_str(&css.css);
         }
     }

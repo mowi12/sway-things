@@ -1221,7 +1221,13 @@ mod tests {
         assert_eq!(extra_css(&simple), Some(path.clone()));
         assert_eq!(current_preset(&simple, false), Some("simple"));
         assert!(!super::super::waybar::style_text(&simple).contains("style.css"));
-        let css = super::super::preview::stylesheet(&simple, None, &Modules::default(), "r");
+        let css = super::super::preview::stylesheet(
+            &simple,
+            None,
+            &Modules::default(),
+            "r",
+            super::super::preview::UserCss::read(&simple).as_ref(),
+        );
         assert_eq!(css.extra, super::super::preview::Extra::None);
         assert!(!css.css.contains("rgb(1, 2, 3)"), "{}", css.css);
         // Their own style again: only their stylesheet, on.
@@ -1229,9 +1235,15 @@ mod tests {
         assert_eq!(extra_css_active(&own), Some(path));
         assert_eq!(value(&own, keys::THEME), Value::Choice("plain".to_owned()));
         assert!(
-            super::super::preview::stylesheet(&own, None, &Modules::default(), "r")
-                .css
-                .contains("rgb(1, 2, 3)")
+            super::super::preview::stylesheet(
+                &own,
+                None,
+                &Modules::default(),
+                "r",
+                super::super::preview::UserCss::read(&own).as_ref()
+            )
+            .css
+            .contains("rgb(1, 2, 3)")
         );
         // Without a stylesheet of their own, nothing of this is stored.
         let plain = state_without_extra(dir.path());

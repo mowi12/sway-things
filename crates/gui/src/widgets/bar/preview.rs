@@ -594,7 +594,10 @@ fn refresh(ctx: &Rc<Ctx>, class: &str, provider: &gtk::CssProvider, parts: &Part
     let modules = ctx.shown_modules();
     let mut extra = Extra::None;
     let stylesheets = if waybar {
-        let preview_css = ctx.model().bar_preview_css(bar_class, &modules);
+        let user = ctx.shown_user_css();
+        let preview_css = ctx
+            .model()
+            .bar_preview_css(bar_class, &modules, (*user).as_ref());
         let css = preview_css
             .as_ref()
             .map_or("", |preview_css| preview_css.css.as_str());

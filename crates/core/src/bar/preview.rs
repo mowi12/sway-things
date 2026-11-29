@@ -49,23 +49,46 @@ pub enum Extra {
     Unreadable(PathBuf),
 }
 
+/// The user's own stylesheet (`bar.style.extra_css`) as read from disk, for [`stylesheet`]: read
+/// once, it serves the preview and every look's card.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UserCss {
+    path: PathBuf,
+    /// Its text; `None` if it can't be read (missing, too large, not text).
+    text: Option<String>,
+}
+
+impl UserCss {
+    /// The user's own stylesheet `state` names, on or off, read; `None` if none is set.
+    pub fn read(state: &State) -> Option<Self> {
+        let path = PathBuf::from(style::extra_css(state)?);
+        let text = read_limited(&path);
+        Some(Self { path, text })
+    }
+}
+
 /// The stylesheet of the preview of the bar `state` sets up, under the root class `root`: the
 /// rules Sway Things generates for waybar (`theme.css`), then the user's own stylesheet, as
 /// waybar's `style.css` imports them. `sway` is the user's sway config, for the colors it sets;
-/// `modules` the definitions of the modules, for the groups.
+/// `modules` the definitions of the modules, for the groups; `user` the user's own stylesheet as
+/// [`UserCss::read`] read it (without it, one that is on counts as unreadable).
 pub fn stylesheet(
     state: &State,
     sway: Option<&SwayConfig>,
     modules: &super::Modules,
     root: &str,
+    user: Option<&UserCss>,
 ) -> PreviewCss {
     let mut css = scope(&style::stylesheet(state, sway, modules), root, None);
     let extra = match style::extra_css_active(state) {
         Some(path) => {
             let path = PathBuf::from(path);
-            match read_limited(&path) {
+            let text = user
+                .filter(|user| user.path == path)
+                .and_then(|user| user.text.as_deref());
+            match text {
                 Some(text) => {
-                    css.push_str(&scope(&text, root, path.parent()));
+                    css.push_str(&scope(text, root, path.parent()));
                     Extra::Read(path)
                 }
                 None => Extra::Unreadable(path),
@@ -672,7 +695,13 @@ mod tests {
         };
         set(&mut state, keys::THEME, Value::Choice("plain".to_owned()));
         assert_eq!(
-            stylesheet(&state, None, &crate::bar::Modules::default(), "r"),
+            stylesheet(
+                &state,
+                None,
+                &crate::bar::Modules::default(),
+                "r",
+                UserCss::read(&state).as_ref()
+            ),
             PreviewCss {
                 css: String::new(),
                 extra: Extra::None
@@ -685,11 +714,24 @@ mod tests {
             Value::Text(extra.to_string_lossy().into_owned()),
         );
         assert_eq!(
-            stylesheet(&state, None, &crate::bar::Modules::default(), "r").extra,
+            stylesheet(
+                &state,
+                None,
+                &crate::bar::Modules::default(),
+                "r",
+                UserCss::read(&state).as_ref()
+            )
+            .extra,
             Extra::Unreadable(extra.clone())
         );
         std::fs::write(&extra, "#clock { color: red; background: url(i.svg); }").unwrap();
-        let read = stylesheet(&state, None, &crate::bar::Modules::default(), "r");
+        let read = stylesheet(
+            &state,
+            None,
+            &crate::bar::Modules::default(),
+            "r",
+            UserCss::read(&state).as_ref(),
+        );
         assert_eq!(read.extra, Extra::Read(extra.clone()));
         let icon = style::file_url(&dir.path().join("i.svg").to_string_lossy()).unwrap();
         assert_eq!(
@@ -698,13 +740,27 @@ mod tests {
         );
         // A generated look comes first, confined like the rest.
         set(&mut state, keys::THEME, Value::Choice("custom".to_owned()));
-        let css = stylesheet(&state, None, &crate::bar::Modules::default(), "r").css;
+        let css = stylesheet(
+            &state,
+            None,
+            &crate::bar::Modules::default(),
+            "r",
+            UserCss::read(&state).as_ref(),
+        )
+        .css;
         assert!(css.starts_with(".r, .r * {"), "{css}");
         assert!(css.ends_with(&read.css), "{css}");
         // Too large to be a stylesheet.
         std::fs::write(&extra, vec![b' '; 2 * 1024 * 1024]).unwrap();
         assert_eq!(
-            stylesheet(&state, None, &crate::bar::Modules::default(), "r").extra,
+            stylesheet(
+                &state,
+                None,
+                &crate::bar::Modules::default(),
+                "r",
+                UserCss::read(&state).as_ref()
+            )
+            .extra,
             Extra::Unreadable(extra)
         );
     }

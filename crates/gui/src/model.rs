@@ -921,6 +921,13 @@ impl Model {
         Some(sway_things_core::bar::Modules::load(&path))
     }
 
+    /// The user's own stylesheet of the bar, read again (it may have been edited); `None` while
+    /// none is set or before the settings are loaded.
+    pub fn bar_user_css(&self) -> Option<sway_things_core::bar::preview::UserCss> {
+        let core = self.imp().core.borrow();
+        sway_things_core::bar::preview::UserCss::read(&core.as_ref()?.state)
+    }
+
     /// The files Sway Things writes for waybar.
     pub fn waybar_files(&self) -> Option<sway_things_core::bar::WaybarFiles> {
         let core = self.imp().core.borrow();
@@ -946,14 +953,16 @@ impl Model {
     }
 
     /// The stylesheet of the Bar page's preview of waybar with the module definitions
-    /// `modules` ([`Self::bar_modules`]), under the class `root`: ours and the user's own,
-    /// confined to the preview.
+    /// `modules` ([`Self::bar_modules`]) and the user's own stylesheet `user`
+    /// ([`Self::bar_user_css`]), under the class `root`: ours and the user's own, confined to the
+    /// preview.
     pub fn bar_preview_css(
         &self,
         root: &str,
         modules: &sway_things_core::bar::Modules,
+        user: Option<&sway_things_core::bar::preview::UserCss>,
     ) -> Option<sway_things_core::bar::preview::PreviewCss> {
-        self.bar_preset_css(None, root, modules)
+        self.bar_preset_css(None, root, modules, user)
     }
 
     /// The stylesheet of a preview like [`Self::bar_preview_css`], with `preset` applied in
@@ -963,18 +972,21 @@ impl Model {
         preset: Option<&str>,
         root: &str,
         modules: &sway_things_core::bar::Modules,
+        user: Option<&sway_things_core::bar::preview::UserCss>,
     ) -> Option<sway_things_core::bar::preview::PreviewCss> {
+        use sway_things_core::bar::preview::stylesheet;
         let core = self.imp().core.borrow();
         let core = core.as_ref()?;
         let sway = Some(core.status.config());
         Some(match preset {
-            Some(id) => sway_things_core::bar::preview::stylesheet(
+            Some(id) => stylesheet(
                 &sway_things_core::bar::style::with_preset(&core.state, id),
                 sway,
                 modules,
                 root,
+                user,
             ),
-            None => sway_things_core::bar::preview::stylesheet(&core.state, sway, modules, root),
+            None => stylesheet(&core.state, sway, modules, root, user),
         })
     }
 

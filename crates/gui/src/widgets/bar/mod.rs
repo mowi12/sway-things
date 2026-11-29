@@ -35,6 +35,7 @@ use std::rc::Rc;
 
 use gtk::glib;
 use gtk::prelude::*;
+use sway_things_core::bar::preview::UserCss;
 use sway_things_core::bar::{Modules, style};
 use sway_things_core::registry::{Registry, Value, bar as keys};
 use sway_things_core::theme;
@@ -67,6 +68,8 @@ pub(crate) struct Ctx {
     marked: RefCell<Option<String>>,
     /// The module definitions the parts show, read once until the main loop is idle.
     shown_modules: RefCell<Option<Rc<Modules>>>,
+    /// The user's own stylesheet the parts show, read once like the module definitions.
+    shown_user_css: RefCell<Option<Rc<Option<UserCss>>>>,
 }
 
 thread_local! {
@@ -89,6 +92,7 @@ impl Ctx {
                         shown: RefCell::new(Vec::new()),
                         marked: RefCell::new(None),
                         shown_modules: RefCell::new(None),
+                        shown_user_css: RefCell::new(None),
                     })
                 })
                 .clone()
@@ -196,19 +200,35 @@ impl Ctx {
     /// but read once for all of them: kept until the main loop turns to its next source,
     /// before anything else runs. A change of the page reads them with [`Self::modules`].
     pub(crate) fn shown_modules(self: &Rc<Self>) -> Rc<Modules> {
-        if let Some(modules) = self.shown_modules.borrow().as_ref() {
-            return Rc::clone(modules);
+        self.kept(|ctx| &ctx.shown_modules, Self::modules)
+    }
+
+    /// The user's own stylesheet the parts show when the model changed, read once for all of
+    /// them like [`Self::shown_modules`].
+    pub(crate) fn shown_user_css(self: &Rc<Self>) -> Rc<Option<UserCss>> {
+        self.kept(|ctx| &ctx.shown_user_css, |ctx| ctx.model.bar_user_css())
+    }
+
+    /// What `cell` of the context keeps, else what `read` reads, kept until the main loop turns
+    /// to its next source.
+    fn kept<T: 'static>(
+        self: &Rc<Self>,
+        cell: fn(&Self) -> &RefCell<Option<Rc<T>>>,
+        read: impl FnOnce(&Self) -> T,
+    ) -> Rc<T> {
+        if let Some(kept) = cell(self).borrow().as_ref() {
+            return Rc::clone(kept);
         }
-        let modules = Rc::new(self.modules());
-        self.shown_modules.replace(Some(Rc::clone(&modules)));
+        let value = Rc::new(read(self));
+        cell(self).replace(Some(Rc::clone(&value)));
         let weak = Rc::downgrade(self);
         glib::idle_add_local_full(glib::Priority::HIGH, move || {
             if let Some(ctx) = weak.upgrade() {
-                ctx.shown_modules.replace(None);
+                cell(&ctx).replace(None);
             }
             glib::ControlFlow::Break
         });
-        modules
+        value
     }
 
     /// Notes the items the preview shows now, by name.
