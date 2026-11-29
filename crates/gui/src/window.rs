@@ -8,7 +8,8 @@ use std::time::Duration;
 use gtk::glib;
 use gtk::prelude::*;
 use gtk::subclass::prelude::*;
-use sway_things_core::apply::{Pending, Until};
+use sway_things_core::apply::Pending;
+use sway_things_core::live::Until;
 use sway_things_core::registry::{ConfigFile, Link, Page, Registry};
 
 use crate::i18n::{msg, msg_plural, ntrf, tr, trf};

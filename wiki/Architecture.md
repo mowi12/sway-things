@@ -115,7 +115,7 @@ top-level module fails the test until it has a layer there and here.
 | 0 foundation | `i18n`, `atomic`, `delegate`, `dbus`, `systemd`, `version`, `watch`, `session`, `manifest`, `best_effort`, `push`, `child`, `channel` |
 | 1 sway | `command`, `sway_config`, `ipc` |
 | 2 registry | `registry` |
-| 3 state | `paths`, `state`, `include`, `ui_state`, `devices`, `gsettings`, `conflict` |
+| 3 state | `paths`, `state`, `include`, `ui_state`, `devices`, `gsettings`, `conflict`, `live` |
 | 4 features | `apps`, `bar`, `bindings`, `bluetooth`, `brightness`, `capture`, `cursor`, `editor`, `environment`, `look`, `network`, `night_light`, `notifications`, `outputs`, `packages`, `printers`, `region`, `scanners`, `sound`, `swayosd`, `system`, `theme`, `wallpaper`, `xkb` |
 | 5 assembly | `participant`, `generate`, `view` |
 | 6 use cases | `apply`, `doctor` |

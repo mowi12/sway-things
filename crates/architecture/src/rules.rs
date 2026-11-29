@@ -139,6 +139,7 @@ pub const CORE_LAYERS: &[Layer] = &[
             "devices",
             "gsettings",
             "conflict",
+            "live",
         ],
     },
     Layer {

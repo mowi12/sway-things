@@ -224,7 +224,7 @@ impl<V: Validate> Applier<V> {
             self.waiting.note(
                 keys::VISIBILITY,
                 None,
-                super::waiting::Until::Reload,
+                crate::live::Until::Reload,
                 Some(crate::registry::ConfigFile::Bar),
                 Some(crate::registry::Value::Choice("always".to_owned())),
             );

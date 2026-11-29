@@ -65,7 +65,7 @@ impl Waiting {
     /// Notes that `key` for `device` changed and waits until `until`; `before` is its stored
     /// value before the change. A change that waits already keeps its first `before`, which is
     /// what sway still runs with.
-    pub(super) fn note(
+    pub(crate) fn note(
         &mut self,
         key: &'static str,
         device: Option<&str>,
@@ -91,20 +91,20 @@ impl Waiting {
     }
 
     /// Drops the change of `key` for `device`: it is in effect now.
-    pub(super) fn forget(&mut self, key: &str, device: Option<&str>) {
+    pub(crate) fn forget(&mut self, key: &str, device: Option<&str>) {
         self.changes
             .retain(|change| change.key != key || change.device.as_deref() != device);
     }
 
     /// Drops the changes whose stored value in `state` is back at what sway runs with.
-    pub(super) fn settle(&mut self, state: &State) {
+    pub(crate) fn settle(&mut self, state: &State) {
         self.changes.retain(|change| {
             state.get(change.key, change.device.as_deref()) != change.before.as_ref()
         });
     }
 
     /// Notes that the generated files were written, except `unwritten`.
-    pub(super) fn written(&mut self, unwritten: &[ConfigFile]) {
+    pub(crate) fn written(&mut self, unwritten: &[ConfigFile]) {
         for change in &mut self.changes {
             if change.file.is_none_or(|file| !unwritten.contains(&file)) {
                 change.written = true;
@@ -113,7 +113,7 @@ impl Waiting {
     }
 
     /// The generated files of the changes that wait for a reload but aren't written yet.
-    pub(super) fn unwritten(&self) -> Vec<ConfigFile> {
+    pub(crate) fn unwritten(&self) -> Vec<ConfigFile> {
         let mut files: Vec<ConfigFile> = self
             .until(Until::Reload)
             .filter(|change| !change.written)
@@ -126,7 +126,7 @@ impl Waiting {
 
     /// Notes that sway reloaded its config: the changes that wait for it and are in the
     /// generated files are in effect now.
-    pub(super) fn reloaded(&mut self) {
+    pub(crate) fn reloaded(&mut self) {
         self.changes
             .retain(|change| change.until != Until::Reload || !change.written);
     }

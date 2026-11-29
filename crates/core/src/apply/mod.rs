@@ -47,13 +47,12 @@ mod risky;
 #[cfg(test)]
 mod tests;
 mod view;
-mod waiting;
 
+use crate::live::{Until, Waiting};
 pub use error::ApplyError;
 pub use page::{PageReset, PageResetErrors, resets_to_users_line};
 pub use risky::{Countdown, Pending, Trial, Tried, TriedValue};
 pub use view::{InEffect, in_effect};
-pub use waiting::{Until, Waiting, WaitingChange};
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
