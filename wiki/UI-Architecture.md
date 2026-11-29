@@ -317,8 +317,9 @@
   in lightness until it reaches 4.5:1 there. The stylesheet is rebuilt when the color, `app.accent_source` or the
   light/dark style changes; with `app.accent_source = "theme"` it is empty. GTK 4.20 and newer follow the desktop's
   light/dark preference; before 4.20 the app reads `org.freedesktop.appearance color-scheme` from the XDG Settings
-  portal over GIO's D-Bus and follows its changes. The WCAG math (luminance, contrast ratio, text on a fill, a color
-  made readable on a background) lives in `crates/core/src/theme.rs`, shared with the GUI's contrast check.
+  portal through the core's `environment::portals::appearance` (zbus) and follows its changes. The WCAG math (luminance,
+  contrast ratio, text on a fill, a color made readable on a background) lives in `crates/core/src/theme.rs`, shared
+  with the GUI's contrast check.
 - **No page reaches for the window**: a widget never downcasts `root()` to the window. What a page needs comes with its
   constructor (the model, the `Services`), and what it asks of the window goes through the window's actions:
   `win.show-generated` (`widgets::show_generated`) and `win.open-link` (`widgets::open_link`). So the widgets depend on

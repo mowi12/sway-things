@@ -688,7 +688,8 @@ goes to a string key (an enum key takes the choice's id), a whole number to an i
   theme picked with another tool is what the page says; the app follows changes of the schema while it runs. A change of
   the cursor theme shows sway's value, not GTK's, since sway draws the cursor. GTK 4, libadwaita and the browsers learn
   the style only from the Settings portal, so the page tells to install xdg-desktop-portal-gtk when no portal reports
-  `org.freedesktop.appearance` `color-scheme`, and when the schema itself is missing.
+  `org.freedesktop.appearance` `color-scheme` ([XDG desktop portals](#xdg-desktop-portals)), and when the schema itself
+  is missing.
 
 - **After each change** (set, reset, "Let my config win", a settings file changed on disk) the `Applier` copies the
   settings of the changed directive: a stored value is written, and once nothing is stored the key is reset to its
@@ -923,6 +924,12 @@ sandboxed apps and the dark style need on sway, for the Environment page and `sw
   A line of the user's config that runs `systemctl --user import-environment` reads as the switch on.
 - **Running:** `org.freedesktop.portal.Desktop` has an owner on the session bus (`NameHasOwner`, which starts nothing).
   The portal is D-Bus activated, so not running is a warning: it starts when an app asks.
+- **Light/dark preference** (`environment::portals::appearance`): `Appearance` reads the Settings portal's
+  `org.freedesktop.appearance` `color-scheme` over zbus on the session bus, with `ReadOne` (portal version 2) and else
+  the older `Read`, which wraps the value in one more variant; `None` without a portal or a backend that has the
+  setting. `Appearance::changes` follows `SettingChanged`. Apps Look & Feel asks it whether a portal reports the style,
+  and the app follows it on GTK before 4.20. The tests run it against a stand-in portal on a private bus
+  (`environment::portals::stand_in`), version 2 and older.
 - **Output chooser** (`environment::screencast`): how xdg-desktop-portal-wlr asks which display to share,
   `environment.screencast_chooser`: _Default_ writes nothing, so xdpw picks the first chooser it finds; _slurp_ writes
   `chooser_type=simple` and `chooser_cmd=slurp -f %o -or`; _menu_ `chooser_type=dmenu` with the fixed command of the
