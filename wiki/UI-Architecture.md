@@ -262,7 +262,10 @@
   page parts that `PageView` adds: drop-downs of the installed cursor themes (each with its arrow) and of the sizes the
   picked theme ships, of the screens a tablet or touchscreen can map to (following the outputs), of the installed GTK
   themes and of the icon themes (each with a few of its icons); and notes at the top of Apps Look & Feel when GSettings
-  has no `org.gnome.desktop.interface` or no Settings portal reports the style ([GSettings](Backends.md#gsettings)).
+  has no `org.gnome.desktop.interface` or no Settings portal reports the style ([GSettings](Backends.md#gsettings)). The
+  installed themes and the arrow of each cursor theme come from `crates/gui/src/themes.rs`, read once at startup in
+  `gio::spawn_blocking` while the model loads (`themes::preload`), before the window is built; the rows and indicators
+  that name a theme take its title from there too.
 - **Model** (`crates/gui/src/model.rs`; its queue of operations in `model/queue.rs`, the watchers in `model/watch.rs`,
   what it sees of kanshi in `model/kanshi.rs`, the displays' part in `model/displays.rs`): owns the core's `Applier`,
   the include status and the watchers of the user's config and the settings files. In a session it also runs a

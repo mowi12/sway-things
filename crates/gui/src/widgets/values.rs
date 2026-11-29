@@ -5,11 +5,12 @@
 //! its title. Shared by the setting rows, the group rows and the indicators, and below the pages
 //! whose themes it names (Cursor & Tablet, Apps Look & Feel), which offer the same lists.
 
-use sway_things_core::cursor::{self, CursorTheme, DEFAULT_THEME};
-use sway_things_core::look::{self, Theme};
+use sway_things_core::cursor::DEFAULT_THEME;
+use sway_things_core::look::Theme;
 use sway_things_core::registry::{Kind, Setting, Value};
 
 use crate::i18n::{msg, tr, trf};
+use crate::themes;
 
 /// The key of the cursor theme.
 const CURSOR_THEME: &str = sway_things_core::registry::cursor::THEME;
@@ -17,15 +18,6 @@ const CURSOR_THEME: &str = sway_things_core::registry::cursor::THEME;
 const GTK_THEME: &str = sway_things_core::registry::look::GTK_THEME;
 /// The key of the icon theme.
 const ICON_THEME: &str = sway_things_core::registry::look::ICON_THEME;
-
-thread_local! {
-    /// The installed cursor themes, read once.
-    pub static CURSOR_THEMES: Vec<CursorTheme> = cursor::themes_on_disk();
-    /// The installed GTK themes, read once.
-    pub static GTK_THEMES: Vec<Theme> = look::gtk_themes_on_disk();
-    /// The installed icon themes, read once.
-    pub static ICON_THEMES: Vec<Theme> = look::icon_themes_on_disk();
-}
 
 /// `value` as the summary shows it.
 pub fn value_text(setting: &Setting, value: &Value) -> String {
@@ -74,29 +66,27 @@ fn cursor_label(setting: &Setting, value: &str) -> Option<String> {
 /// loads anyway, so it isn't listed twice.
 pub fn cursor_theme_choices() -> Vec<(String, String)> {
     let mut choices = vec![(DEFAULT_THEME.to_owned(), tr(msg!("Default")).to_owned())];
-    CURSOR_THEMES.with(|themes| {
-        choices.extend(
-            themes
-                .iter()
-                .filter(|theme| theme.name != DEFAULT_THEME)
-                .map(|theme| (theme.name.clone(), theme.title.clone())),
-        );
-    });
+    choices.extend(
+        themes::cursor()
+            .iter()
+            .filter(|theme| theme.name != DEFAULT_THEME)
+            .map(|theme| (theme.name.clone(), theme.title.clone())),
+    );
     choices
 }
 
 /// The choices of a setting the page offers as a drop-down, each a value and its label: the
 /// installed GTK themes and icon themes. `None` for other settings.
 pub fn theme_choices(setting: &Setting) -> Option<Vec<(String, String)>> {
-    let themes = |themes: &Vec<Theme>| {
+    let choices = |themes: &[Theme]| {
         themes
             .iter()
             .map(|theme| (theme.name.clone(), theme.title.clone()))
             .collect()
     };
     match setting.key() {
-        GTK_THEME => Some(GTK_THEMES.with(themes)),
-        ICON_THEME => Some(ICON_THEMES.with(themes)),
+        GTK_THEME => Some(choices(themes::gtk())),
+        ICON_THEME => Some(choices(themes::icon())),
         _ => None,
     }
 }
@@ -104,15 +94,15 @@ pub fn theme_choices(setting: &Setting) -> Option<Vec<(String, String)>> {
 /// How a summary shows the text `value` of `setting`: a theme by its title. `None` for other
 /// settings.
 fn look_label(setting: &Setting, value: &str) -> Option<String> {
-    let title = |themes: &Vec<Theme>| {
+    let title = |themes: &[Theme]| {
         themes
             .iter()
             .find(|theme| theme.name == value)
             .map_or_else(|| value.to_owned(), |theme| theme.title.clone())
     };
     match setting.key() {
-        GTK_THEME => Some(GTK_THEMES.with(title)),
-        ICON_THEME => Some(ICON_THEMES.with(title)),
+        GTK_THEME => Some(title(themes::gtk())),
+        ICON_THEME => Some(title(themes::icon())),
         _ => None,
     }
 }

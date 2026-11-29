@@ -19,6 +19,7 @@ pub mod icons;
 pub mod model;
 pub mod style;
 pub mod theme;
+pub mod themes;
 pub mod widgets;
 pub mod window;
 pub mod xkb;

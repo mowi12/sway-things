@@ -182,8 +182,9 @@ sequences that resolve to a module of the workspace, so a path a macro builds it
 Resolution is by name: it doesn't tell a module from a function of the same name in another namespace. R5 doesn't follow
 method calls (`x.f()`), whose receiver is unknown without types, so blocking reached only through a method is missed
 (`wallpaper::cycle::prepare` reads a directory through `Collection::pictures`). Neither does it see what the initializer
-of a `static` or `thread_local!` runs on first use. Its `std::process` check is a heuristic: a function counts when it
-names `std::process::Command` or `Child` and calls `.status()`, `.output()`, `.wait()` or `.wait_with_output()`.
+of a `static` or `thread_local!` runs on first use (`APPS` in `widgets/apps/mod.rs` lists the installed apps). Its
+`std::process` check is a heuristic: a function counts when it names `std::process::Command` or `Child` and calls
+`.status()`, `.output()`, `.wait()` or `.wait_with_output()`.
 
 ## Fuzzing
 

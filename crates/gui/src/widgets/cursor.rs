@@ -21,6 +21,7 @@ use sway_things_core::registry::{MAP_AUTOMATIC, MAP_DESKTOP, Registry, Setting, 
 use super::SettingRow;
 use crate::i18n::{msg, tr, trf};
 use crate::model::Model;
+use crate::themes::{self, PREVIEW_SIZE};
 
 /// The key of the cursor theme.
 const THEME: &str = sway_things_core::registry::cursor::THEME;
@@ -31,9 +32,6 @@ const MAPS: [&str; 2] = [
     sway_things_core::registry::cursor::TABLET_MAP,
     sway_things_core::registry::cursor::TOUCH_MAP,
 ];
-
-/// The size the arrows of the theme list are drawn at.
-const PREVIEW_SIZE: i32 = 24;
 
 /// The choices of a setting the page offers as a drop-down, each a value and its label: the
 /// themes, the sizes of the theme in effect, and the screens. `None` for other settings.
@@ -62,13 +60,11 @@ fn theme_in_effect(model: &Model) -> String {
 /// the common sizes.
 fn size_choices(model: &Model) -> Vec<(String, String)> {
     let theme = theme_in_effect(model);
-    let mut sizes = super::values::CURSOR_THEMES.with(|themes| {
-        themes
-            .iter()
-            .find(|known| known.name == theme)
-            .map(|known| known.sizes.clone())
-            .unwrap_or_default()
-    });
+    let mut sizes = themes::cursor()
+        .iter()
+        .find(|known| known.name == theme)
+        .map(|known| known.sizes.clone())
+        .unwrap_or_default();
     if sizes.is_empty() {
         sizes = vec![24, 32, 48, 64, 96];
     }
@@ -182,30 +178,28 @@ fn draw_previews(row: &SettingRow) {
 /// The arrow of the theme titled `title`, at the size the list draws it, or `None` if it can't be
 /// read. Default shows the arrow of the theme called `default`, if there is one.
 fn preview(title: &str) -> Option<gdk::Texture> {
-    super::values::CURSOR_THEMES.with(|themes| {
-        let theme = themes
-            .iter()
-            .find(|theme| theme.title == title)
-            .or_else(|| {
-                (title == tr(msg!("Default")))
-                    .then(|| themes.iter().find(|theme| theme.name == DEFAULT_THEME))
-                    .flatten()
-            })?;
-        let size = u32::try_from(PREVIEW_SIZE).ok()?;
-        let image = theme.preview_on_disk(size).ok()?;
-        let width = i32::try_from(image.width).ok()?;
-        let height = i32::try_from(image.height).ok()?;
-        let stride = usize::try_from(image.width).ok()?.checked_mul(4)?;
-        let bytes = glib::Bytes::from_owned(image.pixels);
-        Some(
-            gdk::MemoryTexture::new(
-                width,
-                height,
-                gdk::MemoryFormat::B8g8r8a8Premultiplied,
-                &bytes,
-                stride,
-            )
-            .upcast(),
+    let themes = themes::cursor();
+    let theme = themes
+        .iter()
+        .find(|theme| theme.title == title)
+        .or_else(|| {
+            (title == tr(msg!("Default")))
+                .then(|| themes.iter().find(|theme| theme.name == DEFAULT_THEME))
+                .flatten()
+        })?;
+    let image = themes::cursor_preview(&theme.name)?;
+    let width = i32::try_from(image.width).ok()?;
+    let height = i32::try_from(image.height).ok()?;
+    let stride = usize::try_from(image.width).ok()?.checked_mul(4)?;
+    let bytes = glib::Bytes::from(image.pixels.as_slice());
+    Some(
+        gdk::MemoryTexture::new(
+            width,
+            height,
+            gdk::MemoryFormat::B8g8r8a8Premultiplied,
+            &bytes,
+            stride,
         )
-    })
+        .upcast(),
+    )
 }
