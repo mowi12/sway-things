@@ -190,28 +190,33 @@ impl Status {
         self.lines.first_child().is_none()
     }
 
-    /// Shows how the bar runs now, once the running waybars are read off the main context, and
-    /// tells the state in one line; only the newest read is shown.
+    /// Shows how the bar runs now, once the running waybars and the user's waybar config are read
+    /// off the main context, and tells the state in one line; only the newest read is shown.
     pub fn update(&self, model: &Model) {
         let started = self.turn.get().wrapping_add(1);
         self.turn.set(started);
         let shown = self.clone();
+        let dir = model.waybar_files().map(|files| files.dir);
         let model = model.downgrade();
         glib::spawn_future_local(async move {
-            let running = gtk::gio::spawn_blocking(process::running)
-                .await
-                .unwrap_or_default();
+            let (running, found) = gtk::gio::spawn_blocking(move || {
+                let found = dir.and_then(|dir| import::find_on_disk(&dir));
+                (process::running(), found)
+            })
+            .await
+            .unwrap_or_default();
             if let Some(model) = model.upgrade() {
                 if shown.turn.get() == started {
-                    shown.show(&model, &running);
+                    shown.show(&model, &running, found.as_ref());
                 }
             }
         });
     }
 
-    /// Shows how the bar runs with the waybars `running`, and tells the state in one line.
-    fn show(&self, model: &Model, running: &[process::Waybar]) {
-        let (state, missing) = self.fill(model, running);
+    /// Shows how the bar runs with the waybars `running` and the user's waybar config `found`, and
+    /// tells the state in one line.
+    fn show(&self, model: &Model, running: &[process::Waybar], found: Option<&Found>) {
+        let (state, missing) = self.fill(model, running, found);
         let warned = self.attention.get();
         if let Some(tell) = self.told.borrow().as_ref() {
             tell(&state, warned || missing, warned);
@@ -219,7 +224,12 @@ impl Status {
     }
 
     /// Fills the box; the state in one line, and whether the bar program isn't installed.
-    fn fill(&self, model: &Model, running: &[process::Waybar]) -> (String, bool) {
+    fn fill(
+        &self,
+        model: &Model,
+        running: &[process::Waybar],
+        found: Option<&Found>,
+    ) -> (String, bool) {
         self.attention.set(false);
         while let Some(child) = self.lines.first_child() {
             self.lines.remove(&child);
@@ -255,7 +265,7 @@ impl Status {
         }
         match backend {
             Backend::None => {
-                self.none(model, &files);
+                self.none(model, found);
                 (tr(msg!("Your own bar stays as it is.")).to_owned(), false)
             }
             Backend::Swaybar if self.attention.get() => (
@@ -278,13 +288,13 @@ impl Status {
                     false,
                 )
             }
-            Backend::Waybar => self.waybar(model, &status, &files, &generated, running),
+            Backend::Waybar => self.waybar(model, &status, &files, &generated, running, found),
         }
     }
 
     /// While no bar is set up here: what choosing one does, and the import.
-    fn none(&self, model: &Model, files: &WaybarFiles) {
-        self.import_line(model, files);
+    fn none(&self, model: &Model, found: Option<&Found>) {
+        self.import_line(model, found);
     }
 
     /// With waybar: installed, what starts it, whether ours runs, the import and our files.
@@ -295,6 +305,7 @@ impl Status {
         files: &WaybarFiles,
         generated: &std::path::Path,
         running: &[process::Waybar],
+        found: Option<&Found>,
     ) -> (String, bool) {
         let installed = process::installed();
         // The state line says it; the details have nothing to add.
@@ -356,7 +367,7 @@ impl Status {
                 "object-select-symbolic",
             );
         }
-        self.import_line(model, files);
+        self.import_line(model, found);
         let written = gtk::Label::new(Some(&trf(
             msg!("Written to {config} and {style}"),
             &[
@@ -679,8 +690,8 @@ impl Status {
     }
 
     /// The user's own waybar config, with _Import as starting point…_, if there is one.
-    fn import_line(&self, model: &Model, files: &WaybarFiles) {
-        let Some(found) = import::find_on_disk(&files.dir) else {
+    fn import_line(&self, model: &Model, found: Option<&Found>) {
+        let Some(found) = found.cloned() else {
             return;
         };
         let line = gtk::Box::new(gtk::Orientation::Horizontal, 12);

@@ -169,7 +169,9 @@ fn present(app: &gtk::Application, loading: &Rc<Loading>, link: Option<Link<'sta
         #[strong]
         loading,
         async move {
+            let rules = crate::xkb::preload();
             let model = Model::load().await;
+            rules.await;
             let window = Window::new(&app, &model);
             if let Some(link) = loading.link.take() {
                 window.open_link(&link);

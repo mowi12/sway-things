@@ -75,6 +75,10 @@ impl CursorTheme {
 
     /// [`preview`](Self::preview) read from disk.
     ///
+    /// # Blocking
+    ///
+    /// Reads the cursor files of the theme and of the themes it inherits from.
+    ///
     /// # Errors
     ///
     /// An [`xcursor::XcursorError`] if no arrow cursor can be read.
@@ -135,6 +139,10 @@ fn expand_home(files: &impl Files, dir: &str) -> PathBuf {
 }
 
 /// The installed cursor themes on disk, as [`themes`] lists them.
+///
+/// # Blocking
+///
+/// Lists the icon directories of the home directory and the XDG data directories.
 pub fn themes_on_disk() -> Vec<CursorTheme> {
     themes(&Disk)
 }

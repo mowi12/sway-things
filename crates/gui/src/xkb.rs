@@ -2,24 +2,44 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! The XKB rules of the system, for the Keyboard page: the keyboard models, layouts, variants and
-//! options to pick from. They are read once, when a page first needs them.
+//! options to pick from. They are read once at startup, off the main context ([`preload`]).
 
+use std::future::Future;
 use std::sync::OnceLock;
 
-use gtk::glib;
+use gtk::{gio, glib};
 use sway_things_core::xkb::{Item, XkbRules};
 
-/// The XKB rules of the system. A file that can't be read is logged; without the base file the
-/// lists are empty, and the page shows the names it gets from the settings.
-pub fn rules() -> &'static XkbRules {
-    static RULES: OnceLock<XkbRules> = OnceLock::new();
-    RULES.get_or_init(|| {
-        let (rules, errors) = XkbRules::load_on_disk();
+/// The rules [`preload`] read.
+static RULES: OnceLock<XkbRules> = OnceLock::new();
+
+/// Starts reading the XKB rules of the system in `gio::spawn_blocking`; the future keeps them for
+/// [`rules`] once read. A file that can't be read is logged. The app awaits it before it builds
+/// its window, so every page finds them; a test that builds a window awaits it first too.
+pub fn preload() -> impl Future<Output = ()> {
+    let loading = gio::spawn_blocking(XkbRules::load_on_disk);
+    async move {
+        let Ok((rules, errors)) = loading.await else {
+            glib::g_warning!("sway-things", "XKB rules: reading them stopped");
+            return;
+        };
         for error in errors {
             glib::g_warning!("sway-things", "XKB rules: {error}");
         }
-        rules
-    })
+        // Read twice, the first ones stay.
+        if RULES.set(rules).is_err() {
+            glib::g_debug!("sway-things", "XKB rules: already read");
+        }
+    }
+}
+
+/// The XKB rules of the system, as [`preload`] read them; empty before or without the base file.
+/// Then the lists are empty, and the page shows the names it gets from the settings.
+pub fn rules() -> &'static XkbRules {
+    static EMPTY: OnceLock<XkbRules> = OnceLock::new();
+    RULES
+        .get()
+        .unwrap_or_else(|| EMPTY.get_or_init(XkbRules::default))
 }
 
 /// The name of a layout to show: its description, or its name if the rules don't know it.

@@ -798,6 +798,50 @@ fn blocking_follows_path_calls_but_not_method_calls() -> Result {
     Ok(())
 }
 
+#[test]
+fn a_use_of_the_parsers_disk_blocks() -> Result {
+    let graph = graph(&[
+        ("lib.rs", "pub mod sway_config; pub mod theme; mod state;"),
+        (
+            "sway_config/mod.rs",
+            "pub mod files;\npub use files::{Disk, Files};\npub fn parse(files: &dyn Files) {}",
+        ),
+        (
+            "sway_config/files.rs",
+            "pub trait Files { fn list(&self); }\n\
+             #[derive(Default)]\npub struct Disk;\n\
+             impl Files for Disk { fn list(&self) {} }",
+        ),
+        (
+            "theme.rs",
+            "use crate::sway_config::{Disk, Files, parse};\n\
+             pub fn on_disk() { parse(&Disk); }\n\
+             pub fn by_path() { crate::sway_config::files::Disk.list(); }\n\
+             pub fn by_default() { parse(&crate::sway_config::Disk::default()); }\n\
+             pub fn takes(files: &Disk) { files.list(); }\n\
+             pub fn caller() { on_disk(); }\n\
+             pub fn generic(files: &dyn Files) { files.list(); parse(files); }",
+        ),
+        (
+            "state.rs",
+            "enum Disk { Missing }\nfn other() -> Disk { Disk::Missing }",
+        ),
+    ])?;
+    // The parser and its trait take any `Files`; only naming the real one blocks, not the
+    // state's own `Disk`.
+    assert_eq!(
+        blocking(&graph, &[]),
+        names(&[
+            "core::theme::by_default",
+            "core::theme::by_path",
+            "core::theme::caller",
+            "core::theme::on_disk",
+            "core::theme::takes"
+        ])
+    );
+    Ok(())
+}
+
 fn calls(graph: &Graph) -> Vec<(String, String, String)> {
     let analysis = Analysis::build(graph, &[]);
     violations(rules::blocking_calls(graph, &analysis))

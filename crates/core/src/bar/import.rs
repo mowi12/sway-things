@@ -83,11 +83,19 @@ fn dirs(files: &dyn Files) -> Vec<PathBuf> {
 }
 
 /// [`find`] on disk.
+///
+/// # Blocking
+///
+/// Looks through the directories waybar finds its config in.
 pub fn find_on_disk(ours: &Path) -> Option<Found> {
     find(&Disk, ours)
 }
 
 /// [`read`] from disk.
+///
+/// # Blocking
+///
+/// Reads the waybar config and its stylesheet.
 ///
 /// # Errors
 ///

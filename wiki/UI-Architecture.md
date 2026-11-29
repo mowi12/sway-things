@@ -93,13 +93,14 @@
   its pixels become a `gdk::MemoryTexture`), once per picture. A picked picture is stored with `~/` for the home folder;
   picking one, or a color, stops a collection on that output.
 - **Keyboard page** (`crates/gui/src/widgets/keyboard.rs`): `PageView` adds the page's own widgets below some rows. The
-  XKB rules come from `crates/gui/src/xkb.rs`, read once. Below the layouts, a `LayoutList` (a row per layout with a
-  drag handle, its name, a drop-down of its variants and ✕; Alt+↑/↓ move the focused layout and Delete removes it; the
-  last layout can't be removed) and _Add layout…_, a popover that searches the layouts and variants by name,
-  description, language and country (exotic ones only in search results). Every change tries the layouts and the
-  variants as one change (`Model::try_risky_all`). _Active layout_ lists the layouts sway reports for the keyboard (for
-  all keyboards, the first usable one) and switches them (`Model::switch_layout`, only in a session). The keyboard model
-  is a drop-down of the rules' models, and _Try it_ is a field to type in at the end of the section.
+  XKB rules come from `crates/gui/src/xkb.rs`, read once at startup in `gio::spawn_blocking` while the model loads
+  (`xkb::preload`), before the window is built. Below the layouts, a `LayoutList` (a row per layout with a drag handle,
+  its name, a drop-down of its variants and ✕; Alt+↑/↓ move the focused layout and Delete removes it; the last layout
+  can't be removed) and _Add layout…_, a popover that searches the layouts and variants by name, description, language
+  and country (exotic ones only in search results). Every change tries the layouts and the variants as one change
+  (`Model::try_risky_all`). _Active layout_ lists the layouts sway reports for the keyboard (for all keyboards, the
+  first usable one) and switches them (`Model::switch_layout`, only in a session). The keyboard model is a drop-down of
+  the rules' models, and _Try it_ is a field to type in at the end of the section.
 - **Keyboard Shortcuts page** (`crates/gui/src/widgets/shortcuts/`): `PageView` starts the page with a `ShortcutList`
   section: a search field, _Add Shortcut…_, and a `ListBox` per group (the categories, "other" under "system", then one
   per mode) of the rows of `Model::bindings` (the core's `Listing` for the model's status and state, with a `GdkKeymap`
@@ -330,11 +331,12 @@
   executor-agnostic, async-io based crates (zbus, async-process, and our own IPC wire format on async-io); the CLI uses
   `async_io::block_on`. No tokio. `crates/core` must not depend on a specific executor. This way the UI updates directly
   in futures without bridging threads, the dependency tree stays small, and a CLI started as a hook comes up fast.
-  Blocking work (a directory listing, a synchronous process, a lock that waits) never runs on the main context: the GUI
-  calls it inside `gio::spawn_blocking` and hands the result back (`glib::spawn_future_local`, the widget held weakly).
-  A list that follows the model this way counts its reads and shows only the newest. Inside a core `async fn`, a
-  directory listing runs on `blocking::unblock` and a program through `async_process`. A core function that blocks says
-  so in a `# Blocking` section of its docs; the [architecture test](Testing.md#architecture-tests) checks both.
+  Blocking work (a directory listing, a read of the user's sway config, a synchronous process, a lock that waits) never
+  runs on the main context: the GUI calls it inside `gio::spawn_blocking` and hands the result back
+  (`glib::spawn_future_local`, the widget held weakly). A list that follows the model this way counts its reads and
+  shows only the newest. Inside a core `async fn`, a directory listing runs on `blocking::unblock` and a program through
+  `async_process`. A core function that blocks says so in a `# Blocking` section of its docs; the
+  [architecture test](Testing.md#architecture-tests) checks both.
 
 ## Internationalization
 

@@ -193,6 +193,7 @@ fn check() -> Outcome {
     gtk::init().map_err(|error| format!("can't initialize GTK: {error}"))?;
     style::load();
     icons::register();
+    glib::MainContext::default().block_on(xkb::preload());
     if let Some(settings) = gtk::Settings::default() {
         settings.set_gtk_enable_animations(false);
     }

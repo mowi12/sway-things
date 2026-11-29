@@ -6,8 +6,9 @@
 //!
 //! **Nodes** are the functions with a body: free functions, associated functions and methods
 //! (named after the type, `core::session::lock::Lock::wait`), and the default methods of traits.
-//! Functions nested in a body and the items the module graph leaves out (`#[cfg(test)]`,
-//! `test-support`) are none.
+//! Functions nested in a body, the initializers of `static`s and `thread_local!`s, and the items
+//! the module graph leaves out (`#[cfg(test)]`, `test-support`) are none: what an initializer
+//! runs on first use isn't seen.
 //!
 //! **Primitives** ([`Primitive`]):
 //! - `std::thread::sleep`;
@@ -18,7 +19,11 @@
 //!   `std::process::Child` (also imported). Methods can't be resolved without types, so this is a
 //!   heuristic: a function that only gets a `Command` from another one and runs it is missed, and
 //!   one that names a `std::process::Command` and calls `.output()` on something else counts;
-//! - `core::session::lock::Lock::wait`, which waits for another process to give up a lock.
+//! - `core::session::lock::Lock::wait`, which waits for another process to give up a lock;
+//! - `core::sway_config::files::Disk`, named anywhere in a signature or body (also through a
+//!   re-export): the real file system behind the `Files` trait, which lists directories and reads
+//!   files through methods the analysis can't follow. A function that hands it to the parser or
+//!   a reader blocks.
 //!
 //! Whole-file reads and writes with `std::fs` are no primitives: they are short and local. The
 //! functions given to [`Analysis::build`] as exempt (fast, bounded scans) never block.
@@ -55,6 +60,8 @@ pub enum Primitive {
     Process,
     /// `core::session::lock::Lock::wait`.
     LockWait,
+    /// A use of `core::sway_config::files::Disk`.
+    Disk,
 }
 
 impl Primitive {
@@ -66,6 +73,7 @@ impl Primitive {
             Self::BlockOn => "block_on",
             Self::Process => "std::process (synchronous)",
             Self::LockWait => "core::session::lock::Lock::wait",
+            Self::Disk => "core::sway_config::files::Disk",
         }
     }
 }
@@ -73,6 +81,9 @@ impl Primitive {
 /// The functions that are primitives themselves, by their node's name.
 const PRIMITIVE_FUNCTIONS: &[(&str, Primitive)] =
     &[("core::session::lock::Lock::wait", Primitive::LockWait)];
+
+/// The real file system behind the sway config parser's `Files`: its module and its name.
+const DISK: (&str, &str) = ("core::sway_config::files", "Disk");
 
 /// The crates whose `block_on` runs a future to its end on the calling thread.
 const EXECUTORS: &[&str] = &[
@@ -489,6 +500,18 @@ impl Body<'_> {
         }
     }
 
+    /// Whether a path names the real file system of the sway config parser, or an item of it
+    /// (`Disk`, `sway_config::Disk`, `Disk::default`).
+    fn names_disk(&self, path: &syn::Path) -> bool {
+        let (module, item) = DISK;
+        matches!(
+            self.graph.resolve_named(self.module, &path_segments(path)),
+            Some(Named::Item(found, path))
+                if self.graph.modules()[found].name == module
+                    && path.first().is_some_and(|first| first == item)
+        )
+    }
+
     /// Whether a called path runs what it is given on another thread.
     fn spawns(&self, path: &syn::Path) -> bool {
         let expanded = self.graph.expand(self.module, &path_segments(path));
@@ -576,6 +599,13 @@ impl<'ast> Visit<'ast> for Body<'_> {
     }
 
     fn visit_path(&mut self, path: &'ast syn::Path) {
+        if self.names_disk(path) {
+            let span = path
+                .segments
+                .first()
+                .map_or_else(Span::call_site, |segment| segment.ident.span());
+            self.push(Target::Primitive(Primitive::Disk), span);
+        }
         if names_process(&self.graph.expand(self.module, &path_segments(path))) {
             self.names_process = true;
         }
