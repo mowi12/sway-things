@@ -33,7 +33,7 @@ use sway_things_core::registry::{Value, bar as keys};
 
 use super::preview::{group_title, item_missing, item_sample, item_title, spoken};
 use super::toast::Toast;
-use super::{Ctx, dialog, follow, picker};
+use super::{Ctx, dialog, follow_present, picker};
 use crate::i18n::{Msg, msg, msg_plural, ntrf, tr, trf};
 
 /// How to move a row, for its tooltip and accessible description.
@@ -168,9 +168,9 @@ impl Lanes {
             flow.append(&lane.root);
         }
         let weak = Rc::downgrade(ctx);
-        follow(ctx.model(), &root, move || {
+        follow_present(ctx, &root, move || {
             let Some(ctx) = weak.upgrade() else { return };
-            let modules = ctx.modules();
+            let modules = ctx.shown_modules();
             let locked = ctx.locked(keys::MODULES_LEFT);
             for lane in &lanes {
                 lane.refresh(&ctx, &modules);
@@ -346,9 +346,9 @@ impl Lane {
             names.len(),
             &[("count", &names.len())],
         ));
-        // Each row's name and what it shows, and each group's members and drawer: a change
-        // shows at once.
-        let signature: Vec<String> = names
+        // Each row's name and what it shows, each group's members and drawer, and whether
+        // what the items need was checked: a change shows at once.
+        let mut signature: Vec<String> = names
             .iter()
             .map(|name| {
                 let mut line = format!(
@@ -371,6 +371,7 @@ impl Lane {
                 line
             })
             .collect();
+        signature.push(ctx.present().checked().to_string());
         let unchanged = *self.shown.borrow() == signature;
         let wanted = FOCUS.with(|focus| match *focus.borrow() {
             Some(place @ (Place::Lane(lane, _) | Place::Member(lane, _, _)))
@@ -465,7 +466,7 @@ impl Lane {
         label.set_xalign(0.0);
         label.set_ellipsize(gtk::pango::EllipsizeMode::End);
         texts.append(&label);
-        let missing = item_missing(name);
+        let missing = item_missing(&ctx.present(), name);
         let detail = match (
             &missing,
             item_sample(modules, name).map(|sample| spoken(&sample)),

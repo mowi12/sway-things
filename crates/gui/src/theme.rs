@@ -31,6 +31,7 @@ use sway_things_core::theme::{Accent, Rgb};
 
 use crate::contrast;
 use crate::model::Model;
+use crate::model::measure::part;
 
 /// The setting whose color is the accent.
 const ACCENT_KEY: &str = sway_things_core::registry::windows::FOCUSED_CHILD_BORDER;
@@ -139,7 +140,7 @@ fn apply(widget: &gtk::Widget, model: &Model) {
             }
             provider
         };
-        provider.load_from_string(&css);
+        part("accent load", || provider.load_from_string(&css));
         *accent = Some((provider, css));
     });
 }

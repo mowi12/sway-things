@@ -21,6 +21,7 @@ use super::colors::{color_of, rgba, solid};
 use super::images::{own_size_into, set_frame_color, thumbnail_into, when_readable};
 use super::{FITS, Kind, Look, Timers, Ui};
 use crate::i18n::{msg, tr, trf};
+use crate::model::measure::part;
 
 /// The size of a screen whose size isn't known, in pixels.
 const SCREEN: (i32, i32) = (1920, 1080);
@@ -260,9 +261,9 @@ impl Ui {
 
     /// The name and details of what the edited output shows, the fit and the color.
     pub(super) fn refresh_current(self: &Rc<Self>, target: Option<&str>) {
-        let look = self.look(target);
+        let look = part("wallpaper current look", || self.look(target));
         let color = self.color_value(target);
-        let (kind, title, detail, more) = match &look {
+        let (kind, title, detail, more) = part("wallpaper current text", || match &look {
             Look::Picture(image) => {
                 let path = Path::new(image);
                 let name = path
@@ -307,7 +308,7 @@ impl Ui {
                 trf(msg!("Color · {color}"), &[("color", &color.to_string())]),
                 String::new(),
             ),
-        };
+        });
         self.kind.set_icon_name(Some(kind.icon()));
         self.title.set_text(&title);
         self.detail.set_text(&detail);
@@ -316,26 +317,32 @@ impl Ui {
         self.more.set_visible(!more.is_empty());
         self.next.set_visible(matches!(look, Look::Collection(..)));
         // The default is shown: say where it comes from; else offer to go back to it.
-        let own = !self.own_keys(target).is_empty();
+        let own = part("wallpaper current own keys", || {
+            !self.own_keys(target).is_empty()
+        });
         self.origin.set_visible(!own);
         self.use_default.set_visible(own);
+        let origin = part("wallpaper current origin", || self.fallback_origin(target));
         if own {
-            self.use_default
-                .set_tooltip_text(Some(&self.fallback_origin(target)));
+            self.use_default.set_tooltip_text(Some(&origin));
         } else {
-            self.origin.set_text(&self.fallback_origin(target));
+            self.origin.set_text(&origin);
         }
-        self.check_picture(self.picture_of(target));
-        let fill = match self.value(FILL, target) {
-            Some(Value::Choice(fill)) => fill,
-            _ => "fill".to_owned(),
-        };
-        for (button, (id, _)) in self.fits.iter().zip(FITS) {
-            button.set_active(id == fill);
-            button.set_sensitive(!matches!(look, Look::Color));
-        }
-        self.color.set_rgba(&rgba(color));
-        set_frame_color(color);
+        part("wallpaper current check picture", || {
+            self.check_picture(self.picture_of(target));
+        });
+        part("wallpaper current buttons", || {
+            let fill = match self.value(FILL, target) {
+                Some(Value::Choice(fill)) => fill,
+                _ => "fill".to_owned(),
+            };
+            for (button, (id, _)) in self.fits.iter().zip(FITS) {
+                button.set_active(id == fill);
+                button.set_sensitive(!matches!(look, Look::Color));
+            }
+            self.color.set_rgba(&rgba(color));
+        });
+        part("wallpaper current frame color", || set_frame_color(color));
     }
 
     /// Says below what the edited output shows if its picture `path` doesn't exist or can't be

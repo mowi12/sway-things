@@ -88,10 +88,11 @@
   with the settings and pictures of the open one (_Add Pictures…_, _Add Folder…_, a click removes one, _Delete
   Collection…_); and colors. The tab's buttons sit at the end of the row of the tabs (a `RowLayout`). Every tile of the
   grids is a 16:10 frame that the picture fills, cut off where it doesn't fit; a folder or an empty collection shows the
-  background color of the edited output (`images::frame`, one style sheet swapped when the color changes). Folders are
-  listed and thumbnails decoded and scaled off the main loop (`gio::spawn_blocking`; a pixbuf can't leave its thread, so
-  its pixels become a `gdk::MemoryTexture`), once per picture. A picked picture is stored with `~/` for the home folder;
-  picking one, or a color, stops a collection on that output.
+  background color of the edited output (`images::frame`: a picture of the color under the frame's content, all of them
+  given the new color when it changes, since a stylesheet for it would restyle the whole window). Folders are listed and
+  thumbnails decoded and scaled off the main loop (`gio::spawn_blocking`; a pixbuf can't leave its thread, so its pixels
+  become a `gdk::MemoryTexture`), once per picture. A picked picture is stored with `~/` for the home folder; picking
+  one, or a color, stops a collection on that output.
 - **Keyboard page** (`crates/gui/src/widgets/keyboard.rs`): `PageView` adds the page's own widgets below some rows. The
   XKB rules come from `crates/gui/src/xkb.rs`, read once at startup in `gio::spawn_blocking` while the model loads
   (`xkb::preload`), before the window is built. Below the layouts, a `LayoutList` (a row per layout with a drag handle,
@@ -104,28 +105,30 @@
 - **Keyboard Shortcuts page** (`crates/gui/src/widgets/shortcuts/`): `PageView` starts the page with a `ShortcutList`
   section: a search field, _Add Shortcut…_, and a `ListBox` per group (the categories, "other" under "system", then one
   per mode) of the rows of `Model::bindings` (the core's `Listing` for the model's status and state, with a `GdkKeymap`
-  from `gdk::Display::map_keycode`), rebuilt when the model changes. The rebuild keeps the place on the page
-  (`widgets::Place`, also used by the `WorkspaceMap`): before the rows go, it notes the scroll position and where the
-  focused widget is in the page's content, and takes the focus off (a focused widget that is removed makes GTK move the
-  focus to the next one of the window, which scrolls the page there); after, it gives the focus to the row of the same
-  binding (or the next one) and, in a handler of the frame clock's `layout` signal that runs after the window's, scrolls
-  so that row is where the old one was, or to the old position after a removal. Several rebuilds before the next frame
-  (the model says it changed when a change is queued and when it is applied) share the place taken first. A row
-  (`row.rs`) is an activatable `ListBoxRow` with one line: what the binding does (`Row::description`, else the command)
-  and the keycaps, between them only a warning sign (not in effect), a lock (`locked_reason`) or the ↶ button
-  (`bindings::edit::restore`), the reasons as tooltips and accessible descriptions. Activating a row opens the `Editor`
-  dialog for it, a modal `gtk::Window` with the keys, the line that says whether they are free, the clashes, the action,
-  the details (`gtk::Expander`) and _Remove_ / _Back to Your Config's Binding_ / _Save_; their changes store the list
-  `bindings::edit` makes (`Model::set` of `shortcuts.bindings`). A binding that isn't `Row::editable` opens it read
-  only, with a button to the setting that owns it (`owner`, opened through `Window::open_link`). Its key field listens
-  with an `EventControllerKey` in the capture phase and asks for every key (`gdk::Toplevel::inhibit_system_shortcuts`)
-  while it does, taking the keysym of the key's first level in the event's layout, so Shift+1 is `Shift+1` as sway's raw
-  keysyms see it; the modifiers held meanwhile list the keys taken with them. The apps it offers are
-  `gio::AppInfo::all()` with the field codes of their command lines left out. The list item has no row; a media key
-  switch has one only while its program is installed or it is stored, with what its keys clash with below it; the switch
-  of its on-screen display only below a shown switch, while `swayosd-client` is in `Model::search_path` (`$PATH`, or a
-  directory a test sets) or it is stored, with the note of `shortcuts/osd.rs` below it (`swayosd::server`, read again on
-  each change of the model, when the note is mapped and when the window becomes active).
+  from `gdk::Display::map_keycode`), rebuilt when the model changes and the listing, the search or whether the include
+  line is there differ from what the rows were built from (`Listing` compares by value). The rebuild keeps the place on
+  the page (`widgets::Place`, also used by the `WorkspaceMap`): before the rows go, it notes the scroll position and
+  where the focused widget is in the page's content, and takes the focus off (a focused widget that is removed makes GTK
+  move the focus to the next one of the window, which scrolls the page there); after, it gives the focus to the row of
+  the same binding (or the next one) and, in a handler of the frame clock's `layout` signal that runs after the
+  window's, scrolls so that row is where the old one was, or to the old position after a removal. Several rebuilds
+  before the next frame (the model says it changed when a change is queued and when it is applied) share the place taken
+  first. A row (`row.rs`) is an activatable `ListBoxRow` with one line: what the binding does (`Row::description`, else
+  the command) and the keycaps, between them only a warning sign (not in effect), a lock (`locked_reason`) or the ↶
+  button (`bindings::edit::restore`), the reasons as tooltips and accessible descriptions. Activating a row opens the
+  `Editor` dialog for it, a modal `gtk::Window` with the keys, the line that says whether they are free, the clashes,
+  the action, the details (`gtk::Expander`) and _Remove_ / _Back to Your Config's Binding_ / _Save_; their changes store
+  the list `bindings::edit` makes (`Model::set` of `shortcuts.bindings`). A binding that isn't `Row::editable` opens it
+  read only, with a button to the setting that owns it (`owner`, opened through `Window::open_link`). Its key field
+  listens with an `EventControllerKey` in the capture phase and asks for every key
+  (`gdk::Toplevel::inhibit_system_shortcuts`) while it does, taking the keysym of the key's first level in the event's
+  layout, so Shift+1 is `Shift+1` as sway's raw keysyms see it; the modifiers held meanwhile list the keys taken with
+  them. The apps it offers are `gio::AppInfo::all()` with the field codes of their command lines left out. The list item
+  has no row; a media key switch has one only while its program is installed or it is stored, with what its keys clash
+  with below it; the switch of its on-screen display only below a shown switch, while `swayosd-client` is in
+  `Model::search_path` (`$PATH`, or a directory a test sets) or it is stored, with the note of `shortcuts/osd.rs` below
+  it (`swayosd::server`, read again on each change of the model, when the note is mapped and when the window becomes
+  active).
 - **Screenshots & Clipboard page** (`crates/gui/src/widgets/capture.rs`): rows from the registry, with the page's parts
   through `page_view/parts.rs`. A row of keys gets a `KeyButton` in place of its text field (bound to the field's
   sensitivity), which listens like the Keyboard Shortcuts dialog's field (`EventControllerKey` in the capture phase,
@@ -231,28 +234,37 @@
   after it), and tells the page which daemon it is about, so only that daemon's sections show
   ([Notifications](Backends.md#notifications)).
 - **Bar page** (`crates/gui/src/widgets/bar/`): its parts share a `Ctx` while the page is built (the model and the steps
-  Ctrl+Z takes back, each the values of the settings it changed before). Above the rows (`parts::before_rows`) the
-  preview (`preview.rs`: for waybar, `mimic.rs` builds the widgets waybar builds, with its names and classes, a `widget`
-  node per module from a `Box` subclass, and draws them with the stylesheet waybar gets, ours and the user's own,
-  confined to the preview by `bar::preview` and loaded above the user's `gtk.css` after a rule that unsets every
-  property; for swaybar a CSS provider of its own from the look, `bar::style::preview`; over the wallpaper of the
-  Wallpaper page, drawn from a scaled copy read off the main loop; its text summary is the accessible description) and
-  the card of the bar program (`backend.rs`: its state in one line, the dialog that switches it and says what the other
-  program can't show, and in _Details_ how the bar runs, `status.rs`, read again every three seconds while shown). The
-  rows of the bar program and the item lists are built but not shown (`parts::is_hidden`); their widgets stand for them
-  in deep links (`parts::anchors`). In their place the lanes (`lanes.rs`): three `ListBox`es side by side, the same
-  width each; a row is dragged (`DragSource` with the lane and place, `DropTarget` on the lane with a line where it
-  lands), moved with Alt and the arrows, or from its ⋯ menu; the focus follows a moved row, a move is announced, and a
-  removal shows a note with _Undo_ (`toast.rs`). _Add Item…_ opens the picker (`picker.rs`: a search, the catalog and
-  the templates by category, badges for what is missing). An item's dialog (`dialog.rs`) has basic rows per item that
-  fill in the advanced form: a field per option of the catalog, numbers checked against their range, drop-downs with
-  waybar's default first, and the options the catalog doesn't know (or a value of another type, like
+  Ctrl+Z takes back, each the values of the settings it changed before). On a `changed` the preview, the lanes and the
+  looks read the module definitions in `bar.jsonc` and the user's own stylesheet once, through `Ctx::shown_modules` and
+  `Ctx::shown_user_css`, kept until the main loop turns to its next source, and hand them to `Model::bar_preview_css`
+  and `Model::bar_preset_css`, with the stylesheets confined last (`Ctx::scoped`, a `bar::preview::Scoped`); a change
+  made on the page reads them again (`Ctx::modules`). Whether a module can work here (a battery, a program in `$PATH`,
+  …) and which programs the templates miss is checked once per build of the page, off the main loop
+  (`bar::catalog::Present::check` in `gio::spawn_blocking`); until it returns everything counts as there, then the
+  preview, the lanes and the looks draw again (`follow_present`), and the picker asks `Ctx::present`. Above the rows
+  (`parts::before_rows`) the preview (`preview.rs`: for waybar, `mimic.rs` builds the widgets waybar builds, with its
+  names and classes, a `widget` node per module from a `Box` subclass, and draws them with the stylesheet waybar gets,
+  ours and the user's own, confined to the preview by `bar::preview` and loaded above the user's `gtk.css` after a rule
+  that unsets every property; for swaybar a CSS provider of its own from the look, `bar::style::preview`; over the
+  wallpaper of the Wallpaper page, drawn from a scaled copy read off the main loop; its text summary is the accessible
+  description; on a `changed` it loads a stylesheet only when its text changed, since that restyles the window, and
+  builds the items again only when what they are built from changed: the names, the definitions, the stylesheets and the
+  bar program) and the card of the bar program (`backend.rs`: its state in one line, the dialog that switches it and
+  says what the other program can't show, and in _Details_ how the bar runs, `status.rs`, read again every three seconds
+  while shown). The rows of the bar program and the item lists are built but not shown (`parts::is_hidden`); their
+  widgets stand for them in deep links (`parts::anchors`). In their place the lanes (`lanes.rs`): three `ListBox`es side
+  by side, the same width each; a row is dragged (`DragSource` with the lane and place, `DropTarget` on the lane with a
+  line where it lands), moved with Alt and the arrows, or from its ⋯ menu; the focus follows a moved row, a move is
+  announced, and a removal shows a note with _Undo_ (`toast.rs`). _Add Item…_ opens the picker (`picker.rs`: a search,
+  the catalog and the templates by category, badges for what is missing). An item's dialog (`dialog.rs`) has basic rows
+  per item that fill in the advanced form: a field per option of the catalog, numbers checked against their range,
+  drop-downs with waybar's default first, and the options the catalog doesn't know (or a value of another type, like
   `"interval": "once"`) as JSON; a command of the user's has its own rows (`script.rs`) with _Test_, which runs it off
   the main loop. Above the height the sizes, above the colors the looks as cards (`presets.rs`: each card's bar is
   `mimic::mini_bar` of the first items, with the look's stylesheet from `Model::bar_preset_css` confined to a class of
-  its own in one provider, at real size, scaled down by a CSS `transform` and cut to the card), below the text color its
-  contrast, below the status command the files (`files.rs`). Module and file names, the user's config lines, Waybar's
-  options and a command's output are only ever set as plain label text.
+  its own in one provider, loaded again only when its text changed, at real size, scaled down by a CSS `transform` and
+  cut to the card), below the text color its contrast, below the status command the files (`files.rs`). Module and file
+  names, the user's config lines, Waybar's options and a command's output are only ever set as plain label text.
 - **Workspaces page** (`crates/gui/src/widgets/workspaces.rs`): below the rows of `workspaces.count` and
   `workspaces.placement`, a map with a card per display that takes workspaces, holding the numbers the placement rule
   gives it (`DisplaysController::placement`). A click on a number sends it to the next display, a drag onto another card
@@ -291,7 +303,16 @@
   `GroupRow` follows `changed` with `Model::connect_changed_reading` and reads again only when one of the settings its
   view reads changed (`SettingView::reads`, plus whether the lines of the sway config are shown); every other subscriber
   (`Model::connect_changed`) on each `changed`. In a debug build with `SWAY_THINGS_MEASURE_CHANGED` set, each `changed`
-  writes to stderr how many callbacks it ran and how long they took (`model/measure.rs`).
+  writes to stderr how many callbacks it ran and how long they took (`sway-things-gui: changed: N callbacks, M µs`),
+  then up to five of its slowest callbacks with the place they subscribed
+  (`sway-things-gui: changed: callback <file>:<line>:<column>, M µs`, from `#[track_caller]` on both `connect_changed`
+  functions and on the helpers that subscribe for a part, `widgets::rows::follow` and the Bar page's `follow` and
+  `follow_present`; `model/measure.rs`). A page times steps of its own work with `measure::part`
+  (`sway-things-gui: changed: part <name>, M µs`, inside an emission before its lines); the Wallpaper page does so for
+  the stages of its refresh and of the line of what the edited output shows, the Bar page for the stylesheets, the
+  current look and the small bars of the looks and for the stylesheets and the items of the preview, and `theme.rs` for
+  loading the accent stylesheet. Every step whose name ends in `load` loads a stylesheet, so the emissions that restyle
+  the whole window can be told from the rest.
 - **Welcome screen and status banner:** while the include status isn't active, the window shows `Welcome` in the content
   pane instead of the page: the core's explanation of the status (`IncludeStatus::explanation`, without the line), the
   line with a copy button, a button that opens the config in the user's editor (`editor::open`, see

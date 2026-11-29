@@ -112,6 +112,19 @@ pub struct ShortcutList {
     /// The rows shown, in order, each with the index of its row in the listing and what it
     /// stands for.
     shown: Rc<RefCell<Vec<Shown>>>,
+    /// What the lists were built from, once built.
+    built: Rc<RefCell<Option<Built>>>,
+}
+
+/// What the lists are built from.
+#[derive(Debug, PartialEq)]
+struct Built {
+    /// The bindings, `None` before the settings are loaded.
+    listing: Option<Listing>,
+    /// The text of the search.
+    search: String,
+    /// Whether the bindings can be changed: the include line is there.
+    writable: bool,
 }
 
 /// A row shown in the list.
@@ -181,6 +194,7 @@ impl ShortcutList {
             empty_text,
             keymap: Rc::new(GdkKeymap::of_default()),
             shown: Rc::default(),
+            built: Rc::default(),
         };
         list.update(model);
         let weak = list.root.downgrade();
@@ -243,8 +257,19 @@ impl ShortcutList {
         Editor::open(from, model, index, self.keymap.clone());
     }
 
-    /// Shows the bindings of `model` that match the search, keeping the place on the page.
+    /// Shows the bindings of `model` that match the search, keeping the place on the page;
+    /// builds the lists again only when the bindings, the search or whether they can be changed
+    /// changed.
     fn update(&self, model: &Model) {
+        let keymap = (*self.keymap).as_ref().map(|keymap| keymap as &dyn Keymap);
+        let built = Built {
+            listing: model.bindings(keymap),
+            search: self.search.text().to_string(),
+            writable: model.status().is_some_and(|status| status.is_active()),
+        };
+        if self.built.borrow().as_ref() == Some(&built) {
+            return;
+        }
         let before: Vec<BindingId> = self
             .shown
             .borrow()
@@ -263,7 +288,8 @@ impl ShortcutList {
             }
             place.release(&self.lists);
         }
-        self.build(model);
+        self.build(model, &built);
+        self.built.replace(Some(built));
         if let Some(place) = place {
             match focused.and_then(|at| self.successor(&before, at)) {
                 Some((item, true)) => place.restore(Some(item)),
@@ -315,22 +341,21 @@ impl ShortcutList {
         Some((next.content.parent()?, false))
     }
 
-    /// Builds the lists of the bindings of `model` that match the search.
-    fn build(&self, model: &Model) {
+    /// Builds the lists of the bindings of `built` that match its search.
+    fn build(&self, model: &Model, built: &Built) {
         while let Some(child) = self.lists.first_child() {
             self.lists.remove(&child);
         }
         self.shown.borrow_mut().clear();
-        let writable = model.status().is_some_and(|status| status.is_active());
+        let writable = built.writable;
         self.add.set_sensitive(writable);
         let keymap = (*self.keymap).as_ref().map(|keymap| keymap as &dyn Keymap);
-        let Some(listing) = model.bindings(keymap) else {
+        let Some(listing) = &built.listing else {
             return;
         };
         // "super+shift+q" finds the keys as well as "super shift q".
-        let words: Vec<String> = self
+        let words: Vec<String> = built
             .search
-            .text()
             .split(|character: char| character.is_whitespace() || character == '+')
             .filter(|word| !word.is_empty())
             .map(str::to_lowercase)
@@ -339,12 +364,12 @@ impl ShortcutList {
             .rows()
             .iter()
             .enumerate()
-            .filter(|(_, row)| row.matches(&words, &labels(row, &listing, keymap)))
+            .filter(|(_, row)| row.matches(&words, &labels(row, listing, keymap)))
             .collect();
         self.show_empty(listing.rows().is_empty(), matching.is_empty());
         let mut first = true;
-        for (title, rows) in groups(&listing, &matching) {
-            self.add_list(model, &listing, &title, &rows, writable, first);
+        for (title, rows) in groups(listing, &matching) {
+            self.add_list(model, listing, &title, &rows, writable, first);
             first = false;
         }
     }

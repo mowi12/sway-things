@@ -7,6 +7,7 @@
 //! `changed`.
 
 use std::collections::BTreeSet;
+use std::panic::Location;
 
 use gtk::glib;
 use gtk::glib::closure_local;
@@ -92,13 +93,14 @@ impl Model {
     }
 
     /// Calls `callback` each time the model says `changed`.
+    #[track_caller]
     pub fn connect_changed<F: Fn(&Self) + 'static>(&self, callback: F) -> glib::SignalHandlerId {
+        let subscribed = Location::caller();
         self.connect_closure(
             "changed",
             false,
             closure_local!(move |model: &Self| {
-                measure::called();
-                callback(model);
+                measure::called(subscribed, || callback(model));
             }),
         )
     }
@@ -106,11 +108,13 @@ impl Model {
     /// Calls `callback` when the model says `changed` and that may change a view that reads the
     /// stored values of the settings `reads` ([`SettingView::reads`](sway_things_core::view::SettingView::reads)):
     /// one of them changed, or something besides the stored values.
+    #[track_caller]
     pub fn connect_changed_reading<F: Fn(&Self) + 'static>(
         &self,
         reads: BTreeSet<&'static str>,
         callback: F,
     ) -> glib::SignalHandlerId {
+        let subscribed = Location::caller();
         self.connect_closure(
             "changed",
             false,
@@ -122,8 +126,7 @@ impl Model {
                     .as_ref()
                     .is_none_or(|change| change.touches(&reads));
                 if touched {
-                    measure::called();
-                    callback(model);
+                    measure::called(subscribed, || callback(model));
                 }
             }),
         )

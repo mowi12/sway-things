@@ -33,8 +33,11 @@ mod toast;
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use gtk::glib;
 use gtk::prelude::*;
+use gtk::{gio, glib};
+use sway_things_core::bar::catalog::Present;
+use sway_things_core::bar::preview::{Scoped, UserCss};
+use sway_things_core::bar::templates::TEMPLATES;
 use sway_things_core::bar::{Modules, style};
 use sway_things_core::registry::{Registry, Value, bar as keys};
 use sway_things_core::theme;
@@ -65,6 +68,28 @@ pub(crate) struct Ctx {
     shown: RefCell<Vec<(String, glib::WeakRef<gtk::Widget>)>>,
     /// The item the lanes point at (a group under the pointer or with the focus there).
     marked: RefCell<Option<String>>,
+    /// The module definitions the parts show, read once until the main loop is idle.
+    shown_modules: RefCell<Option<Rc<Modules>>>,
+    /// The user's own stylesheet the parts show, read once like the module definitions.
+    shown_user_css: RefCell<Option<Rc<Option<UserCss>>>>,
+    /// The stylesheets of the preview and the looks as confined last, for
+    /// [`Model::bar_preset_css`].
+    scoped: RefCell<Scoped>,
+    /// What the modules and the templates need that is there, checked off the main loop when
+    /// the page is built ([`Ctx::check_present`]); everything counts as there before.
+    present: RefCell<Rc<Present>>,
+    /// What draws again once that check is done.
+    when_checked: WhenChecked,
+}
+
+/// The parts that draw again once [`Ctx::present`] was checked.
+#[derive(Default)]
+struct WhenChecked(RefCell<Vec<Rc<dyn Fn()>>>);
+
+impl std::fmt::Debug for WhenChecked {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(formatter, "WhenChecked({} parts)", self.0.borrow().len())
+    }
 }
 
 thread_local! {
@@ -86,6 +111,11 @@ impl Ctx {
                         voice: RefCell::new(glib::WeakRef::new()),
                         shown: RefCell::new(Vec::new()),
                         marked: RefCell::new(None),
+                        shown_modules: RefCell::new(None),
+                        shown_user_css: RefCell::new(None),
+                        scoped: RefCell::new(Scoped::default()),
+                        present: RefCell::new(Rc::new(Present::default())),
+                        when_checked: WhenChecked::default(),
                     })
                 })
                 .clone()
@@ -189,6 +219,77 @@ impl Ctx {
             .unwrap_or_default()
     }
 
+    /// The module definitions the parts show when the model changed, like [`Self::modules`]
+    /// but read once for all of them: kept until the main loop turns to its next source,
+    /// before anything else runs. A change of the page reads them with [`Self::modules`].
+    pub(crate) fn shown_modules(self: &Rc<Self>) -> Rc<Modules> {
+        self.kept(|ctx| &ctx.shown_modules, Self::modules)
+    }
+
+    /// The user's own stylesheet the parts show when the model changed, read once for all of
+    /// them like [`Self::shown_modules`].
+    pub(crate) fn shown_user_css(self: &Rc<Self>) -> Rc<Option<UserCss>> {
+        self.kept(|ctx| &ctx.shown_user_css, |ctx| ctx.model.bar_user_css())
+    }
+
+    /// The stylesheets as confined last, for [`Model::bar_preset_css`] and
+    /// [`Model::bar_preview_css`].
+    pub(crate) fn scoped(&self) -> std::cell::RefMut<'_, Scoped> {
+        self.scoped.borrow_mut()
+    }
+
+    /// What the modules and the templates need that is there, as far as checked.
+    pub(crate) fn present(&self) -> Rc<Present> {
+        Rc::clone(&self.present.borrow())
+    }
+
+    /// Checks off the main loop what the modules of the catalog and the templates need, then
+    /// draws the parts that show it again.
+    fn check_present(self: &Rc<Self>) {
+        let checking = gio::spawn_blocking(|| {
+            Present::check(
+                TEMPLATES
+                    .iter()
+                    .flat_map(|template| template.needs.iter().copied()),
+            )
+        });
+        let weak = Rc::downgrade(self);
+        glib::spawn_future_local(async move {
+            let Ok(present) = checking.await else {
+                glib::g_warning!("sway-things", "Bar: checking what the modules need stopped");
+                return;
+            };
+            let Some(ctx) = weak.upgrade() else { return };
+            ctx.present.replace(Rc::new(present));
+            let again: Vec<_> = ctx.when_checked.0.borrow().clone();
+            for refresh in again {
+                refresh();
+            }
+        });
+    }
+
+    /// What `cell` of the context keeps, else what `read` reads, kept until the main loop turns
+    /// to its next source.
+    fn kept<T: 'static>(
+        self: &Rc<Self>,
+        cell: fn(&Self) -> &RefCell<Option<Rc<T>>>,
+        read: impl FnOnce(&Self) -> T,
+    ) -> Rc<T> {
+        if let Some(kept) = cell(self).borrow().as_ref() {
+            return Rc::clone(kept);
+        }
+        let value = Rc::new(read(self));
+        cell(self).replace(Some(Rc::clone(&value)));
+        let weak = Rc::downgrade(self);
+        glib::idle_add_local_full(glib::Priority::HIGH, move || {
+            if let Some(ctx) = weak.upgrade() {
+                cell(&ctx).replace(None);
+            }
+            glib::ControlFlow::Break
+        });
+        value
+    }
+
     /// Notes the items the preview shows now, by name.
     pub(crate) fn set_shown(&self, shown: Vec<(String, gtk::Widget)>) {
         self.shown.replace(
@@ -232,6 +333,7 @@ impl Ctx {
 pub fn before(model: &Model, body: &gtk::Box) {
     BUILDING.with(|building| building.replace(None));
     let ctx = Ctx::current(model);
+    ctx.check_present();
     let preview = preview::Preview::new(&ctx);
     body.append(preview.widget());
     let card = backend::card(&ctx);
@@ -339,7 +441,27 @@ pub fn below(model: &Model, row: &SettingRow) -> Vec<gtk::Widget> {
     }
 }
 
+/// Like [`follow`], and calls `refresh` again once [`Ctx::present`] was checked: for a part
+/// that shows whether its items can work here.
+#[track_caller]
+pub(crate) fn follow_present(
+    ctx: &Rc<Ctx>,
+    widget: &impl IsA<gtk::Widget>,
+    refresh: impl Fn() + 'static,
+) {
+    let refresh: Rc<dyn Fn()> = Rc::new(refresh);
+    let weak = widget.as_ref().downgrade();
+    let again = Rc::clone(&refresh);
+    ctx.when_checked.0.borrow_mut().push(Rc::new(move || {
+        if weak.upgrade().is_some() {
+            again();
+        }
+    }));
+    follow(ctx.model(), widget, move || refresh());
+}
+
 /// Calls `refresh` now and whenever `model` changes, while `widget` exists.
+#[track_caller]
 pub(crate) fn follow(model: &Model, widget: &impl IsA<gtk::Widget>, refresh: impl Fn() + 'static) {
     refresh();
     let weak = widget.as_ref().downgrade();

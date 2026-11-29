@@ -12,6 +12,7 @@ use gtk::prelude::*;
 use gtk::{gdk, gio, glib};
 use sway_things_core::command::Color;
 
+use super::colors::solid;
 use super::{THUMBNAIL, TILE};
 
 thread_local! {
@@ -20,9 +21,30 @@ thread_local! {
 }
 
 thread_local! {
-    /// The style sheet that gives the frames the background color of the edited display, with
-    /// the color it holds.
-    static FRAME_COLOR: RefCell<Option<(gtk::CssProvider, Color)>> = const { RefCell::new(None) };
+    /// The background color of the edited display, and the color behind each [frame](frame)
+    /// made so far that may still exist.
+    static FRAME_COLOR: RefCell<Backings> = const {
+        RefCell::new(Backings { color: None, frames: Vec::new(), pruned: 0 })
+    };
+}
+
+/// The color behind the frames, painted by each frame itself: a stylesheet for it would restyle
+/// the whole window at every change of the color.
+struct Backings {
+    /// The color shown, with its texture; `None` before the first [`set_frame_color`].
+    color: Option<(Color, gdk::Texture)>,
+    /// The color behind each frame.
+    frames: Vec<glib::WeakRef<gtk::Picture>>,
+    /// How many of `frames` were alive when it was last pruned.
+    pruned: usize,
+}
+
+impl Backings {
+    /// Forgets the frames that are gone.
+    fn prune(&mut self) {
+        self.frames.retain(|frame| frame.upgrade().is_some());
+        self.pruned = self.frames.len();
+    }
 }
 
 /// A tile of the grids (the pictures, the collections, the members of one): a frame of 16:10
@@ -35,52 +57,70 @@ pub(super) fn frame(picture: Option<&Path>) -> (gtk::AspectFrame, gtk::Overlay) 
     let inside = gtk::Overlay::new();
     inside.add_css_class("st-wallpaper-frame");
     inside.set_overflow(gtk::Overflow::Hidden);
-    match picture {
+    inside.set_child(Some(&backing()));
+    let shown: Option<gtk::Widget> = match picture {
         Some(path) if path.is_dir() => {
             let icon = gtk::Image::from_icon_name("folder-symbolic");
             icon.set_pixel_size(40);
             icon.add_css_class("st-wallpaper-folder");
-            inside.set_child(Some(&icon));
+            Some(icon.upcast())
         }
         Some(path) => {
             let image = gtk::Picture::new();
             image.set_content_fit(gtk::ContentFit::Cover);
             image.set_can_shrink(true);
             thumbnail_into(&image, path);
-            inside.set_child(Some(&image));
+            Some(image.upcast())
         }
-        None => {}
+        None => None,
+    };
+    if let Some(shown) = shown {
+        // Above the color, and the frame takes its size as it took the child's.
+        inside.add_overlay(&shown);
+        inside.set_measure_overlay(&shown, true);
     }
     frame.set_child(Some(&inside));
     (frame, inside)
 }
 
-/// Gives the [frames](frame) without a picture the background color `color` of the edited
-/// display.
+/// The color behind a new [frame](frame): the one shown now, and from then on the one
+/// [`set_frame_color`] sets.
+fn backing() -> gtk::Picture {
+    let backing = gtk::Picture::new();
+    backing.set_content_fit(gtk::ContentFit::Fill);
+    backing.set_can_shrink(true);
+    FRAME_COLOR.with_borrow_mut(|backings| {
+        if let Some((_, texture)) = &backings.color {
+            backing.set_paintable(Some(texture));
+        }
+        // The frames of a grid built again are gone: forget them now and then.
+        if backings.frames.len() >= 2 * backings.pruned.max(32) {
+            backings.prune();
+        }
+        backings.frames.push(backing.downgrade());
+    });
+    backing
+}
+
+/// Gives the [frames](frame) the background color `color` of the edited display, seen where no
+/// picture covers it.
 pub(super) fn set_frame_color(color: Color) {
-    FRAME_COLOR.with_borrow_mut(|loaded| {
-        if loaded.as_ref().is_some_and(|(_, shown)| *shown == color) {
+    FRAME_COLOR.with_borrow_mut(|backings| {
+        if backings
+            .color
+            .as_ref()
+            .is_some_and(|(shown, _)| *shown == color)
+        {
             return;
         }
-        let provider = if let Some((provider, _)) = loaded.take() {
-            provider
-        } else {
-            let provider = gtk::CssProvider::new();
-            if let Some(display) = gdk::Display::default() {
-                gtk::style_context_add_provider_for_display(
-                    &display,
-                    &provider,
-                    // Above the app's own style sheet.
-                    gtk::STYLE_PROVIDER_PRIORITY_APPLICATION + 1,
-                );
+        let texture = solid(color);
+        backings.prune();
+        for frame in &backings.frames {
+            if let Some(frame) = frame.upgrade() {
+                frame.set_paintable(Some(&texture));
             }
-            provider
-        };
-        // Our own color as #rrggbb, never text from outside.
-        provider.load_from_string(&format!(
-            "st-page .st-wallpaper-frame {{ background-color: {color}; }}"
-        ));
-        *loaded = Some((provider, color));
+        }
+        backings.color = Some((color, texture));
     });
 }
 

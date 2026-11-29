@@ -18,7 +18,7 @@ use std::rc::Rc;
 
 use gtk::glib;
 use gtk::prelude::*;
-use sway_things_core::bar::catalog::{self, Works};
+use sway_things_core::bar::catalog::{self, Present, Works};
 use sway_things_core::bar::preview::Extra;
 use sway_things_core::bar::style::{self, Look};
 use sway_things_core::bar::{Backend, Modules, groups, kind_of, modules::members, templates};
@@ -26,8 +26,9 @@ use sway_things_core::command::Color;
 use sway_things_core::push;
 use sway_things_core::registry::{Value, bar as keys};
 
-use super::{Ctx, dialog, follow, mimic};
+use super::{Ctx, dialog, follow_present, mimic};
 use crate::i18n::{Msg, msg, tr, trf};
+use crate::model::measure::part;
 
 /// A preview item that opens its settings.
 pub(super) const OPENS: Msg = msg!("{item}: {value}. Opens its settings");
@@ -274,9 +275,9 @@ pub(crate) fn spoken(text: &str) -> String {
         .join(" ")
 }
 
-/// Why item `name` can't work here, if it can't.
-pub(crate) fn item_missing(name: &str) -> Option<String> {
-    match catalog::find(name)?.need.check() {
+/// Why item `name` can't work here, if it can't, as `present` says.
+pub(crate) fn item_missing(present: &Present, name: &str) -> Option<String> {
+    match present.works(catalog::find(name)?.need) {
         Works::Yes => None,
         Works::No(need) => Some(tr(need.missing()).to_owned()),
     }
@@ -379,7 +380,6 @@ impl Preview {
         let weak = Rc::downgrade(ctx);
         let parts = Parts {
             wallpaper,
-            shown_wallpaper: RefCell::new(None),
             bar,
             bar_class,
             bar_lanes,
@@ -391,8 +391,9 @@ impl Preview {
             strip,
             caption,
             summary,
+            built: Built::default(),
         };
-        follow(ctx.model(), &root, move || {
+        follow_present(ctx, &root, move || {
             if let Some(ctx) = weak.upgrade() {
                 let text = refresh(&ctx, &class, &provider, &parts);
                 set_caption(&parts.caption, &text, wider.get());
@@ -412,8 +413,6 @@ impl Preview {
 struct Parts {
     /// The wallpaper under the bar.
     wallpaper: gtk::DrawingArea,
-    /// The picture it draws and whether at the bottom, once drawn.
-    shown_wallpaper: RefCell<Option<(Option<PathBuf>, bool)>>,
     /// waybar's window, its class and the box of its lanes.
     bar: gtk::Box,
     bar_class: String,
@@ -429,6 +428,18 @@ struct Parts {
     strip: gtk::CenterBox,
     caption: gtk::Label,
     summary: gtk::Label,
+    built: Built,
+}
+
+/// What the preview shows now, so it builds again only what changed.
+#[derive(Default)]
+struct Built {
+    /// The picture the wallpaper draws and whether at the bottom, once drawn.
+    wallpaper: RefCell<Option<(Option<PathBuf>, bool)>>,
+    /// The stylesheets loaded: of the stand-in of swaybar, and of waybar's window.
+    loaded: RefCell<[String; 2]>,
+    /// What the items were built from, and the caption they gave, once built.
+    items: RefCell<Option<(String, String)>>,
 }
 
 /// How far one step of a mouse wheel moves the bar, in pixels.
@@ -532,7 +543,6 @@ const NO_ICON_FONT: Msg =
 fn refresh(ctx: &Rc<Ctx>, class: &str, provider: &gtk::CssProvider, parts: &Parts) -> String {
     let Parts {
         wallpaper,
-        shown_wallpaper,
         bar,
         bar_class,
         bar_lanes,
@@ -572,9 +582,9 @@ fn refresh(ctx: &Rc<Ctx>, class: &str, provider: &gtk::CssProvider, parts: &Part
     // The wallpaper under the bar, read again only when it changes.
     let picture = mimic::wallpaper_picture(ctx);
     let wanted = (picture, position == "bottom");
-    if shown_wallpaper.borrow().as_ref() != Some(&wanted) {
+    if parts.built.wallpaper.borrow().as_ref() != Some(&wanted) {
         mimic::draw_wallpaper(wallpaper, wanted.0.as_deref(), wanted.1);
-        shown_wallpaper.replace(Some(wanted));
+        parts.built.wallpaper.replace(Some(wanted));
     }
     let margins = [
         integer(keys::MARGIN_TOP),
@@ -582,28 +592,50 @@ fn refresh(ctx: &Rc<Ctx>, class: &str, provider: &gtk::CssProvider, parts: &Part
         integer(keys::MARGIN_BOTTOM),
         integer(keys::MARGIN_LEFT),
     ];
+    let modules = ctx.shown_modules();
     let mut extra = Extra::None;
-    if waybar {
-        provider.load_from_string("");
-        let preview_css = ctx.model().bar_preview_css(bar_class);
-        let css = preview_css
-            .as_ref()
-            .map_or("", |preview_css| preview_css.css.as_str());
-        bar_provider.load_from_string(&format!(
-            "{}{css}{}",
-            mimic::reset(bar_class),
-            mimic::focus_ring(bar_class)
-        ));
-        extra = preview_css.map_or(Extra::None, |preview_css| preview_css.extra);
-    } else {
-        bar_provider.load_from_string("");
-        let shape = Shape {
-            height: integer(keys::HEIGHT),
-            spacing: 0,
-            margins: [0; 4],
-            scale: 1.0,
-        };
-        provider.load_from_string(&css(class, &look, shape));
+    let stylesheets = part("bar preview css", || {
+        if waybar {
+            let user = ctx.shown_user_css();
+            let preview_css = ctx.model().bar_preview_css(
+                bar_class,
+                &modules,
+                (*user).as_ref(),
+                &mut ctx.scoped(),
+            );
+            let css = preview_css
+                .as_ref()
+                .map_or("", |preview_css| preview_css.css.as_str());
+            let bar_css = format!(
+                "{}{css}{}",
+                mimic::reset(bar_class),
+                mimic::focus_ring(bar_class)
+            );
+            extra = preview_css.map_or(Extra::None, |preview_css| preview_css.extra);
+            [String::new(), bar_css]
+        } else {
+            let shape = Shape {
+                height: integer(keys::HEIGHT),
+                spacing: 0,
+                margins: [0; 4],
+                scale: 1.0,
+            };
+            [css(class, &look, shape), String::new()]
+        }
+    });
+    // Loading a stylesheet restyles the whole window: only when its text changed.
+    {
+        let mut loaded = parts.built.loaded.borrow_mut();
+        for ((css, loaded), provider) in stylesheets
+            .iter()
+            .zip(loaded.iter_mut())
+            .zip([provider, bar_provider])
+        {
+            if css != loaded {
+                part("bar preview load", || provider.load_from_string(css));
+                loaded.clone_from(css);
+            }
+        }
     }
     // The bar at its edge of the stand-in desktop.
     let orientation = if vertical {
@@ -679,71 +711,84 @@ fn refresh(ctx: &Rc<Ctx>, class: &str, provider: &gtk::CssProvider, parts: &Part
     };
     scroller.set_halign(halign);
     scroller.set_valign(valign);
-    let modules = ctx
-        .model()
-        .bar_modules()
-        .and_then(Result::ok)
-        .unwrap_or_default();
     let lanes = [
         (keys::MODULES_LEFT, tr(msg!("Left")), "modules-left"),
         (keys::MODULES_CENTER, tr(msg!("Center")), "modules-center"),
         (keys::MODULES_RIGHT, tr(msg!("Right")), "modules-right"),
     ];
     let spacing = i32::try_from(integer(keys::SPACING).clamp(0, 100)).unwrap_or(0);
+    let names = lanes.map(|(key, _, _)| {
+        if waybar {
+            ctx.list(key)
+        } else {
+            swaybar_items(ctx, key)
+        }
+    });
+    // The items are built again only when what they show changed: their names and
+    // definitions, the samples of swaybar's, the stylesheets (whether a font has a glyph), and
+    // whether what the items need was checked.
+    let status_command = ctx.value(keys::STATUS_COMMAND);
+    let built_from = format!(
+        "{backend:?}|{vertical}|{spacing}|{names:?}|{status_command:?}|{extra:?}|{stylesheets:?}|{}|{}",
+        modules.text(),
+        ctx.present().checked()
+    );
+    if let Some((from, caption)) = parts.built.items.borrow().as_ref() {
+        if *from == built_from {
+            return caption.clone();
+        }
+    }
     let mut sentences = Vec::new();
     let mut boxes = Vec::new();
     let mut counts = Vec::new();
     let mut no_icon_font = false;
     let mut commands = false;
     let mut shown_items = Vec::new();
-    for (key, lane, lane_class) in lanes {
-        let items = gtk::Box::new(orientation, if waybar { spacing } else { 0 });
-        if waybar {
-            items.add_css_class(lane_class);
-        }
-        let mut words = Vec::new();
-        let names = if waybar {
-            ctx.list(key)
-        } else {
-            swaybar_items(ctx, key)
-        };
-        for name in names {
-            let title = item_title(&modules, &name);
-            let sample = if waybar {
-                item_sample(&modules, &name)
-            } else {
-                swaybar_sample(ctx, &name)
-            };
-            let said = sample
-                .as_deref()
-                .map(spoken)
-                .filter(|value| !value.is_empty());
-            words.push(match &said {
-                Some(value) if *value != title => {
-                    trf(WITH_VALUE, &[("item", &title), ("value", value)])
-                }
-                _ => title.clone(),
-            });
+    part("bar preview items", || {
+        for ((_, lane, lane_class), names) in lanes.into_iter().zip(names) {
+            let items = gtk::Box::new(orientation, if waybar { spacing } else { 0 });
             if waybar {
-                commands |= has_command(&modules, &name, 0);
-                if let Some((widget, iconless)) = mimic::item(ctx, &modules, &name) {
-                    no_icon_font |= iconless;
-                    items.append(&widget);
-                    shown_items.push((name.clone(), widget.upcast()));
-                }
-            } else {
-                let (button, iconless) = item_button(ctx, &name, &title, sample.as_deref());
-                no_icon_font |= iconless;
-                items.append(&button);
+                items.add_css_class(lane_class);
             }
+            let mut words = Vec::new();
+            for name in names {
+                let title = item_title(&modules, &name);
+                let sample = if waybar {
+                    item_sample(&modules, &name)
+                } else {
+                    swaybar_sample(ctx, &name)
+                };
+                let said = sample
+                    .as_deref()
+                    .map(spoken)
+                    .filter(|value| !value.is_empty());
+                words.push(match &said {
+                    Some(value) if *value != title => {
+                        trf(WITH_VALUE, &[("item", &title), ("value", value)])
+                    }
+                    _ => title.clone(),
+                });
+                if waybar {
+                    commands |= has_command(&modules, &name, 0);
+                    if let Some((widget, iconless)) = mimic::item(ctx, &modules, &name) {
+                        no_icon_font |= iconless;
+                        items.append(&widget);
+                        shown_items.push((name.clone(), widget.upcast()));
+                    }
+                } else {
+                    let (button, iconless) = item_button(ctx, &name, &title, sample.as_deref());
+                    no_icon_font |= iconless;
+                    items.append(&button);
+                }
+            }
+            counts.push(words.len());
+            if words.is_empty() {
+                words.push(tr(NOTHING).to_owned());
+            }
+            sentences.push(trf(LANE, &[("lane", &lane), ("items", &words.join(", "))]));
+            boxes.push(items);
         }
-        counts.push(words.len());
-        if words.is_empty() {
-            words.push(tr(NOTHING).to_owned());
-        }
-        sentences.push(trf(LANE, &[("lane", &lane), ("items", &words.join(", "))]));
-        boxes.push(items);
-    }
+    });
     ctx.set_shown(shown_items);
     let mut boxes = boxes.into_iter();
     let lanes_box = if waybar { bar_lanes } else { strip };
@@ -784,6 +829,10 @@ fn refresh(ctx: &Rc<Ctx>, class: &str, provider: &gtk::CssProvider, parts: &Part
     if no_icon_font {
         caption = format!("{caption} {}", tr(NO_ICON_FONT));
     }
+    parts
+        .built
+        .items
+        .replace(Some((built_from, caption.clone())));
     caption
 }
 

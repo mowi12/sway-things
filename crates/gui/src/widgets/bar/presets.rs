@@ -26,8 +26,9 @@ use sway_things_core::pushln;
 
 use super::preview::fresh_class;
 use super::toast::Toast;
-use super::{Ctx, follow, mimic};
+use super::{Ctx, follow_present, mimic};
 use crate::i18n::{Msg, msg, tr, trf};
+use crate::model::measure::part;
 
 /// Said once a preset is applied.
 const APPLIED: Msg = msg!("Applied the look “{preset}”. Your items stay as they are.");
@@ -122,9 +123,10 @@ impl Presets {
             });
         }
         // The small bars follow the items and the user's stylesheet; rebuilt when they change.
-        let drawn = RefCell::new(String::new());
+        // The rules loaded and what the small bars were built from.
+        let drawn = RefCell::new((String::new(), String::new()));
         let weak = Rc::downgrade(ctx);
-        follow(ctx.model(), &root, move || {
+        follow_present(ctx, &root, move || {
             let Some(ctx) = weak.upgrade() else { return };
             let extra = ctx
                 .model()
@@ -144,7 +146,7 @@ impl Presets {
                 }
             }
             draw_thumbs(&ctx, &thumbs, &provider, &drawn);
-            let current = ctx.model().bar_preset();
+            let current = part("bar cards current preset", || ctx.model().bar_preset());
             for (id, card) in &cards {
                 card.select(current == Some(*id));
             }
@@ -171,14 +173,16 @@ fn preset_integer(preset: &Preset, key: &str, default: i64) -> i64 {
         .unwrap_or(default)
 }
 
-/// Builds the small bar of each card from the first of the user's items and loads the rules of
-/// every look, each confined to its card; only when the items or the rules changed.
-fn draw_thumbs(ctx: &Ctx, thumbs: &[Thumb], provider: &gtk::CssProvider, drawn: &RefCell<String>) {
-    let modules = ctx
-        .model()
-        .bar_modules()
-        .and_then(Result::ok)
-        .unwrap_or_default();
+/// Loads the rules of every look, each confined to its card, when they changed, and builds the
+/// small bar of each card from the first of the user's items when the items or the rules changed.
+fn draw_thumbs(
+    ctx: &Rc<Ctx>,
+    thumbs: &[Thumb],
+    provider: &gtk::CssProvider,
+    drawn: &RefCell<(String, String)>,
+) {
+    let modules = ctx.shown_modules();
+    let user = ctx.shown_user_css();
     let take = |key, count: usize| ctx.list(key).into_iter().take(count).collect::<Vec<_>>();
     let left = take(keys::MODULES_LEFT, 2);
     let center = take(keys::MODULES_CENTER, 1);
@@ -187,28 +191,48 @@ fn draw_thumbs(ctx: &Ctx, thumbs: &[Thumb], provider: &gtk::CssProvider, drawn: 
         all[all.len().saturating_sub(2)..].to_vec()
     };
     let mut rules = String::new();
-    for thumb in thumbs {
-        rules.push_str(&mimic::reset(&thumb.class));
-        if let Some(css) = ctx
-            .model()
-            .bar_preset_css(Some(thumb.preset.id), &thumb.class)
-        {
-            rules.push_str(&css.css);
+    // The stylesheet of each look, generated and confined to its card.
+    part("bar cards css", || {
+        let mut scoped = ctx.scoped();
+        for thumb in thumbs {
+            rules.push_str(&mimic::reset(&thumb.class));
+            if let Some(css) = ctx.model().bar_preset_css(
+                Some(thumb.preset.id),
+                &thumb.class,
+                &modules,
+                (*user).as_ref(),
+                &mut scoped,
+            ) {
+                rules.push_str(&css.css);
+            }
         }
-    }
+    });
     pushln!(
         rules,
         ".st-bar-scale {{ transform: scale({SCALE}); transform-origin: 0 0; }}"
     );
-    let key = format!("{left:?}{center:?}{right:?}{}{rules}", modules.text());
-    if *drawn.borrow() == key {
+    // Loading the rules restyles the whole window: only when their text changed, not when only
+    // the items did.
+    let mut drawn = drawn.borrow_mut();
+    let (loaded, built) = &mut *drawn;
+    if *loaded != rules {
+        part("bar cards load", || provider.load_from_string(&rules));
+    }
+    let key = format!(
+        "{left:?}{center:?}{right:?}{}{}{rules}",
+        modules.text(),
+        ctx.present().checked()
+    );
+    *loaded = rules;
+    if *built == key {
         return;
     }
-    drawn.replace(key);
-    provider.load_from_string(&rules);
-    for thumb in thumbs {
-        fill_thumb(ctx, thumb, &modules, [&left, &center, &right]);
-    }
+    *built = key;
+    part("bar cards bars", || {
+        for thumb in thumbs {
+            fill_thumb(ctx, thumb, &modules, [&left, &center, &right]);
+        }
+    });
 }
 
 /// Puts the small bar of `thumb` with the items `lanes` in its place: in the sizes of its look,
@@ -226,6 +250,7 @@ fn fill_thumb(ctx: &Ctx, thumb: &Thumb, modules: &Modules, lanes: [&[String]; 3]
         i32::try_from(number.clamp(0, 200)).unwrap_or(0)
     };
     let bar = mimic::mini_bar(
+        &ctx.present(),
         modules,
         lanes,
         &thumb.class,

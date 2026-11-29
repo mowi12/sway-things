@@ -525,15 +525,16 @@ there.
   focused one wider. The text on a fill (focused or urgent workspace, mode, critical battery) is the text color where it
   reaches 4.5:1, else white, else black (`style::text_on`). Values are quoted and escaped, so none can end a rule. Each
   file starts with our header and is written only where it changed and only over a file of ours (`WaybarFiles::write`).
-- **The preview's stylesheet** (`bar::preview`): the rules of `theme.css` and then the user's own stylesheet (read, at
-  most 1 MiB of UTF-8), each confined to the preview: every selector is put under the preview's root class, and
-  `window#waybar` (or `window`, `#waybar`) at its start becomes that class; the colors a stylesheet defines get the
-  root's prefix, since GTK looks named colors up across the display. `@import`, `@keyframes`, every other at-rule and
-  animations are left out, and so is a declaration with a `url()` that isn't a file here (`http:`, `//host`); a relative
-  one is resolved against the stylesheet's folder. A rule with nested blocks or a selector that starts with a combinator
-  is left out. `css_name` gives a module waybar's id and class (`clock#date` → `#clock.date`, `custom/vpn#1` →
-  `#custom-vpn.1`, `group/net` → `#net`). `catalog::custom_sample` and `catalog::workspace_label` say what a command's
-  item and a workspace show without running anything.
+- **The preview's stylesheet** (`bar::preview`): the rules of `theme.css` and then the user's own stylesheet (read by
+  `UserCss::read`, at most 1 MiB of UTF-8, once for the preview and every look), each confined to the preview: every
+  selector is put under the preview's root class, and `window#waybar` (or `window`, `#waybar`) at its start becomes that
+  class; the colors a stylesheet defines get the root's prefix, since GTK looks named colors up across the display.
+  `@import`, `@keyframes`, every other at-rule and animations are left out, and so is a declaration with a `url()` that
+  isn't a file here (`http:`, `//host`); a relative one is resolved against the stylesheet's folder. A rule with nested
+  blocks or a selector that starts with a combinator is left out. `css_name` gives a module waybar's id and class
+  (`clock#date` → `#clock.date`, `custom/vpn#1` → `#custom-vpn.1`, `group/net` → `#net`). `catalog::custom_sample` and
+  `catalog::workspace_label` say what a command's item and a workspace show without running anything. `Scoped` keeps the
+  last confined stylesheet per root class and folder, so one that didn't change isn't confined again.
 - **Presets** (`bar::style::PRESETS`): _Simple_, _GNOME-like_, _Floating islands_, _Minimal_, _Large & high contrast_,
   _Like your windows_ (the colors of the windows), _Classic Waybar_ (its own look) and _Glass_ (dark glass islands,
   blurred behind; SwayFX only; modeled on a SwayFX pill bar: 45 % dark pills, purple focused workspace with white text,

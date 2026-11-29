@@ -43,6 +43,7 @@ pub fn plain_row(title: &str, subtitle: Option<&str>, control: &impl IsA<gtk::Wi
 }
 
 /// Calls `refresh` now, whenever the model changes and when `row` is pointed at another device.
+#[track_caller]
 pub fn follow(model: &Model, row: &SettingRow, refresh: impl Fn() + 'static) {
     let refresh = std::rc::Rc::new(refresh);
     refresh();

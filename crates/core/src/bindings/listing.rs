@@ -168,7 +168,7 @@ impl Row {
 }
 
 /// Every binding of the user's config and of Sway Things.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Listing {
     rows: Vec<Row>,
     table: Table,
