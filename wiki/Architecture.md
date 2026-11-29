@@ -83,6 +83,7 @@ Each module starts with a doc comment that says what it is for; this map is wher
 | --- | --- | --- |
 | core | `registry` | every setting, defined once ([Settings registry](#settings-registry)) |
 | core | `paths`, `state`, `ui_state`, `watch`, `atomic`, `best_effort` | where Sway Things keeps its files, the settings files, the window state, the file watcher, atomic writes, steps whose failure is noted for the caller instead of stopping the whole ([State](#state)) |
+| core | `push`, `child`, `channel` | building a `String` with `push!`/`pushln!`, ending and reaping child processes, handing a value to a channel whose receiver may be gone ([Results that may fail](#results-that-may-fail)) |
 | core | `generate`, `manifest`, `command`, `version` | the generated sway files and the record of every generated file, the typed sway commands, version gating ([Generated files](#generated-files-and-the-file-rule), [command builders](Applying-Settings.md#sway-command-builders)) |
 | core | `apply`, `view` | changing a setting end to end, and what a row shows ([Applying Settings](Applying-Settings.md)) |
 | core | `ipc`, `devices`, `sway_config`, `include`, `conflict`, `xkb`, `cursor`, `look`, `editor` | reading sway and the user's config ([Reading Sway](Reading-Sway.md)) |
@@ -425,6 +426,31 @@ for the [include detection](Reading-Sway.md#include-detection).
   watcher.
 - The watcher debounces on its own thread and hands reports over through a channel. It needs no particular executor:
   await the next report on the glib main loop, or block on it in the CLI.
+
+### Results that may fail
+
+No result is dropped silently: clippy's `let_underscore_must_use` is denied in the workspace lints. A result that may
+fail takes one of these ways:
+
+- **`?`** where the caller can act on the error.
+- **`best_effort`** where the step is on the side of a change and the user should hear about it: the error is noted in
+  the caller's problems, which the page or the command line shows, and the rest goes on.
+- **The feature's problem** for a live step over IPC that the user asked for and that nothing repeats soon, such as
+  having sway start waybar or the notification daemon now: the page says why it doesn't run.
+- **The helper of its kind**, which holds the one `#[allow]` and its reason:
+  - `push!`/`pushln!` build a `String`, where formatting can't fail;
+  - `child::end`, `kill`, `end_unblocked` and `reap` end or wait for a child process, which may have ended already;
+  - `channel::tell`, `tell_blocking`, `tell_thread` and `offer` hand a value to a receiver that may be gone (`offer`: a
+    full bounded channel already holds the one reply or the pending tick);
+  - `atomic::remove_leftover` and `remove_leftover_dir` remove what a step left behind;
+  - `best_effort::repeated_later` drops a live step that kanshi's hook or sway's next reload repeats from what is saved;
+  - `session::process::signal` ends processes by number.
+- **A stated `#[allow]`** for a one-off, with the reason the result doesn't matter there.
+
+The command line keeps the first write error of each output stream instead of dropping it (`Stream` in
+`crates/cli/src/stream.rs`): every command runs to its end, then a closed pipe ends quietly with the command's exit code
+and any other error on stdout is said and exits with 1 ([Command Line](Command-Line.md)). In the app, `cell::init` fills
+the cells a constructor sets once and `draw::done` ends a cairo step in a draw function.
 
 ## Participants
 

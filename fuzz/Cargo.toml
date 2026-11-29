@@ -27,6 +27,7 @@ panic = "deny"
 todo = "deny"
 dbg_macro = "deny"
 allow_attributes_without_reason = "deny"
+let_underscore_must_use = "deny"
 
 [dependencies]
 libfuzzer-sys = "0.4"
