@@ -257,9 +257,9 @@
   `"interval": "once"`) as JSON; a command of the user's has its own rows (`script.rs`) with _Test_, which runs it off
   the main loop. Above the height the sizes, above the colors the looks as cards (`presets.rs`: each card's bar is
   `mimic::mini_bar` of the first items, with the look's stylesheet from `Model::bar_preset_css` confined to a class of
-  its own in one provider, at real size, scaled down by a CSS `transform` and cut to the card), below the text color its
-  contrast, below the status command the files (`files.rs`). Module and file names, the user's config lines, Waybar's
-  options and a command's output are only ever set as plain label text.
+  its own in one provider, loaded again only when its text changed, at real size, scaled down by a CSS `transform` and
+  cut to the card), below the text color its contrast, below the status command the files (`files.rs`). Module and file
+  names, the user's config lines, Waybar's options and a command's output are only ever set as plain label text.
 - **Workspaces page** (`crates/gui/src/widgets/workspaces.rs`): below the rows of `workspaces.count` and
   `workspaces.placement`, a map with a card per display that takes workspaces, holding the numbers the placement rule
   gives it (`DisplaysController::placement`). A click on a number sends it to the next display, a drag onto another card

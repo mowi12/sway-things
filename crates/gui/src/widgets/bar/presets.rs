@@ -123,7 +123,8 @@ impl Presets {
             });
         }
         // The small bars follow the items and the user's stylesheet; rebuilt when they change.
-        let drawn = RefCell::new(String::new());
+        // The rules loaded and what the small bars were built from.
+        let drawn = RefCell::new((String::new(), String::new()));
         let weak = Rc::downgrade(ctx);
         follow(ctx.model(), &root, move || {
             let Some(ctx) = weak.upgrade() else { return };
@@ -172,13 +173,13 @@ fn preset_integer(preset: &Preset, key: &str, default: i64) -> i64 {
         .unwrap_or(default)
 }
 
-/// Builds the small bar of each card from the first of the user's items and loads the rules of
-/// every look, each confined to its card; only when the items or the rules changed.
+/// Loads the rules of every look, each confined to its card, when they changed, and builds the
+/// small bar of each card from the first of the user's items when the items or the rules changed.
 fn draw_thumbs(
     ctx: &Rc<Ctx>,
     thumbs: &[Thumb],
     provider: &gtk::CssProvider,
-    drawn: &RefCell<String>,
+    drawn: &RefCell<(String, String)>,
 ) {
     let modules = ctx.shown_modules();
     let user = ctx.shown_user_css();
@@ -208,12 +209,19 @@ fn draw_thumbs(
         rules,
         ".st-bar-scale {{ transform: scale({SCALE}); transform-origin: 0 0; }}"
     );
+    // Loading the rules restyles the whole window: only when their text changed, not when only
+    // the items did.
+    let mut drawn = drawn.borrow_mut();
+    let (loaded, built) = &mut *drawn;
+    if *loaded != rules {
+        part("bar cards load", || provider.load_from_string(&rules));
+    }
     let key = format!("{left:?}{center:?}{right:?}{}{rules}", modules.text());
-    if *drawn.borrow() == key {
+    *loaded = rules;
+    if *built == key {
         return;
     }
-    drawn.replace(key);
-    part("bar cards load", || provider.load_from_string(&rules));
+    *built = key;
     part("bar cards bars", || {
         for thumb in thumbs {
             fill_thumb(ctx, thumb, &modules, [&left, &center, &right]);
