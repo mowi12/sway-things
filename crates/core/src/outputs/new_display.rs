@@ -381,6 +381,10 @@ pub async fn ask_on(
 
 /// Closes the notification `id`; best effort.
 async fn close(connection: &Connection, id: u32) {
+    #[allow(
+        clippy::let_underscore_must_use,
+        reason = "a notification that can't be closed goes when it times out, and the answer stands"
+    )]
     let _ = connection
         .call_method(
             Some(SERVICE),

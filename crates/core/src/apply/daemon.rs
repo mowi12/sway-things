@@ -174,8 +174,11 @@ impl<V: Validate> Applier<V> {
                 async_io::Timer::after(std::time::Duration::from_millis(100)).await;
             }
         }
+        // Nothing starts it before sway reloads: the page says why none runs.
         if let Some(client) = &mut self.client {
-            let _ = client.run(&notifications::start_now()).await;
+            if let Err(error) = client.run(&notifications::start_now()).await {
+                return Some(error.text());
+            }
         }
         None
     }

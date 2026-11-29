@@ -893,6 +893,10 @@ fn as_running(
         if let (Some(live), Some(stored)) = (&live, session.get(setting.key(), device)) {
             // A value sway reports that the state can't hold is left out: the stored one stays.
             if live != stored {
+                #[allow(
+                    clippy::let_underscore_must_use,
+                    reason = "a value the state can't hold leaves the stored one, which is what counts here"
+                )]
                 let _ = session.set(setting.key(), device, live.clone(), None);
             }
         }

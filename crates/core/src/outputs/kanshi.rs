@@ -425,6 +425,11 @@ pub async fn start(client: &mut Client) -> bool {
     if super::kanshi_runs() {
         return false;
     }
+    #[allow(
+        clippy::let_underscore_must_use,
+        reason = "sway's answer to `exec` says nothing about kanshi: kanshi's own log says why it \
+                  didn't start"
+    )]
     let _ = client.run(&SwayCmd::new("exec").keyword("kanshi")).await;
     true
 }
