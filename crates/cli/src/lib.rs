@@ -39,7 +39,7 @@ use sway_things_core::bluetooth::Bluez;
 use sway_things_core::command;
 use sway_things_core::conflict::{Known, SessionOutputs};
 use sway_things_core::doctor::{Checkup, Found, Installed};
-use sway_things_core::generate::{self, Locations, SwayValidator, Validate};
+use sway_things_core::generate::{Locations, SwayValidator, Validate};
 use sway_things_core::gsettings::Gio;
 use sway_things_core::i18n::{tr, trf};
 use sway_things_core::include::IncludeStatus;
@@ -623,7 +623,7 @@ async fn doctor_for_user(args: &DoctorArgs, out: &mut Stream<'_>, err: &mut Stre
         status: &status,
         validator: &validator,
         outputs: outputs.as_ref(),
-        displays: generate::Displays::detect(&status, &locations)
+        displays: outputs::detect_displays(&status, &locations)
             .with_profiles(outputs::profiles::Profiles::load(state.paths().displays()).is_ok()),
         kanshi: kanshi_files(),
         notifications: notify::daemon_look().await,

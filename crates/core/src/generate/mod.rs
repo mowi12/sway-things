@@ -48,10 +48,10 @@ use std::collections::BTreeSet;
 use crate::command::Target;
 use crate::ipc::Compositor;
 use crate::manifest::HEADER;
-use crate::outputs;
 use crate::participant::{self, Context};
 use crate::registry::{ConfigFile, Registry, Setting};
 use crate::state::State;
+use crate::sway_outputs::Displays;
 
 pub use crate::participant::{Line, Source};
 
@@ -112,61 +112,6 @@ pub fn generate(registry: &Registry, state: &State, compositor: Compositor) -> V
     generate_for(registry, state, compositor, Displays::Sway)
 }
 
-/// Who sets up the displays: what decides whether the generated sway config has `output` lines.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum Displays {
-    /// sway, from the `output` lines Sway Things generates.
-    #[default]
-    Sway,
-    /// kanshi, from the profiles Sway Things remembers per combination of displays
-    /// ([`crate::outputs::profiles`]): kanshi applies them whenever displays come and go, so
-    /// the sway config has no `output` lines that would contradict them at a reload. With
-    /// `start`, the user's config doesn't start kanshi, so ours does.
-    Kanshi {
-        /// Whether the generated config starts kanshi.
-        start: bool,
-    },
-}
-
-impl Displays {
-    /// kanshi if it is installed and its config includes ours (or there is none, so it is
-    /// created with the include), else sway. `status` is the user's sway config, which may start
-    /// kanshi itself; `locations` are our files in it. Reads files; nothing is run.
-    pub fn detect(status: &crate::include::IncludeStatus, locations: &Locations) -> Self {
-        use crate::outputs::kanshi;
-        let Some(files) = kanshi::KanshiFiles::from_env() else {
-            return Self::Sway;
-        };
-        if !kanshi::installed() || files.inclusion() == kanshi::Inclusion::Missing {
-            return Self::Sway;
-        }
-        // Started by the user's sway config, or running from elsewhere (a systemd unit, say):
-        // one kanshi is enough. A kanshi our own `exec kanshi` started keeps being started,
-        // until one runs as a unit of its own: that one was set up since, and ours would be a
-        // second one beside it.
-        let ours_starts = std::fs::read_to_string(locations.path(ConfigFile::Output))
-            .is_ok_and(|text| text.lines().any(|line| line.trim() == "exec kanshi"));
-        Self::Kanshi {
-            start: !kanshi::started_by(status.config(), locations.directory())
-                && !crate::outputs::kanshi_runs_as_unit()
-                && (ours_starts || !crate::outputs::kanshi_runs()),
-        }
-    }
-
-    /// This, or sway if the remembered displays aren't `readable` (`displays.toml` can't be
-    /// read): kanshi would get nothing of what is set, so sway keeps setting the displays up
-    /// from our lines. The app, the command line and `doctor` all decide by this.
-    #[must_use]
-    pub fn with_profiles(self, readable: bool) -> Self {
-        if readable { self } else { Self::Sway }
-    }
-
-    /// Whether kanshi sets up the displays.
-    pub fn is_kanshi(self) -> bool {
-        matches!(self, Self::Kanshi { .. })
-    }
-}
-
 /// [`generate`] with `displays` set up by sway or by kanshi.
 pub fn generate_for(
     registry: &Registry,
@@ -212,81 +157,17 @@ pub fn generate_for(
             }
         }
     }
-    if let Some(file) = files
-        .iter_mut()
-        .find(|file| file.file == ConfigFile::Output)
-    {
-        file.lines.extend(output_tail(state, displays));
-    }
-    for (target, line) in participant::lines(&Context { registry, state }) {
+    let ctx = Context {
+        registry,
+        state,
+        displays,
+    };
+    for (target, line) in participant::lines(&ctx) {
         if let Some(file) = files.iter_mut().find(|file| file.file == target) {
             file.lines.push(line);
         }
     }
     files.into()
-}
-
-/// The lines at the end of `20-output.conf`, after the settings of the outputs: with kanshi, what
-/// starts and serves it, and the display guard.
-fn output_tail(state: &State, displays: Displays) -> Vec<Line> {
-    let mut lines = Vec::new();
-    let for_displays = state
-        .entries()
-        .iter()
-        .any(|entry| entry.setting.sets_up_display());
-    if displays.is_kanshi() && for_displays {
-        lines.push(Line::plain(
-            "# kanshi sets up the displays from ~/.config/kanshi/sway-things.conf.",
-            Source::none(),
-        ));
-    }
-    if displays == (Displays::Kanshi { start: true }) {
-        if let Ok(text) = crate::command::SwayCmd::new("exec")
-            .keyword("kanshi")
-            .render(Target::Config)
-        {
-            lines.push(Line::plain(text, Source::none()));
-        }
-    }
-    // The picture of another display doesn't take the focus when it starts.
-    if displays.is_kanshi() {
-        if let Ok(text) = crate::outputs::mirror::no_focus_command().render(Target::Config) {
-            lines.push(Line::plain(text, Source::none()));
-        }
-    }
-    // With kanshi, the hook also has kanshi apply its profile again and places the
-    // workspaces after every reload, whatever is stored.
-    let guard = display_guard(state).or_else(|| {
-        displays.is_kanshi().then(|| {
-            outputs::guard_command()
-                .render(Target::Config)
-                .ok()
-                .map(|text| Line::plain(text, Source::none()))
-        })?
-    });
-    lines.extend(guard);
-    lines
-}
-
-/// While Sway Things stores anything for an output, the line that runs `sway-things hook
-/// displays` whenever sway starts or reloads: it switches an output on if none is on, so an
-/// output that stays off never leaves the user without a display (a laptop's panel, switched off
-/// at the dock, when sway starts without the dock), even where a line of the user's switches off
-/// what is stored as on; and while kanshi runs, it has kanshi apply its profile again over the
-/// lines sway just read.
-fn display_guard(state: &State) -> Option<Line> {
-    let entries = state.entries();
-    let first = entries
-        .iter()
-        .find(|entry| entry.setting.sets_up_display())?;
-    let text = outputs::guard_command().render(Target::Config).ok()?;
-    Some(Line::plain(
-        text,
-        Source {
-            keys: vec![first.setting.key()],
-            device: first.device.map(ToOwned::to_owned),
-        },
-    ))
 }
 
 /// The lines for the directive of `setting`: its commands, or one comment if they are left out.

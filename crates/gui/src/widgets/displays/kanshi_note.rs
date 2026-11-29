@@ -8,7 +8,6 @@ use std::rc::Rc;
 
 use gtk::glib;
 use gtk::prelude::*;
-use sway_things_core::generate;
 use sway_things_core::outputs::kanshi;
 use sway_things_core::sway_outputs::{Output, Outputs};
 
@@ -204,18 +203,22 @@ pub(super) fn kanshi_says(
         return (Some(text), None, true);
     }
     let said = match displays {
-        generate::Displays::Kanshi { .. } if warns && overriding.is_empty() => Some((
-            trf(
-                msg!(
-                    "The line of Sway Things isn\u{2019}t at the top of your kanshi config: \
+        sway_things_core::sway_outputs::Displays::Kanshi { .. }
+            if warns && overriding.is_empty() =>
+        {
+            Some((
+                trf(
+                    msg!(
+                        "The line of Sway Things isn\u{2019}t at the top of your kanshi config: \
                      {name} comes before it and wins over the arrangement made here whenever \
                      its displays are connected."
+                    ),
+                    &[("name", &quoted(&above))],
                 ),
-                &[("name", &quoted(&above))],
-            ),
-            true,
-        )),
-        generate::Displays::Kanshi { .. } if warns => {
+                true,
+            ))
+        }
+        sway_things_core::sway_outputs::Displays::Kanshi { .. } if warns => {
             let names: Vec<&str> = overriding.iter().map(String::as_str).collect();
             Some((
                 trf(
@@ -230,11 +233,11 @@ pub(super) fn kanshi_says(
             ))
         }
         // Nothing set up here for these displays: the user's own profile does it.
-        generate::Displays::Kanshi { .. } if theirs.is_some() => Some((
+        sway_things_core::sway_outputs::Displays::Kanshi { .. } if theirs.is_some() => Some((
             set_up_by_theirs(model, &quoted(&[theirs.as_deref().unwrap_or_default()])),
             false,
         )),
-        generate::Displays::Kanshi { start } => {
+        sway_things_core::sway_outputs::Displays::Kanshi { start } => {
             let text = if start && !look.runs {
                 msg!(
                     "Each combination of displays is remembered: kanshi brings this \
@@ -249,7 +252,7 @@ pub(super) fn kanshi_says(
             };
             Some((tr(text).to_owned(), false))
         }
-        generate::Displays::Sway => without_kanshi(&look),
+        sway_things_core::sway_outputs::Displays::Sway => without_kanshi(&look),
     };
     let (text, line) = with_the_way(said, &look);
     (text, line, warns)

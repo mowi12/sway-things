@@ -23,7 +23,7 @@ pub mod workspaces;
 
 use crate::ipc::types::{Event, EventType};
 use crate::ipc::{Client, Events, IpcError};
-use crate::sway_outputs::Outputs;
+use crate::sway_outputs::{Displays, Outputs};
 
 pub use crate::registry::output::{ENABLED, MODE, POSITION, SCALE, TRANSFORM};
 
@@ -220,4 +220,31 @@ pub(crate) fn session_processes_where(
         })
         .map(|process| process.path())
         .collect()
+}
+
+/// Who sets up the displays: kanshi if it is installed and its config includes ours (or there is none, so it is
+/// created with the include), else sway. `status` is the user's sway config, which may start
+/// kanshi itself; `locations` are our files in it. Reads files; nothing is run.
+pub fn detect_displays(
+    status: &crate::include::IncludeStatus,
+    locations: &crate::paths::Locations,
+) -> Displays {
+    use self::kanshi;
+    let Some(files) = kanshi::KanshiFiles::from_env() else {
+        return Displays::Sway;
+    };
+    if !kanshi::installed() || files.inclusion() == kanshi::Inclusion::Missing {
+        return Displays::Sway;
+    }
+    // Started by the user's sway config, or running from elsewhere (a systemd unit, say):
+    // one kanshi is enough. A kanshi our own `exec kanshi` started keeps being started,
+    // until one runs as a unit of its own: that one was set up since, and ours would be a
+    // second one beside it.
+    let ours_starts = std::fs::read_to_string(locations.path(crate::registry::ConfigFile::Output))
+        .is_ok_and(|text| text.lines().any(|line| line.trim() == "exec kanshi"));
+    Displays::Kanshi {
+        start: !kanshi::started_by(status.config(), locations.directory())
+            && !kanshi_runs_as_unit()
+            && (ours_starts || !kanshi_runs()),
+    }
 }

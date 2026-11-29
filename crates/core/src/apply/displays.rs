@@ -103,7 +103,10 @@ impl<V: Validate> Applier<V> {
         // The generated config starts kanshi, but it doesn't run yet (the displays are set up
         // here for the first time): sway starts it now, so the arrangement doesn't wait for the
         // next login to come back with the displays.
-        let starts = matches!(self.displays, generate::Displays::Kanshi { start: true });
+        let starts = matches!(
+            self.displays,
+            crate::sway_outputs::Displays::Kanshi { start: true }
+        );
         if self.displays_problem.is_none() && starts {
             self.start_kanshi_once().await;
         }

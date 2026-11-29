@@ -609,3 +609,34 @@ impl OutputWatch {
         }
     }
 }
+
+/// Who sets up the displays: what decides whether the generated sway config has `output` lines.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Displays {
+    /// sway, from the `output` lines Sway Things generates.
+    #[default]
+    Sway,
+    /// kanshi, from the profiles Sway Things remembers per combination of displays
+    /// (`outputs::profiles`): kanshi applies them whenever displays come and go, so
+    /// the sway config has no `output` lines that would contradict them at a reload. With
+    /// `start`, the user's config doesn't start kanshi, so ours does.
+    Kanshi {
+        /// Whether the generated config starts kanshi.
+        start: bool,
+    },
+}
+
+impl Displays {
+    /// This, or sway if the remembered displays aren't `readable` (`displays.toml` can't be
+    /// read): kanshi would get nothing of what is set, so sway keeps setting the displays up
+    /// from our lines. The app, the command line and `doctor` all decide by this.
+    #[must_use]
+    pub fn with_profiles(self, readable: bool) -> Self {
+        if readable { self } else { Self::Sway }
+    }
+
+    /// Whether kanshi sets up the displays.
+    pub fn is_kanshi(self) -> bool {
+        matches!(self, Self::Kanshi { .. })
+    }
+}

@@ -224,7 +224,7 @@ mod imp {
         pub(super) queue: RefCell<VecDeque<super::Op>>,
         pub(super) busy: Cell<bool>,
         /// Who set up the displays when last looked.
-        pub(super) displays: Cell<sway_things_core::generate::Displays>,
+        pub(super) displays: Cell<sway_things_core::sway_outputs::Displays>,
         /// What was seen of kanshi when last looked.
         pub(super) kanshi: RefCell<super::KanshiLook>,
         /// When the displays page last looked for kanshi.
@@ -444,14 +444,15 @@ impl Model {
     }
 
     /// Who sets up the displays: kanshi if it is set up for it (for a model that looks).
-    fn displays(&self) -> generate::Displays {
+    fn displays(&self) -> sway_things_core::sway_outputs::Displays {
         if !self.imp().looks_for_kanshi.get() {
-            return generate::Displays::Sway;
+            return sway_things_core::sway_outputs::Displays::Sway;
         }
         let core = self.imp().core.borrow();
-        core.as_ref().map_or(generate::Displays::Sway, |core| {
-            generate::Displays::detect(&core.status, &core.locations)
-        })
+        core.as_ref()
+            .map_or(sway_things_core::sway_outputs::Displays::Sway, |core| {
+                sway_things_core::outputs::detect_displays(&core.status, &core.locations)
+            })
     }
 
     /// Whether the model looks at the machine for kanshi at all (not one made for tests).
@@ -460,7 +461,7 @@ impl Model {
     }
 
     /// Who set up the displays when the model last looked.
-    pub fn displays_backend(&self) -> generate::Displays {
+    pub fn displays_backend(&self) -> sway_things_core::sway_outputs::Displays {
         self.imp().displays.get()
     }
 

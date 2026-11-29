@@ -9,6 +9,7 @@ use crate::command::Target;
 use crate::registry::{ConfigFile, Page, Setting, Value};
 use crate::state::State;
 use crate::sway_config::bindings::Origin;
+use crate::sway_outputs::Displays as SetUpBy;
 
 /// The bindings of the Keyboard Shortcuts page in `50-bindings.conf`
 /// ([`crate::bindings::ours::file_lines`]). An item that can't be written becomes a comment.
@@ -68,6 +69,85 @@ impl Participant for Autostart {
             })
             .collect()
     }
+}
+
+/// The end of `20-output.conf`, after the settings of the outputs: with kanshi, what starts and
+/// serves it, and the display guard. First of the participants, so these lines come right after
+/// the outputs' own.
+pub(super) struct Displays;
+
+impl Participant for Displays {
+    fn lines(&self, ctx: &Context<'_>) -> Vec<(ConfigFile, Line)> {
+        output_tail(ctx.state, ctx.displays)
+            .into_iter()
+            .map(|line| (ConfigFile::Output, line))
+            .collect()
+    }
+}
+
+/// The lines at the end of `20-output.conf`, after the settings of the outputs: with kanshi, what
+/// starts and serves it, and the display guard.
+fn output_tail(state: &State, displays: SetUpBy) -> Vec<Line> {
+    let mut lines = Vec::new();
+    let for_displays = state
+        .entries()
+        .iter()
+        .any(|entry| entry.setting.sets_up_display());
+    if displays.is_kanshi() && for_displays {
+        lines.push(Line::plain(
+            "# kanshi sets up the displays from ~/.config/kanshi/sway-things.conf.",
+            Source::none(),
+        ));
+    }
+    if displays == (SetUpBy::Kanshi { start: true }) {
+        if let Ok(text) = crate::command::SwayCmd::new("exec")
+            .keyword("kanshi")
+            .render(Target::Config)
+        {
+            lines.push(Line::plain(text, Source::none()));
+        }
+    }
+    // The picture of another display doesn't take the focus when it starts.
+    if displays.is_kanshi() {
+        if let Ok(text) = crate::outputs::mirror::no_focus_command().render(Target::Config) {
+            lines.push(Line::plain(text, Source::none()));
+        }
+    }
+    // With kanshi, the hook also has kanshi apply its profile again and places the
+    // workspaces after every reload, whatever is stored.
+    let guard = display_guard(state).or_else(|| {
+        displays.is_kanshi().then(|| {
+            crate::outputs::guard_command()
+                .render(Target::Config)
+                .ok()
+                .map(|text| Line::plain(text, Source::none()))
+        })?
+    });
+    lines.extend(guard);
+    lines
+}
+
+/// While Sway Things stores anything for an output, the line that runs `sway-things hook
+/// displays` whenever sway starts or reloads: it switches an output on if none is on, so an
+/// output that stays off never leaves the user without a display (a laptop's panel, switched off
+/// at the dock, when sway starts without the dock), even where a line of the user's switches off
+/// what is stored as on; and while kanshi runs, it has kanshi apply its profile again over the
+/// lines sway just read.
+fn display_guard(state: &State) -> Option<Line> {
+    let entries = state.entries();
+    let first = entries
+        .iter()
+        .find(|entry| entry.setting.sets_up_display())?;
+    let text = crate::outputs::guard_command()
+        .render(Target::Config)
+        .ok()?;
+    Some(Line::plain(
+        text,
+        Source {
+            keys: vec![first.setting.key()],
+            device: first.device.map(ToOwned::to_owned),
+        },
+    ))
 }
 
 /// `75-bar.conf`: with waybar, the hook that starts it with our config unless something else

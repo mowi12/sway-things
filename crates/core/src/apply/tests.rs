@@ -2160,7 +2160,7 @@ fn while_kanshi_sets_up_the_displays_their_changes_are_stored_as_always() {
     let mut setup = Setup::live(&sway, "version = 1\n");
     setup
         .applier
-        .set_displays(crate::generate::Displays::Kanshi { start: false });
+        .set_displays(crate::sway_outputs::Displays::Kanshi { start: false });
     let applied = block_on(setup.applier.set(
         SCALE,
         Some(PANEL),
@@ -2201,7 +2201,7 @@ fn while_kanshi_sets_up_the_displays_a_value_for_every_display_replaces_the_stor
     let mut setup = Setup::live(&sway, "version = 1\n\n[output]\nscale = 2.0\n");
     setup
         .applier
-        .set_displays(crate::generate::Displays::Kanshi { start: false });
+        .set_displays(crate::sway_outputs::Displays::Kanshi { start: false });
     let applied = setup.set(SCALE, Value::Decimal(1.5)).unwrap();
     assert!(applied.changed);
     // Each display has its own now, and the old one for all of them no longer says otherwise.
@@ -2213,7 +2213,7 @@ fn while_kanshi_sets_up_the_displays_a_value_for_every_display_replaces_the_stor
     let mut setup = Setup::live(&sway, "version = 1\n\n[output]\nscale = 2.0\n");
     setup
         .applier
-        .set_displays(crate::generate::Displays::Kanshi { start: false });
+        .set_displays(crate::sway_outputs::Displays::Kanshi { start: false });
     assert!(setup.reset(SCALE).unwrap().changed);
     assert_eq!(setup.applier.state().get(SCALE, None), None);
 }
@@ -2223,7 +2223,7 @@ fn while_kanshi_sets_up_the_displays_they_change_only_in_a_session() {
     let mut setup = Setup::offline("version = 1\n");
     setup
         .applier
-        .set_displays(crate::generate::Displays::Kanshi { start: false });
+        .set_displays(crate::sway_outputs::Displays::Kanshi { start: false });
     // Stored, it would reach neither sway's lines nor a profile of kanshi's.
     assert!(matches!(
         block_on(setup.applier.set(
@@ -2255,7 +2255,7 @@ fn the_stored_displays_follow_the_combination_kanshi_set_up() {
     );
     setup
         .applier
-        .set_displays(crate::generate::Displays::Kanshi { start: false });
+        .set_displays(crate::sway_outputs::Displays::Kanshi { start: false });
     // Never set up here: what the displays run with.
     assert!(block_on(setup.applier.follow_combination()).unwrap());
     let state = setup.applier.state();
@@ -2318,7 +2318,7 @@ fn a_change_not_saved_yet_is_remembered_for_the_displays_that_went() {
         .set_profiles(crate::outputs::profiles::Profiles::empty(&path));
     setup
         .applier
-        .set_displays(crate::generate::Displays::Kanshi { start: false });
+        .set_displays(crate::sway_outputs::Displays::Kanshi { start: false });
     block_on(setup.applier.follow_combination()).unwrap();
     block_on(
         setup
@@ -2346,7 +2346,7 @@ fn a_value_for_every_display_is_one_for_each_while_kanshi_sets_them_up() {
     let mut setup = Setup::live(&sway, "version = 1\n");
     setup
         .applier
-        .set_displays(crate::generate::Displays::Kanshi { start: false });
+        .set_displays(crate::sway_outputs::Displays::Kanshi { start: false });
     block_on(setup.applier.follow_combination()).unwrap();
     let applied = block_on(
         setup
@@ -2461,7 +2461,7 @@ fn a_remembered_combination_brings_its_values_back() {
         .set_profiles(crate::outputs::profiles::Profiles::load(&path).unwrap());
     setup
         .applier
-        .set_displays(crate::generate::Displays::Kanshi { start: false });
+        .set_displays(crate::sway_outputs::Displays::Kanshi { start: false });
     assert!(block_on(setup.applier.follow_combination()).unwrap());
     let state = setup.applier.state();
     assert_eq!(state.get(SCALE, Some(PANEL)), Some(&Value::Decimal(1.75)));

@@ -218,21 +218,3 @@ rule = "R7-participants"
 from = "core::doctor::wallpaper"
 to = "core::wallpaper"
 why = "The doctor's checks of `wallpaper` read it directly. Repair: the participant of `wallpaper` gives its checks (async today, so a `checks` method of the seam first needs an async form)."
-
-[[violation]]
-rule = "R7-participants"
-from = "core::generate"
-to = "core::outputs"
-why = "The lines for the displays with kanshi and the display guard (`output_tail`, `Displays::detect`) are written by `generate`. Repair: the displays participant writes them, and `Displays` moves out of `generate`."
-
-[[violation]]
-rule = "R7-participants"
-from = "core::generate"
-to = "core::outputs::kanshi"
-why = "The lines for the displays with kanshi and the display guard (`output_tail`, `Displays::detect`) are written by `generate`. Repair: the displays participant writes them, and `Displays` moves out of `generate`."
-
-[[violation]]
-rule = "R7-participants"
-from = "core::generate"
-to = "core::outputs::mirror"
-why = "The lines for the displays with kanshi and the display guard (`output_tail`, `Displays::detect`) are written by `generate`. Repair: the displays participant writes them, and `Displays` moves out of `generate`."

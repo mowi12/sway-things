@@ -182,7 +182,7 @@ pub struct Applier<V = SwayValidator> {
     /// Where settings with a GSettings key are copied to.
     gsettings: Rc<dyn GSettingsStore>,
     /// Who sets up the displays: kanshi means no `output` lines are generated.
-    displays: generate::Displays,
+    displays: crate::sway_outputs::Displays,
     /// The setups of the displays per combination, for kanshi. `None` until loaded, or if
     /// they can't be: then nothing is remembered and nothing is written for kanshi.
     profiles: Option<Profiles>,
@@ -248,7 +248,7 @@ impl Applier<SwayValidator> {
     /// their usual places ([`Paths::from_env`], [`Locations::from_env`]), and makes the applier
     /// ready for every operation: it reads the [`IncludeStatus`] of the main sway config and
     /// follows it ([`Applier::follow`]), and generates for whoever sets up the displays
-    /// ([`generate::Displays::detect`]). The app and the command line start with this.
+    /// ([`crate::sway_outputs::Displays::detect`]). The app and the command line start with this.
     ///
     /// # Errors
     ///
@@ -289,7 +289,10 @@ impl Applier<SwayValidator> {
         };
         let status = IncludeStatus::detect(main.path().as_deref(), &Disk, applier.locations());
         // While kanshi sets up the displays, no output lines of ours contradict it.
-        applier.set_displays(generate::Displays::detect(&status, applier.locations()));
+        applier.set_displays(crate::participant::detect_displays(
+            &status,
+            applier.locations(),
+        ));
         applier.follow(&status);
         Ok(Opened {
             applier,
@@ -339,7 +342,7 @@ impl<V: Validate> Applier<V> {
             pending: None,
             waiting: Waiting::default(),
             gsettings: Rc::new(NoGSettings),
-            displays: generate::Displays::Sway,
+            displays: crate::sway_outputs::Displays::Sway,
             profiles: None,
             kanshi_files: None,
             displays_touched: false,
@@ -373,7 +376,7 @@ impl<V: Validate> Applier<V> {
             pending: None,
             waiting: Waiting::default(),
             gsettings: Rc::new(NoGSettings),
-            displays: generate::Displays::Sway,
+            displays: crate::sway_outputs::Displays::Sway,
             profiles: None,
             kanshi_files: None,
             displays_touched: false,
@@ -489,9 +492,9 @@ impl<V: Validate> Applier<V> {
         self.apps_dirs = dirs;
     }
 
-    /// Generates for displays set up by `displays` from now on ([`generate::Displays::detect`]
+    /// Generates for displays set up by `displays` from now on ([`crate::sway_outputs::Displays::detect`]
     /// says who runs). Sway by default.
-    pub fn set_displays(&mut self, displays: generate::Displays) {
+    pub fn set_displays(&mut self, displays: crate::sway_outputs::Displays) {
         // Without the remembered displays (a file that can't be read), kanshi would get nothing
         // of what is set here: sway keeps setting them up from our lines.
         let unreadable = self.profiles.is_none() && self.kanshi_files.is_some();
@@ -531,7 +534,7 @@ impl<V: Validate> Applier<V> {
     }
 
     /// Who sets up the displays, as [`Applier::set_displays`] said.
-    pub fn displays(&self) -> generate::Displays {
+    pub fn displays(&self) -> crate::sway_outputs::Displays {
         self.displays
     }
 
