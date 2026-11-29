@@ -597,9 +597,12 @@ fn refresh(ctx: &Rc<Ctx>, class: &str, provider: &gtk::CssProvider, parts: &Part
     let stylesheets = part("bar preview css", || {
         if waybar {
             let user = ctx.shown_user_css();
-            let preview_css = ctx
-                .model()
-                .bar_preview_css(bar_class, &modules, (*user).as_ref());
+            let preview_css = ctx.model().bar_preview_css(
+                bar_class,
+                &modules,
+                (*user).as_ref(),
+                &mut ctx.scoped(),
+            );
             let css = preview_css
                 .as_ref()
                 .map_or("", |preview_css| preview_css.css.as_str());

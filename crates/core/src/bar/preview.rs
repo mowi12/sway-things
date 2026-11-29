@@ -17,7 +17,7 @@
 //! stylesheet's folder, as waybar does. What GTK 4 can't parse (waybar draws with GTK 3) the
 //! preview's style provider skips.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::io::Read as _;
 use std::path::{Component, Path, PathBuf};
 
@@ -71,15 +71,17 @@ impl UserCss {
 /// rules Sway Things generates for waybar (`theme.css`), then the user's own stylesheet, as
 /// waybar's `style.css` imports them. `sway` is the user's sway config, for the colors it sets;
 /// `modules` the definitions of the modules, for the groups; `user` the user's own stylesheet as
-/// [`UserCss::read`] read it (without it, one that is on counts as unreadable).
+/// [`UserCss::read`] read it (without it, one that is on counts as unreadable). `scoped` keeps
+/// what was confined before, so a stylesheet that didn't change isn't confined again.
 pub fn stylesheet(
     state: &State,
     sway: Option<&SwayConfig>,
     modules: &super::Modules,
     root: &str,
     user: Option<&UserCss>,
+    scoped: &mut Scoped,
 ) -> PreviewCss {
-    let mut css = scope(&style::stylesheet(state, sway, modules), root, None);
+    let mut css = scoped.scope(&style::stylesheet(state, sway, modules), root, None);
     let extra = match style::extra_css_active(state) {
         Some(path) => {
             let path = PathBuf::from(path);
@@ -88,7 +90,7 @@ pub fn stylesheet(
                 .and_then(|user| user.text.as_deref());
             match text {
                 Some(text) => {
-                    css.push_str(&scope(text, root, path.parent()));
+                    css.push_str(&scoped.scope(text, root, path.parent()));
                     Extra::Read(path)
                 }
                 None => Extra::Unreadable(path),
@@ -97,6 +99,31 @@ pub fn stylesheet(
         None => Extra::None,
     };
     PreviewCss { css, extra }
+}
+
+/// The stylesheets [`scope`] confined last, one per root class and base folder: a preview's
+/// stylesheet often stays the same while other settings change, and confining it again costs
+/// more than comparing it.
+#[derive(Debug, Default)]
+pub struct Scoped {
+    /// By root class and base folder: the stylesheet and what it became.
+    last: HashMap<(String, Option<PathBuf>), (String, String)>,
+}
+
+impl Scoped {
+    /// [`scope`] of `css`, `root` and `base`, confined again only when `css` isn't the one
+    /// confined last under `root` and `base`.
+    pub fn scope(&mut self, css: &str, root: &str, base: Option<&Path>) -> String {
+        let key = (root.to_owned(), base.map(Path::to_path_buf));
+        if let Some((text, done)) = self.last.get(&key) {
+            if text == css {
+                return done.clone();
+            }
+        }
+        let done = scope(css, root, base);
+        self.last.insert(key, (css.to_owned(), done.clone()));
+        done
+    }
 }
 
 /// The text of the file at the absolute `path`, if it is at most [`MAX_EXTRA`] bytes of UTF-8.
@@ -690,6 +717,8 @@ mod tests {
             )
             .unwrap(),
         );
+        // One for all the calls: a stylesheet that changed is confined again.
+        let mut scoped = Scoped::default();
         let set = |state: &mut State, key: &str, value: Value| {
             state.set(key, None, value, None).unwrap();
         };
@@ -700,7 +729,8 @@ mod tests {
                 None,
                 &crate::bar::Modules::default(),
                 "r",
-                UserCss::read(&state).as_ref()
+                UserCss::read(&state).as_ref(),
+                &mut scoped,
             ),
             PreviewCss {
                 css: String::new(),
@@ -719,7 +749,8 @@ mod tests {
                 None,
                 &crate::bar::Modules::default(),
                 "r",
-                UserCss::read(&state).as_ref()
+                UserCss::read(&state).as_ref(),
+                &mut scoped,
             )
             .extra,
             Extra::Unreadable(extra.clone())
@@ -731,6 +762,7 @@ mod tests {
             &crate::bar::Modules::default(),
             "r",
             UserCss::read(&state).as_ref(),
+            &mut scoped,
         );
         assert_eq!(read.extra, Extra::Read(extra.clone()));
         let icon = style::file_url(&dir.path().join("i.svg").to_string_lossy()).unwrap();
@@ -746,6 +778,7 @@ mod tests {
             &crate::bar::Modules::default(),
             "r",
             UserCss::read(&state).as_ref(),
+            &mut scoped,
         )
         .css;
         assert!(css.starts_with(".r, .r * {"), "{css}");
@@ -758,10 +791,30 @@ mod tests {
                 None,
                 &crate::bar::Modules::default(),
                 "r",
-                UserCss::read(&state).as_ref()
+                UserCss::read(&state).as_ref(),
+                &mut scoped,
             )
             .extra,
             Extra::Unreadable(extra)
         );
+    }
+
+    #[test]
+    fn a_stylesheet_is_confined_again_only_when_it_changed() {
+        let mut scoped = Scoped::default();
+        let red = "#clock { color: red; }";
+        let blue = "#clock { color: blue; }";
+        assert_eq!(scoped.scope(red, "a", None), scope(red, "a", None));
+        assert_eq!(scoped.scope(red, "b", None), scope(red, "b", None));
+        assert_eq!(scoped.scope(red, "a", None), scope(red, "a", None));
+        assert_eq!(scoped.scope(blue, "a", None), scope(blue, "a", None));
+        let base = Path::new("/home/user/.config/waybar");
+        let icon = "#clock { background: url(i.svg); }";
+        assert_eq!(scoped.scope(icon, "a", None), scope(icon, "a", None));
+        assert_eq!(
+            scoped.scope(icon, "a", Some(base)),
+            scope(icon, "a", Some(base))
+        );
+        assert_eq!(scoped.last.len(), 3);
     }
 }

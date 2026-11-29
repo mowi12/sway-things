@@ -35,7 +35,7 @@ use std::rc::Rc;
 
 use gtk::glib;
 use gtk::prelude::*;
-use sway_things_core::bar::preview::UserCss;
+use sway_things_core::bar::preview::{Scoped, UserCss};
 use sway_things_core::bar::{Modules, style};
 use sway_things_core::registry::{Registry, Value, bar as keys};
 use sway_things_core::theme;
@@ -70,6 +70,9 @@ pub(crate) struct Ctx {
     shown_modules: RefCell<Option<Rc<Modules>>>,
     /// The user's own stylesheet the parts show, read once like the module definitions.
     shown_user_css: RefCell<Option<Rc<Option<UserCss>>>>,
+    /// The stylesheets of the preview and the looks as confined last, for
+    /// [`Model::bar_preset_css`].
+    scoped: RefCell<Scoped>,
 }
 
 thread_local! {
@@ -93,6 +96,7 @@ impl Ctx {
                         marked: RefCell::new(None),
                         shown_modules: RefCell::new(None),
                         shown_user_css: RefCell::new(None),
+                        scoped: RefCell::new(Scoped::default()),
                     })
                 })
                 .clone()
@@ -207,6 +211,12 @@ impl Ctx {
     /// them like [`Self::shown_modules`].
     pub(crate) fn shown_user_css(self: &Rc<Self>) -> Rc<Option<UserCss>> {
         self.kept(|ctx| &ctx.shown_user_css, |ctx| ctx.model.bar_user_css())
+    }
+
+    /// The stylesheets as confined last, for [`Model::bar_preset_css`] and
+    /// [`Model::bar_preview_css`].
+    pub(crate) fn scoped(&self) -> std::cell::RefMut<'_, Scoped> {
+        self.scoped.borrow_mut()
     }
 
     /// What `cell` of the context keeps, else what `read` reads, kept until the main loop turns

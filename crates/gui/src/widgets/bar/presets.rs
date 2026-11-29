@@ -193,6 +193,7 @@ fn draw_thumbs(
     let mut rules = String::new();
     // The stylesheet of each look, generated and confined to its card.
     part("bar cards css", || {
+        let mut scoped = ctx.scoped();
         for thumb in thumbs {
             rules.push_str(&mimic::reset(&thumb.class));
             if let Some(css) = ctx.model().bar_preset_css(
@@ -200,6 +201,7 @@ fn draw_thumbs(
                 &thumb.class,
                 &modules,
                 (*user).as_ref(),
+                &mut scoped,
             ) {
                 rules.push_str(&css.css);
             }

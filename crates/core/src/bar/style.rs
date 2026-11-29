@@ -1227,6 +1227,7 @@ mod tests {
             &Modules::default(),
             "r",
             super::super::preview::UserCss::read(&simple).as_ref(),
+            &mut super::super::preview::Scoped::default(),
         );
         assert_eq!(css.extra, super::super::preview::Extra::None);
         assert!(!css.css.contains("rgb(1, 2, 3)"), "{}", css.css);
@@ -1240,7 +1241,8 @@ mod tests {
                 None,
                 &Modules::default(),
                 "r",
-                super::super::preview::UserCss::read(&own).as_ref()
+                super::super::preview::UserCss::read(&own).as_ref(),
+                &mut super::super::preview::Scoped::default(),
             )
             .css
             .contains("rgb(1, 2, 3)")

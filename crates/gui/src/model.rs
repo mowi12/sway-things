@@ -955,14 +955,15 @@ impl Model {
     /// The stylesheet of the Bar page's preview of waybar with the module definitions
     /// `modules` ([`Self::bar_modules`]) and the user's own stylesheet `user`
     /// ([`Self::bar_user_css`]), under the class `root`: ours and the user's own, confined to the
-    /// preview.
+    /// preview; `scoped` keeps what was confined before.
     pub fn bar_preview_css(
         &self,
         root: &str,
         modules: &sway_things_core::bar::Modules,
         user: Option<&sway_things_core::bar::preview::UserCss>,
+        scoped: &mut sway_things_core::bar::preview::Scoped,
     ) -> Option<sway_things_core::bar::preview::PreviewCss> {
-        self.bar_preset_css(None, root, modules, user)
+        self.bar_preset_css(None, root, modules, user, scoped)
     }
 
     /// The stylesheet of a preview like [`Self::bar_preview_css`], with `preset` applied in
@@ -973,6 +974,7 @@ impl Model {
         root: &str,
         modules: &sway_things_core::bar::Modules,
         user: Option<&sway_things_core::bar::preview::UserCss>,
+        scoped: &mut sway_things_core::bar::preview::Scoped,
     ) -> Option<sway_things_core::bar::preview::PreviewCss> {
         use sway_things_core::bar::preview::stylesheet;
         let core = self.imp().core.borrow();
@@ -985,8 +987,9 @@ impl Model {
                 modules,
                 root,
                 user,
+                scoped,
             ),
-            None => stylesheet(&core.state, sway, modules, root, user),
+            None => stylesheet(&core.state, sway, modules, root, user, scoped),
         })
     }
 
