@@ -180,11 +180,9 @@ impl PrintersPage {
             parts.app.set_halign(gtk::Align::End);
             parts.app.set_margin_top(10);
             parts.app.connect_clicked(move |_| {
-                if let Ok(mut child) = app.tool.launch() {
+                if let Ok(child) = app.tool.launch() {
                     // Waiting reaps it once it ends, so it doesn't stay behind as a zombie.
-                    glib::spawn_future_local(async move {
-                        let _ = child.status().await;
-                    });
+                    glib::spawn_future_local(sway_things_core::child::reap(child));
                 }
             });
             parts.root.append(&parts.app);

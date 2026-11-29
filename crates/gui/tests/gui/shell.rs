@@ -4,7 +4,10 @@
 //! The window around the pages: the sidebar from the keyboard, links, search, narrow mode and the
 //! scroll lines.
 
+use sway_things_core::pushln;
+
 use super::*;
+
 /// Arrow keys move the focus through the sidebar without opening pages; Enter opens one.
 pub(crate) fn check_sidebar_keyboard() -> Outcome {
     let fixture = fixture(SWAYFX, STORED, USERS, true)?;
@@ -405,7 +408,7 @@ pub(crate) fn search_widths() -> Outcome {
         let width = sidebar.width();
         let (_, natural, _, _) = sidebar.measure(gtk::Orientation::Horizontal, -1);
         if width != pages || natural != pages {
-            let _ = writeln!(
+            pushln!(
                 problems,
                 "    the sidebar is {width} px wide and asks for {natural} px after searching \
                  \"{query}\", {pages} px with the pages"
@@ -591,13 +594,13 @@ pub(crate) fn check_narrow_threshold() -> Outcome {
             })
             .max_by_key(|(needed, _)| *needed)
         else {
-            let _ = writeln!(problems, "    {} shows no rows", page.id());
+            pushln!(problems, "    {} shows no rows", page.id());
             continue;
         };
         let width = view.width_for(needed);
         // The separator between the panes is 1 px wide.
         if sidebar + 1 + width > NARROW_WIDTH {
-            let _ = writeln!(
+            pushln!(
                 problems,
                 "    {} needs {width} px next to the {sidebar} px sidebar for the controls of {} \
                  beside its text, more than the {NARROW_WIDTH} px of the threshold",
@@ -609,7 +612,7 @@ pub(crate) fn check_narrow_threshold() -> Outcome {
     let panes = window.panes().ok_or("  the window has no panes")?;
     let (minimum, _, _, _) = panes.measure(gtk::Orientation::Horizontal, -1);
     if minimum >= NARROW_WIDTH {
-        let _ = writeln!(
+        pushln!(
             problems,
             "    the window can't get narrower than {minimum} px, not below the threshold"
         );
@@ -659,7 +662,7 @@ pub(crate) fn check_tile_width() -> Outcome {
         }
         if !view.fits(TILE_WIDTH) {
             let (content, _, _, _) = view.content().measure(gtk::Orientation::Horizontal, -1);
-            let _ = writeln!(
+            pushln!(
                 problems,
                 "    {} needs {} px, more than {TILE_WIDTH} px",
                 page.id(),
@@ -668,7 +671,7 @@ pub(crate) fn check_tile_width() -> Outcome {
         }
         let scroller = find::<gtk::ScrolledWindow>(view.upcast_ref()).ok_or("  no scroller")?;
         if scroller.hscrollbar_policy() != gtk::PolicyType::Automatic {
-            let _ = writeln!(problems, "    {} can't scroll sideways", page.id());
+            pushln!(problems, "    {} can't scroll sideways", page.id());
         }
     }
     let (minimum, _, _, _) = window
@@ -676,7 +679,7 @@ pub(crate) fn check_tile_width() -> Outcome {
         .ok_or("  the window has no panes")?
         .measure(gtk::Orientation::Horizontal, -1);
     if minimum > TILE_WIDTH / 2 {
-        let _ = writeln!(
+        pushln!(
             problems,
             "    the window can't get narrower than {minimum} px, so a narrower tile cuts it off"
         );
@@ -708,14 +711,14 @@ pub(crate) fn check_row_wrap() -> Outcome {
     let height = |width: i32| row.measure(gtk::Orientation::Vertical, width).0;
     let mut problems = String::new();
     if natural <= beside {
-        let _ = writeln!(
+        pushln!(
             problems,
             "    the slider doesn't shrink before the controls move: natural {natural} px, beside \
              down to {beside} px"
         );
     }
     if height(beside - 1) <= height(beside) {
-        let _ = writeln!(
+        pushln!(
             problems,
             "    at {} px the row is {} px high, not higher than {} px at {beside} px: the \
              controls didn't move below the text",
@@ -725,7 +728,7 @@ pub(crate) fn check_row_wrap() -> Outcome {
         );
     }
     if minimum >= beside {
-        let _ = writeln!(
+        pushln!(
             problems,
             "    the row can't get narrower than {minimum} px, the width it needs beside"
         );
@@ -766,13 +769,13 @@ pub(crate) fn check_row_wide_text() -> Outcome {
     let height = |width: i32| row.measure(gtk::Orientation::Vertical, width).0;
     let mut problems = String::new();
     if text_minimum <= sway_things_gui::widgets::TEXT_WIDTH {
-        let _ = writeln!(
+        pushln!(
             problems,
             "    the switcher needs only {text_minimum} px, so this checks nothing"
         );
     }
     if beside < text_minimum + controls_minimum {
-        let _ = writeln!(
+        pushln!(
             problems,
             "    the controls stay beside the text down to {beside} px, but the text needs \
              {text_minimum} px and the controls {controls_minimum} px"
@@ -783,7 +786,7 @@ pub(crate) fn check_row_wide_text() -> Outcome {
         let _ = height(width);
     }
     if height(beside - 1) <= height(beside) {
-        let _ = writeln!(
+        pushln!(
             problems,
             "    at {} px the row isn't higher than at {beside} px: the controls didn't move below \
              the text",

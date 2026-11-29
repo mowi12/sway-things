@@ -23,7 +23,6 @@
 pub mod location;
 
 use std::ffi::OsString;
-use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
@@ -34,6 +33,7 @@ pub use self::location::Coordinates;
 use crate::delegate::find_program;
 use crate::i18n::Text;
 use crate::msg;
+use crate::push;
 pub use crate::registry::night_light::{
     DEFAULT_NIGHT, ENABLED, FROM, LATITUDE, LOCATION, LONGITUDE, MAX_TEMPERATURE, MIN_TEMPERATURE,
     SCHEDULE, TEMPERATURE_DAY, TEMPERATURE_NIGHT, TO, TOOL, check_time, parse_time,
@@ -293,7 +293,7 @@ impl Plan {
             .iter()
             .take(8)
             .fold(String::new(), |mut text, byte| {
-                let _ = write!(text, "{byte:02x}");
+                push!(text, "{byte:02x}");
                 text
             })
     }
@@ -386,7 +386,7 @@ pub fn plan(
                  adjustment-method=wayland\n"
             );
             if let Some((end, start)) = times {
-                let _ = write!(
+                push!(
                     text,
                     "dawn-time={}-{}\ndusk-time={}-{}\n",
                     clock(end.saturating_sub(FADE_MINUTES)),
@@ -396,10 +396,11 @@ pub fn plan(
                 );
             }
             if let Some(location) = location {
-                let _ = write!(
+                push!(
                     text,
                     "location-provider=manual\n\n[manual]\nlat={:.4}\nlon={:.4}\n",
-                    location.latitude, location.longitude
+                    location.latitude,
+                    location.longitude
                 );
             }
             Plan {

@@ -105,10 +105,9 @@ impl StandIn {
     /// Stops pipewire-pulse, as when the sound server goes away.
     pub fn stop_server(&mut self) {
         if let Some(mut pulse) = self.pulse.take() {
-            let _ = pulse.kill();
-            let _ = pulse.wait();
+            crate::child::end(&mut pulse);
         }
-        let _ = fs::remove_file(self.dir.path().join("run/pulse/native"));
+        crate::atomic::remove_leftover(&self.dir.path().join("run/pulse/native"));
     }
 
     /// Starts pipewire-pulse (again) and waits until it answers.
@@ -219,8 +218,9 @@ impl StandIn {
     pub fn device_volume_works(&self, name: &str) -> bool {
         let changed = self.pactl(&["set-sink-volume", name, "37%"]).is_ok()
             && Self::wait_for_text(|| self.pactl(&["get-sink-volume", name]), " 37%", 20).is_ok();
-        let _ = self.pactl(&["set-sink-volume", name, "100%"]);
-        changed
+        // A volume that doesn't go back would mislead the tests after this one, too.
+        let reset = self.pactl(&["set-sink-volume", name, "100%"]).is_ok();
+        changed && reset
     }
 
     /// Starts an app named `app` that plays silence until the stand-in is dropped.
@@ -330,8 +330,7 @@ impl Drop for StandIn {
             .chain(self.pulse.iter_mut())
             .chain(self.servers.iter_mut())
         {
-            let _ = child.kill();
-            let _ = child.wait();
+            crate::child::end(child);
         }
     }
 }

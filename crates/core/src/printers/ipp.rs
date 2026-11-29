@@ -871,12 +871,20 @@ mod tests {
 
         #[test]
         fn any_bytes_decode_without_panicking(bytes in proptest::collection::vec(any::<u8>(), 0..512)) {
+            #[allow(
+                clippy::let_underscore_must_use,
+                reason = "the test checks only that it returns, not what"
+            )]
             let _ = Message::decode(&bytes);
         }
 
         #[test]
         fn cut_messages_decode_without_panicking(message in message(), cut in any::<prop::sample::Index>()) {
             let bytes = message.encode();
+            #[allow(
+                clippy::let_underscore_must_use,
+                reason = "the test checks only that it returns, not what"
+            )]
             let _ = Message::decode(&bytes[..cut.index(bytes.len() + 1)]);
         }
     }

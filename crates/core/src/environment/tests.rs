@@ -436,6 +436,10 @@ proptest::proptest! {
     #[test]
     fn reading_never_panics(text in "[ -~\n\t'\"\\\\${}:+-]{0,64}") {
         let _ = syntax::parse(&text);
+        #[allow(
+            clippy::let_underscore_must_use,
+            reason = "the test checks only that it returns, not what"
+        )]
         let _ = syntax::check_value(&text);
         let _ = syntax::expand(&text, &|_| Some("v".to_owned()));
         let _ = syntax::refers_to(&text, "PATH");

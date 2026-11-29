@@ -221,14 +221,15 @@ pub fn note(problem: Option<ProcessError>) {
     let Some(path) = problem_file() else {
         return;
     };
-    match problem {
-        Some(problem) => {
-            let _ = std::fs::write(path, problem.word());
-        }
-        None => {
-            let _ = std::fs::remove_file(path);
-        }
-    }
+    let noted = match problem {
+        Some(problem) => std::fs::write(path, problem.word()),
+        None => std::fs::remove_file(path),
+    };
+    #[allow(
+        clippy::let_underscore_must_use,
+        reason = "the note only tells the page and doctor; whoever runs waybar has nobody else to tell, and a missing note is no problem"
+    )]
+    let _ = noted;
 }
 
 /// The problem noted last in this session, if any.
@@ -588,7 +589,7 @@ impl Lock {
                 .and_then(|modified| modified.elapsed().ok())
                 .is_some_and(|age| age > Duration::from_secs(15));
             if stale {
-                let _ = std::fs::remove_file(&path);
+                crate::atomic::remove_leftover(&path);
                 continue;
             }
             if Instant::now() >= until {
@@ -602,7 +603,7 @@ impl Lock {
 impl Drop for Lock {
     fn drop(&mut self) {
         if std::fs::read_to_string(&self.path).is_ok_and(|held| held == self.token) {
-            let _ = std::fs::remove_file(&self.path);
+            crate::atomic::remove_leftover(&self.path);
         }
     }
 }

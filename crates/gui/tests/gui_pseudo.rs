@@ -14,7 +14,6 @@
 //! startup from the environment, which a program can't change for itself without `unsafe`: it
 //! writes the catalog and runs itself again with the environment that picks it.
 
-use std::fmt::Write as _;
 use std::process::{Command, ExitCode};
 use std::time::{Duration, Instant};
 
@@ -29,6 +28,7 @@ use sway_things_core::ipc::Compositor;
 use sway_things_core::look;
 use sway_things_core::network::stand_in::{self as nm_stand_in, StandIn as NmStandIn};
 use sway_things_core::paths::Paths;
+use sway_things_core::pushln;
 use sway_things_core::region::locales;
 use sway_things_core::registry::{Kind, Page, Registry};
 use sway_things_core::sound::stand_in::StandIn as SoundStandIn;
@@ -291,7 +291,7 @@ impl Fixture {
         let main = dir.path().join("sway/config");
         let mut text = USERS.to_owned();
         if include {
-            let _ = writeln!(text, "include {}/*.conf", generated.display());
+            pushln!(text, "include {}/*.conf", generated.display());
         }
         let files = MemoryFiles::new().file(main.to_string_lossy().as_ref(), text.as_str());
         let status = IncludeStatus::detect(Some(&main), &files, &locations);
@@ -475,7 +475,7 @@ fn english_in(screen: &str, root: &gtk::Widget, data: &[String]) -> String {
             .split(|c: char| !c.is_ascii_alphabetic())
             .any(|word| word.len() > 1);
         if english {
-            let _ = writeln!(problems, "  {screen}: {text:?}");
+            pushln!(problems, "  {screen}: {text:?}");
         }
     }
     problems

@@ -286,7 +286,7 @@ impl Canvas {
     /// An empty canvas that applies the layout through `model`.
     pub fn new(model: &Model) -> Self {
         let canvas: Self = glib::Object::new();
-        let _ = canvas.imp().model.set(model.clone());
+        crate::cell::init(&canvas.imp().model, model.clone());
         canvas.set_hexpand(true);
         canvas.set_overflow(gtk::Overflow::Hidden);
         canvas.update_property(&[gtk::accessible::Property::Label(tr(msg!(
@@ -301,10 +301,13 @@ impl Canvas {
             line.set_parent(&canvas);
             line
         };
-        let _ = canvas.imp().guides.set((
-            guide(tr(msg!("Vertical guide"))),
-            guide(tr(msg!("Horizontal guide"))),
-        ));
+        crate::cell::init(
+            &canvas.imp().guides,
+            (
+                guide(tr(msg!("Vertical guide"))),
+                guide(tr(msg!("Horizontal guide"))),
+            ),
+        );
         canvas.add_drag();
         canvas
     }

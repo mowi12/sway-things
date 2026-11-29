@@ -4,9 +4,8 @@
 //! The notices about the lines of the user's config that start a wallpaper tool or script, which
 //! may draw over the background set here.
 
-use std::fmt::Write as _;
-
 use gtk::prelude::*;
+use sway_things_core::push;
 use sway_things_core::wallpaper::{self, Starter};
 
 use super::Ui;
@@ -63,12 +62,12 @@ pub(super) fn starter_notice(
     for external in lines {
         let this = &external.directive.file;
         if file == Some(this) {
-            let _ = write!(place, ", {}", external.directive.line);
+            push!(place, ", {}", external.directive.line);
         } else {
             if !place.is_empty() {
                 place.push_str(", ");
             }
-            let _ = write!(place, "{}:{}", tilde(this), external.directive.line);
+            push!(place, "{}:{}", tilde(this), external.directive.line);
             file = Some(this);
         }
     }

@@ -9,7 +9,7 @@
 //! [`sway_things_core::region::geo`], and the hooks of the notification daemon through
 //! [`notify::run_notification_hook`].
 
-use std::io::Write;
+use crate::Stream;
 
 use sway_things_core::apps;
 use sway_things_core::bar::{self, process};
@@ -31,15 +31,19 @@ use super::{Exit, Hook, Io, Session, fail_with, notify};
 
 /// `hook displays`: switches a display on if none is on ([`hooks::displays`]). Quiet when there
 /// is nothing to do; it says on stderr which display it switched on, for sway's log.
-pub(super) async fn hook_displays(client: &mut Client, env: &HookEnv, err: &mut dyn Write) -> Exit {
+pub(super) async fn hook_displays(
+    client: &mut Client,
+    env: &HookEnv,
+    err: &mut Stream<'_>,
+) -> Exit {
     let mut problems = Vec::new();
     let switched = hooks::displays(client, env, &mut problems).await;
     for problem in &problems {
-        let _ = writeln!(err, "{}", super::error_line(&problem.translated()));
+        writeln!(err, "{}", super::error_line(&problem.translated()));
     }
     match switched {
         Ok(Some(name)) => {
-            let _ = writeln!(
+            writeln!(
                 err,
                 "{}",
                 trf(
@@ -59,15 +63,15 @@ pub(super) async fn hook_displays(client: &mut Client, env: &HookEnv, err: &mut 
 /// `hook new-display`: asks about a display plugged in to a combination set up here and
 /// remembers the answer ([`hooks::new_display`]). Without an answer, nothing changes: the display
 /// extends the desktop. Why it didn't ask goes to stderr, for kanshi's log.
-async fn hook_new_display(client: &mut Client, env: &HookEnv, err: &mut dyn Write) -> Exit {
+async fn hook_new_display(client: &mut Client, env: &HookEnv, err: &mut Stream<'_>) -> Exit {
     match hooks::new_display(client, env).await {
         Ok(hooks::NewDisplay::Nothing | hooks::NewDisplay::Remembered) => Exit::Ok,
         Ok(hooks::NewDisplay::RememberedWith(problem)) => {
-            let _ = writeln!(err, "{}", super::error_line(&problem.translated()));
+            writeln!(err, "{}", super::error_line(&problem.translated()));
             Exit::Ok
         }
         Ok(hooks::NewDisplay::NotAsked(text)) => {
-            let _ = writeln!(err, "{}", text.translated());
+            writeln!(err, "{}", text.translated());
             Exit::Ok
         }
         Ok(hooks::NewDisplay::NotRemembered) => Exit::Failure,
@@ -77,7 +81,7 @@ async fn hook_new_display(client: &mut Client, env: &HookEnv, err: &mut dyn Writ
 
 /// `hook launch <ID>`: starts the installed app `id` as its desktop entry says, and returns at
 /// once.
-async fn hook_launch(id: &str, err: &mut dyn Write) -> Exit {
+async fn hook_launch(id: &str, err: &mut Stream<'_>) -> Exit {
     let Some(dirs) = apps::Dirs::from_env() else {
         return fail_with(err, &Text::from(msg!("HOME isn't set")));
     };
@@ -88,11 +92,11 @@ async fn hook_launch(id: &str, err: &mut dyn Write) -> Exit {
 }
 
 /// `hook autostart`: starts the XDG autostart entries through the systemd user session.
-async fn hook_autostart(err: &mut dyn Write) -> Exit {
+async fn hook_autostart(err: &mut Stream<'_>) -> Exit {
     match apps::autostart::start_with_systemd().await {
         Ok(()) => Exit::Ok,
         Err(error) => {
-            let _ = writeln!(err, "{}", super::error_line(&error));
+            writeln!(err, "{}", super::error_line(&error));
             Exit::Failure
         }
     }
@@ -100,7 +104,7 @@ async fn hook_autostart(err: &mut dyn Write) -> Exit {
 
 /// A hook of the apps (`launch`, `autostart`), which runs the same for the user and in a
 /// session; `None` for the other hooks.
-async fn run_app_hook(hook: &Hook, err: &mut dyn Write) -> Option<Exit> {
+async fn run_app_hook(hook: &Hook, err: &mut Stream<'_>) -> Option<Exit> {
     match hook {
         Hook::Launch { id } => Some(hook_launch(id, err).await),
         Hook::Autostart => Some(hook_autostart(err).await),
@@ -123,7 +127,11 @@ async fn run_app_hook(hook: &Hook, err: &mut dyn Write) -> Option<Exit> {
 /// A hook that needs nothing loaded ([`Needs::Nothing`](sway_things_core::command::Needs::Nothing)), for the user
 /// who runs `sway-things`: the apps' hooks, the clipboard history's watcher, the automatic time
 /// zone and the notification daemon's hooks, each reading what it needs itself.
-pub(super) async fn run_without_session(hook: &Hook, err: &mut dyn Write) -> Exit {
+pub(super) async fn run_without_session(
+    hook: &Hook,
+    out: &mut Stream<'_>,
+    err: &mut Stream<'_>,
+) -> Exit {
     if let Some(exit) = run_app_hook(hook, err).await {
         return exit;
     }
@@ -131,7 +139,7 @@ pub(super) async fn run_without_session(hook: &Hook, err: &mut dyn Write) -> Exi
         Hook::Clipboard => hook_clipboard(read_history, err),
         Hook::Timezone => hook_timezone(err).await,
         Hook::NotificationClick { .. } | Hook::NotificationDaemon | Hook::Quick { .. } => {
-            super::notify::notification_hook_for_user(hook, err).await
+            super::notify::notification_hook_for_user(hook, out, err).await
         }
         Hook::Launch { .. }
         | Hook::Autostart
@@ -149,7 +157,7 @@ pub(super) async fn run_without_session(hook: &Hook, err: &mut dyn Write) -> Exi
 /// A hook of the displays ([`Needs::Client`](sway_things_core::command::Needs::Client)) for the user who runs
 /// `sway-things`: with their settings files and the session of `$SWAYSOCK` or, for a hook kanshi
 /// runs, sway's newest socket ([`hooks::connect`]).
-pub(super) async fn hook_for_user(hook: &Hook, err: &mut dyn Write) -> Exit {
+pub(super) async fn hook_for_user(hook: &Hook, err: &mut Stream<'_>) -> Exit {
     let mut client = match hooks::connect().await {
         Ok(client) => client,
         Err(error) => return fail_with(err, &error.text()),
@@ -163,7 +171,7 @@ pub(super) async fn run_display_hook(
     hook: &Hook,
     client: &mut Client,
     env: &HookEnv,
-    err: &mut dyn Write,
+    err: &mut Stream<'_>,
 ) -> Exit {
     let mut problems = Vec::new();
     let done = match hook {
@@ -187,7 +195,7 @@ pub(super) async fn run_display_hook(
     };
     // For sway's and kanshi's log.
     for problem in &problems {
-        let _ = writeln!(err, "{}", super::error_line(&problem.translated()));
+        writeln!(err, "{}", super::error_line(&problem.translated()));
     }
     match done {
         Ok(_) => Exit::Ok,
@@ -200,7 +208,7 @@ pub(super) async fn run_display_hook(
 pub(super) async fn run_hook<V: Validate>(
     hook: &Hook,
     session: &mut Session<V>,
-    io: &mut Io<'_>,
+    io: &mut Io<'_, '_, '_>,
 ) -> Exit {
     match hook {
         Hook::Gsettings => return hook_gsettings(session, io),
@@ -244,7 +252,7 @@ pub(super) async fn run_hook<V: Validate>(
 /// `hook timezone`: while the automatic time zone is on, sets the zone geoclue's location gives
 /// if the system has another ([`geo::detect`]). Quiet when nothing changes; it says on stderr
 /// which zone it set, or why it set none and the command that would, for sway's log.
-pub(super) async fn hook_timezone(err: &mut dyn Write) -> Exit {
+pub(super) async fn hook_timezone(err: &mut Stream<'_>) -> Exit {
     let on = Paths::from_env().is_ok_and(|paths| {
         State::load(Registry::builtin(), paths).get(AUTOMATIC_TIMEZONE, None)
             == Some(&Value::Bool(true))
@@ -259,7 +267,7 @@ pub(super) async fn hook_timezone(err: &mut dyn Write) -> Exit {
     match geo::detect(&RegionBus::System, &timedate).await {
         Ok(Detected::Same(_)) => Exit::Ok,
         Ok(Detected::Set(zone)) => {
-            let _ = writeln!(
+            writeln!(
                 err,
                 "{}",
                 trf(
@@ -274,7 +282,7 @@ pub(super) async fn hook_timezone(err: &mut dyn Write) -> Exit {
         Err(error) => {
             let exit = fail_with(err, &error.text());
             if let Some(command) = error.command() {
-                let _ = writeln!(err, "{command}");
+                writeln!(err, "{command}");
             }
             exit
         }
@@ -283,7 +291,7 @@ pub(super) async fn hook_timezone(err: &mut dyn Write) -> Exit {
 
 /// `hook gsettings`: writes every stored setting with a GSettings key to GSettings. Keys Sway
 /// Things doesn't store stay as they are.
-pub(super) fn hook_gsettings<V: Validate>(session: &Session<V>, io: &mut Io<'_>) -> Exit {
+pub(super) fn hook_gsettings<V: Validate>(session: &Session<V>, io: &mut Io<'_, '_, '_>) -> Exit {
     let failed = session.applier.copy_stored_to_gsettings();
     for (_, error) in &failed {
         io.error(error.text().translated());
@@ -307,12 +315,12 @@ pub(super) fn read_history() -> (bool, u32) {
 /// `hook clipboard`: has the watcher of the history run as `history` says (the switch and the
 /// number of entries), read once the lock is held ([`clipboard::sync_with`]). Says on stderr why
 /// it starts none.
-pub(super) fn hook_clipboard(history: impl FnOnce() -> (bool, u32), err: &mut dyn Write) -> Exit {
+pub(super) fn hook_clipboard(history: impl FnOnce() -> (bool, u32), err: &mut Stream<'_>) -> Exit {
     match clipboard::sync_with(history) {
         Ok(Synced {
             foreign: Some(pid), ..
         }) => {
-            let _ = writeln!(
+            writeln!(
                 err,
                 "{}",
                 trf(
@@ -335,7 +343,10 @@ pub(super) fn hook_clipboard(history: impl FnOnce() -> (bool, u32), err: &mut dy
 /// user's sway config or a systemd unit starts waybar. A waybar it started goes when the user's
 /// own waybar is back (their `bar` block, say) or the backend is no longer waybar, so two bars
 /// never show. Quiet when there is nothing to do.
-pub(super) async fn hook_waybar<V: Validate>(session: &mut Session<V>, io: &mut Io<'_>) -> Exit {
+pub(super) async fn hook_waybar<V: Validate>(
+    session: &mut Session<V>,
+    io: &mut Io<'_, '_, '_>,
+) -> Exit {
     let state = session.applier.state();
     let Some(files) = bar::WaybarFiles::of(state) else {
         return Exit::Ok;

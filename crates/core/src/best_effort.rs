@@ -22,6 +22,15 @@ pub fn best_effort<T, E>(
     }
 }
 
+/// Drops the result of a live step whose failure is no failure of the change it belongs to: what
+/// it does follows from what is saved already, and something repeats it soon (kanshi's hook as
+/// the displays change, sway's next reload). It fails only when sway refuses it, such as a move
+/// to a display that went meanwhile, or when the connection broke.
+pub fn repeated_later<T, E>(result: Result<T, E>) {
+    // Repeated from what is saved, so its failure changes nothing for now.
+    drop(result);
+}
+
 #[cfg(test)]
 mod tests {
     use super::best_effort;

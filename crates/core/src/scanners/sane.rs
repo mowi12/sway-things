@@ -138,14 +138,15 @@ impl Sane {
         let run = async {
             let mut out = Vec::new();
             let mut err = Vec::new();
+            // What was read counts, with the exit status: a read that fails ends what is there.
             let read_out = async {
-                let _ = (&mut stdout)
+                let (Ok(_) | Err(_)) = (&mut stdout)
                     .take(MAX_OUTPUT as u64)
                     .read_to_end(&mut out)
                     .await;
             };
             let read_err = async {
-                let _ = (&mut stderr)
+                let (Ok(_) | Err(_)) = (&mut stderr)
                     .take(MAX_STDERR as u64)
                     .read_to_end(&mut err)
                     .await;
@@ -386,6 +387,10 @@ impl Canceler {
 
     fn signal(&self, signal: rustix::process::Signal) {
         if let Some(pid) = self.pid.get().and_then(rustix::process::Pid::from_raw) {
+            #[allow(
+                clippy::let_underscore_must_use,
+                reason = "a process that ended already can't be signaled, which is what was asked for"
+            )]
             let _ = rustix::process::kill_process(pid, signal);
         }
     }

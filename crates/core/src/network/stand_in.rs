@@ -364,8 +364,7 @@ impl StandIn {
     /// is gone.
     pub fn stop_nm(&mut self) {
         if let Some(mut mock) = self.mock.take() {
-            let _ = mock.kill();
-            let _ = mock.wait();
+            crate::child::end(&mut mock);
         }
     }
 
@@ -882,7 +881,6 @@ impl StandIn {
 impl Drop for StandIn {
     fn drop(&mut self) {
         self.stop_nm();
-        let _ = self.daemon.kill();
-        let _ = self.daemon.wait();
+        crate::child::end(&mut self.daemon);
     }
 }

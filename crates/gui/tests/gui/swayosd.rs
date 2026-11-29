@@ -92,7 +92,7 @@ fn check_osd_switch() -> Outcome {
     )?;
     switch.set_active(true);
     wait_for_model(&fixture.model)?;
-    let _ = settle(&window);
+    settle(&window)?;
     let raised = run_until(Duration::from_secs(2), || {
         list_item(&window, "Raise the volume, with an on-screen display").is_ok()
     });
@@ -182,8 +182,7 @@ fn check_osd_server() -> Outcome {
         fixture.model.set_search_path(Some(path_with(bin.path())));
         server_note(&window).is_none()
     });
-    let _ = child.kill();
-    let _ = child.wait();
+    sway_things_core::child::end(&mut child);
     ensure(gone, "  the note stays while the server runs")?;
     window.destroy();
     Ok(())

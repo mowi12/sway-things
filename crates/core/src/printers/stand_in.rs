@@ -14,7 +14,6 @@
 //! the tests that use them are ignored by a plain `cargo test`.
 
 use std::collections::HashMap;
-use std::fmt::Write as _;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
@@ -32,6 +31,7 @@ use zbus::zvariant::{OwnedValue, Value};
 
 use super::ipp::{Message, Value as IppValue, tag};
 use super::{Bus, Cups, Endpoint};
+use crate::pushln;
 
 /// The error of a stand-in.
 pub type Error = Box<dyn std::error::Error + Send + Sync>;
@@ -210,8 +210,7 @@ impl StandIn {
 
     /// Stops it, as when `cups.service` stops.
     pub fn stop(&mut self) {
-        let _ = self.cupsd.kill();
-        let _ = self.cupsd.wait();
+        crate::child::end(&mut self.cupsd);
     }
 }
 
@@ -231,6 +230,10 @@ fn server_dir(server_bin: &Path, bin: &Path) -> Result<(), Error> {
     }
     if let Ok(filters) = std::fs::read_dir(server_bin.join("filter")) {
         for filter in filters.flatten() {
+            #[allow(
+                clippy::let_underscore_must_use,
+                reason = "a filter that can't be linked is left out, and a test that needs it fails on that"
+            )]
             let _ = std::os::unix::fs::symlink(
                 filter.path(),
                 bin.join("filter").join(filter.file_name()),
@@ -257,7 +260,7 @@ fn write_config(root: &Path, socket: &Path, group: &str, data_dir: &Path) -> Res
         ),
     )?;
     let mut files = String::new();
-    let _ = writeln!(files, "SystemGroup {group}");
+    pushln!(files, "SystemGroup {group}");
     for (key, value) in [
         ("ServerRoot", root.to_owned()),
         ("ServerBin", root.join("bin")),
@@ -270,7 +273,7 @@ fn write_config(root: &Path, socket: &Path, group: &str, data_dir: &Path) -> Res
         ("ErrorLog", root.join("log/error_log")),
         ("PageLog", root.join("log/page_log")),
     ] {
-        let _ = writeln!(files, "{key} {}", value.display());
+        pushln!(files, "{key} {}", value.display());
     }
     std::fs::write(root.join("cups-files.conf"), files)?;
     Ok(())
@@ -349,6 +352,10 @@ impl Drop for FakePrinter {
             *stop = true;
         }
         // Wakes the listener up, so it sees the stop.
+        #[allow(
+            clippy::let_underscore_must_use,
+            reason = "a listener that is gone already needs no waking"
+        )]
         let _ = TcpStream::connect(("127.0.0.1", self.port));
     }
 }
@@ -832,11 +839,9 @@ impl Services {
 impl Drop for Services {
     fn drop(&mut self) {
         for mock in &mut self.mocks {
-            let _ = mock.kill();
-            let _ = mock.wait();
+            crate::child::end(mock);
         }
-        let _ = self.daemon.kill();
-        let _ = self.daemon.wait();
+        crate::child::end(&mut self.daemon);
     }
 }
 

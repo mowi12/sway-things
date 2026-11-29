@@ -136,7 +136,7 @@ pub fn write_new(folder: &Path, name: &str, bytes: &[u8]) -> io::Result<PathBuf>
                 let written = file.write_all(bytes).and_then(|()| file.sync_all());
                 if let Err(error) = written {
                     drop(file);
-                    let _ = fs::remove_file(&path);
+                    crate::atomic::remove_leftover(&path);
                     return Err(error);
                 }
                 return Ok(path);

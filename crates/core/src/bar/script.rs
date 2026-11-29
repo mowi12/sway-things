@@ -247,8 +247,7 @@ pub fn test(
     };
     let took = started.elapsed();
     if status.is_none() {
-        let _ = child.kill();
-        let _ = child.wait();
+        crate::child::end(&mut child);
     }
     let collect = |handle: Option<(std::thread::JoinHandle<Vec<u8>>, _)>| {
         handle

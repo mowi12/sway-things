@@ -333,8 +333,8 @@ impl OptionBrowser {
     pub fn new(model: &Model, row: &SettingRow) -> Self {
         let browser: Self = glib::Object::new();
         let imp = browser.imp();
-        let _ = imp.row.set(row.clone());
-        let _ = imp.model.set(model.clone());
+        crate::cell::init(&imp.row, row.clone());
+        crate::cell::init(&imp.model, model.clone());
 
         imp.search
             .set_placeholder_text(Some(tr(msg!("Search options"))));

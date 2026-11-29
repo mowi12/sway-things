@@ -17,8 +17,8 @@ use std::path::{Path, PathBuf};
 use async_io::block_on;
 use clap::Parser;
 use sway_things_cli::{
-    Cli, Command, DoctorArgs, Exit, Hook, Look, Prompt, QuickAction, Session, Spinner, doctor,
-    doctor_with, run,
+    Cli, Command, DoctorArgs, Exit, Hook, Look, Prompt, QuickAction, Session, Spinner, Stream,
+    doctor, doctor_with, run,
 };
 use sway_things_core::apply::{Applier, Countdown};
 use sway_things_core::command::{self, QuickSwitch};
@@ -1143,7 +1143,12 @@ fn doctor_without_sway_skips_validation() {
         environment: None,
     };
     let mut out = Vec::new();
-    let exit = block_on(doctor(&checkup, None, &DoctorArgs::default(), &mut out));
+    let exit = block_on(doctor(
+        &checkup,
+        None,
+        &DoctorArgs::default(),
+        &mut Stream::new(&mut out),
+    ));
     let out = String::from_utf8(out).unwrap();
     assert_eq!(exit, Exit::Problems, "{out}");
     assert!(
@@ -1169,7 +1174,7 @@ fn doctor_without_sway_skips_validation() {
     };
     // Nothing is out of date that could be told without the compositor.
     assert_eq!(
-        block_on(doctor(&checkup, None, &args, &mut out)),
+        block_on(doctor(&checkup, None, &args, &mut Stream::new(&mut out))),
         Exit::Problems
     );
     assert!(
@@ -1203,7 +1208,13 @@ fn doctor_looking(setup: &Setup, args: &DoctorArgs, look: &Look) -> (Exit, Strin
         environment: None,
     };
     let mut out = Vec::new();
-    let exit = block_on(doctor_with(&checkup, None, args, &mut out, look));
+    let exit = block_on(doctor_with(
+        &checkup,
+        None,
+        args,
+        &mut Stream::new(&mut out),
+        look,
+    ));
     (exit, String::from_utf8(out).unwrap())
 }
 
@@ -1352,7 +1363,7 @@ fn doctor_starts_with_the_system_details() {
         &checkup,
         Some(&system),
         &DoctorArgs::default(),
-        &mut out,
+        &mut Stream::new(&mut out),
     ));
     let out = String::from_utf8(out).unwrap();
     let expected = format!(
@@ -1370,7 +1381,12 @@ fn doctor_starts_with_the_system_details() {
         json: true,
         ..DoctorArgs::default()
     };
-    block_on(doctor(&checkup, Some(&system), &args, &mut out));
+    block_on(doctor(
+        &checkup,
+        Some(&system),
+        &args,
+        &mut Stream::new(&mut out),
+    ));
     let json: serde_json::Value = serde_json::from_slice(&out).unwrap();
     assert_eq!(
         json["system"],
@@ -1391,7 +1407,7 @@ fn doctor_starts_with_the_system_details() {
 
     // Without details, as on a session, the report starts with the checks.
     let mut out = Vec::new();
-    block_on(doctor(&checkup, None, &args, &mut out));
+    block_on(doctor(&checkup, None, &args, &mut Stream::new(&mut out)));
     let json: serde_json::Value = serde_json::from_slice(&out).unwrap();
     assert_eq!(json["system"], serde_json::Value::Null);
 }

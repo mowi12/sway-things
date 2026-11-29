@@ -866,7 +866,7 @@ impl<V: Validate> Applier<V> {
                 if [workspaces::PLACEMENT, workspaces::COUNT].contains(&setting.key()) {
                     self.write_profiles_for_kanshi().await;
                     // Best effort: the hook places them again when sway starts or reloads.
-                    let _ = self.place_now().await;
+                    crate::best_effort::repeated_later(self.place_now().await);
                 }
                 let not_copied = self.copy_to_gsettings(setting);
                 Ok(Applied {

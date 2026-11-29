@@ -5,6 +5,7 @@
 //! the combination of displays connected, mirroring, forgetting a combination and placing the
 //! workspaces.
 
+use crate::best_effort::repeated_later;
 use std::time::{Duration, Instant};
 
 use super::{Applier, ApplyError, Effect};
@@ -328,7 +329,7 @@ impl<V: Validate> Applier<V> {
         // The workspaces of a display that shows another one's picture go to that one first, so
         // they stay within reach; noted (and saved before kanshi reads the profiles again and runs
         // its own hook), so they come back. Best effort, like the mirror itself.
-        let _ = crate::outputs::mirror::gather_workspaces(client, profiles).await;
+        repeated_later(crate::outputs::mirror::gather_workspaces(client, profiles).await);
         // Saved onto the file as it is now: kanshi's hook may have noted workspaces in it while
         // sway was asked.
         let noted = profiles
@@ -359,24 +360,29 @@ impl<V: Validate> Applier<V> {
         .await;
         // The picture doesn't take the focus when it starts (the generated config says so from
         // the next reload of sway on).
-        let _ = client
-            .run(&crate::outputs::mirror::no_focus_command())
-            .await;
+        repeated_later(
+            client
+                .run(&crate::outputs::mirror::no_focus_command())
+                .await,
+        );
         // Idempotent: kanshi's own `hook mirror` after the reload changes nothing more.
-        let _ = crate::outputs::mirror::apply_keeping_focus(client, profiles, &outputs).await;
+        repeated_later(
+            crate::outputs::mirror::apply_keeping_focus(client, profiles, &outputs).await,
+        );
         // Its own content again: its workspaces come back.
         if ending {
-            let _ =
+            repeated_later(
                 crate::outputs::mirror::give_back_workspaces(client, target, &given_back, place)
-                    .await;
+                    .await,
+            );
         }
         // No workspace named after a picture that ended stays behind on its display.
-        let _ = crate::outputs::mirror::leave_ended(client, profiles).await;
+        repeated_later(crate::outputs::mirror::leave_ended(client, profiles).await);
         // The display takes workspaces again, or no longer: placed anew. sway keeps the lists of
         // displays it was told before until it reloads, so the workspaces that aren't open
         // follow then.
         if crate::outputs::workspaces::Rule::of(&self.state).places() {
-            let _ = self.place_now().await;
+            repeated_later(self.place_now().await);
             if let Some(setting) = self
                 .state
                 .registry()
@@ -487,15 +493,17 @@ impl<V: Validate> Applier<V> {
         // The pictures end, their displays go back among the others and take their workspaces.
         crate::outputs::mirror::apply_unblocked(profiles, &outputs).await;
         for (target, gathered, place) in &pictures {
-            let _ = crate::outputs::mirror::give_back_workspaces(client, target, gathered, *place)
-                .await;
+            repeated_later(
+                crate::outputs::mirror::give_back_workspaces(client, target, gathered, *place)
+                    .await,
+            );
         }
-        let _ = crate::outputs::mirror::leave_ended(client, profiles).await;
+        repeated_later(crate::outputs::mirror::leave_ended(client, profiles).await);
         // kanshi reads the file without the profile: another one that matches applies.
         self.displays_problem =
             Self::write_kanshi(self.kanshi_files.as_ref(), profiles, places).await;
         if let Some(client) = &mut self.client {
-            let _ = crate::outputs::ensure_one_on(client).await;
+            repeated_later(crate::outputs::ensure_one_on(client).await);
         }
         Ok(forgotten)
     }

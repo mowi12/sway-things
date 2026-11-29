@@ -13,7 +13,7 @@ use std::process::{Command, Stdio};
 
 use super::Outputs;
 use super::profiles::Profiles;
-use crate::best_effort::best_effort;
+use crate::best_effort::{self, best_effort};
 use crate::command::{SwayCmd, SwayText};
 use crate::i18n::Text;
 use crate::msg;
@@ -191,9 +191,9 @@ pub async fn start(
     }
     gathered?;
     let found = Outputs::new(&client.outputs().await?);
-    let _ = client.run(&no_focus_command()).await;
+    best_effort::repeated_later(client.run(&no_focus_command()).await);
     let started = apply_keeping_focus(client, profiles, &found).await?;
-    let _ = leave_ended(client, profiles).await;
+    best_effort::repeated_later(leave_ended(client, profiles).await);
     Ok(started)
 }
 
@@ -708,15 +708,8 @@ pub fn stop() {
 ///
 /// Waits for `kill`.
 fn kill(pids: &[String]) {
-    if pids.is_empty() {
-        return;
-    }
-    let _ = Command::new("kill")
-        .args(pids)
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .status();
+    let pids: Vec<u32> = pids.iter().filter_map(|pid| pid.parse().ok()).collect();
+    crate::session::process::signal(&pids, "TERM");
 }
 
 #[cfg(test)]

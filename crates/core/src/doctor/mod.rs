@@ -179,17 +179,20 @@ impl<V: Validate> Checkup<'_, V> {
     ///
     /// # Errors
     ///
-    /// [`FixError::NoCompositor`] if it isn't known what to generate for, and
-    /// [`FixError::Write`] if a file can't be written or sway can't be run to validate it.
+    /// [`FixError::NoCompositor`] if it isn't known what to generate for,
+    /// [`FixError::Write`] if a file can't be written or sway can't be run to validate it, and
+    /// [`FixError::Bar`] if the generated files were written but a file of waybar's wasn't.
     pub async fn fix(&self, overwrite: bool, access: &WriteAccess) -> Result<Report, FixError> {
         let compositor = self.found.compositor().ok_or(FixError::NoCompositor)?;
         let files =
             generate::generate_for(self.state.registry(), self.state, compositor, self.displays);
         let overwrite: &[ConfigFile] = if overwrite { &ConfigFile::ALL } else { &[] };
-        self.fix_bar(access);
-        generate::write(&files, self.locations, self.validator, overwrite, access)
+        let bar = self.fix_bar(access);
+        let report = generate::write(&files, self.locations, self.validator, overwrite, access)
             .await
-            .map_err(FixError::Write)
+            .map_err(FixError::Write)?;
+        bar.map_err(|error| FixError::Bar(error.text()))?;
+        Ok(report)
     }
 
     fn compositor(&self, findings: &mut Vec<Finding>) {

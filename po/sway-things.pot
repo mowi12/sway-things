@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-11-28 17:14+0100\n"
+"POT-Creation-Date: 2026-11-29 12:20+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -639,6 +639,12 @@ msgstr ""
 #. TRANSLATORS: The answers that mean yes to "Keep? [y/N]", separated by "|", in lowercase.
 #: crates/cli/src/prompt.rs
 msgid "y|yes"
+msgstr ""
+
+#. TRANSLATORS: What the command printed couldn't be written, e.g. to a full disk.
+#: crates/cli/src/stream.rs
+#, rust-format
+msgid "can't write the output: {error}"
 msgstr ""
 
 #: crates/core/src/apply/bar.rs

@@ -4,6 +4,8 @@
 //! The contrast check: what GTK draws must reach WCAG AA, read from the render nodes and pixels.
 
 use super::*;
+
+use sway_things_core::pushln;
 /// The screens beyond the pages, checked for contrast in the color `scheme`.
 pub(crate) fn check_screens(screenshots: Option<&Path>, scheme: &str) -> Vec<(String, Outcome)> {
     let mut results = Vec::new();
@@ -135,7 +137,7 @@ pub(crate) fn check_screen(
         !inactive.iter().any(|area| area.contains_point(&center))
     }) {
         if let Some(problem) = problem(sample) {
-            let _ = writeln!(problems, "  {problem}");
+            pushln!(problems, "  {problem}");
         }
     }
     Ok(problems)

@@ -10,7 +10,9 @@
 
 pub mod app;
 pub mod args;
+pub mod cell;
 pub mod contrast;
+pub mod draw;
 pub mod editor;
 pub mod i18n;
 pub mod icons;

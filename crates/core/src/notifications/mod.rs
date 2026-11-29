@@ -248,10 +248,16 @@ pub fn spawn(daemon: Daemon, files: &files::Files, ours: bool) -> std::io::Resul
         .process_group(0)
         .spawn()?;
     if let Some(path) = pid_file() {
-        if let Some(dir) = path.parent() {
-            let _ = std::fs::create_dir_all(dir);
-        }
-        let _ = crate::atomic::write(&path, &format!("{}\n", child.id()));
+        let noted = path
+            .parent()
+            .map_or(Ok(()), std::fs::create_dir_all)
+            .and_then(|()| crate::atomic::write(&path, &format!("{}\n", child.id())));
+        // The daemon runs either way.
+        #[allow(
+            clippy::let_underscore_must_use,
+            reason = "without the note the daemon counts as the user's, which is only left alone, never ended"
+        )]
+        let _ = noted;
     }
     Ok(())
 }

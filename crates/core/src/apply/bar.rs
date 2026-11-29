@@ -168,7 +168,10 @@ impl<V: Validate> Applier<V> {
                     .await
                     .is_ok_and(|mode| mode != "invisible")
             {
-                let _ = client.run(&crate::command::bar::mode(false)).await;
+                // Nothing hides it before sway reloads: the page says why it still shows.
+                if let Err(error) = client.run(&crate::command::bar::mode(false)).await {
+                    self.bar.problem = Some(error.text());
+                }
             }
             self.bar.sent = None;
             return;
@@ -186,8 +189,9 @@ impl<V: Validate> Applier<V> {
             .collect();
         if !ours_exists || self.bar.sent.as_ref() != Some(&sent) {
             for command in &commands {
-                // Best effort: a command sway refuses is a comment in the file too.
-                let _ = client.run(command).await;
+                // A command sway refuses is a comment in the file too, which the next reload
+                // reads.
+                crate::best_effort::repeated_later(client.run(command).await);
             }
         }
         self.bar.sent = Some(sent);
@@ -214,7 +218,7 @@ impl<V: Validate> Applier<V> {
             // The bar config is there: another key reaches it at once (its last line; the
             // first one is config-only).
             let [_, _, modifier] = crate::command::bar::waybar_hold(key);
-            let _ = client.run(&modifier).await;
+            crate::best_effort::repeated_later(client.run(&modifier).await);
         }
         if hold.is_some() && !known {
             self.waiting.note(
@@ -262,7 +266,10 @@ impl<V: Validate> Applier<V> {
                 .keyword("sway-things")
                 .keyword("hook")
                 .keyword("waybar");
-            let _ = client.run(&start).await;
+            // Nothing starts it before the next login: the page says why it doesn't run.
+            if let Err(error) = client.run(&start).await {
+                self.bar.problem = Some(error.text());
+            }
         }
     }
 }

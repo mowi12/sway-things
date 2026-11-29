@@ -182,8 +182,9 @@ fn exit_meaning(exit: Exit) -> &'static str {
         Exit::Ok => "Done.",
         Exit::Failure => {
             "Failure: sway rejected a command or a generated file, a file can't be read or \
-             written, there is no sway to ask, or the app can't be found or started. For doctor: \
-             --fix couldn't write the generated files."
+             written, there is no sway to ask, the app can't be found or started, or the output \
+             can't be written (a reader that stopped reading isn't a failure). For doctor: --fix \
+             couldn't write the generated files."
         }
         Exit::Usage => {
             "Wrong arguments: an unknown key or page, a value the setting doesn't take, or \

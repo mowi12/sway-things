@@ -64,10 +64,10 @@ macro_rules! collect {
         move |result: ListResult<&_>| match result {
             ListResult::Item(item) => items.extend(convert(item)),
             ListResult::End => {
-                let _ = send.try_send(Ok(std::mem::take(&mut items)));
+                crate::channel::offer(&send, Ok(std::mem::take(&mut items)));
             }
             ListResult::Error => {
-                let _ = send.try_send(Err(Error::Failed(LIST_FAILED.into())));
+                crate::channel::offer(&send, Err(Error::Failed(LIST_FAILED.into())));
             }
         }
     }};
@@ -281,7 +281,7 @@ impl Sound {
         // A tick taken while waiting is given back, so the reader of `changes` looks again; none
         // is made up, or every snapshot would ask for the next one.
         if taken.get() {
-            let _ = self.inner.ticks.try_send(());
+            crate::channel::offer(&self.inner.ticks, ());
         }
         if ready {
             Ok(())
@@ -300,7 +300,7 @@ impl Sound {
         let receive = self.start(|context| {
             let (send, receive) = async_channel::bounded(1);
             context.introspect().get_server_info(move |info| {
-                let _ = send.try_send(server_from(info));
+                crate::channel::offer(&send, server_from(info));
             });
             receive
         })?;
@@ -319,7 +319,7 @@ impl Sound {
             let introspect = context.introspect();
             let (server_tx, server) = async_channel::bounded(1);
             introspect.get_server_info(move |info| {
-                let _ = server_tx.try_send(server_from(info));
+                crate::channel::offer(&server_tx, server_from(info));
             });
             let outputs = list(|send| {
                 introspect
@@ -389,7 +389,7 @@ impl Sound {
         let name = name.to_owned();
         self.done(|context, send| {
             context.set_default_sink(&name, move |ok| {
-                let _ = send.try_send(ok);
+                crate::channel::offer(&send, ok);
             });
         })
         .await
@@ -405,7 +405,7 @@ impl Sound {
         let name = name.to_owned();
         self.done(|context, send| {
             context.set_default_source(&name, move |ok| {
-                let _ = send.try_send(ok);
+                crate::channel::offer(&send, ok);
             });
         })
         .await
@@ -593,19 +593,26 @@ fn new_context(
     server: Option<&str>,
 ) -> Result<Context, Error> {
     let mut proplist = Proplist::new().ok_or_else(setup)?;
-    // Failing to set a property only leaves it out of pavucontrol's list.
-    let _ = proplist.set_str(properties::APPLICATION_NAME, "Sway Things");
-    let _ = proplist.set_str(properties::APPLICATION_ID, APP_ID);
-    let _ = proplist.set_str(properties::APPLICATION_ICON_NAME, APP_ID);
+    for (property, value) in [
+        (properties::APPLICATION_NAME, "Sway Things"),
+        (properties::APPLICATION_ID, APP_ID),
+        (properties::APPLICATION_ICON_NAME, APP_ID),
+    ] {
+        #[allow(
+            clippy::let_underscore_must_use,
+            reason = "a property that can't be set is only left out of pavucontrol's list"
+        )]
+        let _ = proplist.set_str(property, value);
+    }
     let mut context =
         Context::new_with_proplist(mainloop, "Sway Things", &proplist).ok_or_else(setup)?;
     let tick = ticks.clone();
     context.set_state_callback(Some(Box::new(move || {
-        let _ = tick.try_send(());
+        crate::channel::offer(&tick, ());
     })));
     let tick = ticks.clone();
     context.set_subscribe_callback(Some(Box::new(move |_, _, _| {
-        let _ = tick.try_send(());
+        crate::channel::offer(&tick, ());
     })));
     context
         .connect(server, FlagSet::NOAUTOSPAWN, None)
@@ -616,7 +623,7 @@ fn new_context(
 /// The callback of an introspection call that answers with a success flag.
 fn reply(send: Sender<bool>) -> Box<dyn FnMut(bool) + 'static> {
     Box::new(move |ok| {
-        let _ = send.try_send(ok);
+        crate::channel::offer(&send, ok);
     })
 }
 

@@ -76,7 +76,8 @@ Never break these, even if a task seems to ask for it. Ask instead. They are the
 3. **External strings are data.** Device names, SSIDs, Bluetooth names, file and window names go through the typed sway
    command builders, and into GTK only as plain text.
 4. **No `unsafe`.**
-5. **No panics outside tests:** no `unwrap`/`expect`/`panic!`/`todo!`/`dbg!`. Never weaken the workspace lints; a needed
+5. **No panics outside tests:** no `unwrap`/`expect`/`panic!`/`todo!`/`dbg!`. No `let _ =` on a result: `?`,
+   `best_effort`, the helper of its kind, or an `#[allow]` with its reason. Never weaken the workspace lints; a needed
    `#[allow]` states its `reason`.
 6. **No privileged code, no daemon.**
 7. **Generated sway config passes `sway --validate`** before it atomically replaces the old file. No network access, no

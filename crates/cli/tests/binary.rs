@@ -11,7 +11,9 @@
 )]
 
 use std::fs;
+use std::os::fd::OwnedFd;
 use std::os::unix::fs::PermissionsExt as _;
+use std::os::unix::net::UnixStream;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 use std::time::{Duration, Instant};
@@ -57,9 +59,15 @@ impl Home {
 
     /// Runs `args` with the environment variables `env`.
     fn run_with(&self, args: &[&str], env: &[(&str, &str)]) -> Output {
+        self.command(args, env).output().unwrap()
+    }
+
+    /// `sway-things` with `args` and the environment variables `env`, to run.
+    fn command(&self, args: &[&str], env: &[(&str, &str)]) -> Command {
         let root = self.dir.path();
         // Nothing of the environment of whoever runs the tests, so `sway` is never run.
-        Command::new(env!("CARGO_BIN_EXE_sway-things"))
+        let mut command = Command::new(env!("CARGO_BIN_EXE_sway-things"));
+        command
             .args(args)
             .env_clear()
             // No app to ask for the GTK version, no NetworkManager for the system details and no
@@ -80,9 +88,8 @@ impl Home {
             .env("XDG_DESKTOP_PORTAL_DIR", root.join("portals"))
             .env("PATH", root.join("bin"))
             .env("SWAYSOCK", self.sway.socket())
-            .stdin(Stdio::null())
-            .output()
-            .unwrap()
+            .stdin(Stdio::null());
+        command
     }
 }
 
@@ -109,6 +116,36 @@ fn help_and_wrong_arguments() {
     assert_eq!(output.status.code(), Some(2));
     let output = home.run(&["get", "windows.gaps.wide"]);
     assert_eq!(output.status.code(), Some(2));
+}
+
+#[test]
+fn output_that_goes_nowhere_ends_quietly_and_one_that_cant_be_written_fails() {
+    let home = Home::new("version = 1\n", INCLUDE);
+    // Whoever reads stopped reading before anything came: the command still succeeds, and
+    // says nothing about it.
+    let (writer, reader) = UnixStream::pair().unwrap();
+    drop(reader);
+    let output = home
+        .command(&["get", "windows.gaps.inner"], &[])
+        .stdout(Stdio::from(OwnedFd::from(writer)))
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(0), "{output:?}");
+    assert_eq!(text(&output.stderr), "");
+
+    // A full disk is a failure, and it is said.
+    let full = fs::OpenOptions::new()
+        .write(true)
+        .open("/dev/full")
+        .unwrap();
+    let output = home
+        .command(&["get", "windows.gaps.inner"], &[])
+        .stdout(Stdio::from(full))
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(1), "{output:?}");
+    let err = text(&output.stderr);
+    assert!(err.starts_with("error: can't write the output: "), "{err}");
 }
 
 #[test]

@@ -4,13 +4,15 @@
 //! Asking whether to keep a risky change, with the time left until it is reverted.
 
 use std::future::Future;
-use std::io::{self, BufRead, IsTerminal, Write};
+use std::io::{self, BufRead, IsTerminal};
 use std::thread;
 use std::time::Duration;
 
 use sway_things_core::apply::Countdown;
 use sway_things_core::i18n::{tr, trf};
 use sway_things_core::msg;
+
+use crate::Stream;
 
 /// Asks the user whether to keep a risky change.
 pub trait Prompt {
@@ -41,13 +43,15 @@ impl Prompt for Terminal {
                 Ok(0) | Err(_) => None,
                 Ok(_) => Some(line),
             };
-            let _ = sender.send_blocking(answer);
+            sway_things_core::channel::tell_blocking(&sender, answer);
         });
-        let mut stderr = io::stderr();
+        let mut terminal = io::stderr();
+        // A question that can't be shown leaves the countdown, which reverts the change.
+        let mut stderr = Stream::new(&mut terminal);
         loop {
             let left = countdown.remaining();
             if left.is_zero() {
-                let _ = writeln!(stderr);
+                writeln!(stderr);
                 return false;
             }
             let seconds = left.as_secs() + u64::from(left.subsec_nanos() > 0);
@@ -56,8 +60,8 @@ impl Prompt for Terminal {
             // the seconds until it is reverted. The answers that mean yes are translated
             // separately; English "y" and "yes" always work too.
             let question = trf(msg!("Keep? [y/N] {seconds} s "), &[("seconds", &seconds)]);
-            let _ = write!(stderr, "\r{question}");
-            let _ = stderr.flush();
+            write!(stderr, "\r{question}");
+            stderr.flush();
             // Wake up when the next whole second is reached, to show it.
             let fraction = Duration::from_nanos(left.subsec_nanos().into());
             let tick = if fraction.is_zero() {

@@ -97,7 +97,13 @@ reasons are in [wiki/Architecture.md](wiki/Architecture.md#security-model).
    attacker-controlled. Escape them with the typed sway command builders. Never interpolate them.
 4. **No `unsafe`.** The root `Cargo.toml` forbids `unsafe_code` for every crate.
 5. **No panics in non-test code.** `unwrap`, `expect`, `panic!`, `todo!` and `dbg!` are denied by clippy. Handle errors:
-   a panic must not end a hook at login or leave a change half applied.
+   a panic must not end a hook at login or leave a change half applied. **No silently dropped results** either:
+   `let _ =` on a `#[must_use]` value is denied (`let_underscore_must_use`). Pass an error on with `?`, report it with
+   `best_effort` where the user should hear about it, or drop it through the helper of its kind, which says why:
+   `push!`/`pushln!` (building a `String`), `child` (ending or reaping a child process), `channel` (a receiver that may
+   be gone), `atomic::remove_leftover` (a temporary file or a lock), `best_effort::repeated_later` (a live step that
+   kanshi's hook or sway's next reload repeats). A one-off gets an `#[allow]` with its `reason`
+   ([Results that may fail](wiki/Architecture.md#results-that-may-fail)).
 6. **No privileged code, no daemon.** System changes only go through existing polkit-guarded D-Bus services. Nothing
    keeps running: what has to happen without the window runs as a short CLI hook from generated config
    ([No daemon](wiki/Command-Line.md#no-daemon-the-cli-as-a-hook)).

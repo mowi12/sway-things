@@ -165,13 +165,7 @@ impl<V: Validate> Applier<V> {
                     .arg("chosen", chosen.title()),
                 );
             };
-            let _ = async_process::Command::new("kill")
-                .arg(pid.to_string())
-                .stdin(async_process::Stdio::null())
-                .stdout(async_process::Stdio::null())
-                .stderr(async_process::Stdio::null())
-                .status()
-                .await;
+            blocking::unblock(move || crate::session::process::signal(&[pid], "TERM")).await;
             // It gives up the name as it ends.
             for _ in 0..30 {
                 if matches!(bus.server().await, Ok(None)) {
@@ -180,8 +174,11 @@ impl<V: Validate> Applier<V> {
                 async_io::Timer::after(std::time::Duration::from_millis(100)).await;
             }
         }
+        // Nothing starts it before sway reloads: the page says why none runs.
         if let Some(client) = &mut self.client {
-            let _ = client.run(&notifications::start_now()).await;
+            if let Err(error) = client.run(&notifications::start_now()).await {
+                return Some(error.text());
+            }
         }
         None
     }

@@ -22,7 +22,7 @@ pub(super) async fn follow_collections<V: Validate>(
     session: &mut Session<V>,
     key: &str,
     exit: Exit,
-    io: &mut Io<'_>,
+    io: &mut Io<'_, '_, '_>,
 ) -> Exit {
     let wallpaper = key.starts_with("wallpaper.") || key.starts_with("collection.");
     if exit != Exit::Ok || !wallpaper || session.applier.client().is_none() {
@@ -41,7 +41,10 @@ pub(super) async fn follow_collections<V: Validate>(
 /// `hook wallpaper`, run by the generated config when sway starts: the next picture of every
 /// display's collection whose time has come, and their timers ([`wallpaper::login`]). Outside a
 /// sway session there is nothing to do.
-pub(super) async fn hook_wallpaper<V: Validate>(session: &mut Session<V>, io: &mut Io<'_>) -> Exit {
+pub(super) async fn hook_wallpaper<V: Validate>(
+    session: &mut Session<V>,
+    io: &mut Io<'_, '_, '_>,
+) -> Exit {
     let state = session.applier.state().clone();
     let Some(client) = session.applier.client() else {
         return Exit::Ok;
@@ -66,7 +69,7 @@ pub(super) async fn wallpaper<V: Validate>(
     session: &mut Session<V>,
     command: &WallpaperCommand,
     displays: &Displays,
-    io: &mut Io<'_>,
+    io: &mut Io<'_, '_, '_>,
 ) -> Exit {
     if let Some(name) = command
         .device()

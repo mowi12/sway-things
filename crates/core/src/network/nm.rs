@@ -537,6 +537,10 @@ impl NetworkManager {
         self.vpn.take_failure(connection);
         // Without this NetworkManager drops the secrets of our sign-in; a profile it can't
         // change still gets its chance.
+        #[allow(
+            clippy::let_underscore_must_use,
+            reason = "a profile that can't be prepared still gets its chance to connect, whose error counts"
+        )]
         let _ = self.prepare_openconnect(connection).await;
         // Subscribed before it starts: NetworkManager asks our agent for the secrets at once, and
         // a sign-in that fails fast can end the connection before `activate` returns.

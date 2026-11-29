@@ -269,6 +269,10 @@ mod tests {
     proptest::proptest! {
         #[test]
         fn arbitrary_text_never_panics(text in ".{0,200}") {
+            #[allow(
+                clippy::let_underscore_must_use,
+                reason = "the test checks only that it returns, not what"
+            )]
             let _ = parse(&text);
         }
     }

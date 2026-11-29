@@ -541,6 +541,10 @@ proptest! {
     /// Any bytes at all: the parser ends, without a panic.
     #[test]
     fn any_bytes_parse(content in proptest::collection::vec(any::<u8>(), 0..400)) {
+        #[allow(
+            clippy::let_underscore_must_use,
+            reason = "the test checks only that it returns, not what"
+        )]
         let _ = parse(&content, false);
     }
 
@@ -560,6 +564,10 @@ proptest! {
     #[test]
     fn truncated_samples_parse(cut in 0..SAMPLE.len()) {
         let content = &SAMPLE.as_bytes()[..cut];
+        #[allow(
+            clippy::let_underscore_must_use,
+            reason = "the test checks only that it returns, not what"
+        )]
         let _ = parse(content, false);
         let _ = XkbRules::load(&MemoryFiles::new().file(BASE, content).file(EXTRAS, content));
     }

@@ -535,7 +535,7 @@ pub(super) fn draw_wallpaper(area: &gtk::DrawingArea, picture: Option<&Path>, bo
             cairo.translate(x, y);
             cairo.scale(scale, scale);
             cairo.set_source_pixbuf(&pixbuf, 0.0, 0.0);
-            let _ = cairo.paint();
+            crate::draw::done(cairo.paint());
         });
         area.queue_draw();
     };

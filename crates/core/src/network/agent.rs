@@ -72,7 +72,7 @@ impl SecretPrompt {
     /// gives up connecting.
     pub fn answer(self, password: String) {
         // NetworkManager may have stopped waiting; then nobody does.
-        let _ = self.reply.try_send(password);
+        crate::channel::offer(&self.reply, password);
     }
 }
 
@@ -99,7 +99,7 @@ impl VpnPrompt {
     /// prompt cancels the question, and NetworkManager gives up connecting.
     pub fn answer(self, values: Vec<String>) {
         // NetworkManager may have stopped waiting; then nobody does.
-        let _ = self.reply.try_send(values);
+        crate::channel::offer(&self.reply, values);
     }
 }
 
@@ -132,7 +132,7 @@ impl SignIn {
 
     /// Answers the field of the last [`SignInStep::Ask`].
     pub fn answer(&self, value: String) {
-        let _ = self.answers.try_send(value);
+        crate::channel::offer(&self.answers, value);
     }
 }
 
@@ -266,7 +266,8 @@ impl Agent {
             }
         };
         let canceled = async {
-            let _ = stopped.recv().await;
+            // A stop sent, or every sender gone: either ends the question.
+            let (Ok(()) | Err(_)) = stopped.recv().await;
             Err(canceled())
         };
         let secrets = futures_lite::future::or(ask, canceled).await;
@@ -346,7 +347,8 @@ impl Agent {
             .map_err(|_| canceled())?;
         let run = openconnect::sign_in(&program, &args, &steps, &answers);
         let dropped = async {
-            let _ = gone.recv().await;
+            // Nothing is ever sent: the receiver learns only that the sender went.
+            let (Ok(()) | Err(_)) = gone.recv().await;
             Err(SignInFailure::Canceled)
         };
         let failure = match futures_lite::future::or(run, dropped).await {
@@ -408,7 +410,7 @@ impl Agent {
     /// Stops the VPN question about the connection at `path`, if one is under way.
     fn stop_vpn(&self, path: &str) {
         if let Some(stop) = lock(&self.running).remove(path) {
-            let _ = stop.try_send(());
+            crate::channel::offer(&stop, ());
         }
     }
 }
@@ -531,10 +533,11 @@ mod dbus {
         ) -> Result<(), AgentError> {
             from_nm(&header, bus).await?;
             self.stop_vpn(connection_path.as_str());
-            let _ = self
-                .events
-                .send(AgentEvent::Cancel(connection_path.to_string()))
-                .await;
+            crate::channel::tell(
+                &self.events,
+                AgentEvent::Cancel(connection_path.to_string()),
+            )
+            .await;
             Ok(())
         }
 

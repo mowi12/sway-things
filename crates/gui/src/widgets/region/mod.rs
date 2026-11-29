@@ -132,10 +132,10 @@ impl RegionTimePage {
             time.insert_row(&row);
             page.imp().rows.borrow_mut().push(row);
         }
-        let _ = page.imp().time.set(time);
+        crate::cell::init(&page.imp().time, time);
         let language = LanguageSection::new(&page.imp().content, model, bus);
         page.imp().rows.borrow_mut().extend(language.rows());
-        let _ = page.imp().language.set(language);
+        crate::cell::init(&page.imp().language, language);
         page
     }
 

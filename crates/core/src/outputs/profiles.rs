@@ -29,7 +29,6 @@
 //! without a serial; [`Output::identifier`]). A combination is the set of those names.
 
 use std::collections::BTreeMap;
-use std::fmt::Write as _;
 use std::io;
 use std::path::{Path, PathBuf};
 
@@ -46,6 +45,7 @@ use crate::i18n::Text;
 use crate::msg;
 use crate::registry::Value;
 use crate::state::State;
+use crate::{push, pushln};
 
 const VERSION: i64 = 1;
 
@@ -480,7 +480,7 @@ impl Profile {
         let digest = hash.finalize();
         let mut name = String::from(prefix);
         for byte in digest.iter().take(4) {
-            let _ = write!(name, "{byte:02x}");
+            push!(name, "{byte:02x}");
         }
         name
     }
@@ -945,7 +945,7 @@ fn ask_profiles(profiles: &Profiles, theirs: &[super::kanshi_config::UserProfile
         else {
             continue;
         };
-        let _ = write!(
+        push!(
             block,
             "\nprofile {} {{\n{lines}    output *\n    exec {}\n}}\n",
             profile.one_more_name(),
@@ -1078,21 +1078,21 @@ fn kanshi_profile(
         let apart = if pictures { profile.apart(name) } else { None };
         let position = apart.or(setup.position);
         if !setup.enabled {
-            let _ = writeln!(block, "    output {quoted} disable");
+            pushln!(block, "    output {quoted} disable");
             continue;
         }
-        let _ = write!(block, "    output {quoted} enable");
+        push!(block, "    output {quoted} enable");
         if let Some(mode) = setup.mode {
-            let _ = write!(block, " mode {mode}");
+            push!(block, " mode {mode}");
         }
         if let Some((x, y)) = position {
-            let _ = write!(block, " position {x},{y}");
+            push!(block, " position {x},{y}");
         }
         if let Some(scale) = setup.scale {
-            let _ = write!(block, " scale {scale}");
+            push!(block, " scale {scale}");
         }
         if let Some(transform) = setup.transform {
-            let _ = write!(block, " transform {}", transform.name());
+            push!(block, " transform {}", transform.name());
         }
         block.push('\n');
     }
@@ -1101,13 +1101,13 @@ fn kanshi_profile(
         // command under it places them so. kanshi runs it through a shell; it is our own
         // command, without anything of the user's.
         for line in profile.placement_lines(placing) {
-            let _ = writeln!(block, "    # {line}");
+            pushln!(block, "    # {line}");
         }
-        let _ = writeln!(block, "    exec {}", Hook::Workspaces.command_line(&[]));
+        pushln!(block, "    exec {}", Hook::Workspaces.command_line(&[]));
     }
     if mirrors {
         // Ends the mirrors of another combination, and starts this one's.
-        let _ = writeln!(block, "    exec {}", Hook::Mirror.command_line(&[]));
+        pushln!(block, "    exec {}", Hook::Mirror.command_line(&[]));
     }
     block.push_str("}\n");
     Some(block)

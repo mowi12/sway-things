@@ -16,7 +16,6 @@
 //! answer or a timeout; without an answer, the display extends the desktop, as it does anyway.
 
 use std::collections::HashMap;
-use std::fmt::Write as _;
 use std::time::Duration;
 
 use futures_lite::StreamExt as _;
@@ -30,6 +29,7 @@ use super::profiles::{Profile, Profiles};
 use super::{Output, Outputs};
 use crate::i18n::Text;
 use crate::msg;
+use crate::push;
 
 /// How long the question waits for an answer.
 pub const WAIT: Duration = Duration::from_secs(120);
@@ -256,7 +256,7 @@ fn asking_lock(session: &str, display: &str) -> String {
     hash.update(display.as_bytes());
     let mut name = String::from("sway-things-asking-");
     for byte in hash.finalize().iter().take(4) {
-        let _ = write!(name, "{byte:02x}");
+        push!(name, "{byte:02x}");
     }
     name.push_str(".lock");
     name
@@ -381,6 +381,10 @@ pub async fn ask_on(
 
 /// Closes the notification `id`; best effort.
 async fn close(connection: &Connection, id: u32) {
+    #[allow(
+        clippy::let_underscore_must_use,
+        reason = "a notification that can't be closed goes when it times out, and the answer stands"
+    )]
     let _ = connection
         .call_method(
             Some(SERVICE),

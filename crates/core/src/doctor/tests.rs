@@ -1174,3 +1174,24 @@ fn a_swaync_config_of_the_user_s_left_out_is_reported() {
     let diagnosis = diagnose_with(&setup, look);
     none(&diagnosis, Code::SwayncOwnConfigUnused);
 }
+
+#[test]
+fn a_file_of_waybars_that_cant_be_written_fails_the_fix_after_the_generated_files() {
+    let setup = Setup::new("version = 1\n\n[bar]\nbackend = \"waybar\"\n", INCLUDE);
+    // The user's own waybar config, where Sway Things would write its own.
+    let config = setup
+        .dir
+        .path()
+        .join("config/sway-things/waybar/config.jsonc");
+    fs::create_dir_all(config.parent().unwrap()).unwrap();
+    fs::write(&config, "{}\n").unwrap();
+    let fixed = setup.fix(false);
+    let expected = crate::bar::BarError::Foreign(config.clone()).text();
+    assert!(
+        matches!(&fixed, Err(FixError::Bar(why)) if *why == expected),
+        "{fixed:?}"
+    );
+    // The generated files were written all the same, and the user's file is left alone.
+    assert!(setup.path(ConfigFile::Bar).exists());
+    assert_eq!(fs::read_to_string(&config).unwrap(), "{}\n");
+}

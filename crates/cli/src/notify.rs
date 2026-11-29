@@ -5,8 +5,8 @@
 //! for a key or a bar module, the daemon that runs, a test notification, the click that shows
 //! a notification's app, and the switches of swaync's button grid.
 
+use crate::Stream;
 use std::fmt;
-use std::io::Write;
 
 use clap::{Subcommand, ValueEnum};
 use sway_things_core::bluetooth::Bluez;
@@ -101,8 +101,8 @@ pub enum QuickAction {
 /// changes settings and runs in a session ([`import_swaync`]).
 pub(super) async fn notifications(
     command: &NotificationsCommand,
-    out: &mut dyn Write,
-    err: &mut dyn Write,
+    out: &mut Stream<'_>,
+    err: &mut Stream<'_>,
 ) -> Exit {
     let bus = match Notifications::session().await {
         Ok(bus) => bus,
@@ -121,7 +121,7 @@ pub(super) async fn notifications(
 pub(super) async fn import_swaync<V: Validate>(
     session: &mut Session<V>,
     file: Option<&std::path::Path>,
-    io: &mut Io<'_>,
+    io: &mut Io<'_, '_, '_>,
 ) -> Exit {
     use sway_things_core::notifications::{files::Files, swaync};
     use sway_things_core::registry::notifications::swaync::OTHER;
@@ -174,8 +174,8 @@ pub(super) async fn import_swaync<V: Validate>(
 pub(super) async fn run_notification_hook(
     hook: &Hook,
     client: Option<&mut Client>,
-    out: &mut dyn Write,
-    err: &mut dyn Write,
+    out: &mut Stream<'_>,
+    err: &mut Stream<'_>,
 ) -> Exit {
     let bus = Notifications::session().await.ok();
     let environment = |name: &str| std::env::var(name).ok();
@@ -204,13 +204,17 @@ pub(super) async fn run_notification_hook(
 
 /// A hook of the notification daemon for the user who runs `sway-things`: `notification-click`
 /// gets the sway of the session the daemon shows on, never one found elsewhere.
-pub(super) async fn notification_hook_for_user(hook: &Hook, err: &mut dyn Write) -> Exit {
+pub(super) async fn notification_hook_for_user(
+    hook: &Hook,
+    out: &mut Stream<'_>,
+    err: &mut Stream<'_>,
+) -> Exit {
     let mut client = if matches!(hook, Hook::NotificationClick { .. }) && same_session() {
         Client::connect().await.ok()
     } else {
         None
     };
-    run_notification_hook(hook, client.as_mut(), &mut std::io::stdout().lock(), err).await
+    run_notification_hook(hook, client.as_mut(), out, err).await
 }
 
 /// Whether `$SWAYSOCK` is the sway of the session the notification daemon shows on
@@ -270,13 +274,13 @@ fn on_off(on: bool) -> &'static str {
 pub async fn dnd(
     bus: &Notifications,
     switch: Option<Switch>,
-    out: &mut dyn Write,
-    err: &mut dyn Write,
+    out: &mut Stream<'_>,
+    err: &mut Stream<'_>,
 ) -> Exit {
     let server = match server(bus).await {
         Ok(server) => server,
         Err(error) => {
-            let _ = writeln!(err, "{}", error_line(&error));
+            writeln!(err, "{}", error_line(&error));
             return Exit::Failure;
         }
     };
@@ -291,26 +295,26 @@ pub async fn dnd(
     };
     match result {
         Ok(on) => {
-            let _ = writeln!(out, "{}", on_off(on));
+            writeln!(out, "{}", on_off(on));
             Exit::Ok
         }
         Err(error) => {
-            let _ = writeln!(err, "{}", error_line(&error.text().translated()));
+            writeln!(err, "{}", error_line(&error.text().translated()));
             Exit::Failure
         }
     }
 }
 
 /// `notifications status`: the daemon, its version and Do Not Disturb.
-pub async fn status(bus: &Notifications, out: &mut dyn Write, err: &mut dyn Write) -> Exit {
+pub async fn status(bus: &Notifications, out: &mut Stream<'_>, err: &mut Stream<'_>) -> Exit {
     let server = match bus.server().await {
         Ok(Some(server)) => server,
         Ok(None) => {
-            let _ = writeln!(out, "{}", tr(msg!("No notification daemon runs.")));
+            writeln!(out, "{}", tr(msg!("No notification daemon runs.")));
             return Exit::Ok;
         }
         Err(error) => {
-            let _ = writeln!(err, "{}", error_line(&error.text().translated()));
+            writeln!(err, "{}", error_line(&error.text().translated()));
             return Exit::Failure;
         }
     };
@@ -328,13 +332,13 @@ pub async fn status(bus: &Notifications, out: &mut dyn Write, err: &mut dyn Writ
             &[("daemon", &name), ("version", &server.version)],
         )
     };
-    let _ = writeln!(out, "{line}");
+    writeln!(out, "{line}");
     let dnd = match bus.dnd(&server).await {
         Ok(on) => on_off(on).to_owned(),
         Err(BusError::Unsupported(_)) => tr(msg!("not supported")).to_owned(),
         Err(error) => error.text().translated(),
     };
-    let _ = writeln!(
+    writeln!(
         out,
         "{}",
         trf(msg!("Do Not Disturb: {state}"), &[("state", &dnd)])
@@ -343,11 +347,11 @@ pub async fn status(bus: &Notifications, out: &mut dyn Write, err: &mut dyn Writ
 }
 
 /// `notifications test`: one notification, to see how they look.
-pub async fn test(bus: &Notifications, err: &mut dyn Write) -> Exit {
+pub async fn test(bus: &Notifications, err: &mut Stream<'_>) -> Exit {
     let server = match server(bus).await {
         Ok(server) => server,
         Err(error) => {
-            let _ = writeln!(err, "{}", error_line(&error));
+            writeln!(err, "{}", error_line(&error));
             return Exit::Failure;
         }
     };
@@ -363,7 +367,7 @@ pub async fn test(bus: &Notifications, err: &mut dyn Write) -> Exit {
     {
         Ok(_) => Exit::Ok,
         Err(error) => {
-            let _ = writeln!(err, "{}", error_line(&error.text().translated()));
+            writeln!(err, "{}", error_line(&error.text().translated()));
             Exit::Failure
         }
     }
@@ -379,10 +383,10 @@ pub async fn notification_click(
     client: Option<&mut Client>,
     mako: Option<u32>,
     environment: &dyn Fn(&str) -> Option<String>,
-    err: &mut dyn Write,
+    err: &mut Stream<'_>,
 ) -> Exit {
     let mut say = |text: &dyn fmt::Display| {
-        let _ = writeln!(
+        writeln!(
             err,
             "{}: {text}",
             command::Hook::NotificationClick.command_line(&[])
@@ -482,8 +486,8 @@ pub async fn quick(
     action: Option<QuickAction>,
     bus: Option<&Notifications>,
     environment: &dyn Fn(&str) -> Option<String>,
-    out: &mut dyn Write,
-    err: &mut dyn Write,
+    out: &mut Stream<'_>,
+    err: &mut Stream<'_>,
 ) -> Exit {
     let action = action.unwrap_or_else(|| match environment("SWAYNC_TOGGLE_STATE").as_deref() {
         Some("true") => QuickAction::On,
@@ -494,14 +498,14 @@ pub async fn quick(
     match result {
         Ok(on) => {
             if action == QuickAction::State {
-                let _ = writeln!(out, "{on}");
+                writeln!(out, "{on}");
             }
             Exit::Ok
         }
         Err(error) => {
-            let _ = writeln!(err, "{}", error_line(&error));
+            writeln!(err, "{}", error_line(&error));
             if action == QuickAction::State {
-                let _ = writeln!(out, "false");
+                writeln!(out, "false");
             }
             Exit::Failure
         }
@@ -594,7 +598,7 @@ async fn switch_quick(
 /// (`notifications.start`), unless one runs already: swaync with the files of Sway Things,
 /// written first if they aren't there. The generated config runs it whenever sway starts or
 /// reloads.
-pub async fn notification_daemon(bus: Option<&Notifications>, err: &mut dyn Write) -> Exit {
+pub async fn notification_daemon(bus: Option<&Notifications>, err: &mut Stream<'_>) -> Exit {
     use sway_things_core::notifications::files::Files;
     use sway_things_core::notifications::{Stored, mako, spawn, swaync};
     use sway_things_core::paths::Paths;
@@ -602,7 +606,7 @@ pub async fn notification_daemon(bus: Option<&Notifications>, err: &mut dyn Writ
     use sway_things_core::registry::notifications::START;
     use sway_things_core::state::State;
     let mut say = |text: &dyn fmt::Display| {
-        let _ = writeln!(err, "{}", error_line(text));
+        writeln!(err, "{}", error_line(text));
     };
     let paths = match Paths::from_env() {
         Ok(paths) => paths,

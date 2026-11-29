@@ -384,6 +384,10 @@ impl Cups {
         if let Err(Error::Failed(_)) = &added {
             if let Ok(snapshot) = self.snapshot().await {
                 if snapshot.printer(&name).is_some() {
+                    #[allow(
+                        clippy::let_underscore_must_use,
+                        reason = "the add's own error counts; a queue that stays is listed and can be removed by hand"
+                    )]
                     let _ = self.remove(&name).await;
                 }
             }

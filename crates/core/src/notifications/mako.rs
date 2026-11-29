@@ -11,10 +11,9 @@
 //! section. The file always has `[mode=do-not-disturb] invisible=1`, which Do Not Disturb
 //! switches on with the mode.
 
-use std::fmt::Write as _;
-
 use super::{HEADER, Stored};
 use crate::command::Hook;
+use crate::push;
 use crate::registry::notifications::{self as keys, mako};
 
 /// The section that hides every notification while Do Not Disturb is on.
@@ -84,7 +83,7 @@ pub fn generate(stored: &Stored<'_>) -> String {
         line("[urgency=critical]".to_owned());
         line(format!("default-timeout={}", seconds * 1000));
     }
-    let _ = write!(text, "\n{DND_SECTION}\ninvisible=1\n");
+    push!(text, "\n{DND_SECTION}\ninvisible=1\n");
     text
 }
 

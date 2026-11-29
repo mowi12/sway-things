@@ -297,7 +297,7 @@ pub(super) async fn sign_in(
                 match piece {
                     Output::Line(line) => {
                         if line.starts_with("Spawning external browser") {
-                            let _ = steps.send(SignInStep::Browser).await;
+                            crate::channel::tell(steps, SignInStep::Browser).await;
                         }
                         if line.trim().is_empty() || is_progress(&line) {
                             continue;
@@ -348,6 +348,10 @@ pub(super) async fn sign_in(
     };
     // The result is a few lines, which wait in the pipe until openconnect's stderr ended.
     let mut output = String::new();
+    #[allow(
+        clippy::let_underscore_must_use,
+        reason = "what was read counts: a read that fails leaves no secrets, which fails below"
+    )]
     let _ = stdout.take(MAX_OUTPUT).read_to_string(&mut output).await;
     let status = child.status().await?;
     if !status.success() {
@@ -434,7 +438,7 @@ impl Running {
 impl Drop for Running {
     fn drop(&mut self) {
         if let Some(child) = self.0.as_mut() {
-            let _ = child.kill();
+            crate::child::kill(child);
         }
     }
 }

@@ -68,13 +68,13 @@ impl Server {
             (app_name, app_icon, hints, expire_timeout),
         ) + replaces_id;
         // Another notification's answer first: it isn't taken for ours.
-        let _ = Self::action_invoked(&emitter, id + 100, "mirror").await;
+        sent(Self::action_invoked(&emitter, id + 100, "mirror").await);
         match &self.answer {
             Some(key) => {
-                let _ = Self::action_invoked(&emitter, id, key).await;
+                sent(Self::action_invoked(&emitter, id, key).await);
             }
             None => {
-                let _ = Self::notification_closed(&emitter, id, 2).await;
+                sent(Self::notification_closed(&emitter, id, 2).await);
             }
         }
         id
@@ -123,8 +123,7 @@ struct Bus {
 
 impl Drop for Bus {
     fn drop(&mut self) {
-        let _ = self.daemon.kill();
-        let _ = self.daemon.wait();
+        sway_things_core::child::end(&mut self.daemon);
     }
 }
 
@@ -293,4 +292,10 @@ fn dismissed_timed_out_or_without_actions_there_is_no_answer() -> Result<()> {
         assert!(alone.is_err(), "{alone:?}");
         Ok(())
     })
+}
+
+/// Drops the result of a signal the stand-in sends: one that can't be sent fails the test that
+/// waits for it.
+fn sent(result: zbus::Result<()>) {
+    drop(result);
 }

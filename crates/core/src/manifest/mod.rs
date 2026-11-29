@@ -6,7 +6,6 @@
 //! foundation layer, so every feature that writes a file of another program keeps it the same way.
 
 use std::collections::BTreeMap;
-use std::fmt::Write as _;
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
@@ -15,6 +14,7 @@ use sha2::{Digest, Sha256};
 use toml_edit::{DocumentMut, Item, Table};
 
 use crate::atomic;
+use crate::push;
 
 mod other;
 
@@ -185,7 +185,7 @@ fn sha256(content: &[u8]) -> String {
     let mut hex = String::with_capacity(64);
     for byte in Sha256::digest(content) {
         // Writing to a `String` can't fail.
-        let _ = write!(hex, "{byte:02x}");
+        push!(hex, "{byte:02x}");
     }
     hex
 }

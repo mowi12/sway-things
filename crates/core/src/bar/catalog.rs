@@ -9,11 +9,11 @@
 //! format strings get a preview ([`preview`]) with sample values for the placeholders a module
 //! fills in.
 
-use std::fmt::Write as _;
 use std::path::Path;
 
 use crate::i18n::Msg;
 use crate::msg;
+use crate::push;
 
 /// The type of an option's value, as waybar reads it.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -916,23 +916,23 @@ fn strftime(spec: &str, (hour, minute, second): (u32, u32, u32)) -> String {
         let twelve = if hour % 12 == 0 { 12 } else { hour % 12 };
         match chars.next() {
             Some('H') => {
-                let _ = write!(out, "{hour:02}");
+                push!(out, "{hour:02}");
             }
             Some('M') => {
-                let _ = write!(out, "{minute:02}");
+                push!(out, "{minute:02}");
             }
             Some('S') => {
-                let _ = write!(out, "{second:02}");
+                push!(out, "{second:02}");
             }
             Some('I') => {
-                let _ = write!(out, "{twelve:02}");
+                push!(out, "{twelve:02}");
             }
             Some('p') => out.push_str(if hour < 12 { "AM" } else { "PM" }),
             Some('R') => {
-                let _ = write!(out, "{hour:02}:{minute:02}");
+                push!(out, "{hour:02}:{minute:02}");
             }
             Some('T') => {
-                let _ = write!(out, "{hour:02}:{minute:02}:{second:02}");
+                push!(out, "{hour:02}:{minute:02}:{second:02}");
             }
             Some('Y') => out.push_str("2026"),
             Some('y') => out.push_str("26"),

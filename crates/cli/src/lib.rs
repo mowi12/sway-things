@@ -18,6 +18,7 @@ mod notify;
 mod output;
 mod prompt;
 mod spinner;
+mod stream;
 mod wallpaper;
 
 use std::fmt;
@@ -62,6 +63,7 @@ pub use light::BrightnessAction;
 pub use notify::{NotificationsCommand, Quick, QuickAction, Switch};
 pub use prompt::{Prompt, Terminal};
 pub use spinner::Spinner;
+pub use stream::Stream;
 
 /// Read and change the settings of Sway Things.
 // The help texts stay English: the man pages and completions are generated from them, and clap's
@@ -361,8 +363,9 @@ pub enum Exit {
     /// It did what was asked.
     Ok = 0,
     /// Something went wrong: sway rejected a command or the generated config, a file can't be
-    /// read or written, or the app can't be found or started. For `doctor`: it couldn't do its
-    /// job, e.g. `--fix` couldn't write the files.
+    /// read or written, the app can't be found or started, or the output can't be written (a
+    /// closed pipe isn't a failure). For `doctor`: it couldn't do its job, e.g. `--fix` couldn't
+    /// write the files.
     Failure = 1,
     /// The arguments are wrong: an unknown key or page, a value the setting doesn't take.
     Usage = 2,
@@ -418,34 +421,35 @@ fn color_for(stream: &impl anstream::stream::RawStream) -> bool {
 /// Runs `command` for the user who runs `sway-things`: with their settings files, their sway
 /// config and, if there is one, their sway session. `open` needs neither.
 pub async fn run_for_user(command: &Command) -> Exit {
-    let mut err = io::stderr();
+    let (mut stdout, mut stderr) = (io::stdout().lock(), io::stderr());
+    let (mut out, mut err) = (Stream::new(&mut stdout), Stream::new(&mut stderr));
+    let exit = for_user(command, &mut out, &mut err).await;
+    stream::ended(exit, &out, &mut err)
+}
+
+/// [`run_for_user`] with its output on `out` and `err`.
+async fn for_user(command: &Command, out: &mut Stream<'_>, err: &mut Stream<'_>) -> Exit {
     match command {
-        Command::Doctor(args) => return doctor_for_user(args, &mut err).await,
-        Command::Open { link } => return open(link.as_deref(), &mut err),
+        Command::Doctor(args) => return doctor_for_user(args, out, err).await,
+        Command::Open { link } => return open(link.as_deref(), err),
         // A hook loads only what it needs ([`command::Needs`]); one that needs the whole session
         // runs below like any command.
         Command::Hook(hook) if hook.name().needs() == command::Needs::Nothing => {
-            return hook::run_without_session(hook, &mut err).await;
+            return hook::run_without_session(hook, out, err).await;
         }
         Command::Hook(hook) if hook.name().needs() == command::Needs::Client => {
-            return hook_for_user(hook, &mut err).await;
+            return hook_for_user(hook, err).await;
         }
-        Command::Screenshot { area } => return capture::screenshot(*area, &mut err).await,
-        Command::Record { area } => return capture::record(*area, &mut err).await,
-        Command::Clipboard(action) => return capture::clipboard(*action, &mut err).await,
+        Command::Screenshot { area } => return capture::screenshot(*area, err).await,
+        Command::Record { area } => return capture::record(*area, err).await,
+        Command::Clipboard(action) => return capture::clipboard(*action, err).await,
         Command::Brightness { action, device } => {
-            return light::brightness(
-                action,
-                device.as_deref(),
-                &mut io::stdout().lock(),
-                &mut err,
-            )
-            .await;
+            return light::brightness(action, device.as_deref(), out, err).await;
         }
         Command::Notifications(command)
             if !matches!(command, NotificationsCommand::ImportSwaync { .. }) =>
         {
-            return notify::notifications(command, &mut io::stdout().lock(), &mut err).await;
+            return notify::notifications(command, out, err).await;
         }
         _ => {}
     }
@@ -454,18 +458,11 @@ pub async fn run_for_user(command: &Command) -> Exit {
     } = match Applier::open().await {
         Ok(opened) => opened,
         Err(error) => {
-            return fail_with(&mut err, &error.text());
+            return fail_with(err, &error.text());
         }
     };
     let mut session = Session { applier, status };
-    let exit = run(
-        command,
-        &mut session,
-        &mut Terminal,
-        &mut io::stdout().lock(),
-        &mut err,
-    )
-    .await;
+    let exit = run_in(command, &mut session, &mut Terminal, out, err).await;
     // What follows the change at once, in the session it runs in: the clipboard history's
     // watcher, the night light's tool.
     let keys: Vec<&str> = match command {
@@ -480,14 +477,14 @@ pub async fn run_for_user(command: &Command) -> Exit {
             config: Some(session.status.config()),
         };
         for follow_up in participant::follow_ups(&change) {
-            report_follow_up(follow_up.run().await, &mut err);
+            report_follow_up(follow_up.run().await, err);
         }
     }
     exit
 }
 
 /// Says on `err` what went wrong with a follow-up, and why the night light runs none.
-fn report_follow_up(done: Done, err: &mut dyn Write) {
+fn report_follow_up(done: Done, err: &mut Stream<'_>) {
     match done {
         Done::NightLight {
             result: Ok(synced),
@@ -496,21 +493,21 @@ fn report_follow_up(done: Done, err: &mut dyn Write) {
         Done::NightLight {
             result: Err(error), ..
         } => {
-            let _ = writeln!(err, "{}", error_line(&error.text().translated()));
+            writeln!(err, "{}", error_line(&error.text().translated()));
         }
         Done::Clipboard(Err(error)) => {
-            let _ = writeln!(err, "{}", error_line(&error.text().translated()));
+            writeln!(err, "{}", error_line(&error.text().translated()));
         }
         Done::Service(Err(error)) => {
-            let _ = writeln!(err, "{}", error_line(&error));
+            writeln!(err, "{}", error_line(&error));
         }
         Done::Clipboard(Ok(_)) | Done::Service(Ok(())) => {}
     }
 }
 
 /// Prints `text` as an error line on `err` and returns [`Exit::Failure`].
-fn fail_with(err: &mut dyn Write, text: &sway_things_core::i18n::Text) -> Exit {
-    let _ = writeln!(err, "{}", error_line(&text.translated()));
+fn fail_with(err: &mut Stream<'_>, text: &sway_things_core::i18n::Text) -> Exit {
+    writeln!(err, "{}", error_line(&text.translated()));
     Exit::Failure
 }
 
@@ -520,7 +517,7 @@ fn fail_with(err: &mut dyn Write, text: &sway_things_core::i18n::Text) -> Exit {
 /// uninstalled, say), it becomes `swaybar -b <id>`, the bar sway would run without the takeover,
 /// so the user keeps a bar; the log still says what went wrong. It returns only if neither can be
 /// run.
-pub fn run_bar(id: &str, err: &mut dyn Write) -> Exit {
+pub fn run_bar(id: &str, err: &mut Stream<'_>) -> Exit {
     let files = Paths::from_env().ok().and_then(|paths| {
         paths
             .path(Layer::Shared)
@@ -546,15 +543,17 @@ pub fn run_bar(id: &str, err: &mut dyn Write) -> Exit {
     let error = command.exec();
     let text = sway_things_core::i18n::Text::from(msg!("waybar can't be started: {error}"))
         .arg("error", error);
-    if let Some(mut log) = log.as_ref() {
-        let _ = writeln!(
+    if let Some(mut file) = log.as_ref() {
+        // A log that can't be written loses only this line: it goes to sway's log on `err` too.
+        let mut log = Stream::new(&mut file);
+        writeln!(
             log,
             "{}{}",
             sway_things_core::bar::takeover::LOG_FAILED,
             text.translated()
         );
     }
-    let _ = writeln!(err, "{}", error_line(&text.translated()));
+    writeln!(err, "{}", error_line(&text.translated()));
     let mut swaybar = std::process::Command::new("swaybar");
     swaybar.args(sway_things_core::bar::takeover::fallback_arguments(id));
     if let Some(log) = &log {
@@ -574,7 +573,7 @@ pub fn run_bar(id: &str, err: &mut dyn Write) -> Exit {
 /// when the others can't: then the installed `sway` validates the generated files, if there is
 /// one. On a terminal, the report is colored and a spinner tells what it checks; never for
 /// `--json`.
-async fn doctor_for_user(args: &DoctorArgs, err: &mut dyn Write) -> Exit {
+async fn doctor_for_user(args: &DoctorArgs, out: &mut Stream<'_>, err: &mut Stream<'_>) -> Exit {
     let stdout = io::stdout();
     let look = if args.json {
         Look::default()
@@ -633,7 +632,7 @@ async fn doctor_for_user(args: &DoctorArgs, err: &mut dyn Write) -> Exit {
         scanners: Some(&scanners),
         environment: environment_check.as_ref(),
     };
-    doctor_with(&checkup, Some(&system), args, &mut stdout.lock(), &look).await
+    doctor_with(&checkup, Some(&system), args, out, &look).await
 }
 
 /// The system details for `doctor`, with `compositor`. The GTK version is the app's, from
@@ -696,17 +695,31 @@ const fn layer_of(host: bool, shared: bool) -> Option<Layer> {
 }
 
 /// Runs `command` on `session`. Results go to `out`, errors and warnings to `err`; `prompt` asks
-/// whether to keep a risky change.
-#[expect(
-    clippy::too_many_lines,
-    reason = "one arm per command of the command line, each handing it on"
-)]
+/// whether to keep a risky change. Output that can't be written ends it as
+/// [`run_for_user`] says.
 pub async fn run<V: Validate>(
     command: &Command,
     session: &mut Session<V>,
     prompt: &mut impl Prompt,
     out: &mut dyn Write,
     err: &mut dyn Write,
+) -> Exit {
+    let (mut out, mut err) = (Stream::new(out), Stream::new(err));
+    let exit = run_in(command, session, prompt, &mut out, &mut err).await;
+    stream::ended(exit, &out, &mut err)
+}
+
+/// [`run`] with its output on `out` and `err`.
+#[expect(
+    clippy::too_many_lines,
+    reason = "one arm per command of the command line, each handing it on"
+)]
+async fn run_in<V: Validate>(
+    command: &Command,
+    session: &mut Session<V>,
+    prompt: &mut impl Prompt,
+    out: &mut Stream<'_>,
+    err: &mut Stream<'_>,
 ) -> Exit {
     let mut io = Io { out, err };
     if !reports_its_own_problems(command) {
@@ -818,10 +831,10 @@ pub async fn run<V: Validate>(
     clippy::zombie_processes,
     reason = "the app outlives sway-things, which ends right after starting it"
 )]
-pub fn open(link: Option<&str>, err: &mut dyn Write) -> Exit {
+pub fn open(link: Option<&str>, err: &mut Stream<'_>) -> Exit {
     if let Some(text) = link {
         if let Err(error) = Link::parse(text, Registry::builtin()) {
-            let _ = writeln!(err, "{}", error_line(&error.text().translated()));
+            writeln!(err, "{}", error_line(&error.text().translated()));
             return Exit::Usage;
         }
     }
@@ -833,7 +846,7 @@ pub fn open(link: Option<&str>, err: &mut dyn Write) -> Exit {
             ),
             &[("program", &GUI), ("variable", &GUI_ENV)],
         );
-        let _ = writeln!(err, "{}", error_line(&text));
+        writeln!(err, "{}", error_line(&text));
         return Exit::Failure;
     };
     let mut command = std::process::Command::new(&gui);
@@ -849,7 +862,7 @@ pub fn open(link: Option<&str>, err: &mut dyn Write) -> Exit {
                 msg!("can't start {program}: {error}"),
                 &[("program", &gui.display()), ("error", &error)],
             );
-            let _ = writeln!(err, "{}", error_line(&text));
+            writeln!(err, "{}", error_line(&text));
             Exit::Failure
         }
     }
@@ -877,7 +890,7 @@ fn find_gui() -> Option<PathBuf> {
 async fn doctor_in<V: Validate>(
     session: &mut Session<V>,
     args: &DoctorArgs,
-    out: &mut dyn Write,
+    out: &mut Stream<'_>,
 ) -> Exit {
     let compositor = session.applier.compositor();
     let found = if session.applier.client().is_some() {
@@ -918,30 +931,30 @@ async fn doctor_in<V: Validate>(
     doctor(&checkup, None, args, out).await
 }
 
-/// Where the output goes. A closed pipe isn't worth an error of its own, so write errors are
-/// dropped.
-struct Io<'a> {
-    out: &'a mut dyn Write,
-    err: &'a mut dyn Write,
+/// Where the output goes: results to `out`, errors and warnings to `err`. Each keeps its first
+/// write error for [`stream::ended`].
+struct Io<'a, 'o, 'e> {
+    out: &'a mut Stream<'o>,
+    err: &'a mut Stream<'e>,
 }
 
-impl Io<'_> {
+impl Io<'_, '_, '_> {
     fn out(&mut self, text: impl fmt::Display) {
-        let _ = writeln!(self.out, "{text}");
+        writeln!(self.out, "{text}");
     }
 
     fn note(&mut self, text: impl fmt::Display) {
-        let _ = writeln!(self.err, "{text}");
+        writeln!(self.err, "{text}");
     }
 
     fn warn(&mut self, text: impl fmt::Display) {
         // TRANSLATORS: A warning on the command line.
         let line = trf(msg!("warning: {message}"), &[("message", &text)]);
-        let _ = writeln!(self.err, "{line}");
+        writeln!(self.err, "{line}");
     }
 
     fn error(&mut self, text: impl fmt::Display) -> &mut Self {
-        let _ = writeln!(self.err, "{}", error_line(&text));
+        writeln!(self.err, "{}", error_line(&text));
         self
     }
 }

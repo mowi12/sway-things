@@ -117,9 +117,7 @@ pub fn point(link: &Path, picture: &Path) -> io::Result<()> {
         _ => {}
     }
     std::os::unix::fs::symlink(picture, &staged)?;
-    std::fs::rename(&staged, link).inspect_err(|_| {
-        let _ = std::fs::remove_file(&staged);
-    })
+    std::fs::rename(&staged, link).inspect_err(|_| crate::atomic::remove_leftover(&staged))
 }
 
 /// Why the picture would change now.
@@ -362,10 +360,17 @@ pub fn program() -> PathBuf {
 
 /// Stops the timer of `output` (`None`: every output), if one runs.
 pub async fn unschedule(output: Option<&str>) {
-    let timer = format!("{}.timer", unit(output));
-    // Not running is fine, and without systemd there is nothing to stop.
+    stop_timers(&format!("{}.timer", unit(output))).await;
+}
+
+/// Stops the timers that match `pattern`, if any run.
+async fn stop_timers(pattern: &str) {
+    #[allow(
+        clippy::let_underscore_must_use,
+        reason = "a timer that doesn't run is stopped already, and without systemd there is nothing to stop"
+    )]
     let _ = async_process::Command::new("systemctl")
-        .args(["--user", "stop", "--quiet", &timer])
+        .args(["--user", "stop", "--quiet", pattern])
         .output()
         .await;
 }
@@ -437,10 +442,7 @@ pub async fn schedule(
 ///
 /// The first [`CycleError::Systemd`]; the other timers are started anyway.
 pub async fn reschedule(state: &State, program: &Path) -> Result<(), CycleError> {
-    let _ = async_process::Command::new("systemctl")
-        .args(["--user", "stop", "--quiet", &format!("{UNIT}*.timer")])
-        .output()
-        .await;
+    stop_timers(&format!("{UNIT}*.timer")).await;
     let mut result = Ok(());
     for shown in shown(state) {
         if shown.collection.change == Change::Login {

@@ -4,8 +4,9 @@
 //! The documents of a test page, best first: CUPS's own test page (`testprint`), the test page
 //! of cups-filters, and a plain page of our own for a CUPS without either.
 
-use std::fmt::Write as _;
 use std::path::Path;
+
+use crate::{push, pushln};
 
 /// A document to print as the test page.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -67,14 +68,14 @@ pub(super) fn plain_page() -> Vec<u8> {
     let mut offsets = Vec::new();
     for (i, object) in objects.iter().enumerate() {
         offsets.push(pdf.len());
-        let _ = write!(pdf, "{} 0 obj\n{object}\nendobj\n", i + 1);
+        push!(pdf, "{} 0 obj\n{object}\nendobj\n", i + 1);
     }
     let xref = pdf.len();
-    let _ = write!(pdf, "xref\n0 {}\n0000000000 65535 f \n", objects.len() + 1);
+    push!(pdf, "xref\n0 {}\n0000000000 65535 f \n", objects.len() + 1);
     for offset in offsets {
-        let _ = writeln!(pdf, "{offset:010} 00000 n ");
+        pushln!(pdf, "{offset:010} 00000 n ");
     }
-    let _ = write!(
+    push!(
         pdf,
         "trailer\n<< /Size {} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n",
         objects.len() + 1

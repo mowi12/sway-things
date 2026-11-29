@@ -29,6 +29,8 @@ panic = "deny"
 todo = "deny"
 dbg_macro = "deny"
 allow_attributes_without_reason = "deny"
+# A result dropped with `let _ =` is a failure nobody hears about: handled, reported, or dropped with a reason.
+let_underscore_must_use = "deny"
 
 [workspace.dependencies]
 anstream = "1"

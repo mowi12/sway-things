@@ -157,7 +157,7 @@ impl Window {
             move |entry| window.follow_typing(entry)
         ));
 
-        let _ = imp.model.set(model.clone());
+        crate::cell::init(&imp.model, model.clone());
         imp.pages.set_hexpand(true);
         imp.pages.set_vexpand(true);
 
@@ -274,7 +274,7 @@ impl Window {
             }
         ));
         self.set_child(Some(&panes));
-        let _ = imp.panes.set(panes);
+        crate::cell::init(&imp.panes, panes);
         // While narrow, the pane the keyboard focus moves to is shown: the search field on
         // Ctrl+F, the sidebar on Esc, the page on the welcome screen or a deep link.
         self.connect_focus_widget_notify(Self::follow_focus);

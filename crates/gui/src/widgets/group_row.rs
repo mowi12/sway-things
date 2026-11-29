@@ -117,12 +117,12 @@ impl GroupRow {
     pub fn new(model: &Model, group: SettingGroup, members: Vec<SettingRow>) -> Self {
         let row: Self = glib::Object::new();
         let imp = row.imp();
-        let _ = imp.group.set(group);
-        let _ = imp.model.set(model.clone());
+        crate::cell::init(&imp.group, group);
+        crate::cell::init(&imp.model, model.clone());
         for member in &members {
             member.set_grouped(true);
         }
-        let _ = imp.members.set(members);
+        crate::cell::init(&imp.members, members);
         row.build();
         row.set_expanded(false);
         model.connect_changed(glib::clone!(
@@ -218,7 +218,7 @@ impl GroupRow {
                 item
             })
             .collect();
-        let _ = imp.member_items.set(member_items);
+        crate::cell::init(&imp.member_items, member_items);
     }
 
     /// Toggles the row on `Enter` or `Space` without modifiers.
@@ -406,7 +406,7 @@ fn swatch() -> Swatch {
                 f64::from(fill.blue()),
                 f64::from(fill.alpha()),
             );
-            let _ = cr.fill_preserve();
+            crate::draw::done(cr.fill_preserve());
             let outline = area.color();
             cr.set_source_rgba(
                 f64::from(outline.red()),
@@ -415,7 +415,7 @@ fn swatch() -> Swatch {
                 0.35,
             );
             cr.set_line_width(1.0);
-            let _ = cr.stroke();
+            crate::draw::done(cr.stroke());
         }
     ));
     (area, color)

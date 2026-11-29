@@ -91,7 +91,7 @@ impl GeneratedWindow {
 
     fn build(&self, model: &Model) {
         let imp = self.imp();
-        let _ = imp.model.set(model.clone());
+        crate::cell::init(&imp.model, model.clone());
         self.set_title(Some(tr(msg!("Generated config"))));
         self.set_default_size(760, 560);
 

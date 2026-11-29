@@ -103,7 +103,7 @@ impl Mako {
         #[zbus(signal_emitter)] emitter: SignalEmitter<'_>,
     ) {
         self.modes = modes;
-        let _ = self.modes_changed(&emitter).await;
+        crate::dbus::sent(self.modes_changed(&emitter).await);
     }
 
     #[zbus(property)]
@@ -158,7 +158,7 @@ impl Swaync {
 
     async fn set_dnd(&mut self, state: bool, #[zbus(signal_emitter)] emitter: SignalEmitter<'_>) {
         self.dnd = state;
-        let _ = Self::subscribe_v2(&emitter, 0, state, false, false).await;
+        crate::dbus::sent(Self::subscribe_v2(&emitter, 0, state, false, false).await);
     }
 
     fn reload_config(&self) {
@@ -252,7 +252,7 @@ impl StandIn {
         }
         let address = address.trim().to_owned();
         if address.is_empty() {
-            let _ = daemon.kill();
+            crate::child::end(&mut daemon);
             return Err("dbus-daemon printed no address".into());
         }
         Ok(Self {
@@ -335,8 +335,10 @@ impl StandIn {
     /// Ends the stand-in daemon: it gives up the name and its connection closes.
     pub async fn stop(&mut self) {
         if let Some(server) = self.server.take() {
-            let _ = server.release_name(super::bus::NAME).await;
-            let _ = server.close().await;
+            // Either way the stand-in is gone for the test: a name it can't give up goes with
+            // its connection.
+            crate::dbus::sent(server.release_name(super::bus::NAME).await.map(|_| ()));
+            crate::dbus::sent(server.close().await);
         }
     }
 
@@ -349,7 +351,6 @@ impl StandIn {
 impl Drop for StandIn {
     fn drop(&mut self) {
         self.server = None;
-        let _ = self.daemon.kill();
-        let _ = self.daemon.wait();
+        crate::child::end(&mut self.daemon);
     }
 }

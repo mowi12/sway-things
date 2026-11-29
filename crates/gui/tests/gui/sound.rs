@@ -141,7 +141,9 @@ pub(crate) fn check_sound_device_volume(
     )?;
     // The server's changes from elsewhere show up, once the slider's own moment is over.
     run_until(Duration::from_secs(1), || false);
-    let _ = stand_in.pactl(&["set-sink-volume", "hdmi", "80%"]);
+    stand_in
+        .pactl(&["set-sink-volume", "hdmi", "80%"])
+        .map_err(|error| format!("  pactl: {error}"))?;
     ensure(
         run_until(Duration::from_secs(5), || {
             (scale.value() - 0.8).abs() < 0.01
@@ -166,7 +168,9 @@ pub(crate) fn check_sound_device_volume(
 /// only microphone can be chosen to make it the default again.
 pub(crate) fn check_sound_unknown_default(page: &SoundPage, stand_in: &SoundStandIn) -> Outcome {
     let pactl = |args: &[&str]| stand_in.pactl(args).unwrap_or_default();
-    let _ = stand_in.pactl(&["set-default-source", "hdmi.monitor"]);
+    stand_in
+        .pactl(&["set-default-source", "hdmi.monitor"])
+        .map_err(|error| format!("  pactl: {error}"))?;
     let items = |choice: &gtk::DropDown| choice.model().map_or(0, |model| model.n_items());
     ensure(
         run_until(Duration::from_secs(5), || {

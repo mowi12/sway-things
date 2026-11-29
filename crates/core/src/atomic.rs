@@ -108,13 +108,7 @@ impl Staged {
     pub(crate) fn commit(mut self) -> io::Result<()> {
         fs::rename(&self.temporary, &self.target)?;
         self.committed = true;
-        // Make the rename durable. Not every file system can sync a directory, and the data is
-        // already in place.
-        if let Some(directory) = self.target.parent() {
-            if let Ok(directory) = File::open(directory) {
-                let _ = directory.sync_all();
-            }
-        }
+        sync_directory(&self.target);
         Ok(())
     }
 
@@ -123,11 +117,7 @@ impl Staged {
     /// way.
     pub(crate) fn commit_new(self) -> io::Result<()> {
         fs::hard_link(&self.temporary, &self.target)?;
-        if let Some(directory) = self.target.parent() {
-            if let Ok(directory) = File::open(directory) {
-                let _ = directory.sync_all();
-            }
-        }
+        sync_directory(&self.target);
         Ok(())
     }
 }
@@ -135,10 +125,45 @@ impl Staged {
 impl Drop for Staged {
     fn drop(&mut self) {
         if !self.committed {
-            // Best effort: what counts is the error or the result that led here.
-            let _ = fs::remove_file(&self.temporary);
+            remove_leftover(&self.temporary);
         }
     }
+}
+
+/// Makes the new name of `target` durable by syncing its directory. Not every file system can
+/// sync a directory, and the data is in place already, so a failure is none of the write's.
+fn sync_directory(target: &Path) {
+    if let Some(directory) = target.parent() {
+        if let Ok(directory) = File::open(directory) {
+            #[allow(
+                clippy::let_underscore_must_use,
+                reason = "the data is in place already; the sync only makes its new name durable sooner"
+            )]
+            let _ = directory.sync_all();
+        }
+    }
+}
+
+/// Removes the directory `path` and what is in it, a leftover as [`remove_leftover`] says: a
+/// temporary directory, one a process that is gone left behind.
+pub(crate) fn remove_leftover_dir(path: &Path) {
+    #[allow(
+        clippy::let_underscore_must_use,
+        reason = "a leftover that can't be removed changes nothing about the step it is left from"
+    )]
+    let _ = fs::remove_dir_all(path);
+}
+
+/// Removes `path`, which only a step that didn't finish, or a lock let go, leaves behind: a
+/// temporary file, a lock, a file a failed step had started. What counts is the error or the
+/// result that led here, so a file that is gone already, or can't be removed, is no failure of
+/// its own.
+pub(crate) fn remove_leftover(path: &Path) {
+    #[allow(
+        clippy::let_underscore_must_use,
+        reason = "a leftover that can't be removed changes nothing about the step it is left from"
+    )]
+    let _ = fs::remove_file(path);
 }
 
 #[cfg(test)]

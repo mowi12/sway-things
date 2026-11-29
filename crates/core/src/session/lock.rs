@@ -111,7 +111,7 @@ impl Lock {
                 .open(&path)
             {
                 if file.write_all(token.as_bytes()).is_err() {
-                    let _ = std::fs::remove_file(&path);
+                    crate::atomic::remove_leftover(&path);
                     return None;
                 }
                 return Some(Self { path, token });
@@ -129,11 +129,15 @@ impl Lock {
             if moved != held {
                 // Another process took it over and made a new lock meanwhile: put back (never
                 // over a lock that is there again).
+                #[allow(
+                    clippy::let_underscore_must_use,
+                    reason = "a lock that is there again wins: then the one moved aside isn't put back, and is removed"
+                )]
                 let _ = std::fs::hard_link(&aside, &path);
-                let _ = std::fs::remove_file(&aside);
+                crate::atomic::remove_leftover(&aside);
                 return None;
             }
-            let _ = std::fs::remove_file(&aside);
+            crate::atomic::remove_leftover(&aside);
         }
         None
     }
@@ -143,7 +147,7 @@ impl Drop for Lock {
     fn drop(&mut self) {
         // Only while it is still ours: a lock taken over meanwhile belongs to someone else.
         if std::fs::read_to_string(&self.path).is_ok_and(|held| held == self.token) {
-            let _ = std::fs::remove_file(&self.path);
+            crate::atomic::remove_leftover(&self.path);
         }
     }
 }

@@ -16,7 +16,6 @@
 //! it waits for `QUIT`; or in external UI mode a key file with the fields, and exits.
 
 use std::collections::HashMap;
-use std::fmt::Write as _;
 use std::fs;
 use std::os::unix::fs::{MetadataExt, PermissionsExt};
 use std::path::{Path, PathBuf};
@@ -28,6 +27,7 @@ use zbus::zvariant::OwnedValue;
 
 use super::agent::Settings;
 use super::clean;
+use crate::push;
 
 /// Where the plugins' `.name` files are, after the directory in `NM_VPN_PLUGIN_DIR`.
 const PLUGIN_DIRS: [&str; 2] = ["/usr/lib/NetworkManager/VPN", "/etc/NetworkManager/VPN"];
@@ -247,10 +247,10 @@ impl Request {
         let mut input = String::new();
         let fits = |(key, value): &&(String, String)| !key.contains('\n') && !value.contains('\n');
         for (key, value) in self.data.iter().filter(fits) {
-            let _ = write!(input, "DATA_KEY={key}\nDATA_VAL={value}\n\n");
+            push!(input, "DATA_KEY={key}\nDATA_VAL={value}\n\n");
         }
         for (key, value) in self.secrets.iter().filter(fits) {
-            let _ = write!(input, "SECRET_KEY={key}\nSECRET_VAL={value}\n\n");
+            push!(input, "SECRET_KEY={key}\nSECRET_VAL={value}\n\n");
         }
         input.push_str("DONE\n\n");
         input
@@ -343,8 +343,16 @@ pub(super) async fn run(
     }
     let secrets = read_secrets(stdout).await?;
     // The dialog waits for this before it exits by itself.
-    let _ = stdin.write_all(b"QUIT\n\n").await;
-    let _ = stdin.flush().await;
+    let quit = async {
+        stdin.write_all(b"QUIT\n\n").await?;
+        stdin.flush().await
+    }
+    .await;
+    #[allow(
+        clippy::let_underscore_must_use,
+        reason = "a dialog that can't be told to quit ended already, and the secrets were read"
+    )]
+    let _ = quit;
     child.release();
     Ok(Outcome::Secrets(secrets))
 }
@@ -375,7 +383,7 @@ impl Running {
 impl Drop for Running {
     fn drop(&mut self) {
         if let Some(child) = self.0.as_mut() {
-            let _ = child.kill();
+            crate::child::kill(child);
         }
     }
 }

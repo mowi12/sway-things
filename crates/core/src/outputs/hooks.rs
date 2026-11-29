@@ -96,7 +96,7 @@ pub async fn displays(
     // The mirrors may be gone: started again (nothing changes where kanshi's profile did it
     // already). The workspaces are placed by `hook workspaces`, which runs at the same time.
     // Its IPC errors are those of a picture that doesn't start: a display is on all the same.
-    let _ = mirror(client, env, problems).await;
+    crate::best_effort::repeated_later(mirror(client, env, problems).await);
     ensured
 }
 
@@ -127,7 +127,7 @@ pub async fn workspaces(
     if let Some(mut profiles) = profiles {
         // A picture of this combination that went (its window closed, say) comes back.
         // Its IPC errors are those of a picture that doesn't start: the placement stands.
-        let _ = mirror::heal(client, &mut profiles, problems).await;
+        crate::best_effort::repeated_later(mirror::heal(client, &mut profiles, problems).await);
         // kanshi just applied a profile, maybe a copy of the user's own made before they
         // changed it: the copies are made again, and kanshi reads them if they changed (and
         // runs this hook once more, which then finds them as they are).

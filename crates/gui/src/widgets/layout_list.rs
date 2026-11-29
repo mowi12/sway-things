@@ -96,8 +96,8 @@ impl LayoutList {
     pub fn new(model: &Model, row: &SettingRow) -> Self {
         let list: Self = glib::Object::new();
         let imp = list.imp();
-        let _ = imp.row.set(row.clone());
-        let _ = imp.model.set(model.clone());
+        crate::cell::init(&imp.row, row.clone());
+        crate::cell::init(&imp.model, model.clone());
         if let Some(layout) = list.layout_manager().and_downcast::<gtk::BoxLayout>() {
             layout.set_orientation(gtk::Orientation::Vertical);
             layout.set_spacing(10);

@@ -26,13 +26,13 @@ pub mod stand_in;
 mod test_page;
 
 use std::fmt;
-use std::fmt::Write as _;
 
 /// Strings from printers and other users can hold anything: they are cleaned like the names the
 /// D-Bus services report.
 pub(crate) use crate::dbus::clean;
 use crate::i18n::{Msg, Text};
 use crate::msg;
+use crate::push;
 
 pub use admin::Bus;
 pub use cups::Cups;
@@ -648,7 +648,7 @@ pub(crate) fn percent_encode(text: &str) -> String {
         if byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'.' | b'_' | b'~') {
             out.push(char::from(byte));
         } else {
-            let _ = write!(out, "%{byte:02X}");
+            push!(out, "%{byte:02X}");
         }
     }
     out
