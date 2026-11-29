@@ -48,7 +48,17 @@
 - **`persist`** saves the settings files, generates every file and writes those that changed. The result has the outcome
   per file, so the caller can show sway's errors with the settings behind them and ask before it overwrites a file that
   was changed outside. The CLI calls it right after the change. The GUI asks the applier when saving is due, 500 ms
-  after the last change, and waits for that with a timer of its main loop.
+  after the last change, and waits for that with a timer of its main loop. In order, it saves the settings, remembers
+  the displays and keeps kanshi's file, prepares what the lines name, has the stateful parts keep their files
+  (`Sessions::before_write`: the notification daemon's), then generates and writes, keeps the files of other programs
+  and runs their follow-ups, and sets up the bar.
+- **Stateful parts** (`participant::Sessions`): a feature that keeps state between changes and does async work around
+  persisting is a part of `Sessions`, one typed field each (today the notification daemon, `notifications::Session`).
+  The applier calls every part through the same hooks: `touched` for each change it makes, `before_write` in `persist`,
+  and `problems`, each told once (`Applier::problems`, which the CLI and the GUI show). A part never sees `Applier`: for
+  each call it is lent a `live::Live` made of the applier's fields (the client, the state, the changes that wait,
+  whether a risky change waits), so the applier's fields stay private and a part is tested on a `Live` of its own. The
+  front ends reach a part through `applier.sessions()` and `sessions_mut()`, for example `sessions().daemon().bus()`.
 - **Changes on disk:** when the watcher reports the settings files, `reload` loads them, sends the changed settings
   (those of one directive once) and leaves the rest to `persist`. The file wins, so a command that fails undoes nothing
   and is reported. Risky settings aren't sent; they are in effect after the next reload of sway.

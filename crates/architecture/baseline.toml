@@ -12,18 +12,6 @@ why = "The applier names the bar for its problems and the bar's setup after pers
 [[violation]]
 rule = "R7-participants"
 from = "core::apply"
-to = "core::notifications::bus"
-why = "The applier keeps the notification daemon's files and switches the daemon itself (`keep_daemon_files`, `switch_daemon`), with three fields of its own. Repair: the daemon's participant holds them."
-
-[[violation]]
-rule = "R7-participants"
-from = "core::apply"
-to = "core::notifications::files"
-why = "The applier keeps the notification daemon's files and switches the daemon itself (`keep_daemon_files`, `switch_daemon`), with three fields of its own. Repair: the daemon's participant holds them."
-
-[[violation]]
-rule = "R7-participants"
-from = "core::apply"
 to = "core::outputs"
 why = "The displays, kanshi and the mirrors are part of the applier and its safety net (9 fields, `Displays`). Repair: a displays participant (`DisplaysSync`) holds them; the last step of the seam, since it touches the safety net."
 
@@ -74,42 +62,6 @@ rule = "R7-participants"
 from = "core::apply::bar"
 to = "core::bar::waybar"
 why = "The applier sets up the bar after persist itself (`keep_bar`: waybar's files, its process, swaybar's lines). Repair: the bar's participant keeps them, with the applier's bar fields."
-
-[[violation]]
-rule = "R7-participants"
-from = "core::apply::daemon"
-to = "core::notifications"
-why = "The applier keeps the notification daemon's files and switches the daemon itself (`keep_daemon_files`, `switch_daemon`), with three fields of its own. Repair: the daemon's participant holds them."
-
-[[violation]]
-rule = "R7-participants"
-from = "core::apply::daemon"
-to = "core::notifications::bus"
-why = "The applier keeps the notification daemon's files and switches the daemon itself (`keep_daemon_files`, `switch_daemon`), with three fields of its own. Repair: the daemon's participant holds them."
-
-[[violation]]
-rule = "R7-participants"
-from = "core::apply::daemon"
-to = "core::notifications::files"
-why = "The applier keeps the notification daemon's files and switches the daemon itself (`keep_daemon_files`, `switch_daemon`), with three fields of its own. Repair: the daemon's participant holds them."
-
-[[violation]]
-rule = "R7-participants"
-from = "core::apply::daemon"
-to = "core::notifications::mako"
-why = "The applier keeps the notification daemon's files and switches the daemon itself (`keep_daemon_files`, `switch_daemon`), with three fields of its own. Repair: the daemon's participant holds them."
-
-[[violation]]
-rule = "R7-participants"
-from = "core::apply::daemon"
-to = "core::notifications::starts"
-why = "The applier keeps the notification daemon's files and switches the daemon itself (`keep_daemon_files`, `switch_daemon`), with three fields of its own. Repair: the daemon's participant holds them."
-
-[[violation]]
-rule = "R7-participants"
-from = "core::apply::daemon"
-to = "core::notifications::swaync"
-why = "The applier keeps the notification daemon's files and switches the daemon itself (`keep_daemon_files`, `switch_daemon`), with three fields of its own. Repair: the daemon's participant holds them."
 
 [[violation]]
 rule = "R7-participants"

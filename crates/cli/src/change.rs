@@ -454,8 +454,9 @@ pub(super) async fn persist<V: Validate>(
         Ok(persisted) => persisted,
         Err(error) => return fail(io, &error),
     };
-    // The files of the notification daemon are best effort: the settings are saved.
-    if let Some(problem) = session.applier.take_daemon_problem() {
+    // What the parts of the session do on the side (the notification daemon's files) is best
+    // effort: the settings are saved.
+    for problem in session.applier.problems() {
         io.warn(problem.translated());
     }
     let mut exit = Exit::Ok;

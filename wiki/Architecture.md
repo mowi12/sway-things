@@ -85,7 +85,7 @@ Each module starts with a doc comment that says what it is for; this map is wher
 | core | `paths`, `state`, `ui_state`, `watch`, `atomic`, `best_effort` | where Sway Things keeps its files and the XDG directories of the session (`paths::Dirs`), the settings files, the window state, the file watcher, atomic writes, steps whose failure is noted for the caller instead of stopping the whole ([State](#state)) |
 | core | `push`, `child`, `channel` | building a `String` with `push!`/`pushln!`, ending and reaping child processes, handing a value to a channel whose receiver may be gone ([Results that may fail](#results-that-may-fail)) |
 | core | `generate`, `manifest`, `command`, `version` | the generated sway files and the record of every generated file, the typed sway commands, version gating ([Generated files](#generated-files-and-the-file-rule), [command builders](Applying-Settings.md#sway-command-builders)) |
-| core | `apply`, `view` | changing a setting end to end, and what a row shows ([Applying Settings](Applying-Settings.md)) |
+| core | `apply`, `view`, `live` | changing a setting end to end, what a row shows, and what a stateful part may use of the applier for one call with the changes that wait ([Applying Settings](Applying-Settings.md)) |
 | core | `ipc`, `devices`, `sway_config`, `include`, `conflict`, `xkb`, `cursor`, `look`, `editor` | reading sway and the user's config ([Reading Sway](Reading-Sway.md)) |
 | core | `outputs` | displays, kanshi, workspace placement, mirroring ([Outputs](Outputs.md)) |
 | core | `bindings`, `swayosd` | every key binding of the config and of Sway Things, the bindings the Keyboard Shortcuts page writes, and how a change of them is sent; whether SwayOSD, which the media keys can show, is installed and its server runs ([Key bindings](Reading-Sway.md#key-bindings)) |
@@ -465,7 +465,11 @@ manager reading environment.d again, the portals restarting); the one who applie
 (`FollowUp::run`) and reports what they say (`Done`): `Applier::persist` the ones of the files it wrote, the command
 line the ones of a change. So `generate`, `apply` and `doctor` don't name the features, and the architecture test holds
 them to it (`R7-participants`); what they still name is in the baseline, each with the participant that takes it over:
-the displays and kanshi, the notification daemon's files, the bar's process and the doctor's checks.
+the displays and kanshi, the bar's process and the doctor's checks.
+
+A feature that keeps state between changes or does async work around persisting is a part of `participant::Sessions`
+instead (the notification daemon, `notifications::Session`): the applier calls each part through the same hooks and
+lends it a `live::Live` for the call ([Applying Settings](Applying-Settings.md)).
 
 ## Generated files and the file rule
 
