@@ -945,13 +945,15 @@ impl Model {
         })
     }
 
-    /// The stylesheet of the Bar page's preview of waybar, under the class `root`: ours and the
-    /// user's own, confined to the preview.
+    /// The stylesheet of the Bar page's preview of waybar with the module definitions
+    /// `modules` ([`Self::bar_modules`]), under the class `root`: ours and the user's own,
+    /// confined to the preview.
     pub fn bar_preview_css(
         &self,
         root: &str,
+        modules: &sway_things_core::bar::Modules,
     ) -> Option<sway_things_core::bar::preview::PreviewCss> {
-        self.bar_preset_css(None, root)
+        self.bar_preset_css(None, root, modules)
     }
 
     /// The stylesheet of a preview like [`Self::bar_preview_css`], with `preset` applied in
@@ -960,8 +962,8 @@ impl Model {
         &self,
         preset: Option<&str>,
         root: &str,
+        modules: &sway_things_core::bar::Modules,
     ) -> Option<sway_things_core::bar::preview::PreviewCss> {
-        let modules = self.bar_modules().and_then(Result::ok).unwrap_or_default();
         let core = self.imp().core.borrow();
         let core = core.as_ref()?;
         let sway = Some(core.status.config());
@@ -969,10 +971,10 @@ impl Model {
             Some(id) => sway_things_core::bar::preview::stylesheet(
                 &sway_things_core::bar::style::with_preset(&core.state, id),
                 sway,
-                &modules,
+                modules,
                 root,
             ),
-            None => sway_things_core::bar::preview::stylesheet(&core.state, sway, &modules, root),
+            None => sway_things_core::bar::preview::stylesheet(&core.state, sway, modules, root),
         })
     }
 

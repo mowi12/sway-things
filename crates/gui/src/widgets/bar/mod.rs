@@ -65,6 +65,8 @@ pub(crate) struct Ctx {
     shown: RefCell<Vec<(String, glib::WeakRef<gtk::Widget>)>>,
     /// The item the lanes point at (a group under the pointer or with the focus there).
     marked: RefCell<Option<String>>,
+    /// The module definitions the parts show, read once until the main loop is idle.
+    shown_modules: RefCell<Option<Rc<Modules>>>,
 }
 
 thread_local! {
@@ -86,6 +88,7 @@ impl Ctx {
                         voice: RefCell::new(glib::WeakRef::new()),
                         shown: RefCell::new(Vec::new()),
                         marked: RefCell::new(None),
+                        shown_modules: RefCell::new(None),
                     })
                 })
                 .clone()
@@ -187,6 +190,25 @@ impl Ctx {
             .bar_modules()
             .and_then(Result::ok)
             .unwrap_or_default()
+    }
+
+    /// The module definitions the parts show when the model changed, like [`Self::modules`]
+    /// but read once for all of them: kept until the main loop turns to its next source,
+    /// before anything else runs. A change of the page reads them with [`Self::modules`].
+    pub(crate) fn shown_modules(self: &Rc<Self>) -> Rc<Modules> {
+        if let Some(modules) = self.shown_modules.borrow().as_ref() {
+            return Rc::clone(modules);
+        }
+        let modules = Rc::new(self.modules());
+        self.shown_modules.replace(Some(Rc::clone(&modules)));
+        let weak = Rc::downgrade(self);
+        glib::idle_add_local_full(glib::Priority::HIGH, move || {
+            if let Some(ctx) = weak.upgrade() {
+                ctx.shown_modules.replace(None);
+            }
+            glib::ControlFlow::Break
+        });
+        modules
     }
 
     /// Notes the items the preview shows now, by name.

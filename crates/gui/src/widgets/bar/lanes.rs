@@ -170,7 +170,7 @@ impl Lanes {
         let weak = Rc::downgrade(ctx);
         follow(ctx.model(), &root, move || {
             let Some(ctx) = weak.upgrade() else { return };
-            let modules = ctx.modules();
+            let modules = ctx.shown_modules();
             let locked = ctx.locked(keys::MODULES_LEFT);
             for lane in &lanes {
                 lane.refresh(&ctx, &modules);

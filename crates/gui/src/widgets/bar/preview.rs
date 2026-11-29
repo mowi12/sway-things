@@ -591,9 +591,10 @@ fn refresh(ctx: &Rc<Ctx>, class: &str, provider: &gtk::CssProvider, parts: &Part
         integer(keys::MARGIN_BOTTOM),
         integer(keys::MARGIN_LEFT),
     ];
+    let modules = ctx.shown_modules();
     let mut extra = Extra::None;
     let stylesheets = if waybar {
-        let preview_css = ctx.model().bar_preview_css(bar_class);
+        let preview_css = ctx.model().bar_preview_css(bar_class, &modules);
         let css = preview_css
             .as_ref()
             .map_or("", |preview_css| preview_css.css.as_str());
@@ -701,11 +702,6 @@ fn refresh(ctx: &Rc<Ctx>, class: &str, provider: &gtk::CssProvider, parts: &Part
     };
     scroller.set_halign(halign);
     scroller.set_valign(valign);
-    let modules = ctx
-        .model()
-        .bar_modules()
-        .and_then(Result::ok)
-        .unwrap_or_default();
     let lanes = [
         (keys::MODULES_LEFT, tr(msg!("Left")), "modules-left"),
         (keys::MODULES_CENTER, tr(msg!("Center")), "modules-center"),

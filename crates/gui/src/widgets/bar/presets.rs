@@ -173,12 +173,13 @@ fn preset_integer(preset: &Preset, key: &str, default: i64) -> i64 {
 
 /// Builds the small bar of each card from the first of the user's items and loads the rules of
 /// every look, each confined to its card; only when the items or the rules changed.
-fn draw_thumbs(ctx: &Ctx, thumbs: &[Thumb], provider: &gtk::CssProvider, drawn: &RefCell<String>) {
-    let modules = ctx
-        .model()
-        .bar_modules()
-        .and_then(Result::ok)
-        .unwrap_or_default();
+fn draw_thumbs(
+    ctx: &Rc<Ctx>,
+    thumbs: &[Thumb],
+    provider: &gtk::CssProvider,
+    drawn: &RefCell<String>,
+) {
+    let modules = ctx.shown_modules();
     let take = |key, count: usize| ctx.list(key).into_iter().take(count).collect::<Vec<_>>();
     let left = take(keys::MODULES_LEFT, 2);
     let center = take(keys::MODULES_CENTER, 1);
@@ -191,7 +192,7 @@ fn draw_thumbs(ctx: &Ctx, thumbs: &[Thumb], provider: &gtk::CssProvider, drawn: 
         rules.push_str(&mimic::reset(&thumb.class));
         if let Some(css) = ctx
             .model()
-            .bar_preset_css(Some(thumb.preset.id), &thumb.class)
+            .bar_preset_css(Some(thumb.preset.id), &thumb.class, &modules)
         {
             rules.push_str(&css.css);
         }
