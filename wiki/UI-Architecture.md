@@ -236,8 +236,10 @@
   node per module from a `Box` subclass, and draws them with the stylesheet waybar gets, ours and the user's own,
   confined to the preview by `bar::preview` and loaded above the user's `gtk.css` after a rule that unsets every
   property; for swaybar a CSS provider of its own from the look, `bar::style::preview`; over the wallpaper of the
-  Wallpaper page, drawn from a scaled copy read off the main loop; its text summary is the accessible description) and
-  the card of the bar program (`backend.rs`: its state in one line, the dialog that switches it and says what the other
+  Wallpaper page, drawn from a scaled copy read off the main loop; its text summary is the accessible description; on a
+  `changed` it loads a stylesheet only when its text changed, since that restyles the window, and builds the items again
+  only when what they are built from changed: the names, the definitions, the stylesheets and the bar program) and the
+  card of the bar program (`backend.rs`: its state in one line, the dialog that switches it and says what the other
   program can't show, and in _Details_ how the bar runs, `status.rs`, read again every three seconds while shown). The
   rows of the bar program and the item lists are built but not shown (`parts::is_hidden`); their widgets stand for them
   in deep links (`parts::anchors`). In their place the lanes (`lanes.rs`): three `ListBox`es side by side, the same
