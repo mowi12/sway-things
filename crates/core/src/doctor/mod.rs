@@ -194,7 +194,7 @@ impl<V: Validate> Checkup<'_, V> {
         progress(Step::Section(Section::Generated));
         self.files(generated.as_deref(), &mut findings, &mut progress)
             .await;
-        self.bar(&mut findings);
+        self.bar(&mut findings).await;
         progress(Step::Section(Section::Conflicts));
         self.conflicts(&mut findings);
         if let Some(check) = &self.apps {

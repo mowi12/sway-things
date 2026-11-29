@@ -29,9 +29,10 @@
 //! functions given to [`Analysis::build`] as exempt (fast, bounded scans) never block.
 //!
 //! **Calls** are paths that name a function node: `a::b::f(..)`, `Type::f(..)`, `Self::f(..)`,
-//! `f(..)` after `use a::b::f`, and such a path passed as a value (`.map(Self::read)`). Method calls
-//! (`x.f()`) are not followed: without types their receiver is unknown. Calls inside macro bodies
-//! that parse as expressions (`format!`, `glib::clone!`) count.
+//! `f(..)` after `use a::b::f`, and such a path passed as a value (`.map(Self::read)`), and a method
+//! called on `self` (`self.f()`, as `Self::f`). Other method calls (`x.f()`, `self.field.f()`) are
+//! not followed: without types their receiver is unknown. Calls inside macro bodies that parse as
+//! expressions (`format!`, `glib::clone!`) count.
 //!
 //! A function **blocks** when its body uses a primitive or calls a function that blocks. What runs
 //! in the closure (or the function) given to `gio::spawn_blocking`, `blocking::unblock` or
@@ -594,6 +595,14 @@ impl<'ast> Visit<'ast> for Body<'_> {
                 self.process_calls.push((line, self.off_thread));
             }
             _ => {}
+        }
+        // `self.f()` calls `Self::f`; on any other receiver the type is unknown.
+        if let (Expr::Path(receiver), Some((owner, path))) = (&*call.receiver, self.owner) {
+            if receiver.qself.is_none() && receiver.path.is_ident("self") {
+                let mut path = path.clone();
+                path.push(method);
+                self.push(Target::Function(*owner, path), call.method.span());
+            }
         }
         visit::visit_expr_method_call(self, call);
     }

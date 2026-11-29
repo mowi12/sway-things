@@ -144,12 +144,10 @@ fn draw_samples(row: &SettingRow) {
             label.set_text(&title);
         }
         let icons = content.last_child();
-        let name = super::values::ICON_THEMES.with(|known| {
-            known
-                .iter()
-                .find(|theme| theme.title == title)
-                .map(|theme| theme.name.clone())
-        });
+        let name = crate::themes::icon()
+            .iter()
+            .find(|theme| theme.title == title)
+            .map(|theme| theme.name.clone());
         // A theme that isn't installed shows no icons rather than another theme's.
         if let Some(icons) = &icons {
             icons.set_visible(name.is_some());

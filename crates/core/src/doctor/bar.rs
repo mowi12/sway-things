@@ -16,7 +16,7 @@ use crate::msg;
 
 impl<V: Validate> Checkup<'_, V> {
     /// The findings about the bar.
-    pub(super) fn bar(&self, findings: &mut Vec<Finding>) {
+    pub(super) async fn bar(&self, findings: &mut Vec<Finding>) {
         let backend = Backend::of(self.state);
         if backend == Backend::None {
             return;
@@ -69,7 +69,7 @@ impl<V: Validate> Checkup<'_, V> {
         if !looks || !matches!(self.found, super::Found::Session(_)) {
             return;
         }
-        self.bar_running(&files, findings);
+        self.bar_running(&files, findings).await;
     }
 
     /// The bars of the user's that Sway Things' waybar shows in place of, and stored ones their
@@ -118,14 +118,10 @@ impl<V: Validate> Checkup<'_, V> {
     }
 
     /// Which waybar runs, what went wrong when it was last started, and a line that may start
-    /// it.
-    ///
-    /// # Blocking
-    ///
-    /// Reads `/proc` for the running waybar processes.
-    fn bar_running(&self, files: &WaybarFiles, findings: &mut Vec<Finding>) {
+    /// it. `/proc` is read for the running waybar processes off the executor.
+    async fn bar_running(&self, files: &WaybarFiles, findings: &mut Vec<Finding>) {
         let generated = self.locations.directory();
-        let running = process::running();
+        let running = process::running_unblocked().await;
         let ours = running.iter().filter(|waybar| waybar.runs(files)).count();
         let starter = Starter::detect(self.status.config(), generated, &running, files);
         if let Some(problem) = process::last_problem() {
