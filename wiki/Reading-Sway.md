@@ -225,12 +225,12 @@ the config or the settings files changed on disk.
 - **`seat` options** count for `seat *` and the default seat, `seat0`: Sway Things sets every seat with `seat *`, and
   sway takes the cursor of the default seat for `XCURSOR_THEME`. Lines for other seats are left out.
 - **`output` settings** merge per output the same way: for one output, the last line wins among those for `*`, for its
-  name and for its identifier (`Known::outputs` matches a line by name with the output stored by its identifier; without
-  the outputs only lines for `*` and the identifier count). sway's own merging depends on whether the output is
-  connected while it reads the line (`store_output_config` in `sway/config/output.c`): at a reload it is, and the last
-  line wins as reported; at a login it usually isn't yet, and a line by the identifier (as Sway Things writes it) wins
-  over one by the name wherever it stands. The report follows the reload, which is when a change made in the app meets
-  the user's lines.
+  name and for its identifier (`Known::outputs`, any `SessionOutputs` such as `outputs::Outputs`, matches a line by name
+  with the output stored by its identifier; without the outputs only lines for `*` and the identifier count). sway's own
+  merging depends on whether the output is connected while it reads the line (`store_output_config` in
+  `sway/config/output.c`): at a reload it is, and the last line wins as reported; at a login it usually isn't yet, and a
+  line by the identifier (as Sway Things writes it) wins over one by the name wherever it stands. The report follows the
+  reload, which is when a change made in the app meets the user's lines.
 - **One line, several settings:** a `client.*` line sets all five colors, so every setting of the group reports it, and
   storing one color makes the user's line dead for all of them.
 - **What counts:** a line sway rejects sets nothing and never wins; a line with a value the setting can't hold still
@@ -324,17 +324,17 @@ single line, its keys and its command are read in `crates/core/src/sway_config/b
   there and makes the unbind always succeed. Then the media keys with `--no-warn`, as switching them on means taking
   those keys; then the bindings of the items, without `--no-warn`, so sway still warns about a duplicate nobody asked
   for. An item that can't be written becomes a comment. `SwayCmd::binding` renders a line for both targets.
-- **Applied live** (`bindings::live`, `Applier::apply_bindings`): the table of the whole config is worked out with the
-  bindings before and after the change, and only the difference in the default mode is sent: a binding that is gone is
-  unbound (after a placeholder), a new or changed one is bound with `--no-warn`. So undoing a change binds the user's
-  line again with its command from their config. The applier knows the user's config through `Applier::follow`
-  (`Applier::open` once, the app again before each change); without it, or for a binding that can't be sent exactly (a
-  user's command with a backslash), the change waits for a reload. A command sway rejects (an unknown key) undoes what
-  was sent and keeps nothing. A binding whose options changed is bound again (every option counts but `--no-warn`); one
-  whose `--to-code` changed is unbound first, since sway may keep it in another list. The commands follow the order of
-  the table, so where several bindings change at once, a binding sent later replaces an earlier one of the same keys, as
-  in the file; the list sway ends up with is the same, though its order (which decides between two bindings that clash
-  without being the same) can differ from that after a reload.
+- **Applied live** (`bindings::live` through `participant::binding_commands`, `Applier::apply_bindings`): the table of
+  the whole config is worked out with the bindings before and after the change, and only the difference in the default
+  mode is sent: a binding that is gone is unbound (after a placeholder), a new or changed one is bound with `--no-warn`.
+  So undoing a change binds the user's line again with its command from their config. The applier knows the user's
+  config through `Applier::follow` (`Applier::open` once, the app again before each change); without it, or for a
+  binding that can't be sent exactly (a user's command with a backslash), the change waits for a reload. A command sway
+  rejects (an unknown key) undoes what was sent and keeps nothing. A binding whose options changed is bound again (every
+  option counts but `--no-warn`); one whose `--to-code` changed is unbound first, since sway may keep it in another
+  list. The commands follow the order of the table, so where several bindings change at once, a binding sent later
+  replaces an earlier one of the same keys, as in the file; the list sway ends up with is the same, though its order
+  (which decides between two bindings that clash without being the same) can differ from that after a reload.
 - **Editing** (`bindings::edit`): the page's changes as new lists of items: `add` (a binding of the user's on the same
   keys becomes a change item; one of Sway Things' is replaced, a change on the same keys keeps only its unbind),
   `change`, `remove` (a change keeps its unbind) and `restore`, which takes only the item of its row.

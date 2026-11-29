@@ -82,7 +82,7 @@ Each module starts with a doc comment that says what it is for; this map is wher
 | Crate | Module | What it is |
 | --- | --- | --- |
 | core | `registry` | every setting, defined once ([Settings registry](#settings-registry)) |
-| core | `paths`, `state`, `ui_state`, `watch`, `atomic`, `best_effort` | where Sway Things keeps its files, the settings files, the window state, the file watcher, atomic writes, steps whose failure is noted for the caller instead of stopping the whole ([State](#state)) |
+| core | `paths`, `state`, `ui_state`, `watch`, `atomic`, `best_effort` | where Sway Things keeps its files and the XDG directories of the session (`paths::Dirs`), the settings files, the window state, the file watcher, atomic writes, steps whose failure is noted for the caller instead of stopping the whole ([State](#state)) |
 | core | `push`, `child`, `channel` | building a `String` with `push!`/`pushln!`, ending and reaping child processes, handing a value to a channel whose receiver may be gone ([Results that may fail](#results-that-may-fail)) |
 | core | `generate`, `manifest`, `command`, `version` | the generated sway files and the record of every generated file, the typed sway commands, version gating ([Generated files](#generated-files-and-the-file-rule), [command builders](Applying-Settings.md#sway-command-builders)) |
 | core | `apply`, `view` | changing a setting end to end, and what a row shows ([Applying Settings](Applying-Settings.md)) |
@@ -115,8 +115,8 @@ top-level module fails the test until it has a layer there and here.
 | 0 foundation | `i18n`, `atomic`, `delegate`, `dbus`, `systemd`, `version`, `watch`, `session`, `manifest`, `best_effort`, `push`, `child`, `channel` |
 | 1 sway | `command`, `sway_config`, `ipc` |
 | 2 registry | `registry` |
-| 3 state | `paths`, `state`, `include`, `ui_state` |
-| 4 features | `apps`, `bar`, `bindings`, `bluetooth`, `brightness`, `capture`, `conflict`, `cursor`, `devices`, `editor`, `environment`, `gsettings`, `look`, `network`, `night_light`, `notifications`, `outputs`, `packages`, `printers`, `region`, `scanners`, `sound`, `swayosd`, `system`, `theme`, `wallpaper`, `xkb` |
+| 3 state | `paths`, `state`, `include`, `ui_state`, `devices`, `gsettings`, `conflict` |
+| 4 features | `apps`, `bar`, `bindings`, `bluetooth`, `brightness`, `capture`, `cursor`, `editor`, `environment`, `look`, `network`, `night_light`, `notifications`, `outputs`, `packages`, `printers`, `region`, `scanners`, `sound`, `swayosd`, `system`, `theme`, `wallpaper`, `xkb` |
 | 5 assembly | `participant`, `generate`, `view` |
 | 6 use cases | `apply`, `doctor` |
 

@@ -61,7 +61,6 @@ use std::path::Path;
 
 use crate::devices::{Device, Devices};
 use crate::include::IncludeStatus;
-use crate::outputs::Outputs;
 use crate::registry::{Block, ReadError, Registry, Scope, Setting, Value};
 use crate::sway_config::Directive;
 
@@ -80,12 +79,39 @@ pub enum Order {
 /// The input devices and outputs of the session, as far as they are known. Lines of the user's
 /// config that name them are matched with them: a line for a device of another type is left out,
 /// and a line that names an output by its name counts for the output stored by its identifier.
-#[derive(Debug, Clone, Copy, Default)]
+#[derive(Clone, Copy, Default)]
 pub struct Known<'a> {
     /// The input devices.
     pub devices: Option<&'a Devices>,
-    /// The outputs.
-    pub outputs: Option<&'a Outputs>,
+    /// The outputs (`outputs::Outputs`).
+    pub outputs: Option<&'a dyn SessionOutputs>,
+}
+
+impl std::fmt::Debug for Known<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Known")
+            .field("devices", &self.devices)
+            .field(
+                "outputs",
+                &self.outputs.map(|outputs| outputs.identifiers()),
+            )
+            .finish()
+    }
+}
+
+/// What the session knows of its outputs (`outputs::Outputs`): how sway's names map to the
+/// identifiers settings are stored by, and what an output runs with.
+pub trait SessionOutputs {
+    /// The identifier of the connected output that `selector` names, by its name (`eDP-1`) or as
+    /// sway identifies it.
+    fn identifier_of(&self, selector: &str) -> Option<&str>;
+
+    /// The identifiers of every output: those connected, then those that only have stored
+    /// settings.
+    fn identifiers(&self) -> Vec<&str>;
+
+    /// What the output `identifier` runs with for the setting `key`, as sway reports it.
+    fn session_value(&self, identifier: &str, key: &str) -> Option<crate::registry::Value>;
 }
 
 /// Which devices or outputs a user's `input` or `output` line covers, of those the report is for.
@@ -285,7 +311,7 @@ fn seat_reach(directive: &Directive) -> Option<Reach> {
 fn reach_output(
     directive: &Directive,
     output: Option<&str>,
-    outputs: Option<&Outputs>,
+    outputs: Option<&dyn SessionOutputs>,
 ) -> Option<Reach> {
     let selector = directive.block.get(1)?;
     if selector == "*" {
@@ -296,8 +322,8 @@ fn reach_output(
     };
     let same = selector == output
         || outputs
-            .and_then(|outputs| outputs.find(selector))
-            .is_some_and(|named| named.identifier() == output);
+            .and_then(|outputs| outputs.identifier_of(selector))
+            .is_some_and(|named| named == output);
     same.then_some(Reach::All)
 }
 
@@ -323,13 +349,8 @@ pub fn check_all(
                 }
             }
             (Scope::PerOutput, _, Some(outputs)) => {
-                for output in outputs.iter() {
-                    reports.extend(Report::check(
-                        status,
-                        setting,
-                        Some(output.identifier()),
-                        known,
-                    ));
+                for output in outputs.identifiers() {
+                    reports.extend(Report::check(status, setting, Some(output), known));
                 }
             }
             _ => {}

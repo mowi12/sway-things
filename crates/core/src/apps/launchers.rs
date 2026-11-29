@@ -21,8 +21,8 @@ pub use crate::registry::apps::{
 use crate::state::State;
 use crate::sway_config::bindings::{Line, LineError};
 
-use super::Dirs;
 use super::installed::App;
+use crate::paths::Dirs;
 
 /// A binding of the page: the setting of its command and the setting of its keys.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

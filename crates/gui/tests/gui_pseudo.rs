@@ -360,7 +360,7 @@ fn data() -> Vec<String> {
     }
     // The apps and autostart entries of this machine, which Apps & Autostart names: names, IDs,
     // desktops and programs are values, not text.
-    if let Some(dirs) = sway_things_core::apps::Dirs::from_env() {
+    if let Some(dirs) = sway_things_core::paths::Dirs::from_env() {
         for app in sway_things_core::apps::installed::installed(&dirs) {
             data.push(app.name);
             data.push(app.id);

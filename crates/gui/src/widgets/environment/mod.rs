@@ -19,9 +19,9 @@ use std::rc::Rc;
 
 use gtk::glib;
 use gtk::prelude::*;
-use sway_things_core::apps::Dirs;
 use sway_things_core::environment::files::{self, Line, Origin};
 use sway_things_core::environment::{self, session};
+use sway_things_core::paths::Dirs;
 use sway_things_core::registry::environment::{PORTAL_CONFIG, VARIABLES};
 use sway_things_core::registry::{EnvironmentMapping, Registry, Setting};
 

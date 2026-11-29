@@ -27,9 +27,9 @@ mod tests;
 
 use std::path::PathBuf;
 
-use crate::apps::Dirs;
 use crate::manifest::HEADER;
 use crate::manifest::Wanted;
+use crate::paths::Dirs;
 use crate::registry::environment::{VARIABLES, is_variable_name};
 use crate::registry::{Registry, Variable};
 use crate::state::State;

@@ -37,7 +37,7 @@ use hook::{hook_for_user, run_hook};
 use sway_things_core::apply::{Applier, Opened};
 use sway_things_core::bluetooth::Bluez;
 use sway_things_core::command;
-use sway_things_core::conflict::Known;
+use sway_things_core::conflict::{Known, SessionOutputs};
 use sway_things_core::doctor::{Checkup, Found, Installed};
 use sway_things_core::generate::{self, Locations, SwayValidator, Validate};
 use sway_things_core::gsettings::Gio;
@@ -736,7 +736,10 @@ async fn run_in<V: Validate>(
     let resolved = |key: Option<&str>, device: Option<&str>| displays.resolve(key, device);
     let known = Known {
         devices: None,
-        outputs: displays.outputs.as_ref(),
+        outputs: displays
+            .outputs
+            .as_ref()
+            .map(|outputs| outputs as &dyn SessionOutputs),
     };
     match command {
         Command::Get {
@@ -753,7 +756,7 @@ async fn run_in<V: Validate>(
                 session,
                 key.as_deref(),
                 device.as_deref(),
-                known,
+                displays.outputs.as_ref(),
                 *json,
                 &mut io,
             )

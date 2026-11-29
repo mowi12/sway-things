@@ -14,11 +14,11 @@
 //! They are kept like every file of another program ([`crate::manifest`]): only files of
 //! Sway Things are written or deleted.
 
-use super::Dirs;
 use super::autostart::{self, Runner};
 use super::installed::{self, App};
 use super::mime::{self, Kind};
 pub use crate::manifest::{Problem, Wanted, keep};
+use crate::paths::Dirs;
 use crate::state::State;
 
 /// The files the settings in `state` want, for `dirs`.

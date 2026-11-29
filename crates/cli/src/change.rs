@@ -7,11 +7,12 @@
 use sway_things_core::apply::{Applied, ApplyError, Effect, InEffect, Trial, Tried, in_effect};
 use sway_things_core::command::input::InputSelector;
 use sway_things_core::command::output::OutputSelector;
-use sway_things_core::conflict::Known;
+use sway_things_core::conflict::{Known, SessionOutputs};
 use sway_things_core::generate::{Outcome, Validate};
 use sway_things_core::i18n::{tr, trf};
 use sway_things_core::include::WriteAccess;
 use sway_things_core::msg;
+use sway_things_core::outputs::Outputs;
 use sway_things_core::paths::Layer;
 use sway_things_core::registry::{Apply, ConfigFile, DeviceError, Setting, Value};
 use sway_things_core::state::StateError;
@@ -23,18 +24,20 @@ pub(super) fn get<V: Validate>(
     session: &Session<V>,
     key: Option<&str>,
     device: Option<&str>,
-    known: Known<'_>,
+    outputs: Option<&Outputs>,
     json: bool,
     io: &mut Io<'_, '_, '_>,
 ) -> Exit {
+    let known = Known {
+        devices: None,
+        outputs: outputs.map(|outputs| outputs as &dyn SessionOutputs),
+    };
     let state = session.applier.state();
     let desktop = session.applier.gsettings();
     // What the app shows: while kanshi sets up the displays, their shared value and no line.
     let effect = InEffect {
         pending: session.applier.pending(),
-        kanshi: known
-            .outputs
-            .filter(|_| session.applier.displays().is_kanshi()),
+        kanshi: outputs.filter(|_| session.applier.displays().is_kanshi()),
     };
     let shown = |setting, device| {
         let view = SettingView::with_desktop(

@@ -13,8 +13,8 @@
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
-use super::Dirs;
 use super::entry::{DesktopEntry, is_desktop_id};
+use crate::paths::Dirs;
 
 /// How deep below `applications/` entries are looked for.
 const MAX_DEPTH: usize = 4;

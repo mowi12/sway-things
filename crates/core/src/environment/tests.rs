@@ -9,9 +9,9 @@ use std::time::{Duration, SystemTime};
 use super::session::{self, Session};
 use super::{files, syntax};
 use super::{line, path, quote, text, variables, wanted};
-use crate::apps::Dirs;
 use crate::manifest::{HEADER, Manifest};
 use crate::manifest::{Problem, keep};
+use crate::paths::Dirs;
 use crate::paths::Paths;
 use crate::registry::environment::{
     ELECTRON_WAYLAND, JAVA_NONREPARENTING, QT_WAYLAND, SDL_WAYLAND, is_variable_name,

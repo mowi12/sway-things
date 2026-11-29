@@ -65,7 +65,7 @@ fn fixtures_are_up_to_date() -> Result<()> {
     }
     // And xdg-desktop-portal-wlr's file, for a home without programs or files of the user's.
     let home = tempfile::tempdir()?;
-    let dirs = sway_things_core::apps::Dirs::with(|name| {
+    let dirs = sway_things_core::paths::Dirs::with(|name| {
         (name == "HOME").then(|| home.path().display().to_string())
     });
     if let Some(text) = dirs.and_then(|dirs| environment::screencast::text(&state, &dirs)) {

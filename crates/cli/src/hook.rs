@@ -82,7 +82,7 @@ async fn hook_new_display(client: &mut Client, env: &HookEnv, err: &mut Stream<'
 /// `hook launch <ID>`: starts the installed app `id` as its desktop entry says, and returns at
 /// once.
 async fn hook_launch(id: &str, err: &mut Stream<'_>) -> Exit {
-    let Some(dirs) = apps::Dirs::from_env() else {
+    let Some(dirs) = sway_things_core::paths::Dirs::from_env() else {
         return fail_with(err, &Text::from(msg!("HOME isn't set")));
     };
     match apps::launch::launch(&dirs, id).await {

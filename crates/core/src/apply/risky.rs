@@ -18,7 +18,7 @@ use std::time::{Duration, Instant};
 use super::{Applied, Applier, ApplyError, Effect, render};
 use crate::command::input::InputType;
 use crate::command::{SwayCmd, Target};
-use crate::conflict::Known;
+use crate::conflict::{Known, SessionOutputs};
 use crate::devices::{Devices, Lockout, Sending};
 use crate::generate::Validate;
 use crate::include::{IncludeStatus, WriteAccess};
@@ -321,7 +321,9 @@ impl<V: Validate> Applier<V> {
         let outputs = self.live_outputs(key, &settings).await?;
         let known = Known {
             devices: None,
-            outputs: outputs.as_ref(),
+            outputs: outputs
+                .as_ref()
+                .map(|outputs| outputs as &dyn SessionOutputs),
         };
         let (values, over) = targets(
             &settings_changed,
@@ -700,7 +702,9 @@ impl<V: Validate> Applier<V> {
                 };
                 let known = Known {
                     devices: None,
-                    outputs: outputs.as_ref(),
+                    outputs: outputs
+                        .as_ref()
+                        .map(|outputs| outputs as &dyn SessionOutputs),
                 };
                 let over = in_effect(
                     setting,

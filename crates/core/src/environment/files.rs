@@ -16,7 +16,7 @@ use std::path::{Path, PathBuf};
 
 use super::HEADER_LINES;
 use super::syntax::{self, Assignment};
-use crate::apps::Dirs;
+use crate::paths::Dirs;
 use crate::registry::Variable;
 
 /// The directories of the system that systemd reads after the user's, in its order.

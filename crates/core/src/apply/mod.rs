@@ -213,7 +213,7 @@ pub struct Applier<V = SwayValidator> {
     user_config: Option<(Vec<crate::sway_config::Directive>, Option<usize>)>,
     /// The XDG directories the files of other programs go to ([`crate::apps::files`],
     /// [`crate::environment`]); `None` for an applier made for tests, which writes none.
-    apps_dirs: Option<crate::apps::Dirs>,
+    apps_dirs: Option<crate::paths::Dirs>,
     /// The notification daemon's files and the session bus, or `None` for an applier made for
     /// tests: then nothing is written for the daemon and nothing is asked on the bus.
     daemon: Option<daemon::DaemonFiles>,
@@ -271,7 +271,7 @@ impl Applier<SwayValidator> {
             .kanshi_files
             .as_ref()
             .is_some_and(|files| !files.ours_is_written());
-        applier.apps_dirs = crate::apps::Dirs::from_env();
+        applier.apps_dirs = crate::paths::Dirs::from_env();
         if let Some(files) = crate::notifications::files::Files::from_env() {
             let bus = crate::notifications::Notifications::session().await.ok();
             applier.set_daemon_files(files, bus);
@@ -474,7 +474,7 @@ impl<V: Validate> Applier<V> {
 
     /// Follows the user's config in `status` from now on; call it again when the config changes.
     /// A change of the bindings is worked out against it, so it is sent to sway at once
-    /// ([`crate::bindings::live`]), and the bar's style follows the colors it sets for the
+    /// ([`crate::participant::binding_commands`]), and the bar's style follows the colors it sets for the
     /// windows, which also says what starts waybar. [`Applier::open`] follows the status it read;
     /// an applier made for tests follows none until this is called: a change of the bindings
     /// then takes effect with a reload of sway.
@@ -490,7 +490,7 @@ impl<V: Validate> Applier<V> {
     /// autostart entries, the systemd unit of the runner, the environment.d file):
     /// [`Applier::open`] takes
     /// the user's directories, other appliers write none until this is called.
-    pub fn set_apps_dirs(&mut self, dirs: Option<crate::apps::Dirs>) {
+    pub fn set_apps_dirs(&mut self, dirs: Option<crate::paths::Dirs>) {
         self.apps_dirs = dirs;
     }
 
@@ -887,17 +887,17 @@ impl<V: Validate> Applier<V> {
     /// a binding that can't be sent exactly, the change waits for a reload. After a command
     /// failed, the bindings of `before` are put back as far as sway allows.
     async fn apply_bindings(&mut self, before: &State) -> Result<Effect, ApplyError> {
-        use crate::bindings::live;
+        use crate::participant::binding_commands;
         if self.client.is_none() {
             return Ok(Effect::NoSession);
         }
         let Some((directives, position)) = &self.user_config else {
             return Ok(Effect::AfterReload);
         };
-        let Ok(commands) = live::commands(directives, *position, before, &self.state) else {
+        let Ok(commands) = binding_commands(directives, *position, before, &self.state) else {
             return Ok(Effect::AfterReload);
         };
-        let undo = live::commands(directives, *position, &self.state, before).unwrap_or_default();
+        let undo = binding_commands(directives, *position, &self.state, before).unwrap_or_default();
         let Some(client) = &mut self.client else {
             return Ok(Effect::NoSession);
         };
@@ -1281,7 +1281,7 @@ fn render(
 /// architecture test can't follow), so [`Applier::persist`] runs this on the blocking pool.
 fn keep_other_files(
     state: &State,
-    dirs: Option<&crate::apps::Dirs>,
+    dirs: Option<&crate::paths::Dirs>,
     locations: &Locations,
 ) -> (
     Vec<crate::manifest::Problem>,

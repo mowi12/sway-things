@@ -23,11 +23,11 @@
 
 use std::path::{Path, PathBuf};
 
-use super::Dirs;
 use super::entry::DesktopEntry;
 use super::installed::{shows_in, single_line};
 use crate::command::{Hook, SwayCmd, SwayText};
 use crate::manifest::HEADER;
+use crate::paths::Dirs;
 use crate::registry::Value;
 pub use crate::registry::apps::{
     ENTRIES, Entry, HIDDEN, Item, RUNNER, RUNNERS, SESSION_VARIABLES, check_entry, check_hidden,

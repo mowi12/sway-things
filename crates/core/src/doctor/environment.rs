@@ -6,7 +6,6 @@
 //! _Details_ dialog: installed, configured, the session's variables, running.
 
 use super::{Code, Finding, Severity};
-use crate::apps::Dirs;
 use crate::environment::portals::{self, Check, Component};
 use crate::generate::Locations;
 use crate::i18n::Text;
@@ -14,6 +13,7 @@ use crate::manifest::Problem;
 use crate::manifest::{Manifest, Ownership};
 use crate::msg;
 use crate::packages::Manager;
+use crate::paths::Dirs;
 use crate::state::State;
 
 /// What the checks of the environment look at besides the settings.
@@ -75,7 +75,7 @@ pub(super) fn findings(
 
 /// Why the output chooser stored doesn't take effect, if it doesn't.
 fn screencast_finding(
-    dirs: &crate::apps::Dirs,
+    dirs: &crate::paths::Dirs,
     packages: Option<Manager>,
     state: &State,
 ) -> Option<Finding> {
@@ -381,7 +381,7 @@ mod tests {
     #[test]
     fn an_output_chooser_that_doesnt_take_effect_is_reported() {
         let root = tempfile::tempdir().unwrap();
-        let mut dirs = crate::apps::Dirs {
+        let mut dirs = crate::paths::Dirs {
             config_home: root.path().join("config"),
             config_dirs: Vec::new(),
             data_home: root.path().join("data"),
@@ -390,7 +390,7 @@ mod tests {
             path: Some(root.path().join("bin").into_os_string()),
             languages: Vec::new(),
         };
-        let code = |state: &State, dirs: &crate::apps::Dirs| {
+        let code = |state: &State, dirs: &crate::paths::Dirs| {
             screencast_finding(dirs, None, state).map(|finding| finding.code)
         };
         let (_default_dir, default) = load("");
