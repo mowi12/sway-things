@@ -207,7 +207,10 @@ impl Watches {
             }
         }
         for directory in self.directories.difference(&wanted) {
-            // A directory that was deleted is no longer watched anyway.
+            #[allow(
+                clippy::let_underscore_must_use,
+                reason = "a directory that was deleted is no longer watched anyway"
+            )]
             let _ = self.watcher.unwatch(directory);
         }
         let mut result = Ok(());
@@ -270,6 +273,10 @@ fn run(
         // Before the report: a file created in a directory that is only watched from now on
         // causes no event, but whoever gets the report reads the files after this point.
         // A directory that can't be watched now is tried again at the next report.
+        #[allow(
+            clippy::let_underscore_must_use,
+            reason = "a directory that can't be watched now is tried again at the next report"
+        )]
         let _ = watches.sync();
         let report = std::mem::take(&mut changed).into_iter().collect();
         if reports.send_blocking(report).is_err() {

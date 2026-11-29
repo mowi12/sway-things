@@ -348,6 +348,10 @@ pub(super) async fn sign_in(
     };
     // The result is a few lines, which wait in the pipe until openconnect's stderr ended.
     let mut output = String::new();
+    #[allow(
+        clippy::let_underscore_must_use,
+        reason = "what was read counts: a read that fails leaves no secrets, which fails below"
+    )]
     let _ = stdout.take(MAX_OUTPUT).read_to_string(&mut output).await;
     let status = child.status().await?;
     if !status.success() {

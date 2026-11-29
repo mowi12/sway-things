@@ -265,7 +265,7 @@ impl ScanDir {
 
 impl Drop for ScanDir {
     fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.path);
+        crate::atomic::remove_leftover_dir(&self.path);
     }
 }
 
@@ -295,7 +295,7 @@ fn remove_stale(parent: &Path) {
                 .and_then(|modified| modified.elapsed().ok())
                 .is_some_and(|age| age > day);
         if stale {
-            let _ = fs::remove_dir_all(entry.path());
+            crate::atomic::remove_leftover_dir(&entry.path());
         }
     }
 }

@@ -7,7 +7,7 @@
 
 use super::{Checkup, Code, Finding, Fix, Severity};
 use crate::bar::process::{self, Starter};
-use crate::bar::{Backend, Modules, WaybarFiles, waybar};
+use crate::bar::{Backend, BarError, Modules, WaybarFiles, waybar};
 use crate::command::Hook;
 use crate::generate::Validate;
 use crate::i18n::Text;
@@ -247,23 +247,30 @@ impl<V: Validate> Checkup<'_, V> {
         true
     }
 
-    /// Writes the files for waybar, while waybar is the bar (for `--fix`).
-    pub(super) fn fix_bar(&self, access: &WriteAccess) {
+    /// Writes the files for waybar, while waybar is the bar (for `--fix`). Modules that can't
+    /// be read are a finding of the check, not of the fix: then nothing is written.
+    ///
+    /// # Errors
+    ///
+    /// The first file that isn't ours or can't be written; the others are still written.
+    pub(super) fn fix_bar(&self, access: &WriteAccess) -> Result<(), BarError> {
         if Backend::of(self.state) != Backend::Waybar {
-            return;
+            return Ok(());
         }
         let (Some(files), Some(path)) = (WaybarFiles::of(self.state), Modules::path_of(self.state))
         else {
-            return;
+            return Ok(());
         };
-        if let Ok(modules) = Modules::load(&path) {
-            let _ = waybar::write(
-                &files,
-                self.state,
-                &modules,
-                Some(self.status.config()),
-                access,
-            );
-        }
+        let Ok(modules) = Modules::load(&path) else {
+            return Ok(());
+        };
+        waybar::write(
+            &files,
+            self.state,
+            &modules,
+            Some(self.status.config()),
+            access,
+        )
+        .map(|_| ())
     }
 }

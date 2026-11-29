@@ -261,6 +261,10 @@ fn launch(launcher: tools::Launcher, list: &[u8]) -> Result<Vec<u8>, CaptureErro
     let output = std::thread::scope(|scope| {
         if let Some(mut stdin) = child.stdin.take() {
             scope.spawn(move || {
+                #[allow(
+                    clippy::let_underscore_must_use,
+                    reason = "a launcher that was closed stops reading early, which is no error: its output counts"
+                )]
                 let _ = stdin.write_all(list);
             });
         }

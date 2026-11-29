@@ -343,8 +343,16 @@ pub(super) async fn run(
     }
     let secrets = read_secrets(stdout).await?;
     // The dialog waits for this before it exits by itself.
-    let _ = stdin.write_all(b"QUIT\n\n").await;
-    let _ = stdin.flush().await;
+    let quit = async {
+        stdin.write_all(b"QUIT\n\n").await?;
+        stdin.flush().await
+    }
+    .await;
+    #[allow(
+        clippy::let_underscore_must_use,
+        reason = "a dialog that can't be told to quit ended already, and the secrets were read"
+    )]
+    let _ = quit;
     child.release();
     Ok(Outcome::Secrets(secrets))
 }

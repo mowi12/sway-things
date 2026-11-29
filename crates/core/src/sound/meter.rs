@@ -72,6 +72,10 @@ impl Meter {
                         Ok(PeekResult::Hole(_)) => None,
                         Ok(PeekResult::Empty) | Err(_) => return,
                     };
+                    #[allow(
+                        clippy::let_underscore_must_use,
+                        reason = "a fragment that can't be discarded is read again with the next one; the level stays right"
+                    )]
                     let _ = stream.discard();
                     if let Some(level) = level {
                         // A reader that is behind misses a value, never the newest.
@@ -121,6 +125,10 @@ impl Drop for Meter {
                 let mut stream = stream.borrow_mut();
                 // Dropping the callback ends its hold on the stream.
                 stream.set_read_callback(None);
+                #[allow(
+                    clippy::let_underscore_must_use,
+                    reason = "a stream that can't be disconnected ends with its last reference, dropped below"
+                )]
                 let _ = stream.disconnect();
             }
             // The last reference goes here, with the lock held.

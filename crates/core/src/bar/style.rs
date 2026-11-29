@@ -438,23 +438,30 @@ pub fn with_preset(state: &State, id: &str) -> State {
     let mut state = state.clone();
     if id == OWN {
         // Only the user's own stylesheet, on.
-        let _ = state.set(keys::THEME, None, Value::Choice("plain".to_owned()), None);
-        let _ = state.set(keys::EXTRA_CSS_ON, None, Value::Bool(true), None);
+        in_preview(state.set(keys::THEME, None, Value::Choice("plain".to_owned()), None));
+        in_preview(state.set(keys::EXTRA_CSS_ON, None, Value::Bool(true), None));
         return state;
     }
     // A look shows as it is: the user's own stylesheet goes off.
     if extra_css(&state).is_some() {
-        let _ = state.set(keys::EXTRA_CSS_ON, None, Value::Bool(false), None);
+        in_preview(state.set(keys::EXTRA_CSS_ON, None, Value::Bool(false), None));
     }
     let values = preset_values(id);
     for key in PRESET_KEYS {
-        // In memory only; the values a preset holds are checked by the tests.
-        let _ = match values.iter().find(|(preset_key, _)| preset_key == key) {
-            Some((_, value)) => state.set(key, None, value.clone(), None),
-            None => state.reset(key, None).map(|_| ()),
-        };
+        in_preview(
+            match values.iter().find(|(preset_key, _)| preset_key == key) {
+                Some((_, value)) => state.set(key, None, value.clone(), None),
+                None => state.reset(key, None).map(|_| ()),
+            },
+        );
     }
     state
+}
+
+/// Drops the result of a change to the copy of the state a preview is made from: it is in
+/// memory only, and the values a preset holds are checked by the tests.
+fn in_preview<E>(result: Result<(), E>) {
+    drop(result);
 }
 
 /// The preset whose values `state` has, if one has them all (blur aside where `swayfx` is

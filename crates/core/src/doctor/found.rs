@@ -123,6 +123,9 @@ pub enum FixError {
     NoCompositor,
     /// A file can't be written, or sway can't be run to validate it.
     Write(WriteError),
+    /// The generated files were written, but a file of waybar's wasn't: it isn't ours, or it
+    /// can't be written. Why, to show.
+    Bar(Text),
 }
 
 impl FixError {
@@ -135,6 +138,7 @@ impl FixError {
             )
             .into(),
             Self::Write(error) => error.text(),
+            Self::Bar(why) => why.clone(),
         }
     }
 }
@@ -148,7 +152,7 @@ impl fmt::Display for FixError {
 impl std::error::Error for FixError {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
         match self {
-            Self::NoCompositor => None,
+            Self::NoCompositor | Self::Bar(_) => None,
             Self::Write(error) => Some(error),
         }
     }

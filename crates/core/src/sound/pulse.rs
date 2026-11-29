@@ -593,10 +593,17 @@ fn new_context(
     server: Option<&str>,
 ) -> Result<Context, Error> {
     let mut proplist = Proplist::new().ok_or_else(setup)?;
-    // Failing to set a property only leaves it out of pavucontrol's list.
-    let _ = proplist.set_str(properties::APPLICATION_NAME, "Sway Things");
-    let _ = proplist.set_str(properties::APPLICATION_ID, APP_ID);
-    let _ = proplist.set_str(properties::APPLICATION_ICON_NAME, APP_ID);
+    for (property, value) in [
+        (properties::APPLICATION_NAME, "Sway Things"),
+        (properties::APPLICATION_ID, APP_ID),
+        (properties::APPLICATION_ICON_NAME, APP_ID),
+    ] {
+        #[allow(
+            clippy::let_underscore_must_use,
+            reason = "a property that can't be set is only left out of pavucontrol's list"
+        )]
+        let _ = proplist.set_str(property, value);
+    }
     let mut context =
         Context::new_with_proplist(mainloop, "Sway Things", &proplist).ok_or_else(setup)?;
     let tick = ticks.clone();

@@ -129,6 +129,10 @@ impl Lock {
             if moved != held {
                 // Another process took it over and made a new lock meanwhile: put back (never
                 // over a lock that is there again).
+                #[allow(
+                    clippy::let_underscore_must_use,
+                    reason = "a lock that is there again wins: then the one moved aside isn't put back, and is removed"
+                )]
                 let _ = std::fs::hard_link(&aside, &path);
                 crate::atomic::remove_leftover(&aside);
                 return None;

@@ -266,7 +266,8 @@ impl Agent {
             }
         };
         let canceled = async {
-            let _ = stopped.recv().await;
+            // A stop sent, or every sender gone: either ends the question.
+            let (Ok(()) | Err(_)) = stopped.recv().await;
             Err(canceled())
         };
         let secrets = futures_lite::future::or(ask, canceled).await;
@@ -346,7 +347,8 @@ impl Agent {
             .map_err(|_| canceled())?;
         let run = openconnect::sign_in(&program, &args, &steps, &answers);
         let dropped = async {
-            let _ = gone.recv().await;
+            // Nothing is ever sent: the receiver learns only that the sender went.
+            let (Ok(()) | Err(_)) = gone.recv().await;
             Err(SignInFailure::Canceled)
         };
         let failure = match futures_lite::future::or(run, dropped).await {
@@ -531,10 +533,11 @@ mod dbus {
         ) -> Result<(), AgentError> {
             from_nm(&header, bus).await?;
             self.stop_vpn(connection_path.as_str());
-            let _ = self
-                .events
-                .send(AgentEvent::Cancel(connection_path.to_string()))
-                .await;
+            crate::channel::tell(
+                &self.events,
+                AgentEvent::Cancel(connection_path.to_string()),
+            )
+            .await;
             Ok(())
         }
 

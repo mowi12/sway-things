@@ -206,6 +206,10 @@ pub async fn locate(bus: &Bus) -> Result<Place, Error> {
         ))
     };
     let found = future::or(wait, timeout).await;
+    #[allow(
+        clippy::let_underscore_must_use,
+        reason = "geoclue stops a client whose connection goes as well; what was found counts"
+    )]
     let _ = connection
         .call_method(Some(SERVICE), client.as_str(), Some(CLIENT), "Stop", &())
         .await;

@@ -153,7 +153,10 @@ impl Participant for Wallpaper {
     }
 
     fn prepare(&self, state: &State) {
-        // A link that can't be made leaves the color in place of the picture.
+        #[allow(
+            clippy::let_underscore_must_use,
+            reason = "a link that can't be made leaves the color in place of the picture, and the doctor checks the link"
+        )]
         let _ = crate::wallpaper::prepare(state);
     }
 

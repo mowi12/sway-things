@@ -241,7 +241,10 @@ pub fn run(
     let output = std::thread::scope(|scope| {
         if let (Some(input), Some(mut stdin)) = (input, child.stdin.take()) {
             scope.spawn(move || {
-                // A program that stops reading early (a launcher that was closed) is no error.
+                #[allow(
+                    clippy::let_underscore_must_use,
+                    reason = "a program that stops reading early (a launcher that was closed) is no error: its output counts"
+                )]
                 let _ = stdin.write_all(input);
             });
         }

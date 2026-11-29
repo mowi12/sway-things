@@ -188,6 +188,10 @@ pub fn last_notification() -> u32 {
 /// Notes `id` as the last notification about a recording.
 pub fn remember_notification(id: u32) {
     if let Some(path) = notification_path() {
+        #[allow(
+            clippy::let_underscore_must_use,
+            reason = "without the note the next notification shows beside this one instead of replacing it"
+        )]
         let _ = std::fs::write(path, id.to_string());
     }
 }
