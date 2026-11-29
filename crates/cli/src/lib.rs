@@ -47,7 +47,7 @@ use sway_things_core::ipc::Client;
 use sway_things_core::ipc::Compositor;
 use sway_things_core::msg;
 use sway_things_core::network::NetworkManager;
-use sway_things_core::outputs::{self, Outputs};
+use sway_things_core::outputs::{self};
 use sway_things_core::participant::{self, Done};
 use sway_things_core::paths::{Layer, Paths};
 use sway_things_core::printers::Cups;
@@ -55,6 +55,7 @@ use sway_things_core::registry::{ConfigFile, Link, Registry};
 use sway_things_core::sound::Sound;
 use sway_things_core::state::State;
 use sway_things_core::sway_config::Disk;
+use sway_things_core::sway_outputs::Outputs;
 use sway_things_core::system::{self, Details};
 use wallpaper::{follow_collections, wallpaper};
 
@@ -982,7 +983,7 @@ mod tests {
 #[cfg(test)]
 mod display_tests {
     use super::displays::resolve_display;
-    use sway_things_core::outputs::Outputs;
+    use sway_things_core::sway_outputs::Outputs;
 
     #[test]
     fn a_display_named_by_its_name_is_stored_by_its_identifier() {

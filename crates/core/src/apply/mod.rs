@@ -65,7 +65,6 @@ use crate::i18n::Text;
 use crate::include::{IncludeStatus, MainConfig, WriteAccess};
 use crate::ipc::{Client, Compositor, IpcError, Unmet};
 use crate::msg;
-use crate::outputs::Outputs;
 use crate::outputs::kanshi::{self, KanshiFiles};
 use crate::outputs::profiles::Profiles;
 use crate::paths::{Layer, Paths};
@@ -74,6 +73,7 @@ use crate::registry::{
 };
 use crate::state::{ChangedKey, Changes, State, StateError};
 use crate::sway_config::Disk;
+use crate::sway_outputs::Outputs;
 
 /// How long the app waits after the last change before it saves, so a burst of changes (a slider
 /// being dragged) is saved once.

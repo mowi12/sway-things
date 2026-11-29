@@ -4,8 +4,8 @@
 //! The modes an output offers, grouped as the Displays page offers them: a resolution per size,
 //! then the refresh rates of the chosen one. The page only adds the labels.
 
-use super::Output;
 use crate::command::output::Mode;
+use crate::sway_outputs::Output;
 
 /// The modes of `output`, and `current` and the mode in use if it doesn't list them, largest
 /// and fastest first.

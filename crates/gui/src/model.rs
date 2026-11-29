@@ -56,11 +56,11 @@ use sway_things_core::gsettings::{GSettingsStore, INTERFACE};
 use sway_things_core::include::{IncludeStatus, IncludeWatch, ReadOnly, WriteAccess};
 use sway_things_core::ipc::Compositor;
 use sway_things_core::live::Waiting;
-use sway_things_core::outputs::Outputs;
 use sway_things_core::outputs::profiles::Profiles;
 use sway_things_core::paths::Layer;
 use sway_things_core::registry::{Apply, ConfigFile, Page, Setting, Value};
 use sway_things_core::state::State;
+use sway_things_core::sway_outputs::Outputs;
 use sway_things_core::ui_state::UiState;
 use sway_things_core::view::SettingView;
 
@@ -953,7 +953,7 @@ impl Model {
             .outputs
             .iter()
             .filter(|output| output.is_connected())
-            .map(sway_things_core::outputs::Output::identifier)
+            .map(sway_things_core::sway_outputs::Output::identifier)
             .collect();
         Some(
             profiles
@@ -977,7 +977,7 @@ impl Model {
             .outputs
             .iter()
             .filter(|output| output.is_connected())
-            .map(sway_things_core::outputs::Output::identifier)
+            .map(sway_things_core::sway_outputs::Output::identifier)
             .collect();
         Some(profiles.arranged(&names).is_some())
     }

@@ -83,7 +83,7 @@ pub enum Order {
 pub struct Known<'a> {
     /// The input devices.
     pub devices: Option<&'a Devices>,
-    /// The outputs (`outputs::Outputs`).
+    /// The outputs (`crate::sway_outputs::Outputs`).
     pub outputs: Option<&'a dyn SessionOutputs>,
 }
 
@@ -99,7 +99,7 @@ impl std::fmt::Debug for Known<'_> {
     }
 }
 
-/// What the session knows of its outputs (`outputs::Outputs`): how sway's names map to the
+/// What the session knows of its outputs (`crate::sway_outputs::Outputs`): how sway's names map to the
 /// identifiers settings are stored by, and what an output runs with.
 pub trait SessionOutputs {
     /// The identifier of the connected output that `selector` names, by its name (`eDP-1`) or as

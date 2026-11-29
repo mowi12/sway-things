@@ -9,8 +9,9 @@ use gtk::glib;
 use gtk::prelude::*;
 use gtk::subclass::prelude::*;
 use sway_things_core::outputs::layout::Guide;
-use sway_things_core::outputs::{Rect, SCALE, layout};
+use sway_things_core::outputs::{SCALE, layout};
 use sway_things_core::registry::Value;
+use sway_things_core::sway_outputs::Rect;
 
 use super::geometry::{percent, scale_for_grip, scale_with_grip, take_slot};
 use super::labels::tile_labels;

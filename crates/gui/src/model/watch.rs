@@ -11,7 +11,7 @@ use gtk::subclass::prelude::*;
 use sway_things_core::devices::{DeviceWatch, Devices};
 use sway_things_core::include::IncludeWatch;
 use sway_things_core::ipc::{Client, Reloads};
-use sway_things_core::outputs::{OutputWatch, Outputs};
+use sway_things_core::sway_outputs::{OutputWatch, Outputs};
 
 use super::{Model, NO_DEVICES, NO_DISPLAYS, NO_RELOADS, Op};
 use crate::i18n::trf;

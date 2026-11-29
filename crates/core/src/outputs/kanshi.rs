@@ -154,7 +154,7 @@ impl KanshiFiles {
 
     /// Whether a profile of the user's after the include of ours matches the displays
     /// connected in `outputs`, so it sets them up where no profile of ours does.
-    pub fn sets_up(&self, outputs: &super::Outputs) -> bool {
+    pub fn sets_up(&self, outputs: &crate::sway_outputs::Outputs) -> bool {
         let theirs: Vec<(String, Vec<String>)> = self
             .after_ours()
             .into_iter()
@@ -163,7 +163,7 @@ impl KanshiFiles {
         let connected: Vec<&str> = outputs
             .iter()
             .filter(|output| output.is_connected())
-            .map(super::Output::identifier)
+            .map(crate::sway_outputs::Output::identifier)
             .collect();
         !overriding(&theirs, &connected, |criteria| {
             outputs.find(criteria).map_or_else(

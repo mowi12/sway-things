@@ -3,7 +3,6 @@
 
 use async_io::block_on;
 
-use super::{Change, OutputWatch, Outputs, Rect};
 use crate::command::output::{Mode, Transform};
 use crate::devices::Lockout;
 use crate::ipc::tests::with_outputs;
@@ -11,6 +10,7 @@ use crate::ipc::types;
 use crate::paths::Paths;
 use crate::registry::{Registry, Value};
 use crate::state::State;
+use crate::sway_outputs::{Change, OutputWatch, Outputs, Rect};
 
 const LAPTOP: &str = "InfoVision Optoelectronics (Kunshan) Co.,Ltd China 0x057D Unknown";
 const LEFT: &str = "Samsung Electric Company LF27T850 H4LR303241";
@@ -60,7 +60,7 @@ fn desk() -> Outputs {
 #[test]
 fn outputs_are_read_from_sway() {
     let desk = desk();
-    let names: Vec<&str> = desk.iter().map(super::Output::name).collect();
+    let names: Vec<&str> = desk.iter().map(crate::sway_outputs::Output::name).collect();
     // The VR headset isn't a desktop.
     assert_eq!(names, ["eDP-1", "DP-5", "DP-4", "HDMI-A-1"]);
 
@@ -103,14 +103,20 @@ fn outputs_are_read_from_sway() {
     );
     assert_eq!(projector.modes().len(), 1);
 
-    let enabled: Vec<&str> = desk.enabled().map(super::Output::name).collect();
+    let enabled: Vec<&str> = desk
+        .enabled()
+        .map(crate::sway_outputs::Output::name)
+        .collect();
     assert_eq!(enabled, ["eDP-1", "DP-5", "DP-4"]);
 }
 
 #[test]
 fn the_pixels_of_an_output_are_turned_like_it() {
     let desk = desk();
-    let pixels = |identifier| desk.get(identifier).and_then(super::Output::pixels);
+    let pixels = |identifier| {
+        desk.get(identifier)
+            .and_then(crate::sway_outputs::Output::pixels)
+    };
     assert_eq!(pixels(LAPTOP), Some((1920, 1080)));
     // Turned a quarter: as tall as the mode is wide.
     assert_eq!(pixels(LEFT), Some((1440, 2560)));
@@ -137,7 +143,10 @@ fn twins_without_serial_are_stored_by_name() {
        "serial": "Unknown", "modes": []}
     ]"#;
     let list = Outputs::new(&outputs(twins));
-    let identifiers: Vec<&str> = list.iter().map(super::Output::identifier).collect();
+    let identifiers: Vec<&str> = list
+        .iter()
+        .map(crate::sway_outputs::Output::identifier)
+        .collect();
     assert_eq!(identifiers, ["DP-1", "DP-2", "DP-3"]);
 }
 
@@ -259,7 +268,7 @@ fn updates_report_what_changed() {
             Change::Changed(RIGHT.to_owned())
         ]
     );
-    assert_eq!(list.update(&fewer), [] as [crate::outputs::Change; 0]);
+    assert_eq!(list.update(&fewer), [] as [crate::sway_outputs::Change; 0]);
     assert_eq!(
         list.update(&outputs(DESK)),
         [

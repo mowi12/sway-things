@@ -6,7 +6,7 @@
 //!
 //! The rule is the setting `workspaces.placement` ([`Rule`]), and `workspaces.count` says how
 //! many workspaces, from `1`, are placed ([`names`]). A fixed placement maps workspace names to
-//! displays by their name in the settings ([`super::Output::identifier`]) and is remembered per
+//! displays by their name in the settings ([`crate::sway_outputs::Output::identifier`]) and is remembered per
 //! combination in `displays.toml` ([`super::profiles::Profile::workspaces`]).
 //!
 //! [`place`] gives each workspace its display, and [`with_fallbacks`] the other displays after it,
@@ -18,10 +18,10 @@
 
 use std::collections::BTreeMap;
 
-use super::{Output, Outputs};
 use crate::command::{SwayCmd, SwayText, TextError};
 use crate::registry::{Value, workspaces as keys};
 use crate::state::State;
+use crate::sway_outputs::{Output, Outputs};
 
 /// How the workspaces are placed (`workspaces.placement`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -544,7 +544,7 @@ mod tests {
 
     use super::{Rule, commands, place, placing, with_fallbacks};
     use crate::command::Target;
-    use crate::outputs::Outputs;
+    use crate::sway_outputs::Outputs;
 
     /// A laptop with a wide display on its right, and a third display on the right of that.
     const THREE: &str = r#"[

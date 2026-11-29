@@ -34,9 +34,9 @@ use std::rc::Rc;
 
 use gtk::prelude::*;
 use sway_things_core::command::Color;
-use sway_things_core::outputs::Output;
 use sway_things_core::registry::wallpaper::{COLOR, FILL, IMAGE};
 use sway_things_core::registry::{Registry, Value};
+use sway_things_core::sway_outputs::Output;
 use sway_things_core::wallpaper::{self, CHANGE, COLLECTION, Change, INTERVAL, ORDER, PICTURES};
 
 use super::RowLayout;

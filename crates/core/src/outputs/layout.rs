@@ -13,7 +13,7 @@
 //! starts at 0,0.
 //!
 //! ```
-//! use sway_things_core::outputs::Rect;
+//! use sway_things_core::sway_outputs::Rect;
 //! use sway_things_core::outputs::layout::{settle, snap};
 //!
 //! let left = Rect { x: 0, y: 0, width: 2560, height: 1440 };
@@ -26,8 +26,8 @@
 //! assert_eq!(settle(dropped, &[left]), Rect { x: 2560, ..dropped });
 //! ```
 
-use super::Rect;
 use crate::command::output::{Mode, Transform};
+use crate::sway_outputs::Rect;
 
 /// A line the canvas draws while a dragged output is snapped to it: where its edge or center
 /// lines up with another output's.
@@ -726,7 +726,7 @@ mod tests {
 
     use super::{Guide, is_connected, logical_size, normalize, overlaps, settle, snap, touches};
     use crate::command::output::{Mode, Transform};
-    use crate::outputs::Rect;
+    use crate::sway_outputs::Rect;
 
     fn rect(x: i32, y: i32, width: i32, height: i32) -> Rect {
         Rect {

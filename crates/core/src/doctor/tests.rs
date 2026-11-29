@@ -360,7 +360,7 @@ fn a_line_naming_a_display_by_its_connector_competes_with_its_identifier() {
     );
     let json = r#"[{"name": "DP-4", "active": true, "primary": false, "make": "A",
         "model": "B", "serial": "C", "modes": []}]"#;
-    let outputs = crate::outputs::Outputs::new(&serde_json::from_str::<Vec<_>>(json).unwrap());
+    let outputs = crate::sway_outputs::Outputs::new(&serde_json::from_str::<Vec<_>>(json).unwrap());
     let checkup = Checkup {
         outputs: Some(&outputs),
         ..setup.checkup()

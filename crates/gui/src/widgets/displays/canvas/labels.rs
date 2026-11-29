@@ -4,7 +4,7 @@
 //! What a tile says: the short name, the details and the number, fitted to the tile, and said to
 //! screen readers.
 use gtk::prelude::*;
-use sway_things_core::outputs::{Output, Rect};
+use sway_things_core::sway_outputs::{Output, Rect};
 
 use super::GRIP;
 use super::geometry::percent;

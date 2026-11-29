@@ -8,9 +8,9 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use gtk::prelude::*;
-use sway_things_core::outputs::Outputs;
 use sway_things_core::outputs::mirror::{self, Mirror, Scaling};
 use sway_things_core::outputs::workspaces::left_to_right;
+use sway_things_core::sway_outputs::Outputs;
 
 use super::canvas::short_label;
 use crate::i18n::{msg, tr, trf};

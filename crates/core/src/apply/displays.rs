@@ -15,8 +15,9 @@ use crate::include::WriteAccess;
 use crate::msg;
 use crate::outputs::kanshi::{self, KanshiFiles};
 use crate::outputs::profiles::{Profile, Profiles};
-use crate::outputs::{ENABLED, MODE, Outputs, POSITION, SCALE, TRANSFORM};
+use crate::outputs::{ENABLED, MODE, POSITION, SCALE, TRANSFORM};
 use crate::registry::{Value, workspaces};
+use crate::sway_outputs::Outputs;
 
 impl<V: Validate> Applier<V> {
     /// While kanshi sets up the displays: has the file of ours for kanshi there and saying what

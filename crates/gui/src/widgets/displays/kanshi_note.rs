@@ -9,7 +9,8 @@ use std::rc::Rc;
 use gtk::glib;
 use gtk::prelude::*;
 use sway_things_core::generate;
-use sway_things_core::outputs::{Output, Outputs, kanshi};
+use sway_things_core::outputs::kanshi;
+use sway_things_core::sway_outputs::{Output, Outputs};
 
 use crate::i18n::{msg, tr, trf};
 use crate::model::Model;

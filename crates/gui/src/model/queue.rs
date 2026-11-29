@@ -14,8 +14,8 @@ use sway_things_core::conflict::Known;
 use sway_things_core::devices::{Devices, switch_layout};
 use sway_things_core::gsettings::GSettingsError;
 use sway_things_core::include::{IncludeStatus, ReadOnly, WriteAccess};
-use sway_things_core::outputs::Outputs;
 use sway_things_core::registry::{ConfigFile, Page, Value};
+use sway_things_core::sway_outputs::Outputs;
 
 use super::{Model, Op, explained, is_risky};
 use crate::i18n::{msg, tr, trf};

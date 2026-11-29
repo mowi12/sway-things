@@ -20,10 +20,11 @@ use crate::msg;
 use crate::outputs::kanshi::{self, Inclusion, KanshiFiles};
 use crate::outputs::new_display::{self, Asked, Decision};
 use crate::outputs::profiles::{Profile, Profiles};
-use crate::outputs::{self, Outputs, mirror, workspaces};
+use crate::outputs::{self, mirror, workspaces};
 use crate::paths::Paths;
 use crate::registry::Registry;
 use crate::state::State;
+use crate::sway_outputs::Outputs;
 
 /// What a hook reads besides sway: the settings files (for the placement rule and the
 /// remembered displays) and kanshi's files.
@@ -256,7 +257,7 @@ async fn remember_new_combination(
     let mut connected: Vec<&str> = now
         .iter()
         .filter(|output| output.is_connected())
-        .map(outputs::Output::identifier)
+        .map(crate::sway_outputs::Output::identifier)
         .collect();
     connected.sort_unstable();
     if profile.combination() != connected {

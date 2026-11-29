@@ -278,7 +278,7 @@ fn preferences_of_sway_things_have_no_report() {
 }
 
 /// Two monitors of the same model and a laptop panel, as `GET_OUTPUTS` reports them.
-fn outputs() -> crate::outputs::Outputs {
+fn outputs() -> crate::sway_outputs::Outputs {
     let json = r#"[
       {"name": "DP-4", "active": true, "primary": false, "make": "Samsung", "model": "LF27T850",
        "serial": "H4LR303241", "modes": []},
@@ -287,7 +287,7 @@ fn outputs() -> crate::outputs::Outputs {
       {"name": "eDP-1", "active": true, "primary": false, "make": "BOE", "model": "0x0BCA",
        "serial": "Unknown", "modes": []}
     ]"#;
-    crate::outputs::Outputs::new(
+    crate::sway_outputs::Outputs::new(
         &serde_json::from_str::<Vec<crate::ipc::types::Output>>(json).unwrap(),
     )
 }

@@ -140,6 +140,7 @@ pub const CORE_LAYERS: &[Layer] = &[
             "gsettings",
             "conflict",
             "live",
+            "sway_outputs",
         ],
     },
     Layer {

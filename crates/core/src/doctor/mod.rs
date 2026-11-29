@@ -69,7 +69,7 @@ pub struct Checkup<'a, V> {
     pub validator: &'a V,
     /// The outputs of the session, if one runs: a line of the user's that names an output by
     /// its connector competes with a value stored by its make, model and serial.
-    pub outputs: Option<&'a crate::outputs::Outputs>,
+    pub outputs: Option<&'a crate::sway_outputs::Outputs>,
     /// Who sets up the displays: with kanshi, no `output` lines are generated.
     pub displays: generate::Displays,
     /// kanshi's files, if kanshi is installed: what is checked of them.
