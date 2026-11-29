@@ -10,8 +10,8 @@ use std::path::PathBuf;
 use gtk::glib;
 use gtk::prelude::*;
 use sway_things_core::bindings::ours::Group;
+use sway_things_core::include::IncludeStatus;
 use sway_things_core::registry::Value;
-use sway_things_core::sway_config::SwayConfig;
 use sway_things_core::swayosd::{self, Server};
 
 use super::label;
@@ -41,7 +41,7 @@ pub(super) fn note(model: &Model, group: Group) -> gtk::Widget {
         move |model: &Model| {
             let started = turn.get().wrapping_add(1);
             turn.set(started);
-            let Some((config, ours)) = asked(model, group) else {
+            let Some((status, ours)) = asked(model, group) else {
                 note.set_visible(false);
                 return;
             };
@@ -49,7 +49,7 @@ pub(super) fn note(model: &Model, group: Group) -> gtk::Widget {
             // Reading the unit directories blocks: off the main context.
             glib::spawn_future_local(async move {
                 let server =
-                    gtk::gio::spawn_blocking(move || swayosd::server(&config, &ours)).await;
+                    gtk::gio::spawn_blocking(move || swayosd::server(&status, &ours)).await;
                 if turn.get() != started {
                     return;
                 }
@@ -85,9 +85,10 @@ pub(super) fn note(model: &Model, group: Group) -> gtk::Widget {
     note.upcast()
 }
 
-/// What the server is looked for with while the display of `group` is on: the user's config and
-/// the directory of the files Sway Things generates; `None` while it is off.
-fn asked(model: &Model, group: Group) -> Option<(SwayConfig, PathBuf)> {
+/// What the server is looked for with while the display of `group` is on: the include status
+/// with the user's config and the directory of the files Sway Things generates; `None` while it
+/// is off.
+fn asked(model: &Model, group: Group) -> Option<(IncludeStatus, PathBuf)> {
     let setting = sway_things_core::registry::Registry::builtin().get(group.osd)?;
     let on = model
         .view(setting, None)
@@ -97,7 +98,7 @@ fn asked(model: &Model, group: Group) -> Option<(SwayConfig, PathBuf)> {
     }
     let status = model.status()?;
     let locations = model.locations()?;
-    Some((status.config().clone(), locations.directory().to_path_buf()))
+    Some((status, locations.directory().to_path_buf()))
 }
 
 /// What the note says about `server` while the display is on: `None` while it runs.

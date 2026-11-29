@@ -95,12 +95,6 @@ why = "The shortcut editor checks a new binding line with the parser of the item
 
 [[violation]]
 rule = "R3-front-ends"
-from = "gui::widgets::shortcuts::osd"
-to = "core::sway_config::parse::SwayConfig"
-why = "The note of the on-screen display hands the parsed sway config to SwayOSD's check. Repair: `swayosd::server` takes the include status."
-
-[[violation]]
-rule = "R3-front-ends"
 from = "gui::widgets::wallpaper::preview"
 to = "core::ipc::Client"
 why = "The wallpaper page connects to sway to show the next picture of a collection now. Repair: a use case of the wallpaper that connects to sway itself."
