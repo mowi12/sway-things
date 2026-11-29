@@ -267,7 +267,9 @@ Setting::toggle("input.touchpad.tap", Page::MouseTouchpad, false)
   what the user's config sets (the last line that decides it, with file and line), else for an output what it runs with
   now (`known` has the outputs), else sway's default. With one value of a group stored, Sway Things writes the whole
   line, so the others show its defaults. It also has the config line and why the setting is locked: no include line, or
-  a compositor that doesn't support it.
+  a compositor that doesn't support it. `SettingView::reads(setting, registry)` names the settings whose stored values a
+  view reads (its own, the rest of its directive, the one it depends on with what that one reads), so the app builds a
+  row's view again only when one of them changed.
 
 Tests check the invariants over every entry: keys are unique and valid TOML paths, defaults fit their type, every
 setting renders for the config and every live one for IPC, at the limits of its range and for every choice, config-only

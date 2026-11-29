@@ -38,7 +38,7 @@
 //! # Ok::<(), Box<dyn std::error::Error>>(())
 //! ```
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 use std::path::PathBuf;
 
@@ -49,7 +49,7 @@ use crate::include::IncludeStatus;
 use crate::ipc::{Compositor, Unmet};
 use crate::msg;
 use crate::paths::Layer;
-use crate::registry::{Kind, Setting, Value, Values, When};
+use crate::registry::{Kind, Registry, Setting, Value, Values, When};
 use crate::state::State;
 
 /// Where the value a row shows comes from.
@@ -174,6 +174,28 @@ impl SettingView {
             known,
             Some(desktop),
         )
+    }
+
+    /// The settings whose stored values a view of `setting` reads, by key: its own, the others
+    /// of its directive (they make up its line), and the setting it depends on, with what that
+    /// one's view reads. A view needs building again only when one of them changed, or what it
+    /// reads besides the stored values (the user's config, the devices, the compositor).
+    pub fn reads(setting: &'static Setting, registry: &'static Registry) -> BTreeSet<&'static str> {
+        let mut keys = BTreeSet::new();
+        let mut next = vec![setting];
+        while let Some(setting) = next.pop() {
+            if !keys.insert(setting.key()) {
+                continue;
+            }
+            keys.extend(registry.group(setting).map(Setting::key));
+            if let Some(other) = setting
+                .dependency()
+                .and_then(|dependency| registry.get(dependency.key))
+            {
+                next.push(other);
+            }
+        }
+        keys
     }
 
     fn build(
@@ -716,5 +738,23 @@ mod tests {
         assert_eq!(view.value, Value::Integer(30));
         assert_eq!(view.line, None);
         assert_eq!(view.locked, None);
+    }
+
+    #[test]
+    fn a_view_reads_its_directive_and_what_it_depends_on() {
+        let registry = Registry::builtin();
+        let Some(after) = registry.get("cursor.hide_after") else {
+            panic!("cursor.hide_after isn't registered");
+        };
+        let reads = SettingView::reads(after, registry);
+        assert!(reads.contains("cursor.hide_after"), "{reads:?}");
+        assert!(reads.contains("cursor.hide"), "{reads:?}");
+        assert!(
+            registry
+                .group(after)
+                .all(|member| reads.contains(member.key())),
+            "{reads:?}"
+        );
+        assert!(!reads.contains("cursor.theme"), "{reads:?}");
     }
 }
