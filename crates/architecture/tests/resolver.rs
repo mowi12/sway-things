@@ -353,6 +353,59 @@ fn apply_generate_and_doctor_reach_a_feature_only_through_the_participants() -> 
 }
 
 #[test]
+fn a_front_end_may_use_the_values_of_the_sway_layer_but_not_its_client_or_the_seam() -> Result {
+    let core = unit(
+        "core",
+        Some("sway_things_core"),
+        &[
+            (
+                "lib.rs",
+                "pub mod ipc; pub mod command; pub mod participant; pub mod outputs;",
+            ),
+            ("ipc.rs", "pub struct Client; pub mod compositor;"),
+            ("ipc/compositor.rs", "pub enum Compositor { Sway }"),
+            ("command.rs", "pub mod color;\npub use color::Color;"),
+            ("command/color.rs", "pub struct Color;"),
+            ("participant.rs", "pub fn follow_ups() {}"),
+            (
+                "outputs.rs",
+                "pub fn load() { let _ = crate::ipc::Client; }",
+            ),
+        ],
+    );
+    let gui = unit(
+        "gui",
+        Some("sway_things_gui"),
+        &[
+            ("lib.rs", "mod watch; mod page;"),
+            (
+                "watch.rs",
+                "use sway_things_core::ipc::Client;\nfn f(_: Client) { sway_things_core::outputs::load(); }",
+            ),
+            (
+                "page.rs",
+                "use sway_things_core::command::Color;\nuse sway_things_core::ipc::compositor::*;\n\
+                 fn f(_: Color) { sway_things_core::participant::follow_ups(); }",
+            ),
+        ],
+    );
+    let graph = Graph::build(&[core, gui])?;
+    assert_eq!(
+        violations(rules::front_ends(&graph)),
+        [
+            found(rules::FRONT_ENDS, "gui::page", "core::ipc::compositor"),
+            found(
+                rules::FRONT_ENDS,
+                "gui::page",
+                "core::participant::follow_ups"
+            ),
+            found(rules::FRONT_ENDS, "gui::watch", "core::ipc::Client"),
+        ]
+    );
+    Ok(())
+}
+
+#[test]
 fn a_cycle_between_top_level_modules_is_reported_but_not_one_between_siblings() -> Result {
     let violations = layered(&[
         ("lib.rs", "mod apps; mod bindings; mod network;"),

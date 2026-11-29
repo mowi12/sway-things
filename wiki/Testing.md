@@ -114,10 +114,11 @@ their module graph: one node per module file or inline `mod`, one edge per modul
 come from `use` items (groups, globs, renames, `self`, `super`, `crate`), from paths of two or more segments in
 expressions, types, patterns and attributes, and from `sway_things_core::…` in the front ends. A path counts for the
 module that defines the item: a re-export like `outputs::MODE` (`registry::output::MODE`) is followed to
-`registry::output`, also through several re-exports and best effort through globs. Importing a module
-(`use crate::state;`) is no edge by itself; the paths through it are. Items behind `#[cfg(test)]`, `#[cfg(doc)]` or the
-`test-support` feature, `tests.rs` files, doc comments and visibilities (`pub(in crate::widgets)`) are left out. It runs
-with `cargo test --workspace`, offline and without sway, in a few seconds.
+`registry::output`, also through several re-exports and best effort through globs; each edge also knows the items it
+uses (`Graph::uses`), for the rules that look at items. Importing a module (`use crate::state;`) is no edge by itself;
+the paths through it are. Items behind `#[cfg(test)]`, `#[cfg(doc)]` or the `test-support` feature, `tests.rs` files,
+doc comments and visibilities (`pub(in crate::widgets)`) are left out. It runs with `cargo test --workspace`, offline
+and without sway, in a few seconds.
 
 The rules, in `crates/architecture/src/rules.rs`:
 
@@ -131,6 +132,13 @@ The rules, in `crates/architecture/src/rules.rs`:
   to a higher layer ends when R1's repair moves it.
 - **R7, participants** (`R7-participants`): `apply`, `generate` and `doctor` may not use a module of the features layer;
   they reach a feature through the participant list ([Participants](Architecture.md#participants)).
+- **R3, front ends** (`R3-front-ends`): `cli` and `gui` don't use the core's sway layer (`command`, `sway_config`,
+  `ipc`) or the participants; they reach sway through the core's use cases
+  ([Front ends](Architecture.md#layers-of-the-core)). It is checked per item, not per module: `FRONT_END_VALUES` in
+  `rules.rs` names the values they may use, which talk to nothing (`command::color::Color`, `command::input::InputType`,
+  `ipc::compositor::Compositor`, the types of a binding line, …), each by the module that defines it; an entry that is
+  no longer defined there fails its own test. A violation names the item (`core::ipc::Client`), or the module for a glob
+  import, one per using module and item.
 - **R4, literals**: no string literal outside `core::registry` is a registry key (`R4-key-literals`; the keys come from
   `Registry::builtin()`): code that reads a setting by name uses the constant of the registry module that defines it, so
   a renamed key can't miss a reader. No string literal outside `core::command` spells out a hook (`sway-things hook`,

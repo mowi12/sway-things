@@ -4,6 +4,138 @@
 # every placeholder `why` with the reason; see wiki/Testing.md, "Architecture tests".
 
 [[violation]]
+rule = "R3-front-ends"
+from = "cli"
+to = "core::ipc::Client"
+why = "The command line connects to sway for the hooks that need a client and for the outputs the doctor shows. Repair: the core's doctor reads the outputs itself, and a use case of the core connects and runs a hook, so the command line passes only the hook."
+
+[[violation]]
+rule = "R3-front-ends"
+from = "cli"
+to = "core::participant::Change"
+why = "The command line runs the follow-ups of `set` and `reset` (the clipboard history's watcher, the night light's tool) through the participants. Repair: the applier runs the follow-ups of a change (`applier.sessions().follow_ups(keys)`)."
+
+[[violation]]
+rule = "R3-front-ends"
+from = "cli"
+to = "core::participant::follow_up::Done"
+why = "The command line reports what the follow-ups of `set` and `reset` did, as the participants return it. Repair: the applier runs the follow-ups of a change (`applier.sessions().follow_ups(keys)`)."
+
+[[violation]]
+rule = "R3-front-ends"
+from = "cli"
+to = "core::participant::follow_ups"
+why = "The command line runs the follow-ups of `set` and `reset` through the participants. Repair: the applier runs the follow-ups of a change (`applier.sessions().follow_ups(keys)`)."
+
+[[violation]]
+rule = "R3-front-ends"
+from = "cli"
+to = "core::sway_config::files::Disk"
+why = "The doctor reads the include status with the sway layer's file reader. Repair: `IncludeStatus::detect_on_disk`."
+
+[[violation]]
+rule = "R3-front-ends"
+from = "cli::change"
+to = "core::sway_config::bindings::item::parse_strict"
+why = "`set` checks a binding item with the parser of the items, which lives in the sway layer. Repair: move the item format of `shortcuts.bindings` (`sway_config::bindings::item`) out of the sway layer."
+
+[[violation]]
+rule = "R3-front-ends"
+from = "cli::hook"
+to = "core::ipc::Client"
+why = "The hooks of the displays get the sway client the command line connected for the session the hook runs in. Repair: a use case of the core that connects and runs a hook, so the command line passes only the hook."
+
+[[violation]]
+rule = "R3-front-ends"
+from = "cli::notify"
+to = "core::ipc::Client"
+why = "The notification hooks connect to the sway of the daemon's session and hand the client on. Repair: a use case of the core that connects and runs a hook, so the command line passes only the hook."
+
+[[violation]]
+rule = "R3-front-ends"
+from = "gui::model"
+to = "core::command::SwayCmd"
+why = "The model's queue takes a raw sway command to run in the session. Repair: a named operation (`SessionOp::StartAutostart`) whose command the core builds."
+
+[[violation]]
+rule = "R3-front-ends"
+from = "gui::model::queue"
+to = "core::command::SwayCmd"
+why = "The model's queue runs a raw sway command in the session. Repair: a named operation (`SessionOp::StartAutostart`) whose command the core builds."
+
+[[violation]]
+rule = "R3-front-ends"
+from = "gui::model::watch"
+to = "core::ipc::Client"
+why = "The window watches the session (input devices, outputs, reloads) on a sway client it connects itself. Repair: watches of the core that connect to the socket themselves and hand out what changed."
+
+[[violation]]
+rule = "R3-front-ends"
+from = "gui::model::watch"
+to = "core::ipc::events::Reloads"
+why = "The window follows sway's reloads with the event stream of the sway layer. Repair: a watch of the core that connects to the socket itself and hands out the reloads."
+
+[[violation]]
+rule = "R3-front-ends"
+from = "gui::widgets::apps"
+to = "core::command::SwayCmd"
+why = "The apps page builds the sway command that starts the autostart entries now. Repair: a named operation (`SessionOp::StartAutostart`) whose command the core builds."
+
+[[violation]]
+rule = "R3-front-ends"
+from = "gui::widgets::apps"
+to = "core::command::text::SwayText"
+why = "The apps page builds the sway command that starts the autostart entries now. Repair: a named operation (`SessionOp::StartAutostart`) whose command the core builds."
+
+[[violation]]
+rule = "R3-front-ends"
+from = "gui::widgets::bar::status"
+to = "core::sway_config::files::Disk"
+why = "The bar page finds and reads a status bar config to import with the sway layer's file reader. Repair: `_on_disk` forms of the bar's import."
+
+[[violation]]
+rule = "R3-front-ends"
+from = "gui::widgets::cursor"
+to = "core::sway_config::files::Disk"
+why = "The cursor page renders a theme's preview with the sway layer's file reader. Repair: an `_on_disk` form of the preview."
+
+[[violation]]
+rule = "R3-front-ends"
+from = "gui::widgets::shortcuts::editor"
+to = "core::sway_config::bindings::item::parse"
+why = "The shortcut editor reads a stored binding item with the parser of the items, which lives in the sway layer. Repair: move the item format of `shortcuts.bindings` (`sway_config::bindings::item`) out of the sway layer."
+
+[[violation]]
+rule = "R3-front-ends"
+from = "gui::widgets::shortcuts::editor"
+to = "core::sway_config::bindings::item::parse_item"
+why = "The shortcut editor checks a new binding line with the parser of the items, which lives in the sway layer. Repair: move the item format of `shortcuts.bindings` (`sway_config::bindings::item`) out of the sway layer."
+
+[[violation]]
+rule = "R3-front-ends"
+from = "gui::widgets::shortcuts::osd"
+to = "core::sway_config::parse::SwayConfig"
+why = "The note of the on-screen display hands the parsed sway config to SwayOSD's check. Repair: `swayosd::server` takes the include status."
+
+[[violation]]
+rule = "R3-front-ends"
+from = "gui::widgets::values"
+to = "core::sway_config::files::Disk"
+why = "The lists of cursor, GTK and icon themes are read with the sway layer's file reader. Repair: `_on_disk` forms of the theme lists."
+
+[[violation]]
+rule = "R3-front-ends"
+from = "gui::widgets::wallpaper::preview"
+to = "core::ipc::Client"
+why = "The wallpaper page connects to sway to show the next picture of a collection now. Repair: a use case of the wallpaper that connects to sway itself."
+
+[[violation]]
+rule = "R3-front-ends"
+from = "gui::xkb"
+to = "core::sway_config::files::Disk"
+why = "The keyboard layouts are read from the xkb rules with the sway layer's file reader. Repair: an `_on_disk` form of `XkbRules::load`."
+
+[[violation]]
 rule = "R7-participants"
 from = "core::doctor"
 to = "core::capture::tools"

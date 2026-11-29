@@ -13,6 +13,9 @@
 //!
 //! - [`PARTICIPANTS`] (R7): `apply`, `generate` and `doctor` reach a feature only through the
 //!   participant list (`core::participant`), not by naming the feature's module.
+//! - [`FRONT_ENDS`] (R3): the front ends (`cli`, `gui`) don't use the core's sway layer
+//!   (`command`, `sway_config`, `ipc`) or the participants, except the values of
+//!   [`FRONT_END_VALUES`]; they reach sway through the core's use cases.
 //!
 //! - [`KEY_LITERALS`] (R4): no registry key as a string literal outside `core::registry`.
 //! - [`HOOK_LITERALS`] (R4): no `sway-things hook` in a string literal outside `core::command`.
@@ -47,6 +50,48 @@ pub const THROUGH_PARTICIPANTS: &[&str] = &["apply", "generate", "doctor"];
 
 /// The layer of the features, which [`THROUGH_PARTICIPANTS`] doesn't name.
 const FEATURES: &str = "features";
+
+/// The rule that the front ends reach sway only through the core's use cases (R3).
+pub const FRONT_ENDS: &str = "R3-front-ends";
+
+/// The crates of the front ends, which [`FRONT_ENDS`] covers.
+pub const FRONT_END_CRATES: &[&str] = &["cli", "gui"];
+
+/// The layer of the core the front ends don't use, besides [`SEAM`] (R3).
+const SWAY: &str = "sway";
+
+/// The top-level module of the seam between the use cases and the features (R3).
+pub const SEAM: &str = "participant";
+
+/// The items of the sway layer the front ends may use (R3): values a page shows or the command line
+/// maps from, which talk to nothing. Named by the module that defines them.
+pub const FRONT_END_VALUES: &[&str] = &[
+    "core::command::color::Color",
+    "core::command::input::InputType",
+    "core::command::input::InputSelector",
+    "core::command::input::XkbSwitch",
+    "core::command::output::Mode",
+    "core::command::output::OutputSelector",
+    "core::command::output::Transform",
+    "core::command::hook::Hook",
+    "core::command::hook::Needs",
+    "core::command::hook::QuickSwitch",
+    "core::ipc::compositor::Compositor",
+    "core::sway_config::bindings::line::Keymap",
+    "core::sway_config::bindings::line::Line",
+    "core::sway_config::bindings::line::Flags",
+    "core::sway_config::bindings::origin::Origin",
+    "core::sway_config::bindings::command::BindCommand",
+    "core::sway_config::bindings::command::Category",
+    "core::sway_config::bindings::command::Action",
+    "core::sway_config::bindings::command::Direction",
+    "core::sway_config::bindings::command::MAX_WORKSPACE",
+    "core::sway_config::bindings::keys::Modifiers",
+    "core::sway_config::bindings::keys::Device",
+    "core::sway_config::bindings::keys::keysym_key",
+    "core::sway_config::bindings::keys::leaves_typing",
+    "core::sway_config::bindings::keys::with_mod",
+];
 
 /// The rule against registry keys spelled as string literals (R4).
 pub const KEY_LITERALS: &str = "R4-key-literals";
@@ -316,6 +361,55 @@ pub fn participants(graph: &Graph) -> Vec<Violation> {
                      (core::participant) and use it from there",
                     from.name, to.name
                 ),
+            })
+        })
+        .collect()
+}
+
+/// The uses of the core's sway layer (`command`, `sway_config`, `ipc`) or of the seam
+/// (`participant`) by a front end (R3), except the values of [`FRONT_END_VALUES`]: a front end
+/// reaches sway through the core's use cases, so what it sends, reads and watches is decided in one
+/// place. A violation names the item (`core::ipc::Client`), or the module where the front end
+/// uses the module itself (a glob import).
+pub fn front_ends(graph: &Graph) -> Vec<Violation> {
+    let modules = graph.modules();
+    let core = core_unit(graph);
+    graph
+        .uses()
+        .into_iter()
+        .filter_map(|used| {
+            let (from, to) = (&modules[used.from], &modules[used.to]);
+            if Some(to.unit) != core || !FRONT_END_CRATES.contains(&crate_of(from)) {
+                return None;
+            }
+            let top = to.top()?;
+            if top != SEAM && layer_of(top)?.1 != SWAY {
+                return None;
+            }
+            let name = match &used.item {
+                Some(item) => format!("{}::{item}", to.name),
+                None => to.name.clone(),
+            };
+            if FRONT_END_VALUES.contains(&name.as_str()) {
+                return None;
+            }
+            let file = &from.file;
+            let location = match used.lines.first() {
+                Some(&line) if line > 0 => format!("{file}:{line}"),
+                _ => file.clone(),
+            };
+            Some(Violation {
+                rule: FRONT_ENDS,
+                from: from.name.clone(),
+                message: format!(
+                    "{} uses {name}; a front end reaches sway only through the core's use cases, not through \
+                     its sway layer (command, sway_config, ipc) or the participants. Call a use case that does \
+                     it (add one to the core if there is none), or, for a value that talks to nothing, add it \
+                     to FRONT_END_VALUES in crates/architecture/src/rules.rs",
+                    from.name
+                ),
+                to: name,
+                location,
             })
         })
         .collect()

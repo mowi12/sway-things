@@ -121,11 +121,18 @@ top-level module fails the test until it has a layer there and here.
 | 6 use cases | `apply`, `doctor` |
 
 A layer is assigned per top-level module, its submodules included. Features may use each other as long as no cycle
-forms. `apply`, `generate` and `doctor` reach a feature only through the [participants](#participants). In `cli` and
-`gui`, cycles are allowed only inside one top-level module, and in the GUI only inside one `widgets::<x>`, one per page
-or building block (`widgets::apps::autostart` and `widgets::apps::dialogs` may use each other; `widgets::keyboard` and
-`widgets::xkb_options`, or `window` and `widgets`, may not). The violations of today are listed, each with its repair,
-in `crates/architecture/baseline.toml`.
+forms. `apply`, `generate` and `doctor` reach a feature only through the [participants](#participants).
+
+The front ends (`cli`, `gui`) sit above the use cases: they don't use the sway layer or the participants, so what is
+sent to sway, read from it and watched is decided in the core. They may use the values of the sway layer that talk to
+nothing and that pages show or the command line maps from (a color, an input type, a display's mode, the types of a
+binding line, the compositor), listed in `FRONT_END_VALUES` in `crates/architecture/src/rules.rs` (`R3-front-ends`,
+[Testing](Testing.md#architecture-tests)).
+
+In `cli` and `gui`, cycles are allowed only inside one top-level module, and in the GUI only inside one `widgets::<x>`,
+one per page or building block (`widgets::apps::autostart` and `widgets::apps::dialogs` may use each other;
+`widgets::keyboard` and `widgets::xkb_options`, or `window` and `widgets`, may not). The violations of today are listed,
+each with its repair, in `crates/architecture/baseline.toml`.
 
 ## Settings registry
 
