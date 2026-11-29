@@ -6,7 +6,6 @@
 use std::time::Instant;
 
 use gtk::glib;
-use gtk::prelude::*;
 use gtk::subclass::prelude::*;
 use sway_things_core::apply::{Applier, ApplyError, Countdown, Pending, SAVE_DELAY};
 use sway_things_core::command::input::{InputSelector, XkbSwitch};
@@ -348,7 +347,7 @@ impl Model {
                 }
                 model.imp().busy.set(false);
                 // Who waited for the queue to be done (`is_busy`) looks again.
-                model.emit_by_name::<()>("changed", &[]);
+                model.emit_changed();
                 model.plan_save();
             }
         ));
@@ -559,6 +558,6 @@ impl Model {
             core.profiles = applier.sessions().displays().profiles().cloned();
             core.applier = Some(applier);
         }
-        self.emit_by_name::<()>("changed", &[]);
+        self.emit_changed();
     }
 }

@@ -269,7 +269,9 @@
   queued and sent one at a time; a setting that changes again before its turn sends only its newest value (a slider
   being dragged). The files are saved `SAVE_DELAY` after the last change. The model reports `changed` (rows read again;
   a row with a newer value on its way keeps it), `failed` (per setting) and `problem` (shown in a banner above the page:
-  a generated file sway rejected or that was changed outside).
+  a generated file sway rejected or that was changed outside). Every `changed` goes through `Model::emit_changed`: in a
+  debug build with `SWAY_THINGS_MEASURE_CHANGED` set, each one writes to stderr how many callbacks it ran and how long
+  they took (`model/measure.rs`).
 - **Welcome screen and status banner:** while the include status isn't active, the window shows `Welcome` in the content
   pane instead of the page: the core's explanation of the status (`IncludeStatus::explanation`, without the line), the
   line with a copy button, a button that opens the config in the user's editor (`editor::open`, see

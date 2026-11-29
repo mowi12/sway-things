@@ -37,6 +37,7 @@
 //! stored values are listed too. Without a session only those are known.
 
 mod kanshi;
+mod measure;
 mod queue;
 mod watch;
 
@@ -408,7 +409,7 @@ impl Model {
         let model = self.downgrade();
         settings.connect_changed(None, move |_, _| {
             if let Some(model) = model.upgrade() {
-                model.emit_by_name::<()>("changed", &[]);
+                model.emit_changed();
             }
         });
         self.imp().desktop_watch.replace(Some(settings));
@@ -871,7 +872,7 @@ impl Model {
         }
         // The user's sway config may start kanshi now, or no longer.
         self.look_at_kanshi();
-        self.emit_by_name::<()>("changed", &[]);
+        self.emit_changed();
     }
 
     /// The compositor the settings are checked against: the running one, else the installed
@@ -897,7 +898,7 @@ impl Model {
     /// Looks for programs in `path` instead of `$PATH`, for tests, and reads everything again.
     pub fn set_search_path(&self, path: Option<std::ffi::OsString>) {
         self.imp().search_path.replace(path);
-        self.emit_by_name::<()>("changed", &[]);
+        self.emit_changed();
     }
 
     /// The files for the notification daemons, if they are written.
@@ -1224,12 +1225,21 @@ impl Model {
         self.emit_by_name::<()>("problem", &[&message]);
     }
 
+    /// Tells everyone who reads the model to read again: the state, the include status or what
+    /// the model knows of the session changed.
+    pub fn emit_changed(&self) {
+        measure::emission(|| self.emit_by_name::<()>("changed", &[]));
+    }
+
     /// Calls `callback` when the state or the include status changed.
     pub fn connect_changed<F: Fn(&Self) + 'static>(&self, callback: F) -> glib::SignalHandlerId {
         self.connect_closure(
             "changed",
             false,
-            closure_local!(move |model: &Self| callback(model)),
+            closure_local!(move |model: &Self| {
+                measure::called();
+                callback(model);
+            }),
         )
     }
 

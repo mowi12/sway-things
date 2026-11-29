@@ -6,7 +6,6 @@
 use std::path::PathBuf;
 
 use gtk::glib;
-use gtk::prelude::*;
 use gtk::subclass::prelude::*;
 use sway_things_core::devices::{DeviceWatch, Devices};
 use sway_things_core::include::IncludeWatch;
@@ -117,7 +116,7 @@ impl Model {
             core.outputs = outputs;
             core.outputs_known = false;
         }
-        self.emit_by_name::<()>("changed", &[]);
+        self.emit_changed();
     }
 
     /// Takes the connected outputs of `outputs`, and lists those with stored values too.
@@ -131,7 +130,7 @@ impl Model {
         // While kanshi sets up the displays, the stored values follow what it set up.
         self.queue(Op::FollowCombination);
         self.heal_mirrors_later();
-        self.emit_by_name::<()>("changed", &[]);
+        self.emit_changed();
     }
 
     /// Once the displays stand (no change for [`HEAL_AFTER`]: kanshi sets them up and runs its
@@ -194,6 +193,6 @@ impl Model {
             core.devices = devices;
             core.devices_known = true;
         }
-        self.emit_by_name::<()>("changed", &[]);
+        self.emit_changed();
     }
 }

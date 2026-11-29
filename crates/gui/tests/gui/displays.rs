@@ -237,7 +237,7 @@ pub(crate) fn check_display_pick() -> Outcome {
         ensure(hidden, &format!("  {key} is offered for all displays"))?;
     }
     // Every output stays picked when the model changes.
-    fixture.model.emit_by_name::<()>("changed", &[]);
+    fixture.model.emit_changed();
     settle(&window)?;
     ensure(
         picker.selected().is_none(),

@@ -4,7 +4,6 @@
 //! What the model sees of kanshi: whether it sets up the displays and what its config says,
 //! looked at on a thread of its own and followed through kanshi's files.
 use gtk::glib;
-use gtk::prelude::*;
 use gtk::subclass::prelude::*;
 
 use super::{Model, Op};
@@ -42,7 +41,7 @@ impl Model {
                     .await
                     .unwrap_or_default();
                 if model.saw_kanshi(look) {
-                    model.emit_by_name::<()>("changed", &[]);
+                    model.emit_changed();
                 }
             }
         ));
