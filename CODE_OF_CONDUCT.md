@@ -46,8 +46,8 @@ via an official social media account, or acting as an appointed representative a
 ## Enforcement
 
 Instances of abusive, harassing, or otherwise unacceptable behavior may be reported to the community leaders responsible
-for enforcement. Until a dedicated contact exists, use GitHub's **Report content** on the issue, pull request or comment
-in question; GitHub reviews it under its
+for enforcement at [conduct@sway-things.org](mailto:conduct@sway-things.org). On GitHub you can also use **Report
+content** on the issue, pull request or comment in question; GitHub reviews it under its
 [Community Guidelines](https://docs.github.com/en/site-policy/github-terms/github-community-guidelines). All complaints
 will be reviewed and investigated promptly and fairly.
 
