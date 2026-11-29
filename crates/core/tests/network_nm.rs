@@ -10,7 +10,7 @@
 use std::collections::HashMap;
 use std::error::Error;
 use std::future::Future;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use async_io::{Timer, block_on};
 use futures_lite::{StreamExt, future};
@@ -117,6 +117,25 @@ async fn with_vpn(
     nm.use_vpn_plugin_dirs(vec![plugins.path().to_owned()]);
     let agent = nm.unique_name().ok_or("no unique name")?;
     Ok((stand_in, nm, vpn, agent, plugins))
+}
+
+/// Waits until the fake dialog wrote down the `QUIT` it got to `file`. The agent sends it before
+/// it answers with the secrets, but the dialog, a process of its own, writes it down when it gets
+/// to run, which on a busy machine can take seconds.
+async fn quit_written(file: &std::path::Path) -> Result<()> {
+    let deadline = Instant::now() + Duration::from_secs(20);
+    loop {
+        let quit = std::fs::read_to_string(file);
+        if quit.as_ref().is_ok_and(|quit| quit == "QUIT\n") {
+            return Ok(());
+        }
+        if Instant::now() >= deadline {
+            return Err(
+                format!("the dialog got no QUIT within 20 seconds (quit.txt: {quit:?})").into(),
+            );
+        }
+        Timer::after(Duration::from_millis(100)).await;
+    }
 }
 
 /// The next sign-in of the agent.
@@ -808,14 +827,8 @@ fn the_agent_runs_the_vpn_plugins_own_dialog() -> Result<()> {
             read("input.txt")?,
             "DATA_KEY=remote\nDATA_VAL=vpn.example.org\n\nDONE\n"
         );
-        // The dialog gets its QUIT once the secrets are read; it may still be writing it down.
-        for _ in 0..50 {
-            if read("quit.txt").is_ok_and(|quit| quit == "QUIT\n") {
-                break;
-            }
-            Timer::after(Duration::from_millis(100)).await;
-        }
-        assert_eq!(read("quit.txt")?, "QUIT\n");
+        // The agent sent the dialog its QUIT before it answered; it may still be writing it down.
+        quit_written(&plugins.path().join("quit.txt")).await?;
         // Nothing for the page to show.
         assert!(nm.agent_events().is_empty());
         Ok(())
