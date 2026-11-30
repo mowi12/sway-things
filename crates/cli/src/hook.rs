@@ -170,8 +170,8 @@ pub(super) async fn run_hook<V: Validate>(
         // the user's session.
         Hook::NewDisplay | Hook::Timezone => return Exit::Ok,
         Hook::NotificationClick { .. } | Hook::NotificationDaemon | Hook::Quick { .. } => {
-            let client = session.applier.client();
-            return notify::run_notification_hook(hook, client, io.out, io.err).await;
+            let socket = session.applier.socket();
+            return notify::run_notification_hook(hook, socket.as_deref(), io.out, io.err).await;
         }
         Hook::NightLight => return super::light::hook_night_light(session, io),
         Hook::Waybar => return hook_waybar(session, io).await,

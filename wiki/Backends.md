@@ -471,13 +471,14 @@ for it, each in its own format.
   `SWAYNC_APP_NAME` in its environment) beside the action itself; mako binds `on-button-left` to the hook with the
   notification's id, and the hook invokes the default action and dismisses it, as mako's own click does. The hook only
   talks to a sway whose socket (`SWAYSOCK`) is in the session's `XDG_RUNTIME_DIR`, next to the Wayland display the
-  daemon shows on. It finds the window by comparing the desktop entry and the app name with each window's `app_id` and
-  Xwayland class and instance, never its title (`click::find`: without case, also the last part of a reverse-DNS name
-  and without `-desktop`; an exact name first, else one containing the other, four letters at least). Among several, the
-  one on the focused workspace wins, then one on a visible workspace, then the others, the scratchpad last: sway keeps
-  no history of focus. It focuses the window by its container id (`[con_id=…] focus`), reads the tree again and moves
-  the pointer to the window's middle (`seat - cursor set`), not for one still in the scratchpad. The names are only
-  compared, never put into a command. It closes swaync's panel and always exits 0, with the reason on stderr.
+  daemon shows on (`click::session_socket`); the click itself runs in the core (`click::show`, which connects to that
+  socket). It finds the window by comparing the desktop entry and the app name with each window's `app_id` and Xwayland
+  class and instance, never its title (`click::find`: without case, also the last part of a reverse-DNS name and without
+  `-desktop`; an exact name first, else one containing the other, four letters at least). Among several, the one on the
+  focused workspace wins, then one on a visible workspace, then the others, the scratchpad last: sway keeps no history
+  of focus. It focuses the window by its container id (`[con_id=…] focus`), reads the tree again and moves the pointer
+  to the window's middle (`seat - cursor set`), not for one still in the scratchpad. The names are only compared, never
+  put into a command. It closes swaync's panel and always exits 0, with the reason on stderr.
 - **Not written for dunst yet:** dunst is asked and switched, but nothing is generated for it.
 
 ## Bar

@@ -9,11 +9,12 @@
 //! The names come from whoever sent the notification, so they are only compared, never put into
 //! a command: the window is focused by its container id.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use swayipc_types::{Node, NodeType};
 
 use crate::command::{Criteria, SwayCmd, seat};
+use crate::ipc::{Client, IpcError};
 
 /// The workspace sway keeps the scratchpad in.
 const SCRATCHPAD: &str = "__i3_scratch";
@@ -43,7 +44,7 @@ impl Window {
 }
 
 /// Every window of `tree`, tiled or floating, with its workspace.
-pub fn windows(tree: &Node) -> Vec<Window> {
+pub(crate) fn windows(tree: &Node) -> Vec<Window> {
     let mut found = Vec::new();
     collect(tree, None, &mut found);
     found
@@ -173,14 +174,67 @@ pub fn find<'a>(
 /// # Errors
 ///
 /// None in practice: the command is built from a number.
-pub fn focus(window: &Window) -> Result<SwayCmd, crate::command::CommandError> {
+pub(crate) fn focus(window: &Window) -> Result<SwayCmd, crate::command::CommandError> {
     SwayCmd::with_criteria(Criteria::con_id(window.id), SwayCmd::new("focus"))
 }
 
 /// The command that moves the pointer to the middle of `window` as the tree shows it after the
 /// focus moved there; `None` for a window hidden in the scratchpad.
-pub fn warp(window: &Window) -> Option<SwayCmd> {
+pub(crate) fn warp(window: &Window) -> Option<SwayCmd> {
     (!window.is_hidden()).then(|| seat::cursor_set(window.middle.0, window.middle.1))
+}
+
+/// The socket of the sway the notification daemon of this session shows on: `$SWAYSOCK` if it
+/// is this session's ([`same_session`], with `$XDG_RUNTIME_DIR` and `$WAYLAND_DISPLAY`), never
+/// one found elsewhere.
+pub fn session_socket() -> Option<PathBuf> {
+    let socket = PathBuf::from(std::env::var_os("SWAYSOCK")?);
+    let runtime = PathBuf::from(std::env::var_os("XDG_RUNTIME_DIR")?);
+    let display = std::env::var("WAYLAND_DISPLAY").ok();
+    same_session(&socket, &runtime, display.as_deref()).then_some(socket)
+}
+
+/// Shows the window of the app with the desktop entry `entry` and the name `app` in the sway
+/// session on `socket` ([`find`]): it gets the focus, and the pointer moves to its middle, where
+/// the focus took it (its workspace may have come to the screen, a window from the scratchpad
+/// may show).
+///
+/// # Errors
+///
+/// Why no window was shown, or what went wrong on the way, as a line for the daemon's log.
+pub async fn show(socket: &Path, entry: &str, app: &str) -> Result<(), String> {
+    let text = |error: IpcError| error.text().translated();
+    let mut client = Client::connect_to(socket).await.map_err(text)?;
+    let tree = client.tree().await.map_err(text)?;
+    let workspaces = match client.workspaces().await {
+        Ok(found) => Workspaces {
+            focused: found
+                .iter()
+                .find(|workspace| workspace.focused)
+                .map(|workspace| workspace.name.clone()),
+            visible: found
+                .iter()
+                .filter(|workspace| workspace.visible)
+                .map(|workspace| workspace.name.clone())
+                .collect(),
+        },
+        Err(_) => Workspaces::default(),
+    };
+    let found = windows(&tree);
+    let window = find(&found, entry, app, &workspaces)
+        .ok_or_else(|| format!("no window for the desktop entry {entry:?} or the app {app:?}"))?;
+    let id = window.id;
+    let focus = focus(window).map_err(|error| error.to_string())?;
+    client.run(&focus).await.map_err(text)?;
+    let moved = client
+        .tree()
+        .await
+        .ok()
+        .and_then(|tree| windows(&tree).into_iter().find(|window| window.id == id));
+    if let Some(warp) = moved.as_ref().and_then(warp) {
+        client.run(&warp).await.map_err(text)?;
+    }
+    Ok(())
 }
 
 /// Whether the sway listening on `socket` is the one of this session: its socket is in

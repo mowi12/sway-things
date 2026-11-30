@@ -7,12 +7,12 @@
 
 use crate::Stream;
 use std::fmt;
+use std::path::Path;
 
 use clap::{Subcommand, ValueEnum};
 use sway_things_core::bluetooth::Bluez;
 use sway_things_core::command::{self, QuickSwitch};
 use sway_things_core::i18n::{tr, trf};
-use sway_things_core::ipc::Client;
 use sway_things_core::msg;
 use sway_things_core::network::NetworkManager;
 use sway_things_core::notifications::bus::Error as BusError;
@@ -169,11 +169,11 @@ pub(super) async fn import_swaync<V: Validate>(
 }
 
 /// A hook the notification daemon or the generated config runs (`notification-click`,
-/// `notification-daemon`, `quick`), with `client`, the sway of the daemon's session if there is
+/// `notification-daemon`, `quick`), with `socket`, the sway of the daemon's session if there is
 /// one. The same code runs for the user and in the tests.
 pub(super) async fn run_notification_hook(
     hook: &Hook,
-    client: Option<&mut Client>,
+    socket: Option<&Path>,
     out: &mut Stream<'_>,
     err: &mut Stream<'_>,
 ) -> Exit {
@@ -181,7 +181,7 @@ pub(super) async fn run_notification_hook(
     let environment = |name: &str| std::env::var(name).ok();
     match *hook {
         Hook::NotificationClick { mako } => {
-            notification_click(bus.as_ref(), client, mako, &environment, err).await
+            notification_click(bus.as_ref(), socket, mako, &environment, err).await
         }
         Hook::NotificationDaemon => notification_daemon(bus.as_ref(), err).await,
         Hook::Quick { which, action } => {
@@ -209,28 +209,10 @@ pub(super) async fn notification_hook_for_user(
     out: &mut Stream<'_>,
     err: &mut Stream<'_>,
 ) -> Exit {
-    let mut client = if matches!(hook, Hook::NotificationClick { .. }) && same_session() {
-        Client::connect().await.ok()
-    } else {
-        None
-    };
-    run_notification_hook(hook, client.as_mut(), out, err).await
-}
-
-/// Whether `$SWAYSOCK` is the sway of the session the notification daemon shows on
-/// ([`click::same_session`]).
-fn same_session() -> bool {
-    match (
-        std::env::var_os("SWAYSOCK"),
-        std::env::var_os("XDG_RUNTIME_DIR"),
-    ) {
-        (Some(socket), Some(runtime)) => click::same_session(
-            std::path::Path::new(&socket),
-            std::path::Path::new(&runtime),
-            std::env::var("WAYLAND_DISPLAY").ok().as_deref(),
-        ),
-        _ => false,
-    }
+    let socket = matches!(hook, Hook::NotificationClick { .. })
+        .then(click::session_socket)
+        .flatten();
+    run_notification_hook(hook, socket.as_deref(), out, err).await
 }
 
 /// The daemon that runs, or the error to print.
@@ -356,7 +338,7 @@ pub async fn test(bus: &Notifications, err: &mut Stream<'_>) -> Exit {
 /// notification; why nothing happened goes to `err`.
 pub async fn notification_click(
     bus: Option<&Notifications>,
-    client: Option<&mut Client>,
+    socket: Option<&Path>,
     mako: Option<u32>,
     environment: &dyn Fn(&str) -> Option<String>,
     err: &mut Stream<'_>,
@@ -394,62 +376,12 @@ pub async fn notification_click(
             say(&error.text().translated());
         }
     }
-    let Some(client) = client else {
+    let Some(socket) = socket else {
         say(&"no sway session of this session's notification daemon");
         return Exit::Ok;
     };
-    let tree = match client.tree().await {
-        Ok(tree) => tree,
-        Err(error) => {
-            say(&error.text().translated());
-            return Exit::Ok;
-        }
-    };
-    let workspaces = match client.workspaces().await {
-        Ok(found) => click::Workspaces {
-            focused: found
-                .iter()
-                .find(|workspace| workspace.focused)
-                .map(|workspace| workspace.name.clone()),
-            visible: found
-                .iter()
-                .filter(|workspace| workspace.visible)
-                .map(|workspace| workspace.name.clone())
-                .collect(),
-        },
-        Err(_) => click::Workspaces::default(),
-    };
-    let windows = click::windows(&tree);
-    let Some(window) = click::find(&windows, &entry, &app, &workspaces) else {
-        say(&format_args!(
-            "no window for the desktop entry {entry:?} or the app {app:?}"
-        ));
-        return Exit::Ok;
-    };
-    let id = window.id;
-    match click::focus(window) {
-        Ok(focus) => {
-            if let Err(error) = client.run(&focus).await {
-                say(&error.text().translated());
-                return Exit::Ok;
-            }
-        }
-        Err(error) => {
-            say(&error);
-            return Exit::Ok;
-        }
-    }
-    // Where the window is now that it has the focus: its workspace may have come to the screen,
-    // a window from the scratchpad may show.
-    let moved = client.tree().await.ok().and_then(|tree| {
-        click::windows(&tree)
-            .into_iter()
-            .find(|window| window.id == id)
-    });
-    if let Some(warp) = moved.as_ref().and_then(click::warp) {
-        if let Err(error) = client.run(&warp).await {
-            say(&error.text().translated());
-        }
+    if let Err(problem) = click::show(socket, &entry, &app).await {
+        say(&problem);
     }
     Exit::Ok
 }
