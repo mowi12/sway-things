@@ -743,14 +743,16 @@ names it.
   `wallpaper::Cycle`).
 - **No daemon:** while any output shows a collection, `20-output.conf` ends with one `exec sway-things hook wallpaper`,
   which names no output, so no identifier of a screen reaches the shell that runs the line. For each output with a
-  collection, it changes the picture if its time has come (at every login for `login`, else when the day or interval has
-  passed since the last change) and starts a transient systemd user timer, `sway-things-wallpaper[-<identifier>]`
-  (escaped like the link; `systemd-run --user`, no unit file), that runs `sway-things wallpaper next --due` (with
-  `--device <identifier>` as an argument of its own for one output) with the session's `SWAYSOCK`: hourly for `daily` (a
-  day counts from the last change, which needs no time zone), else at the interval. After a change of a wallpaper
-  setting, the applier starts the timers again (`FollowUp::RescheduleWallpaper`,
-  [Applying Settings](Applying-Settings.md)) unless they are those it last started. A timer whose session ended stops
-  itself. Without a systemd user manager, pictures change at login only, and the app offers only that.
+  collection, it changes the picture if its time has come (at every login for `login`; for `daily` once the local date,
+  in the system's time zone read by `jiff`, differs from the date of the last change; for `interval` when it has passed
+  since the last change) and starts a transient systemd user timer, `sway-things-wallpaper[-<identifier>]` (escaped like
+  the link; `systemd-run --user`, no unit file), that runs `sway-things wallpaper next --due` (with
+  `--device <identifier>` as an argument of its own for one output) with the session's `SWAYSOCK`: for `daily` at the
+  start of every local hour (`--on-calendar=hourly`), so the first run after midnight changes the picture, also after a
+  suspend or a change of the time zone; else at the interval. After a change of a wallpaper setting, the applier starts
+  the timers again (`FollowUp::RescheduleWallpaper`, [Applying Settings](Applying-Settings.md)) unless they are those it
+  last started. A timer whose session ended stops itself. Without a systemd user manager, pictures change at login only,
+  and the app offers only that.
 
 ## Apps and autostart
 

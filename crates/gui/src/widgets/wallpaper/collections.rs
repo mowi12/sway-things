@@ -488,12 +488,15 @@ impl Editor {
             button.set_active(index == active);
             if index > 0 {
                 button.set_sensitive(timers);
-                if !timers {
-                    button.set_tooltip_text(Some(tr(msg!(
-                        "Needs systemd: without it, pictures change at login"
-                    ))));
-                }
             }
+            let tooltip = match index {
+                1.. if !timers => Some(msg!("Needs systemd: without it, pictures change at login")),
+                1 => Some(msg!(
+                    "Once per calendar day: after midnight, or at the first login of a day"
+                )),
+                _ => None,
+            };
+            button.set_tooltip_text(tooltip.map(tr));
         }
         let minutes = match collection.change {
             Change::Every(period) => period.as_secs() / 60,
