@@ -3059,6 +3059,7 @@ msgid "{place} (too big to read)"
 msgstr ""
 
 #: crates/core/src/include/mod.rs crates/core/src/view.rs
+#: crates/gui/src/widgets/page_view/checkup.rs
 msgid "Add the include line to change settings"
 msgstr ""
 
@@ -8254,6 +8255,34 @@ msgstr ""
 msgid "synchronize"
 msgstr ""
 
+#: crates/core/src/registry/page.rs
+msgid "checkup"
+msgstr ""
+
+#: crates/core/src/registry/page.rs
+msgid "doctor"
+msgstr ""
+
+#: crates/core/src/registry/page.rs
+msgid "validate"
+msgstr ""
+
+#: crates/core/src/registry/page.rs
+msgid "reload"
+msgstr ""
+
+#: crates/core/src/registry/page.rs
+msgid "conflicts"
+msgstr ""
+
+#: crates/core/src/registry/page.rs
+msgid "include line"
+msgstr ""
+
+#: crates/core/src/registry/page.rs
+msgid "version"
+msgstr ""
+
 #: crates/core/src/registry/read.rs
 #, rust-format
 msgid "sway rejects the line: {reason}"
@@ -10569,6 +10598,7 @@ msgstr ""
 
 #: crates/gui/src/widgets/apps/mod.rs crates/gui/src/widgets/bar/status.rs
 #: crates/gui/src/widgets/environment/variables.rs
+#: crates/gui/src/widgets/page_view/checkup.rs
 #: crates/gui/src/widgets/shortcuts/parts.rs
 msgid "Open in Editor"
 msgstr ""
@@ -11626,6 +11656,7 @@ msgstr ""
 #: crates/gui/src/widgets/displays/kanshi_note.rs
 #: crates/gui/src/widgets/generated.rs crates/gui/src/widgets/notifications.rs
 #: crates/gui/src/widgets/page_view/about.rs
+#: crates/gui/src/widgets/page_view/checkup.rs
 #: crates/gui/src/widgets/region/language.rs
 #: crates/gui/src/widgets/region/mod.rs crates/gui/src/widgets/welcome.rs
 msgid "Copied"
@@ -12679,6 +12710,7 @@ msgstr ""
 
 #: crates/gui/src/widgets/displays/kanshi_note.rs
 #: crates/gui/src/widgets/environment/mod.rs
+#: crates/gui/src/widgets/page_view/checkup.rs
 msgid "Copy Line"
 msgstr ""
 
@@ -12894,10 +12926,12 @@ msgid "Portals"
 msgstr ""
 
 #: crates/gui/src/widgets/environment/portals.rs
+#: crates/gui/src/widgets/page_view/checkup.rs
 msgid "Checking…"
 msgstr ""
 
 #: crates/gui/src/widgets/environment/portals.rs
+#: crates/gui/src/widgets/page_view/checkup.rs
 msgid "Check Again"
 msgstr ""
 
@@ -13147,6 +13181,7 @@ msgid "Show file on disk"
 msgstr ""
 
 #: crates/gui/src/widgets/generated.rs
+#: crates/gui/src/widgets/page_view/checkup.rs
 msgid "Overwrite…"
 msgstr ""
 
@@ -14027,6 +14062,47 @@ msgstr ""
 
 #: crates/gui/src/widgets/page_view/about.rs
 msgid "Show generated config"
+msgstr ""
+
+#: crates/gui/src/widgets/page_view/checkup.rs
+msgid "Copy Report"
+msgstr ""
+
+#: crates/gui/src/widgets/page_view/checkup.rs
+msgid "Checkup"
+msgstr ""
+
+#: crates/gui/src/widgets/page_view/checkup.rs
+msgid "Reload sway"
+msgstr ""
+
+#: crates/gui/src/widgets/page_view/checkup.rs
+msgid "Reads your config and Sway Things’ files again"
+msgstr ""
+
+#: crates/gui/src/widgets/page_view/checkup.rs
+msgid "Reload…"
+msgstr ""
+
+#: crates/gui/src/widgets/page_view/checkup.rs
+msgid "Regenerate"
+msgstr ""
+
+#: crates/gui/src/widgets/page_view/checkup.rs
+msgid "Show Instructions"
+msgstr ""
+
+#: crates/gui/src/widgets/page_view/checkup.rs
+msgid "Go to Setting"
+msgstr ""
+
+#: crates/gui/src/widgets/page_view/checkup.rs
+msgid "More"
+msgstr ""
+
+#: crates/gui/src/widgets/page_view/checkup.rs
+#, rust-format
+msgid "Show all checks ({count})"
 msgstr ""
 
 #: crates/gui/src/widgets/pages.rs

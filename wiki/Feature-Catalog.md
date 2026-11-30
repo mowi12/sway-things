@@ -479,9 +479,9 @@ include.
       `sway-things doctor`
 - [ ] 🟢 About: GPU
 - [ ] 🟢 About: outputs and inputs
-- [ ] 🟢 Include-line status and conflict overview (same as `sway-things doctor`)
-- [ ] 🟢 Validate the config (`sway --validate`) and show errors
-- [ ] 🟢 Reload sway
+- [x] 🟢 Include-line status and conflict overview (same as `sway-things doctor`)
+- [x] 🟢 Validate the config (`sway --validate`) and show errors
+- [x] 🟢 Reload sway
 - [ ] 🟢 History of our settings files with one-click restore (we never write user files, so they need no backups)
 - [ ] 🟢 Export / import settings (`settings.toml` + host overlays)
 - [ ] 🟡 Dependency check: missing optional tools, with install commands for zypper / dnf / apt / pacman

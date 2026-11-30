@@ -84,23 +84,40 @@ pub const SHOW_GENERATED: &str = "show-generated";
 /// ([`Link::parse`](sway_things_core::registry::Link::parse)).
 pub const OPEN_LINK: &str = "open-link";
 
+/// The window's action that asks whether to reload sway, and reloads it on yes.
+pub const RELOAD_SWAY: &str = "reload-sway";
+
+/// The window's action that shows the instructions for the include line while Sway Things is
+/// read-only.
+pub const SHOW_INSTRUCTIONS: &str = "show-instructions";
+
+/// Asks the window of `widget` whether to reload sway, as the reload banner does.
+pub fn confirm_reload(widget: &impl IsA<gtk::Widget>) {
+    ask_window(widget, RELOAD_SWAY, None);
+}
+
+/// Asks the window of `widget` to show the instructions for the include line.
+pub fn show_instructions(widget: &impl IsA<gtk::Widget>) {
+    ask_window(widget, SHOW_INSTRUCTIONS, None);
+}
+
 /// Asks the window of `widget` to show the generated config: `file`, or all of them.
 pub fn show_generated(widget: &impl IsA<gtk::Widget>, file: Option<ConfigFile>) {
     let name = file.map(ConfigFile::file_name).unwrap_or_default();
-    ask_window(widget, SHOW_GENERATED, &name.to_variant());
+    ask_window(widget, SHOW_GENERATED, Some(&name.to_variant()));
 }
 
 /// Asks the window of `widget` to open `link`, a page or a setting.
 pub fn open_link(widget: &impl IsA<gtk::Widget>, link: &str) {
-    ask_window(widget, OPEN_LINK, &link.to_variant());
+    ask_window(widget, OPEN_LINK, Some(&link.to_variant()));
 }
 
 /// Activates the window's action `name` with `parameter`. A widget that isn't in a window yet has
 /// no window to ask, and then there is nothing to show.
-fn ask_window(widget: &impl IsA<gtk::Widget>, name: &str, parameter: &gtk::glib::Variant) {
+fn ask_window(widget: &impl IsA<gtk::Widget>, name: &str, parameter: Option<&gtk::glib::Variant>) {
     #[allow(
         clippy::let_underscore_must_use,
         reason = "only a widget that isn't in a window has nobody to ask, and then nothing is shown"
     )]
-    let _ = widget.activate_action(&format!("win.{name}"), Some(parameter));
+    let _ = widget.activate_action(&format!("win.{name}"), parameter);
 }

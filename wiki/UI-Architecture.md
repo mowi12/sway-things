@@ -37,7 +37,9 @@
   and the widgets below a row (the Keyboard page's layouts and options, what a media key switch replaces, what keeps the
   terminal's and launcher's keys from the choice, the notes of Screenshots & Clipboard, the lists of swaync's widgets
   and buttons, the Bar page's parts), and the generated files a page writes to besides those of its directives. About's
-  sections are `page_view/about.rs`, the per-device sections `page_view/device_group.rs`.
+  sections are `page_view/about.rs` and `page_view/checkup.rs` (the Checkup: it runs `Checkup::for_user` with the
+  model's state, include status and validator, writes through the model's queue like every other change, and runs again
+  once the queue is done after a fix or a reload asked for there), the per-device sections `page_view/device_group.rs`.
 - **Grouped rows:** the members of a `SettingGroup` go below a `GroupRow` in their section's list: the group's title, a
   summary of the members' values (a swatch per color, else the values joined), the shared config line once while
   `app.show_directives` is on, and a chevron. Its list item takes the focus; a click, `Enter` or `Space` expands it, and

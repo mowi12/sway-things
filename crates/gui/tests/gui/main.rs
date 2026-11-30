@@ -238,10 +238,16 @@ fn check_the_rest(settings: &gtk::Settings) -> Vec<(String, Outcome)> {
     results.extend(measured::checked("generated", check_generated()));
     results.extend(measured::checked(
         "about",
-        vec![(
-            "about: the versions and the project's links".to_owned(),
-            check_about(),
-        )],
+        vec![
+            (
+                "about: the versions and the project's links".to_owned(),
+                check_about(),
+            ),
+            (
+                "about: the checkup, its fixes and its report".to_owned(),
+                check_checkup(),
+            ),
+        ],
     ));
     results.extend(measured::checked("sections", check_sections()));
     results.extend(measured::checked(

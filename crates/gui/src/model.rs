@@ -60,7 +60,7 @@ use sway_things_core::apply::{Applier, Opened, Pending, Persisted};
 pub use sway_things_core::apps::autostart::Start;
 use sway_things_core::conflict::{Known, Report};
 use sway_things_core::devices::Devices;
-use sway_things_core::generate::{self, GeneratedFile, Locations, OnDisk};
+use sway_things_core::generate::{self, GeneratedFile, Locations, OnDisk, SwayValidator};
 use sway_things_core::gsettings::{GSettingsStore, INTERFACE};
 use sway_things_core::include::{IncludeStatus, IncludeWatch, ReadOnly};
 use sway_things_core::ipc::Compositor;
@@ -185,6 +185,8 @@ struct Core {
     status: IncludeStatus,
     compositor: Compositor,
     locations: Locations,
+    /// What validates the generated files, as the applier has it.
+    validator: SwayValidator,
     /// The input devices: connected ones as of the last event, and those with stored values.
     devices: Devices,
     /// Whether the connected devices are known: in a session, once the device watch runs.
@@ -407,6 +409,7 @@ impl Model {
             waiting: applier.waiting().clone(),
             compositor: applier.compositor(),
             locations: applier.locations().clone(),
+            validator: applier.validator().clone(),
             daemon_files: applier.sessions().daemon().files().cloned(),
             daemon_bus: applier.sessions().daemon().bus().cloned(),
             applier: Some(applier),
@@ -637,6 +640,23 @@ impl Model {
             .await
             .ok()?;
         Some(files.into_iter().zip(on_disk).collect())
+    }
+
+    /// What validates the generated files: `sway --validate`, or what the applier was given.
+    /// `None` if the settings couldn't be loaded.
+    pub fn validator(&self) -> Option<SwayValidator> {
+        self.imp()
+            .core
+            .borrow()
+            .as_ref()
+            .map(|core| core.validator.clone())
+    }
+
+    /// Saves the settings and writes the generated files that are missing or out of date, as
+    /// `doctor --fix` does. Files changed outside Sway Things are left alone. A failure is shown
+    /// in the banner above the page.
+    pub fn regenerate(&self) {
+        self.queue(Op::Persist);
     }
 
     /// Writes the generated `file` although it was changed outside Sway Things, after the user

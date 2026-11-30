@@ -16,7 +16,7 @@ use crate::i18n::{msg, msg_plural, ntrf, tr, trf};
 use crate::model::Model;
 use crate::widgets::{
     BluetoothBus, Endpoints, GeneratedWindow, NetworkBus, OPEN_LINK, PageView, Panes, PrintService,
-    SHOW_GENERATED, ScanService, Sidebar, SoundServer, Welcome,
+    RELOAD_SWAY, SHOW_GENERATED, SHOW_INSTRUCTIONS, ScanService, Sidebar, SoundServer, Welcome,
 };
 
 /// The width of the sidebar, in pixels.
@@ -920,7 +920,18 @@ impl Window {
                 }
             })
             .build();
-        self.add_action_entries([show_generated, open_link]);
+        let reload_sway = gtk::gio::ActionEntry::builder(RELOAD_SWAY)
+            .activate(|window: &Self, _, _| window.confirm_reload())
+            .build();
+        let show_instructions = gtk::gio::ActionEntry::builder(SHOW_INSTRUCTIONS)
+            .activate(|window: &Self, _, _| {
+                if window.read_only_status().is_some() {
+                    window.imp().welcome_dismissed.set(false);
+                    window.follow_status();
+                }
+            })
+            .build();
+        self.add_action_entries([show_generated, open_link, reload_sway, show_instructions]);
     }
 
     fn build_page(&self, page: Page) -> PageView {

@@ -531,6 +531,7 @@ impl<V: Validate> Checkup<'_, V> {
                          decide it."
                     ))
                     .at(line.file(), line.line())
+                    .with_text(line.text())
                     .for_setting(entry.setting.key(), entry.device),
                 );
             }
@@ -551,6 +552,7 @@ impl<V: Validate> Checkup<'_, V> {
                         "Remove the line, or reset the setting to let the line take effect again."
                     ))
                     .at(line.file(), line.line())
+                    .with_text(line.text())
                     .for_setting(entry.setting.key(), entry.device),
                 );
             }

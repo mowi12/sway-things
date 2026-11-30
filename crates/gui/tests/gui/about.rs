@@ -132,3 +132,89 @@ pub(crate) fn check_about() -> Outcome {
     window.destroy();
     Ok(())
 }
+
+/// The Checkup runs when About & Maintenance shows: a generated file that is missing gets
+/// _Regenerate_, which writes it and checks again; the ok findings wait behind _Show all checks_,
+/// and _Copy Report_ copies what `sway-things doctor` prints.
+pub(crate) fn check_checkup() -> Outcome {
+    let writable = fixture(SWAYFX, STORED, USERS, true)?;
+    let window = open(&writable, Page::About)?;
+    let content = window
+        .content()
+        .ok_or_else(|| "  About & Maintenance has no content".to_owned())?;
+    let copy = button_labeled(&content, "Copy Report")
+        .ok_or_else(|| "  no Copy Report button".to_owned())?;
+    ensure(
+        run_until(Duration::from_secs(10), || copy.is_sensitive()),
+        "  the checkup didn't finish within 10 s",
+    )?;
+    ensure(
+        button_labeled(&content, "Check Again").is_some_and(|again| again.is_sensitive()),
+        "  Check Again can't be pressed after the checkup",
+    )?;
+    ensure(
+        !all::<gtk::Expander>(&content).is_empty(),
+        "  the ok findings have no Show all checks",
+    )?;
+    // The fixture never saves, so the generated files are missing.
+    let regenerate = button_labeled(&content, "Regenerate")
+        .ok_or_else(|| "  a missing generated file has no Regenerate".to_owned())?;
+    ensure(regenerate.is_sensitive(), "  Regenerate can't be pressed")?;
+    regenerate.emit_clicked();
+    ensure(
+        run_until(Duration::from_secs(10), || {
+            copy.is_sensitive() && button_labeled(&content, "Regenerate").is_none()
+        }),
+        "  Regenerate didn't write the files, or the checkup didn't run again",
+    )?;
+    ensure(
+        writable.locations.path(ConfigFile::ALL[0]).exists(),
+        "  Regenerate wrote no generated file",
+    )?;
+    copy.emit_clicked();
+    let copied = std::rc::Rc::new(std::cell::RefCell::new(None));
+    copy.clipboard()
+        .read_text_async(gtk::gio::Cancellable::NONE, {
+            let copied = copied.clone();
+            move |text| {
+                copied.replace(Some(text.ok().flatten().map(|text| text.to_string())));
+            }
+        });
+    run_until(Duration::from_secs(5), || copied.borrow().is_some());
+    let copied = copied.borrow().clone().flatten().unwrap_or_default();
+    ensure(
+        copied.starts_with("System\n  Sway Things: ")
+            && copied.contains("\nGenerated files\n")
+            && (copied.contains(" problem") || copied.contains("Everything is fine.")),
+        &format!("  Copy Report copied {copied:?}"),
+    )?;
+    window.destroy();
+
+    // Read-only: nothing can be written, and the instructions are a click away.
+    let read_only = fixture(SWAYFX, STORED, USERS, false)?;
+    let window = open(&read_only, Page::About)?;
+    let content = window
+        .content()
+        .ok_or_else(|| "  About & Maintenance has no content".to_owned())?;
+    let copy = button_labeled(&content, "Copy Report")
+        .ok_or_else(|| "  no Copy Report button while read-only".to_owned())?;
+    ensure(
+        run_until(Duration::from_secs(10), || copy.is_sensitive()),
+        "  the read-only checkup didn't finish within 10 s",
+    )?;
+    if let Some(regenerate) = button_labeled(&content, "Regenerate") {
+        ensure(
+            !regenerate.is_sensitive(),
+            "  Regenerate can be pressed while read-only",
+        )?;
+    }
+    let instructions = button_labeled(&content, "Show Instructions")
+        .ok_or_else(|| "  the missing include line has no Show Instructions".to_owned())?;
+    instructions.emit_clicked();
+    ensure(
+        run_until(Duration::from_secs(5), || window.is_welcome_shown()),
+        "  Show Instructions didn't bring the welcome screen back",
+    )?;
+    window.destroy();
+    Ok(())
+}
