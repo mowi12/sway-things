@@ -112,7 +112,7 @@ fn refusals_say_why() -> Result<()> {
 fn without_timedated_the_clock_is_unavailable() -> Result<()> {
     run(async {
         let mut stand_in = StandIn::start().await?;
-        stand_in.stop();
+        stand_in.stop().await?;
         let timedate = Timedate::connect(&stand_in.bus()).await?;
         assert!(matches!(
             timedate.clock().await,

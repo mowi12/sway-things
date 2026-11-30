@@ -104,7 +104,7 @@ fn refusals_come_with_what_to_run() -> Result<()> {
 fn without_geoclue_the_location_is_unavailable() -> Result<()> {
     run(async {
         let mut stand_in = StandIn::start().await?;
-        stand_in.stop();
+        stand_in.stop().await?;
         assert_eq!(
             geo::locate(&stand_in.bus()).await,
             Err(geo::Error::Unavailable)
