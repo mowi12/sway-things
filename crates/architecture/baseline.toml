@@ -5,12 +5,6 @@
 
 [[violation]]
 rule = "R3-front-ends"
-from = "cli::hook"
-to = "core::ipc::Client"
-why = "The hooks of the displays get the sway client the command line connected for the session the hook runs in. Repair: a use case of the core that connects and runs a hook, so the command line passes only the hook."
-
-[[violation]]
-rule = "R3-front-ends"
 from = "cli::notify"
 to = "core::ipc::Client"
 why = "The notification hooks connect to the sway of the daemon's session and hand the client on. Repair: a use case of the core that connects and runs a hook, so the command line passes only the hook."

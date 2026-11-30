@@ -17,7 +17,7 @@ use sway_things_core::capture::clipboard::{self, Synced};
 use sway_things_core::capture::{self as capture, HISTORY, Settings};
 use sway_things_core::generate::Validate;
 use sway_things_core::i18n::{Text, trf};
-use sway_things_core::ipc::Client;
+use sway_things_core::ipc::IpcError;
 use sway_things_core::msg;
 use sway_things_core::outputs::hooks::{self, HookEnv};
 use sway_things_core::paths::Paths;
@@ -29,20 +29,19 @@ use sway_things_core::state::State;
 
 use super::{Exit, Hook, Io, Session, fail_with, notify};
 
-/// `hook displays`: switches a display on if none is on ([`hooks::displays`]). Quiet when there
-/// is nothing to do; it says on stderr which display it switched on, for sway's log.
-pub(super) async fn hook_displays(
-    client: &mut Client,
-    env: &HookEnv,
+/// Says on `err` what a hook of the displays did ([`hooks::run`]), with what couldn't be done on
+/// the side: which display `hook displays` switched on, for sway's log, and why `hook
+/// new-display` didn't ask, for kanshi's. Quiet when there was nothing to do.
+fn report_display_hook(
+    ran: Result<hooks::Ran, IpcError>,
+    problems: &[Text],
     err: &mut Stream<'_>,
 ) -> Exit {
-    let mut problems = Vec::new();
-    let switched = hooks::displays(client, env, &mut problems).await;
-    for problem in &problems {
+    for problem in problems {
         writeln!(err, "{}", super::error_line(&problem.translated()));
     }
-    match switched {
-        Ok(Some(name)) => {
+    match ran {
+        Ok(hooks::Ran::SwitchedOn(Some(name))) => {
             writeln!(
                 err,
                 "{}",
@@ -55,26 +54,21 @@ pub(super) async fn hook_displays(
             );
             Exit::Ok
         }
-        Ok(None) => Exit::Ok,
-        Err(error) => fail_with(err, &error.text()),
-    }
-}
-
-/// `hook new-display`: asks about a display plugged in to a combination set up here and
-/// remembers the answer ([`hooks::new_display`]). Without an answer, nothing changes: the display
-/// extends the desktop. Why it didn't ask goes to stderr, for kanshi's log.
-async fn hook_new_display(client: &mut Client, env: &HookEnv, err: &mut Stream<'_>) -> Exit {
-    match hooks::new_display(client, env).await {
-        Ok(hooks::NewDisplay::Nothing | hooks::NewDisplay::Remembered) => Exit::Ok,
-        Ok(hooks::NewDisplay::RememberedWith(problem)) => {
+        Ok(hooks::Ran::NewDisplay(hooks::NewDisplay::RememberedWith(problem))) => {
             writeln!(err, "{}", super::error_line(&problem.translated()));
             Exit::Ok
         }
-        Ok(hooks::NewDisplay::NotAsked(text)) => {
+        Ok(hooks::Ran::NewDisplay(hooks::NewDisplay::NotAsked(text))) => {
             writeln!(err, "{}", text.translated());
             Exit::Ok
         }
-        Ok(hooks::NewDisplay::NotRemembered) => Exit::Failure,
+        // Without an answer nothing changes: the display extends the desktop.
+        Ok(hooks::Ran::NewDisplay(hooks::NewDisplay::NotRemembered)) => Exit::Failure,
+        Ok(
+            hooks::Ran::SwitchedOn(None)
+            | hooks::Ran::Done
+            | hooks::Ran::NewDisplay(hooks::NewDisplay::Nothing | hooks::NewDisplay::Remembered),
+        ) => Exit::Ok,
         Err(error) => fail_with(err, &error.text()),
     }
 }
@@ -154,53 +148,12 @@ pub(super) async fn run_without_session(
     }
 }
 
-/// A hook of the displays ([`Needs::Client`](sway_things_core::command::Needs::Client)) for the user who runs
-/// `sway-things`: with their settings files and the session of `$SWAYSOCK` or, for a hook kanshi
-/// runs, sway's newest socket ([`hooks::connect`]).
+/// A hook of the displays ([`Needs::Client`](sway_things_core::command::Needs::Client)) for the
+/// user who runs `sway-things`, with their settings files ([`hooks::run`]).
 pub(super) async fn hook_for_user(hook: &Hook, err: &mut Stream<'_>) -> Exit {
-    let mut client = match hooks::connect().await {
-        Ok(client) => client,
-        Err(error) => return fail_with(err, &error.text()),
-    };
-    run_display_hook(hook, &mut client, &HookEnv::from_env(), err).await
-}
-
-/// A hook of the displays (`displays`, `workspaces`, `mirror`, `new-display`) on `client` with
-/// the files of `env`, as [`hooks`] runs it.
-pub(super) async fn run_display_hook(
-    hook: &Hook,
-    client: &mut Client,
-    env: &HookEnv,
-    err: &mut Stream<'_>,
-) -> Exit {
     let mut problems = Vec::new();
-    let done = match hook {
-        Hook::Displays => return hook_displays(client, env, err).await,
-        Hook::NewDisplay => return hook_new_display(client, env, err).await,
-        Hook::Workspaces => hooks::workspaces(client, env, &mut problems).await,
-        Hook::Mirror => hooks::mirror(client, env, &mut problems).await,
-        Hook::Gsettings
-        | Hook::Wallpaper
-        | Hook::Clipboard
-        | Hook::NightLight
-        | Hook::Timezone
-        | Hook::Launch { .. }
-        | Hook::Autostart
-        | Hook::NotificationClick { .. }
-        | Hook::NotificationDaemon
-        | Hook::Quick { .. }
-        | Hook::Waybar => {
-            return Exit::Ok;
-        }
-    };
-    // For sway's and kanshi's log.
-    for problem in &problems {
-        writeln!(err, "{}", super::error_line(&problem.translated()));
-    }
-    match done {
-        Ok(_) => Exit::Ok,
-        Err(error) => fail_with(err, &error.text()),
-    }
+    let ran = hooks::run(hook.name(), &HookEnv::from_env(), &mut problems).await;
+    report_display_hook(ran, &problems, err)
 }
 
 /// A hook in a session that runs already (as the tests do; for the user, `run_for_user` runs
@@ -239,19 +192,14 @@ pub(super) async fn run_hook<V: Validate>(
     if let Some(exit) = run_app_hook(hook, io.err).await {
         return exit;
     }
-    let env = HookEnv {
-        paths: Some(session.applier.state().paths().clone()),
-        kanshi: session
-            .applier
-            .sessions()
-            .displays()
-            .kanshi_files()
-            .cloned(),
-    };
-    match session.applier.client() {
-        Some(client) => run_display_hook(hook, client, &env, io.err).await,
-        None => Exit::Ok,
-    }
+    let mut problems = Vec::new();
+    let ran = session
+        .applier
+        .sessions_mut()
+        .displays()
+        .run_hook(hook.name(), &mut problems)
+        .await;
+    report_display_hook(ran, &problems, io.err)
 }
 
 /// `hook timezone`: while the automatic time zone is on, sets the zone geoclue's location gives

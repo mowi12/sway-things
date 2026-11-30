@@ -173,11 +173,14 @@ is needed, generated config calls the CLI briefly:
   that changes at login.
 
 The four of the displays are `outputs::hooks` in the core (`displays`, `workspaces`, `mirror`, `new_display`, with a
-`HookEnv` of the settings files and kanshi's files). The CLI only connects (`hooks::connect`: `$SWAYSOCK`, or for a hook
-kanshi runs without it, sway's newest socket) and prints, so the user's run and the in-process tests go through the same
-code. A `HookEnv` without kanshi's files leaves kanshi out, also one that runs, so tests never reach the machine's.
-`hook launch` and `hook autostart` are `apps::launch` and `apps::autostart` in the core and need neither the settings
-nor sway, so both paths run them before anything else (`run_app_hook` in `crates/cli/src/hook.rs`).
+`HookEnv` of the settings files and kanshi's files), run through one use case that connects by itself (`hooks::run`:
+`$SWAYSOCK`, or for a hook kanshi runs without it, sway's newest socket) and returns what it did (`hooks::Ran`); in a
+session the applier has, `sessions_mut().displays().run_hook` runs them on its connection. The CLI only prints, so the
+user's run and the in-process tests go through the same code. `screenshot` and `record` find what to capture the same
+way (`shot::target_in_session`), on a connection closed before the notification waits. A `HookEnv` without kanshi's
+files leaves kanshi out, also one that runs, so tests never reach the machine's. `hook launch` and `hook autostart` are
+`apps::launch` and `apps::autostart` in the core and need neither the settings nor sway, so both paths run them before
+anything else (`run_app_hook` in `crates/cli/src/hook.rs`).
 
 What a hook loads is one classification in the core, `command::Hook::needs`: nothing (`launch`, `autostart`,
 `clipboard`, `timezone` and the notification daemon's hooks read what they need themselves; `run_without_session`), a

@@ -159,6 +159,19 @@ pub fn select(boxes: &[Rect]) -> Result<String, CaptureError> {
     }
 }
 
+/// What to capture for `area` in the session of the user who runs it: `$SWAYSOCK`, or sway's
+/// newest socket, as for a hook ([`crate::outputs::hooks::run`]). The connection is closed before
+/// it returns, so it isn't kept open while a notification waits.
+///
+/// # Errors
+///
+/// Those of [`target`]; without a session, [`CaptureError::NoWindow`] and
+/// [`CaptureError::NoDisplay`].
+pub async fn target_in_session(area: Area) -> Result<Target, CaptureError> {
+    let mut client = Client::connect_for_hook().await.ok();
+    target(area, client.as_mut()).await
+}
+
 /// What to capture for `area`: asks sway for the focused window or display, and slurp for a
 /// region (with the windows on screen to click, if sway can be asked).
 ///
@@ -166,7 +179,10 @@ pub fn select(boxes: &[Rect]) -> Result<String, CaptureError> {
 ///
 /// [`CaptureError::Canceled`], [`CaptureError::NoWindow`], [`CaptureError::NoDisplay`],
 /// [`CaptureError::Sway`] if sway can't be asked, and those of [`select`].
-pub async fn target(area: Area, client: Option<&mut Client>) -> Result<Target, CaptureError> {
+pub(crate) async fn target(
+    area: Area,
+    client: Option<&mut Client>,
+) -> Result<Target, CaptureError> {
     let sway = |error: crate::ipc::IpcError| CaptureError::Sway(error.text());
     match area {
         Area::All => Ok(Target::All),

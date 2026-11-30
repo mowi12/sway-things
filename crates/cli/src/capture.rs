@@ -24,7 +24,6 @@ use sway_things_core::capture::{
 };
 use sway_things_core::i18n::{Msg, tr, trf};
 use sway_things_core::msg;
-use sway_things_core::outputs::hooks;
 use sway_things_core::session::{Lock, LockError};
 
 use crate::{Exit, error_line};
@@ -120,13 +119,8 @@ async fn report(title: Msg, error: &CaptureError, err: &mut Stream<'_>) -> Exit 
 /// `screenshot`: takes the screenshot, then notifies or opens the editor.
 pub async fn screenshot(area: ShotArea, err: &mut Stream<'_>) -> Exit {
     let settings = settings();
-    let mut client = hooks::connect().await.ok();
-    let taken = match shot::target(area.into(), client.as_mut()).await {
-        Ok(target) => {
-            // Done with sway: the connection isn't kept open while the notification waits.
-            drop(client);
-            shot::take(&target, &settings)
-        }
+    let taken = match shot::target_in_session(area.into()).await {
+        Ok(target) => shot::take(&target, &settings),
         Err(error) => Err(error),
     };
     let shot = match taken {
@@ -346,10 +340,7 @@ async fn start_recording(settings: &Settings, region: bool) -> Result<(), Captur
         package: tools::WF_RECORDER.package,
     })?;
     let area = if region { Area::Region } else { Area::Display };
-    let target = {
-        let mut client = hooks::connect().await.ok();
-        shot::target(area, client.as_mut()).await?
-    };
+    let target = shot::target_in_session(area).await?;
     let name = rec::file_name(settings)?;
     let notifier = Notifier::connect().await.ok();
     let body = if settings.recording_keys.is_empty() {

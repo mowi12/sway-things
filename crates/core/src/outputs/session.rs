@@ -871,6 +871,28 @@ impl<'a> DisplaySync<'a> {
         self.session.follow_combination(&mut self.live).await
     }
 
+    /// Runs the hook of the displays `hook` in this session, with the settings files and
+    /// kanshi's files the part has, as generated config runs it for the user
+    /// ([`super::hooks::run`]). Nothing without a session.
+    ///
+    /// # Errors
+    ///
+    /// Those of the hook. What couldn't be done on the side is added to `problems`.
+    pub async fn run_hook(
+        &mut self,
+        hook: crate::command::Hook,
+        problems: &mut Vec<Text>,
+    ) -> Result<super::hooks::Ran, IpcError> {
+        let env = super::hooks::HookEnv {
+            paths: Some(self.live.state.paths().clone()),
+            kanshi: self.session.kanshi_files().cloned(),
+        };
+        let Some(client) = self.live.client.as_deref_mut() else {
+            return Ok(super::hooks::Ran::Done);
+        };
+        super::hooks::run_on(client, hook, &env, problems).await
+    }
+
     /// [`Session::set_mirror`].
     ///
     /// # Errors

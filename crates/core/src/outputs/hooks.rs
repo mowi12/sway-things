@@ -11,9 +11,9 @@
 //! ours ([`KanshiFiles::refresh`]) and the remembered displays (the workspaces a picture took
 //! along).
 
-use std::path::PathBuf;
 use std::time::Duration;
 
+use crate::command::Hook;
 use crate::i18n::Text;
 use crate::ipc::{Client, IpcError};
 use crate::msg;
@@ -64,6 +64,65 @@ impl HookEnv {
     }
 }
 
+/// What a hook of the displays did, for the command line to say.
+#[derive(Debug)]
+pub enum Ran {
+    /// `hook displays`: the display it switched on because none was on.
+    SwitchedOn(Option<String>),
+    /// `hook new-display`.
+    NewDisplay(NewDisplay),
+    /// `hook workspaces` or `hook mirror`, or a hook that isn't one of the displays: nothing to
+    /// say.
+    Done,
+}
+
+/// Runs the hook of the displays `hook` (`displays`, `workspaces`, `mirror`, `new-display`) for
+/// the user who runs it, with the files of `env`: in the session of `$SWAYSOCK` or, for a hook
+/// kanshi runs without it (a systemd unit, say), sway's newest socket in `$XDG_RUNTIME_DIR`.
+/// Another hook does nothing.
+///
+/// # Errors
+///
+/// The error of connecting, and those of the hook.
+///
+/// What couldn't be done on the side is added to `problems`.
+pub async fn run(hook: Hook, env: &HookEnv, problems: &mut Vec<Text>) -> Result<Ran, IpcError> {
+    let mut client = Client::connect_for_hook().await?;
+    run_on(&mut client, hook, env, problems).await
+}
+
+/// [`run`] on `client`.
+pub(crate) async fn run_on(
+    client: &mut Client,
+    hook: Hook,
+    env: &HookEnv,
+    problems: &mut Vec<Text>,
+) -> Result<Ran, IpcError> {
+    Ok(match hook {
+        Hook::Displays => Ran::SwitchedOn(displays(client, env, problems).await?),
+        Hook::NewDisplay => Ran::NewDisplay(new_display(client, env).await?),
+        Hook::Workspaces => {
+            workspaces(client, env, problems).await?;
+            Ran::Done
+        }
+        Hook::Mirror => {
+            mirror(client, env, problems).await?;
+            Ran::Done
+        }
+        Hook::Gsettings
+        | Hook::Wallpaper
+        | Hook::Clipboard
+        | Hook::NightLight
+        | Hook::Timezone
+        | Hook::Launch
+        | Hook::Autostart
+        | Hook::NotificationClick
+        | Hook::NotificationDaemon
+        | Hook::Quick
+        | Hook::Waybar => Ran::Done,
+    })
+}
+
 /// `hook displays`, run by `20-output.conf` at every start and reload of sway: makes sure
 /// kanshi can read its config and applies its profile again, switches a display on if none is
 /// on, and starts the mirrors again. Returns the display it switched on.
@@ -71,7 +130,7 @@ impl HookEnv {
 /// # Errors
 ///
 /// The IPC error of switching a display on; the other steps are best effort.
-pub async fn displays(
+pub(crate) async fn displays(
     client: &mut Client,
     env: &HookEnv,
     problems: &mut Vec<Text>,
@@ -110,7 +169,7 @@ pub async fn displays(
 ///
 /// What couldn't be done on the side (the workspaces moved for a mirror noted) is added to
 /// `problems`.
-pub async fn workspaces(
+pub(crate) async fn workspaces(
     client: &mut Client,
     env: &HookEnv,
     problems: &mut Vec<Text>,
@@ -146,7 +205,7 @@ pub async fn workspaces(
 /// The IPC errors of reading the outputs and of moving the workspaces of a mirrored display.
 ///
 /// What couldn't be done on the side is added to `problems`, as with [`workspaces`].
-pub async fn mirror(
+pub(crate) async fn mirror(
     client: &mut Client,
     env: &HookEnv,
     problems: &mut Vec<Text>,
@@ -190,7 +249,10 @@ pub enum NewDisplay {
 /// # Errors
 ///
 /// The IPC errors of reading the outputs and of starting the pictures.
-pub async fn new_display(client: &mut Client, env: &HookEnv) -> Result<NewDisplay, IpcError> {
+pub(crate) async fn new_display(
+    client: &mut Client,
+    env: &HookEnv,
+) -> Result<NewDisplay, IpcError> {
     // A dock brings its displays one after the other: what is new is read once they all came.
     let found = settled_outputs(client).await?;
     let (Some(paths), Some(profiles)) = (&env.paths, env.profiles()) else {
@@ -328,38 +390,4 @@ async fn refresh_kanshi(env: &HookEnv, profiles: &Profiles) -> bool {
             .await,
         Ok(true)
     )
-}
-
-/// The session for a hook kanshi runs: `$SWAYSOCK`, or where kanshi was started without it (a
-/// systemd unit, say), sway's newest socket in `$XDG_RUNTIME_DIR`.
-///
-/// # Errors
-///
-/// The error of connecting.
-pub async fn connect() -> Result<Client, IpcError> {
-    if std::env::var_os("SWAYSOCK").is_some() {
-        return Client::connect().await;
-    }
-    match blocking::unblock(newest_socket).await {
-        Some(socket) => Client::connect_to(socket).await,
-        None => Client::connect().await,
-    }
-}
-
-/// sway's newest IPC socket in `$XDG_RUNTIME_DIR`.
-///
-/// # Blocking
-///
-/// Reads `$XDG_RUNTIME_DIR` for sway's sockets.
-fn newest_socket() -> Option<PathBuf> {
-    std::fs::read_dir(std::env::var_os("XDG_RUNTIME_DIR")?)
-        .ok()?
-        .filter_map(Result::ok)
-        .filter(|entry| {
-            let name = entry.file_name();
-            let name = name.to_string_lossy();
-            name.starts_with("sway-ipc.") && name.ends_with(".sock")
-        })
-        .max_by_key(|entry| entry.metadata().and_then(|meta| meta.modified()).ok())
-        .map(|entry| entry.path())
 }
