@@ -6,8 +6,9 @@
 //! config next to ours, and the import of the user's waybar config.
 //!
 //! What runs is read from `/proc` when the model changes and every three seconds while the page
-//! is shown, so a waybar that starts or ends shows soon. Lines of the user's config, paths and
-//! names are data: they go into labels as plain text.
+//! is shown, so a waybar that starts or ends shows soon; the user's sway config and waybar config,
+//! `PATH` and the bar's state file are read with it, off the main context ([`Reads`]). Lines of the
+//! user's config, paths and names are data: they go into labels as plain text.
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -53,6 +54,65 @@ const RELOAD_SWAY: Msg = msg!("Reload Sway");
 /// The button that opens the user's sway config at the line.
 const OPEN_IN_EDITOR: Msg = msg!("Open in Editor");
 
+/// What the box shows besides the settings, read off the main context when it updates.
+#[derive(Default)]
+struct Reads {
+    /// The waybars that run.
+    running: Vec<process::Waybar>,
+    /// The user's own waybar config, if there is one.
+    found: Option<Found>,
+    /// Whether waybar is installed.
+    installed: bool,
+    /// The bar blocks of the user's sway config that start a swaybar next to ours.
+    swaybars: Vec<(std::path::PathBuf, usize)>,
+    /// What starts waybar outside Sway Things' files; `None` without waybar's files.
+    starter: Option<Starter>,
+    /// Whether a bar of the user's can be taken over.
+    takeable: bool,
+    /// What went wrong when our waybar was last started.
+    problem: Option<process::ProcessError>,
+    /// The commands of the handover of the line that starts the user's waybar.
+    handover: Option<process::Commands>,
+}
+
+impl Reads {
+    /// Reads everything for the user's sway config `config` (our generated files in
+    /// `generated`) and waybar's files `files`.
+    ///
+    /// # Blocking
+    ///
+    /// Reads `/proc`, the user's sway config files and waybar config, `PATH` and the bar's state
+    /// file.
+    fn read(
+        config: Option<&sway_things_core::sway_config::SwayConfig>,
+        generated: Option<&std::path::Path>,
+        files: Option<&WaybarFiles>,
+    ) -> Self {
+        let running = process::running();
+        let found = files.and_then(|files| import::find_on_disk(&files.dir));
+        let mut reads = Self {
+            installed: process::installed(),
+            problem: process::last_problem(),
+            ..Self::default()
+        };
+        if let (Some(config), Some(generated)) = (config, generated) {
+            reads.swaybars = process::swaybars(config, generated);
+            reads.takeable = sway_things_core::bar::takeover::bars(config, generated)
+                .iter()
+                .any(sway_things_core::bar::takeover::Bar::can_take);
+            if let Some(files) = files {
+                let starter = Starter::detect(config, generated, &running, files);
+                reads.handover = process::handover_edit(&starter, files)
+                    .and_then(|edit| process::handover_commands(&edit));
+                reads.starter = Some(starter);
+            }
+        }
+        reads.running = running;
+        reads.found = found;
+        reads
+    }
+}
+
 /// How often what runs is read again while the page is shown.
 const LOOK_EVERY: Duration = Duration::from_secs(3);
 /// How long a reload is reported after it ran.
@@ -95,6 +155,8 @@ pub struct Status {
     sway_reload: Rc<Cell<Reload>>,
     /// Counts the reads of the running waybars, so only the newest is shown.
     turn: Rc<Cell<u64>>,
+    /// What the newest read found.
+    reads: Rc<RefCell<Reads>>,
 }
 
 impl std::fmt::Debug for Status {
@@ -118,6 +180,7 @@ impl Status {
             waybar_reload: Rc::new(Cell::new(Reload::Idle)),
             sway_reload: Rc::new(Cell::new(Reload::Idle)),
             turn: Rc::new(Cell::new(0)),
+            reads: Rc::new(RefCell::new(Reads::default())),
         };
         let shown = status.clone();
         super::follow(
@@ -190,33 +253,36 @@ impl Status {
         self.lines.first_child().is_none()
     }
 
-    /// Shows how the bar runs now, once the running waybars and the user's waybar config are read
-    /// off the main context, and tells the state in one line; only the newest read is shown.
+    /// Shows how the bar runs now, once what it shows is read off the main context ([`Reads`]),
+    /// and tells the state in one line; only the newest read is shown.
     pub fn update(&self, model: &Model) {
         let started = self.turn.get().wrapping_add(1);
         self.turn.set(started);
         let shown = self.clone();
-        let dir = model.waybar_files().map(|files| files.dir);
+        let files = model.bar().waybar_files();
+        let config = model.status().map(|status| status.config().clone());
+        let generated = model
+            .locations()
+            .map(|locations| locations.directory().to_path_buf());
         let model = model.downgrade();
         glib::spawn_future_local(async move {
-            let (running, found) = gtk::gio::spawn_blocking(move || {
-                let found = dir.and_then(|dir| import::find_on_disk(&dir));
-                (process::running(), found)
+            let reads = gtk::gio::spawn_blocking(move || {
+                Reads::read(config.as_ref(), generated.as_deref(), files.as_ref())
             })
             .await
             .unwrap_or_default();
             if let Some(model) = model.upgrade() {
                 if shown.turn.get() == started {
-                    shown.show(&model, &running, found.as_ref());
+                    shown.reads.replace(reads);
+                    shown.show(&model);
                 }
             }
         });
     }
 
-    /// Shows how the bar runs with the waybars `running` and the user's waybar config `found`, and
-    /// tells the state in one line.
-    fn show(&self, model: &Model, running: &[process::Waybar], found: Option<&Found>) {
-        let (state, missing) = self.fill(model, running, found);
+    /// Shows how the bar runs as the newest read found, and tells the state in one line.
+    fn show(&self, model: &Model) {
+        let (state, missing) = self.fill(model);
         let warned = self.attention.get();
         if let Some(tell) = self.told.borrow().as_ref() {
             tell(&state, warned || missing, warned);
@@ -224,12 +290,10 @@ impl Status {
     }
 
     /// Fills the box; the state in one line, and whether the bar program isn't installed.
-    fn fill(
-        &self,
-        model: &Model,
-        running: &[process::Waybar],
-        found: Option<&Found>,
-    ) -> (String, bool) {
+    fn fill(&self, model: &Model) -> (String, bool) {
+        let reads = Rc::clone(&self.reads);
+        let reads = reads.borrow();
+        let found = reads.found.as_ref();
         self.attention.set(false);
         while let Some(child) = self.lines.first_child() {
             self.lines.remove(&child);
@@ -243,13 +307,10 @@ impl Status {
             Some(Value::Choice(id)) if id == "swaybar" => Backend::Swaybar,
             _ => Backend::None,
         };
-        let (Some(status), Some(files), Some(locations)) =
-            (model.status(), model.waybar_files(), model.locations())
-        else {
+        let (Some(_), Some(files)) = (model.status(), model.bar().waybar_files()) else {
             return (String::new(), false);
         };
-        let generated = locations.directory().to_path_buf();
-        for (file, line) in process::swaybars(status.config(), &generated) {
+        for (file, line) in &reads.swaybars {
             if backend != Backend::None {
                 self.note(
                     &trf(
@@ -257,7 +318,7 @@ impl Status {
                             "Your sway config starts swaybar too ({place}). Remove that bar \
                              block, or both bars show."
                         ),
-                        &[("place", &format!("{}:{line}", tilde(&file)))],
+                        &[("place", &format!("{}:{line}", tilde(file)))],
                     ),
                     true,
                 );
@@ -288,7 +349,7 @@ impl Status {
                     false,
                 )
             }
-            Backend::Waybar => self.waybar(model, &status, &files, &generated, running, found),
+            Backend::Waybar => self.waybar(model, &files, &reads),
         }
     }
 
@@ -298,31 +359,20 @@ impl Status {
     }
 
     /// With waybar: installed, what starts it, whether ours runs, the import and our files.
-    fn waybar(
-        &self,
-        model: &Model,
-        status: &sway_things_core::include::IncludeStatus,
-        files: &WaybarFiles,
-        generated: &std::path::Path,
-        running: &[process::Waybar],
-        found: Option<&Found>,
-    ) -> (String, bool) {
-        let installed = process::installed();
+    fn waybar(&self, model: &Model, files: &WaybarFiles, reads: &Reads) -> (String, bool) {
+        let (running, found) = (reads.running.as_slice(), reads.found.as_ref());
         // The state line says it; the details have nothing to add.
-        let missing = !installed;
+        let missing = !reads.installed;
         let ours = running.iter().any(|waybar| waybar.runs(files));
-        let starter = Starter::detect(status.config(), generated, running, files);
-        let takeable = sway_things_core::bar::takeover::bars(status.config(), generated)
-            .iter()
-            .any(sway_things_core::bar::takeover::Bar::can_take);
-        self.starter_notes(model, &starter, files, ours, takeable);
+        let starter = reads.starter.clone().unwrap_or(Starter::Nothing);
+        self.starter_notes(model, &starter, files, ours, reads.takeable);
         // The user's config or a unit starts Waybar, with a line to change there.
         let elsewhere = match &starter {
             Starter::Exec(line) | Starter::SwaybarCommand(line) => !line.ours,
             Starter::Maybe(_) | Starter::Unit | Starter::UnitStart(_) => true,
             Starter::Nothing | Starter::TakenOver(_) => false,
         };
-        let problem = process::last_problem();
+        let (installed, problem) = (reads.installed, reads.problem);
         if let Some(problem) = problem {
             self.note(&problem.text().translated(), true);
         }
@@ -416,7 +466,7 @@ impl Status {
                 state.set(Reload::Running);
                 button.set_label(tr(RELOADING));
                 button.set_sensitive(false);
-                model.reload_bar();
+                model.bar().reload();
             }
         ));
         reload
@@ -473,7 +523,8 @@ impl Status {
             .to_owned(),
             Edit::Replace(_) => trf(msg!("line {line}"), &[("line", &edit.line.line)]),
         };
-        if let Some(commands) = process::handover_commands(edit) {
+        let commands = self.reads.borrow().handover.clone();
+        if let Some(commands) = commands {
             steps.append(&step_line(
                 &trf(
                     msg!(
@@ -570,7 +621,7 @@ impl Status {
                 );
                 if ours {
                     self.sway_reload.set(Reload::Idle);
-                } else if process::installed() {
+                } else if self.reads.borrow().installed {
                     // Right after the user's own start of waybar went from their config.
                     self.reload_prompt(model, tr(msg!("Reload sway to start it now.")));
                 }
@@ -684,7 +735,7 @@ impl Status {
         );
         if ours {
             self.sway_reload.set(Reload::Idle);
-        } else if process::installed() {
+        } else if self.reads.borrow().installed {
             self.reload_prompt(model, tr(msg!("Reload sway to start it now.")));
         }
     }
@@ -873,7 +924,7 @@ fn run_import(button: &gtk::Button, model: &Model, found: &Found) {
             for (key, value) in imported.values {
                 model.set(key, None, value);
             }
-            model.set_bar_modules(imported.modules);
+            model.bar().set_modules(imported.modules);
             if !imported.notes.is_empty() {
                 let notes: Vec<String> = imported
                     .notes

@@ -52,6 +52,7 @@ pub fn row(ctx: &Rc<Ctx>) -> gtk::Widget {
             tr(msg!("swaybar's lines, in 75-bar.conf")).to_owned()
         } else {
             ctx.model()
+                .bar()
                 .waybar_files()
                 .map(|files| tilde(&files.dir))
                 .unwrap_or_default()
@@ -65,7 +66,7 @@ fn open(ctx: &Ctx, anchor: &gtk::Widget) {
     let window = super::dialog::window(anchor, tr(msg!("Waybar's Files")), 760, 620);
     let notebook = gtk::Notebook::new();
     notebook.set_vexpand(true);
-    for (path, text) in ctx.model().bar_texts() {
+    for (path, text) in ctx.model().bar().texts() {
         let name = path
             .file_name()
             .map(|name| name.to_string_lossy().into_owned())

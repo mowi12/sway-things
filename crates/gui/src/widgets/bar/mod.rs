@@ -73,7 +73,7 @@ pub(crate) struct Ctx {
     /// The user's own stylesheet the parts show, read once like the module definitions.
     shown_user_css: RefCell<Option<Rc<Option<UserCss>>>>,
     /// The stylesheets of the preview and the looks as confined last, for
-    /// [`Model::bar_preset_css`].
+    /// [`BarController::preset_css`](crate::model::BarController::preset_css).
     scoped: RefCell<Scoped>,
     /// What the modules and the templates need that is there, checked off the main loop when
     /// the page is built ([`Ctx::check_present`]); everything counts as there before.
@@ -104,6 +104,9 @@ impl Ctx {
             building
                 .borrow_mut()
                 .get_or_insert_with(|| {
+                    // What the parts show of the bar's files is read off the main context, and
+                    // again after each change.
+                    model.bar().follow();
                     Rc::new(Self {
                         model: model.clone(),
                         undo: RefCell::new(Vec::new()),
@@ -188,7 +191,7 @@ impl Ctx {
         };
         // The definitions first: the lists may name groups only they define.
         if let Some(modules) = modules {
-            self.model.set_bar_modules(modules);
+            self.model.bar().set_modules(modules);
         }
         for (key, value) in step {
             match value {
@@ -211,10 +214,12 @@ impl Ctx {
         }
     }
 
-    /// The module definitions of the bar; none while `bar.jsonc` can't be read.
+    /// The module definitions of the bar as last read or stored; none while `bar.jsonc` can't
+    /// be read or before it was read.
     pub(crate) fn modules(&self) -> Modules {
         self.model
-            .bar_modules()
+            .bar()
+            .modules()
             .and_then(Result::ok)
             .unwrap_or_default()
     }
@@ -229,11 +234,11 @@ impl Ctx {
     /// The user's own stylesheet the parts show when the model changed, read once for all of
     /// them like [`Self::shown_modules`].
     pub(crate) fn shown_user_css(self: &Rc<Self>) -> Rc<Option<UserCss>> {
-        self.kept(|ctx| &ctx.shown_user_css, |ctx| ctx.model.bar_user_css())
+        self.kept(|ctx| &ctx.shown_user_css, |ctx| ctx.model.bar().user_css())
     }
 
-    /// The stylesheets as confined last, for [`Model::bar_preset_css`] and
-    /// [`Model::bar_preview_css`].
+    /// The stylesheets as confined last, for [`BarController::preset_css`](crate::model::BarController::preset_css) and
+    /// [`BarController::preview_css`](crate::model::BarController::preview_css).
     pub(crate) fn scoped(&self) -> std::cell::RefMut<'_, Scoped> {
         self.scoped.borrow_mut()
     }
@@ -695,7 +700,7 @@ fn contrast(ctx: &Rc<Ctx>) -> gtk::Widget {
     follow(ctx.model(), &line, move || {
         let Some(ctx) = weak.upgrade() else { return };
         let custom = matches!(ctx.value(keys::THEME), Some(Value::Choice(id)) if id == "custom");
-        let Some(look) = ctx.model().bar_look(None).filter(|_| custom) else {
+        let Some(look) = ctx.model().bar().look(None).filter(|_| custom) else {
             shown.set_visible(false);
             return;
         };

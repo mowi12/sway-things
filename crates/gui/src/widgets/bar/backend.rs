@@ -251,7 +251,7 @@ pub fn open(ctx: &Rc<Ctx>, anchor: &gtk::Widget) {
     window.set_child(Some(&content));
     window.set_default_widget(Some(&confirm));
 
-    let installed = process::installed();
+    let installed = ctx.model().bar().installed();
     version.set_text(tr(if installed {
         msg!("Installed")
     } else {
@@ -340,7 +340,8 @@ fn what_happens(ctx: &Ctx, target: &str, installed: bool) -> String {
         "swaybar" => {
             let modules = ctx
                 .model()
-                .bar_modules()
+                .bar()
+                .modules()
                 .and_then(Result::ok)
                 .unwrap_or_default();
             let items: Vec<String> = super::lanes::LANES

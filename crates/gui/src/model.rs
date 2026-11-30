@@ -36,6 +36,7 @@
 //! [`DeviceWatch`] reads them again on each `input` event of sway, and the devices that only have
 //! stored values are listed too. Without a session only those are known.
 
+mod bar;
 mod changed;
 mod displays;
 mod kanshi;
@@ -43,6 +44,7 @@ pub(crate) mod measure;
 mod queue;
 mod watch;
 
+pub use self::bar::BarController;
 use self::changed::Changed;
 pub use self::displays::DisplaysController;
 use self::displays::DisplaysOp;
@@ -262,6 +264,8 @@ mod imp {
         pub(super) to_follow: RefCell<std::collections::BTreeSet<&'static str>>,
         /// The wait for the settings to stand still before their follow-ups run.
         pub(super) follow_planned: RefCell<Option<glib::SourceId>>,
+        /// The bar's part: what the Bar page reads of its files, kept between reads.
+        pub(super) bar: RefCell<super::bar::BarCache>,
     }
 
     #[glib::object_subclass]
@@ -923,134 +927,12 @@ impl Model {
             .map(|core| core.locations.clone())
     }
 
-    /// The module definitions of the bar, read from `bar.jsonc` again (it may have been edited
-    /// by hand).
-    ///
-    /// # Errors
-    ///
-    /// The file can't be read; `None` before the settings are loaded.
-    pub fn bar_modules(
-        &self,
-    ) -> Option<Result<sway_things_core::bar::Modules, sway_things_core::bar::ModulesError>> {
-        let core = self.imp().core.borrow();
-        let path = sway_things_core::bar::Modules::path_of(&core.as_ref()?.state)?;
-        Some(sway_things_core::bar::Modules::load(&path))
-    }
-
-    /// The user's own stylesheet of the bar, read again (it may have been edited); `None` while
-    /// none is set or before the settings are loaded.
-    pub fn bar_user_css(&self) -> Option<sway_things_core::bar::preview::UserCss> {
-        let core = self.imp().core.borrow();
-        sway_things_core::bar::preview::UserCss::read(&core.as_ref()?.state)
-    }
-
-    /// The files Sway Things writes for waybar.
-    pub fn waybar_files(&self) -> Option<sway_things_core::bar::WaybarFiles> {
-        let core = self.imp().core.borrow();
-        sway_things_core::bar::WaybarFiles::of(&core.as_ref()?.state)
-    }
-
-    /// Stores `modules` as the module definitions of the bar and sets up the bar with them.
-    pub fn set_bar_modules(&self, modules: sway_things_core::bar::Modules) {
-        self.queue(Op::Session(SessionOp::BarModules(modules)));
-    }
-
-    /// What the bar the settings set up looks like, for the preview on the Bar page; with
-    /// `preset`, what it would look like with that preset.
-    pub fn bar_look(&self, preset: Option<&str>) -> Option<sway_things_core::bar::style::Look> {
-        use sway_things_core::bar::style;
-        let core = self.imp().core.borrow();
-        let core = core.as_ref()?;
-        let sway = Some(core.status.config());
-        Some(match preset {
-            Some(id) => style::preview(&style::with_preset(&core.state, id), sway),
-            None => style::preview(&core.state, sway),
-        })
-    }
-
-    /// The stylesheet of the Bar page's preview of waybar with the module definitions
-    /// `modules` ([`Self::bar_modules`]) and the user's own stylesheet `user`
-    /// ([`Self::bar_user_css`]), under the class `root`: ours and the user's own, confined to the
-    /// preview; `scoped` keeps what was confined before.
-    pub fn bar_preview_css(
-        &self,
-        root: &str,
-        modules: &sway_things_core::bar::Modules,
-        user: Option<&sway_things_core::bar::preview::UserCss>,
-        scoped: &mut sway_things_core::bar::preview::Scoped,
-    ) -> Option<sway_things_core::bar::preview::PreviewCss> {
-        self.bar_preset_css(None, root, modules, user, scoped)
-    }
-
-    /// The stylesheet of a preview like [`Self::bar_preview_css`], with `preset` applied in
-    /// memory if one is given: what the bar would look like with that look.
-    pub fn bar_preset_css(
-        &self,
-        preset: Option<&str>,
-        root: &str,
-        modules: &sway_things_core::bar::Modules,
-        user: Option<&sway_things_core::bar::preview::UserCss>,
-        scoped: &mut sway_things_core::bar::preview::Scoped,
-    ) -> Option<sway_things_core::bar::preview::PreviewCss> {
-        use sway_things_core::bar::preview::stylesheet;
-        let core = self.imp().core.borrow();
-        let core = core.as_ref()?;
-        let sway = Some(core.status.config());
-        Some(match preset {
-            Some(id) => stylesheet(
-                &sway_things_core::bar::style::with_preset(&core.state, id),
-                sway,
-                modules,
-                root,
-                user,
-                scoped,
-            ),
-            None => stylesheet(&core.state, sway, modules, root, user, scoped),
-        })
-    }
-
-    /// The preset whose values the bar has, if one has them all.
-    pub fn bar_preset(&self) -> Option<&'static str> {
-        let core = self.imp().core.borrow();
-        let core = core.as_ref()?;
-        sway_things_core::bar::style::current_preset(&core.state, core.compositor.is_swayfx())
-    }
-
-    /// The files Sway Things writes for waybar, with what it writes to them for the settings
-    /// now.
-    pub fn bar_texts(&self) -> Vec<(std::path::PathBuf, String)> {
-        let core = self.imp().core.borrow();
-        let Some(core) = core.as_ref() else {
-            return Vec::new();
-        };
-        let (Some(files), Some(Ok(modules))) = (
-            sway_things_core::bar::WaybarFiles::of(&core.state),
-            self.bar_modules(),
-        ) else {
-            return Vec::new();
-        };
-        sway_things_core::bar::waybar::texts(
-            &files,
-            &core.state,
-            &modules,
-            Some(core.status.config()),
-        )
-        .into_iter()
-        .map(|(path, _, text)| (path, text))
-        .collect()
-    }
-
     /// Shows the next picture of the collection of `output` (`None`: every output) now. A
     /// failure is reported for the collection's setting (`failed`).
     pub fn next_picture(&self, output: Option<&str>) {
         self.queue(Op::Session(SessionOp::NextPicture(
             output.map(str::to_owned),
         )));
-    }
-
-    /// Has the waybar processes of the session that run our config read it again.
-    pub fn reload_bar(&self) {
-        self.queue(Op::Session(SessionOp::ReloadBar));
     }
 
     /// Whether a change is queued or in progress.
