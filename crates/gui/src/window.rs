@@ -8,7 +8,7 @@ use std::time::Duration;
 use gtk::glib;
 use gtk::prelude::*;
 use gtk::subclass::prelude::*;
-use sway_things_core::apply::Pending;
+use sway_things_core::apply::{Pending, Whole};
 use sway_things_core::live::Until;
 use sway_things_core::registry::{ConfigFile, Link, Page, Registry};
 
@@ -1028,6 +1028,23 @@ fn reload_text(count: usize) -> String {
 /// or output names it too ("Mouse › MX Master 3 › Enabled", "Display › Dell U2723QE (DP-4) ›
 /// Resolution and refresh rate").
 fn safety_text(model: &Model, pending: &Pending) -> String {
+    let left = pending.countdown().remaining();
+    let seconds = left.as_secs() + u64::from(left.subsec_nanos() > 0);
+    match pending.whole() {
+        Some(Whole::Restore) => {
+            return trf(
+                msg!("Keep the restored settings? Reverting in {seconds} s"),
+                &[("seconds", &seconds)],
+            );
+        }
+        Some(Whole::Import) => {
+            return trf(
+                msg!("Keep the imported settings? Reverting in {seconds} s"),
+                &[("seconds", &seconds)],
+            );
+        }
+        None => {}
+    }
     let device = pending.device().map(|identifier| {
         let output = || {
             let outputs = model.outputs()?;
@@ -1060,8 +1077,6 @@ fn safety_text(model: &Model, pending: &Pending) -> String {
             parts.join(" › ")
         },
     );
-    let left = pending.countdown().remaining();
-    let seconds = left.as_secs() + u64::from(left.subsec_nanos() > 0);
     trf(
         msg!("Keep the change to {setting}? Reverting in {seconds} s"),
         &[("setting", &name), ("seconds", &seconds)],

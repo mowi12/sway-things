@@ -54,6 +54,19 @@ impl Snapshot {
     }
 }
 
+/// `time` in the local time zone, as `2026-11-30 14:23`; empty for a time jiff can't hold.
+pub fn local_time(time: SystemTime) -> String {
+    Timestamp::try_from(time).map_or_else(
+        |_| String::new(),
+        |timestamp| {
+            timestamp
+                .to_zoned(TimeZone::system())
+                .strftime("%Y-%m-%d %H:%M")
+                .to_string()
+        },
+    )
+}
+
 /// Saves `files` as a snapshot taken at `now` and deletes the oldest snapshots beyond `limit`.
 /// Nothing is saved if no file exists, or if the newest snapshot holds the same contents.
 pub(super) fn take(

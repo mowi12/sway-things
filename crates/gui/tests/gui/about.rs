@@ -274,3 +274,129 @@ pub(crate) fn check_checkup() -> Outcome {
     window.destroy();
     Ok(())
 }
+
+/// Backup & Restore: the history after a save, its dialog, a restore behind the safety net that
+/// a revert undoes, and the export.
+pub(crate) fn check_backup() -> Outcome {
+    let sway = laptop();
+    let fixture = live_fixture(&sway, "version = 1\n\n[windows.gaps]\ninner = 4\n")?;
+    let window = open(&fixture, Page::About)?;
+    let content = window
+        .content()
+        .ok_or_else(|| "  About & Maintenance has no content".to_owned())?;
+    for label in ["Show…", "Export…", "Import…"] {
+        ensure(
+            button_labeled(&content, label).is_some(),
+            &format!("  Backup & Restore has no {label}"),
+        )?;
+    }
+    // A save takes a snapshot of the settings before it.
+    let model = &fixture.model;
+    model.set("windows.gaps.inner", None, Value::Integer(8));
+    wait_for_model(model)?;
+    model.regenerate();
+    wait_for_model(model)?;
+    let state = model.state().ok_or_else(|| "  no settings".to_owned())?;
+    let snapshots = state.snapshots().map_err(|error| error.to_string())?;
+    ensure(
+        snapshots.len() == 1,
+        &format!("  {} snapshots after one save", snapshots.len()),
+    )?;
+
+    // Generated config has a Show… too: the history's is the one in the row titled History.
+    let show = all::<gtk::Button>(&content)
+        .into_iter()
+        .find(|button| {
+            button.label().as_deref() == Some("Show…")
+                && button.parent().is_some_and(|row| {
+                    all::<gtk::Label>(&row)
+                        .iter()
+                        .any(|label| label.label() == "History")
+                })
+        })
+        .ok_or_else(|| "  the History row has no Show…".to_owned())?;
+    let dialog = opened_by(&show).ok_or_else(|| "  Show… opened no dialog".to_owned())?;
+    let body = dialog
+        .child()
+        .ok_or_else(|| "  the history dialog has no content".to_owned())?;
+    ensure(
+        run_until(Duration::from_secs(5), || {
+            !all::<gtk::Expander>(&body).is_empty()
+        }),
+        "  the history lists no snapshot",
+    )?;
+    let restore = button_labeled(&body, "Restore…")
+        .ok_or_else(|| "  a snapshot has no Restore…".to_owned())?;
+    ensure(restore.is_sensitive(), "  Restore… can't be pressed")?;
+    // A collapsed expander keeps its child out of the tree: expanded, it shows what differs.
+    for expander in all::<gtk::Expander>(&body) {
+        expander.set_expanded(true);
+    }
+    let lines: Vec<String> = all::<gtk::Label>(&body)
+        .iter()
+        .map(|label| label.label().to_string())
+        .collect();
+    ensure(
+        lines.iter().any(|line| line.ends_with(": 8 → 4")),
+        &format!("  the snapshot doesn't say what differs: {lines:?}"),
+    )?;
+    dialog.close();
+
+    // The restore waits behind the safety net; Revert puts the settings back.
+    model.try_restore(snapshots[0].id());
+    wait_for_model(model)?;
+    ensure(
+        run_until(Duration::from_secs(5), || {
+            window
+                .safety_banner()
+                .is_some_and(|text| text.starts_with("Keep the restored settings?"))
+        }),
+        &format!("  the banner says {:?}", window.safety_banner()),
+    )?;
+    let restored = model
+        .state()
+        .and_then(|state| state.get("windows.gaps.inner", None).cloned());
+    ensure(
+        restored == Some(Value::Integer(4)),
+        &format!("  while it waits, the gaps are {restored:?}"),
+    )?;
+    model.revert();
+    wait_for_model(model)?;
+    let reverted = model
+        .state()
+        .and_then(|state| state.get("windows.gaps.inner", None).cloned());
+    ensure(
+        reverted == Some(Value::Integer(8)),
+        &format!("  after Revert the gaps are {reverted:?}"),
+    )?;
+    ensure(
+        window.safety_banner().is_none(),
+        "  the banner stays after Revert",
+    )?;
+
+    // The export holds the settings, ready for an import.
+    let exported = state.export("2026-11-30 14:23");
+    ensure(
+        exported.contains("[shared.windows.gaps]\ninner = 8\n"),
+        &format!("  the export is {exported:?}"),
+    )?;
+    window.destroy();
+    Ok(())
+}
+
+/// Clicks `button` and returns the window it opened, once it shows (within 5 s).
+fn opened_by(button: &gtk::Button) -> Option<gtk::Window> {
+    let windows = || {
+        gtk::Window::list_toplevels()
+            .into_iter()
+            .filter_map(|widget| widget.downcast::<gtk::Window>().ok())
+    };
+    let before: Vec<gtk::Window> = windows().collect();
+    button.emit_clicked();
+    let mut opened = None;
+    run_until(Duration::from_secs(5), || {
+        opened = windows().find(|window| !before.contains(window) && window.is_visible());
+        opened.is_some()
+    });
+    opened
+}

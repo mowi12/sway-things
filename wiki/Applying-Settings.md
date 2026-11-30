@@ -160,6 +160,20 @@ row through the `failed` signal. Closing the window while a change waits reverts
 **From the CLI**: in an interactive terminal, `sway-things set` and `reset` apply live, ask `Keep? [y/N]` with the same
 countdown, and save only on `y`. Without a TTY it refuses unless `--yes` is given, so scripts and hooks never hang.
 
+### Restore and import
+
+A restore of the history (`Applier::try_restore`) and an import (`Applier::try_import`) replace the settings as a whole,
+risky settings included, so they go through the safety net as one change (`crates/core/src/apply/whole.rs`). The
+`Pending` change then holds the settings from before and the keys that changed, and `Pending::whole` says which of the
+two it is. Every changed setting is sent at once, once per directive, risky ones too (`apply_live` with them allowed):
+the countdown is what protects, as for a single risky change, so no lockout check runs. Nothing is saved until _Keep_,
+which leaves the new settings in the state for the next `persist`; that save takes a snapshot of the files it replaces,
+so the restore or import can be undone from the history. _Revert_, the end of the countdown or closing the window puts
+the settings from before back and sends the same settings again from them. Like any risky change it is one at a time,
+and a reload of sway waits for it. Without a session nothing can lock the user out: the settings are stored at once
+(`Tried::Stored`). The banner says _Keep the restored settings?_ or _Keep the imported settings?_; the CLI asks
+`Keep? [y/N]` with the countdown, or keeps them at once with `--yes`.
+
 ### Apply modes
 
 | Mode | Example | Mechanism |

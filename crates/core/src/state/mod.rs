@@ -62,6 +62,7 @@ mod file;
 mod history;
 #[cfg(test)]
 mod tests;
+mod transfer;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
@@ -78,7 +79,8 @@ use crate::registry::{DeviceError, Registry, Scope, Setting, Value, ValueError, 
 use crate::watch::{self, WatchError, Watcher};
 use file::{FileError, SettingsFile};
 
-pub use history::Snapshot;
+pub use history::{Snapshot, local_time};
+pub use transfer::{Difference, Imported};
 
 /// A stored value.
 #[derive(Debug, Clone, Copy)]
@@ -765,11 +767,25 @@ impl State {
                 self.history_error(source)
             }
         })?;
+        self.replace(contents, || StateError::UnusableSnapshot {
+            id: id.to_owned(),
+        })
+    }
+
+    /// Replaces both files in memory with `contents` (the shared file's, then this host's;
+    /// `None` for an empty file) and returns what changed; a file whose contents differ from
+    /// the file on disk is saved by the next [`State::save`]. `unusable` is the error if one of
+    /// them can't be loaded; the state is unchanged then.
+    fn replace(
+        &mut self,
+        contents: Vec<Option<String>>,
+        unusable: impl Fn() -> StateError,
+    ) -> Result<Changes, StateError> {
         let mut files = Vec::new();
         for (layer, content) in Layer::ALL.into_iter().zip(contents) {
             let mut file = SettingsFile::parse(content.as_deref().unwrap_or(""), self.registry);
             if !file.is_usable() {
-                return Err(StateError::UnusableSnapshot { id: id.to_owned() });
+                return Err(unusable());
             }
             let same_as_disk = match self.disk(layer) {
                 Disk::Missing => content.is_none(),
@@ -876,6 +892,16 @@ pub enum StateError {
         /// The id.
         id: String,
     },
+    /// The file to import isn't TOML.
+    ImportSyntax {
+        /// The parser's message, with line and column.
+        message: String,
+    },
+    /// The file to import was written by a newer Sway Things.
+    ImportVersion {
+        /// The version as written in the file.
+        found: String,
+    },
     /// A settings file can't be written, or the history can't be read or written.
     Io {
         /// The file.
@@ -930,6 +956,14 @@ impl StateError {
             Self::UnusableSnapshot { id } => {
                 Text::new(msg!("snapshot {id} holds a file that can't be loaded")).arg("id", id)
             }
+            Self::ImportSyntax { message } => {
+                Text::new(msg!("the file isn't a settings file: {error}")).arg("error", message)
+            }
+            Self::ImportVersion { found } => Text::new(msg!(
+                "the file is of version {version}, which this Sway Things doesn't know; update \
+                 Sway Things to import it"
+            ))
+            .arg("version", found),
             Self::Io { path, source } => Text::new(msg!("{file}: {error}"))
                 .arg("file", path.display())
                 .arg("error", source),

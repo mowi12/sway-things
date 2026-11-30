@@ -32,6 +32,7 @@ use sway_things_core::registry::{ConfigFile, Msg, Page, Registry, Scope, Setting
 use sway_things_core::ui_state;
 
 use self::about::{about_section, generated_section};
+use self::backup::backup_section;
 use self::checkup::checkup_section;
 use self::device_group::DeviceGroup;
 use super::apps;
@@ -58,6 +59,7 @@ pub(super) const MARGINS: (i32, i32) = (12, 32);
 const HIGHLIGHT: Duration = Duration::from_millis(1500);
 
 mod about;
+mod backup;
 mod checkup;
 mod device_group;
 mod parts;

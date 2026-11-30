@@ -1,0 +1,36 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH sway-things-import 1 "" "Sway Things 0.7.0" "Sway Things Manual"
+.SH NAME
+sway\-things\-import \- Replace the settings with those of an exported file
+.SH SYNOPSIS
+\fBsway\-things import\fR [\fB\-\-yes\fR] [\fB\-\-color\fR] [\fB\-h\fR|\fB\-\-help\fR] <\fIFILE\fR> 
+.SH DESCRIPTION
+Replace the settings with those of an exported file
+.PP
+Prints what changes, then replaces both settings files and asks to keep them, as for a setting that can lock you out. What the file doesn\*(Aqt set goes back to your config\*(Aqs value or the default; what Sway Things doesn\*(Aqt know is left out. The save takes a snapshot first, so the import can be undone with `history restore`.
+.SH OPTIONS
+.TP
+\fB\-\-yes\fR
+Keep the new settings without asking
+.TP
+\fB\-\-color\fR \fI<WHEN>\fR [default: auto]
+Controls when to use color
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+auto
+.IP \(bu 2
+always
+.IP \(bu 2
+never
+.RE
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help (see a summary with \*(Aq\-h\*(Aq)
+.TP
+<\fIFILE\fR>
+The exported file

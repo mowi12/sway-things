@@ -75,6 +75,15 @@ looks like the user's other GTK4 apps and takes its accent color from sway.
   checks (N)_. In a session, a _Reload sway_ row ends the list: _Reload…_ asks as the reload banner does and can't be
   pressed while a risky change waits. Below the list, _Copy Report_ copies the system details and every finding as
   `sway-things doctor` prints them, then says _Copied_ for two seconds.
+- **Backup & Restore** follows "Generated config" on About & Maintenance, with two rows. _History_ says how many
+  snapshots there are and when the newest was taken (read each time the section shows), and _Show…_ opens a modal dialog
+  that lists them newest first: each row is the local time, which expands to every setting that differs from now
+  (_Section › Title: now → then_, or _Same as now_), with _Restore…_. _Export or import_ has _Export…_, a Save dialog
+  for one file with the settings of both files, and _Import…_, an Open dialog for such a file. _Restore…_ and _Import…_
+  ask first, listing what changes (twelve lines, then _and N more_), the settings among them that can lock the user out,
+  and for an import what Sway Things doesn't know and leaves out; then the settings are replaced at once behind the
+  safety-net banner (_Keep the restored settings?_), and only _Keep_ saves them. Both need the include line; the export
+  doesn't.
 - A **setting row** has a title, optional plain-language subtitle and the control on the right. For sway settings an app
   preference (_Show sway directives_, off by default) adds the **sway directive in monospace** as a line below the
   subtitle (`pointer_accel 0.30`), so users who want to learn the config language see it as they go and the others get a

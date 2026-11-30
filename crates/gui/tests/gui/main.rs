@@ -251,6 +251,10 @@ fn check_the_rest(settings: &gtk::Settings) -> Vec<(String, Outcome)> {
                 "about: the checkup, its fixes and its report".to_owned(),
                 check_checkup(),
             ),
+            (
+                "about: the history, a restore behind the safety net, the export".to_owned(),
+                check_backup(),
+            ),
         ],
     ));
     results.extend(measured::checked("sections", check_sections()));

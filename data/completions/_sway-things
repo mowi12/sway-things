@@ -76,6 +76,76 @@ _arguments "${_arguments_options[@]}" : \
 '::file -- Only this file:(10-input.conf 20-output.conf 30-appearance.conf 40-behavior.conf 50-bindings.conf 70-autostart.conf 75-bar.conf 80-hooks.conf 90-effects.conf)' \
 && ret=0
 ;;
+(history)
+_arguments "${_arguments_options[@]}" : \
+'--color=[Controls when to use color]:WHEN:(auto always never)' \
+'--json[Print JSON for scripts]' \
+'-h[Print help (see more with '\''--help'\'')]' \
+'--help[Print help (see more with '\''--help'\'')]' \
+":: :_sway-things__subcmd__history_commands" \
+"*::: :->history" \
+&& ret=0
+
+    case $state in
+    (history)
+        words=($line[1] "${words[@]}")
+        (( CURRENT += 1 ))
+        curcontext="${curcontext%:*:*}:sway-things-history-command-$line[1]:"
+        case $line[1] in
+            (restore)
+_arguments "${_arguments_options[@]}" : \
+'--color=[Controls when to use color]:WHEN:(auto always never)' \
+'--yes[Keep the restored settings without asking]' \
+'-h[Print help]' \
+'--help[Print help]' \
+':id -- The snapshot, as `history` lists it, e.g. 20261130T142355Z:_default' \
+&& ret=0
+;;
+(help)
+_arguments "${_arguments_options[@]}" : \
+":: :_sway-things__subcmd__history__subcmd__help_commands" \
+"*::: :->help" \
+&& ret=0
+
+    case $state in
+    (help)
+        words=($line[1] "${words[@]}")
+        (( CURRENT += 1 ))
+        curcontext="${curcontext%:*:*}:sway-things-history-help-command-$line[1]:"
+        case $line[1] in
+            (restore)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(help)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+        esac
+    ;;
+esac
+;;
+        esac
+    ;;
+esac
+;;
+(export)
+_arguments "${_arguments_options[@]}" : \
+'--color=[Controls when to use color]:WHEN:(auto always never)' \
+'-h[Print help]' \
+'--help[Print help]' \
+'::file -- The file to write; without one, the settings are printed:_files' \
+&& ret=0
+;;
+(import)
+_arguments "${_arguments_options[@]}" : \
+'--color=[Controls when to use color]:WHEN:(auto always never)' \
+'--yes[Keep the new settings without asking]' \
+'-h[Print help (see more with '\''--help'\'')]' \
+'--help[Print help (see more with '\''--help'\'')]' \
+':file -- The exported file:_files' \
+&& ret=0
+;;
 (doctor)
 _arguments "${_arguments_options[@]}" : \
 '--color=[Controls when to use color]:WHEN:(auto always never)' \
@@ -656,6 +726,34 @@ _arguments "${_arguments_options[@]}" : \
 _arguments "${_arguments_options[@]}" : \
 && ret=0
 ;;
+(history)
+_arguments "${_arguments_options[@]}" : \
+":: :_sway-things__subcmd__help__subcmd__history_commands" \
+"*::: :->history" \
+&& ret=0
+
+    case $state in
+    (history)
+        words=($line[1] "${words[@]}")
+        (( CURRENT += 1 ))
+        curcontext="${curcontext%:*:*}:sway-things-help-history-command-$line[1]:"
+        case $line[1] in
+            (restore)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+        esac
+    ;;
+esac
+;;
+(export)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(import)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
 (doctor)
 _arguments "${_arguments_options[@]}" : \
 && ret=0
@@ -880,6 +978,9 @@ _sway-things_commands() {
 'set:Change a setting\: live, in the settings files and in the generated sway config' \
 'reset:Remove the stored value of a setting and apply the value of your config, else its default' \
 'show-generated:Print the generated sway config files as they would be written, without writing them' \
+'history:List the snapshots of the settings files, newest first, or restore one' \
+'export:Write the settings as one file\: the shared ones and those of this machine' \
+'import:Replace the settings with those of an exported file' \
 'doctor:Check why settings might not take effect\: the compositor, your sway config and its include line, the settings files, the generated files and the lines of your config that win' \
 'open:Start the app, or bring its window up if it runs, at a page or a setting' \
 'notifications:Do Not Disturb, the notification daemon that runs, and a test notification' \
@@ -1009,6 +1110,11 @@ _sway-things__subcmd__doctor_commands() {
     local commands; commands=()
     _describe -t commands 'sway-things doctor commands' commands "$@"
 }
+(( $+functions[_sway-things__subcmd__export_commands] )) ||
+_sway-things__subcmd__export_commands() {
+    local commands; commands=()
+    _describe -t commands 'sway-things export commands' commands "$@"
+}
 (( $+functions[_sway-things__subcmd__get_commands] )) ||
 _sway-things__subcmd__get_commands() {
     local commands; commands=()
@@ -1021,6 +1127,9 @@ _sway-things__subcmd__help_commands() {
 'set:Change a setting\: live, in the settings files and in the generated sway config' \
 'reset:Remove the stored value of a setting and apply the value of your config, else its default' \
 'show-generated:Print the generated sway config files as they would be written, without writing them' \
+'history:List the snapshots of the settings files, newest first, or restore one' \
+'export:Write the settings as one file\: the shared ones and those of this machine' \
+'import:Replace the settings with those of an exported file' \
 'doctor:Check why settings might not take effect\: the compositor, your sway config and its include line, the settings files, the generated files and the lines of your config that win' \
 'open:Start the app, or bring its window up if it runs, at a page or a setting' \
 'notifications:Do Not Disturb, the notification daemon that runs, and a test notification' \
@@ -1088,6 +1197,11 @@ _sway-things__subcmd__help__subcmd__doctor_commands() {
     local commands; commands=()
     _describe -t commands 'sway-things help doctor commands' commands "$@"
 }
+(( $+functions[_sway-things__subcmd__help__subcmd__export_commands] )) ||
+_sway-things__subcmd__help__subcmd__export_commands() {
+    local commands; commands=()
+    _describe -t commands 'sway-things help export commands' commands "$@"
+}
 (( $+functions[_sway-things__subcmd__help__subcmd__get_commands] )) ||
 _sway-things__subcmd__help__subcmd__get_commands() {
     local commands; commands=()
@@ -1097,6 +1211,18 @@ _sway-things__subcmd__help__subcmd__get_commands() {
 _sway-things__subcmd__help__subcmd__help_commands() {
     local commands; commands=()
     _describe -t commands 'sway-things help help commands' commands "$@"
+}
+(( $+functions[_sway-things__subcmd__help__subcmd__history_commands] )) ||
+_sway-things__subcmd__help__subcmd__history_commands() {
+    local commands; commands=(
+'restore:Replace the settings with those of a snapshot' \
+    )
+    _describe -t commands 'sway-things help history commands' commands "$@"
+}
+(( $+functions[_sway-things__subcmd__help__subcmd__history__subcmd__restore_commands] )) ||
+_sway-things__subcmd__help__subcmd__history__subcmd__restore_commands() {
+    local commands; commands=()
+    _describe -t commands 'sway-things help history restore commands' commands "$@"
 }
 (( $+functions[_sway-things__subcmd__help__subcmd__hook_commands] )) ||
 _sway-things__subcmd__help__subcmd__hook_commands() {
@@ -1194,6 +1320,11 @@ _sway-things__subcmd__help__subcmd__hook__subcmd__workspaces_commands() {
     local commands; commands=()
     _describe -t commands 'sway-things help hook workspaces commands' commands "$@"
 }
+(( $+functions[_sway-things__subcmd__help__subcmd__import_commands] )) ||
+_sway-things__subcmd__help__subcmd__import_commands() {
+    local commands; commands=()
+    _describe -t commands 'sway-things help import commands' commands "$@"
+}
 (( $+functions[_sway-things__subcmd__help__subcmd__night-light_commands] )) ||
 _sway-things__subcmd__help__subcmd__night-light_commands() {
     local commands; commands=()
@@ -1270,6 +1401,37 @@ _sway-things__subcmd__help__subcmd__wallpaper_commands() {
 _sway-things__subcmd__help__subcmd__wallpaper__subcmd__next_commands() {
     local commands; commands=()
     _describe -t commands 'sway-things help wallpaper next commands' commands "$@"
+}
+(( $+functions[_sway-things__subcmd__history_commands] )) ||
+_sway-things__subcmd__history_commands() {
+    local commands; commands=(
+'restore:Replace the settings with those of a snapshot' \
+'help:Print this message or the help of the given subcommand(s)' \
+    )
+    _describe -t commands 'sway-things history commands' commands "$@"
+}
+(( $+functions[_sway-things__subcmd__history__subcmd__help_commands] )) ||
+_sway-things__subcmd__history__subcmd__help_commands() {
+    local commands; commands=(
+'restore:Replace the settings with those of a snapshot' \
+'help:Print this message or the help of the given subcommand(s)' \
+    )
+    _describe -t commands 'sway-things history help commands' commands "$@"
+}
+(( $+functions[_sway-things__subcmd__history__subcmd__help__subcmd__help_commands] )) ||
+_sway-things__subcmd__history__subcmd__help__subcmd__help_commands() {
+    local commands; commands=()
+    _describe -t commands 'sway-things history help help commands' commands "$@"
+}
+(( $+functions[_sway-things__subcmd__history__subcmd__help__subcmd__restore_commands] )) ||
+_sway-things__subcmd__history__subcmd__help__subcmd__restore_commands() {
+    local commands; commands=()
+    _describe -t commands 'sway-things history help restore commands' commands "$@"
+}
+(( $+functions[_sway-things__subcmd__history__subcmd__restore_commands] )) ||
+_sway-things__subcmd__history__subcmd__restore_commands() {
+    local commands; commands=()
+    _describe -t commands 'sway-things history restore commands' commands "$@"
 }
 (( $+functions[_sway-things__subcmd__hook_commands] )) ||
 _sway-things__subcmd__hook_commands() {
@@ -1469,6 +1631,11 @@ _sway-things__subcmd__hook__subcmd__waybar_commands() {
 _sway-things__subcmd__hook__subcmd__workspaces_commands() {
     local commands; commands=()
     _describe -t commands 'sway-things hook workspaces commands' commands "$@"
+}
+(( $+functions[_sway-things__subcmd__import_commands] )) ||
+_sway-things__subcmd__import_commands() {
+    local commands; commands=()
+    _describe -t commands 'sway-things import commands' commands "$@"
 }
 (( $+functions[_sway-things__subcmd__night-light_commands] )) ||
 _sway-things__subcmd__night-light_commands() {

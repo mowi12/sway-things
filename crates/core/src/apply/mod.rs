@@ -58,12 +58,13 @@ mod risky;
 #[cfg(test)]
 mod tests;
 mod view;
+mod whole;
 
 use crate::live::{Until, Waiting};
 use crate::participant::{Done, FollowUp};
 pub use error::ApplyError;
 pub use page::{PageReset, PageResetErrors, resets_to_users_line};
-pub use risky::{Countdown, Pending, Trial, Tried, TriedValue};
+pub use risky::{Countdown, Pending, Trial, Tried, TriedValue, Whole};
 pub use view::{InEffect, in_effect};
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -965,6 +966,20 @@ impl<V: Validate> Applier<V> {
         previous: Option<&State>,
         over: &BTreeMap<String, Value>,
     ) -> Result<Effect, ApplyError> {
+        self.apply_live_as(setting, device, previous, over, false)
+            .await
+    }
+
+    /// [`Applier::apply_live`], which also sends a risky setting with `risky`: for a restore or
+    /// an import that the safety net guards as a whole.
+    async fn apply_live_as(
+        &mut self,
+        setting: &'static Setting,
+        device: Option<&str>,
+        previous: Option<&State>,
+        over: &BTreeMap<String, Value>,
+        risky: bool,
+    ) -> Result<Effect, ApplyError> {
         if setting.sway().is_none() {
             // A setting a hook sends (the placement of the workspaces) can need a reload, and so
             // can one a participant says only a reload applies (swaybar's font taken away).
@@ -1006,6 +1021,7 @@ impl<V: Validate> Applier<V> {
         }
         match setting.apply() {
             Apply::Live => {}
+            Apply::Risky if risky => {}
             // Never live without the safety net.
             Apply::Reload | Apply::Risky => return Ok(Effect::AfterReload),
             Apply::ToolReload => return Ok(Effect::AfterToolReload),

@@ -40,7 +40,8 @@
   sections are `page_view/about.rs` (with the System Details dialog in `page_view/system_details.rs`) and
   `page_view/checkup.rs` (the Checkup: it runs `Checkup::for_user` with the model's state, include status and validator,
   writes through the model's queue like every other change, and runs again once the queue is done after a fix or a
-  reload asked for there), the per-device sections `page_view/device_group.rs`.
+  reload asked for there) and `page_view/backup.rs` (Backup & Restore with the history dialog; a restore or an import
+  goes to the model as one change behind the safety net), the per-device sections `page_view/device_group.rs`.
 - **Grouped rows:** the members of a `SettingGroup` go below a `GroupRow` in their section's list: the group's title, a
   summary of the members' values (a swatch per color, else the values joined), the shared config line once while
   `app.show_directives` is on, and a chevron. Its list item takes the focus; a click, `Enter` or `Space` expands it, and
