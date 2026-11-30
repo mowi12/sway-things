@@ -225,8 +225,8 @@ so two bars never show (see [Bar](Backends.md#bar)); while the bar shows only wh
 read its files again, so it finds the bar config sway made at the reload. Like `hook gsettings` it runs in a session
 with the settings loaded (`hook.rs`, `hook_waybar`). `sway-things -b <id>` (hidden from the help) is what sway runs as a
 bar of the user's that Sway Things took over (`bar <id> swaybar_command sway-things` in `75-bar.conf`): it becomes
-`waybar -c … -s …` with the files of Sway Things (`run_bar`), or `swaybar -b <id>` if waybar can't be run, so the user
-keeps a bar.
+`waybar -c … -s …` with the files of Sway Things (`bar::takeover::become_bar`, which `run_bar` calls), or
+`swaybar -b <id>` if waybar can't be run, so the user keeps a bar.
 
 The names of the hooks, and the switches of `hook quick`, are spelled out once, in `core::command::{Hook, QuickSwitch}`:
 the core builds every line that runs a hook from them (`command::hook` and `hook_at_start` for sway's `exec` lines,
