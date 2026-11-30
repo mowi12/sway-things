@@ -1493,3 +1493,17 @@ fn one_table_says_what_each_command_needs_and_whether_it_warns_of_the_settings()
     assert_eq!(plan(&["hook", "waybar"]), (Needs::Session, false));
     assert_eq!(plan(&["hook", "clipboard"]), (Needs::Nothing, false));
 }
+
+#[test]
+fn a_display_command_says_once_that_sway_can_t_list_its_displays() {
+    // `GET_OUTPUTS` (3) gets an answer that isn't a list of outputs.
+    let sway = FakeSway::with_version(SWAY_1_10, |kind, _| {
+        sway_things_core::ipc::stand_in::message(kind, if kind == 3 { "not json" } else { "[]" })
+    });
+    let mut setup = Setup::new(EMPTY, INCLUDE, Some(&sway));
+    let ran = setup.run(&["set", "output.scale", "2", "--device", "DP-4"]);
+    assert_eq!(ran.exit, Exit::Failure, "{ran:?}");
+    assert!(ran.err.starts_with("error: "), "{ran:?}");
+    assert!(!ran.err.contains("error: error:"), "{ran:?}");
+    assert_eq!(ran.err.lines().count(), 1, "{ran:?}");
+}
