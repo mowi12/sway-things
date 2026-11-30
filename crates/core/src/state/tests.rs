@@ -1357,3 +1357,94 @@ fn the_watcher_reports_outside_changes_and_our_own_saves() {
     }
     assert_eq!(state.reload().keys, [changed(None, GAPS)]);
 }
+
+#[test]
+fn a_snapshot_lists_what_it_would_change() {
+    let fixture = Fixture::new(Some("[windows.gaps]\ninner = 4\n"), None);
+    let mut state = fixture.load();
+    state.set(GAPS, None, Value::Integer(8), None).unwrap();
+    state.save(&WriteAccess::for_tests()).unwrap();
+    let id = snapshot_ids(&state).remove(0);
+    let differences = state.differences(&id).unwrap();
+    assert_eq!(differences.len(), 1);
+    assert_eq!(differences[0].key, changed(None, GAPS));
+    assert_eq!(differences[0].now, Some(Value::Integer(8)));
+    assert_eq!(differences[0].then, Some(Value::Integer(4)));
+    // Nothing changed.
+    assert_eq!(state.get(GAPS, None), Some(&Value::Integer(8)));
+    assert!(!state.is_dirty());
+}
+
+#[test]
+fn an_export_holds_both_layers_and_an_import_puts_them_back() {
+    let fixture = Fixture::new(
+        Some("# my gaps\n[windows.gaps]\ninner = 8 # wide\n"),
+        Some(&format!(
+            "[device.\"{TOUCHPAD}\".input.touchpad]\ntap = false\n"
+        )),
+    );
+    let state = fixture.load();
+    let exported = state.export("2026-11-30 14:23");
+    assert!(
+        exported.starts_with(
+            "# Sway Things settings, exported 2026-11-30 14:23 from laptop\nversion = 1\n"
+        ),
+        "{exported}"
+    );
+    assert!(
+        exported.contains("[shared.windows.gaps]\ninner = 8\n"),
+        "{exported}"
+    );
+    assert!(exported.contains("[host.device."), "{exported}");
+    assert!(
+        !exported.contains("wide") && !exported.contains("my gaps"),
+        "{exported}"
+    );
+
+    // On another machine with other settings: the file replaces both of its files.
+    let other = Fixture::new(Some("[windows.gaps]\ninner = 2\n"), None);
+    let mut target = other.load();
+    target
+        .set("windows.gaps.outer", None, Value::Integer(6), None)
+        .unwrap();
+    let imported = target.import(&exported).unwrap();
+    assert_eq!(imported.ignored, Vec::new());
+    assert_eq!(target.get(GAPS, None), Some(&Value::Integer(8)));
+    assert_eq!(target.get("windows.gaps.outer", None), None);
+    assert_eq!(target.get(TAP, Some(TOUCHPAD)), Some(&Value::Bool(false)));
+    let keys: BTreeSet<ChangedKey> = imported.changes.keys.into_iter().collect();
+    assert!(keys.contains(&changed(None, GAPS)));
+    assert!(keys.contains(&changed(None, "windows.gaps.outer")));
+    assert!(target.is_dirty());
+    target.save(&WriteAccess::for_tests()).unwrap();
+    assert!(other.text(Layer::Host).contains("tap = false"));
+}
+
+#[test]
+fn an_import_leaves_out_what_it_doesnt_know_and_refuses_a_newer_version() {
+    let fixture = Fixture::new(None, None);
+    let mut state = fixture.load();
+    let imported = state
+        .import("version = 1\n[shared.windows.gaps]\ninner = 8\n[shared.windows.nonsense]\nx = 1\n")
+        .unwrap();
+    assert_eq!(imported.ignored.len(), 1);
+    assert!(imported.ignored[0].english().contains("windows.nonsense"));
+    assert_eq!(state.get(GAPS, None), Some(&Value::Integer(8)));
+    state.save(&WriteAccess::for_tests()).unwrap();
+    assert!(!fixture.text(Layer::Shared).contains("nonsense"));
+
+    let before = state.get(GAPS, None).cloned();
+    assert!(matches!(
+        state.import("version = 99\n[shared.windows.gaps]\ninner = 2\n"),
+        Err(StateError::ImportVersion { .. })
+    ));
+    assert!(matches!(
+        state.import("not toml ="),
+        Err(StateError::ImportSyntax { .. })
+    ));
+    assert!(matches!(
+        state.import("version = 1\nshared = 3\n"),
+        Err(StateError::ImportSyntax { .. })
+    ));
+    assert_eq!(state.get(GAPS, None).cloned(), before);
+}

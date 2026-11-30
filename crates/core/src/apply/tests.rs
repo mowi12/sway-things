@@ -2729,3 +2729,102 @@ fn a_follow_up_that_would_do_the_same_as_the_last_of_its_kind_is_left_out() {
     assert_eq!(super::not_followed(&mut followed, vec![off.clone()]), [off]);
     assert_eq!(super::not_followed(&mut followed, vec![on.clone()]), [on]);
 }
+
+const IMPORTED: &str = "version = 1\n\n[shared.windows.gaps]\ninner = 2\n\n\
+                        [shared.input.keyboard]\nxkb_layout = [\"de\"]\n";
+
+#[test]
+fn an_import_waits_behind_the_safety_net_and_a_revert_puts_everything_back() {
+    let sway = obedient(SWAY);
+    let mut setup = Setup::live(&sway, "version = 1\n\n[windows.gaps]\ninner = 8\n");
+    let (tried, ignored) = block_on(setup.applier.try_import(IMPORTED)).unwrap();
+    assert_eq!(ignored, Vec::new());
+    let trial = tried.trial().expect("the import waits");
+    // Everything is sent at once, the risky layout too.
+    assert!(
+        trial
+            .commands
+            .iter()
+            .any(|command| command.contains("gaps inner 2"))
+    );
+    assert!(
+        trial
+            .commands
+            .iter()
+            .any(|command| command.contains("xkb_layout \"de\""))
+    );
+    let pending = setup.applier.pending().expect("a change waits");
+    assert_eq!(pending.whole(), Some(super::Whole::Import));
+    assert_eq!(
+        setup.applier.state().get(GAPS, None),
+        Some(&Value::Integer(2))
+    );
+    // Nothing else can be tried meanwhile.
+    assert!(matches!(
+        block_on(setup.applier.try_restore("20261130T000000Z")),
+        Err(ApplyError::PendingChange { .. })
+    ));
+
+    let reverted = block_on(setup.applier.revert()).unwrap();
+    assert!(setup.applier.pending().is_none());
+    assert_eq!(
+        setup.applier.state().get(GAPS, None),
+        Some(&Value::Integer(8))
+    );
+    assert_eq!(setup.applier.state().get(LAYOUT, None), None);
+    let Effect::Live { commands } = reverted else {
+        panic!("{reverted:?}");
+    };
+    assert!(
+        commands
+            .iter()
+            .any(|command| command.contains("gaps inner 8"))
+    );
+    assert!(
+        commands
+            .iter()
+            .any(|command| command.contains("xkb_layout"))
+    );
+    assert_eq!(setup.applier.save_due(), None);
+}
+
+#[test]
+fn a_kept_import_is_saved_and_can_be_restored_from_the_history() {
+    let sway = obedient(SWAY);
+    let mut setup = Setup::live(&sway, "version = 1\n\n[windows.gaps]\ninner = 8\n");
+    block_on(setup.applier.try_import(IMPORTED)).unwrap();
+    setup.applier.keep(&setup.access).unwrap();
+    assert!(setup.applier.pending().is_none());
+    assert!(setup.applier.save_due().is_some());
+    setup.persist(&[]);
+    let saved = fs::read_to_string(setup.settings()).unwrap();
+    assert!(saved.contains("inner = 2"), "{saved}");
+
+    // The save took a snapshot of the settings before: restoring it undoes the import.
+    let id = setup.applier.state().snapshots().unwrap()[0]
+        .id()
+        .to_owned();
+    let tried = block_on(setup.applier.try_restore(&id)).unwrap();
+    assert!(tried.trial().is_some());
+    assert_eq!(
+        setup.applier.pending().and_then(super::Pending::whole),
+        Some(super::Whole::Restore)
+    );
+    setup.applier.keep(&setup.access).unwrap();
+    assert_eq!(
+        setup.applier.state().get(GAPS, None),
+        Some(&Value::Integer(8))
+    );
+}
+
+#[test]
+fn without_a_session_an_import_is_stored_at_once() {
+    let mut setup = Setup::offline("version = 1\n\n[windows.gaps]\ninner = 8\n");
+    let (tried, _) = block_on(setup.applier.try_import(IMPORTED)).unwrap();
+    assert!(matches!(tried, super::Tried::Stored(_)));
+    assert!(setup.applier.pending().is_none());
+    assert_eq!(
+        setup.applier.state().get(GAPS, None),
+        Some(&Value::Integer(2))
+    );
+}

@@ -1,0 +1,37 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH sway-things-history 1 "" "Sway Things 0.7.0" "Sway Things Manual"
+.SH NAME
+sway\-things\-history \- List the snapshots of the settings files, newest first, or restore one
+.SH SYNOPSIS
+\fBsway\-things history\fR [\fB\-\-json\fR] [\fB\-\-color\fR] [\fB\-h\fR|\fB\-\-help\fR] [\fIsubcommands\fR]
+.SH DESCRIPTION
+List the snapshots of the settings files, newest first, or restore one
+.PP
+A snapshot is taken each time the settings are saved; the newest 50 are kept. A restore prints what it changes, then replaces the settings and asks to keep them, as for a setting that can lock you out; the save takes a snapshot first, so it can be undone.
+.SH OPTIONS
+.TP
+\fB\-\-json\fR
+Print JSON for scripts
+.TP
+\fB\-\-color\fR \fI<WHEN>\fR [default: auto]
+Controls when to use color
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+auto
+.IP \(bu 2
+always
+.IP \(bu 2
+never
+.RE
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help (see a summary with \*(Aq\-h\*(Aq)
+.SH SUBCOMMANDS
+.TP
+sway\-things\-history\-restore(1)
+Replace the settings with those of a snapshot

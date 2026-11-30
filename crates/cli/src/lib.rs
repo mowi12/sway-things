@@ -8,6 +8,7 @@
 //! sway and a validator of their own; [`run_for_user`] opens the session of the user who runs
 //! `sway-things`. Everything goes through the core, like in the app.
 
+mod backup;
 mod capture;
 mod change;
 mod displays;
@@ -147,6 +148,37 @@ pub enum Command {
         #[arg(value_parser = PossibleValuesParser::new(ConfigFile::ALL.map(ConfigFile::file_name)))]
         file: Option<String>,
     },
+    /// List the snapshots of the settings files, newest first, or restore one
+    ///
+    /// A snapshot is taken each time the settings are saved; the newest 50 are kept. A restore
+    /// prints what it changes, then replaces the settings and asks to keep them, as for a setting
+    /// that can lock you out; the save takes a snapshot first, so it can be undone.
+    History {
+        /// Restore a snapshot
+        #[command(subcommand)]
+        action: Option<HistoryCommand>,
+        /// Print JSON for scripts
+        #[arg(long)]
+        json: bool,
+    },
+    /// Write the settings as one file: the shared ones and those of this machine
+    Export {
+        /// The file to write; without one, the settings are printed
+        file: Option<PathBuf>,
+    },
+    /// Replace the settings with those of an exported file
+    ///
+    /// Prints what changes, then replaces both settings files and asks to keep them, as for a
+    /// setting that can lock you out. What the file doesn't set goes back to your config's value
+    /// or the default; what Sway Things doesn't know is left out. The save takes a snapshot
+    /// first, so the import can be undone with `history restore`.
+    Import {
+        /// The exported file
+        file: PathBuf,
+        /// Keep the new settings without asking
+        #[arg(long)]
+        yes: bool,
+    },
     /// Check why settings might not take effect: the compositor, your sway config and its include
     /// line, the settings files, the generated files and the lines of your config that win
     ///
@@ -222,6 +254,19 @@ pub enum Command {
 }
 
 /// A command of `sway-things wallpaper`.
+/// What `history` does besides listing.
+#[derive(Debug, Clone, PartialEq, Eq, Subcommand)]
+pub enum HistoryCommand {
+    /// Replace the settings with those of a snapshot
+    Restore {
+        /// The snapshot, as `history` lists it, e.g. 20261130T142355Z
+        id: String,
+        /// Keep the restored settings without asking
+        #[arg(long)]
+        yes: bool,
+    },
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Subcommand)]
 pub enum WallpaperCommand {
     /// Show the next picture of the collection
@@ -330,6 +375,9 @@ impl Command {
             | Self::Get { .. }
             | Self::Set { .. }
             | Self::Reset { .. }
+            | Self::History { .. }
+            | Self::Export { .. }
+            | Self::Import { .. }
             | Self::ShowGenerated { .. }
             | Self::Wallpaper(_)
             | Self::NightLight { .. } => Needs::Session,
@@ -599,6 +647,9 @@ async fn run_alone(command: &Command, out: &mut Stream<'_>, err: &mut Stream<'_>
         | Command::Get { .. }
         | Command::Set { .. }
         | Command::Reset { .. }
+        | Command::History { .. }
+        | Command::Export { .. }
+        | Command::Import { .. }
         | Command::ShowGenerated { .. }
         | Command::Wallpaper(_)
         | Command::NightLight { .. } => return None,
@@ -731,6 +782,15 @@ async fn run_in<V: Validate>(
             after_change(session, &[key.as_str()], exit, &mut io).await
         }
         Command::ShowGenerated { file } => show_generated(session, file.as_deref(), &mut io),
+        Command::History { action: None, json } => backup::list(session, *json, &mut io),
+        Command::History {
+            action: Some(HistoryCommand::Restore { id, yes }),
+            ..
+        } => backup::replace(session, backup::Source::Snapshot(id), *yes, prompt, &mut io).await,
+        Command::Export { file } => backup::export(session, file.as_deref(), &mut io),
+        Command::Import { file, yes } => {
+            backup::replace(session, backup::Source::File(file), *yes, prompt, &mut io).await
+        }
         Command::Doctor(args) => doctor_in(session, args, io.out).await,
         Command::Hook(hook) => run_hook(hook, session, &mut io).await,
         Command::Wallpaper(command) => wallpaper(session, command, &displays, &mut io).await,

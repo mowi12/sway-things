@@ -38,6 +38,13 @@ pub struct Countdown {
 }
 
 impl Countdown {
+    /// A countdown that ends `after` from now.
+    pub(super) fn starting(after: std::time::Duration) -> Self {
+        Self {
+            deadline: Instant::now() + after,
+        }
+    }
+
     /// When the change is reverted.
     pub fn deadline(self) -> Instant {
         self.deadline
@@ -103,6 +110,27 @@ pub struct Pending {
     /// The places the other displays got so the layout keeps together with the display's new
     /// size ([`Applier::move_along`]), by display: stored with the change, put back with it.
     along: Vec<(String, Value)>,
+    /// For a restore or an import: what it is, the settings before it and what it changed.
+    whole: Option<WholeTrial>,
+}
+
+/// What replaced the settings as a whole while the safety net waits.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Whole {
+    /// A snapshot of the history was restored.
+    Restore,
+    /// A file was imported.
+    Import,
+}
+
+/// A restore or an import that waits to be kept or reverted.
+#[derive(Debug, Clone)]
+pub(super) struct WholeTrial {
+    pub(super) kind: Whole,
+    /// The settings before it, put back by a revert.
+    pub(super) before: State,
+    /// The settings whose value in effect it changed.
+    pub(super) keys: Vec<crate::state::ChangedKey>,
 }
 
 impl Pending {
@@ -136,6 +164,30 @@ impl Pending {
     /// When it is reverted unless it is kept.
     pub fn countdown(&self) -> Countdown {
         self.countdown
+    }
+
+    /// For a restore or an import that waits: which one it is.
+    pub fn whole(&self) -> Option<Whole> {
+        self.whole.as_ref().map(|whole| whole.kind)
+    }
+
+    /// The pending change for a restore or an import: everything it changed waits.
+    pub(super) fn of_whole(
+        trial: WholeTrial,
+        first: TriedValue,
+        sent: Vec<String>,
+        countdown: Countdown,
+    ) -> Self {
+        Self {
+            device: None,
+            first,
+            more: Vec::new(),
+            sent,
+            undo: Vec::new(),
+            countdown,
+            along: Vec::new(),
+            whole: Some(trial),
+        }
     }
 
     /// The place a display got along with the change ([`Applier::move_along`]), if it got one.
@@ -397,6 +449,7 @@ impl<V: Validate> Applier<V> {
             undo,
             countdown,
             along: Vec::new(),
+            whole: None,
         });
         Ok(Tried::Waits(Trial {
             commands: sent,
@@ -497,6 +550,20 @@ impl<V: Validate> Applier<V> {
     /// can't be stored (the change still waits then).
     pub fn keep(&mut self, _access: &WriteAccess) -> Result<Applied, ApplyError> {
         let pending = self.pending.take().ok_or(ApplyError::NothingPending)?;
+        if let Some(whole) = &pending.whole {
+            // The settings are in the state already: saved by the next persist.
+            self.unsaved_since = Some(Instant::now());
+            for key in &whole.keys {
+                self.waiting.forget(key.key, key.device.as_deref());
+            }
+            return Ok(Applied {
+                changed: true,
+                effect: Effect::Live {
+                    commands: pending.sent,
+                },
+                not_copied: Vec::new(),
+            });
+        }
         let device = pending.device.as_deref();
         let mut state = self.state.clone();
         let stored = pending.values().try_for_each(|tried| {
@@ -610,6 +677,9 @@ impl<V: Validate> Applier<V> {
     /// waits then, and a reload of sway brings back the stored value.
     pub async fn revert(&mut self) -> Result<Effect, ApplyError> {
         let pending = self.pending.take().ok_or(ApplyError::NothingPending)?;
+        if let Some(whole) = pending.whole {
+            return Ok(self.revert_whole(whole).await);
+        }
         let Some(client) = &mut self.client else {
             return Err(ApplyError::NoSession {
                 key: pending.first.key,
@@ -765,7 +835,7 @@ impl<V: Validate> Applier<V> {
     }
 
     /// Refuses a risky change while another one waits.
-    fn nothing_pending(&self) -> Result<(), ApplyError> {
+    pub(super) fn nothing_pending(&self) -> Result<(), ApplyError> {
         match &self.pending {
             Some(pending) => Err(ApplyError::PendingChange { key: pending.key() }),
             None => Ok(()),
@@ -837,7 +907,7 @@ impl<V: Validate> Applier<V> {
     }
 
     /// How long a risky change waits to be kept: the user's preference, or its default.
-    fn timeout(&self) -> Duration {
+    pub(super) fn timeout(&self) -> Duration {
         let seconds = self.state.get(TIMEOUT, None).cloned().or_else(|| {
             self.state
                 .registry()

@@ -439,8 +439,28 @@ impl Model {
                     self.emit_problem(&error.text().translated());
                 }
             }
+            (SessionOp::TryRestore(id), Ok(_)) => {
+                if let Err(error) = applier.try_restore(&id).await {
+                    self.emit_problem(&trf(
+                        msg!("The snapshot wasn’t restored: {error}."),
+                        &[("error", &error.text().translated())],
+                    ));
+                }
+            }
+            (SessionOp::TryImport(text), Ok(_)) => {
+                if let Err(error) = applier.try_import(&text).await {
+                    self.emit_problem(&trf(
+                        msg!("The settings weren’t imported: {error}."),
+                        &[("error", &error.text().translated())],
+                    ));
+                }
+            }
             (
-                SessionOp::ReloadSway | SessionOp::Overwrite(_) | SessionOp::BarModules(_),
+                SessionOp::ReloadSway
+                | SessionOp::Overwrite(_)
+                | SessionOp::BarModules(_)
+                | SessionOp::TryRestore(_)
+                | SessionOp::TryImport(_),
                 Err(read_only),
             ) => self.emit_problem(&explained(&read_only)),
             (SessionOp::SwayReloaded, _) => applier.reloaded(),

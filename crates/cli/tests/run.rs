@@ -1539,3 +1539,86 @@ fn a_display_command_says_once_that_sway_can_t_list_its_displays() {
     assert!(!ran.err.contains("error: error:"), "{ran:?}");
     assert_eq!(ran.err.lines().count(), 1, "{ran:?}");
 }
+
+#[test]
+fn export_import_and_history_replace_the_settings_and_can_be_undone() {
+    let sway = obedient(SWAY_1_10);
+    let mut setup = Setup::new(
+        "version = 1\n\n[windows.gaps]\ninner = 8\n",
+        INCLUDE,
+        Some(&sway),
+    );
+    let exported = setup.run(&["export"]);
+    assert_eq!(exported.exit, Exit::Ok, "{exported:?}");
+    assert!(
+        exported.out.contains("[shared.windows.gaps]\ninner = 8\n"),
+        "{}",
+        exported.out
+    );
+    let file = setup.path("export.toml");
+    assert_eq!(
+        setup.run(&["export", file.to_str().unwrap()]).exit,
+        Exit::Ok
+    );
+    assert!(fs::read_to_string(&file).unwrap().contains("inner = 8"));
+
+    // An import that isn't kept changes nothing.
+    fs::write(&file, "version = 1\n\n[shared.windows.gaps]\ninner = 2\n").unwrap();
+    let mut no = Answer::new(true, false);
+    let refused = setup.run_with(&["import", file.to_str().unwrap()], &mut no);
+    assert_eq!(refused.exit, Exit::Refused, "{refused:?}");
+    assert!(
+        refused.err.contains("windows.gaps.inner: 8 → 2"),
+        "{}",
+        refused.err
+    );
+    assert_eq!(no.asked, 1);
+    assert!(
+        setup
+            .read("config/sway-things/settings.toml")
+            .contains("inner = 8")
+    );
+    // Without a terminal it needs --yes.
+    assert_eq!(
+        setup.run(&["import", file.to_str().unwrap()]).exit,
+        Exit::Refused
+    );
+
+    let kept = setup.run(&["import", file.to_str().unwrap(), "--yes"]);
+    assert_eq!(kept.exit, Exit::Ok, "{kept:?}");
+    assert!(
+        setup
+            .read("config/sway-things/settings.toml")
+            .contains("inner = 2")
+    );
+    assert!(
+        sway.commands()
+            .iter()
+            .any(|command| command.contains("gaps inner 2"))
+    );
+
+    // The save took a snapshot of the settings before the import.
+    let listed = setup.run(&["history", "--json"]);
+    let json: serde_json::Value = serde_json::from_str(&listed.out).unwrap();
+    let id = json[0]["id"].as_str().unwrap().to_owned();
+    assert_eq!(json[0]["differences"][0]["key"], "windows.gaps.inner");
+    assert_eq!(json[0]["differences"][0]["then"], "8");
+    let text = setup.run(&["history"]);
+    assert!(
+        text.out.contains(&format!("{id}  ")) && text.out.contains("1 setting differs"),
+        "{}",
+        text.out
+    );
+
+    let restored = setup.run(&["history", "restore", &id, "--yes"]);
+    assert_eq!(restored.exit, Exit::Ok, "{restored:?}");
+    assert!(
+        setup
+            .read("config/sway-things/settings.toml")
+            .contains("inner = 8")
+    );
+    assert_eq!(
+        setup.run(&["history", "restore", "nonsense", "--yes"]).exit,
+        Exit::Failure
+    );
+}

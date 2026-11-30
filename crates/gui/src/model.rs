@@ -166,6 +166,10 @@ enum SessionOp {
     ReloadBar,
     /// Shows the next picture of the collection of an output, or of every output.
     NextPicture(Option<String>),
+    /// Restores the snapshot of the history with this id, behind the safety net.
+    TryRestore(String),
+    /// Imports the settings of this exported file, behind the safety net.
+    TryImport(String),
 }
 
 /// What the model works with once it is loaded.
@@ -650,6 +654,19 @@ impl Model {
             .borrow()
             .as_ref()
             .map(|core| core.validator.clone())
+    }
+
+    /// Replaces the settings with those of the snapshot `id` of the history: in a session behind
+    /// the safety net, which asks to keep them like a risky change; nothing is saved until they
+    /// are kept. A failure is shown in the banner above the page.
+    pub fn try_restore(&self, id: &str) {
+        self.queue(Op::Session(SessionOp::TryRestore(id.to_owned())));
+    }
+
+    /// Replaces the settings with those of the exported file `text`, like
+    /// [`Model::try_restore`].
+    pub fn try_import(&self, text: String) {
+        self.queue(Op::Session(SessionOp::TryImport(text)));
     }
 
     /// Saves the settings and writes the generated files that are missing or out of date, as

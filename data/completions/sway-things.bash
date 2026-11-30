@@ -25,14 +25,23 @@ _sway__things() {
             sway__things,doctor)
                 cmd="sway__things__subcmd__doctor"
                 ;;
+            sway__things,export)
+                cmd="sway__things__subcmd__export"
+                ;;
             sway__things,get)
                 cmd="sway__things__subcmd__get"
                 ;;
             sway__things,help)
                 cmd="sway__things__subcmd__help"
                 ;;
+            sway__things,history)
+                cmd="sway__things__subcmd__history"
+                ;;
             sway__things,hook)
                 cmd="sway__things__subcmd__hook"
+                ;;
+            sway__things,import)
+                cmd="sway__things__subcmd__import"
                 ;;
             sway__things,night-light)
                 cmd="sway__things__subcmd__night__subcmd__light"
@@ -118,14 +127,23 @@ _sway__things() {
             sway__things__subcmd__help,doctor)
                 cmd="sway__things__subcmd__help__subcmd__doctor"
                 ;;
+            sway__things__subcmd__help,export)
+                cmd="sway__things__subcmd__help__subcmd__export"
+                ;;
             sway__things__subcmd__help,get)
                 cmd="sway__things__subcmd__help__subcmd__get"
                 ;;
             sway__things__subcmd__help,help)
                 cmd="sway__things__subcmd__help__subcmd__help"
                 ;;
+            sway__things__subcmd__help,history)
+                cmd="sway__things__subcmd__help__subcmd__history"
+                ;;
             sway__things__subcmd__help,hook)
                 cmd="sway__things__subcmd__help__subcmd__hook"
+                ;;
+            sway__things__subcmd__help,import)
+                cmd="sway__things__subcmd__help__subcmd__import"
                 ;;
             sway__things__subcmd__help,night-light)
                 cmd="sway__things__subcmd__help__subcmd__night__subcmd__light"
@@ -171,6 +189,9 @@ _sway__things() {
                 ;;
             sway__things__subcmd__help__subcmd__clipboard,pick)
                 cmd="sway__things__subcmd__help__subcmd__clipboard__subcmd__pick"
+                ;;
+            sway__things__subcmd__help__subcmd__history,restore)
+                cmd="sway__things__subcmd__help__subcmd__history__subcmd__restore"
                 ;;
             sway__things__subcmd__help__subcmd__hook,autostart)
                 cmd="sway__things__subcmd__help__subcmd__hook__subcmd__autostart"
@@ -231,6 +252,18 @@ _sway__things() {
                 ;;
             sway__things__subcmd__help__subcmd__wallpaper,next)
                 cmd="sway__things__subcmd__help__subcmd__wallpaper__subcmd__next"
+                ;;
+            sway__things__subcmd__history,help)
+                cmd="sway__things__subcmd__history__subcmd__help"
+                ;;
+            sway__things__subcmd__history,restore)
+                cmd="sway__things__subcmd__history__subcmd__restore"
+                ;;
+            sway__things__subcmd__history__subcmd__help,help)
+                cmd="sway__things__subcmd__history__subcmd__help__subcmd__help"
+                ;;
+            sway__things__subcmd__history__subcmd__help,restore)
+                cmd="sway__things__subcmd__history__subcmd__help__subcmd__restore"
                 ;;
             sway__things__subcmd__hook,autostart)
                 cmd="sway__things__subcmd__hook__subcmd__autostart"
@@ -377,7 +410,7 @@ _sway__things() {
 
     case "${cmd}" in
         sway__things)
-            opts="-b -h -V --color --help --version get set reset show-generated doctor open notifications hook screenshot record clipboard wallpaper brightness night-light help"
+            opts="-b -h -V --color --help --version get set reset show-generated history export import doctor open notifications hook screenshot record clipboard wallpaper brightness night-light help"
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 1 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
                 return 0
@@ -720,6 +753,24 @@ _sway__things() {
             COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
             return 0
             ;;
+        sway__subcmd__things__subcmd__export)
+            opts="-h --color --help"
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 2 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                --color)
+                    COMPREPLY=($(compgen -W "auto always never" -- "${cur}"))
+                    return 0
+                    ;;
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
         sway__subcmd__things__subcmd__get)
             opts="-h --device --collection --json --color --help"
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 2 ]] ; then
@@ -747,7 +798,7 @@ _sway__things() {
             return 0
             ;;
         sway__subcmd__things__subcmd__help)
-            opts="get set reset show-generated doctor open notifications hook screenshot record clipboard wallpaper brightness night-light help"
+            opts="get set reset show-generated history export import doctor open notifications hook screenshot record clipboard wallpaper brightness night-light help"
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 2 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
                 return 0
@@ -886,6 +937,20 @@ _sway__things() {
             COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
             return 0
             ;;
+        sway__subcmd__things__subcmd__help__subcmd__export)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
         sway__subcmd__things__subcmd__help__subcmd__get)
             opts=""
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
@@ -903,6 +968,34 @@ _sway__things() {
         sway__subcmd__things__subcmd__help__subcmd__help)
             opts=""
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        sway__subcmd__things__subcmd__help__subcmd__history)
+            opts="restore"
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        sway__subcmd__things__subcmd__help__subcmd__history__subcmd__restore)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
                 return 0
             fi
@@ -1138,6 +1231,20 @@ _sway__things() {
             COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
             return 0
             ;;
+        sway__subcmd__things__subcmd__help__subcmd__import)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
         sway__subcmd__things__subcmd__help__subcmd__night__subcmd__light)
             opts=""
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
@@ -1327,6 +1434,84 @@ _sway__things() {
                 return 0
             fi
             case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        sway__subcmd__things__subcmd__history)
+            opts="-h --json --color --help restore help"
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 2 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                --color)
+                    COMPREPLY=($(compgen -W "auto always never" -- "${cur}"))
+                    return 0
+                    ;;
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        sway__subcmd__things__subcmd__history__subcmd__help)
+            opts="restore help"
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        sway__subcmd__things__subcmd__history__subcmd__help__subcmd__help)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        sway__subcmd__things__subcmd__history__subcmd__help__subcmd__restore)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        sway__subcmd__things__subcmd__history__subcmd__restore)
+            opts="-h --yes --color --help"
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                --color)
+                    COMPREPLY=($(compgen -W "auto always never" -- "${cur}"))
+                    return 0
+                    ;;
                 *)
                     COMPREPLY=()
                     ;;
@@ -1849,6 +2034,24 @@ _sway__things() {
         sway__subcmd__things__subcmd__hook__subcmd__workspaces)
             opts="-h --color --help"
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                --color)
+                    COMPREPLY=($(compgen -W "auto always never" -- "${cur}"))
+                    return 0
+                    ;;
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        sway__subcmd__things__subcmd__import)
+            opts="-h --yes --color --help"
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 2 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
                 return 0
             fi

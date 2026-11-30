@@ -324,11 +324,11 @@ settings through the registry.
 
 Sway Things keeps its own settings files as the source of truth instead of reading values back from sway: IPC can't
 report many values (client colors, gaps, the font) and can't tell a value the user chose from a sway default, and
-rewriting sway syntax in place is fragile. The CLI and the history build on the same files, and so will export and
-import (planned). The per-machine overlay exists because dotfiles are shared between machines, and some values differ
-per machine. Where the files are is the module `paths` (`Layer`, `Paths` for the settings files, `Locations` for the
-generated files and their manifest), below both `state` and `include`; the permission to write (`WriteAccess`) stays in
-`include`, where only an include status that found the line can make one.
+rewriting sway syntax in place is fragile. The CLI, the history and the export and import build on the same files. The
+per-machine overlay exists because dotfiles are shared between machines, and some values differ per machine. Where the
+files are is the module `paths` (`Layer`, `Paths` for the settings files, `Locations` for the generated files and their
+manifest), below both `state` and `include`; the permission to write (`WriteAccess`) stays in `include`, where only an
+include status that found the line can make one.
 
 ```text
 $XDG_CONFIG_HOME/sway-things/
@@ -416,7 +416,15 @@ position = "1920,0"
   skipped, and the newest 50 are kept. If the snapshot can't be written, nothing is replaced. Restoring a snapshot loads
   both files from it, comments and unknown keys included (a file that didn't exist then becomes empty), and is written
   by a normal save, which takes a snapshot in turn, so a restore can be undone. A snapshot of a file that can't be
-  loaded can't be restored. Restoring is built in the core (`State::restore`); no page or command offers it yet.
+  loaded can't be restored. `State::differences` says what restoring a snapshot would change, value by value, without
+  changing anything. About & Maintenance and `sway-things history` offer the snapshots; a restore goes through the
+  safety net as a whole ([Applying Settings](Applying-Settings.md#restore-and-import)).
+- **Export and import** (`state/transfer.rs`): `State::export` writes both files as one TOML file, a comment with the
+  time and the host name, `version`, the shared file's settings under `[shared]` and the overlay's under `[host]`,
+  without their comments. `State::import` replaces both files with such a file like a restore: `[shared]` becomes
+  `settings.toml`, `[host]` this machine's overlay. Each part is built again from what loads, so a key the registry
+  doesn't know or a value that doesn't fit is left out and reported; a file of another `version`, or one that isn't
+  TOML, is refused and nothing changes.
 - **Backups:** we never write user files, so we never need to back them up. `history/` covers our own state.
 - **Window state:** `ui.toml` lists the collapsed sections by page id and section id (the English section title in
   lowercase words joined by dashes, `focused-tab-title`), version 1. It is UI state, not a setting, so it lives per

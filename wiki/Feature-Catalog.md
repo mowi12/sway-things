@@ -482,8 +482,8 @@ include.
 - [x] 🟢 Include-line status and conflict overview (same as `sway-things doctor`)
 - [x] 🟢 Validate the config (`sway --validate`) and show errors
 - [x] 🟢 Reload sway
-- [ ] 🟢 History of our settings files with one-click restore (we never write user files, so they need no backups)
-- [ ] 🟢 Export / import settings (`settings.toml` + host overlays)
+- [x] 🟢 History of our settings files with one-click restore (we never write user files, so they need no backups)
+- [x] 🟢 Export / import settings (`settings.toml` + host overlays)
 - [x] 🟡 Dependency check: missing optional tools, with install commands for zypper / dnf / apt / pacman
 - [x] 🟢 "Show generated config": every file Sway Things writes, with its content
 - [x] 🟢 "Sway Things" preferences section: accent source, safety-net timeout, editor command, show sway directives
