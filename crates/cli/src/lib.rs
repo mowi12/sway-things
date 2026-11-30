@@ -32,7 +32,7 @@ use anstream::{AutoStream, ColorChoice};
 use change::{Change, Reset, fail, get, reset, set, show_generated};
 use clap::builder::PossibleValuesParser;
 use clap::{Parser, Subcommand};
-use displays::{Displays, follow_combination, note_kanshi};
+use displays::{Displays, note_kanshi};
 use hook::{hook_for_user, run_hook};
 use sway_things_core::apply::{Applier, Opened};
 use sway_things_core::bluetooth::Bluez;
@@ -45,7 +45,7 @@ use sway_things_core::include::IncludeStatus;
 use sway_things_core::ipc::Compositor;
 use sway_things_core::msg;
 use sway_things_core::network::NetworkManager;
-use sway_things_core::participant::{self, Done};
+use sway_things_core::participant::Done;
 use sway_things_core::paths::{Layer, Paths};
 use sway_things_core::printers::Cups;
 use sway_things_core::registry::{ConfigFile, Link, Registry};
@@ -53,7 +53,7 @@ use sway_things_core::sound::Sound;
 use sway_things_core::state::State;
 use sway_things_core::sway_outputs::Outputs;
 use sway_things_core::system::{self, Details};
-use wallpaper::{follow_collections, wallpaper};
+use wallpaper::wallpaper;
 
 pub use doctor::{DoctorArgs, Look, doctor, doctor_with};
 pub use light::BrightnessAction;
@@ -459,46 +459,47 @@ async fn for_user(command: &Command, out: &mut Stream<'_>, err: &mut Stream<'_>)
         }
     };
     let mut session = Session { applier, status };
-    let exit = run_in(command, &mut session, &mut Terminal, out, err).await;
-    // What follows the change at once, in the session it runs in: the clipboard history's
-    // watcher, the night light's tool.
-    let keys: Vec<&str> = match command {
-        Command::Set { key, .. } | Command::Reset { key, .. } => vec![key.as_str()],
-        Command::NightLight { .. } => sway_things_core::night_light::KEYS.to_vec(),
-        _ => Vec::new(),
-    };
-    if exit == Exit::Ok && !keys.is_empty() && session.applier.client().is_some() {
-        let change = participant::Change {
-            keys: &keys,
-            state: session.applier.state(),
-            config: Some(session.status.config()),
-        };
-        for follow_up in participant::follow_ups(&change) {
-            report_follow_up(follow_up.run().await, err);
-        }
+    run_in(command, &mut session, &mut Terminal, out, err).await
+}
+
+/// After a command that changed `keys` and ended with `exit`: what follows the change in the
+/// session it runs in ([`Applier::after_change`]: the clipboard history's watcher, the night
+/// light's tool, the timers of the wallpaper collections), with what went wrong on stderr.
+async fn after_change<V: Validate>(
+    session: &mut Session<V>,
+    keys: &[&str],
+    exit: Exit,
+    io: &mut Io<'_, '_, '_>,
+) -> Exit {
+    if exit != Exit::Ok {
+        return exit;
+    }
+    for done in session.applier.after_change(keys).await {
+        report_follow_up(done, io);
     }
     exit
 }
 
-/// Says on `err` what went wrong with a follow-up, and why the night light runs none.
-fn report_follow_up(done: Done, err: &mut Stream<'_>) {
+/// Says on stderr what went wrong with a follow-up, and why the night light runs none.
+fn report_follow_up(done: Done, io: &mut Io<'_, '_, '_>) {
     match done {
         Done::NightLight {
             result: Ok(synced),
             external,
-        } => light::report(&synced, external, err),
+        } => light::report(&synced, external, io.err),
         Done::NightLight {
             result: Err(error), ..
         } => {
-            writeln!(err, "{}", error_line(&error.text().translated()));
+            io.error(error.text().translated());
         }
         Done::Clipboard(Err(error)) => {
-            writeln!(err, "{}", error_line(&error.text().translated()));
+            io.error(error.text().translated());
         }
+        Done::Wallpaper(Err(error)) => io.warn(error.text().translated()),
         Done::Service(Err(error)) => {
-            writeln!(err, "{}", error_line(&error));
+            io.error(error);
         }
-        Done::Clipboard(Ok(_)) | Done::Service(Ok(())) => {}
+        Done::Clipboard(Ok(_)) | Done::Wallpaper(Ok(())) | Done::Service(Ok(())) => {}
     }
 }
 
@@ -749,10 +750,9 @@ async fn run_in<V: Validate>(
                 layer: layer_of(*host, *shared),
                 yes: *yes,
             };
-            follow_combination(session, key, &mut io).await;
             let exit = set(session, &change, *overwrite, prompt, &mut io).await;
             note_kanshi(session, key, exit, false, &mut io).await;
-            follow_collections(session, key, exit, &mut io).await
+            after_change(session, &[key.as_str()], exit, &mut io).await
         }
         Command::Reset {
             key,
@@ -771,10 +771,9 @@ async fn run_in<V: Validate>(
                 yes: *yes,
                 known,
             };
-            follow_combination(session, key, &mut io).await;
             let exit = reset(session, &reset_of, *overwrite, prompt, &mut io).await;
             note_kanshi(session, key, exit, true, &mut io).await;
-            follow_collections(session, key, exit, &mut io).await
+            after_change(session, &[key.as_str()], exit, &mut io).await
         }
         Command::ShowGenerated { file } => show_generated(session, file.as_deref(), &mut io),
         Command::Doctor(args) => doctor_in(session, args, io.out).await,
@@ -788,8 +787,10 @@ async fn run_in<V: Validate>(
             notify::import_swaync(session, file.as_deref(), &mut io).await
         }
         Command::Notifications(command) => notify::notifications(command, io.out, io.err).await,
-        Command::Brightness { .. } | Command::NightLight { .. } => {
-            light::run(command, session, prompt, &mut io).await
+        Command::Brightness { .. } => light::run(command, session, prompt, &mut io).await,
+        Command::NightLight { .. } => {
+            let exit = light::run(command, session, prompt, &mut io).await;
+            after_change(session, &sway_things_core::night_light::KEYS, exit, &mut io).await
         }
     }
 }

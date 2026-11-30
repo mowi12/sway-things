@@ -18,6 +18,9 @@ use sway_things_core::registry::{ConfigFile, Page, Value};
 use sway_things_core::sway_outputs::Outputs;
 
 use super::{Changed, Model, Op, SessionOp, Start, explained, is_risky};
+
+/// How long the settings stand still before what follows a change of them runs.
+const SETTLE: std::time::Duration = std::time::Duration::from_millis(800);
 use crate::i18n::{msg, tr, trf};
 
 impl Model {
@@ -210,6 +213,38 @@ impl Model {
         );
     }
 
+    /// Runs the follow-ups of a change of `keys` once the settings stood still for [`SETTLE`],
+    /// with those of the changes before that still wait: dragging the night light's slider
+    /// follows once. Not in tests ([`Core::autosave`](super::Core)).
+    pub(super) fn plan_after_change(&self, keys: impl IntoIterator<Item = &'static str>) {
+        let imp = self.imp();
+        let follows = imp.core.borrow().as_ref().is_some_and(|core| core.autosave);
+        if !follows {
+            return;
+        }
+        imp.to_follow.borrow_mut().extend(keys);
+        if imp.to_follow.borrow().is_empty() {
+            return;
+        }
+        if let Some(source) = imp.follow_planned.borrow_mut().take() {
+            source.remove();
+        }
+        let source = glib::timeout_add_local_once(
+            SETTLE,
+            glib::clone!(
+                #[weak(rename_to = model)]
+                self,
+                move || {
+                    let imp = model.imp();
+                    imp.follow_planned.borrow_mut().take();
+                    let keys = std::mem::take(&mut *imp.to_follow.borrow_mut());
+                    model.queue(Op::AfterChange(keys.into_iter().collect()));
+                }
+            ),
+        );
+        imp.follow_planned.replace(Some(source));
+    }
+
     /// Plans the save of the changes that aren't saved yet, unless one is planned.
     pub(super) fn plan_save(&self) {
         let imp = self.imp();
@@ -358,6 +393,12 @@ impl Model {
                 )),
             },
             (Op::Persist, Ok(access)) => self.persist_now(&mut applier, &[], &access).await,
+            // A follow-up stores nothing, so it needs no include line.
+            (Op::AfterChange(keys), _) => {
+                for done in applier.after_change(&keys).await {
+                    self.emit_followed(done);
+                }
+            }
             // Nothing can be saved without the include line; it is shown elsewhere.
             (Op::Persist, Err(_)) => {}
             (Op::Displays(op), access) => self.displays_now(&mut applier, op, access).await,
@@ -485,6 +526,7 @@ impl Model {
             }
         }
         let mut change = Changed::All;
+        let mut to_follow = std::collections::BTreeSet::new();
         if let Some(core) = self.imp().core.borrow_mut().as_mut() {
             let waiting = applier.waiting().clone();
             let profiles = applier.sessions().displays().profiles().cloned();
@@ -493,8 +535,9 @@ impl Model {
                 && core.pending.is_none()
                 && core.waiting == waiting
                 && core.profiles == profiles;
+            to_follow = changed_keys(&core.state, applier.state());
             if others_same {
-                change = Changed::Keys(changed_keys(&core.state, applier.state()));
+                change = Changed::Keys(to_follow.clone());
             }
             core.state = applier.state().clone();
             core.devices.set_stored(&core.state);
@@ -504,6 +547,7 @@ impl Model {
             core.profiles = profiles;
             core.applier = Some(applier);
         }
+        self.plan_after_change(to_follow);
         self.changed(change);
     }
 }

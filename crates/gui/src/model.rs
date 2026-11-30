@@ -63,8 +63,9 @@ use sway_things_core::include::{IncludeStatus, IncludeWatch, ReadOnly};
 use sway_things_core::ipc::Compositor;
 use sway_things_core::live::Waiting;
 use sway_things_core::outputs::profiles::Profiles;
+use sway_things_core::participant::Done;
 use sway_things_core::paths::Layer;
-use sway_things_core::registry::{Apply, ConfigFile, Page, Setting, Value};
+use sway_things_core::registry::{Apply, ConfigFile, Page, Registry, Setting, Value};
 use sway_things_core::state::State;
 use sway_things_core::sway_outputs::Outputs;
 use sway_things_core::ui_state::UiState;
@@ -132,6 +133,9 @@ enum Op {
     Revert,
     /// Saves the settings files and writes the generated files.
     Persist,
+    /// Runs what follows a change of these settings in the session
+    /// ([`Applier::after_change`]), and hands what each did to the pages (`followed`).
+    AfterChange(Vec<&'static str>),
     /// An operation of the displays that isn't a change of one setting.
     Displays(DisplaysOp),
     /// An operation of the session: loading, writing and reloading the files, starting the
@@ -193,7 +197,9 @@ struct Core {
     outputs: Outputs,
     /// Whether the connected outputs are known: in a session, once the output watch runs.
     outputs_known: bool,
-    /// Whether changes are saved by themselves (not in tests, where saving would run sway).
+    /// Whether changes are saved by themselves and followed in the session (not in tests, where
+    /// saving would run sway and the follow-ups would start programs of the session the tests
+    /// run in).
     autosave: bool,
     /// Which sections are collapsed, saved while `app.remember_collapsed_sections` is on.
     ui: UiState,
@@ -257,6 +263,11 @@ mod imp {
         /// The files of the Apps & Autostart page that weren't written when last saved, so each
         /// is told once.
         pub(super) other_problems: RefCell<Vec<sway_things_core::manifest::Problem>>,
+        /// The settings that changed since their follow-ups last ran, while those wait for the
+        /// settings to stand still.
+        pub(super) to_follow: RefCell<std::collections::BTreeSet<&'static str>>,
+        /// The wait for the settings to stand still before their follow-ups run.
+        pub(super) follow_planned: RefCell<Option<glib::SourceId>>,
     }
 
     #[glib::object_subclass]
@@ -283,6 +294,11 @@ mod imp {
                     // Something went wrong that isn't one setting's: the message.
                     Signal::builder("problem")
                         .param_types([String::static_type()])
+                        .build(),
+                    // A follow-up of a change ran: what it did, a `participant::Done` in a
+                    // `BoxedAnyObject`.
+                    Signal::builder("followed")
+                        .param_types([glib::BoxedAnyObject::static_type()])
                         .build(),
                 ]
             })
@@ -405,6 +421,12 @@ impl Model {
             desktop,
         };
         self.imp().core.replace(Some(core));
+        // The programs that follow the settings follow them as they are now: the hook started
+        // them at login, before a change from elsewhere.
+        if autosave {
+            let keys = Registry::builtin().iter().map(Setting::key).collect();
+            self.queue(Op::AfterChange(keys));
+        }
         if let Some(socket) = socket {
             self.watch_devices(socket.clone());
             self.watch_outputs(socket.clone());
@@ -1057,6 +1079,7 @@ impl Model {
             | Op::Keep
             | Op::Revert
             | Op::Persist
+            | Op::AfterChange(_)
             | Op::Displays(_)
             | Op::Session(_) => false,
         })
@@ -1131,6 +1154,26 @@ impl Model {
                     callback(model, &key, device, &message);
                 }
             ),
+        )
+    }
+
+    /// Tells the pages what a follow-up of a change did.
+    fn emit_followed(&self, done: Done) {
+        self.emit_by_name::<()>("followed", &[&glib::BoxedAnyObject::new(done)]);
+    }
+
+    /// Calls `callback` with what a follow-up of a change did ([`Applier::after_change`]): the
+    /// night light's tool, the timers of the wallpaper collections.
+    pub fn connect_followed<F: Fn(&Self, &Done) + 'static>(
+        &self,
+        callback: F,
+    ) -> glib::SignalHandlerId {
+        self.connect_closure(
+            "followed",
+            false,
+            closure_local!(move |model: &Self, done: glib::BoxedAnyObject| {
+                callback(model, &done.borrow::<Done>());
+            }),
         )
     }
 

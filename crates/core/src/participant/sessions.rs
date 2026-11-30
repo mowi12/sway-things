@@ -96,6 +96,14 @@ impl Sessions {
             .map_err(|error| error.text())
     }
 
+    /// Has the stored values of the displays follow the combination connected now
+    /// ([`outputs::Session::follow_combination`]); what went wrong is the part's next problem.
+    pub(crate) async fn follow_combination(&mut self, live: &mut Live<'_>) {
+        if let Err(error) = self.displays.follow_combination(live).await {
+            self.displays.note_problem(error.text());
+        }
+    }
+
     /// Follows the user's sway config.
     pub(crate) fn follow(&mut self, config: &SwayConfig) {
         self.bar.follow(config.clone());

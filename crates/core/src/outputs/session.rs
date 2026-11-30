@@ -174,6 +174,11 @@ impl Session {
         }
     }
 
+    /// Notes `problem`, to be told at [`Session::take_problem`].
+    pub(crate) fn note_problem(&mut self, problem: Text) {
+        self.problem = Some(problem);
+    }
+
     /// What went wrong with the remembered displays or kanshi's files since last asked.
     pub fn take_problem(&mut self) -> Option<Text> {
         self.problem.take()

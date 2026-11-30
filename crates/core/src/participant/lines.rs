@@ -4,7 +4,7 @@
 //! The participants that write whole files or parts of them beyond the registry's lines: the
 //! bindings, the autostart entries, the bar, and the wallpaper's start line.
 
-use super::{Context, Line, Participant, Source};
+use super::{Change, Context, FollowUp, Line, Participant, Source};
 use crate::command::Target;
 use crate::registry::{ConfigFile, Page, Setting, Value};
 use crate::state::State;
@@ -248,6 +248,23 @@ pub(super) struct Wallpaper;
 impl Participant for Wallpaper {
     fn prepares_for(&self, setting: &Setting) -> bool {
         setting.page() == Page::Wallpaper
+    }
+
+    /// After a change of a wallpaper or collection setting, the collections' timers start again,
+    /// so they follow it.
+    fn follow_ups(&self, change: &Change<'_>) -> Vec<FollowUp> {
+        let registry = change.state.registry();
+        let touched = change.keys.iter().any(|key| {
+            registry
+                .get(key)
+                .is_some_and(|setting| self.prepares_for(setting))
+        });
+        if !touched {
+            return Vec::new();
+        }
+        vec![FollowUp::RescheduleWallpaper {
+            timers: crate::wallpaper::timers(change.state),
+        }]
     }
 
     fn prepare(&self, state: &State) {

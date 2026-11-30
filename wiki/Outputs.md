@@ -68,17 +68,17 @@ shows at once, and has kanshi read its config again then. A model made for tests
 With kanshi, per-output settings are stored as always, so a row shows exactly the value set (never a value sway reports
 back, like a scale of 1.2999999523, which a control would send again) and the canvas flows the layout along with a new
 size. They stand for the combination connected now: `outputs::Session::follow_combination` (the app runs it whenever
-sway reports a change of the outputs, the command line before a change of a display) replaces them with the profile of a
-combination that comes back, or with what the displays run with for one never set up here, and drops the values of
-displays that aren't connected and that a remembered combination holds (those of a display set up before kanshi did it
-stay). For ten seconds after the combination came, while kanshi sets it up, and until a setting of the displays changes
-here, they keep following; a change from elsewhere after that is left as it is. A change made here and not saved yet
-when the combination changes is remembered for the combination it was made for first. Following never runs while a risky
-change waits, and isn't saved on its own (a save per dock and undock would push the user's changes out of the history).
-A value for every display is stored for each one connected, and one stored for every display before kanshi set them up
-is dropped then (a profile takes it for a display without its own meanwhile). Without a session, a display's setting
-isn't changed at all (`ApplyError::DisplaysNeedSession`): it would reach neither sway's lines nor a profile. Nothing is
-sent: kanshi sets the displays up.
+sway reports a change of the outputs and after a trial is kept or reverted, the applier before a change of a setting
+kanshi sets up) replaces them with the profile of a combination that comes back, or with what the displays run with for
+one never set up here, and drops the values of displays that aren't connected and that a remembered combination holds
+(those of a display set up before kanshi did it stay). For ten seconds after the combination came, while kanshi sets it
+up, and until a setting of the displays changes here, they keep following; a change from elsewhere after that is left as
+it is. A change made here and not saved yet when the combination changes is remembered for the combination it was made
+for first. Following never runs while a risky change waits, and isn't saved on its own (a save per dock and undock would
+push the user's changes out of the history). A value for every display is stored for each one connected, and one stored
+for every display before kanshi set them up is dropped then (a profile takes it for a display without its own
+meanwhile). Without a session, a display's setting isn't changed at all (`ApplyError::DisplaysNeedSession`): it would
+reach neither sway's lines nor a profile. Nothing is sent: kanshi sets the displays up.
 
 ### Remembering the profiles
 

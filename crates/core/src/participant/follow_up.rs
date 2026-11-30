@@ -3,11 +3,12 @@
 
 //! What has to happen once a change is in effect, besides the generated files: a program of the
 //! session follows the settings, or a service reads its files again. A participant returns them
-//! as data ([`FollowUp`]); whoever applies the change runs them ([`FollowUp::run`]), off the
-//! executor, and reports what they say ([`Done`]).
+//! as data ([`FollowUp`]); the applier runs them ([`FollowUp::run`]), off the executor, and
+//! returns what they say ([`Done`]) for the front ends to report.
 
 use crate::capture::clipboard;
 use crate::night_light;
+use crate::wallpaper;
 
 /// Something to do after a change.
 #[derive(Debug, Clone, PartialEq)]
@@ -26,6 +27,12 @@ pub enum FollowUp {
         settings: night_light::Settings,
         /// Whether the user's config starts a night light itself.
         external: bool,
+    },
+    /// The timers of the wallpaper collections start again for `timers`
+    /// ([`wallpaper::reschedule`]), if a systemd user manager runs them.
+    RescheduleWallpaper {
+        /// The timers the collections ask for.
+        timers: Vec<wallpaper::Timer>,
     },
     /// The systemd user manager reads environment.d again.
     ReloadUserManager,
@@ -48,6 +55,8 @@ pub enum Done {
         /// Whether the user's config starts a night light itself.
         external: bool,
     },
+    /// The timers of the wallpaper collections.
+    Wallpaper(Result<(), wallpaper::CycleError>),
     /// A service; the error `systemctl` reported.
     Service(Result<(), String>),
 }
@@ -65,6 +74,13 @@ impl FollowUp {
                     .await,
                 external,
             },
+            Self::RescheduleWallpaper { timers } => {
+                // Without a user manager, the pictures change at login only.
+                if !wallpaper::has_timers() {
+                    return Done::Wallpaper(Ok(()));
+                }
+                Done::Wallpaper(wallpaper::reschedule(&timers, &wallpaper::program()).await)
+            }
             Self::ReloadUserManager => {
                 Done::Service(crate::environment::reload_user_manager().await)
             }
@@ -73,6 +89,17 @@ impl FollowUp {
                 Done::Service(crate::environment::screencast::restart().await)
             }
         }
+    }
+}
+
+impl FollowUp {
+    /// Whether the session has what it does from its start, for the stored settings: the hook
+    /// at login started the timers of the collections, and every change since started them
+    /// again. Starting them once more would put the next picture off. The night light's tool and
+    /// the clipboard history's watcher follow once more instead, since the hook may have found
+    /// their lock held.
+    pub(crate) fn in_place_at_start(&self) -> bool {
+        matches!(self, Self::RescheduleWallpaper { .. })
     }
 }
 

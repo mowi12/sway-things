@@ -19,7 +19,7 @@ use sway_things_core::wallpaper::{self, Collection, Moment};
 use super::collections::describe;
 use super::colors::{color_of, rgba, solid};
 use super::images::{own_size_into, set_frame_color, thumbnail_into, when_readable};
-use super::{FITS, Kind, Look, Timers, Ui};
+use super::{FITS, Kind, Look, Ui};
 use crate::i18n::{msg, tr, trf};
 use crate::model::measure::part;
 
@@ -453,30 +453,6 @@ impl Ui {
             ui.refresh();
         });
     }
-
-    /// Starts the timers of the collections again when what they change or when changed.
-    pub(super) fn follow_timers(&self) {
-        let Some(state) = self.model.state() else {
-            return;
-        };
-        let now = timers(&state);
-        if self.timers.borrow().as_ref() == Some(&now) {
-            return;
-        }
-        self.timers.replace(Some(now));
-        if !wallpaper::has_timers() || std::env::var_os("SWAYSOCK").is_none() {
-            return;
-        }
-        let error = self.error.downgrade();
-        glib::spawn_future_local(async move {
-            if let Err(failure) = wallpaper::reschedule(&state, &wallpaper::program()).await {
-                if let Some(error) = error.upgrade() {
-                    error.set_text(&failure.text().translated());
-                    error.set_visible(true);
-                }
-            }
-        });
-    }
 }
 
 /// Where the tiles of `outputs` go in the preview: at their places in the output layout. Without
@@ -527,13 +503,5 @@ pub(super) fn own_outputs(state: &State) -> Vec<(&'static str, String)> {
         .into_iter()
         .filter(|entry| entry.setting.key().starts_with("wallpaper."))
         .filter_map(|entry| Some((entry.setting.key(), entry.device?.to_owned())))
-        .collect()
-}
-
-/// The outputs whose collection changes by a timer, with when.
-pub(super) fn timers(state: &State) -> Timers {
-    wallpaper::shown(state)
-        .into_iter()
-        .map(|shown| (shown.output, shown.collection.change))
         .collect()
 }
