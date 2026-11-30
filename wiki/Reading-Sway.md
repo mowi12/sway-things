@@ -60,10 +60,11 @@ the lockout protection.
   apart and count. A touchpad that is off while an external mouse is connected counts, because it works again once the
   mouse is gone. `Devices::lockout(type, device, sending)` says what switching the devices of a type (or one of them) to
   a sending mode would leave the user without.
-- **Switching the layout:** `devices::switch_layout(client, keyboard, switch)` switches the active layout of every
-  keyboard, or of the keyboards a selector picks (one by its identifier), to the next, the previous or the one at an
-  index (`xkb_switch_layout` over IPC). It is an action, not a setting: nothing is stored, and sway starts with the
-  first layout again.
+- **Switching the layout:** `devices::switch_layout(client, keyboard, switch)` (reached by the front ends as
+  `sessions_mut().keyboards().switch_layout(keyboard, switch)`) switches the active layout of every keyboard, or of the
+  keyboards a selector picks (one by its identifier), to the next, the previous or the one at an index
+  (`xkb_switch_layout` over IPC). It is an action, not a setting: nothing is stored, and sway starts with the first
+  layout again.
 
 ## Cursor themes
 

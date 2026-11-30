@@ -251,7 +251,7 @@ fn actions(model: &Model, details: &Details, window: &gtk::Window) -> gtk::Box {
             .list(ENTRIES)
             .get(index)
             .cloned()
-            .filter(|item| Entry::parse(item).is_ok_and(|entry| entry.command().is_ok()));
+            .filter(|item| Entry::parse(item).is_ok_and(|entry| entry.can_start()));
         if let Some(item) = item {
             let start = gtk::Button::with_label(tr(START_NOW));
             start.set_tooltip_text(Some(tr(msg!(

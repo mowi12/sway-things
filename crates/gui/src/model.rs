@@ -55,6 +55,7 @@ use gtk::glib::closure_local;
 use gtk::prelude::*;
 use gtk::subclass::prelude::*;
 use sway_things_core::apply::{Applier, Opened, Pending, Persisted};
+pub use sway_things_core::apps::autostart::Start;
 use sway_things_core::conflict::{Known, Report};
 use sway_things_core::devices::Devices;
 use sway_things_core::generate::{self, GeneratedFile, Locations, OnDisk};
@@ -141,15 +142,6 @@ enum Op {
     /// An operation of the session: loading, writing and reloading the files, starting the
     /// autostart entries, the bar.
     Session(SessionOp),
-}
-
-/// What [`Model::start_autostart`] starts now.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Start {
-    /// The XDG autostart entries, with the runner Sway Things starts them with at login.
-    All,
-    /// One item of `autostart.entries`, as stored.
-    Entry(String),
 }
 
 /// What the model does with the session and its files, besides changing a setting.

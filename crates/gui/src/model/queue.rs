@@ -8,10 +8,9 @@ use std::time::Instant;
 use gtk::glib;
 use gtk::subclass::prelude::*;
 use sway_things_core::apply::{Applier, ApplyError, Countdown, Pending, SAVE_DELAY};
-use sway_things_core::apps::autostart::{Entry, Runner};
 use sway_things_core::command::input::{InputSelector, XkbSwitch};
 use sway_things_core::conflict::Known;
-use sway_things_core::devices::{Devices, switch_layout};
+use sway_things_core::devices::Devices;
 use sway_things_core::gsettings::GSettingsError;
 use sway_things_core::include::{IncludeStatus, ReadOnly, WriteAccess};
 use sway_things_core::registry::{ConfigFile, Page, Value};
@@ -151,14 +150,18 @@ impl Model {
                 return;
             }
         };
-        let Some(client) = applier.client() else {
+        let mut sessions = applier.sessions_mut();
+        let mut keyboards = sessions.keyboards();
+        if !keyboards.in_session() {
             self.emit_problem(tr(msg!(
                 "The layout can only be switched in a running sway session."
             )));
             return;
-        };
-        if let Err(error) = switch_layout(client, selector.as_ref(), XkbSwitch::Index(index)).await
-        {
+        }
+        let switched = keyboards
+            .switch_layout(selector.as_ref(), XkbSwitch::Index(index))
+            .await;
+        if let Err(error) = switched {
             self.emit_problem(&trf(
                 msg!("The layout can't be switched: {error}"),
                 &[("error", &error.text().translated())],
@@ -488,28 +491,14 @@ impl Model {
                 self.persist_now(applier, &[], access).await;
             }
         }
-        let command = match start {
-            Start::All => match Runner::stored(applier.state()) {
-                Some(runner) => runner.command().map_err(|error| error.text()),
-                None => return,
-            },
-            Start::Entry(item) => Entry::parse(item)
-                .and_then(|entry| entry.command())
-                .map_err(|error| error.text()),
-        };
-        let command = match command {
-            Ok(command) => command,
-            Err(error) => {
-                self.emit_problem(&error.translated());
-                return;
-            }
-        };
-        let Some(client) = applier.client() else {
+        let mut sessions = applier.sessions_mut();
+        let mut autostart = sessions.autostart();
+        if !autostart.in_session() {
             self.emit_problem(tr(msg!("Only in a running sway session")));
             return;
-        };
-        if let Err(error) = client.run(&command).await {
-            self.emit_problem(&error.text().translated());
+        }
+        if let Err(error) = autostart.start(start).await {
+            self.emit_problem(&error.translated());
         }
     }
 

@@ -175,6 +175,16 @@ impl<'a> SessionsMut<'a> {
         crate::wallpaper::Cycle::new(self.live.reborrow())
     }
 
+    /// The keyboards' operations in the session: switching the active layout.
+    pub fn keyboards(&mut self) -> crate::devices::Keyboards<'_> {
+        crate::devices::Keyboards::new(self.live.reborrow())
+    }
+
+    /// Starting autostart entries by hand in the session.
+    pub fn autostart(&mut self) -> crate::apps::autostart::StartNow<'_> {
+        crate::apps::autostart::StartNow::new(self.live.reborrow())
+    }
+
     /// The bar's part, with its operations.
     pub fn bar(&mut self) -> bar::Bar<'_> {
         bar::Bar::new(&mut self.sessions.bar, self.live.reborrow())
