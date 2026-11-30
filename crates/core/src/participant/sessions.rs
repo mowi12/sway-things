@@ -3,8 +3,11 @@
 
 //! The stateful parts of the features: what a feature keeps between changes and the async work
 //! it does around persisting, which the stateless [`Participant`](super::Participant)s can't.
-//! [`Sessions`] holds one part per such feature, typed, so the applier calls each through the
-//! same hooks without naming the feature; each part works on a [`Live`] the applier lends it.
+//! [`Sessions`] holds one part per such feature, typed: the applier calls them through the same
+//! hooks ([`Sessions::touched`], [`Sessions::before_write`], …), which name the parts here, not
+//! in `apply`. Each part works on a [`Live`] the applier lends it. [`Sessions`] and
+//! [`SessionsMut`] are the front ends' way to the parts and the operations on the session
+//! (`applier.sessions()`, `applier.sessions_mut()`).
 
 use crate::i18n::Text;
 use crate::include::WriteAccess;
@@ -49,9 +52,16 @@ impl Sessions {
         self.displays.setup()
     }
 
-    /// Has `setup` set up the displays from now on.
-    pub(crate) fn set_displays_setup(&mut self, setup: Displays) {
-        self.displays.set_setup(setup);
+    /// Has whoever sets up the displays for the user's sway config `status` and our files at
+    /// `locations` set them up from now on ([`outputs::detect_displays`]): while kanshi does, no
+    /// output lines of ours contradict it.
+    pub(crate) fn detect_displays(
+        &mut self,
+        status: &crate::include::IncludeStatus,
+        locations: &crate::paths::Locations,
+    ) {
+        self.displays
+            .set_setup(outputs::detect_displays(status, locations));
     }
 
     /// Whether kanshi sets up `setting`, so sway's lines and the live commands leave it alone.

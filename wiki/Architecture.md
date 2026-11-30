@@ -482,9 +482,10 @@ the wallpaper collections, the user manager reading environment.d again, the por
 them, off its executor (`FollowUp::run`), and returns what they say (`Done`, a value the front ends may use):
 `Applier::persist` the ones of the files it wrote, `Applier::after_change` the ones of a change. A new follow-up is
 added in its participant only. So `generate` and `apply` don't name the features, and the architecture test holds them
-to it (`R7-participants`). The doctor does name them: it checks every feature by design, one file per feature in
-`doctor/`. A participant also says when a change it holds takes effect only at a reload (`waits_for_reload`: swaybar's
-font taken away).
+to it (`R7-participants`), with the few uses it allows by name and reason (`apply` works out a change of the bindings
+with `bindings::live`, on the whole table across the participants). The doctor does name them: it checks every feature
+by design, one file per feature in `doctor/`. A participant also says when a change it holds takes effect only at a
+reload (`waits_for_reload`: swaybar's font taken away).
 
 A feature that keeps state between changes or does async work around persisting is a part of `participant::Sessions`
 instead (the notification daemon, `notifications::Session`; the bar, `bar::Session`): the applier calls each part

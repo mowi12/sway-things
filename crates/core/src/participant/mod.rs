@@ -3,8 +3,10 @@
 
 //! The seam between the features and the parts that apply, generate and check every setting:
 //! each feature that adds something beyond the lines of the registry is a [`Participant`], and
-//! [`PARTICIPANTS`] lists them. `generate`, `apply` and `doctor` reach a feature through this list
-//! only, so a new page adds a participant here instead of an arm in each of them.
+//! [`PARTICIPANTS`] lists them. `generate` and `apply` reach a feature through this list only (the
+//! architecture test holds them to it, with the few exceptions it states), so a new page adds a
+//! participant here instead of an arm in each of them. `doctor` names the features: it checks each
+//! by design.
 //!
 //! A participant
 //! - adds [lines](Participant::lines) to the generated files: pure, from the stored settings;
@@ -30,12 +32,11 @@ mod sessions;
 #[cfg(test)]
 mod tests;
 
-use crate::command::SwayCmd;
 use crate::manifest::Wanted;
 use crate::paths::Dirs;
 use crate::registry::{ConfigFile, Registry, Setting, Value};
 use crate::state::State;
-use crate::sway_config::{Directive, SwayConfig};
+use crate::sway_config::SwayConfig;
 
 pub use follow_up::{Done, FollowUp, merged};
 pub use line::{Line, Source};
@@ -158,33 +159,6 @@ pub fn binds(key: &str) -> bool {
     PARTICIPANTS
         .iter()
         .any(|participant| participant.binds(key))
-}
-
-/// The IPC commands that bring the bindings of a running sway from those of `before` to those of
-/// `now`, with the user's `directives`, of which sway reads those from `position` on after the
-/// generated files. A change of the bindings is worked out on the whole table, not per
-/// participant: one participant's binding can take the keys of another's.
-///
-/// # Errors
-///
-/// A [`LineError`](crate::sway_config::bindings::LineError) if a binding that changes can't be sent exactly:
-/// then a reload of sway is the way.
-pub fn binding_commands(
-    directives: &[Directive],
-    position: Option<usize>,
-    before: &State,
-    now: &State,
-) -> Result<Vec<SwayCmd>, crate::sway_config::bindings::LineError> {
-    crate::bindings::live::commands(directives, position, before, now)
-}
-
-/// Who sets up the displays, for the user's sway config `status` and our files at `locations`
-/// ([`crate::outputs::detect_displays`]).
-pub fn detect_displays(
-    status: &crate::include::IncludeStatus,
-    locations: &crate::paths::Locations,
-) -> crate::sway_outputs::Displays {
-    crate::outputs::detect_displays(status, locations)
 }
 
 /// Whether a change of `setting` takes effect only when sway reloads, as a participant says

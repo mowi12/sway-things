@@ -132,19 +132,23 @@ The rules, in `crates/architecture/src/rules.rs`:
   to a higher layer ends when R1's repair moves it.
 - **R7, participants** (`R7-participants`): `apply` and `generate` may not use a module of the features layer; they
   reach a feature through the participant list ([Participants](Architecture.md#participants)), so a new feature adds a
-  participant rather than an arm in each of them. `doctor` isn't under the rule: it checks every feature by design, one
-  file per feature in `doctor/`.
+  participant rather than an arm in each of them. The uses that belong to no one feature are allowed by name, each with
+  its reason (`PARTICIPANT_EXCEPTIONS` in `rules.rs`: `apply` works out a change of the bindings with `bindings::live`
+  on the whole table), instead of a forwarder in `participant` that would only hide them; an entry that no longer occurs
+  fails its own test. `doctor` isn't under the rule: it checks every feature by design, one file per feature in
+  `doctor/`.
 - **R3, front ends** (`R3-front-ends`): `cli` and `gui` don't use the core's sway layer (`command`, `sway_config`,
   `ipc`) or the participants; they reach sway through the core's use cases
   ([Front ends](Architecture.md#layers-of-the-core)). It is checked per item, not per module: `FRONT_END_VALUES` in
   `rules.rs` names the values they may use, which talk to nothing (`command::color::Color`, `command::input::InputType`,
-  `ipc::compositor::Compositor`, the types of a binding line, …), each by the module that defines it; an entry that is
-  no longer defined there fails its own test. A violation names the item (`core::ipc::Client`), or the module for a glob
-  import, one per using module and item. The rule also sees a client the front end never names: a path call from a front
-  end to a core function whose signature (its inputs or its output) names an item of the sway layer outside
-  `FRONT_END_VALUES` is a violation that names the function (`rules::front_end_calls`, on the call graph of the blocking
-  analysis). Method calls on a value aren't seen, which is why `Applier::client` is crate-private: only the core holds a
-  sway client.
+  `ipc::compositor::Compositor`, the types of a binding line, …, and of the seam `Sessions` and `SessionsMut`, the front
+  ends' way to the stateful parts and the operations the applier lends, and `Done`), each by the module that defines it;
+  an entry that is no longer defined there fails its own test. A violation names the item (`core::ipc::Client`), or the
+  module for a glob import, one per using module and item. The rule also sees a client the front end never names: a path
+  call from a front end to a core function whose signature (its inputs or its output) names an item of the sway layer
+  outside `FRONT_END_VALUES` is a violation that names the function (`rules::front_end_calls`, on the call graph of the
+  blocking analysis). Method calls on a value aren't seen, which is why `Applier::client` is crate-private: only the
+  core holds a sway client.
 - **R4, literals**: no string literal outside `core::registry` is a registry key (`R4-key-literals`; the keys come from
   `Registry::builtin()`): code that reads a setting by name uses the constant of the registry module that defines it, so
   a renamed key can't miss a reader. No string literal outside `core::command` spells out a hook (`sway-things hook`,

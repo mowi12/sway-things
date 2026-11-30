@@ -264,8 +264,9 @@ impl Applier<SwayValidator> {
         })
         .await;
         // While kanshi sets up the displays, no output lines of ours contradict it.
-        let setup = crate::participant::detect_displays(&status, applier.locations());
-        applier.sessions.set_displays_setup(setup);
+        applier
+            .sessions
+            .detect_displays(&status, &applier.locations);
         applier.follow(&status);
         let every: Vec<&str> = Registry::builtin().iter().map(Setting::key).collect();
         applier.followed = applier
@@ -475,7 +476,7 @@ impl<V: Validate> Applier<V> {
 
     /// Follows the user's config in `status` from now on; call it again when the config changes.
     /// A change of the bindings is worked out against it, so it is sent to sway at once
-    /// ([`crate::participant::binding_commands`]), and the bar's style follows the colors it sets for the
+    /// ([`crate::bindings::live::commands`]), and the bar's style follows the colors it sets for the
     /// windows, which also says what starts waybar. [`Applier::open`] follows the status it read;
     /// an applier made for tests follows none until this is called: a change of the bindings
     /// then takes effect with a reload of sway.
@@ -918,7 +919,7 @@ impl<V: Validate> Applier<V> {
     /// a binding that can't be sent exactly, the change waits for a reload. After a command
     /// failed, the bindings of `before` are put back as far as sway allows.
     async fn apply_bindings(&mut self, before: &State) -> Result<Effect, ApplyError> {
-        use crate::participant::binding_commands;
+        use crate::bindings::live::commands as binding_commands;
         if self.client.is_none() {
             return Ok(Effect::NoSession);
         }
