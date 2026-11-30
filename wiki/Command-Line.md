@@ -188,6 +188,14 @@ connection to sway (the four of the displays; `hook_for_user`), or the whole ses
 `night-light`, `waybar`, which run like any command). `Hook::warns_of_settings_problems` says from it which hooks warn
 of the settings files' problems first: those that load the session, except `waybar`, which reports its own.
 
+Every command is classified the same way, in one table: `Command::needs` (a hook's from `Hook::needs`). `run_for_user`
+dispatches on it once: the doctor on its own (it works where the session can't be opened), a hook by what it needs, a
+command that needs nothing (`open`, `screenshot`, `record`, `clipboard`, `brightness`, `notifications` but the swaync
+import) through `run_alone`, which reads what it needs itself, and the rest on the session `Applier::open` opens. `run`,
+which the in-process tests call with a session of their own, runs the same `run_alone` first.
+`Command::warns_of_settings_problems` derives from the table which commands warn of the settings files' problems first:
+those that load the session, except those that report their own (`hook waybar`, the swaync import).
+
 ```text
 # ~/.config/kanshi/sway-things.conf (generated)
 profile sway-things-1a2b3c4d {
@@ -225,8 +233,8 @@ so two bars never show (see [Bar](Backends.md#bar)); while the bar shows only wh
 read its files again, so it finds the bar config sway made at the reload. Like `hook gsettings` it runs in a session
 with the settings loaded (`hook.rs`, `hook_waybar`). `sway-things -b <id>` (hidden from the help) is what sway runs as a
 bar of the user's that Sway Things took over (`bar <id> swaybar_command sway-things` in `75-bar.conf`): it becomes
-`waybar -c … -s …` with the files of Sway Things (`run_bar`), or `swaybar -b <id>` if waybar can't be run, so the user
-keeps a bar.
+`waybar -c … -s …` with the files of Sway Things (`bar::takeover::become_bar`, which `run_bar` calls), or
+`swaybar -b <id>` if waybar can't be run, so the user keeps a bar.
 
 The names of the hooks, and the switches of `hook quick`, are spelled out once, in `core::command::{Hook, QuickSwitch}`:
 the core builds every line that runs a hook from them (`command::hook` and `hook_at_start` for sway's `exec` lines,

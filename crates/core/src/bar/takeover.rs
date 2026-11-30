@@ -22,6 +22,8 @@ use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
 use super::WaybarFiles;
+use crate::i18n::Text;
+use crate::msg;
 use crate::sway_config::{Directive, SwayConfig};
 
 pub use crate::command::bar::LAUNCHER;
@@ -331,6 +333,55 @@ pub fn launch_arguments(files: &WaybarFiles) -> Vec<OsString> {
         OsString::from("-s"),
         files.style().into_os_string(),
     ]
+}
+
+/// Becomes the bar of the user's that Sway Things took over, `id`, as `sway-things -b <id>` does
+/// when sway runs it (`bar <id> swaybar_command sway-things` in `75-bar.conf`): waybar with the
+/// config and stylesheet of Sway Things, an argument list without a shell, its output in the log
+/// ([`log_path`]). If waybar can't be run (it was uninstalled, say), it becomes `swaybar -b <id>`,
+/// the bar sway would run without the takeover, so the user keeps a bar: why waybar couldn't
+/// run goes to the log and to `say` first, for sway's log. It returns only if neither can be run,
+/// with why swaybar couldn't either.
+pub fn become_bar(id: &str, mut say: impl FnMut(&Text)) -> Text {
+    use std::os::unix::process::CommandExt as _;
+    let files = crate::paths::Paths::from_env().ok().and_then(|paths| {
+        paths
+            .path(crate::paths::Layer::Shared)
+            .parent()
+            .map(WaybarFiles::in_config_dir)
+    });
+    let Some(files) = files else {
+        return msg!("The folder of the settings of Sway Things isn't known: HOME isn't set.")
+            .into();
+    };
+    // waybar's output goes to a log of ours, so the page can say what went wrong.
+    let log = log_path().and_then(|path| std::fs::File::create(path).ok());
+    let with_log = |command: &mut std::process::Command| {
+        if let Some(log) = &log {
+            if let (Ok(out), Ok(errors)) = (log.try_clone(), log.try_clone()) {
+                command.stdout(out).stderr(errors);
+            }
+        }
+    };
+    let mut waybar = std::process::Command::new("waybar");
+    waybar.args(launch_arguments(&files));
+    with_log(&mut waybar);
+    let error = waybar.exec();
+    let text = Text::from(msg!("waybar can't be started: {error}")).arg("error", error);
+    if let Some(mut file) = log.as_ref() {
+        let line = format!("{LOG_FAILED}{}\n", text.translated());
+        #[allow(
+            clippy::let_underscore_must_use,
+            reason = "a log that can't be written loses only this line, and `say` has it too"
+        )]
+        let _ = std::io::Write::write_all(&mut file, line.as_bytes());
+    }
+    say(&text);
+    let mut swaybar = std::process::Command::new("swaybar");
+    swaybar.args(fallback_arguments(id));
+    with_log(&mut swaybar);
+    let error = swaybar.exec();
+    Text::from(msg!("swaybar can't be started either: {error}")).arg("error", error)
 }
 
 /// The arguments of swaybar when the launcher can't run waybar: the bar `id` sway gave, so

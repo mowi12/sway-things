@@ -587,18 +587,18 @@ there.
   bar the user made before our include can be taken over (`Bar::can_take`). `bar.take_over` holds the IDs the page took
   over; with Waybar as the bar program, `75-bar.conf` gets `bar "<id>" swaybar_command sway-things` for the first and
   `… swaybar_command true` for the others (`command::bar::take_over`, `silence`). sway then runs `sway-things -b <id>`,
-  which becomes `waybar -c … -s …` with our files (`run_bar`, `exec` of an argument list, no shell), or, if waybar can't
-  be run (uninstalled since), `swaybar -b <id>`, so the user keeps their own bar (`takeover::fallback_arguments`); its
-  output goes to `$XDG_RUNTIME_DIR/sway-things-waybar.log` (written anew at each start), which the page shows when it
-  switches back (`takeover::log_errors`). The folder of our files is compared as given and with links resolved
-  (`takeover::in_generated`): the parser names an included file by its real path, and `~/.config/sway` is often a link
-  into a dotfiles repository. Before that was so, the hook took the user's taken-over block for a bar of theirs and
-  ended the Waybar sway had just started for it, so the bar vanished and the page switched back. `Starter::TakenOver`
-  says so: the hook starts no second waybar and ends none of ours (`process::surplus`), `swaybars` leaves taken bars
-  out, and `doctor` names each taken bar, or warns about an ID the config doesn't make before our include. With the
-  backend `none` (the page's _Switch Back_, or `sway-things set bar.backend none` and a reload of sway) the lines go and
-  the user's bar is back. `swaybars` lists the `bar` blocks of the user's config that run swaybar (no `swaybar_command`
-  of another program), which would show next to ours.
+  which becomes `waybar -c … -s …` with our files (`takeover::become_bar`, `exec` of an argument list, no shell), or, if
+  waybar can't be run (uninstalled since), `swaybar -b <id>`, so the user keeps their own bar
+  (`takeover::fallback_arguments`); its output goes to `$XDG_RUNTIME_DIR/sway-things-waybar.log` (written anew at each
+  start), which the page shows when it switches back (`takeover::log_errors`). The folder of our files is compared as
+  given and with links resolved (`takeover::in_generated`): the parser names an included file by its real path, and
+  `~/.config/sway` is often a link into a dotfiles repository. Before that was so, the hook took the user's taken-over
+  block for a bar of theirs and ended the Waybar sway had just started for it, so the bar vanished and the page switched
+  back. `Starter::TakenOver` says so: the hook starts no second waybar and ends none of ours (`process::surplus`),
+  `swaybars` leaves taken bars out, and `doctor` names each taken bar, or warns about an ID the config doesn't make
+  before our include. With the backend `none` (the page's _Switch Back_, or `sway-things set bar.backend none` and a
+  reload of sway) the lines go and the user's bar is back. `swaybars` lists the `bar` blocks of the user's config that
+  run swaybar (no `swaybar_command` of another program), which would show next to ours.
 - **Starting ours** (`process::ensure`, which the hook runs): under a lock in `$XDG_RUNTIME_DIR`
   (`sway-things-waybar.lock`, with a token of its own; one older than 15 s is taken over), so the app's start and a
   reload's `exec_always` never start two. First, a waybar Sway Things started (not one of a unit) ends (`SIGTERM`) where

@@ -23,6 +23,22 @@ use crate::network::{NetworkManager, clean};
 use crate::printers::Cups;
 use crate::sound::Sound;
 
+/// The version of GTK the app at `gui` was built with, as its `--version` says.
+async fn app_gtk(gui: &Path) -> Option<String> {
+    let output = async_process::Command::new(gui)
+        .arg("--version")
+        .stdin(async_process::Stdio::null())
+        .stderr(async_process::Stdio::null())
+        .output()
+        .await
+        .ok()?;
+    let text = String::from_utf8_lossy(&output.stdout);
+    output
+        .status
+        .success()
+        .then(|| gtk_from_app_version(&text))?
+}
+
 /// The version of Sway Things.
 pub const SWAY_THINGS_VERSION: &str = env!("CARGO_PKG_VERSION");
 
@@ -131,6 +147,29 @@ impl Value {
 }
 
 impl Details {
+    /// The details for the user who runs Sway Things, with `compositor`: the version of GTK the
+    /// app at `gui` reports (`--version`), NetworkManager and UPower on the system bus, the sound
+    /// server on its own connection and CUPS on its socket, each left out if it isn't there.
+    pub async fn for_user(compositor: Option<Compositor>, gui: Option<&Path>) -> Self {
+        let gtk = match gui {
+            Some(gui) => app_gtk(gui).await,
+            None => None,
+        };
+        let network_manager = NetworkManager::connect().await.ok();
+        let sound = Sound::connect().ok();
+        let bluez = Bluez::connect().await.ok();
+        let cups = Cups::local().ok();
+        Self::read(
+            compositor,
+            gtk,
+            network_manager.as_ref(),
+            sound.as_ref(),
+            bluez.as_ref(),
+            cups.as_ref(),
+        )
+        .await
+    }
+
     /// Reads the details. `compositor` and `gtk` come from the caller, which knows them;
     /// NetworkManager is asked on `network_manager`'s bus, the sound server on the `sound`
     /// connection, UPower on `bluez`'s bus and CUPS through `cups`, if there are those.

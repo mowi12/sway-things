@@ -35,23 +35,18 @@ use clap::{Parser, Subcommand};
 use displays::{Displays, note_kanshi};
 use hook::{hook_for_user, run_hook};
 use sway_things_core::apply::{Applier, Opened};
-use sway_things_core::bluetooth::Bluez;
 use sway_things_core::command;
 use sway_things_core::conflict::{Known, SessionOutputs};
 use sway_things_core::doctor::{Checkup, Found, Installed};
 use sway_things_core::generate::{Locations, SwayValidator, Validate};
 use sway_things_core::i18n::{tr, trf};
 use sway_things_core::include::IncludeStatus;
-use sway_things_core::ipc::Compositor;
 use sway_things_core::msg;
-use sway_things_core::network::NetworkManager;
 use sway_things_core::participant::Done;
 use sway_things_core::paths::{Layer, Paths};
-use sway_things_core::printers::Cups;
 use sway_things_core::registry::{ConfigFile, Link, Registry};
-use sway_things_core::sound::Sound;
 use sway_things_core::state::State;
-use sway_things_core::system::{self, Details};
+use sway_things_core::system::Details;
 use wallpaper::wallpaper;
 
 pub use doctor::{DoctorArgs, Look, doctor, doctor_with};
@@ -323,6 +318,43 @@ pub enum Hook {
     Waybar,
 }
 
+impl Command {
+    /// What the command needs to run, the one table [`run_for_user`] and [`run`] dispatch on: a
+    /// hook says it itself ([`command::Hook::needs`]); `doctor` opens what it can itself, on its
+    /// own or on a session.
+    pub fn needs(&self) -> command::Needs {
+        use command::Needs;
+        match self {
+            Self::Hook(hook) => hook.name().needs(),
+            Self::Notifications(NotificationsCommand::ImportSwaync { .. })
+            | Self::Get { .. }
+            | Self::Set { .. }
+            | Self::Reset { .. }
+            | Self::ShowGenerated { .. }
+            | Self::Wallpaper(_)
+            | Self::NightLight { .. } => Needs::Session,
+            Self::Open { .. }
+            | Self::Screenshot { .. }
+            | Self::Record { .. }
+            | Self::Clipboard(_)
+            | Self::Brightness { .. }
+            | Self::Notifications(_)
+            | Self::Doctor(_) => Needs::Nothing,
+        }
+    }
+
+    /// Whether the command warns of the problems of the settings files before it runs: one that
+    /// loads them ([`Command::needs`]), except those that report their own (`hook waybar`, the
+    /// swaync import).
+    pub fn warns_of_settings_problems(&self) -> bool {
+        match self {
+            Self::Hook(hook) => hook.name().warns_of_settings_problems(),
+            Self::Notifications(_) => false,
+            _ => self.needs() == command::Needs::Session,
+        }
+    }
+}
+
 impl Hook {
     /// The core's hook this one is: the name the generated files and kanshi's profiles run it by.
     pub fn name(&self) -> command::Hook {
@@ -423,31 +455,21 @@ pub async fn run_for_user(command: &Command) -> Exit {
     stream::ended(exit, &out, &mut err)
 }
 
-/// [`run_for_user`] with its output on `out` and `err`.
+/// [`run_for_user`] with its output on `out` and `err`: dispatched on what the command needs
+/// ([`Command::needs`]), the doctor aside, which works where the session can't be opened.
 async fn for_user(command: &Command, out: &mut Stream<'_>, err: &mut Stream<'_>) -> Exit {
-    match command {
-        Command::Doctor(args) => return doctor_for_user(args, out, err).await,
-        Command::Open { link } => return open(link.as_deref(), err),
-        // A hook loads only what it needs ([`command::Needs`]); one that needs the whole session
-        // runs below like any command.
-        Command::Hook(hook) if hook.name().needs() == command::Needs::Nothing => {
+    match (command, command.needs()) {
+        (Command::Doctor(args), _) => return doctor_for_user(args, out, err).await,
+        (Command::Hook(hook), command::Needs::Nothing) => {
             return hook::run_without_session(hook, out, err).await;
         }
-        Command::Hook(hook) if hook.name().needs() == command::Needs::Client => {
-            return hook_for_user(hook, err).await;
+        (Command::Hook(hook), command::Needs::Client) => return hook_for_user(hook, err).await,
+        (_, command::Needs::Nothing | command::Needs::Client) => {
+            if let Some(exit) = run_alone(command, out, err).await {
+                return exit;
+            }
         }
-        Command::Screenshot { area } => return capture::screenshot(*area, err).await,
-        Command::Record { area } => return capture::record(*area, err).await,
-        Command::Clipboard(action) => return capture::clipboard(*action, err).await,
-        Command::Brightness { action, device } => {
-            return light::brightness(action, device.as_deref(), out, err).await;
-        }
-        Command::Notifications(command)
-            if !matches!(command, NotificationsCommand::ImportSwaync { .. }) =>
-        {
-            return notify::notifications(command, out, err).await;
-        }
-        _ => {}
+        (_, command::Needs::Session) => {}
     }
     let Opened {
         applier, status, ..
@@ -509,61 +531,15 @@ fn fail_with(err: &mut Stream<'_>, text: &sway_things_core::i18n::Text) -> Exit 
 }
 
 /// `sway-things -b <id>`, run by sway as the program of a bar of the user's that Sway Things took
-/// over (`bar <id> swaybar_command sway-things` in `75-bar.conf`): becomes waybar with the config
-/// and stylesheet of Sway Things, an argument list without a shell. If waybar can't be run (it was
-/// uninstalled, say), it becomes `swaybar -b <id>`, the bar sway would run without the takeover,
-/// so the user keeps a bar; the log still says what went wrong. It returns only if neither can be
-/// run.
+/// over: becomes waybar, or swaybar if waybar can't be run ([`takeover::become_bar`]), with what
+/// went wrong on `err`, for sway's log. It returns only if neither can be run.
+///
+/// [`takeover::become_bar`]: sway_things_core::bar::takeover::become_bar
 pub fn run_bar(id: &str, err: &mut Stream<'_>) -> Exit {
-    let files = Paths::from_env().ok().and_then(|paths| {
-        paths
-            .path(Layer::Shared)
-            .parent()
-            .map(sway_things_core::bar::WaybarFiles::in_config_dir)
+    let failed = sway_things_core::bar::takeover::become_bar(id, |text| {
+        writeln!(err, "{}", error_line(&text.translated()));
     });
-    let Some(files) = files else {
-        return fail_with(
-            err,
-            &msg!("The folder of the settings of Sway Things isn't known: HOME isn't set.").into(),
-        );
-    };
-    let mut command = std::process::Command::new("waybar");
-    command.args(sway_things_core::bar::takeover::launch_arguments(&files));
-    // waybar's output goes to a log of ours, so the page can say what went wrong.
-    let log = sway_things_core::bar::takeover::log_path()
-        .and_then(|path| std::fs::File::create(path).ok());
-    if let Some(log) = &log {
-        if let (Ok(out), Ok(errors)) = (log.try_clone(), log.try_clone()) {
-            command.stdout(out).stderr(errors);
-        }
-    }
-    let error = command.exec();
-    let text = sway_things_core::i18n::Text::from(msg!("waybar can't be started: {error}"))
-        .arg("error", error);
-    if let Some(mut file) = log.as_ref() {
-        // A log that can't be written loses only this line: it goes to sway's log on `err` too.
-        let mut log = Stream::new(&mut file);
-        writeln!(
-            log,
-            "{}{}",
-            sway_things_core::bar::takeover::LOG_FAILED,
-            text.translated()
-        );
-    }
-    writeln!(err, "{}", error_line(&text.translated()));
-    let mut swaybar = std::process::Command::new("swaybar");
-    swaybar.args(sway_things_core::bar::takeover::fallback_arguments(id));
-    if let Some(log) = &log {
-        if let (Ok(out), Ok(errors)) = (log.try_clone(), log.try_clone()) {
-            swaybar.stdout(out).stderr(errors);
-        }
-    }
-    let error = swaybar.exec();
-    fail_with(
-        err,
-        &sway_things_core::i18n::Text::from(msg!("swaybar can't be started either: {error}"))
-            .arg("error", error),
-    )
+    fail_with(err, &failed)
 }
 
 /// `doctor` for the user who runs `sway-things`. It works without a session and without sway,
@@ -597,59 +573,36 @@ async fn doctor_for_user(args: &DoctorArgs, out: &mut Stream<'_>, err: &mut Stre
     look.spinner.say(tr(msg!("Reading your sway config…")));
     let status = IncludeStatus::detect_on_disk(main.path().as_deref(), &locations);
     look.spinner.say(tr(msg!("Collecting the system details…")));
-    let system = system_details(found.compositor()).await;
+    let system = Details::for_user(found.compositor(), find_gui().as_deref()).await;
     let checkup = Checkup::for_user(&found, &state, &locations, &status, &validator).await;
     doctor_with(&checkup, Some(&system), args, out, &look).await
 }
 
-/// The system details for `doctor`, with `compositor`. The GTK version is the app's, from
-/// `sway-things-gui --version`; NetworkManager and UPower are asked on the system bus, CUPS on
-/// its socket.
-async fn system_details(compositor: Option<Compositor>) -> Details {
-    let gtk = find_gui().and_then(|gui| {
-        let output = std::process::Command::new(gui)
-            .arg("--version")
-            .stdin(Stdio::null())
-            .stderr(Stdio::null())
-            .output()
-            .ok()?;
-        let text = String::from_utf8_lossy(&output.stdout);
-        output
-            .status
-            .success()
-            .then(|| system::gtk_from_app_version(&text))?
-    });
-    let network_manager = NetworkManager::connect().await.ok();
-    let sound = Sound::connect().ok();
-    let bluez = Bluez::connect().await.ok();
-    let cups = Cups::local().ok();
-    Details::read(
-        compositor,
-        gtk,
-        network_manager.as_ref(),
-        sound.as_ref(),
-        bluez.as_ref(),
-        cups.as_ref(),
-    )
-    .await
-}
-
-/// Whether `command` reports the problems of the settings files itself or reads none of them, so
-/// [`run`] doesn't warn of them first.
-fn reports_its_own_problems(command: &Command) -> bool {
-    if let Command::Hook(hook) = command {
-        return !hook.name().warns_of_settings_problems();
+/// A command that needs neither the settings nor a session ([`Command::needs`]), the same for the
+/// user and on a session: each reads what it needs itself. `None` for a command that needs more,
+/// and for the hooks and the doctor, which run their own way on each.
+async fn run_alone(command: &Command, out: &mut Stream<'_>, err: &mut Stream<'_>) -> Option<Exit> {
+    if command.needs() != command::Needs::Nothing {
+        return None;
     }
-    matches!(
-        command,
+    Some(match command {
+        Command::Open { link } => open(link.as_deref(), err),
+        Command::Screenshot { area } => capture::screenshot(*area, err).await,
+        Command::Record { area } => capture::record(*area, err).await,
+        Command::Clipboard(action) => capture::clipboard(*action, err).await,
+        Command::Brightness { action, device } => {
+            light::brightness(action, device.as_deref(), out, err).await
+        }
+        Command::Notifications(command) => notify::notifications(command, out, err).await,
         Command::Doctor(_)
-            | Command::Open { .. }
-            | Command::Notifications(_)
-            | Command::Screenshot { .. }
-            | Command::Record { .. }
-            | Command::Clipboard(_)
-            | Command::Brightness { .. }
-    )
+        | Command::Hook(_)
+        | Command::Get { .. }
+        | Command::Set { .. }
+        | Command::Reset { .. }
+        | Command::ShowGenerated { .. }
+        | Command::Wallpaper(_)
+        | Command::NightLight { .. } => return None,
+    })
 }
 
 /// The layer `set --host` or `--shared` asks for; `None` for the setting's own.
@@ -688,8 +641,11 @@ async fn run_in<V: Validate>(
     out: &mut Stream<'_>,
     err: &mut Stream<'_>,
 ) -> Exit {
+    if let Some(exit) = run_alone(command, out, err).await {
+        return exit;
+    }
     let mut io = Io { out, err };
-    if !reports_its_own_problems(command) {
+    if command.warns_of_settings_problems() {
         for problem in session.applier.state().problems() {
             io.warn(problem);
         }
@@ -776,17 +732,18 @@ async fn run_in<V: Validate>(
         }
         Command::ShowGenerated { file } => show_generated(session, file.as_deref(), &mut io),
         Command::Doctor(args) => doctor_in(session, args, io.out).await,
-        Command::Open { link } => open(link.as_deref(), io.err),
         Command::Hook(hook) => run_hook(hook, session, &mut io).await,
         Command::Wallpaper(command) => wallpaper(session, command, &displays, &mut io).await,
-        Command::Screenshot { area } => capture::screenshot(*area, io.err).await,
-        Command::Record { area } => capture::record(*area, io.err).await,
-        Command::Clipboard(action) => capture::clipboard(*action, io.err).await,
         Command::Notifications(NotificationsCommand::ImportSwaync { file }) => {
             notify::import_swaync(session, file.as_deref(), &mut io).await
         }
-        Command::Notifications(command) => notify::notifications(command, io.out, io.err).await,
-        Command::Brightness { .. } => light::run(command, session, prompt, &mut io).await,
+        // They need no session, and ran alone above.
+        Command::Open { .. }
+        | Command::Screenshot { .. }
+        | Command::Record { .. }
+        | Command::Clipboard(_)
+        | Command::Brightness { .. }
+        | Command::Notifications(_) => Exit::Ok,
         Command::NightLight { .. } => {
             let exit = light::run(command, session, prompt, &mut io).await;
             after_change(session, &sway_things_core::night_light::KEYS, exit, &mut io).await
