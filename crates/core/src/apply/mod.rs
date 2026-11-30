@@ -367,6 +367,11 @@ impl<V: Validate> Applier<V> {
         Rc::clone(&self.gsettings)
     }
 
+    /// Where settings are copied to GSettings, borrowed.
+    pub fn gsettings_store(&self) -> &dyn GSettingsStore {
+        self.gsettings.as_ref()
+    }
+
     /// Copies the settings of the directive of `setting` that have a GSettings key: the stored
     /// value for the whole session, or the schema default once nothing is stored. Returns the keys
     /// that couldn't be written.
@@ -415,6 +420,32 @@ impl<V: Validate> Applier<V> {
     /// The connection to the session, for requests of the caller's own.
     pub fn client(&mut self) -> Option<&mut Client> {
         self.client.as_mut()
+    }
+
+    /// Whether the applier changes a running session.
+    pub fn in_session(&self) -> bool {
+        self.client.is_some()
+    }
+
+    /// The socket of the session the applier changes, for a watch of its own
+    /// ([`crate::devices::DeviceWatch::connect`]); `None` without a session.
+    pub fn socket(&self) -> Option<PathBuf> {
+        self.client
+            .as_ref()
+            .map(|client| client.socket().to_path_buf())
+    }
+
+    /// The outputs of the session as sway reports them now; `None` without a session.
+    ///
+    /// # Errors
+    ///
+    /// [`ApplyError::Ipc`] if sway can't be asked.
+    pub async fn outputs(&mut self) -> Result<Option<Outputs>, ApplyError> {
+        let Some(client) = self.client.as_mut() else {
+            return Ok(None);
+        };
+        let found = client.outputs().await.map_err(ApplyError::Ipc)?;
+        Ok(Some(Outputs::new(&found)))
     }
 
     /// Replaces the connection, e.g. after it broke, or drops it with `None`.

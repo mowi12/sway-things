@@ -29,14 +29,11 @@ impl Displays {
         session: &mut Session<V>,
         io: &mut Io<'_, '_, '_>,
     ) -> Result<Self, Exit> {
-        let listed = match (command, session.applier.client()) {
-            (
-                Command::Get { .. }
-                | Command::Set { .. }
-                | Command::Reset { .. }
-                | Command::Wallpaper(_),
-                Some(client),
-            ) => Some(client.outputs().await.map(|found| Outputs::new(&found))),
+        let listed = match command {
+            Command::Get { .. }
+            | Command::Set { .. }
+            | Command::Reset { .. }
+            | Command::Wallpaper(_) => session.applier.outputs().await.transpose(),
             _ => None,
         };
         if let (
@@ -161,7 +158,7 @@ pub(super) async fn overriding_profiles<V: Validate>(
     session: &mut Session<V>,
 ) -> Option<(String, String)> {
     let files = kanshi_files()?;
-    let found = Outputs::new(&session.applier.client()?.outputs().await.ok()?);
+    let found = session.applier.outputs().await.ok().flatten()?;
     let connected: Vec<&str> = found
         .iter()
         .filter(|output| output.is_connected())

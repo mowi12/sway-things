@@ -51,7 +51,6 @@ use sway_things_core::printers::Cups;
 use sway_things_core::registry::{ConfigFile, Link, Registry};
 use sway_things_core::sound::Sound;
 use sway_things_core::state::State;
-use sway_things_core::sway_outputs::Outputs;
 use sway_things_core::system::{self, Details};
 use wallpaper::wallpaper;
 
@@ -864,7 +863,7 @@ async fn doctor_in<V: Validate>(
     out: &mut Stream<'_>,
 ) -> Exit {
     let compositor = session.applier.compositor();
-    let found = if session.applier.client().is_some() {
+    let found = if session.applier.in_session() {
         Found::Session(compositor)
     } else {
         Found::NoSession {
@@ -873,32 +872,7 @@ async fn doctor_in<V: Validate>(
             installed: Installed::Version(compositor),
         }
     };
-    let outputs = match session.applier.client() {
-        Some(client) => client
-            .outputs()
-            .await
-            .ok()
-            .map(|found| Outputs::new(&found)),
-        None => None,
-    };
-    let applier = &session.applier;
-    let desktop = applier.gsettings();
-    let checkup = Checkup {
-        found: &found,
-        state: applier.state(),
-        locations: applier.locations(),
-        status: &session.status,
-        validator: applier.validator(),
-        outputs,
-        displays: applier.sessions().displays().setup(),
-        kanshi: applier.sessions().displays().kanshi_files().cloned(),
-        notifications: None,
-        path: None,
-        gsettings: desktop.as_ref(),
-        apps: None,
-        scanners: None,
-        environment: None,
-    };
+    let checkup = Checkup::for_session(&found, &mut session.applier, &session.status).await;
     doctor(&checkup, None, args, out).await
 }
 

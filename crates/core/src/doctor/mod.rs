@@ -147,6 +147,38 @@ impl<'a, V: Validate> Checkup<'a, V> {
     }
 }
 
+impl<'a, V: Validate> Checkup<'a, V> {
+    /// The checkup of an open session, as the command line has it: the settings, files and
+    /// validator of `applier`, the outputs of its session, who sets up the displays and kanshi's
+    /// files as it found them, and the include status `status`. Unlike [`Checkup::for_user`], it
+    /// looks at nothing else of the machine.
+    pub async fn for_session(
+        found: &'a Found,
+        applier: &'a mut crate::apply::Applier<V>,
+        status: &'a IncludeStatus,
+    ) -> Self {
+        let outputs = applier.outputs().await.ok().flatten();
+        let applier: &'a crate::apply::Applier<V> = applier;
+        let displays = applier.sessions().displays();
+        Self {
+            found,
+            state: applier.state(),
+            locations: applier.locations(),
+            status,
+            validator: applier.validator(),
+            outputs,
+            displays: displays.setup(),
+            kanshi: displays.kanshi_files().cloned(),
+            notifications: None,
+            path: None,
+            gsettings: applier.gsettings_store(),
+            apps: None,
+            scanners: None,
+            environment: None,
+        }
+    }
+}
+
 impl<V: Validate> Checkup<'_, V> {
     /// Checks everything. Nothing is written; the only program run is the validator.
     pub async fn diagnose(&self) -> Diagnosis {
