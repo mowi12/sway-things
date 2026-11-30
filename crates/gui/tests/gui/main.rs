@@ -61,6 +61,7 @@ mod sections;
 mod shell;
 mod shortcuts;
 mod sound;
+mod stalls;
 mod swayosd;
 mod wallpaper;
 mod welcome;

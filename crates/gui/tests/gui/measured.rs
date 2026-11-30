@@ -62,9 +62,10 @@ fn without_address(warning: &str) -> String {
         .join(" ")
 }
 
-/// `results` of the checks of `group`, and one more that fails if they measured a widget below
-/// its minimum.
+/// `results` of the checks of `group`, one more that fails if they measured a widget below its
+/// minimum, and the check of the main context's dispatches ([`super::stalls::checked`]).
 pub(crate) fn checked(group: &str, mut results: Vec<(String, Outcome)>) -> Vec<(String, Outcome)> {
+    results.push(super::stalls::checked(group));
     let warnings = take();
     let outcome = if warnings.is_empty() {
         Ok(())

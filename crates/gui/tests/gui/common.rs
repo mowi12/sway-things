@@ -180,13 +180,14 @@ pub(crate) fn set_dark(settings: &gtk::Settings, dark: bool) {
 }
 
 /// Runs the main loop until `done` holds or `timeout` has passed, and tells whether `done` holds.
-/// It never blocks in the main loop, so it ends in time even when no event comes.
+/// It never blocks in the main loop, so it ends in time even when no event comes. Each dispatch
+/// is timed ([`stalls::iterate`]).
 pub(crate) fn run_until(timeout: Duration, mut done: impl FnMut() -> bool) -> bool {
     let context = glib::MainContext::default();
     let deadline = Instant::now() + timeout;
     loop {
         while context.pending() {
-            context.iteration(false);
+            stalls::iterate(&context);
         }
         if done() {
             return true;
