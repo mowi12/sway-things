@@ -17,11 +17,10 @@
 //! ```no_run
 //! use sway_things_core::command::input::InputType;
 //! use sway_things_core::devices::DeviceWatch;
-//! use sway_things_core::ipc::Client;
 //!
 //! # async fn example() -> Result<(), Box<dyn std::error::Error>> {
-//! let sway = Client::connect().await?;
-//! let mut watch = DeviceWatch::start(&sway).await?;
+//! let socket = std::env::var_os("SWAYSOCK").ok_or("not in a sway session")?;
+//! let mut watch = DeviceWatch::connect(socket).await?;
 //! for touchpad in watch.devices().of_type(InputType::Touchpad) {
 //!     println!("{} ({})", touchpad.name(), touchpad.identifier());
 //! }
@@ -129,6 +128,41 @@ impl Layouts {
     }
 }
 
+/// The keyboards' operations in the session an applier changes
+/// (`applier.sessions_mut().keyboards()`), on what it lends ([`Live`](crate::live::Live)).
+#[derive(Debug)]
+pub struct Keyboards<'a> {
+    live: crate::live::Live<'a>,
+}
+
+impl<'a> Keyboards<'a> {
+    /// The operations on `live`.
+    pub fn new(live: crate::live::Live<'a>) -> Self {
+        Self { live }
+    }
+
+    /// Whether there is a session to switch the layout in.
+    pub fn in_session(&self) -> bool {
+        self.live.client.is_some()
+    }
+
+    /// [`switch_layout`] in this session; nothing without one.
+    ///
+    /// # Errors
+    ///
+    /// Those of [`switch_layout`].
+    pub async fn switch_layout(
+        &mut self,
+        keyboard: Option<&InputSelector>,
+        switch: XkbSwitch,
+    ) -> Result<(), IpcError> {
+        match self.live.client.as_deref_mut() {
+            Some(client) => switch_layout(client, keyboard, switch).await,
+            None => Ok(()),
+        }
+    }
+}
+
 /// Switches the active keyboard layout now: on every keyboard (`keyboard` is `None`), or on the
 /// keyboards `keyboard` selects, usually one by its identifier
 /// ([`InputSelector::device`]). `xkb_switch_layout` over IPC.
@@ -140,7 +174,7 @@ impl Layouts {
 /// # Errors
 ///
 /// The errors of [`Client::run`], e.g. [`IpcError::CommandFailed`] if sway rejects the command.
-pub async fn switch_layout(
+pub(crate) async fn switch_layout(
     client: &mut Client,
     keyboard: Option<&InputSelector>,
     switch: XkbSwitch,
@@ -473,13 +507,24 @@ pub struct DeviceWatch {
 
 impl DeviceWatch {
     /// Subscribes to the `input` events of the session of `client` and reads its devices, on a
-    /// connection of its own.
+    /// connection of its own ([`DeviceWatch::connect`]).
+    ///
+    /// # Errors
+    ///
+    /// Those of [`DeviceWatch::connect`].
+    #[cfg(test)]
+    pub(crate) async fn start(client: &Client) -> Result<Self, IpcError> {
+        Self::connect(client.socket()).await
+    }
+
+    /// Connects to the session on `socket`, subscribes to its `input` events and reads its
+    /// devices.
     ///
     /// # Errors
     ///
     /// The errors of [`Client::connect_to`], [`Client::subscribe`] and [`Client::inputs`].
-    pub async fn start(client: &Client) -> Result<Self, IpcError> {
-        let mut client = Client::connect_to(client.socket()).await?;
+    pub async fn connect(socket: impl Into<std::path::PathBuf>) -> Result<Self, IpcError> {
+        let mut client = Client::connect_to(socket).await?;
         // First the subscription, so a device that is plugged in meanwhile isn't missed.
         let events = client.subscribe(&[EventType::Input]).await?;
         let devices = Devices::new(&client.inputs().await?);

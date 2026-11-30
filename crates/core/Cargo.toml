@@ -42,6 +42,14 @@ regex.workspace = true
 tempfile.workspace = true
 
 [[test]]
+name = "apply_sway"
+required-features = ["test-support"]
+
+[[test]]
+name = "notifications_dbus"
+required-features = ["test-support"]
+
+[[test]]
 name = "bluetooth_bluez"
 required-features = ["test-support"]
 

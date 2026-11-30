@@ -140,7 +140,11 @@ The rules, in `crates/architecture/src/rules.rs`:
   `rules.rs` names the values they may use, which talk to nothing (`command::color::Color`, `command::input::InputType`,
   `ipc::compositor::Compositor`, the types of a binding line, …), each by the module that defines it; an entry that is
   no longer defined there fails its own test. A violation names the item (`core::ipc::Client`), or the module for a glob
-  import, one per using module and item.
+  import, one per using module and item. The rule also sees a client the front end never names: a path call from a front
+  end to a core function whose signature (its inputs or its output) names an item of the sway layer outside
+  `FRONT_END_VALUES` is a violation that names the function (`rules::front_end_calls`, on the call graph of the blocking
+  analysis). Method calls on a value aren't seen, which is why `Applier::client` is crate-private: only the core holds a
+  sway client.
 - **R4, literals**: no string literal outside `core::registry` is a registry key (`R4-key-literals`; the keys come from
   `Registry::builtin()`): code that reads a setting by name uses the constant of the registry module that defines it, so
   a renamed key can't miss a reader. No string literal outside `core::command` spells out a hook (`sway-things hook`,

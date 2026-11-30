@@ -17,12 +17,11 @@
 //! [`OutputSelector::output`](crate::command::output::OutputSelector::output).
 //!
 //! ```no_run
-//! use sway_things_core::ipc::Client;
 //! use sway_things_core::sway_outputs::OutputWatch;
 //!
 //! # async fn example() -> Result<(), Box<dyn std::error::Error>> {
-//! let sway = Client::connect().await?;
-//! let mut watch = OutputWatch::start(&sway).await?;
+//! let socket = std::env::var_os("SWAYSOCK").ok_or("not in a sway session")?;
+//! let mut watch = OutputWatch::connect(socket).await?;
 //! for output in watch.outputs().iter() {
 //!     println!("{} ({})", output.label(), output.name());
 //! }
@@ -378,8 +377,21 @@ pub struct Outputs {
 }
 
 impl Outputs {
+    /// The outputs of a reply to `GET_OUTPUTS`, as sway sends it (JSON), for the tests of the
+    /// front ends, which never see sway's types.
+    ///
+    /// # Panics
+    ///
+    /// If `json` isn't such a reply.
+    #[cfg(any(test, feature = "test-support"))]
+    pub fn from_reply(json: &str) -> Self {
+        #[allow(clippy::expect_used, reason = "for tests only")]
+        let found: Vec<types::Output> = serde_json::from_str(json).expect("a reply to GET_OUTPUTS");
+        Self::new(&found)
+    }
+
     /// The outputs of a reply to `GET_OUTPUTS`.
-    pub fn new(outputs: &[types::Output]) -> Self {
+    pub(crate) fn new(outputs: &[types::Output]) -> Self {
         let mut list = Self::default();
         list.update(outputs);
         list
@@ -387,7 +399,7 @@ impl Outputs {
 
     /// Replaces the connected outputs with those of a newer reply to `GET_OUTPUTS` and returns
     /// what changed: first the outputs that are gone, then the others in sway's order.
-    pub fn update(&mut self, outputs: &[types::Output]) -> Vec<Change> {
+    pub(crate) fn update(&mut self, outputs: &[types::Output]) -> Vec<Change> {
         let mut connected: Vec<Output> = outputs
             .iter()
             .filter(|output| !output.non_desktop)
@@ -554,13 +566,24 @@ pub struct OutputWatch {
 
 impl OutputWatch {
     /// Subscribes to the `output` events of the session of `client` and reads its outputs, on a
-    /// connection of its own.
+    /// connection of its own ([`OutputWatch::connect`]).
+    ///
+    /// # Errors
+    ///
+    /// Those of [`OutputWatch::connect`].
+    #[cfg(test)]
+    pub(crate) async fn start(client: &Client) -> Result<Self, IpcError> {
+        Self::connect(client.socket()).await
+    }
+
+    /// Connects to the session on `socket`, subscribes to its `output` events and reads its
+    /// outputs.
     ///
     /// # Errors
     ///
     /// The errors of [`Client::connect_to`], [`Client::subscribe`] and [`Client::outputs`].
-    pub async fn start(client: &Client) -> Result<Self, IpcError> {
-        let mut client = Client::connect_to(client.socket()).await?;
+    pub async fn connect(socket: impl Into<std::path::PathBuf>) -> Result<Self, IpcError> {
+        let mut client = Client::connect_to(socket).await?;
         // First the subscription, so an output that is plugged in meanwhile isn't missed.
         let events = client.subscribe(&[EventType::Output]).await?;
         let outputs = Outputs::new(&client.outputs().await?);

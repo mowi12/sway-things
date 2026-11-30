@@ -9,7 +9,7 @@ use gtk::glib;
 use gtk::subclass::prelude::*;
 use sway_things_core::devices::{DeviceWatch, Devices};
 use sway_things_core::include::IncludeWatch;
-use sway_things_core::ipc::{Client, Reloads};
+use sway_things_core::live::ReloadWatch;
 use sway_things_core::sway_outputs::{OutputWatch, Outputs};
 
 use super::{DisplaysOp, Model, NO_DEVICES, NO_DISPLAYS, NO_RELOADS, Op, SessionOp};
@@ -53,11 +53,7 @@ impl Model {
             #[weak(rename_to = model)]
             self,
             async move {
-                let started = match Client::connect_to(socket).await {
-                    Ok(client) => DeviceWatch::start(&client).await,
-                    Err(error) => Err(error),
-                };
-                let mut watch = match started {
+                let mut watch = match DeviceWatch::connect(socket).await {
                     Ok(watch) => watch,
                     Err(error) => {
                         model.emit_problem(&trf(
@@ -83,11 +79,7 @@ impl Model {
             #[weak(rename_to = model)]
             self,
             async move {
-                let started = match Client::connect_to(socket).await {
-                    Ok(client) => OutputWatch::start(&client).await,
-                    Err(error) => Err(error),
-                };
-                let mut watch = match started {
+                let mut watch = match OutputWatch::connect(socket).await {
                     Ok(watch) => watch,
                     Err(error) => {
                         model.emit_problem(&trf(
@@ -161,11 +153,7 @@ impl Model {
             #[weak(rename_to = model)]
             self,
             async move {
-                let started = match Client::connect_to(socket).await {
-                    Ok(client) => Reloads::start(&client).await,
-                    Err(error) => Err(error),
-                };
-                let mut reloads = match started {
+                let mut reloads = match ReloadWatch::connect(socket).await {
                     Ok(reloads) => reloads,
                     Err(error) => {
                         model.emit_problem(&trf(

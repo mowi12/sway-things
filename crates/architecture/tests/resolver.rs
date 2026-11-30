@@ -406,6 +406,68 @@ fn a_front_end_may_use_the_values_of_the_sway_layer_but_not_its_client_or_the_se
 }
 
 #[test]
+fn a_front_end_may_not_call_a_core_function_that_hands_over_a_sway_client() -> Result {
+    let core = unit(
+        "core",
+        Some("sway_things_core"),
+        &[
+            (
+                "lib.rs",
+                "pub mod ipc; pub mod outputs; pub mod sway_config;",
+            ),
+            ("ipc.rs", "pub struct Client; pub struct IpcError;"),
+            (
+                "sway_config.rs",
+                "pub mod parse;\npub use parse::SwayConfig;",
+            ),
+            ("sway_config/parse.rs", "pub struct SwayConfig;"),
+            (
+                "outputs.rs",
+                "use crate::ipc::{Client, IpcError};\n\
+                 pub fn ensure(_: &mut Client) -> Result<(), IpcError> { Ok(()) }\n\
+                 pub fn run() -> Result<(), IpcError> { Ok(()) }\n\
+                 pub fn lines(_: &crate::sway_config::SwayConfig) {}\n\
+                 pub struct Watch;\n\
+                 impl Watch { pub fn client(&self) -> Option<Client> { None } }",
+            ),
+        ],
+    );
+    let gui = unit(
+        "gui",
+        Some("sway_things_gui"),
+        &[
+            ("lib.rs", "mod page;"),
+            (
+                "page.rs",
+                "use sway_things_core::outputs::{self, Watch};\n\
+                 fn f(watch: &Watch) {\n\
+                     let mut client = Watch::client(watch).unwrap();\n\
+                     let _ = outputs::ensure(&mut client);\n\
+                     let _ = outputs::run();\n\
+                     outputs::lines(&sway_things_core::sway_config::SwayConfig);\n\
+                 }",
+            ),
+        ],
+    );
+    let graph = Graph::build(&[core, gui])?;
+    let analysis = Analysis::build(&graph, &[]);
+    // `IpcError` and `SwayConfig` are values the front ends may use; a client is not, also where
+    // the front end never names its type.
+    assert_eq!(
+        violations(rules::front_end_calls(&graph, &analysis)),
+        [
+            found(
+                rules::FRONT_ENDS,
+                "gui::page",
+                "core::outputs::Watch::client"
+            ),
+            found(rules::FRONT_ENDS, "gui::page", "core::outputs::ensure"),
+        ]
+    );
+    Ok(())
+}
+
+#[test]
 fn a_cycle_between_top_level_modules_is_reported_but_not_one_between_siblings() -> Result {
     let violations = layered(&[
         ("lib.rs", "mod apps; mod bindings; mod network;"),

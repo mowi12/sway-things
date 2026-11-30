@@ -2,33 +2,3 @@
 # the reason and the planned repair in `why`. The test fails on a violation that isn't listed and on an entry that no
 # longer occurs. Rewrite it with `SWAY_THINGS_UPDATE_BASELINE=1 cargo test -p sway-things-architecture`, then replace
 # every placeholder `why` with the reason; see wiki/Testing.md, "Architecture tests".
-
-[[violation]]
-rule = "R3-front-ends"
-from = "cli::hook"
-to = "core::ipc::Client"
-why = "The hooks of the displays get the sway client the command line connected for the session the hook runs in. Repair: a use case of the core that connects and runs a hook, so the command line passes only the hook."
-
-[[violation]]
-rule = "R3-front-ends"
-from = "cli::notify"
-to = "core::ipc::Client"
-why = "The notification hooks connect to the sway of the daemon's session and hand the client on. Repair: a use case of the core that connects and runs a hook, so the command line passes only the hook."
-
-[[violation]]
-rule = "R3-front-ends"
-from = "gui::model::watch"
-to = "core::ipc::Client"
-why = "The window watches the session (input devices, outputs, reloads) on a sway client it connects itself. Repair: watches of the core that connect to the socket themselves and hand out what changed."
-
-[[violation]]
-rule = "R3-front-ends"
-from = "gui::model::watch"
-to = "core::ipc::events::Reloads"
-why = "The window follows sway's reloads with the event stream of the sway layer. Repair: a watch of the core that connects to the socket itself and hands out the reloads."
-
-[[violation]]
-rule = "R3-front-ends"
-from = "gui::widgets::wallpaper::preview"
-to = "core::ipc::Client"
-why = "The wallpaper page connects to sway to show the next picture of a collection now. Repair: a use case of the wallpaper that connects to sway itself."

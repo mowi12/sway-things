@@ -169,6 +169,22 @@ impl<'a> SessionsMut<'a> {
         outputs::DisplaySync::new(&mut self.sessions.displays, self.live.reborrow())
     }
 
+    /// The wallpaper's operations in the session: the next picture of a collection, the
+    /// pictures and timers at login.
+    pub fn wallpaper(&mut self) -> crate::wallpaper::Cycle<'_> {
+        crate::wallpaper::Cycle::new(self.live.reborrow())
+    }
+
+    /// The keyboards' operations in the session: switching the active layout.
+    pub fn keyboards(&mut self) -> crate::devices::Keyboards<'_> {
+        crate::devices::Keyboards::new(self.live.reborrow())
+    }
+
+    /// Starting autostart entries by hand in the session.
+    pub fn autostart(&mut self) -> crate::apps::autostart::StartNow<'_> {
+        crate::apps::autostart::StartNow::new(self.live.reborrow())
+    }
+
     /// The bar's part, with its operations.
     pub fn bar(&mut self) -> bar::Bar<'_> {
         bar::Bar::new(&mut self.sessions.bar, self.live.reborrow())

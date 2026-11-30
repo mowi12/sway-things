@@ -26,6 +26,8 @@ use std::path::{Path, PathBuf};
 use super::entry::DesktopEntry;
 use super::installed::{shows_in, single_line};
 use crate::command::{Hook, SwayCmd, SwayText, TextError};
+use crate::i18n::Text;
+use crate::live::Live;
 use crate::manifest::HEADER;
 use crate::paths::Dirs;
 use crate::registry::Value;
@@ -91,8 +93,59 @@ impl Runner {
     /// # Errors
     ///
     /// A [`TextError`] for a command line sway can't take.
-    pub fn command(self) -> Result<SwayCmd, TextError> {
+    pub(crate) fn command(self) -> Result<SwayCmd, TextError> {
         SwayText::new(self.line()).map(|line| SwayCmd::exec(line, false))
+    }
+}
+
+/// What [`StartNow::start`] starts.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Start {
+    /// The XDG autostart entries, with the runner Sway Things starts them with at login.
+    All,
+    /// One item of `autostart.entries`, as stored.
+    Entry(String),
+}
+
+/// Starting autostart entries by hand in the session an applier changes
+/// (`applier.sessions_mut().autostart()`), on what it lends ([`Live`]).
+#[derive(Debug)]
+pub struct StartNow<'a> {
+    live: Live<'a>,
+}
+
+impl<'a> StartNow<'a> {
+    /// The operations on `live`.
+    pub fn new(live: Live<'a>) -> Self {
+        Self { live }
+    }
+
+    /// Whether there is a session to start them in.
+    pub fn in_session(&self) -> bool {
+        self.live.client.is_some()
+    }
+
+    /// Starts `start` in the session now, as the `exec` line of `70-autostart.conf` would. With
+    /// no runner stored there is nothing to start for [`Start::All`]; without a session,
+    /// nothing starts.
+    ///
+    /// # Errors
+    ///
+    /// The command line can't be sent to sway, or sway rejects it.
+    pub async fn start(&mut self, start: &Start) -> Result<(), Text> {
+        let command = match start {
+            Start::All => match Runner::stored(self.live.state) {
+                Some(runner) => runner.command().map_err(|error| error.text())?,
+                None => return Ok(()),
+            },
+            Start::Entry(item) => Entry::parse(item)
+                .and_then(|entry| entry.command())
+                .map_err(|error| error.text())?,
+        };
+        let Some(client) = self.live.client.as_deref_mut() else {
+            return Ok(());
+        };
+        client.run(&command).await.map_err(|error| error.text())
     }
 }
 

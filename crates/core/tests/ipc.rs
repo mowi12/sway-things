@@ -259,7 +259,7 @@ fn the_device_watch_starts_on_a_session_without_devices() -> Result<()> {
     run(async {
         let sway = Client::connect().await?;
         // The headless session has no input devices; hotplug is tested against a stand-in.
-        let watch = DeviceWatch::start(&sway).await?;
+        let watch = DeviceWatch::connect(sway.socket()).await?;
         assert!(
             watch.devices().iter().all(Device::is_connected),
             "{:?}",

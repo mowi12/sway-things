@@ -91,6 +91,22 @@ impl Client {
         Self::connect_to(socket_from(std::env::var_os("SWAYSOCK"))?).await
     }
 
+    /// The session for a hook kanshi runs: `$SWAYSOCK`, or where kanshi was started without it (a
+    /// systemd unit, say), sway's newest socket in `$XDG_RUNTIME_DIR`.
+    ///
+    /// # Errors
+    ///
+    /// The error of connecting.
+    pub(crate) async fn connect_for_hook() -> Result<Self, IpcError> {
+        if std::env::var_os("SWAYSOCK").is_some() {
+            return Self::connect().await;
+        }
+        match blocking::unblock(newest_socket).await {
+            Some(socket) => Self::connect_to(socket).await,
+            None => Self::connect().await,
+        }
+    }
+
     /// Connects to the compositor that listens on `socket` and reads which one it is.
     ///
     /// # Errors
@@ -384,6 +400,24 @@ async fn version(connection: &mut Connection) -> Result<Version, IpcError> {
         human_readable: reply.human_readable,
         loaded_config_file_name: reply.loaded_config_file_name,
     })
+}
+
+/// sway's newest IPC socket in `$XDG_RUNTIME_DIR`.
+///
+/// # Blocking
+///
+/// Reads `$XDG_RUNTIME_DIR` for sway's sockets.
+fn newest_socket() -> Option<PathBuf> {
+    std::fs::read_dir(std::env::var_os("XDG_RUNTIME_DIR")?)
+        .ok()?
+        .filter_map(Result::ok)
+        .filter(|entry| {
+            let name = entry.file_name();
+            let name = name.to_string_lossy();
+            name.starts_with("sway-ipc.") && name.ends_with(".sock")
+        })
+        .max_by_key(|entry| entry.metadata().and_then(|meta| meta.modified()).ok())
+        .map(|entry| entry.path())
 }
 
 /// The socket path from the value of `$SWAYSOCK`.

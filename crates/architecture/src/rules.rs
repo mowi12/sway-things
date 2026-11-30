@@ -81,6 +81,8 @@ pub const FRONT_END_VALUES: &[&str] = &[
     "core::command::hook::Needs",
     "core::command::hook::QuickSwitch",
     "core::ipc::compositor::Compositor",
+    // An error a page or the command line shows as text.
+    "core::ipc::IpcError",
     "core::sway_config::bindings::line::Keymap",
     "core::sway_config::bindings::line::Line",
     "core::sway_config::bindings::line::Flags",
@@ -95,6 +97,16 @@ pub const FRONT_END_VALUES: &[&str] = &[
     "core::sway_config::bindings::keys::keysym_key",
     "core::sway_config::bindings::keys::leaves_typing",
     "core::sway_config::bindings::keys::with_mod",
+    "core::sway_config::bindings::keys::Combo",
+    // The user's sway config as read, whose lines a page or the command line shows.
+    "core::sway_config::parse::SwayConfig",
+    "core::sway_config::parse::Directive",
+    // The errors of values a page or the command line checks, shown as text.
+    "core::sway_config::bindings::line::LineError",
+    "core::sway_config::bindings::command::CommandError",
+    "core::command::output::OutputError",
+    "core::command::input::InputError",
+    "core::command::bar::Modifier",
 ];
 
 /// The rule against registry keys spelled as string literals (R4).
@@ -421,6 +433,69 @@ pub fn front_ends(graph: &Graph) -> Vec<Violation> {
             })
         })
         .collect()
+}
+
+/// The calls of a front end to a function of the core whose signature names an item of the sway
+/// layer that isn't one of [`FRONT_END_VALUES`] (R3): a function that takes a sway client or
+/// sway's types, or returns a sway command, is no front-end API, even where the front end never
+/// names the item (it got a client from a method, say). Only path calls are seen
+/// ([`crate::blocking`]); a method call on a value is not. A violation names the function.
+pub fn front_end_calls(graph: &Graph, analysis: &Analysis) -> Vec<Violation> {
+    let modules = graph.modules();
+    let core = core_unit(graph);
+    let mut found = BTreeMap::new();
+    for caller in &analysis.functions {
+        let from = &modules[caller.module];
+        if !FRONT_END_CRATES.contains(&crate_of(from)) {
+            continue;
+        }
+        for used in &caller.uses {
+            let Target::Function(module, path) = &used.target else {
+                continue;
+            };
+            for &callee in analysis
+                .by_key
+                .get(&(*module, path.clone()))
+                .into_iter()
+                .flatten()
+            {
+                let callee = &analysis.functions[callee];
+                if Some(modules[callee.key.0].unit) != core {
+                    continue;
+                }
+                let sway_items: Vec<String> = callee
+                    .signature
+                    .iter()
+                    .filter(|(defining, _)| {
+                        modules[*defining]
+                            .top()
+                            .and_then(layer_of)
+                            .is_some_and(|(_, layer)| layer == SWAY)
+                    })
+                    .map(|(defining, item)| format!("{}::{item}", modules[*defining].name))
+                    .filter(|name| !FRONT_END_VALUES.contains(&name.as_str()))
+                    .collect();
+                if sway_items.is_empty() {
+                    continue;
+                }
+                found
+                    .entry((from.name.clone(), callee.name.clone()))
+                    .or_insert_with(|| Violation {
+                        rule: FRONT_ENDS,
+                        from: from.name.clone(),
+                        to: callee.name.clone(),
+                        location: format!("{}:{}", from.file, used.line),
+                        message: format!(
+                            "{} calls {}, whose signature names {}; a front end gets no sway client and                              hands over or gets back none of sway's types or commands. Call a use case                              of the core that connects or uses the applier's client itself (add one if                              there is none), and make this function crate-private",
+                            from.name,
+                            callee.name,
+                            sway_items.join(", ")
+                        ),
+                    });
+            }
+        }
+    }
+    found.into_values().collect()
 }
 
 /// The edges between top-level modules of the core that lie on a cycle (R2), leaving out the

@@ -23,7 +23,7 @@ pub const TITLE: &str = "Sway Things mirror";
 
 /// `no_focus` for the windows of the mirrors Sway Things starts: a picture that starts doesn't
 /// take the focus from where the user works.
-pub fn no_focus_command() -> crate::command::SwayCmd {
+pub(crate) fn no_focus_command() -> crate::command::SwayCmd {
     crate::command::SwayCmd::no_focus(
         crate::command::Criteria::new().exact(crate::command::CriteriaKey::Title, TITLE),
     )
@@ -162,7 +162,7 @@ pub fn missing(profiles: &Profiles, outputs: &Outputs) -> bool {
 /// # Errors
 ///
 /// The IPC errors of asking sway and of the commands.
-pub async fn start(
+pub(crate) async fn start(
     client: &mut crate::ipc::Client,
     profiles: &mut Profiles,
     problems: &mut Vec<Text>,
@@ -203,7 +203,7 @@ pub async fn start(
 /// # Errors
 ///
 /// The IPC errors of asking sway and of the command.
-pub async fn apply_keeping_focus(
+pub(crate) async fn apply_keeping_focus(
     client: &mut crate::ipc::Client,
     profiles: &Profiles,
     outputs: &Outputs,
@@ -288,7 +288,7 @@ async fn keep_focus(
 /// # Errors
 ///
 /// The IPC errors of asking sway and of the commands.
-pub async fn heal(
+pub(crate) async fn heal(
     client: &mut crate::ipc::Client,
     profiles: &mut Profiles,
     problems: &mut Vec<Text>,
@@ -324,7 +324,7 @@ fn not_saved(path: &std::path::Path, error: &std::io::Error) -> Text {
 /// # Errors
 ///
 /// The IPC errors of asking sway and of the commands.
-pub async fn gather_workspaces(
+pub(crate) async fn gather_workspaces(
     client: &mut crate::ipc::Client,
     profiles: &mut Profiles,
 ) -> Result<usize, crate::ipc::IpcError> {
@@ -469,7 +469,7 @@ pub fn workspace_name(name: &str) -> String {
 /// # Errors
 ///
 /// The IPC errors of asking sway and of the commands.
-pub async fn give_back_workspaces(
+pub(crate) async fn give_back_workspaces(
     client: &mut crate::ipc::Client,
     target: &str,
     names: &[String],
@@ -531,7 +531,7 @@ pub async fn give_back_workspaces(
 /// # Errors
 ///
 /// The IPC errors of asking sway and of the commands.
-pub async fn leave_ended(
+pub(crate) async fn leave_ended(
     client: &mut crate::ipc::Client,
     profiles: &Profiles,
 ) -> Result<usize, crate::ipc::IpcError> {

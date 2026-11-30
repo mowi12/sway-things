@@ -55,6 +55,7 @@ use gtk::glib::closure_local;
 use gtk::prelude::*;
 use gtk::subclass::prelude::*;
 use sway_things_core::apply::{Applier, Opened, Pending, Persisted};
+pub use sway_things_core::apps::autostart::Start;
 use sway_things_core::conflict::{Known, Report};
 use sway_things_core::devices::Devices;
 use sway_things_core::generate::{self, GeneratedFile, Locations, OnDisk};
@@ -143,15 +144,6 @@ enum Op {
     Session(SessionOp),
 }
 
-/// What [`Model::start_autostart`] starts now.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Start {
-    /// The XDG autostart entries, with the runner Sway Things starts them with at login.
-    All,
-    /// One item of `autostart.entries`, as stored.
-    Entry(String),
-}
-
 /// What the model does with the session and its files, besides changing a setting.
 #[derive(Debug, Clone, PartialEq)]
 enum SessionOp {
@@ -170,6 +162,8 @@ enum SessionOp {
     BarModules(sway_things_core::bar::Modules),
     /// Has the waybar processes of the session that run our config read it again.
     ReloadBar,
+    /// Shows the next picture of the collection of an output, or of every output.
+    NextPicture(Option<String>),
 }
 
 /// What the model works with once it is loaded.
@@ -388,8 +382,8 @@ impl Model {
         model
     }
 
-    fn start(&self, mut applier: Applier, status: IncludeStatus, autosave: bool) {
-        let socket = applier.client().map(|client| client.socket().to_path_buf());
+    fn start(&self, applier: Applier, status: IncludeStatus, autosave: bool) {
+        let socket = applier.socket();
         let mut devices = Devices::default();
         devices.set_stored(applier.state());
         let mut outputs = Outputs::default();
@@ -1044,6 +1038,14 @@ impl Model {
         .into_iter()
         .map(|(path, _, text)| (path, text))
         .collect()
+    }
+
+    /// Shows the next picture of the collection of `output` (`None`: every output) now. A
+    /// failure is reported for the collection's setting (`failed`).
+    pub fn next_picture(&self, output: Option<&str>) {
+        self.queue(Op::Session(SessionOp::NextPicture(
+            output.map(str::to_owned),
+        )));
     }
 
     /// Has the waybar processes of the session that run our config read it again.

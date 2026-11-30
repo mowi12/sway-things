@@ -292,13 +292,18 @@ impl Entry {
         }
     }
 
+    /// Whether sway can take its command line, so it can be started now.
+    pub fn can_start(&self) -> bool {
+        self.command().is_ok()
+    }
+
     /// The `exec` command that starts it: written to `70-autostart.conf`, or sent to sway to
     /// start it now.
     ///
     /// # Errors
     ///
     /// [`ValueError::NotSwayText`] for a command line sway can't take.
-    pub fn command(&self) -> Result<SwayCmd, ValueError> {
+    pub(crate) fn command(&self) -> Result<SwayCmd, ValueError> {
         let line = SwayText::new(self.command_line()).map_err(ValueError::NotSwayText)?;
         Ok(SwayCmd::exec(line, false))
     }
