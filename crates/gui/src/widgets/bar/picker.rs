@@ -93,7 +93,8 @@ pub fn open(ctx: &Rc<Ctx>, anchor: &gtk::Widget, key: &'static str) {
     window.set_child(Some(&root));
     let modules = ctx
         .model()
-        .bar_modules()
+        .bar()
+        .modules()
         .and_then(Result::ok)
         .unwrap_or_default();
     let mut groups: Vec<Group> = Vec::new();
@@ -360,10 +361,10 @@ fn add(ctx: &Rc<Ctx>, anchor: &gtk::Widget, key: &'static str, pick: Pick) {
             let name = lanes::free_name(ctx, module.name);
             // Another instance starts from the definition of the item it copies.
             if name != module.name {
-                if let Some(Ok(mut modules)) = ctx.model().bar_modules() {
+                if let Some(Ok(mut modules)) = ctx.model().bar().modules() {
                     if let Some(definition) = modules.definition(module.name) {
                         modules.set(&name, definition);
-                        ctx.model().set_bar_modules(modules);
+                        ctx.model().bar().set_modules(modules);
                     }
                 }
             }
@@ -433,9 +434,9 @@ fn add_template(
         return;
     };
     let name = lanes::free_name(ctx, &template.module_name());
-    if let Some(Ok(mut modules)) = ctx.model().bar_modules() {
+    if let Some(Ok(mut modules)) = ctx.model().bar().modules() {
         modules.set(&name, definition);
-        ctx.model().set_bar_modules(modules);
+        ctx.model().bar().set_modules(modules);
     }
     lanes::add_item(ctx, key, &name);
     let text = trf(
@@ -488,12 +489,13 @@ fn choose_main(
             else {
                 return;
             };
-            let (Some(_), Some(files)) =
-                (install(&ctx, &anchor, template), ctx.model().waybar_files())
-            else {
+            let (Some(_), Some(files)) = (
+                install(&ctx, &anchor, template),
+                ctx.model().bar().waybar_files(),
+            ) else {
                 return;
             };
-            let Some(Ok(mut modules)) = ctx.model().bar_modules() else {
+            let Some(Ok(mut modules)) = ctx.model().bar().modules() else {
                 return;
             };
             let definitions = template.definitions(&files, main);
@@ -501,7 +503,7 @@ fn choose_main(
             for (part, definition) in definitions {
                 modules.set(&part, definition);
             }
-            ctx.model().set_bar_modules(modules);
+            ctx.model().bar().set_modules(modules);
             if !lanes::taken(&ctx, &name) {
                 lanes::add_item(&ctx, key, &name);
             }
@@ -517,7 +519,7 @@ fn choose_main(
 /// Copies `template`'s script, if it has one; its module's definition, or `None` if the script
 /// couldn't be copied (said in a dialog).
 fn install(ctx: &Ctx, anchor: &gtk::Widget, template: &Template) -> Option<Map<String, Json>> {
-    let (files, status) = (ctx.model().waybar_files()?, ctx.model().status()?);
+    let (files, status) = (ctx.model().bar().waybar_files()?, ctx.model().status()?);
     let installed = status
         .write_access()
         .map_err(|read_only| read_only.text().translated())

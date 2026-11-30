@@ -198,7 +198,7 @@ pub fn new_command(ctx: &Rc<Ctx>, anchor: &gtk::Widget, key: &'static str) {
     reason = "the parts of one dialog, read best in order"
 )]
 fn build(ctx: &Rc<Ctx>, anchor: &gtk::Widget, name: &str, add_to: Option<&'static str>) {
-    let modules = match ctx.model().bar_modules() {
+    let modules = match ctx.model().bar().modules() {
         Some(Ok(modules)) => modules,
         Some(Err(error)) => {
             let window = anchor.root().and_downcast::<gtk::Window>();
@@ -282,9 +282,9 @@ fn build(ctx: &Rc<Ctx>, anchor: &gtk::Widget, name: &str, add_to: Option<&'stati
         let closing = window.downgrade();
         reset.connect_clicked(move |_| {
             if let Some(ctx) = weak.upgrade() {
-                if let Some(Ok(mut modules)) = ctx.model().bar_modules() {
+                if let Some(Ok(mut modules)) = ctx.model().bar().modules() {
                     modules.reset(&name);
-                    ctx.model().set_bar_modules(modules);
+                    ctx.model().bar().set_modules(modules);
                 }
             }
             if let Some(window) = closing.upgrade() {
@@ -864,11 +864,11 @@ fn store(form: &Form, ctx: &Rc<Ctx>, name: &str, add_to: Option<&'static str>) -
         }
         None => name.to_owned(),
     };
-    let Some(Ok(mut modules)) = ctx.model().bar_modules() else {
+    let Some(Ok(mut modules)) = ctx.model().bar().modules() else {
         return false;
     };
     modules.set(&target, definition);
-    ctx.model().set_bar_modules(modules);
+    ctx.model().bar().set_modules(modules);
     if let Some(key) = add_to {
         lanes::add_item(ctx, key, &target);
     }

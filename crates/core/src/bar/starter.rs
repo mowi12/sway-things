@@ -71,6 +71,10 @@ impl Starter {
     /// How the user's sway config `config` (outside our generated files in `generated`) starts
     /// waybar, or whether a waybar runs as a unit (`running`). A line comes before a unit: the
     /// line is what the user can change.
+    ///
+    /// # Blocking
+    ///
+    /// Resolves the paths of the user's sway config files.
     pub fn detect(
         config: &SwayConfig,
         generated: &Path,
@@ -152,6 +156,10 @@ impl Starter {
 /// The `bar` blocks of the user's sway config that run swaybar (no `swaybar_command` with
 /// another program) and that Sway Things didn't take over: a bar next to ours. Each with the
 /// line it starts on ([`super::takeover::bars`]).
+///
+/// # Blocking
+///
+/// Reads the user's sway config files ([`super::takeover::bars`]).
 pub fn swaybars(config: &SwayConfig, generated: &Path) -> Vec<(PathBuf, usize)> {
     super::takeover::bars(config, generated)
         .into_iter()
@@ -565,6 +573,10 @@ pub struct Commands {
 
 /// The commands for `edit`: `#` in front of the line that starts waybar, or of every line of the
 /// `bar { … }` block it is in; `None` where the file or the end of the block can't be read.
+///
+/// # Blocking
+///
+/// Reads the user's sway config file the edit is in.
 pub fn handover_commands(edit: &Handover) -> Option<Commands> {
     let real = std::fs::canonicalize(&edit.line.file).ok()?;
     let (first, last) = match edit.edit {

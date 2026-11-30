@@ -122,10 +122,7 @@ pub fn section(ctx: &Rc<Ctx>) -> gtk::Box {
 
 /// The bars of the user's sway config that can be taken over, and whether the first runs waybar.
 fn takeable(ctx: &Ctx) -> (Vec<String>, bool) {
-    let (Some(status), Some(locations)) = (ctx.model().status(), ctx.model().locations()) else {
-        return (Vec::new(), false);
-    };
-    let bars = takeover::bars(status.config(), locations.directory());
+    let bars = ctx.model().bar().bars();
     let theirs: Vec<&takeover::Bar> = bars.iter().filter(|bar| bar.can_take()).collect();
     let waybar = theirs
         .first()
@@ -170,7 +167,7 @@ impl Part {
             self.show(&ctx, None);
             return;
         }
-        let files = ctx.model().waybar_files();
+        let files = ctx.model().bar().waybar_files();
         let weak = Rc::downgrade(self);
         glib::spawn_future_local(async move {
             let runs = gtk::gio::spawn_blocking(move || ours_runs(files.as_ref()))
@@ -196,10 +193,14 @@ impl Part {
         let taken = ctx.list(keys::TAKE_OVER);
         let active = backend == Value::Choice("waybar".to_owned()) && !taken.is_empty();
         let trial = self.trial.borrow().clone();
+        // With what the offer shows of the user's config and of waybar, which the model reads
+        // off the main context and may bring after the page is built.
         let key = format!(
-            "{backend:?}|{taken:?}|{:?}|{:?}",
+            "{backend:?}|{taken:?}|{:?}|{:?}|{:?}|{}",
             trial.as_ref().map(Trial::left),
-            self.said.borrow()
+            self.said.borrow(),
+            takeable(ctx),
+            ctx.model().bar().installed()
         );
         if self.shown.replace(key.clone()) == key {
             return;
@@ -395,7 +396,7 @@ impl Part {
         let use_ours = gtk::Button::with_label(tr(msg!("Use Sway Things' Bar")));
         use_ours.add_css_class("suggested-action");
         use_ours.set_halign(gtk::Align::Start);
-        let installed = process::installed();
+        let installed = ctx.model().bar().installed();
         use_ours.set_sensitive(ctx.writable() && installed);
         if !installed {
             self.root

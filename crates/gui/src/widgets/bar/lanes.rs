@@ -110,7 +110,7 @@ fn commit(ctx: &Ctx, before: Modules, lists: &[Vec<String>], modules: Modules) {
     let changed_modules = modules != before;
     ctx.remember_with(ctx.snapshot(&keys), changed_modules.then_some(before));
     if changed_modules {
-        ctx.model().set_bar_modules(modules);
+        ctx.model().bar().set_modules(modules);
     }
     // Lists that gain items first, then those that lose them: an item is never missing.
     let mut order: Vec<usize> = (0..LANES.len()).collect();

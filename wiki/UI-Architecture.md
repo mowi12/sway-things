@@ -235,37 +235,47 @@
   after it), and tells the page which daemon it is about, so only that daemon's sections show
   ([Notifications](Backends.md#notifications)).
 - **Bar page** (`crates/gui/src/widgets/bar/`): its parts share a `Ctx` while the page is built (the model and the steps
-  Ctrl+Z takes back, each the values of the settings it changed before). On a `changed` the preview, the lanes and the
-  looks read the module definitions in `bar.jsonc` and the user's own stylesheet once, through `Ctx::shown_modules` and
-  `Ctx::shown_user_css`, kept until the main loop turns to its next source, and hand them to `Model::bar_preview_css`
-  and `Model::bar_preset_css`, with the stylesheets confined last (`Ctx::scoped`, a `bar::preview::Scoped`); a change
-  made on the page reads them again (`Ctx::modules`). Whether a module can work here (a battery, a program in `$PATH`,
-  …) and which programs the templates miss is checked once per build of the page, off the main loop
-  (`bar::catalog::Present::check` in `gio::spawn_blocking`); until it returns everything counts as there, then the
-  preview, the lanes and the looks draw again (`follow_present`), and the picker asks `Ctx::present`. Above the rows
-  (`parts::before_rows`) the preview (`preview.rs`: for waybar, `mimic.rs` builds the widgets waybar builds, with its
-  names and classes, a `widget` node per module from a `Box` subclass, and draws them with the stylesheet waybar gets,
-  ours and the user's own, confined to the preview by `bar::preview` and loaded above the user's `gtk.css` after a rule
-  that unsets every property; for swaybar a CSS provider of its own from the look, `bar::style::preview`; over the
-  wallpaper of the Wallpaper page, drawn from a scaled copy read off the main loop; its text summary is the accessible
-  description; on a `changed` it loads a stylesheet only when its text changed, since that restyles the window, and
-  builds the items again only when what they are built from changed: the names, the definitions, the stylesheets and the
-  bar program) and the card of the bar program (`backend.rs`: its state in one line, the dialog that switches it and
-  says what the other program can't show, and in _Details_ how the bar runs, `status.rs`, read again every three seconds
-  while shown). The rows of the bar program and the item lists are built but not shown (`parts::is_hidden`); their
-  widgets stand for them in deep links (`parts::anchors`). In their place the lanes (`lanes.rs`): three `ListBox`es side
-  by side, the same width each; a row is dragged (`DragSource` with the lane and place, `DropTarget` on the lane with a
-  line where it lands), moved with Alt and the arrows, or from its ⋯ menu; the focus follows a moved row, a move is
-  announced, and a removal shows a note with _Undo_ (`toast.rs`). _Add Item…_ opens the picker (`picker.rs`: a search,
-  the catalog and the templates by category, badges for what is missing). An item's dialog (`dialog.rs`) has basic rows
-  per item that fill in the advanced form: a field per option of the catalog, numbers checked against their range,
-  drop-downs with waybar's default first, and the options the catalog doesn't know (or a value of another type, like
-  `"interval": "once"`) as JSON; a command of the user's has its own rows (`script.rs`) with _Test_, which runs it off
-  the main loop. Above the height the sizes, above the colors the looks as cards (`presets.rs`: each card's bar is
-  `mimic::mini_bar` of the first items, with the look's stylesheet from `Model::bar_preset_css` confined to a class of
-  its own in one provider, loaded again only when its text changed, at real size, scaled down by a CSS `transform` and
-  cut to the card), below the text color its contrast, below the status command the files (`files.rs`). Module and file
-  names, the user's config lines, Waybar's options and a command's output are only ever set as plain label text.
+  Ctrl+Z takes back, each the values of the settings it changed before). What the page reads of files is the model's bar
+  part (`Model::bar`, a `BarController` in `crates/gui/src/model/bar.rs`): the module definitions in `bar.jsonc`, the
+  user's own stylesheet, the bars of the user's sway config (`bar::takeover::bars`) and whether waybar is installed are
+  read in `gio::spawn_blocking` once the page is built and after every change of the model (`BarController::follow`, one
+  read at a time, another after it if the model changed meanwhile), kept, and the model says it changed when a read
+  found something else. The parts and the actions read what is kept, never the files; a change of the module definitions
+  made on the page is kept at once (`BarController::set_modules`), before it is written. On a `changed` the preview, the
+  lanes and the looks take the kept module definitions and stylesheet once, through `Ctx::shown_modules` and
+  `Ctx::shown_user_css`, and hand them to `BarController::preview_css` and `BarController::preset_css`, with the
+  stylesheets confined last (`Ctx::scoped`, a `bar::preview::Scoped`). The box of how the bar runs (`status.rs`) reads
+  what it shows besides the settings in one `gio::spawn_blocking` per update (`Reads`: the running waybars, the user's
+  waybar config, what starts waybar, the swaybars of the user's config, the handover's commands, the bar's last problem,
+  `PATH`). The takeover's check of waybar's log stays on the main context: it looks at the modification time and reads
+  the log of our own launcher, a few lines, twice a second only while a takeover waits to be kept. Whether a module can
+  work here (a battery, a program in `$PATH`, …) and which programs the templates miss is checked once per build of the
+  page, off the main loop (`bar::catalog::Present::check` in `gio::spawn_blocking`); until it returns everything counts
+  as there, then the preview, the lanes and the looks draw again (`follow_present`), and the picker asks `Ctx::present`.
+  Above the rows (`parts::before_rows`) the preview (`preview.rs`: for waybar, `mimic.rs` builds the widgets waybar
+  builds, with its names and classes, a `widget` node per module from a `Box` subclass, and draws them with the
+  stylesheet waybar gets, ours and the user's own, confined to the preview by `bar::preview` and loaded above the user's
+  `gtk.css` after a rule that unsets every property; for swaybar a CSS provider of its own from the look,
+  `bar::style::preview`; over the wallpaper of the Wallpaper page, drawn from a scaled copy read off the main loop; its
+  text summary is the accessible description; on a `changed` it loads a stylesheet only when its text changed, since
+  that restyles the window, and builds the items again only when what they are built from changed: the names, the
+  definitions, the stylesheets and the bar program) and the card of the bar program (`backend.rs`: its state in one
+  line, the dialog that switches it and says what the other program can't show, and in _Details_ how the bar runs,
+  `status.rs`, read again every three seconds while shown). The rows of the bar program and the item lists are built but
+  not shown (`parts::is_hidden`); their widgets stand for them in deep links (`parts::anchors`). In their place the
+  lanes (`lanes.rs`): three `ListBox`es side by side, the same width each; a row is dragged (`DragSource` with the lane
+  and place, `DropTarget` on the lane with a line where it lands), moved with Alt and the arrows, or from its ⋯ menu;
+  the focus follows a moved row, a move is announced, and a removal shows a note with _Undo_ (`toast.rs`). _Add Item…_
+  opens the picker (`picker.rs`: a search, the catalog and the templates by category, badges for what is missing). An
+  item's dialog (`dialog.rs`) has basic rows per item that fill in the advanced form: a field per option of the catalog,
+  numbers checked against their range, drop-downs with waybar's default first, and the options the catalog doesn't know
+  (or a value of another type, like `"interval": "once"`) as JSON; a command of the user's has its own rows
+  (`script.rs`) with _Test_, which runs it off the main loop. Above the height the sizes, above the colors the looks as
+  cards (`presets.rs`: each card's bar is `mimic::mini_bar` of the first items, with the look's stylesheet from
+  `Model::bar_preset_css` confined to a class of its own in one provider, loaded again only when its text changed, at
+  real size, scaled down by a CSS `transform` and cut to the card), below the text color its contrast, below the status
+  command the files (`files.rs`). Module and file names, the user's config lines, Waybar's options and a command's
+  output are only ever set as plain label text.
 - **Workspaces page** (`crates/gui/src/widgets/workspaces.rs`): below the rows of `workspaces.count` and
   `workspaces.placement`, a map with a card per display that takes workspaces, holding the numbers the placement rule
   gives it (`DisplaysController::placement`). A click on a number sends it to the next display, a drag onto another card

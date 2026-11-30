@@ -60,6 +60,10 @@ pub struct UserCss {
 
 impl UserCss {
     /// The user's own stylesheet `state` names, on or off, read; `None` if none is set.
+    ///
+    /// # Blocking
+    ///
+    /// Reads the stylesheet, a path the user picks.
     pub fn read(state: &State) -> Option<Self> {
         let path = PathBuf::from(style::extra_css(state)?);
         let text = read_limited(&path);

@@ -568,7 +568,7 @@ fn refresh(ctx: &Rc<Ctx>, class: &str, provider: &gtk::CssProvider, parts: &Part
         _ => "top".to_owned(),
     };
     let vertical = matches!(position.as_str(), "left" | "right") && backend != Backend::Swaybar;
-    let Some(mut look) = ctx.model().bar_look(None) else {
+    let Some(mut look) = ctx.model().bar().look(None) else {
         return String::new();
     };
     let theme = match ctx.value(keys::THEME) {
@@ -597,7 +597,7 @@ fn refresh(ctx: &Rc<Ctx>, class: &str, provider: &gtk::CssProvider, parts: &Part
     let stylesheets = part("bar preview css", || {
         if waybar {
             let user = ctx.shown_user_css();
-            let preview_css = ctx.model().bar_preview_css(
+            let preview_css = ctx.model().bar().preview_css(
                 bar_class,
                 &modules,
                 (*user).as_ref(),

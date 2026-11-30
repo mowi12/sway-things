@@ -384,7 +384,8 @@ fn check_item_dialog(fixture: &Fixture, window: &Window) -> Outcome {
     wait_for_model(&fixture.model)?;
     let definition = fixture
         .model
-        .bar_modules()
+        .bar()
+        .modules()
         .and_then(Result::ok)
         .and_then(|modules| modules.definition("clock"))
         .unwrap_or_default();
@@ -462,7 +463,8 @@ fn check_command(fixture: &Fixture, window: &Window) -> Outcome {
     wait_for_model(&fixture.model)?;
     let definition = fixture
         .model
-        .bar_modules()
+        .bar()
+        .modules()
         .and_then(Result::ok)
         .and_then(|modules| modules.definition("custom/hello"))
         .unwrap_or_default();
@@ -767,7 +769,7 @@ fn check_bar_preview() -> Outcome {
             modules.set(name, definition.clone());
         }
     }
-    model.set_bar_modules(modules);
+    model.bar().set_modules(modules);
     wait_for_model(model)?;
     let window = open(&fixture, Page::Bar)?;
     let content = window
@@ -1339,7 +1341,8 @@ fn menu_entry(menu: &gtk::MenuButton, label: &str) -> Outcome {
 /// The members of group `name`, as `bar.jsonc` holds them.
 fn members(model: &Model, name: &str) -> Result<Vec<String>, String> {
     let modules = model
-        .bar_modules()
+        .bar()
+        .modules()
         .and_then(Result::ok)
         .ok_or_else(|| "  bar.jsonc can't be read".to_owned())?;
     Ok(sway_things_core::bar::groups::members_of(&modules, name))
@@ -1445,7 +1448,8 @@ fn check_bar_groups() -> Outcome {
     wait_for_model(model)?;
     settle(&window)?;
     let modules = model
-        .bar_modules()
+        .bar()
+        .modules()
         .and_then(Result::ok)
         .ok_or_else(|| "  bar.jsonc can't be read".to_owned())?;
     ensure(

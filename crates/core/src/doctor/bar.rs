@@ -14,15 +14,39 @@ use crate::i18n::Text;
 use crate::include::WriteAccess;
 use crate::msg;
 
+/// What the checks of the bar read of the user's files: their sway config's bars and the module
+/// definitions, read on the blocking pool ([`Checkup::bar_reads`]).
+struct BarReads {
+    /// The bars of the user's config ([`crate::bar::takeover::bars`]).
+    bars: Vec<crate::bar::takeover::Bar>,
+    /// The bar blocks of the user's config that start swaybar ([`process::swaybars`]).
+    swaybars: Vec<(std::path::PathBuf, usize)>,
+    /// The module definitions; `None` without a settings directory.
+    modules: Option<Result<Modules, crate::bar::ModulesError>>,
+}
+
 impl<V: Validate> Checkup<'_, V> {
+    /// Reads what the checks of the bar need of the user's files, on the blocking pool.
+    async fn bar_reads(&self) -> BarReads {
+        let config = self.status.config().clone();
+        let generated = self.locations.directory().to_path_buf();
+        let path = Modules::path_of(self.state);
+        blocking::unblock(move || BarReads {
+            bars: crate::bar::takeover::bars(&config, &generated),
+            swaybars: process::swaybars(&config, &generated),
+            modules: path.map(|path| Modules::load(&path)),
+        })
+        .await
+    }
+
     /// The findings about the bar.
     pub(super) async fn bar(&self, findings: &mut Vec<Finding>) {
         let backend = Backend::of(self.state);
         if backend == Backend::None {
             return;
         }
-        let generated = self.locations.directory();
-        for (file, line) in process::swaybars(self.status.config(), generated) {
+        let reads = self.bar_reads().await;
+        for (file, line) in reads.swaybars.iter().cloned() {
             findings.push(
                 Finding::new(
                     Code::BarOther,
@@ -36,7 +60,7 @@ impl<V: Validate> Checkup<'_, V> {
             );
         }
         if backend == Backend::Waybar {
-            self.bars_taken(findings);
+            self.bars_taken(&reads.bars, findings);
         }
         if backend == Backend::Swaybar {
             findings.push(Finding::new(
@@ -63,7 +87,7 @@ impl<V: Validate> Checkup<'_, V> {
         let Some(files) = WaybarFiles::of(self.state) else {
             return;
         };
-        if !self.bar_files(&files, findings) {
+        if !self.bar_files(&files, reads.modules, findings) {
             return;
         }
         if !looks || !matches!(self.found, super::Found::Session(_)) {
@@ -74,12 +98,11 @@ impl<V: Validate> Checkup<'_, V> {
 
     /// The bars of the user's that Sway Things' waybar shows in place of, and stored ones their
     /// config doesn't make before our include.
-    fn bars_taken(&self, findings: &mut Vec<Finding>) {
+    fn bars_taken(&self, bars: &[crate::bar::takeover::Bar], findings: &mut Vec<Finding>) {
         let stored = match self.state.get(crate::registry::bar::TAKE_OVER, None) {
             Some(crate::registry::Value::List(ids)) => ids.clone(),
             _ => return,
         };
-        let bars = crate::bar::takeover::bars(self.status.config(), self.locations.directory());
         for id in stored {
             match bars.iter().find(|bar| bar.id == id && bar.can_take()) {
                 Some(bar) => findings.push(
@@ -120,10 +143,16 @@ impl<V: Validate> Checkup<'_, V> {
     /// Which waybar runs, what went wrong when it was last started, and a line that may start
     /// it. `/proc` is read for the running waybar processes off the executor.
     async fn bar_running(&self, files: &WaybarFiles, findings: &mut Vec<Finding>) {
-        let generated = self.locations.directory();
         let running = process::running_unblocked().await;
         let ours = running.iter().filter(|waybar| waybar.runs(files)).count();
-        let starter = Starter::detect(self.status.config(), generated, &running, files);
+        let starter = {
+            let (config, generated) = (
+                self.status.config().clone(),
+                self.locations.directory().to_path_buf(),
+            );
+            let (running, files) = (running.clone(), files.clone());
+            blocking::unblock(move || Starter::detect(&config, &generated, &running, &files)).await
+        };
         if let Some(problem) = process::last_problem() {
             findings.push(
                 Finding::new(Code::BarRunning, Severity::Problem, problem.text()).with_hint(
@@ -196,9 +225,15 @@ impl<V: Validate> Checkup<'_, V> {
         findings.push(finding);
     }
 
-    /// The findings about the files for waybar; `false` if the module definitions can't be read.
-    fn bar_files(&self, files: &WaybarFiles, findings: &mut Vec<Finding>) -> bool {
-        let modules = match Modules::path_of(self.state).map(|path| Modules::load(&path)) {
+    /// The findings about the files for waybar, with the module definitions as read; `false` if
+    /// they can't be read.
+    fn bar_files(
+        &self,
+        files: &WaybarFiles,
+        modules: Option<Result<Modules, crate::bar::ModulesError>>,
+        findings: &mut Vec<Finding>,
+    ) -> bool {
+        let modules = match modules {
             Some(Ok(modules)) => modules,
             Some(Err(error)) => {
                 findings.push(Finding::new(Code::BarFile, Severity::Problem, error.text()));
@@ -249,7 +284,7 @@ impl<V: Validate> Checkup<'_, V> {
     /// # Errors
     ///
     /// The first file that isn't ours or can't be written; the others are still written.
-    pub(super) fn fix_bar(&self, access: &WriteAccess) -> Result<(), BarError> {
+    pub(super) async fn fix_bar(&self, access: &WriteAccess) -> Result<(), BarError> {
         if Backend::of(self.state) != Backend::Waybar {
             return Ok(());
         }
@@ -257,7 +292,7 @@ impl<V: Validate> Checkup<'_, V> {
         else {
             return Ok(());
         };
-        let Ok(modules) = Modules::load(&path) else {
+        let Ok(modules) = blocking::unblock(move || Modules::load(&path)).await else {
             return Ok(());
         };
         waybar::write(

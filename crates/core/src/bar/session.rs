@@ -63,9 +63,25 @@ impl Session {
     /// # Errors
     ///
     /// A [`ModulesError`] if the file can't be read.
+    ///
+    /// # Blocking
+    ///
+    /// Reads `bar.jsonc`, which the user may edit.
     pub fn modules(state: &State) -> Result<Modules, ModulesError> {
         match Modules::path_of(state) {
             Some(path) => Modules::load(&path),
+            None => Ok(Modules::default()),
+        }
+    }
+
+    /// [`Session::modules`] on the blocking pool.
+    ///
+    /// # Errors
+    ///
+    /// Those of [`Session::modules`].
+    pub async fn modules_unblocked(state: &State) -> Result<Modules, ModulesError> {
+        match Modules::path_of(state) {
+            Some(path) => blocking::unblock(move || Modules::load(&path)).await,
             None => Ok(Modules::default()),
         }
     }
@@ -118,9 +134,9 @@ impl Session {
     }
 
     /// How waybar is started outside Sway Things' files, as the user's sway config and the
-    /// running processes say; `/proc` is read on the blocking pool.
+    /// running processes say; `/proc` and the user's files are read on the blocking pool.
     pub async fn starter(&self, live: &Live<'_>) -> Starter {
-        let (Some(config), Some(files)) = (self.sway.as_ref(), WaybarFiles::of(live.state)) else {
+        let (Some(config), Some(files)) = (self.sway.clone(), WaybarFiles::of(live.state)) else {
             return Starter::Nothing;
         };
         let running = if self.processes {
@@ -128,7 +144,8 @@ impl Session {
         } else {
             Vec::new()
         };
-        Starter::detect(config, live.generated, &running, &files)
+        let generated = live.generated.to_path_buf();
+        blocking::unblock(move || Starter::detect(&config, &generated, &running, &files)).await
     }
 
     /// Sets up the bar as the settings say: see the module's description. What runs is looked
@@ -242,7 +259,7 @@ impl Session {
         files: &WaybarFiles,
         access: &WriteAccess,
     ) {
-        let modules = match Self::modules(live.state) {
+        let modules = match Self::modules_unblocked(live.state).await {
             Ok(modules) => modules,
             Err(error) => {
                 self.problem = Some(error.text());
@@ -300,6 +317,10 @@ impl<'a> Bar<'a> {
     /// # Errors
     ///
     /// A [`ModulesError`] if the file can't be read.
+    ///
+    /// # Blocking
+    ///
+    /// Reads `bar.jsonc`, which the user may edit.
     pub fn modules(&self) -> Result<Modules, ModulesError> {
         Session::modules(self.live.state)
     }

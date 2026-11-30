@@ -146,7 +146,7 @@ impl Presets {
                 }
             }
             draw_thumbs(&ctx, &thumbs, &provider, &drawn);
-            let current = part("bar cards current preset", || ctx.model().bar_preset());
+            let current = part("bar cards current preset", || ctx.model().bar().preset());
             for (id, card) in &cards {
                 card.select(current == Some(*id));
             }
@@ -196,7 +196,7 @@ fn draw_thumbs(
         let mut scoped = ctx.scoped();
         for thumb in thumbs {
             rules.push_str(&mimic::reset(&thumb.class));
-            if let Some(css) = ctx.model().bar_preset_css(
+            if let Some(css) = ctx.model().bar().preset_css(
                 Some(thumb.preset.id),
                 &thumb.class,
                 &modules,
