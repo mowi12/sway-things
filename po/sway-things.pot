@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-11-30 13:17+0100\n"
+"POT-Creation-Date: 2026-11-30 20:59+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -243,59 +243,7 @@ msgid "The generated files couldn't be written: {error}."
 msgstr ""
 
 #: crates/cli/src/doctor.rs
-msgid "Checking the compositor…"
-msgstr ""
-
-#: crates/cli/src/doctor.rs
-msgid "Checking your sway config…"
-msgstr ""
-
-#: crates/cli/src/doctor.rs
-msgid "Checking the settings files…"
-msgstr ""
-
-#: crates/cli/src/doctor.rs
-msgid "Checking the generated files…"
-msgstr ""
-
-#: crates/cli/src/doctor.rs
-#, rust-format
-msgid "Validating {file} with sway…"
-msgstr ""
-
-#: crates/cli/src/doctor.rs
-msgid "Comparing your config with the stored settings…"
-msgstr ""
-
-#: crates/cli/src/doctor.rs
-msgid "Checking the default apps and what starts at login…"
-msgstr ""
-
-#: crates/cli/src/doctor.rs
-msgid "Checking what scanners need…"
-msgstr ""
-
-#: crates/cli/src/doctor.rs
-msgid "Checking the environment and the portals…"
-msgstr ""
-
-#: crates/cli/src/doctor.rs
 msgid "Writing the generated files and validating them with sway…"
-msgstr ""
-
-#. TRANSLATORS: A status word of `sway-things doctor`, in a column before each finding.
-#: crates/cli/src/doctor.rs
-msgid "ok"
-msgstr ""
-
-#. TRANSLATORS: A status word of `sway-things doctor`, in a column before each finding.
-#: crates/cli/src/doctor.rs
-msgid "warning"
-msgstr ""
-
-#. TRANSLATORS: A status word of `sway-things doctor`, in a column before each finding.
-#: crates/cli/src/doctor.rs
-msgid "problem"
 msgstr ""
 
 #. TRANSLATORS: The heading of what `sway-things doctor --fix` did.
@@ -306,53 +254,6 @@ msgstr ""
 #: crates/cli/src/doctor.rs
 #, rust-format
 msgid "wrote {file}"
-msgstr ""
-
-#: crates/cli/src/doctor.rs
-#, rust-format
-msgid "Run `{command}` to write the generated files again."
-msgstr ""
-
-#: crates/cli/src/doctor.rs
-msgid "Everything is fine."
-msgstr ""
-
-#: crates/cli/src/doctor.rs
-msgid "no problems"
-msgstr ""
-
-#: crates/cli/src/doctor.rs
-#, rust-format
-msgid "{count} problem"
-msgid_plural "{count} problems"
-msgstr[0] ""
-msgstr[1] ""
-
-#: crates/cli/src/doctor.rs
-msgid "no warnings"
-msgstr ""
-
-#: crates/cli/src/doctor.rs
-#, rust-format
-msgid "{count} warning"
-msgid_plural "{count} warnings"
-msgstr[0] ""
-msgstr[1] ""
-
-#: crates/cli/src/doctor.rs
-#, rust-format
-msgid "{problems}, {warnings}."
-msgstr ""
-
-#. TRANSLATORS: Before a command that fixes a finding of `sway-things doctor`.
-#: crates/cli/src/doctor.rs
-#, rust-format
-msgid "Fix: {command}"
-msgstr ""
-
-#: crates/cli/src/doctor.rs
-#, rust-format
-msgid "Fix: {command} (your changes to the file are lost)"
 msgstr ""
 
 #. TRANSLATORS: `sway-things hook displays` switched on a display because no
@@ -2873,6 +2774,106 @@ msgstr ""
 #: crates/core/src/doctor/mod.rs
 #, rust-format
 msgid "{place}: the config is too big; the rest wasn't read."
+msgstr ""
+
+#. TRANSLATORS: A status word of `sway-things doctor`, in a column before each finding.
+#: crates/core/src/doctor/report.rs
+msgid "ok"
+msgstr ""
+
+#. TRANSLATORS: A status word of `sway-things doctor`, in a column before each finding.
+#: crates/core/src/doctor/report.rs
+msgid "warning"
+msgstr ""
+
+#. TRANSLATORS: A status word of `sway-things doctor`, in a column before each finding.
+#: crates/core/src/doctor/report.rs
+msgid "problem"
+msgstr ""
+
+#: crates/core/src/doctor/report.rs
+msgid "Checking the compositor…"
+msgstr ""
+
+#: crates/core/src/doctor/report.rs
+msgid "Checking your sway config…"
+msgstr ""
+
+#: crates/core/src/doctor/report.rs
+msgid "Checking the settings files…"
+msgstr ""
+
+#: crates/core/src/doctor/report.rs
+msgid "Checking the generated files…"
+msgstr ""
+
+#: crates/core/src/doctor/report.rs
+#, rust-format
+msgid "Validating {file} with sway…"
+msgstr ""
+
+#: crates/core/src/doctor/report.rs
+msgid "Comparing your config with the stored settings…"
+msgstr ""
+
+#: crates/core/src/doctor/report.rs
+msgid "Checking the default apps and what starts at login…"
+msgstr ""
+
+#: crates/core/src/doctor/report.rs
+msgid "Checking what scanners need…"
+msgstr ""
+
+#: crates/core/src/doctor/report.rs
+msgid "Checking the environment and the portals…"
+msgstr ""
+
+#: crates/core/src/doctor/report.rs
+#, rust-format
+msgid "Run `{command}` to write the generated files again."
+msgstr ""
+
+#: crates/core/src/doctor/report.rs
+msgid "Everything is fine."
+msgstr ""
+
+#: crates/core/src/doctor/report.rs
+msgid "no problems"
+msgstr ""
+
+#: crates/core/src/doctor/report.rs
+#, rust-format
+msgid "{count} problem"
+msgid_plural "{count} problems"
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/core/src/doctor/report.rs
+msgid "no warnings"
+msgstr ""
+
+#: crates/core/src/doctor/report.rs
+#, rust-format
+msgid "{count} warning"
+msgid_plural "{count} warnings"
+msgstr[0] ""
+msgstr[1] ""
+
+#. TRANSLATORS: The summary of `sway-things doctor`: "2 problems, no warnings."
+#: crates/core/src/doctor/report.rs
+#, rust-format
+msgid "{problems}, {warnings}."
+msgstr ""
+
+#. TRANSLATORS: Before a command that fixes a finding of `sway-things doctor`.
+#: crates/core/src/doctor/report.rs
+#, rust-format
+msgid "Fix: {command}"
+msgstr ""
+
+#: crates/core/src/doctor/report.rs
+#, rust-format
+msgid "Fix: {command} (your changes to the file are lost)"
 msgstr ""
 
 #: crates/core/src/doctor/scanners.rs

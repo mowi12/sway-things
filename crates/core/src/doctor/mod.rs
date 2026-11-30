@@ -30,6 +30,7 @@ mod files;
 mod finding;
 mod found;
 mod kanshi;
+pub mod report;
 mod scanners;
 #[cfg(test)]
 mod tests;
