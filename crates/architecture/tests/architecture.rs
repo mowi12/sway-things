@@ -47,6 +47,7 @@ fn every_function_that_may_not_block_exists() {
     let analysis = Analysis::build(&graph, &[]);
     let missing: Vec<&str> = rules::NOT_BLOCKING
         .iter()
+        .chain(rules::BLOCKING_READS)
         .map(|(name, _)| *name)
         .filter(|name| {
             !analysis
@@ -57,8 +58,8 @@ fn every_function_that_may_not_block_exists() {
         .collect();
     assert!(
         missing.is_empty(),
-        "these functions of NOT_BLOCKING in crates/architecture/src/rules.rs no longer exist: {}. Remove or \
-         rename them there and in wiki/Testing.md",
+        "these functions of NOT_BLOCKING or BLOCKING_READS in crates/architecture/src/rules.rs no longer \
+         exist: {}. Remove or rename them there and in wiki/Testing.md",
         missing.join(", ")
     );
 }
@@ -97,7 +98,7 @@ fn the_rules_match_the_baseline() {
     violations.extend(rules::key_literals(&graph, &keys));
     violations.extend(rules::hook_literals(&graph));
     violations.extend(rules::stand_ins(&graph));
-    let analysis = Analysis::build(&graph, &rules::not_blocking());
+    let analysis = Analysis::build_with(&graph, &rules::not_blocking(), &rules::blocking_reads());
     violations.extend(rules::blocking_docs(&graph, &analysis));
     violations.extend(rules::blocking_calls(&graph, &analysis));
     violations.extend(rules::front_end_calls(&graph, &analysis));

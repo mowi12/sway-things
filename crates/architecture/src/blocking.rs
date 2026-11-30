@@ -26,8 +26,10 @@
 //!   files through methods the analysis can't follow. A function that hands it to the parser or
 //!   a reader blocks.
 //!
-//! Whole-file reads and writes with `std::fs` are no primitives: they are short and local. The
-//! functions given to [`Analysis::build`] as exempt (fast, bounded scans) never block.
+//! Whole-file reads and writes with `std::fs` are no primitives: they are mostly short and local.
+//! The functions given to [`Analysis::build_with`] as reading (a read of the user's files that may
+//! be large or on a slow file system, such as their sway config) block like a primitive
+//! ([`Primitive::Read`]). The functions given as exempt (fast, bounded scans) never block.
 //!
 //! **Calls** are paths that name a function node: `a::b::f(..)`, `Type::f(..)`, `Self::f(..)`,
 //! `f(..)` after `use a::b::f`, and such a path passed as a value (`.map(Self::read)`), and a method
@@ -65,6 +67,9 @@ pub enum Primitive {
     LockWait,
     /// A use of `core::sway_config::files::Disk`.
     Disk,
+    /// A function given to [`Analysis::build_with`] as reading: it reads a file of the user's
+    /// that may be large or on a slow file system.
+    Read,
 }
 
 impl Primitive {
@@ -77,6 +82,7 @@ impl Primitive {
             Self::Process => "std::process (synchronous)",
             Self::LockWait => "core::session::lock::Lock::wait",
             Self::Disk => "core::sway_config::files::Disk",
+            Self::Read => "a read of the user's files",
         }
     }
 }
@@ -176,6 +182,12 @@ impl Analysis {
     /// The functions named in `exempt` (full names, e.g. `core::state::history::list`) never
     /// block: what they wait for is short and bounded.
     pub fn build(graph: &Graph, exempt: &[&str]) -> Self {
+        Self::build_with(graph, exempt, &[])
+    }
+
+    /// [`Analysis::build`], with the functions named in `reads` (full names) blocking like a
+    /// primitive: they read a file of the user's ([`Primitive::Read`]).
+    pub fn build_with(graph: &Graph, exempt: &[&str], reads: &[&str]) -> Self {
         let mut functions = Vec::new();
         for (index, module) in graph.modules().iter().enumerate() {
             collect(graph, index, module.items(), &mut functions);
@@ -207,11 +219,11 @@ impl Analysis {
             by_key,
             callers,
         };
-        analysis.propagate(exempt);
+        analysis.propagate(exempt, reads);
         analysis
     }
 
-    fn propagate(&mut self, exempt: &[&str]) {
+    fn propagate(&mut self, exempt: &[&str], reads: &[&str]) {
         let exempt: Vec<bool> = self
             .functions
             .iter()
@@ -221,6 +233,7 @@ impl Analysis {
             if PRIMITIVE_FUNCTIONS
                 .iter()
                 .any(|(name, _)| *name == function.name)
+                || reads.contains(&function.name.as_str())
             {
                 // Its own uses explain it, if it has one; else it is the primitive.
                 self.blocking[index] = Some(usize::MAX);
@@ -293,12 +306,11 @@ impl Analysis {
                 .and_then(|index| self.functions[node].uses.get(index))
                 .map(|used| used.target.clone())
             else {
-                if let Some((_, primitive)) = PRIMITIVE_FUNCTIONS
+                let primitive = PRIMITIVE_FUNCTIONS
                     .iter()
                     .find(|(name, _)| *name == self.functions[node].name)
-                {
-                    parts.push(primitive.name().to_owned());
-                }
+                    .map_or(Primitive::Read, |(_, primitive)| *primitive);
+                parts.push(primitive.name().to_owned());
                 break;
             };
             parts.push(self.target_name(graph, &next));

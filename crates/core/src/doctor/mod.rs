@@ -273,7 +273,7 @@ impl<V: Validate> Checkup<'_, V> {
         let files =
             generate::generate_for(self.state.registry(), self.state, compositor, self.displays);
         let overwrite: &[ConfigFile] = if overwrite { &ConfigFile::ALL } else { &[] };
-        let bar = self.fix_bar(access);
+        let bar = self.fix_bar(access).await;
         let report = generate::write(&files, self.locations, self.validator, overwrite, access)
             .await
             .map_err(FixError::Write)?;

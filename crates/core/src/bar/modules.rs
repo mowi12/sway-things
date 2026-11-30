@@ -152,6 +152,10 @@ impl Modules {
     /// # Errors
     ///
     /// [`ModulesError`] if it can't be read or isn't what Sway Things writes.
+    ///
+    /// # Blocking
+    ///
+    /// Reads `path`, which the user may edit and make large.
     pub fn load(path: &Path) -> Result<Self, ModulesError> {
         let text = match std::fs::read_to_string(path) {
             Ok(text) => text,

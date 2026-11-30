@@ -160,14 +160,16 @@ The rules, in `crates/architecture/src/rules.rs`:
   `thread_local!` (but a `const { … }` one) is a function of its own, named after the static, and every use of the
   static (`APPS.with(…)`, `*NAMES`, also by path) calls it: it runs on the first use, which may be any of them. What
   runs inside `gio::spawn_blocking`, `blocking::unblock` or `std::thread::spawn` doesn't count. Whole-file reads and
-  writes are no primitives, and a few fast, bounded reads of `/proc`, the state directory and the generated bar file
-  don't block (`NOT_BLOCKING` in `rules.rs`, each with its reason). A core function has a `# Blocking` section in its
-  docs exactly when it blocks (`R5-blocking-docs`; methods of trait impls and the initializers of statics are left out,
-  the functions that use a static say it). Nothing blocks the GUI's main context: a GUI function that may run there (one
-  no other GUI function calls by path, like a signal handler or a page's setup, or one such a function calls outside
-  `gio::spawn_blocking`) may not use a primitive or a blocking core function, and no `async fn` of the core may block
-  the executor that polls it (`R5-blocking-calls`). The command line has no main loop and is left out; a core `async fn`
-  that only it runs is still reported.
+  writes are no primitives, except the reads of the user's files that may be large or on a slow file system, which block
+  like one (`BLOCKING_READS` in `rules.rs`, each with what it reads: the bar's module definitions and the user's
+  stylesheet, and the reads of the user's sway config for the bar), and a few fast, bounded reads of `/proc`, the state
+  directory and the generated bar file don't block (`NOT_BLOCKING` in `rules.rs`, each with its reason). A core function
+  has a `# Blocking` section in its docs exactly when it blocks (`R5-blocking-docs`; methods of trait impls and the
+  initializers of statics are left out, the functions that use a static say it). Nothing blocks the GUI's main context:
+  a GUI function that may run there (one no other GUI function calls by path, like a signal handler or a page's setup,
+  or one such a function calls outside `gio::spawn_blocking`) may not use a primitive or a blocking core function, and
+  no `async fn` of the core may block the executor that polls it (`R5-blocking-calls`). The command line has no main
+  loop and is left out; a core `async fn` that only it runs is still reported.
 
 **Baseline.** The violations accepted until they are repaired are in `crates/architecture/baseline.toml`, one entry per
 rule and edge (`rule`, `from`, `to`) with `why`: the reason and the planned repair. The test fails on a violation that

@@ -148,6 +148,38 @@ pub const NOT_BLOCKING: &[(&str, &str)] = &[
     ),
 ];
 
+/// The functions that read a file of the user's that may be large or on a slow file system (R5),
+/// each with what it reads: they block like a primitive, so the GUI calls them off its main
+/// context and an `async fn` of the core on the blocking pool. Whole-file reads aren't primitives
+/// of the analysis (most are short and local); these are the ones that matter.
+pub const BLOCKING_READS: &[(&str, &str)] = &[
+    (
+        "core::bar::modules::Modules::load",
+        "reads the bar's module definitions, bar.jsonc, which the user may edit and make large",
+    ),
+    (
+        "core::bar::preview::UserCss::read",
+        "reads the user's own stylesheet of the bar, a path they pick",
+    ),
+    (
+        "core::bar::takeover::bars",
+        "reads the user's sway config files of every bar block, and resolves each one's path",
+    ),
+    (
+        "core::bar::starter::Starter::detect",
+        "resolves the paths of the user's sway config files that may start waybar",
+    ),
+    (
+        "core::bar::starter::handover_commands",
+        "reads the user's sway config file the handover changes",
+    ),
+];
+
+/// The names of [`BLOCKING_READS`], for [`Analysis::build_with`].
+pub fn blocking_reads() -> Vec<&'static str> {
+    BLOCKING_READS.iter().map(|(name, _)| *name).collect()
+}
+
 /// The names of [`NOT_BLOCKING`], for [`Analysis::build`].
 pub fn not_blocking() -> Vec<&'static str> {
     NOT_BLOCKING.iter().map(|(name, _)| *name).collect()

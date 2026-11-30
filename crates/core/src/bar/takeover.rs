@@ -163,6 +163,10 @@ fn in_order<'a>(
 /// The bar configs of `config` in the order sway makes them, with the program each runs in the
 /// end; `generated` is the folder of our generated files. Which lines a `bar { … }` block holds
 /// is read from its file.
+///
+/// # Blocking
+///
+/// Reads the user's sway config files of every bar block, and resolves each one's path.
 pub fn bars(config: &SwayConfig, generated: &Path) -> Vec<Bar> {
     let mut bars: Vec<Bar> = Vec::new();
     let mut openers: BTreeMap<PathBuf, Vec<usize>> = BTreeMap::new();
@@ -262,6 +266,10 @@ pub fn bars(config: &SwayConfig, generated: &Path) -> Vec<Bar> {
 }
 
 /// The IDs of the bars of `config` that Sway Things can take over, in the order sway makes them.
+///
+/// # Blocking
+///
+/// Reads the user's sway config files ([`bars`]).
 pub fn takeable(config: &SwayConfig, generated: &Path) -> Vec<String> {
     bars(config, generated)
         .into_iter()
