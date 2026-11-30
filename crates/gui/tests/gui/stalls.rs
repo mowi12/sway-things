@@ -22,6 +22,10 @@ use super::Outcome;
 /// How long a dispatch takes before it is noted.
 const NOTED: Duration = Duration::from_millis(50);
 
+/// How long a dispatch may take: longer is a blocking call on the main context. Generous for debug
+/// builds drawing with the CPU in the containers; 100 ms would fail now and then.
+const LIMIT: Duration = Duration::from_millis(250);
+
 /// How many of the slowest dispatches a group reports.
 const REPORTED: usize = 3;
 
@@ -100,7 +104,7 @@ fn take() -> Vec<Duration> {
 }
 
 /// What the dispatches of the checks of `group` took: a line with the slowest on stderr, and
-/// the outcome of the group's check of the main context. It only reports for now.
+/// the group's check of the main context, which fails if one took longer than [`LIMIT`].
 pub(crate) fn checked(group: &str) -> (String, Outcome) {
     let slow = take();
     if !slow.is_empty() {
@@ -114,8 +118,23 @@ pub(crate) fn checked(group: &str) -> (String, Outcome) {
             listed.join(", ")
         );
     }
+    let blocked: Vec<String> = slow
+        .iter()
+        .filter(|took| **took > LIMIT)
+        .map(|took| format!("{} ms", took.as_millis()))
+        .collect();
+    let outcome = if blocked.is_empty() {
+        Ok(())
+    } else {
+        Err(format!(
+            "  a callback on the main context took longer than {} ms: {}. Find the blocking call \
+             (a file read, a process, a lock) and move it into gio::spawn_blocking",
+            LIMIT.as_millis(),
+            blocked.join(", ")
+        ))
+    };
     (
         format!("{group}: no callback blocks the main context"),
-        Ok(()),
+        outcome,
     )
 }

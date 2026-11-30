@@ -337,9 +337,10 @@ A blocking call on the main context that the static analysis misses (R5 can't fo
 call on the main context; the checks' own code runs between the dispatches and is never blamed (a free-running timer
 that measured its own lateness would blame it). The dispatches while a shown window hasn't painted its first frame don't
 count, since GTK lays out and draws the whole window then. Each group of checks prints its slowest dispatches on stderr
-(`main context: the slowest dispatches of …`) and gets a check of its own, `no callback blocks the main context`. It
-runs wherever the GUI tests run: in the two sway containers (SwayFX draws no frames in a container). The static analysis
-gets no new patterns for blind spots this watch covers.
+(`main context: the slowest dispatches of …`) and gets a check of its own, `no callback blocks the main context`, which
+fails on a dispatch longer than 250 ms (debug builds drawing with the CPU; 100 ms would fail now and then). It runs
+wherever the GUI tests run: in the two sway containers (SwayFX draws no frames in a container). The static analysis gets
+no new patterns for blind spots this watch covers.
 
 - Keyboard: arrow keys move through the sidebar without opening pages, Enter opens one, Esc goes back from the content.
 - Narrow mode: each of the four v0.1 pages, groups expanded, fits next to the sidebar at the threshold with every row's
