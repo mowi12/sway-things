@@ -182,13 +182,14 @@ pub enum Command {
     /// Check why settings might not take effect: the compositor, your sway config and its include
     /// line, the settings files, the generated files and the lines of your config that win
     ///
-    /// The report starts with the system details for bug reports: the versions of Sway Things,
-    /// the compositor, GTK (from sway-things-gui --version), the distribution, NetworkManager, the
-    /// sound server, UPower and CUPS (while they run) and the kernel, whether cups-pk-helper is
-    /// installed, and whether the tools the pages delegate to (nm-connection-editor,
-    /// blueman-manager, pwvucontrol, pavucontrol, system-config-printer) and those of
-    /// screenshots, the clipboard history and recording (grim, slurp, wl-copy, cliphist, swappy,
-    /// satty, wf-recorder, wl-screenrec) are installed.
+    /// The report starts with the system details for bug reports, in four groups: software (the
+    /// versions of Sway Things, the compositor, GTK from sway-things-gui --version, the
+    /// distribution and the kernel), services (NetworkManager, the sound server, UPower and CUPS
+    /// while they run, and whether cups-pk-helper is installed), hardware (the graphics cards, and
+    /// in a sway session the displays and input devices, without serial numbers) and tools
+    /// (whether nm-connection-editor, blueman-manager, pwvucontrol, pavucontrol,
+    /// system-config-printer, grim, slurp, wl-copy, cliphist, swappy, satty, wf-recorder and
+    /// wl-screenrec are installed, with the command that installs a missing one).
     Doctor(DoctorArgs),
     /// Start the app, or bring its window up if it runs, at a page or a setting
     Open {
