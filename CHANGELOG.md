@@ -2,6 +2,45 @@
 
 All notable changes to Sway Things, written for users. git-cliff drafts each section from the Conventional Commits.
 
+## 0.7.0 (2026-11-30)
+
+A maintenance release without new pages: the window no longer stalls while Sway Things reads files or waits for
+programs, a change shows faster on the busiest pages, and the app and the command line now do everything in your session
+through one shared core.
+
+### App
+
+- The window stays responsive while pages read their files, look for tools or ask services: Brightness & Night Light,
+  Screenshots & Clipboard, Printers & Scanners, Environment, Apps & Autostart, Keyboard Shortcuts and Bar now do that
+  work in the background, and so does the start of the app (the keyboard layouts, the themes, the installed apps and the
+  watch of your sway config).
+- A change shows faster: only the rows whose settings changed read them again, once per change, and the Bar page, the
+  Wallpaper page and Keyboard Shortcuts rebuild their previews and lists only when what they show changed.
+- The clipboard history's watcher, the night light's tool and the timers of wallpaper collections follow your settings
+  the same way from the app and from the command line, also while their page isn't open, and once when the app starts. A
+  change that doesn't affect when pictures change, such as a picture's fit, no longer restarts the timers, so the next
+  picture isn't put off.
+- With kanshi setting up the displays, a failure to note the workspaces a mirrored display gave away is reported.
+
+### Command line
+
+- `sway-things doctor` no longer stalls on large sway configs while it checks the bar.
+- A `set` or `reset` of a display says once, not twice, `error:` when sway can't list its displays.
+
+### Under the hood
+
+- Only the core talks to sway; the app and the command line go through it, and architecture tests in CI keep it that
+  way. The GUI tests now fail on a step of the main loop that blocks for more than a quarter of a second.
+
+### Project
+
+- The Code of Conduct names its own contact for reports: `conduct@sway-things.org`.
+
+### Packages
+
+- Same distributions as 0.6: openSUSE Tumbleweed, Fedora 43 and 44, Debian 13 and Ubuntu 26.04 from the openSUSE Build
+  Service; Fedora Rawhide and Debian unstable on a best-effort basis. No new requirements.
+
 ## 0.6.0 (2026-11-27)
 
 A new Bar page for waybar and swaybar, and three System pages: Brightness & Night Light, Region & Time and Environment.
