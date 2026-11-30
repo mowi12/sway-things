@@ -472,13 +472,14 @@ stored settings, with `Line::plain`, `Line::rendered` and `Line::comment`); name
 (`other_files`, kept like the generated files through `manifest::keep`) and what happens once one of them changed
 (`when_written`); says whether a key is applied as a change of the bindings (`binds`); makes what its lines name exist
 before they are written (`prepare`, the wallpaper's links); and says what follows a change in the running session
-(`follow_ups`). Follow-ups are data (`FollowUp`: the clipboard history's watcher, the night light's tool, the user
-manager reading environment.d again, the portals restarting); the one who applies runs them off its main loop
-(`FollowUp::run`) and reports what they say (`Done`): `Applier::persist` the ones of the files it wrote, the command
-line the ones of a change. So `generate` and `apply` don't name the features, and the architecture test holds them to it
-(`R7-participants`). The doctor does name them: it checks every feature by design, one file per feature in `doctor/`. A
-participant also says when a change it holds takes effect only at a reload (`waits_for_reload`: swaybar's font taken
-away).
+(`follow_ups`). Follow-ups are data (`FollowUp`: the clipboard history's watcher, the night light's tool, the timers of
+the wallpaper collections, the user manager reading environment.d again, the portals restarting); only the applier runs
+them, off its executor (`FollowUp::run`), and returns what they say (`Done`, a value the front ends may use):
+`Applier::persist` the ones of the files it wrote, `Applier::after_change` the ones of a change. A new follow-up is
+added in its participant only. So `generate` and `apply` don't name the features, and the architecture test holds them
+to it (`R7-participants`). The doctor does name them: it checks every feature by design, one file per feature in
+`doctor/`. A participant also says when a change it holds takes effect only at a reload (`waits_for_reload`: swaybar's
+font taken away).
 
 A feature that keeps state between changes or does async work around persisting is a part of `participant::Sessions`
 instead (the notification daemon, `notifications::Session`; the bar, `bar::Session`): the applier calls each part

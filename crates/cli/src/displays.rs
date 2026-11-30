@@ -176,28 +176,6 @@ pub(super) async fn overriding_profiles<V: Validate>(
     (!names.is_empty()).then(|| (names.join(", "), files.how_to_include().translated()))
 }
 
-/// Before a change of a display's setting while kanshi sets up the displays: has the stored
-/// values of the displays follow the combination connected now, so the change is remembered for
-/// it with the rest as kanshi set it up. Best effort: says on stderr what went wrong.
-pub(super) async fn follow_combination<V: Validate>(
-    session: &mut Session<V>,
-    key: &str,
-    io: &mut Io<'_, '_, '_>,
-) {
-    if !session.applier.sessions().displays().setup().is_kanshi() || !is_for_displays(Some(key)) {
-        return;
-    }
-    if let Err(error) = session
-        .applier
-        .sessions_mut()
-        .displays()
-        .follow_combination()
-        .await
-    {
-        io.note(error_line(&error.text().translated()));
-    }
-}
-
 /// Whether `key` is a setting of displays, or no key is given (every setting of a device).
 pub(super) fn is_for_displays(key: Option<&str>) -> bool {
     key.is_none_or(|key| {

@@ -51,8 +51,18 @@
   after the last change, and waits for that with a timer of its main loop. In order, it saves the settings, prepares
   what the lines name, has the stateful parts do what comes first (`Sessions::before_write`: the displays are remembered
   and kanshi's file kept, then the notification daemon's files), then generates and writes, keeps the files of other
-  programs and runs their follow-ups, and has the parts follow what was written (`Sessions::after_write`: the bar is set
+  programs and runs their follow-ups (what each did is in `Persisted::followed`, best effort: a service that isn't there
+  reads its files when it starts), and has the parts follow what was written (`Sessions::after_write`: the bar is set
   up).
+- **Follow-ups of a change:** `Applier::after_change(keys)` runs what has to follow a change of `keys` in the running
+  session, as the participants say (`Participant::follow_ups`): the clipboard history's watcher, the night light's tool
+  (unless the user's config starts one) and the timers of the wallpaper collections follow the settings. It returns what
+  each did (`Done`) for the front end to report. It runs only in a session and only for an applier of the user
+  (`Applier::open`; one made for tests runs none), and leaves out a follow-up that would do the same as the last one of
+  its kind, so a change of a picture's fit leaves the timers running. An applier just opened takes the timers of the
+  stored settings as running: the hook started them at login. The command line calls it after `set`, `reset` and
+  `night-light`; the app queues it once the settings stood still for 0.8 s, with the keys of every change since, and
+  once for every setting when it starts.
 - **Stateful parts** (`participant::Sessions`): a feature that keeps state between changes and does async work around
   persisting is a part of `Sessions`, one typed field each: the displays while kanshi sets them up (`outputs::Session`),
   the notification daemon (`notifications::Session`) and the bar (`bar::Session`). The applier calls every part through
@@ -64,8 +74,11 @@
   `applier.sessions()` (`sessions().daemon().bus()`) and use its operations through `applier.sessions_mut()`, which
   lends the `Live` too (`sessions_mut().bar().reload()`, `sessions_mut().displays().set_mirror(…)`). The applier asks
   the parts what it needs while applying, as data: whether kanshi sets up a setting (`kanshi_sets_up`), whether the
-  displays were touched (`touched_displays`, after a revert). `Applier::fix_placement` stays a use case of the applier:
-  the displays' part fixes the placement, and the applier changes the rule to fixed like any setting.
+  displays were touched (`touched_displays`, after a revert). Before a change of a setting kanshi sets up (`set`,
+  `reset` and the trials of the safety net), the stored values of the displays follow the combination connected now
+  (`Sessions::follow_combination`); what went wrong is one of the parts' problems. `Applier::fix_placement` stays a use
+  case of the applier: the displays' part fixes the placement, and the applier changes the rule to fixed like any
+  setting.
 - **Changes on disk:** when the watcher reports the settings files, `reload` loads them, sends the changed settings
   (those of one directive once) and leaves the rest to `persist`. The file wins, so a command that fails undoes nothing
   and is reported. Risky settings aren't sent; they are in effect after the next reload of sway.

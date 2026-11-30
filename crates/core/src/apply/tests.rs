@@ -2699,3 +2699,33 @@ fn a_binding_is_sent_at_once_only_while_the_applier_follows_the_user_s_config() 
         "{effect:?}"
     );
 }
+
+#[test]
+fn an_applier_made_for_tests_works_out_the_follow_ups_but_runs_none() {
+    let sway = obedient(SWAY);
+    let mut setup = Setup::live(&sway, "version = 1\n\n[clipboard]\nenabled = true\n");
+    let keys = [crate::capture::HISTORY];
+    assert_eq!(
+        setup.applier.follow_ups(&keys),
+        [crate::participant::FollowUp::SyncClipboard { on: true, max: 750 }]
+    );
+    assert!(block_on(setup.applier.after_change(&keys)).is_empty());
+}
+
+#[test]
+fn a_follow_up_that_would_do_the_same_as_the_last_of_its_kind_is_left_out() {
+    use crate::participant::FollowUp;
+    let on = FollowUp::SyncClipboard { on: true, max: 750 };
+    let off = FollowUp::SyncClipboard {
+        on: false,
+        max: 750,
+    };
+    let mut followed = Vec::new();
+    assert_eq!(
+        super::not_followed(&mut followed, vec![on.clone(), FollowUp::ReloadUserManager]),
+        [on.clone(), FollowUp::ReloadUserManager]
+    );
+    assert_eq!(super::not_followed(&mut followed, vec![on.clone()]), []);
+    assert_eq!(super::not_followed(&mut followed, vec![off.clone()]), [off]);
+    assert_eq!(super::not_followed(&mut followed, vec![on.clone()]), [on]);
+}

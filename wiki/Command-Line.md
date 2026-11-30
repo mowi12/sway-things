@@ -11,7 +11,9 @@ session with `Applier::open`, the same start as the app: settings and generated 
 sway or, without one, the installed `sway`, and the main config sway loaded or would find, with its include status read
 and followed and the displays' owner (sway or kanshi) detected: `Applier::open` returns a ready applier (`Opened`), and
 the app's include watch starts from the status it read (`IncludeWatch::starting_from`). `doctor` starts on its own so it
-works where that fails, and `open` needs none of it.
+works where that fails, and `open` needs none of it. After `set`, `reset` and `night-light`, `Applier::after_change`
+runs what follows the change in the session (the clipboard history's watcher, the night light's tool, the timers of the
+wallpaper collections; [Applying Settings](Applying-Settings.md)), and the command line reports each `Done` on stderr.
 
 The man pages (`data/man/`, one per command plus `sway-things-gui.1`) and the shell completions for bash, zsh and fish
 (`data/completions/`) are generated from these clap definitions by `crates/cli-docs` and committed, like the translation

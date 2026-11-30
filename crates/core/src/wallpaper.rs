@@ -34,8 +34,9 @@ pub use collection::{
     expand, home, is_collection_name, is_picture, pictures_in, tilde,
 };
 pub use cycle::{
-    CycleError, Moment, Shown, choose, current, has_timers, is_due, login, next, point, prepare,
-    program, reschedule, schedule, show, shown, shown_on, start_command, unit, unschedule,
+    CycleError, Moment, Shown, Timer, choose, current, has_timers, is_due, login, next, point,
+    prepare, program, reschedule, schedule, show, shown, shown_on, start_command, timers, unit,
+    unschedule,
 };
 
 use crate::sway_config::{Directive, SwayConfig};

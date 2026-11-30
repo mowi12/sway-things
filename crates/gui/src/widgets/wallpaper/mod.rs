@@ -37,7 +37,7 @@ use sway_things_core::command::Color;
 use sway_things_core::registry::wallpaper::{COLOR, FILL, IMAGE};
 use sway_things_core::registry::{Registry, Value};
 use sway_things_core::sway_outputs::Output;
-use sway_things_core::wallpaper::{self, CHANGE, COLLECTION, Change, INTERVAL, ORDER, PICTURES};
+use sway_things_core::wallpaper::{self, CHANGE, COLLECTION, INTERVAL, ORDER, PICTURES};
 
 use super::RowLayout;
 use crate::i18n::{Msg, msg, tr, trf};
@@ -45,6 +45,7 @@ use crate::model::Model;
 use crate::model::measure::part;
 use crate::style;
 use crate::widgets::setting_row::tilde;
+use sway_things_core::participant::Done;
 
 mod collections;
 mod colors;
@@ -54,7 +55,7 @@ mod pictures;
 mod preview;
 mod stage;
 
-use self::preview::{own_outputs, timers};
+use self::preview::own_outputs;
 
 /// The fits, by their choice ids, with their short names.
 const FITS: [(&str, Msg); 5] = [
@@ -93,9 +94,6 @@ const TILE: (i32, i32) = (128, 80);
 /// The pictures of a folder, each with the name of its subfolder.
 type Listing = Vec<(Option<String>, PathBuf)>;
 
-/// The outputs with a collection, and when it changes.
-type Timers = Vec<(Option<String>, Change)>;
-
 /// The Wallpaper page's body.
 pub fn page(model: &Model) -> gtk::Box {
     let ui = Ui::new(model);
@@ -105,7 +103,15 @@ pub fn page(model: &Model) -> gtk::Box {
     model.connect_changed(move |_| {
         if let Some(ui) = weak.upgrade() {
             ui.refresh();
-            part("wallpaper timers", || ui.follow_timers());
+        }
+    });
+    // The timers of the collections follow a change through the model; what went wrong shows
+    // here.
+    let weak = Rc::downgrade(&ui);
+    model.connect_followed(move |_, done| {
+        if let (Some(ui), Done::Wallpaper(Err(error))) = (weak.upgrade(), done) {
+            ui.error.set_text(&error.text().translated());
+            ui.error.set_visible(true);
         }
     });
     let weak = Rc::downgrade(&ui);
@@ -218,8 +224,6 @@ struct Ui {
     shown_collections: RefCell<Vec<String>>,
     /// The picture of the edited output whose readability is checked.
     checked: RefCell<Option<PathBuf>>,
-    /// The collections that change by a timer, as last scheduled.
-    timers: RefCell<Option<Timers>>,
     /// Set while the widgets are brought to the model, so their signals change nothing.
     syncing: Cell<bool>,
 }
@@ -334,11 +338,9 @@ impl Ui {
             shown_pictures: RefCell::new(Vec::new()),
             shown_collections: RefCell::new(Vec::new()),
             checked: RefCell::new(None),
-            timers: RefCell::new(None),
             syncing: Cell::new(false),
         });
         ui.build();
-        *ui.timers.borrow_mut() = model.state().map(|state| timers(&state));
         ui
     }
 

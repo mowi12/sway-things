@@ -60,6 +60,7 @@ mod tests;
 mod view;
 
 use crate::live::{Until, Waiting};
+use crate::participant::{Done, FollowUp};
 pub use error::ApplyError;
 pub use page::{PageReset, PageResetErrors, resets_to_users_line};
 pub use risky::{Countdown, Pending, Trial, Tried, TriedValue};
@@ -130,7 +131,7 @@ pub struct Applied {
 }
 
 /// What [`Applier::persist`] did.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug)]
 pub struct Persisted {
     /// Whether a settings file was written.
     pub saved: bool,
@@ -139,6 +140,11 @@ pub struct Persisted {
     /// The files of other programs that couldn't be written or deleted
     /// ([`crate::manifest`]): someone else's file, or one changed outside.
     pub others: Vec<crate::manifest::Problem>,
+    /// What followed the files of other programs that changed
+    /// ([`Participant::when_written`](crate::participant::Participant::when_written)): a
+    /// service read them again. Best effort: a service that isn't there reads them when it
+    /// starts.
+    pub followed: Vec<Done>,
 }
 
 impl Persisted {
@@ -191,9 +197,18 @@ pub struct Applier<V = SwayValidator> {
     /// Where settings with a GSettings key are copied to.
     gsettings: Rc<dyn GSettingsStore>,
     /// The user's sway config, with the index of the first directive sway reads after the
-    /// generated files: what a change of the bindings is worked out against. `None` until
+    /// generated files: what a change of the bindings is worked out against, and what the
+    /// follow-ups of a change read (a night light the config starts itself). `None` until
     /// [`Applier::follow`]; bindings then change with a reload.
-    user_config: Option<(Vec<crate::sway_config::Directive>, Option<usize>)>,
+    user_config: Option<(crate::sway_config::SwayConfig, Option<usize>)>,
+    /// Whether [`Applier::after_change`] runs the follow-ups in the session: only for an
+    /// applier of the user ([`Applier::open`]), so one made for tests starts and ends no
+    /// program of the session it runs in.
+    runs_follow_ups: bool,
+    /// The follow-ups [`Applier::after_change`] ran last, one of each kind: one that would do
+    /// the same again is left out, so a change of the fit of a picture leaves the collections'
+    /// timers running.
+    followed: Vec<crate::participant::FollowUp>,
     /// The XDG directories the files of other programs go to ([`crate::apps::files`],
     /// [`crate::environment`]); `None` for an applier made for tests, which writes none.
     apps_dirs: Option<crate::paths::Dirs>,
@@ -232,6 +247,7 @@ impl Applier<SwayValidator> {
         let state = State::load(Registry::builtin(), paths);
         let mut applier = Self::connect(state, locations).await?;
         applier.apps_dirs = crate::paths::Dirs::from_env();
+        applier.runs_follow_ups = true;
         applier.sessions = crate::participant::Sessions::open(&applier.state).await;
         let main = match applier.client() {
             Some(client) => match client.version().await {
@@ -251,6 +267,12 @@ impl Applier<SwayValidator> {
         let setup = crate::participant::detect_displays(&status, applier.locations());
         applier.sessions.set_displays_setup(setup);
         applier.follow(&status);
+        let every: Vec<&str> = Registry::builtin().iter().map(Setting::key).collect();
+        applier.followed = applier
+            .follow_ups(&every)
+            .into_iter()
+            .filter(FollowUp::in_place_at_start)
+            .collect();
         Ok(Opened {
             applier,
             status,
@@ -300,6 +322,8 @@ impl<V: Validate> Applier<V> {
             waiting: Waiting::default(),
             gsettings: Rc::new(NoGSettings),
             user_config: None,
+            runs_follow_ups: false,
+            followed: Vec::new(),
             apps_dirs: None,
             sessions: crate::participant::Sessions::for_tests(),
         }
@@ -325,6 +349,8 @@ impl<V: Validate> Applier<V> {
             waiting: Waiting::default(),
             gsettings: Rc::new(NoGSettings),
             user_config: None,
+            runs_follow_ups: false,
+            followed: Vec::new(),
             apps_dirs: None,
             sessions: crate::participant::Sessions::for_tests(),
         }
@@ -417,7 +443,7 @@ impl<V: Validate> Applier<V> {
     /// then takes effect with a reload of sway.
     pub fn follow(&mut self, status: &IncludeStatus) {
         self.user_config = Some((
-            status.config().directives.clone(),
+            status.config().clone(),
             status.position(ConfigFile::Bindings),
         ));
         self.sessions.follow(status.config());
@@ -512,6 +538,7 @@ impl<V: Validate> Applier<V> {
         access: &WriteAccess,
     ) -> Result<Applied, ApplyError> {
         self.displays_need_session(key)?;
+        self.follow_combination(&[key]).await;
         // While kanshi sets up the displays, each one's values are stored for the combination:
         // a value for every display is one for each display connected now, else their own
         // values would win over it.
@@ -542,6 +569,19 @@ impl<V: Validate> Applier<V> {
             });
         }
         self.set_one(key, device, value, access).await
+    }
+
+    /// Before a change of one of `keys` that kanshi sets up: the stored values of the displays
+    /// follow the combination connected now, so the change is remembered for it with the rest as
+    /// kanshi set it up. Best effort: what went wrong is one of [`Applier::problems`].
+    pub(crate) async fn follow_combination(&mut self, keys: &[&str]) {
+        let kanshi = keys.iter().any(|key| {
+            self.setting(key)
+                .is_ok_and(|setting| self.sessions.kanshi_sets_up(setting))
+        });
+        if kanshi {
+            self.sessions.follow_combination(&mut live!(self)).await;
+        }
     }
 
     /// Refuses a change of the display setting `key` while kanshi sets up the displays and no
@@ -627,6 +667,7 @@ impl<V: Validate> Applier<V> {
         access: &WriteAccess,
     ) -> Result<Applied, ApplyError> {
         self.displays_need_session(key)?;
+        self.follow_combination(&[key]).await;
         // As for [`Applier::set`]: under kanshi, the value of every display is each one's.
         if let Some(each) = self.each_display(key, device).await? {
             // With one stored for every display before kanshi set them up, which goes too.
@@ -843,9 +884,10 @@ impl<V: Validate> Applier<V> {
         if self.client.is_none() {
             return Ok(Effect::NoSession);
         }
-        let Some((directives, position)) = &self.user_config else {
+        let Some((config, position)) = &self.user_config else {
             return Ok(Effect::AfterReload);
         };
+        let directives = &config.directives;
         let Ok(commands) = binding_commands(directives, *position, before, &self.state) else {
             return Ok(Effect::AfterReload);
         };
@@ -1022,19 +1064,52 @@ impl<V: Validate> Applier<V> {
         );
         let (others, follow_ups) =
             blocking::unblock(move || keep_other_files(&state, dirs.as_ref(), &locations)).await;
-        // Best effort: a service that isn't there reads its files when it starts.
+        let mut followed = Vec::with_capacity(follow_ups.len());
         for follow_up in follow_ups {
-            let _ = follow_up.run().await;
+            followed.push(follow_up.run().await);
         }
         let persisted = Persisted {
             saved,
             files,
             others,
+            followed,
         };
         self.sessions.after_write(&mut live!(self), access).await;
         let unwritten: Vec<ConfigFile> = persisted.problems().map(|(file, _)| file).collect();
         self.waiting.written(&unwritten);
         Ok(persisted)
+    }
+
+    /// Runs what has to follow a change of `keys` in the running session, of every participant
+    /// ([`Participant::follow_ups`](crate::participant::Participant::follow_ups)): the clipboard
+    /// history's watcher, the night light's tool and the timers of the wallpaper collections
+    /// follow the settings. Returns what each did, to report. The command line calls it after a
+    /// change; the app once the settings stood still, and once for every setting when it starts.
+    ///
+    /// Only in a session, and only for an applier of the user ([`Applier::open`]): one made for
+    /// tests runs none. A follow-up that would do the same as the last one of its kind is left
+    /// out.
+    pub async fn after_change(&mut self, keys: &[&str]) -> Vec<Done> {
+        if !self.runs_follow_ups || self.client.is_none() {
+            return Vec::new();
+        }
+        let follow_ups = self.follow_ups(keys);
+        let mut done = Vec::new();
+        for follow_up in not_followed(&mut self.followed, follow_ups) {
+            done.push(follow_up.run().await);
+        }
+        done
+    }
+
+    /// What has to follow a change of `keys` ([`Applier::after_change`]), worked out on the
+    /// settings now and the user's config.
+    pub(crate) fn follow_ups(&self, keys: &[&str]) -> Vec<FollowUp> {
+        let change = crate::participant::Change {
+            keys,
+            state: &self.state,
+            config: self.user_config.as_ref().map(|(config, _)| config),
+        };
+        crate::participant::follow_ups(&change)
     }
 
     /// The stored changes that wait for a reload of sway or the next login.
@@ -1214,6 +1289,22 @@ fn render(
         device,
         target,
     )?)
+}
+
+/// Those of `follow_ups` that wouldn't do the same as the last one of their kind in `followed`,
+/// which then holds them as the last of their kind.
+fn not_followed(followed: &mut Vec<FollowUp>, follow_ups: Vec<FollowUp>) -> Vec<FollowUp> {
+    let mut fresh = Vec::with_capacity(follow_ups.len());
+    for follow_up in follow_ups {
+        if followed.contains(&follow_up) {
+            continue;
+        }
+        let kind = std::mem::discriminant(&follow_up);
+        followed.retain(|last| std::mem::discriminant(last) != kind);
+        followed.push(follow_up.clone());
+        fresh.push(follow_up);
+    }
+    fresh
 }
 
 /// Brings the files of other programs of every participant in line with the settings,

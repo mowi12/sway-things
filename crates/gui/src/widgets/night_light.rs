@@ -12,12 +12,12 @@
 //!   and how to hand over, the rows locked; else whether it runs, or why not;
 //! - below the location, the time zone and its place.
 //!
-//! The page also has the tool follow the settings once they stood still for a moment, so
-//! dragging a temperature restarts it only once.
+//! The tool follows the settings through the model once they stood still for a moment
+//! ([`Model::connect_followed`]), so dragging a temperature restarts it only once; the notes show
+//! why it didn't start.
 
-use std::cell::{Cell, RefCell};
+use std::cell::RefCell;
 use std::rc::{Rc, Weak};
-use std::time::Duration;
 
 use gtk::glib;
 use gtk::prelude::*;
@@ -25,6 +25,7 @@ use sway_things_core::night_light::{
     self, ENABLED, FROM, LATITUDE, LOCATION, LONGITUDE, Problem, SCHEDULE, Schedule, Settings,
     TEMPERATURE_DAY, TO, TOOL, Tool,
 };
+use sway_things_core::participant::Done;
 use sway_things_core::registry::{ConfigFile, Page, Registry, Setting};
 
 use super::SettingRow;
@@ -34,9 +35,6 @@ use super::setting_row::tilde;
 use crate::i18n::{Msg, msg, tr, trf};
 use crate::model::Model;
 use crate::style;
-
-/// How long the settings stand still before the tool follows them.
-const SETTLE: Duration = Duration::from_millis(800);
 
 /// The name of the note below the location, to find its row.
 const ZONE_NOTE: &str = "st-night-light-zone";
@@ -117,14 +115,9 @@ struct Ui {
     model: glib::WeakRef<Model>,
     notes: gtk::Box,
     shown: RefCell<Option<Shown>>,
-    /// The settings the tool was last made to follow.
-    synced: RefCell<Option<(Settings, bool)>>,
-    /// The change waiting for the settings to stand still.
-    pending: RefCell<Option<glib::SourceId>>,
-    /// Why the tool didn't start at the last change.
-    problem: RefCell<Option<Problem>>,
-    /// Whether the tool is being made to follow the settings now.
-    syncing: Cell<bool>,
+    /// Why the tool didn't start when it last followed the settings, with the settings it
+    /// followed.
+    problem: RefCell<Option<(Settings, Problem)>>,
 }
 
 impl Ui {
@@ -136,17 +129,29 @@ impl Ui {
             model: model.downgrade(),
             notes: notes.clone(),
             shown: RefCell::new(None),
-            synced: RefCell::new(None),
-            pending: RefCell::new(None),
             problem: RefCell::new(None),
-            syncing: Cell::new(false),
         });
         let weak = Rc::downgrade(&ui);
         model.connect_changed(move |_| {
             if let Some(ui) = weak.upgrade() {
                 ui.refresh();
-                ui.follow_settings();
             }
+        });
+        let weak = Rc::downgrade(&ui);
+        model.connect_followed(move |model, done| {
+            let (Some(ui), Done::NightLight { result, .. }) = (weak.upgrade(), done) else {
+                return;
+            };
+            // Without a session or while the hook holds the lock, the hook does it at the next
+            // start of sway.
+            let problem = result
+                .as_ref()
+                .ok()
+                .and_then(|synced| synced.problem.clone());
+            ui.problem
+                .replace(problem.map(|problem| (settings_of(model), problem)));
+            ui.shown.replace(None);
+            ui.refresh();
         });
         // The rows come after the switch: once they are in the list.
         let weak = Rc::downgrade(&ui);
@@ -155,7 +160,6 @@ impl Ui {
             glib::idle_add_local_once(move || {
                 if let Some(ui) = weak.upgrade() {
                     ui.refresh();
-                    ui.follow_settings();
                 }
             });
         });
@@ -248,70 +252,12 @@ impl Ui {
         if let Err(error) = night_light::plan(settings, tool, night_light::zone_location, &config) {
             return Some(error.text().translated());
         }
-        if self.syncing.get() || self.pending.borrow().is_some() {
-            return None;
-        }
+        // Settings changed since then still wait for the tool to follow them.
         self.problem
             .borrow()
             .as_ref()
-            .map(|problem| problem.text().translated())
-    }
-
-    /// Has the tool follow the settings once they stood still, in the session only.
-    fn follow_settings(self: &Rc<Self>) {
-        let Some(model) = self.model.upgrade() else {
-            return;
-        };
-        let Some(status) = model.status() else {
-            return;
-        };
-        let external = !night_light::own_lines(status.config()).is_empty();
-        let settings = settings_of(&model);
-        let wanted = (settings.clone(), external);
-        if self.synced.borrow().as_ref() == Some(&wanted) {
-            return;
-        }
-        let first = self.synced.borrow().is_none();
-        self.synced.replace(Some(wanted));
-        if let Some(source) = self.pending.borrow_mut().take() {
-            source.remove();
-        }
-        // At the start, only what isn't as it should be: the hook started the tool at login.
-        if first && !settings.on && night_light::running().is_none() {
-            return;
-        }
-        let weak = Rc::downgrade(self);
-        let source =
-            glib::timeout_add_local_once(if first { Duration::ZERO } else { SETTLE }, move || {
-                let Some(ui) = weak.upgrade() else {
-                    return;
-                };
-                ui.pending.borrow_mut().take();
-                ui.syncing.set(true);
-                let weak = Rc::downgrade(&ui);
-                glib::spawn_future_local(async move {
-                    let result = gtk::gio::spawn_blocking(move || {
-                        night_light::sync_with(|| settings, external)
-                    })
-                    .await;
-                    let Some(ui) = weak.upgrade() else {
-                        return;
-                    };
-                    ui.syncing.set(false);
-                    let problem = match result {
-                        Ok(Ok(synced)) => synced.problem,
-                        // Without a session or while the hook holds the lock, the hook does it at
-                        // the next start of sway.
-                        Ok(Err(_)) | Err(_) => None,
-                    };
-                    ui.problem.replace(problem);
-                    ui.shown.replace(None);
-                    ui.refresh();
-                });
-            });
-        self.pending.replace(Some(source));
-        self.shown.replace(None);
-        self.refresh();
+            .filter(|(followed, _)| followed == settings)
+            .map(|(_, problem)| problem.text().translated())
     }
 }
 

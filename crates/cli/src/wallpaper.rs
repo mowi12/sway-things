@@ -1,9 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Sway Things contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! `hook wallpaper` and `wallpaper next`, which change the picture of a wallpaper collection,
-//! and the timers that follow a change of one. What they do is [`sway_things_core::wallpaper`];
-//! this only connects it to the session and reports.
+//! `hook wallpaper` and `wallpaper next`, which change the picture of a wallpaper collection.
+//! What they do is [`sway_things_core::wallpaper`]; this only connects it to the session and
+//! reports.
 
 use sway_things_core::command::output::OutputSelector;
 use sway_things_core::generate::Validate;
@@ -15,28 +15,6 @@ use sway_things_core::wallpaper::{self, Moment};
 use super::change::fail;
 use super::displays::Displays;
 use super::{Exit, Io, Session, WallpaperCommand};
-
-/// After a change of a wallpaper or collection setting in a session: starts the timers of the
-/// collections again, so they follow the change.
-pub(super) async fn follow_collections<V: Validate>(
-    session: &mut Session<V>,
-    key: &str,
-    exit: Exit,
-    io: &mut Io<'_, '_, '_>,
-) -> Exit {
-    let wallpaper = key.starts_with("wallpaper.") || key.starts_with("collection.");
-    if exit != Exit::Ok || !wallpaper || session.applier.client().is_none() {
-        return exit;
-    }
-    if wallpaper::has_timers() {
-        if let Err(error) =
-            wallpaper::reschedule(session.applier.state(), &wallpaper::program()).await
-        {
-            io.warn(error.text().translated());
-        }
-    }
-    exit
-}
 
 /// `hook wallpaper`, run by the generated config when sway starts: the next picture of every
 /// display's collection whose time has come, and their timers ([`wallpaper::login`]). Outside a

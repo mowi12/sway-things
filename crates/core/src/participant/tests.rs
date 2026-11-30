@@ -49,6 +49,44 @@ fn the_night_light_follows_unless_the_user_s_config_starts_one() {
 }
 
 #[test]
+fn a_change_of_a_wallpaper_setting_starts_the_timers_of_the_collections_again() {
+    let (_dir, state) = state(
+        "version = 1\n\n[wallpaper]\ncollection = \"Trips\"\n",
+        "version = 1\n",
+    );
+    let keys = [crate::registry::wallpaper::FILL];
+    let change = Change {
+        keys: &keys,
+        state: &state,
+        config: None,
+    };
+    assert_eq!(
+        follow_ups(&change),
+        [FollowUp::RescheduleWallpaper {
+            timers: crate::wallpaper::timers(&state),
+        }]
+    );
+    assert_eq!(
+        crate::wallpaper::timers(&state),
+        [crate::wallpaper::Timer {
+            output: None,
+            change: crate::wallpaper::Change::Daily,
+        }]
+    );
+    let keys = [crate::night_light::TEMPERATURE_DAY];
+    let change = Change {
+        keys: &keys,
+        state: &state,
+        config: None,
+    };
+    assert!(
+        !follow_ups(&change)
+            .iter()
+            .any(|follow_up| matches!(follow_up, FollowUp::RescheduleWallpaper { .. }))
+    );
+}
+
+#[test]
 fn restarting_the_portals_restarts_the_screen_sharing_too() {
     assert_eq!(
         merged(vec![

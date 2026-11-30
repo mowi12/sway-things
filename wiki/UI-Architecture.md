@@ -137,9 +137,8 @@
   packages (`capture::tools`), the launcher, recorder and editor in use; below a file name, the next name (every second
   while on screen); below the history, the password note, the user's own history (`clipboard::own_history`, or a foreign
   watcher) and _Clear History…_ after an `AlertDialog`; below the recording switch, while `record::running` finds a
-  recording (looked for every two seconds while on screen), _Stop_, which runs `sway-things record`. The page has the
-  history's watcher follow its switch and size (`clipboard::sync_with`) once they stood still for 0.8 s, off the main
-  loop (`gio::spawn_blocking`), reading them once it holds the lock. Its footer names `50-bindings.conf` and
+  recording (looked for every two seconds while on screen), _Stop_, which runs `sway-things record`. The history's
+  watcher follows its switch and size through the model's `Op::AfterChange`. Its footer names `50-bindings.conf` and
   `80-hooks.conf`.
 - **Brightness & Night Light page** (`crates/gui/src/widgets/brightness.rs`, `night_light.rs`): `PageView` starts the
   page with a "Brightness" section (`brightness::panel`), then the night light's rows from the registry with its parts
@@ -150,8 +149,8 @@
   a monitor's slider sends `ddc::set` 0.5 s after it stood still. The notes below the night light's switch rebuild only
   when what they say changes, and walk the switch's list to show the rows of the schedule chosen and lock them while a
   night light of the user's runs or no tool is installed (every three seconds while on screen, and at each change of the
-  model); the page has the tool follow the settings (`night_light::sync_with`, in `gio::spawn_blocking`) once they stood
-  still for 0.8 s. Its footer names `80-hooks.conf`.
+  model). The tool follows the settings through the model's `Op::AfterChange`; the notes show why it didn't start
+  (`Model::connect_followed`) while the settings are those it followed. Its footer names `80-hooks.conf`.
 - **Displays page** (`crates/gui/src/widgets/displays/`): `PageView` starts the page with an `Arrangement` section, a
   `Canvas` of toggle buttons (a tile per output, placed in `size_allocate` by the layout scaled to fit with `View`, the
   dragged one drawn last, and two guide lines as widgets in the accent) with a `GestureDrag` in the capture phase, so a
@@ -290,19 +289,23 @@
   (a mirror, the fixed placement, following kanshi's combination, moving along with a trial, healing a picture) and
   those of the session as `Op::Session(SessionOp)` (loading the settings files, reloading sway, overwriting a generated
   file, a command, the bar); the queue hands each group to its own function, which reaches the core's stateful parts
-  through `Applier::sessions_mut`. The pages that show the displays (Displays, Workspaces, the pictures of Wallpaper)
-  reach the displays' part through a `DisplaysController` (`Model::displays`, a handle on the model): what is read of
-  the displays besides their settings (the pictures, the placement of the workspaces, whether they were arranged here,
-  what the model saw of kanshi and who sets up the displays) and the operations that queue a `DisplaysOp`. A row asks
-  the model itself only whether kanshi sets up its setting (`Model::kanshi_sets_up`). The files are saved `SAVE_DELAY`
-  after the last change. The model reports `changed` (rows read again; a row with a newer value on its way keeps it),
-  `failed` (per setting) and `problem` (shown in a banner above the page: a generated file sway rejected or that was
-  changed outside). What changed is gathered (`model/changed.rs`) and said once the main loop is idle, before the next
-  frame, so a burst of changes costs one re-read: the stored settings that differ after an operation (value or file), or
-  everything when anything else changed (the user's config, the devices and outputs, the change that waits, the changes
-  that wait for a reload, the remembered displays, a look at kanshi; `Model::emit_changed`). A `SettingRow` or
-  `GroupRow` follows `changed` with `Model::connect_changed_reading` and reads again only when one of the settings its
-  view reads changed (`SettingView::reads`, plus whether the lines of the sway config are shown); every other subscriber
+  through `Applier::sessions_mut`. After each operation the keys whose stored value changed are gathered, and once the
+  settings stood still for 0.8 s, `Op::AfterChange` runs their follow-ups (`Applier::after_change`; once for every
+  setting when the model loads, not in tests); the model hands each `Done` to the pages with `followed`
+  (`Model::connect_followed`: the night light's problem, the wallpaper timers' error). The pages that show the displays
+  (Displays, Workspaces, the pictures of Wallpaper) reach the displays' part through a `DisplaysController`
+  (`Model::displays`, a handle on the model): what is read of the displays besides their settings (the pictures, the
+  placement of the workspaces, whether they were arranged here, what the model saw of kanshi and who sets up the
+  displays) and the operations that queue a `DisplaysOp`. A row asks the model itself only whether kanshi sets up its
+  setting (`Model::kanshi_sets_up`). The files are saved `SAVE_DELAY` after the last change. The model reports `changed`
+  (rows read again; a row with a newer value on its way keeps it), `failed` (per setting) and `problem` (shown in a
+  banner above the page: a generated file sway rejected or that was changed outside). What changed is gathered
+  (`model/changed.rs`) and said once the main loop is idle, before the next frame, so a burst of changes costs one
+  re-read: the stored settings that differ after an operation (value or file), or everything when anything else changed
+  (the user's config, the devices and outputs, the change that waits, the changes that wait for a reload, the remembered
+  displays, a look at kanshi; `Model::emit_changed`). A `SettingRow` or `GroupRow` follows `changed` with
+  `Model::connect_changed_reading` and reads again only when one of the settings its view reads changed
+  (`SettingView::reads`, plus whether the lines of the sway config are shown); every other subscriber
   (`Model::connect_changed`) on each `changed`. In a debug build with `SWAY_THINGS_MEASURE_CHANGED` set, each `changed`
   writes to stderr how many callbacks it ran and how long they took (`sway-things-gui: changed: N callbacks, M µs`),
   then up to five of its slowest callbacks with the place they subscribed

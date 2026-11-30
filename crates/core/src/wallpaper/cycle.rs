@@ -435,22 +435,39 @@ pub async fn schedule(
     }
 }
 
-/// Brings the timers in line with `state`: stops every timer of Sway Things, then starts one for
-/// each output with a collection that changes daily or after an interval.
+/// A timer that changes the picture of an output's collection.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Timer {
+    /// The output; `None` for every output.
+    pub output: Option<String>,
+    /// When its picture changes: daily or after an interval.
+    pub change: Change,
+}
+
+/// The timers `state` asks for: one for each output with a collection that changes daily or
+/// after an interval.
+pub fn timers(state: &State) -> Vec<Timer> {
+    shown(state)
+        .into_iter()
+        .filter(|shown| shown.collection.change != Change::Login)
+        .map(|shown| Timer {
+            output: shown.output,
+            change: shown.collection.change,
+        })
+        .collect()
+}
+
+/// Brings the running timers in line with `timers`: stops every timer of Sway Things, then
+/// starts one for each of `timers`.
 ///
 /// # Errors
 ///
 /// The first [`CycleError::Systemd`]; the other timers are started anyway.
-pub async fn reschedule(state: &State, program: &Path) -> Result<(), CycleError> {
+pub async fn reschedule(timers: &[Timer], program: &Path) -> Result<(), CycleError> {
     stop_timers(&format!("{UNIT}*.timer")).await;
     let mut result = Ok(());
-    for shown in shown(state) {
-        if shown.collection.change == Change::Login {
-            continue;
-        }
-        if let Err(error) =
-            schedule(shown.output.as_deref(), shown.collection.change, program).await
-        {
+    for timer in timers {
+        if let Err(error) = schedule(timer.output.as_deref(), timer.change, program).await {
             if result.is_ok() {
                 result = Err(error);
             }

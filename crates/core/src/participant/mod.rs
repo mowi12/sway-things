@@ -12,8 +12,8 @@
 //!   file, the portals' configuration, …), and what happens [when one
 //!   changed](Participant::when_written), such as a service reading it again;
 //! - says what has to [follow a change](Participant::follow_ups) of its settings in the running
-//!   session, such as a program started or ended. These are data ([`FollowUp`]), which the front
-//!   end runs off its main loop ([`FollowUp::run`]).
+//!   session, such as a program started or ended. These are data ([`FollowUp`]), which only the
+//!   applier runs ([`FollowUp::run`], from `Applier::after_change` and `Applier::persist`).
 //!
 //! The order of [`PARTICIPANTS`] is the order of their lines in each file.
 //!

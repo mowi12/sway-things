@@ -5,24 +5,6 @@
 
 [[violation]]
 rule = "R3-front-ends"
-from = "cli"
-to = "core::participant::Change"
-why = "The command line runs the follow-ups of `set` and `reset` (the clipboard history's watcher, the night light's tool) through the participants. Repair: the applier runs the follow-ups of a change (`applier.sessions().follow_ups(keys)`)."
-
-[[violation]]
-rule = "R3-front-ends"
-from = "cli"
-to = "core::participant::follow_up::Done"
-why = "The command line reports what the follow-ups of `set` and `reset` did, as the participants return it. Repair: the applier runs the follow-ups of a change (`applier.sessions().follow_ups(keys)`)."
-
-[[violation]]
-rule = "R3-front-ends"
-from = "cli"
-to = "core::participant::follow_ups"
-why = "The command line runs the follow-ups of `set` and `reset` through the participants. Repair: the applier runs the follow-ups of a change (`applier.sessions().follow_ups(keys)`)."
-
-[[violation]]
-rule = "R3-front-ends"
 from = "cli::hook"
 to = "core::ipc::Client"
 why = "The hooks of the displays get the sway client the command line connected for the session the hook runs in. Repair: a use case of the core that connects and runs a hook, so the command line passes only the hook."

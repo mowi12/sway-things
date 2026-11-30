@@ -15,11 +15,11 @@
 //!   history already, and _Clear History…_;
 //! - below the recording switch, while a recording runs, the sign of it with _Stop_.
 //!
-//! The page also has the watcher of the history follow its switch and size at once.
+//! The watcher of the history follows its switch and size through the model
+//! ([`Model::plan_after_change`](crate::model::Model)).
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
-use std::sync::{Arc, Mutex, PoisonError};
 
 use gtk::gdk;
 use gtk::glib;
@@ -30,8 +30,8 @@ use sway_things_core::bindings::ours::MODIFIER;
 use sway_things_core::capture::shortcuts::{Shortcut, check_keys};
 use sway_things_core::capture::tools::{self, Program};
 use sway_things_core::capture::{
-    AFTERWARDS, FILE_NAME, FOLDER, HISTORY, MAX_ENTRIES, RECORDING, RECORDING_FILE_NAME,
-    SCREENSHOTS, clipboard, name, record, shot,
+    AFTERWARDS, FILE_NAME, FOLDER, HISTORY, RECORDING, RECORDING_FILE_NAME, SCREENSHOTS, clipboard,
+    name, record, shot,
 };
 use sway_things_core::registry::{ConfigFile, Page, Registry, Value, ValueError};
 use sway_things_core::sway_config::bindings::{Keymap, Line, Modifiers, keys};
@@ -134,7 +134,6 @@ pub fn below(model: &Model, row: &SettingRow) -> Vec<gtk::Widget> {
     match key {
         SCREENSHOTS => vec![programs_note(&tools::SCREENSHOTS, None)],
         HISTORY => {
-            follow_history(model);
             vec![
                 programs_note(&tools::HISTORY, Some(launcher_line())),
                 history_note(model),
@@ -515,71 +514,6 @@ fn recording_status() -> gtk::Widget {
     note.set_visible(!record::running().is_empty());
     note.upcast()
 }
-
-/// Has the watcher of the clipboard history follow its switch and size while the page exists,
-/// once they stood still for a moment, so dragging the slider restarts it only once.
-fn follow_history(model: &Model) {
-    let synced: Rc<Cell<Option<(bool, u32)>>> = Rc::new(Cell::new(None));
-    let pending: Rc<RefCell<Option<glib::SourceId>>> = Rc::new(RefCell::new(None));
-    // What the switch and size ask for by now, read once the sync holds the lock, so of two
-    // syncs waiting for it the one that gets it last still acts on the latest.
-    let wanted = Arc::new(Mutex::new((false, 750)));
-    let follow = move |model: &Model| {
-        let view = |key: &str| {
-            Registry::builtin()
-                .get(key)
-                .and_then(|setting| model.view(setting, None))
-                .map(|view| view.value)
-        };
-        let on = view(HISTORY) == Some(Value::Bool(true));
-        let max = match view(MAX_ENTRIES) {
-            Some(Value::Integer(max)) => u32::try_from(max).unwrap_or(750),
-            _ => 750,
-        };
-        // Only in the session, and only once the stored value is known.
-        if model.status().is_none() || synced.get() == Some((on, max)) {
-            return;
-        }
-        synced.set(Some((on, max)));
-        if let Some(source) = pending.borrow_mut().take() {
-            source.remove();
-        }
-        *wanted.lock().unwrap_or_else(PoisonError::into_inner) = (on, max);
-        let done = Rc::clone(&pending);
-        let wanted = Arc::clone(&wanted);
-        let source = glib::timeout_add_local_once(SETTLE, move || {
-            done.borrow_mut().take();
-            // Off the main loop: the lock can be held for seconds, and the process scan takes a
-            // moment too.
-            glib::spawn_future_local(async move {
-                #[allow(
-                    clippy::let_underscore_must_use,
-                    reason = "sync_history returns nothing; an error here is only a panic in it, already reported on stderr"
-                )]
-                let _ = gtk::gio::spawn_blocking(move || sync_history(&wanted)).await;
-            });
-        });
-        pending.replace(Some(source));
-    };
-    follow(model);
-    model.connect_changed(follow);
-}
-
-/// Has the history's watcher follow `wanted` ([`clipboard::follow`], the rule the command line
-/// follows too). Blocks while the lock is held, so it runs off the main loop.
-fn sync_history(wanted: &Mutex<(bool, u32)>) {
-    let read = || *wanted.lock().unwrap_or_else(PoisonError::into_inner);
-    // Without a session or while the hook holds the lock for long, the hook at the next start of
-    // sway does it.
-    #[allow(
-        clippy::let_underscore_must_use,
-        reason = "the hook at the next start of sway follows the switch and size from the settings"
-    )]
-    let _ = clipboard::follow(read);
-}
-
-/// How long the history's switch and size stand still before its watcher follows them.
-const SETTLE: std::time::Duration = std::time::Duration::from_millis(800);
 
 /// The button of a row of keys: shows the keys as people read them, and takes new ones as they
 /// are pressed.

@@ -65,9 +65,11 @@ const SWAY: &str = "sway";
 /// The top-level module of the seam between the use cases and the features (R3).
 pub const SEAM: &str = "participant";
 
-/// The items of the sway layer the front ends may use (R3): values a page shows or the command line
-/// maps from, which talk to nothing. Named by the module that defines them.
+/// The items of the sway layer and of the seam the front ends may use (R3): values a page shows
+/// or the command line maps from, which talk to nothing. Named by the module that defines them.
 pub const FRONT_END_VALUES: &[&str] = &[
+    // What a follow-up of a change did, which the applier returns for the front ends to report.
+    "core::participant::follow_up::Done",
     "core::command::color::Color",
     "core::command::input::InputType",
     "core::command::input::InputSelector",

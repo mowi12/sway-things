@@ -226,6 +226,8 @@ impl<V: Validate> Applier<V> {
         status: &IncludeStatus,
         access: &WriteAccess,
     ) -> Result<Tried, ApplyError> {
+        let keys: Vec<&str> = changes.iter().map(|(key, _)| *key).collect();
+        self.follow_combination(&keys).await;
         let placed = self.placed_when_on(device, changes).await;
         let changes = placed.as_deref().unwrap_or(changes);
         let Some(earlier) = self.pending.take() else {
