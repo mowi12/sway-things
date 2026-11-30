@@ -173,7 +173,10 @@ The rules, in `crates/architecture/src/rules.rs`:
   a GUI function that may run there (one no other GUI function calls by path, like a signal handler or a page's setup,
   or one such a function calls outside `gio::spawn_blocking`) may not use a primitive or a blocking core function, and
   no `async fn` of the core may block the executor that polls it (`R5-blocking-calls`). The command line has no main
-  loop and is left out; a core `async fn` that only it runs is still reported.
+  loop and is left out: it runs one command on an executor of its own, so a blocking call delays only that command,
+  which waits for its result anyway. A core `async fn` that only it runs is still reported, and so is the command line's
+  logic that moved into the core (`system::Details::for_user`). What the analysis can't see is left to the GUI tests'
+  watch of the main context ([GUI](#gui)).
 
 **Baseline.** The violations accepted until they are repaired are in `crates/architecture/baseline.toml`, one entry per
 rule and edge (`rule`, `from`, `to`) with `why`: the reason and the planned repair. The test fails on a violation that
@@ -327,6 +330,16 @@ text 3:1). The check reads what GTK draws: the render nodes say where each text 
 GTK only prints a warning when a layout measures a widget below its minimum
 (`Trying to measure … but it needs at least …`), so `measured.rs` collects these warnings with a GLib log writer, and
 each group of checks gets one more check that fails on the ones it caused.
+
+A blocking call on the main context that the static analysis misses (R5 can't follow a method call on a value, and its
+`std::process` check guesses) shows at run time: the checks run the main loop one dispatch at a time (`run_until`), and
+`stalls.rs` times each `context.iteration(false)`. One dispatch is one source's callback, so a slow one is a blocking
+call on the main context; the checks' own code runs between the dispatches and is never blamed (a free-running timer
+that measured its own lateness would blame it). The dispatches while a shown window hasn't painted its first frame don't
+count, since GTK lays out and draws the whole window then. Each group of checks prints its slowest dispatches on stderr
+(`main context: the slowest dispatches of …`) and gets a check of its own, `no callback blocks the main context`. It
+runs wherever the GUI tests run: in the two sway containers (SwayFX draws no frames in a container). The static analysis
+gets no new patterns for blind spots this watch covers.
 
 - Keyboard: arrow keys move through the sidebar without opening pages, Enter opens one, Esc goes back from the content.
 - Narrow mode: each of the four v0.1 pages, groups expanded, fits next to the sidebar at the threshold with every row's
