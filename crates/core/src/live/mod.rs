@@ -6,7 +6,8 @@
 //!
 //! The parts (`participant::Sessions`) never see `Applier`: it lends them a [`Live`] made of its
 //! own fields for each call, so its fields stay private and a part can be tested on a `Live`
-//! of its own.
+//! of its own. Only the core makes one (and the tests, [`Live::for_tests`]): its fields are
+//! crate-private, so nothing outside takes the applier's client or state from it.
 
 mod reloads;
 mod waiting;
@@ -24,15 +25,30 @@ use crate::state::State;
 #[derive(Debug)]
 pub struct Live<'a> {
     /// The connection to sway, if it runs.
-    pub client: Option<&'a mut Client>,
+    pub(crate) client: Option<&'a mut Client>,
     /// The settings.
-    pub state: &'a mut State,
+    pub(crate) state: &'a mut State,
     /// The changes that wait for a reload or the next login.
-    pub waiting: &'a mut Waiting,
+    pub(crate) waiting: &'a mut Waiting,
     /// The setting of the risky change that waits to be kept or reverted, if one does.
-    pub pending: Option<&'static str>,
+    pub(crate) pending: Option<&'static str>,
     /// The directory of the generated sway files, which the user's config includes.
-    pub generated: &'a Path,
+    pub(crate) generated: &'a Path,
+}
+
+impl<'a> Live<'a> {
+    /// What a part may use, made of `state` and `waiting`, without a session, a risky change or
+    /// generated files of sway's: for the tests of a part outside the core.
+    #[cfg(feature = "test-support")]
+    pub fn for_tests(state: &'a mut State, waiting: &'a mut Waiting) -> Self {
+        Self {
+            client: None,
+            state,
+            waiting,
+            pending: None,
+            generated: Path::new("/nonexistent"),
+        }
+    }
 }
 
 impl Live<'_> {

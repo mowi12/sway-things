@@ -84,6 +84,23 @@ fn every_value_the_front_ends_may_use_exists() {
 }
 
 #[test]
+fn every_use_the_participant_rule_allows_occurs() {
+    let graph = graph().unwrap();
+    let edges = graph.edge_names();
+    let missing: Vec<String> = rules::PARTICIPANT_EXCEPTIONS
+        .iter()
+        .filter(|(from, to, _)| !edges.contains(&((*from).to_owned(), (*to).to_owned())))
+        .map(|(from, to, _)| format!("{from} → {to}"))
+        .collect();
+    assert!(
+        missing.is_empty(),
+        "these uses of PARTICIPANT_EXCEPTIONS in crates/architecture/src/rules.rs no longer occur: {}. Remove \
+         them",
+        missing.join(", ")
+    );
+}
+
+#[test]
 fn the_rules_match_the_baseline() {
     let graph = graph().unwrap();
     let keys: BTreeSet<String> = Registry::builtin()

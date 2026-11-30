@@ -168,14 +168,8 @@ async fn keep(
     state.set(key, None, value, None)?;
     session.touched(Registry::builtin().get(key).ok_or("no such setting")?);
     let mut waiting = Waiting::default();
-    let mut live = Live {
-        client: None,
-        state,
-        waiting: &mut waiting,
-        pending: None,
-        // The daemon's part reads nothing of sway's files.
-        generated: std::path::Path::new("/nonexistent"),
-    };
+    // The daemon's part reads nothing of sway's files.
+    let mut live = Live::for_tests(state, &mut waiting);
     session.keep_files(&mut live).await;
     Ok(())
 }

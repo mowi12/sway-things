@@ -50,6 +50,16 @@ pub const PARTICIPANTS: &str = "R7-participants";
 /// them is its job; in `apply` and `generate` an arm per feature was the problem.
 pub const THROUGH_PARTICIPANTS: &[&str] = &["apply", "generate"];
 
+/// The uses of a feature by [`THROUGH_PARTICIPANTS`] that R7 allows, each with its reason: `from`,
+/// `to` (module names) and why. A use that belongs to no one feature goes here instead of through a
+/// forwarder in `participant` that only hides it.
+pub const PARTICIPANT_EXCEPTIONS: &[(&str, &str, &str)] = &[(
+    "core::apply",
+    "core::bindings::live",
+    "a change of the bindings is worked out on the whole table across the participants, since one \
+     participant's binding can take the keys of another's: no one participant can say it",
+)];
+
 /// The layer of the features, which [`THROUGH_PARTICIPANTS`] doesn't name.
 const FEATURES: &str = "features";
 
@@ -70,6 +80,10 @@ pub const SEAM: &str = "participant";
 pub const FRONT_END_VALUES: &[&str] = &[
     // What a follow-up of a change did, which the applier returns for the front ends to report.
     "core::participant::follow_up::Done",
+    // The stateful parts of the features and the operations the applier lends on them: the front
+    // ends' way to them (`applier.sessions()`, `applier.sessions_mut()`).
+    "core::participant::sessions::Sessions",
+    "core::participant::sessions::SessionsMut",
     "core::command::color::Color",
     "core::command::input::InputType",
     "core::command::input::InputSelector",
@@ -400,6 +414,14 @@ pub fn participants(graph: &Graph) -> Vec<Violation> {
             }
             let (_, to_layer) = layer_of(to.top()?)?;
             if to_layer != FEATURES {
+                return None;
+            }
+            let allowed = PARTICIPANT_EXCEPTIONS
+                .iter()
+                .any(|(allowed_from, allowed_to, _)| {
+                    from.name == *allowed_from && to.name == *allowed_to
+                });
+            if allowed {
                 return None;
             }
             Some(Violation {
