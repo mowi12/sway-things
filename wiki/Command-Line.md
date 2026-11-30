@@ -99,20 +99,28 @@ colors on a terminal and the app copies as plain text, so both print the same re
 | Environment | `environment_file`, `portal_missing`, `portal_config`, `session_variables`, `portal_not_running`, `portals_ready`, `screencast_chooser` | Sway Things' environment.d file, portal configuration or file of xdg-desktop-portal-wlr that can't be written (problem); an output chooser chosen that doesn't take effect: the user's own file decides, its tool isn't installed (with the install command), or `XDG_CURRENT_DESKTOP` doesn't name sway (warning); the [XDG desktop portals](Backends.md#xdg-desktop-portals), the same four steps as the Environment page: xdg-desktop-portal, -wlr or -gtk not installed (warning, with the install command of the distribution's package manager); with the backends installed, a configuration that doesn't pick wlr for `ScreenCast` or nothing for `FileChooser` (problem, with the switch to make Sway Things' own, or the lines for the user's file that decides); `WAYLAND_DISPLAY` or `XDG_CURRENT_DESKTOP` missing in the systemd user manager (warning, with the switch that passes them); no portal on the session bus (warning: it starts when an app asks); all of it in order (ok). What can't be asked (no user manager, no session bus) isn't reported. `XDG_DESKTOP_PORTAL_DIR` narrows the search to one directory, as it does for xdg-desktop-portal. Only for the user's own checkup |
 
 - **System details:** the text report starts with a _System_ block and `--json` has a `system` object, read by
-  `crates/core/src/system.rs` for the About section too: the versions of Sway Things, the compositor, GTK, the
-  distribution (`PRETTY_NAME` of `/etc/os-release`, else `/usr/lib/os-release`), NetworkManager (its `Version` property,
-  asked only while its bus name has an owner, so the question doesn't start it), the sound server (its name, which for
-  pipewire-pulse carries PipeWire's version, from libpulse's server info; `not running` without one, answered at once),
-  UPower (its `DaemonVersion` property, asked only while its bus name has an owner; it says where the Bluetooth page's
-  charging state comes from: UPower, else the kernel's power supplies, else nowhere), CUPS (the version in the `Server`
-  header of its answer to `CUPS-Get-Default`; `not running` without an answer), whether cups-pk-helper is installed (its
-  D-Bus system service file), and the kernel (`/proc/sys/kernel/osrelease`), and whether nm-connection-editor,
-  blueman-manager, pwvucontrol, pavucontrol, system-config-printer and the programs of Screenshots & Clipboard (grim,
-  slurp, wl-copy, cliphist, swappy, satty, wf-recorder, wl-screenrec) are in `PATH`, without a version. The CLI doesn't
-  link GTK, so it runs `sway-things-gui --version` (a `GApplication` option handled before the app registers on the bus,
-  so it needs no display and reaches no running instance) and reads its `GTK` line; without the app the value is
-  `unknown`. BlueZ (no version on D-Bus, `bluetoothd` in a different `libexec` per distribution) and wlroots (reported
-  neither by IPC nor by `sway --version`) are left out: an unreliable value is worse than none.
+  `crates/core/src/system/` for About and its System Details dialog too, in four groups. _Software_: the versions of
+  Sway Things, the compositor, GTK, the distribution (`PRETTY_NAME` of `/etc/os-release`, else `/usr/lib/os-release`,
+  read by `os_release`) and the kernel (`/proc/sys/kernel/osrelease`). _Services_: NetworkManager (its `Version`
+  property, asked only while its bus name has an owner, so the question doesn't start it), the sound server (its name,
+  which for pipewire-pulse carries PipeWire's version, from libpulse's server info; `not running` without one, answered
+  at once), UPower (its `DaemonVersion` property, asked only while its bus name has an owner; it says where the
+  Bluetooth page's charging state comes from: UPower, else the kernel's power supplies, else nowhere), CUPS (the version
+  in the `Server` header of its answer to `CUPS-Get-Default`; `not running` without an answer) and whether
+  cups-pk-helper is installed (its D-Bus system service file). _Hardware_ (`system::hardware`): every graphics card
+  under `/sys/class/drm` with its driver and PCI ids, named from hwdata's `pci.ids` where it is installed (the one that
+  drives a display is About's _Graphics_ row); the displays of the running sway (`GET_OUTPUTS`: make, model, mode,
+  scale, on or off); and its input devices (`GET_INPUTS`: no switches, no devices with vendor 0 such as the ACPI
+  buttons, one entry per device with its kinds and `vendor:product`); `no sway session` without a session. No serial
+  numbers. _Tools_: whether nm-connection-editor, blueman-manager, pwvucontrol, pavucontrol, system-config-printer and
+  the programs of Screenshots & Clipboard (grim, slurp, wl-copy, cliphist, swappy, satty, wf-recorder, wl-screenrec) are
+  in `PATH`, without a version, and for a missing one the command that installs it with the distribution's package
+  manager (`packages::package`; none where the distribution doesn't package it). `--json` adds `gpus`, `displays` and
+  `inputs` (`null` without a session) and `install`, the commands by program. The CLI doesn't link GTK, so it runs
+  `sway-things-gui --version` (a `GApplication` option handled before the app registers on the bus, so it needs no
+  display and reaches no running instance) and reads its `GTK` line; without the app the value is `unknown`. BlueZ (no
+  version on D-Bus, `bluetoothd` in a different `libexec` per distribution) and wlroots (reported neither by IPC nor by
+  `sway --version`) are left out: an unreliable value is worse than none.
 - **Severity:** a problem means a stored setting doesn't take effect, nothing can be saved, or sway reports errors when
   it starts. A warning is worth knowing, but the settings work. A dead line of the user's is ok: that is what storing a
   value means.

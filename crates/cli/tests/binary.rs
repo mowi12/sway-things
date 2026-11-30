@@ -197,15 +197,22 @@ fn doctor_reports_without_writing() {
     let out = text(&output.stdout);
     assert!(
         out.starts_with(&format!(
-            "System\n  Sway Things: {}\n  Compositor: sway 1.10.1\n  GTK: unknown\n",
+            "System\n  Software\n    Sway Things: {}\n    Compositor: sway 1.10.1\n    GTK: unknown\n",
             env!("CARGO_PKG_VERSION")
         )),
         "{out}"
     );
-    assert!(out.contains("\n  NetworkManager: not running\n"), "{out}");
-    assert!(out.contains("\n  UPower: not running\n"), "{out}");
+    assert!(out.contains("\n    NetworkManager: not running\n"), "{out}");
+    assert!(out.contains("\n    UPower: not running\n"), "{out}");
+    // The stand-in for sway has no displays and no input devices.
     assert!(
-        out.contains("\n  nm-connection-editor: not installed\n  blueman-manager: not installed\n"),
+        out.contains("\n    Displays: none\n    Input devices: none\n"),
+        "{out}"
+    );
+    // Not installed, with the command for the distribution the tests run on, if it is known.
+    assert!(
+        out.contains("\n    nm-connection-editor: not installed")
+            && out.contains("\n    blueman-manager: not installed"),
         "{out}"
     );
     assert!(
@@ -515,7 +522,7 @@ fn doctor_colors_only_when_asked() {
     assert_eq!(colored.status.code(), plain.status.code());
     let out = text(&colored.stdout);
     assert!(
-        out.starts_with("\x1b[1mSystem\x1b[0m\n  Sway Things: ")
+        out.starts_with("\x1b[1mSystem\x1b[0m\n  Software\n    Sway Things: ")
             && checks(&out).starts_with("\x1b[1mCompositor\x1b[0m\n  \x1b[32mok\x1b[0m       "),
         "{out}"
     );

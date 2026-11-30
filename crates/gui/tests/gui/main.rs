@@ -240,8 +240,12 @@ fn check_the_rest(settings: &gtk::Settings) -> Vec<(String, Outcome)> {
         "about",
         vec![
             (
-                "about: the versions and the project's links".to_owned(),
+                "about: the key rows and the project's links".to_owned(),
                 check_about(),
+            ),
+            (
+                "about: the System Details dialog and its copy".to_owned(),
+                check_system_details(),
             ),
             (
                 "about: the checkup, its fixes and its report".to_owned(),

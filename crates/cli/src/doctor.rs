@@ -220,13 +220,54 @@ fn system_text(system: &Details, paint: Paint, out: &mut Stream<'_>) {
     write_lines(&report::system_lines(system), paint, out);
 }
 
-/// The system details for scripts: a value or `null` each, and whether each tool is installed.
+/// The system details for scripts: a value or `null` each, the hardware (the displays and the
+/// input devices `null` without a session), whether each tool is installed, and the command that
+/// installs each missing one the distribution packages.
 fn system_json(system: &Details) -> Json {
     let tools: serde_json::Map<String, Json> = system
         .tools
         .iter()
         .map(|(tool, installed)| (tool.program.to_owned(), Json::Bool(*installed)))
         .collect();
+    let install: serde_json::Map<String, Json> = system
+        .groups()
+        .into_iter()
+        .flat_map(|group| group.lines)
+        .filter_map(|line| Some((line.label.english(), Json::String(line.install?))))
+        .collect();
+    let gpus: Vec<Json> = system
+        .gpus
+        .iter()
+        .map(|gpu| {
+            json!({
+                "vendor": gpu.vendor,
+                "model": gpu.model,
+                "ids": gpu.ids,
+                "driver": gpu.driver,
+                "drives_displays": gpu.drives_displays,
+            })
+        })
+        .collect();
+    let displays = system.displays.as_ref().map(|displays| {
+        displays
+            .iter()
+            .map(|display| {
+                json!({
+                    "connector": display.connector,
+                    "name": display.name,
+                    "mode": display.mode,
+                    "scale": display.scale,
+                    "active": display.active,
+                })
+            })
+            .collect::<Vec<_>>()
+    });
+    let inputs = system.inputs.as_ref().map(|inputs| {
+        inputs
+            .iter()
+            .map(|input| json!({"name": input.name, "kinds": input.kinds, "ids": input.ids}))
+            .collect::<Vec<_>>()
+    });
     json!({
         "sway_things": system::SWAY_THINGS_VERSION,
         "compositor": system.compositor.map(|compositor| compositor.to_string()),
@@ -238,7 +279,11 @@ fn system_json(system: &Details) -> Json {
         "cups": system.cups,
         "cups_pk_helper": system.cups_pk_helper,
         "kernel": system.kernel,
+        "gpus": gpus,
+        "displays": displays,
+        "inputs": inputs,
         "tools": tools,
+        "install": install,
     })
 }
 

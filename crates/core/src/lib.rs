@@ -39,6 +39,7 @@ pub mod manifest;
 pub mod network;
 pub mod night_light;
 pub mod notifications;
+pub mod os_release;
 pub mod outputs;
 pub mod packages;
 pub mod participant;

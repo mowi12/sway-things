@@ -47,16 +47,19 @@ looks like the user's other GTK4 apps and takes its accent color from sway.
   changed outside Sway Things gets a banner with _Show file on disk_ and _Overwrite…_, which asks first and needs the
   include line; a file Sway Things didn't make is never written. The window reads the files again whenever it gets the
   focus. About & Maintenance opens it from its "Generated config" section.
-- **About** is the first section of About & Maintenance, part of the page (and so of search and deep links) instead of a
-  dialog: a row per line of the system details, with the value selectable for bug reports: the versions of Sway Things,
-  the running compositor (for SwayFX with the sway it is based on), GTK (the runtime version), the distribution
-  (`PRETTY_NAME`), NetworkManager (or _Not running_), the sound server (or _Not running_), UPower (or _Not running_),
-  CUPS (or _Not running_), whether cups-pk-helper is installed, and the kernel, then _Installed_ or _Not installed_ for
-  nm-connection-editor, blueman-manager, pwvucontrol, pavucontrol and system-config-printer, and for the programs of
-  Screenshots & Clipboard (grim, slurp, wl-copy, cliphist, swappy, satty, wf-recorder, wl-screenrec). Below the rows, a
-  centered _Copy System Details_ button copies them as a plain-text block in the same order, the one
-  `sway-things doctor` starts with, like GNOME Settings' System Details, and then says _Copied_ for two seconds. They
-  are read again each time the section shows. Below the button, a centered line of links with a symbolic icon each:
+- **About** is the first section of About & Maintenance, part of the page (and so of search and deep links): four rows
+  with the value selectable, the version of Sway Things, the running compositor (for SwayFX with the sway it is based
+  on), the distribution (`PRETTY_NAME`) and the graphics card that drives the displays, read again each time the section
+  shows. Below them a centered _System Details…_ opens a modal dialog with every line of the system details by group,
+  like GNOME Settings' System Details: _Software_ (Sway Things, the compositor, GTK, the distribution, the kernel),
+  _Services_ (NetworkManager, the sound server, UPower and CUPS, or _Not running_, and whether cups-pk-helper is
+  installed), _Hardware_ (every graphics card with its driver and ids, the displays with their mode and scale and the
+  input devices with their kinds, or _No sway session_; no serial numbers) and _Tools_ (nm-connection-editor,
+  blueman-manager, pwvucontrol, pavucontrol, system-config-printer and the programs of Screenshots & Clipboard, each
+  with what it is for, _Installed_ or _Not installed_, and for a missing one the command that installs it with a copy
+  button, or _Not packaged for this distribution_). The dialog reads them each time it opens and Escape closes it; _Copy
+  System Details_ in its header bar copies them as a plain-text block by group, the one `sway-things doctor` starts
+  with, and then says _Copied_ for two seconds. Below the button, a centered line of links with a symbolic icon each:
   _Website_ (a globe), _Source Code (GitHub)_ (code brackets) and _Report a Bug_ (a bug). They open in the default
   browser; the app itself makes no network request.
 - **Checkup** follows "About" on About & Maintenance: the checkup of `sway-things doctor`, run each time the section

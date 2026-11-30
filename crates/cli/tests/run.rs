@@ -31,11 +31,13 @@ use sway_things_core::include::IncludeStatus;
 use sway_things_core::ipc::Compositor;
 use sway_things_core::ipc::stand_in::{FakeSway, SWAY_1_10, obedient};
 use sway_things_core::notifications::mako;
+use sway_things_core::packages::Manager;
 use sway_things_core::paths::Paths;
 use sway_things_core::registry::{Registry, Value};
 use sway_things_core::state::State;
 use sway_things_core::sway_config::Disk;
 use sway_things_core::system::Details;
+use sway_things_core::system::hardware::Gpu;
 use sway_things_core::version::SwayVersion;
 
 /// Accepts every file, or reports `errors` for each.
@@ -1319,6 +1321,36 @@ fn doctor_fails_when_it_cant_fix() {
     );
 }
 
+/// System details as a Debian machine with an Intel graphics card might have them, without a
+/// session.
+fn debian_details(compositor: Compositor) -> Details {
+    Details {
+        compositor: Some(compositor),
+        gtk: Some("4.18.6".to_owned()),
+        distribution: Some("Debian GNU/Linux 13 (trixie)".to_owned()),
+        network_manager: None,
+        sound_server: Some("PulseAudio (on PipeWire 1.6.9)".to_owned()),
+        upower: Some("1.91.5".to_owned()),
+        cups: Some("2.4".to_owned()),
+        cups_pk_helper: false,
+        kernel: Some("6.12.48+deb13-amd64".to_owned()),
+        gpus: vec![Gpu {
+            vendor: Some("Intel Corporation".to_owned()),
+            model: Some("Meteor Lake-P [Intel Arc Graphics]".to_owned()),
+            ids: Some("8086:7d55".to_owned()),
+            driver: Some("i915".to_owned()),
+            drives_displays: true,
+        }],
+        displays: None,
+        inputs: None,
+        tools: vec![
+            (delegate::NM_CONNECTION_EDITOR, false),
+            (delegate::BLUEMAN, true),
+        ],
+        manager: Some(Manager::Apt),
+    }
+}
+
 #[test]
 fn doctor_starts_with_the_system_details() {
     let setup = Setup::new("version = 1\n", INCLUDE, None);
@@ -1343,21 +1375,7 @@ fn doctor_starts_with_the_system_details() {
         scanners: None,
         environment: None,
     };
-    let system = Details {
-        compositor: Some(setup.session.applier.compositor()),
-        gtk: Some("4.18.6".to_owned()),
-        distribution: Some("Debian GNU/Linux 13 (trixie)".to_owned()),
-        network_manager: None,
-        sound_server: Some("PulseAudio (on PipeWire 1.6.9)".to_owned()),
-        upower: Some("1.91.5".to_owned()),
-        cups: Some("2.4".to_owned()),
-        cups_pk_helper: false,
-        kernel: Some("6.12.48+deb13-amd64".to_owned()),
-        tools: vec![
-            (delegate::NM_CONNECTION_EDITOR, false),
-            (delegate::BLUEMAN, true),
-        ],
-    };
+    let system = debian_details(setup.session.applier.compositor());
     let mut out = Vec::new();
     block_on(doctor(
         &checkup,
@@ -1367,11 +1385,15 @@ fn doctor_starts_with_the_system_details() {
     ));
     let out = String::from_utf8(out).unwrap();
     let expected = format!(
-        "System\n  Sway Things: {}\n  Compositor: sway 1.10.1\n  GTK: 4.18.6\n  \
-         Distribution: Debian GNU/Linux 13 (trixie)\n  NetworkManager: not running\n  \
-         Sound server: PulseAudio (on PipeWire 1.6.9)\n  UPower: 1.91.5\n  CUPS: 2.4\n  \
-         cups-pk-helper: not installed\n  Kernel: 6.12.48+deb13-amd64\n  \
-         nm-connection-editor: not installed\n  blueman-manager: installed\n\nCompositor\n",
+        "System\n  Software\n    Sway Things: {}\n    Compositor: sway 1.10.1\n    \
+         GTK: 4.18.6\n    Distribution: Debian GNU/Linux 13 (trixie)\n    \
+         Kernel: 6.12.48+deb13-amd64\n  Services\n    NetworkManager: not running\n    \
+         Sound server: PulseAudio (on PipeWire 1.6.9)\n    UPower: 1.91.5\n    CUPS: 2.4\n    \
+         cups-pk-helper: not installed\n  Hardware\n    \
+         Graphics: Meteor Lake-P [Intel Arc Graphics] (i915, 8086:7d55)\n    \
+         Displays: no sway session\n    Input devices: no sway session\n  Tools\n    \
+         nm-connection-editor: not installed (sudo apt install nm-connection-editor)\n    \
+         blueman-manager: installed\n\nCompositor\n",
         env!("CARGO_PKG_VERSION")
     );
     assert!(out.starts_with(&expected), "{out}");
@@ -1401,7 +1423,17 @@ fn doctor_starts_with_the_system_details() {
             "cups": "2.4",
             "cups_pk_helper": false,
             "kernel": "6.12.48+deb13-amd64",
+            "gpus": [{
+                "vendor": "Intel Corporation",
+                "model": "Meteor Lake-P [Intel Arc Graphics]",
+                "ids": "8086:7d55",
+                "driver": "i915",
+                "drives_displays": true,
+            }],
+            "displays": null,
+            "inputs": null,
             "tools": {"nm-connection-editor": false, "blueman-manager": true},
+            "install": {"nm-connection-editor": "sudo apt install nm-connection-editor"},
         })
     );
 

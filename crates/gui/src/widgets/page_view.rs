@@ -61,6 +61,7 @@ mod about;
 mod checkup;
 mod device_group;
 mod parts;
+mod system_details;
 
 mod imp {
     use std::cell::{OnceCell, RefCell};

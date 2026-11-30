@@ -114,14 +114,24 @@ pub fn indent() -> String {
     " ".repeat(2 + status_word(Severity::Ok).chars().count() + 2)
 }
 
-/// The system details under their heading, then an empty line.
+/// The system details under their heading, a group heading each, then an empty line.
 pub fn system_lines(details: &Details) -> Vec<Line> {
     let mut lines = vec![vec![Span::new(Style::Heading, tr(system::heading()))]];
-    for (label, value) in details.lines() {
+    for group in details.groups() {
         lines.push(vec![Span::new(
             Style::Plain,
-            format!("  {}: {}", label.translated(), value.text().translated()),
+            format!("  {}", tr(group.title)),
         )]);
+        for line in group.lines {
+            lines.push(vec![Span::new(
+                Style::Plain,
+                format!(
+                    "    {}: {}",
+                    line.label.translated(),
+                    line.value_text().translated()
+                ),
+            )]);
+        }
     }
     lines.push(Line::new());
     lines
