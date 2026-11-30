@@ -16,6 +16,7 @@ use sway_things_core::gsettings::GSettingsError;
 use sway_things_core::include::{IncludeStatus, ReadOnly, WriteAccess};
 use sway_things_core::registry::{ConfigFile, Page, Value};
 use sway_things_core::sway_outputs::Outputs;
+use sway_things_core::wallpaper::{COLLECTION, Moment};
 
 use super::{Changed, Model, Op, SessionOp, Start, explained, is_risky};
 
@@ -444,6 +445,17 @@ impl Model {
                 self.start_now(applier, &start, access.ok()).await;
             }
             (SessionOp::ReloadBar, _) => applier.sessions_mut().bar().reload().await,
+            // It stores nothing, so it needs no include line.
+            (SessionOp::NextPicture(output), _) => {
+                let shown = applier
+                    .sessions_mut()
+                    .wallpaper()
+                    .next(output.as_deref(), Moment::Now)
+                    .await;
+                if let Err(error) = shown {
+                    self.emit_failed(COLLECTION, output.as_deref(), &error.text().translated());
+                }
+            }
         }
     }
 

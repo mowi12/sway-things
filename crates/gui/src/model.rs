@@ -170,6 +170,8 @@ enum SessionOp {
     BarModules(sway_things_core::bar::Modules),
     /// Has the waybar processes of the session that run our config read it again.
     ReloadBar,
+    /// Shows the next picture of the collection of an output, or of every output.
+    NextPicture(Option<String>),
 }
 
 /// What the model works with once it is loaded.
@@ -1044,6 +1046,14 @@ impl Model {
         .into_iter()
         .map(|(path, _, text)| (path, text))
         .collect()
+    }
+
+    /// Shows the next picture of the collection of `output` (`None`: every output) now. A
+    /// failure is reported for the collection's setting (`failed`).
+    pub fn next_picture(&self, output: Option<&str>) {
+        self.queue(Op::Session(SessionOp::NextPicture(
+            output.map(str::to_owned),
+        )));
     }
 
     /// Has the waybar processes of the session that run our config read it again.

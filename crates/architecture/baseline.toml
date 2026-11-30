@@ -2,9 +2,3 @@
 # the reason and the planned repair in `why`. The test fails on a violation that isn't listed and on an entry that no
 # longer occurs. Rewrite it with `SWAY_THINGS_UPDATE_BASELINE=1 cargo test -p sway-things-architecture`, then replace
 # every placeholder `why` with the reason; see wiki/Testing.md, "Architecture tests".
-
-[[violation]]
-rule = "R3-front-ends"
-from = "gui::widgets::wallpaper::preview"
-to = "core::ipc::Client"
-why = "The wallpaper page connects to sway to show the next picture of a collection now. Repair: a use case of the wallpaper that connects to sway itself."

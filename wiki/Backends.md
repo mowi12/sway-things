@@ -738,7 +738,9 @@ names it.
   the last change. Before a `bg` line naming it is applied or written, `prepare` makes the links that are missing or
   point outside the collection; a collection without pictures gets a color line.
 - **Changing:** `wallpaper::next` moves the link on and sends the output's `bg` command again; for every output it sends
-  the commands of the outputs with a background of their own after it, since `output *` at runtime replaces theirs.
+  the commands of the outputs with a background of their own after it, since `output *` at runtime replaces theirs. The
+  front ends reach it and `wallpaper::login` through the applier's session (`sessions_mut().wallpaper()`, a
+  `wallpaper::Cycle`).
 - **No daemon:** while any output shows a collection, `20-output.conf` ends with one `exec sway-things hook wallpaper`,
   which names no output, so no identifier of a screen reaches the shell that runs the line. For each output with a
   collection, it changes the picture if its time has come (at every login for `login`, else when the day or interval has

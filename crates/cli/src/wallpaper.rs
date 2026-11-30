@@ -23,12 +23,13 @@ pub(super) async fn hook_wallpaper<V: Validate>(
     session: &mut Session<V>,
     io: &mut Io<'_, '_, '_>,
 ) -> Exit {
-    let state = session.applier.state().clone();
-    let Some(client) = session.applier.client() else {
+    let mut sessions = session.applier.sessions_mut();
+    let mut cycle = sessions.wallpaper();
+    if !cycle.in_session() {
         return Exit::Ok;
-    };
+    }
     let program = wallpaper::has_timers().then(wallpaper::program);
-    let failed = wallpaper::login(client, &state, program.as_deref()).await;
+    let failed = cycle.login(program.as_deref()).await;
     for error in &failed {
         io.error(error.text().translated());
     }
@@ -62,7 +63,7 @@ pub(super) async fn wallpaper<V: Validate>(
     let device = device.as_deref();
     let WallpaperCommand::Next { due, .. } = command;
     let moment = if *due { Moment::Timer } else { Moment::Now };
-    if session.applier.client().is_none() {
+    if !session.applier.in_session() {
         if moment == Moment::Timer {
             // The session the timer was started for has ended.
             wallpaper::unschedule(device).await;
@@ -71,9 +72,14 @@ pub(super) async fn wallpaper<V: Validate>(
         io.error(tr(msg!("not in a sway session")));
         return Exit::Failure;
     }
-    let state = session.applier.state().clone();
-    let shown = wallpaper::shown_on(&state, device);
-    match wallpaper::next(session.applier.client(), &state, device, moment).await {
+    let shown = wallpaper::shown_on(session.applier.state(), device);
+    let next = session
+        .applier
+        .sessions_mut()
+        .wallpaper()
+        .next(device, moment)
+        .await;
+    match next {
         Ok(_) => Exit::Ok,
         Err(_) if moment == Moment::Timer && shown.is_none() => {
             // The display no longer shows a collection.

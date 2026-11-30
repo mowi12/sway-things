@@ -28,6 +28,7 @@ use super::collection::{COLLECTION, Change, Collection, Order, home};
 use crate::command::{SwayCmd, Target};
 use crate::i18n::Text;
 use crate::ipc::{Client, IpcError};
+use crate::live::Live;
 use crate::msg;
 use crate::paths::escape;
 use crate::registry::{Registry, RenderError, Value};
@@ -227,7 +228,7 @@ pub fn prepare(state: &State) -> io::Result<()> {
 ///
 /// [`CycleError`] if the output has no collection, the link can't be moved, or sway rejects the
 /// command.
-pub async fn next(
+pub(crate) async fn next(
     client: Option<&mut Client>,
     state: &State,
     output: Option<&str>,
@@ -266,11 +267,64 @@ pub async fn next(
     Ok(Some(picture))
 }
 
+/// The wallpaper's operations in the session an applier changes
+/// (`applier.sessions_mut().wallpaper()`), on what it lends ([`Live`]).
+#[derive(Debug)]
+pub struct Cycle<'a> {
+    live: Live<'a>,
+}
+
+impl<'a> Cycle<'a> {
+    /// The operations on `live`.
+    pub fn new(live: Live<'a>) -> Self {
+        Self { live }
+    }
+
+    /// Whether there is a session to show the pictures in.
+    pub fn in_session(&self) -> bool {
+        self.live.client.is_some()
+    }
+
+    /// The next picture of the collection of `output` (`None`: every output) if it is due at
+    /// `moment` ([`next`]); without a session the link moves on, and sway shows the picture when
+    /// it starts.
+    ///
+    /// # Errors
+    ///
+    /// Those of [`next`].
+    pub async fn next(
+        &mut self,
+        output: Option<&str>,
+        moment: Moment,
+    ) -> Result<Option<PathBuf>, CycleError> {
+        next(
+            self.live.client.as_deref_mut(),
+            self.live.state,
+            output,
+            moment,
+        )
+        .await
+    }
+
+    /// `hook wallpaper` in this session ([`login`]): the pictures whose time has come, and the
+    /// timers with `program`. Nothing without a session.
+    pub async fn login(&mut self, program: Option<&Path>) -> Vec<CycleError> {
+        match self.live.client.as_deref_mut() {
+            Some(client) => login(client, self.live.state, program).await,
+            None => Vec::new(),
+        }
+    }
+}
+
 /// `hook wallpaper`, at login: shows the next picture of every output's collection whose time
 /// has come, and with `program` (the `sway-things` for the timers; `None` without a systemd user
 /// manager) starts the timers of the collections that change daily or after an interval.
 /// Returns what failed; every output is tried.
-pub async fn login(client: &mut Client, state: &State, program: Option<&Path>) -> Vec<CycleError> {
+pub(crate) async fn login(
+    client: &mut Client,
+    state: &State,
+    program: Option<&Path>,
+) -> Vec<CycleError> {
     let mut failed = Vec::new();
     for shown in shown(state) {
         let output = shown.output.as_deref();
@@ -295,7 +349,7 @@ pub async fn login(client: &mut Client, state: &State, program: Option<&Path>) -
 /// # Errors
 ///
 /// [`CycleError::Render`] or [`CycleError::Ipc`] if a command can't be built or sway rejects it.
-pub async fn show(
+pub(crate) async fn show(
     client: &mut Client,
     state: &State,
     output: Option<&str>,

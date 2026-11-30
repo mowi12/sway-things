@@ -7,14 +7,13 @@
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
+use gtk::gio;
 use gtk::prelude::*;
-use gtk::{gio, glib};
-use sway_things_core::ipc::Client;
 use sway_things_core::registry::Value;
 use sway_things_core::registry::wallpaper::{COLOR, FILL};
 use sway_things_core::state::State;
 use sway_things_core::sway_outputs::{Output, Rect};
-use sway_things_core::wallpaper::{self, Collection, Moment};
+use sway_things_core::wallpaper::{self, Collection};
 
 use super::collections::describe;
 use super::colors::{color_of, rgba, solid};
@@ -438,20 +437,9 @@ impl Ui {
         let target = self.target();
         // An output without a collection of its own shows the one of every output.
         let output = target.filter(|output| wallpaper::shown_on(&state, Some(output)).is_some());
-        let weak = Rc::downgrade(self);
-        self.next.set_sensitive(false);
-        glib::spawn_future_local(async move {
-            let mut client = Client::connect().await.ok();
-            let result =
-                wallpaper::next(client.as_mut(), &state, output.as_deref(), Moment::Now).await;
-            let Some(ui) = weak.upgrade() else { return };
-            ui.next.set_sensitive(true);
-            if let Err(error) = result {
-                ui.error.set_text(&error.text().translated());
-                ui.error.set_visible(true);
-            }
-            ui.refresh();
-        });
+        // The page shows the new picture when the model says it changed, and a failure as one of
+        // the collection's.
+        self.model.next_picture(output.as_deref());
     }
 }
 
