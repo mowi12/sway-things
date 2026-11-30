@@ -1464,3 +1464,32 @@ fn the_display_hooks_run_the_cores_hooks_in_the_session() {
     }
     assert_eq!(sway.commands(), [r#"output "eDP-1" enable"#]);
 }
+
+#[test]
+fn one_table_says_what_each_command_needs_and_whether_it_warns_of_the_settings() {
+    use sway_things_core::command::Needs;
+    let plan = |args: &[&str]| {
+        let mut argv = vec!["sway-things"];
+        argv.extend_from_slice(args);
+        let command = Cli::try_parse_from(argv).unwrap().command.unwrap();
+        (command.needs(), command.warns_of_settings_problems())
+    };
+    assert_eq!(plan(&["get"]), (Needs::Session, true));
+    assert_eq!(
+        plan(&["set", "windows.gaps.inner", "8"]),
+        (Needs::Session, true)
+    );
+    assert_eq!(plan(&["night-light", "on"]), (Needs::Session, true));
+    assert_eq!(plan(&["doctor"]), (Needs::Nothing, false));
+    assert_eq!(plan(&["screenshot", "region"]), (Needs::Nothing, false));
+    assert_eq!(plan(&["notifications", "status"]), (Needs::Nothing, false));
+    // The import loads the settings, and reports their problems itself.
+    assert_eq!(
+        plan(&["notifications", "import-swaync"]),
+        (Needs::Session, false)
+    );
+    assert_eq!(plan(&["hook", "displays"]), (Needs::Client, false));
+    assert_eq!(plan(&["hook", "gsettings"]), (Needs::Session, true));
+    assert_eq!(plan(&["hook", "waybar"]), (Needs::Session, false));
+    assert_eq!(plan(&["hook", "clipboard"]), (Needs::Nothing, false));
+}

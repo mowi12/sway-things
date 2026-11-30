@@ -188,6 +188,14 @@ connection to sway (the four of the displays; `hook_for_user`), or the whole ses
 `night-light`, `waybar`, which run like any command). `Hook::warns_of_settings_problems` says from it which hooks warn
 of the settings files' problems first: those that load the session, except `waybar`, which reports its own.
 
+Every command is classified the same way, in one table: `Command::needs` (a hook's from `Hook::needs`). `run_for_user`
+dispatches on it once: the doctor on its own (it works where the session can't be opened), a hook by what it needs, a
+command that needs nothing (`open`, `screenshot`, `record`, `clipboard`, `brightness`, `notifications` but the swaync
+import) through `run_alone`, which reads what it needs itself, and the rest on the session `Applier::open` opens. `run`,
+which the in-process tests call with a session of their own, runs the same `run_alone` first.
+`Command::warns_of_settings_problems` derives from the table which commands warn of the settings files' problems first:
+those that load the session, except those that report their own (`hook waybar`, the swaync import).
+
 ```text
 # ~/.config/kanshi/sway-things.conf (generated)
 profile sway-things-1a2b3c4d {

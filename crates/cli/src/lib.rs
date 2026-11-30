@@ -318,6 +318,43 @@ pub enum Hook {
     Waybar,
 }
 
+impl Command {
+    /// What the command needs to run, the one table [`run_for_user`] and [`run`] dispatch on: a
+    /// hook says it itself ([`command::Hook::needs`]); `doctor` opens what it can itself, on its
+    /// own or on a session.
+    pub fn needs(&self) -> command::Needs {
+        use command::Needs;
+        match self {
+            Self::Hook(hook) => hook.name().needs(),
+            Self::Notifications(NotificationsCommand::ImportSwaync { .. })
+            | Self::Get { .. }
+            | Self::Set { .. }
+            | Self::Reset { .. }
+            | Self::ShowGenerated { .. }
+            | Self::Wallpaper(_)
+            | Self::NightLight { .. } => Needs::Session,
+            Self::Open { .. }
+            | Self::Screenshot { .. }
+            | Self::Record { .. }
+            | Self::Clipboard(_)
+            | Self::Brightness { .. }
+            | Self::Notifications(_)
+            | Self::Doctor(_) => Needs::Nothing,
+        }
+    }
+
+    /// Whether the command warns of the problems of the settings files before it runs: one that
+    /// loads them ([`Command::needs`]), except those that report their own (`hook waybar`, the
+    /// swaync import).
+    pub fn warns_of_settings_problems(&self) -> bool {
+        match self {
+            Self::Hook(hook) => hook.name().warns_of_settings_problems(),
+            Self::Notifications(_) => false,
+            _ => self.needs() == command::Needs::Session,
+        }
+    }
+}
+
 impl Hook {
     /// The core's hook this one is: the name the generated files and kanshi's profiles run it by.
     pub fn name(&self) -> command::Hook {
@@ -418,31 +455,21 @@ pub async fn run_for_user(command: &Command) -> Exit {
     stream::ended(exit, &out, &mut err)
 }
 
-/// [`run_for_user`] with its output on `out` and `err`.
+/// [`run_for_user`] with its output on `out` and `err`: dispatched on what the command needs
+/// ([`Command::needs`]), the doctor aside, which works where the session can't be opened.
 async fn for_user(command: &Command, out: &mut Stream<'_>, err: &mut Stream<'_>) -> Exit {
-    match command {
-        Command::Doctor(args) => return doctor_for_user(args, out, err).await,
-        Command::Open { link } => return open(link.as_deref(), err),
-        // A hook loads only what it needs ([`command::Needs`]); one that needs the whole session
-        // runs below like any command.
-        Command::Hook(hook) if hook.name().needs() == command::Needs::Nothing => {
+    match (command, command.needs()) {
+        (Command::Doctor(args), _) => return doctor_for_user(args, out, err).await,
+        (Command::Hook(hook), command::Needs::Nothing) => {
             return hook::run_without_session(hook, out, err).await;
         }
-        Command::Hook(hook) if hook.name().needs() == command::Needs::Client => {
-            return hook_for_user(hook, err).await;
+        (Command::Hook(hook), command::Needs::Client) => return hook_for_user(hook, err).await,
+        (_, command::Needs::Nothing | command::Needs::Client) => {
+            if let Some(exit) = run_alone(command, out, err).await {
+                return exit;
+            }
         }
-        Command::Screenshot { area } => return capture::screenshot(*area, err).await,
-        Command::Record { area } => return capture::record(*area, err).await,
-        Command::Clipboard(action) => return capture::clipboard(*action, err).await,
-        Command::Brightness { action, device } => {
-            return light::brightness(action, device.as_deref(), out, err).await;
-        }
-        Command::Notifications(command)
-            if !matches!(command, NotificationsCommand::ImportSwaync { .. }) =>
-        {
-            return notify::notifications(command, out, err).await;
-        }
-        _ => {}
+        (_, command::Needs::Session) => {}
     }
     let Opened {
         applier, status, ..
@@ -551,22 +578,31 @@ async fn doctor_for_user(args: &DoctorArgs, out: &mut Stream<'_>, err: &mut Stre
     doctor_with(&checkup, Some(&system), args, out, &look).await
 }
 
-/// Whether `command` reports the problems of the settings files itself or reads none of them, so
-/// [`run`] doesn't warn of them first.
-fn reports_its_own_problems(command: &Command) -> bool {
-    if let Command::Hook(hook) = command {
-        return !hook.name().warns_of_settings_problems();
+/// A command that needs neither the settings nor a session ([`Command::needs`]), the same for the
+/// user and on a session: each reads what it needs itself. `None` for a command that needs more,
+/// and for the hooks and the doctor, which run their own way on each.
+async fn run_alone(command: &Command, out: &mut Stream<'_>, err: &mut Stream<'_>) -> Option<Exit> {
+    if command.needs() != command::Needs::Nothing {
+        return None;
     }
-    matches!(
-        command,
+    Some(match command {
+        Command::Open { link } => open(link.as_deref(), err),
+        Command::Screenshot { area } => capture::screenshot(*area, err).await,
+        Command::Record { area } => capture::record(*area, err).await,
+        Command::Clipboard(action) => capture::clipboard(*action, err).await,
+        Command::Brightness { action, device } => {
+            light::brightness(action, device.as_deref(), out, err).await
+        }
+        Command::Notifications(command) => notify::notifications(command, out, err).await,
         Command::Doctor(_)
-            | Command::Open { .. }
-            | Command::Notifications(_)
-            | Command::Screenshot { .. }
-            | Command::Record { .. }
-            | Command::Clipboard(_)
-            | Command::Brightness { .. }
-    )
+        | Command::Hook(_)
+        | Command::Get { .. }
+        | Command::Set { .. }
+        | Command::Reset { .. }
+        | Command::ShowGenerated { .. }
+        | Command::Wallpaper(_)
+        | Command::NightLight { .. } => return None,
+    })
 }
 
 /// The layer `set --host` or `--shared` asks for; `None` for the setting's own.
@@ -605,8 +641,11 @@ async fn run_in<V: Validate>(
     out: &mut Stream<'_>,
     err: &mut Stream<'_>,
 ) -> Exit {
+    if let Some(exit) = run_alone(command, out, err).await {
+        return exit;
+    }
     let mut io = Io { out, err };
-    if !reports_its_own_problems(command) {
+    if command.warns_of_settings_problems() {
         for problem in session.applier.state().problems() {
             io.warn(problem);
         }
@@ -693,17 +732,18 @@ async fn run_in<V: Validate>(
         }
         Command::ShowGenerated { file } => show_generated(session, file.as_deref(), &mut io),
         Command::Doctor(args) => doctor_in(session, args, io.out).await,
-        Command::Open { link } => open(link.as_deref(), io.err),
         Command::Hook(hook) => run_hook(hook, session, &mut io).await,
         Command::Wallpaper(command) => wallpaper(session, command, &displays, &mut io).await,
-        Command::Screenshot { area } => capture::screenshot(*area, io.err).await,
-        Command::Record { area } => capture::record(*area, io.err).await,
-        Command::Clipboard(action) => capture::clipboard(*action, io.err).await,
         Command::Notifications(NotificationsCommand::ImportSwaync { file }) => {
             notify::import_swaync(session, file.as_deref(), &mut io).await
         }
-        Command::Notifications(command) => notify::notifications(command, io.out, io.err).await,
-        Command::Brightness { .. } => light::run(command, session, prompt, &mut io).await,
+        // They need no session, and ran alone above.
+        Command::Open { .. }
+        | Command::Screenshot { .. }
+        | Command::Record { .. }
+        | Command::Clipboard(_)
+        | Command::Brightness { .. }
+        | Command::Notifications(_) => Exit::Ok,
         Command::NightLight { .. } => {
             let exit = light::run(command, session, prompt, &mut io).await;
             after_change(session, &sway_things_core::night_light::KEYS, exit, &mut io).await
