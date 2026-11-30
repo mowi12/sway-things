@@ -4,60 +4,64 @@
 //! About & Maintenance: the system details and the project's links.
 
 use super::*;
-/// The texts About & Maintenance shows besides the versions: the labels of the system details,
-/// their value for what doesn't run in tests (no bus, no sound server) and the project's links.
-pub(crate) const ABOUT_TEXTS: [&str; 23] = [
+/// The texts About & Maintenance shows besides the versions: the labels of its rows and the
+/// project's links.
+pub(crate) const ABOUT_TEXTS: [&str; 7] = [
     "Sway Things",
     "Compositor",
-    "GTK",
     "Distribution",
-    "NetworkManager",
-    "Not running",
-    "Sound server",
-    "Kernel",
-    "nm-connection-editor",
-    "blueman-manager",
-    "pwvucontrol",
-    "pavucontrol",
-    "grim",
-    "slurp",
-    "wl-copy",
-    "cliphist",
-    "swappy",
-    "satty",
-    "wf-recorder",
-    "wl-screenrec",
+    "Graphics",
     "Website",
     "Source Code (GitHub)",
     "Report a Bug",
 ];
 
-/// About & Maintenance starts with the system details, a button that copies them, and the
-/// project's links.
+/// The labels the System Details dialog shows besides the values: its groups (upper case, as
+/// headings), the rows of what doesn't run in tests (no bus, no sound server, no session) and the
+/// tools.
+const DETAILS_TEXTS: [&str; 18] = [
+    "SOFTWARE",
+    "SERVICES",
+    "HARDWARE",
+    "TOOLS",
+    "GTK",
+    "Kernel",
+    "NetworkManager",
+    "Not running",
+    "Sound server",
+    "Displays",
+    "No sway session",
+    "nm-connection-editor",
+    "blueman-manager",
+    "pwvucontrol",
+    "grim",
+    "wl-copy",
+    "wf-recorder",
+    "Records the screen",
+];
+
+/// About & Maintenance starts with four rows, _System Details…_ and the project's links; the
+/// dialog shows every line by group and copies them.
 pub(crate) fn check_about() -> Outcome {
     let fixture = fixture(SWAYFX, STORED, USERS, true)?;
     let window = open(&fixture, Page::About)?;
     let content = window
         .content()
         .ok_or_else(|| "  About & Maintenance has no content".to_owned())?;
-    let copy = all::<gtk::Button>(&content)
-        .into_iter()
-        .find(|button| button.label().as_deref() == Some("Copy System Details"))
-        .ok_or_else(|| "  no Copy System Details button".to_owned())?;
+    let dynamic = [env!("CARGO_PKG_VERSION").to_owned(), SWAYFX.to_string()];
+    let labels = |widget: &gtk::Widget| -> Vec<String> {
+        all::<gtk::Label>(widget)
+            .iter()
+            .map(|label| label.label().to_string())
+            .collect()
+    };
     ensure(
-        run_until(Duration::from_secs(5), || copy.is_sensitive()),
-        "  the system details weren't read within 5 s",
+        run_until(Duration::from_secs(5), || {
+            labels(&content).contains(&SWAYFX.to_string())
+        }),
+        "  the rows weren't read within 5 s",
     )?;
-    let texts: Vec<String> = all::<gtk::Label>(&content)
-        .iter()
-        .map(|label| label.label().to_string())
-        .collect();
-    let gtk_version = sway_things_gui::widgets::gtk_version();
-    let dynamic = [
-        env!("CARGO_PKG_VERSION").to_owned(),
-        SWAYFX.to_string(),
-        gtk_version.clone(),
-    ];
+    let texts = labels(&content);
     for expected in ABOUT_TEXTS
         .iter()
         .copied()
@@ -66,6 +70,12 @@ pub(crate) fn check_about() -> Outcome {
         ensure(
             texts.iter().any(|text| text == expected),
             &format!("  no {expected:?} among {texts:?}"),
+        )?;
+    }
+    for hidden in ["GTK", "Kernel", "nm-connection-editor"] {
+        ensure(
+            !texts.iter().any(|text| text == hidden),
+            &format!("  {hidden:?} is on the page, not only in the dialog"),
         )?;
     }
     let links: Vec<String> = all::<gtk::Button>(&content)
@@ -94,7 +104,60 @@ pub(crate) fn check_about() -> Outcome {
             &format!("  no link to {uri} among {links:?}"),
         )?;
     }
-    // The copied block has the same lines, in the order of the bug form.
+    window.destroy();
+    Ok(())
+}
+
+/// _System Details…_ opens a modal dialog with every line by group, and its header bar copies
+/// them.
+pub(crate) fn check_system_details() -> Outcome {
+    let fixture = fixture(SWAYFX, STORED, USERS, true)?;
+    let window = open(&fixture, Page::About)?;
+    let content = window
+        .content()
+        .ok_or_else(|| "  About & Maintenance has no content".to_owned())?;
+    let labels = |widget: &gtk::Widget| -> Vec<String> {
+        all::<gtk::Label>(widget)
+            .iter()
+            .map(|label| label.label().to_string())
+            .collect()
+    };
+    let more = button_labeled(&content, "System Details…")
+        .ok_or_else(|| "  no System Details… button".to_owned())?;
+    let before: Vec<gtk::Window> = gtk::Window::list_toplevels()
+        .into_iter()
+        .filter_map(|widget| widget.downcast::<gtk::Window>().ok())
+        .collect();
+    more.emit_clicked();
+    let mut dialog = None;
+    run_until(Duration::from_secs(5), || {
+        dialog = gtk::Window::list_toplevels()
+            .into_iter()
+            .filter_map(|widget| widget.downcast::<gtk::Window>().ok())
+            .find(|window| !before.contains(window) && window.is_visible());
+        dialog.is_some()
+    });
+    let dialog = dialog.ok_or_else(|| "  System Details… opened no dialog".to_owned())?;
+    ensure(dialog.is_modal(), "  the System Details dialog isn't modal")?;
+    let titlebar = dialog
+        .titlebar()
+        .ok_or_else(|| "  the dialog has no header bar".to_owned())?;
+    let copy = button_labeled(&titlebar, "Copy System Details")
+        .ok_or_else(|| "  no Copy System Details in the dialog's header bar".to_owned())?;
+    ensure(
+        run_until(Duration::from_secs(5), || copy.is_sensitive()),
+        "  the system details weren't read within 5 s",
+    )?;
+    let body = dialog
+        .child()
+        .ok_or_else(|| "  the dialog has no content".to_owned())?;
+    let texts = labels(&body);
+    for expected in DETAILS_TEXTS {
+        ensure(
+            texts.iter().any(|text| text == expected),
+            &format!("  no {expected:?} in the dialog among {texts:?}"),
+        )?;
+    }
     copy.emit_clicked();
     let copied = std::rc::Rc::new(std::cell::RefCell::new(None));
     copy.clipboard()
@@ -109,26 +172,19 @@ pub(crate) fn check_about() -> Outcome {
         copy.label().as_deref() == Some("Copied"),
         &format!("  after a click the button says {:?}", copy.label()),
     )?;
-    ensure(
-        run_until(Duration::from_secs(5), || {
-            copy.label().as_deref() == Some("Copy System Details")
-        }),
-        "  the button doesn't go back to Copy System Details",
-    )?;
     let copied = copied.borrow().clone().flatten().unwrap_or_default();
     let start = format!(
-        "Sway Things: {}\nCompositor: {SWAYFX}\nGTK: {gtk_version}\nDistribution: ",
+        "Software\n  Sway Things: {}\n  Compositor: {SWAYFX}\n  GTK: ",
         env!("CARGO_PKG_VERSION")
     );
     ensure(
         copied.starts_with(&start)
-            && copied.contains("\nNetworkManager: not running\nSound server: not running\n")
-            && copied.contains("\nSound server: not running\nUPower: not running\nCUPS: not running\ncups-pk-helper: ")
-            && copied.contains("installed\nKernel: ")
-            && copied.contains("\nnm-connection-editor: ")
-            && copied.ends_with("installed\n"),
+            && copied.contains("\nServices\n  NetworkManager: not running\n  Sound server: not running\n")
+            && copied.contains("\nHardware\n  Graphics: ")
+            && copied.contains("\n  Displays: no sway session\n  Input devices: no sway session\nTools\n  nm-connection-editor: "),
         &format!("  Copy System Details copied {copied:?}"),
     )?;
+    dialog.close();
     window.destroy();
     Ok(())
 }
@@ -183,7 +239,7 @@ pub(crate) fn check_checkup() -> Outcome {
     run_until(Duration::from_secs(5), || copied.borrow().is_some());
     let copied = copied.borrow().clone().flatten().unwrap_or_default();
     ensure(
-        copied.starts_with("System\n  Sway Things: ")
+        copied.starts_with("System\n  Software\n    Sway Things: ")
             && copied.contains("\nGenerated files\n")
             && (copied.contains(" problem") || copied.contains("Everything is fine.")),
         &format!("  Copy Report copied {copied:?}"),

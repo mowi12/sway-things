@@ -221,6 +221,7 @@ impl<V: Validate> Checkup<'_, V> {
                 self.state,
                 crate::capture::tools::Program::installed,
             ),
+            self.environment.as_ref().and_then(|check| check.packages),
             &mut findings,
         );
         self.history_twice(&mut findings);

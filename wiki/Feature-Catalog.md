@@ -477,13 +477,13 @@ include.
 - [x] 🟢 About: system details for bug reports (versions of Sway Things, sway / SwayFX, GTK, the distribution,
       NetworkManager and the kernel; whether the delegated tools are installed), copied as text and in
       `sway-things doctor`
-- [ ] 🟢 About: GPU
-- [ ] 🟢 About: outputs and inputs
+- [x] 🟢 About: GPU
+- [x] 🟢 About: outputs and inputs
 - [x] 🟢 Include-line status and conflict overview (same as `sway-things doctor`)
 - [x] 🟢 Validate the config (`sway --validate`) and show errors
 - [x] 🟢 Reload sway
 - [ ] 🟢 History of our settings files with one-click restore (we never write user files, so they need no backups)
 - [ ] 🟢 Export / import settings (`settings.toml` + host overlays)
-- [ ] 🟡 Dependency check: missing optional tools, with install commands for zypper / dnf / apt / pacman
+- [x] 🟡 Dependency check: missing optional tools, with install commands for zypper / dnf / apt / pacman
 - [x] 🟢 "Show generated config": every file Sway Things writes, with its content
 - [x] 🟢 "Sway Things" preferences section: accent source, safety-net timeout, editor command, show sway directives

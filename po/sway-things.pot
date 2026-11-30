@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-11-30 20:59+0100\n"
+"POT-Creation-Date: 2026-11-30 21:38+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1135,7 +1135,8 @@ msgid "Sway"
 msgstr ""
 
 #: crates/core/src/bar/catalog.rs crates/core/src/registry/page.rs
-#: crates/core/src/sway_config/bindings/command.rs crates/core/src/system.rs
+#: crates/core/src/sway_config/bindings/command.rs
+#: crates/core/src/system/mod.rs
 msgid "System"
 msgstr ""
 
@@ -1972,12 +1973,17 @@ msgstr ""
 
 #: crates/core/src/doctor/capture.rs
 #, rust-format
-msgid "{key} is on, but {programs} isn't installed."
+msgid "Install them: {command}"
 msgstr ""
 
 #: crates/core/src/doctor/capture.rs
 #, rust-format
 msgid "Install the packages {packages} with your package manager."
+msgstr ""
+
+#: crates/core/src/doctor/capture.rs
+#, rust-format
+msgid "{key} is on, but {programs} isn't installed."
 msgstr ""
 
 #: crates/core/src/doctor/capture.rs
@@ -2306,7 +2312,7 @@ msgid ""
 msgstr ""
 
 #. TRANSLATORS: A label of the system details: the running or installed sway.
-#: crates/core/src/doctor/finding.rs crates/core/src/system.rs
+#: crates/core/src/doctor/finding.rs crates/core/src/system/mod.rs
 msgid "Compositor"
 msgstr ""
 
@@ -4806,8 +4812,9 @@ msgstr ""
 msgid "Urgent workspace"
 msgstr ""
 
+#. TRANSLATORS: A label of the system details: the displays sway reports.
 #: crates/core/src/registry/bar.rs crates/core/src/registry/page.rs
-#: crates/gui/src/widgets/wallpaper/preview.rs
+#: crates/core/src/system/mod.rs crates/gui/src/widgets/wallpaper/preview.rs
 msgid "Displays"
 msgstr ""
 
@@ -4886,12 +4893,16 @@ msgstr ""
 #. TRANSLATORS: The security of a Wi-Fi network: none.
 #. TRANSLATORS: How good the signal of a Wi-Fi network is: no signal.
 #. TRANSLATORS: The security of a Wi-Fi network: none.
+#. TRANSLATORS: A value in the system details: sway reports no displays or no input
+#. devices.
 #. TRANSLATORS: No keys switch the layout.
 #: crates/core/src/registry/bar.rs crates/core/src/registry/input.rs
 #: crates/core/src/registry/look.rs crates/core/src/registry/notifications.rs
 #: crates/core/src/registry/output.rs crates/core/src/registry/windows.rs
 #: crates/gui/src/widgets/network/dialogs.rs
-#: crates/gui/src/widgets/network/text.rs crates/gui/src/widgets/xkb_options.rs
+#: crates/gui/src/widgets/network/text.rs
+#: crates/gui/src/widgets/page_view/about.rs
+#: crates/gui/src/widgets/xkb_options.rs
 msgid "None"
 msgstr ""
 
@@ -5190,7 +5201,9 @@ msgstr ""
 msgid "Focus follows mouse"
 msgstr ""
 
+#. TRANSLATORS: A kind of input device in the system details: a mouse or a trackpoint.
 #: crates/core/src/registry/behavior.rs crates/core/src/registry/cursor.rs
+#: crates/core/src/system/hardware.rs
 msgid "pointer"
 msgstr ""
 
@@ -5866,7 +5879,9 @@ msgstr ""
 msgid "Hides the cursor when a key is pressed, until the mouse moves"
 msgstr ""
 
+#. TRANSLATORS: A kind of input device in the system details.
 #: crates/core/src/registry/cursor.rs crates/core/src/registry/input.rs
+#: crates/core/src/system/hardware.rs
 msgid "keyboard"
 msgstr ""
 
@@ -5886,7 +5901,8 @@ msgstr ""
 msgid "The screen the tablet's surface covers"
 msgstr ""
 
-#: crates/core/src/registry/cursor.rs
+#. TRANSLATORS: A kind of input device in the system details: a drawing tablet's pen.
+#: crates/core/src/registry/cursor.rs crates/core/src/system/hardware.rs
 msgid "tablet"
 msgstr ""
 
@@ -6646,7 +6662,8 @@ msgstr ""
 msgid "Off ignores the touchpad until it is turned on again"
 msgstr ""
 
-#: crates/core/src/registry/input.rs
+#. TRANSLATORS: A kind of input device in the system details.
+#: crates/core/src/registry/input.rs crates/core/src/system/hardware.rs
 msgid "touchpad"
 msgstr ""
 
@@ -10148,39 +10165,179 @@ msgstr ""
 msgid "the pattern matches too many files"
 msgstr ""
 
+#. TRANSLATORS: A display in the system details: "Dell U2723QE, 3840×2160 @ 60 Hz,
+#. scale 1.5".
+#: crates/core/src/system/hardware.rs
+#, rust-format
+msgid "{display}, scale {scale}"
+msgstr ""
+
+#. TRANSLATORS: A display in the system details that is turned off.
+#: crates/core/src/system/hardware.rs
+#, rust-format
+msgid "{display}, off"
+msgstr ""
+
+#. TRANSLATORS: An input device in the system details: what it is, then its vendor
+#. and product ids, "pointer, keyboard · 046d:409f".
+#: crates/core/src/system/hardware.rs
+#, rust-format
+msgid "{kinds} · {ids}"
+msgstr ""
+
+#. TRANSLATORS: A kind of input device in the system details: the buttons of a tablet.
+#: crates/core/src/system/hardware.rs
+msgid "tablet pad"
+msgstr ""
+
+#. TRANSLATORS: A kind of input device in the system details: a touch screen.
+#: crates/core/src/system/hardware.rs
+msgid "touch screen"
+msgstr ""
+
+#. TRANSLATORS: A kind of input device in the system details that Sway Things doesn't know.
+#: crates/core/src/system/hardware.rs
+msgid "other"
+msgstr ""
+
+#. TRANSLATORS: A missing tool in the system details, with the command that installs
+#. it: "not installed (sudo zypper install swappy)".
+#: crates/core/src/system/mod.rs
+#, rust-format
+msgid "{value} ({command})"
+msgstr ""
+
+#. TRANSLATORS: What a tool is for, in the system details.
+#: crates/core/src/system/mod.rs
+msgid "Advanced network settings"
+msgstr ""
+
+#. TRANSLATORS: What a tool is for, in the system details.
+#: crates/core/src/system/mod.rs
+msgid "Advanced Bluetooth settings"
+msgstr ""
+
+#. TRANSLATORS: What a tool is for, in the system details.
+#: crates/core/src/system/mod.rs
+msgid "Advanced sound settings"
+msgstr ""
+
+#. TRANSLATORS: What a tool is for, in the system details.
+#: crates/core/src/system/mod.rs
+msgid "Advanced printer settings"
+msgstr ""
+
+#. TRANSLATORS: What a tool is for, in the system details.
+#: crates/core/src/system/mod.rs
+msgid "Takes screenshots"
+msgstr ""
+
+#. TRANSLATORS: What a tool is for, in the system details.
+#: crates/core/src/system/mod.rs
+msgid "Selects an area of the screen"
+msgstr ""
+
+#. TRANSLATORS: What a tool is for, in the system details.
+#: crates/core/src/system/mod.rs
+msgid "Copies to the clipboard"
+msgstr ""
+
+#. TRANSLATORS: What a tool is for, in the system details.
+#: crates/core/src/system/mod.rs
+msgid "Keeps the clipboard history"
+msgstr ""
+
+#. TRANSLATORS: What a tool is for, in the system details.
+#: crates/core/src/system/mod.rs
+msgid "Edits screenshots"
+msgstr ""
+
+#. TRANSLATORS: What a tool is for, in the system details.
+#: crates/core/src/system/mod.rs
+msgid "Records the screen"
+msgstr ""
+
+#. TRANSLATORS: What a tool is for, in the system details, for one Sway Things doesn't
+#. describe.
+#: crates/core/src/system/mod.rs
+msgid "Used by a page"
+msgstr ""
+
 #. TRANSLATORS: A value of the system details: a version that couldn't be found.
-#: crates/core/src/system.rs
+#: crates/core/src/system/mod.rs
 msgid "unknown"
 msgstr ""
 
 #. TRANSLATORS: A value of the system details: a service that isn't running.
-#: crates/core/src/system.rs
+#: crates/core/src/system/mod.rs
 msgid "not running"
 msgstr ""
 
 #. TRANSLATORS: A value of the system details: a tool that is installed.
-#: crates/core/src/system.rs
+#: crates/core/src/system/mod.rs
 msgid "installed"
 msgstr ""
 
 #. TRANSLATORS: A value of the system details: a tool that isn't installed.
-#: crates/core/src/system.rs
+#: crates/core/src/system/mod.rs
 msgid "not installed"
 msgstr ""
 
-#. TRANSLATORS: A label of the system details: the Linux distribution.
-#: crates/core/src/system.rs
-msgid "Distribution"
+#. TRANSLATORS: A value of the system details: the displays or the input devices,
+#. which only a running sway reports.
+#: crates/core/src/system/mod.rs
+msgid "no sway session"
 msgstr ""
 
-#. TRANSLATORS: A label of the system details: PipeWire's or PulseAudio's server.
-#: crates/core/src/system.rs
-msgid "Sound server"
+#. TRANSLATORS: A value of the system details: sway reports no displays or no input
+#. devices.
+#: crates/core/src/system/mod.rs crates/gui/src/widgets/environment/portals.rs
+msgid "none"
 msgstr ""
 
 #. TRANSLATORS: A label of the system details: the version of the Linux kernel.
-#: crates/core/src/system.rs
+#: crates/core/src/system/mod.rs
 msgid "Kernel"
+msgstr ""
+
+#. TRANSLATORS: A label of the system details: PipeWire's or PulseAudio's server.
+#: crates/core/src/system/mod.rs
+msgid "Sound server"
+msgstr ""
+
+#. TRANSLATORS: A group of the system details: versions of programs.
+#: crates/core/src/system/mod.rs
+msgid "Software"
+msgstr ""
+
+#. TRANSLATORS: A group of the system details: services that run in the background.
+#: crates/core/src/system/mod.rs
+msgid "Services"
+msgstr ""
+
+#. TRANSLATORS: A group of the system details.
+#: crates/core/src/system/mod.rs
+msgid "Hardware"
+msgstr ""
+
+#. TRANSLATORS: A group of the system details: programs the pages use.
+#: crates/core/src/system/mod.rs
+msgid "Tools"
+msgstr ""
+
+#. TRANSLATORS: A label of the system details: the input devices sway reports.
+#: crates/core/src/system/mod.rs
+msgid "Input devices"
+msgstr ""
+
+#. TRANSLATORS: A label of the system details: the Linux distribution.
+#: crates/core/src/system/mod.rs
+msgid "Distribution"
+msgstr ""
+
+#. TRANSLATORS: A label of the system details: a graphics card.
+#: crates/core/src/system/mod.rs
+msgid "Graphics"
 msgstr ""
 
 #: crates/core/src/version.rs
@@ -12971,10 +13128,6 @@ msgid "{package} is installed"
 msgstr ""
 
 #: crates/gui/src/widgets/environment/portals.rs
-msgid "none"
-msgstr ""
-
-#: crates/gui/src/widgets/environment/portals.rs
 #, rust-format
 msgid "Decided by {file}"
 msgstr ""
@@ -14040,6 +14193,10 @@ msgstr ""
 msgid "About"
 msgstr ""
 
+#: crates/gui/src/widgets/page_view/about.rs
+msgid "System Details…"
+msgstr ""
+
 #. TRANSLATORS: A value in the About section: a service that isn't running.
 #: crates/gui/src/widgets/page_view/about.rs
 msgid "Not running"
@@ -14048,6 +14205,12 @@ msgstr ""
 #. TRANSLATORS: A value in the About section: a tool that isn't installed.
 #: crates/gui/src/widgets/page_view/about.rs
 msgid "Not installed"
+msgstr ""
+
+#. TRANSLATORS: A value in the system details: the displays or the input devices, which
+#. only a running sway reports.
+#: crates/gui/src/widgets/page_view/about.rs
+msgid "No sway session"
 msgstr ""
 
 #: crates/gui/src/widgets/page_view/about.rs
@@ -14103,6 +14266,18 @@ msgstr ""
 #: crates/gui/src/widgets/page_view/checkup.rs
 #, rust-format
 msgid "Show all checks ({count})"
+msgstr ""
+
+#: crates/gui/src/widgets/page_view/system_details.rs
+msgid "System Details"
+msgstr ""
+
+#: crates/gui/src/widgets/page_view/system_details.rs
+msgid "Copy Command"
+msgstr ""
+
+#: crates/gui/src/widgets/page_view/system_details.rs
+msgid "Not packaged for this distribution"
 msgstr ""
 
 #: crates/gui/src/widgets/pages.rs

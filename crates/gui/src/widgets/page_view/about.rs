@@ -16,7 +16,7 @@ use sway_things_core::network::NetworkManager;
 use sway_things_core::printers::{Cups, Endpoint};
 use sway_things_core::registry::{Msg, Page};
 use sway_things_core::sound::Sound;
-use sway_things_core::system::{self, Details, Value};
+use sway_things_core::system::{Details, Value};
 
 use super::Section;
 use crate::i18n::{msg, tr};
@@ -49,10 +49,10 @@ const COPIED: Msg = msg!("Copied");
 /// How long it says so.
 const COPIED_FOR: Duration = Duration::from_secs(2);
 
-/// The "About" section of About & Maintenance: a row per line of the system details (Sway
-/// Things, the compositor, GTK, the distribution, NetworkManager, the sound server, CUPS,
-/// cups-pk-helper, the kernel and the tools the pages delegate to), a button that copies them for
-/// a bug report, then the project's links, which open in the default browser. The details are read again each time the section shows.
+/// The "About" section of About & Maintenance: a row each for Sway Things, the compositor, the
+/// distribution and the graphics card, _System Details…_, which opens all of them in a dialog
+/// with a button that copies them for a bug report, then the project's links, which open in the
+/// default browser. The rows are read again each time the section shows.
 pub(super) fn about_section(model: &Model, body: &gtk::Box, services: &Services) -> Section {
     let title = msg!("About");
     let section = Section::new(model, Page::About, title.msgid(), tr(title), true);
@@ -62,55 +62,34 @@ pub(super) fn about_section(model: &Model, body: &gtk::Box, services: &Services)
     list.set_selection_mode(gtk::SelectionMode::None);
     list.add_css_class("st-section");
     list.update_property(&[gtk::accessible::Property::Label(tr(title))]);
-    let details = Rc::new(RefCell::new(None::<Details>));
     // The labels; the values follow once the details are read.
-    let labels = Details {
-        compositor: None,
-        gtk: None,
-        distribution: None,
-        network_manager: None,
-        sound_server: None,
-        upower: None,
-        cups: None,
-        cups_pk_helper: false,
-        kernel: None,
-        tools: system::TOOLS.iter().map(|tool| (*tool, false)).collect(),
-    }
-    .lines();
     let mut values = Vec::new();
-    for (label, _) in labels {
-        let (row, value) = info_row(&label.translated(), "");
+    for line in Details::unknown().key_lines() {
+        let (row, value) = info_row(&line.label.translated(), "");
         values.push(value);
         list.append(&list_row(&row));
     }
     section.body.append(&list);
-    let copy = copy_button(&details);
-    section.body.append(&copy);
+    let more = gtk::Button::with_label(tr(msg!("System Details…")));
+    more.set_halign(gtk::Align::Center);
+    more.add_css_class("st-about-copy");
     let compositor = model.compositor();
+    let opened = services.clone();
+    more.connect_clicked(move |button| {
+        super::system_details::show(button, compositor, &opened);
+    });
+    section.body.append(&more);
     let services = services.clone();
-    list.connect_map(glib::clone!(
-        #[strong]
-        details,
-        #[weak]
-        copy,
-        move |_| {
-            let endpoints = services.endpoints();
-            let values = values.clone();
-            let details = details.clone();
-            glib::spawn_future_local(glib::clone!(
-                #[weak]
-                copy,
-                async move {
-                    let read = read_details(compositor, endpoints).await;
-                    for (label, (_, value)) in values.iter().zip(read.lines()) {
-                        label.set_label(&shown(&value));
-                    }
-                    details.replace(Some(read));
-                    copy.set_sensitive(true);
-                }
-            ));
-        }
-    ));
+    list.connect_map(move |_| {
+        let endpoints = services.endpoints();
+        let values = values.clone();
+        glib::spawn_future_local(async move {
+            let read = read_details(compositor, endpoints).await;
+            for (label, line) in values.iter().zip(read.key_lines()) {
+                label.set_label(&shown(&line.value));
+            }
+        });
+    });
     let links = gtk::Box::new(gtk::Orientation::Horizontal, 12);
     links.set_halign(gtk::Align::Center);
     links.add_css_class("st-about-links");
@@ -197,6 +176,12 @@ pub(super) fn shown(value: &Value) -> String {
         Value::Installed => tr(msg!("Installed")).to_owned(),
         // TRANSLATORS: A value in the About section: a tool that isn't installed.
         Value::NotInstalled => tr(msg!("Not installed")).to_owned(),
+        // TRANSLATORS: A value in the system details: the displays or the input devices, which
+        // only a running sway reports.
+        Value::NoSession => tr(msg!("No sway session")).to_owned(),
+        // TRANSLATORS: A value in the system details: sway reports no displays or no input
+        // devices.
+        Value::None => tr(msg!("None")).to_owned(),
     }
 }
 
