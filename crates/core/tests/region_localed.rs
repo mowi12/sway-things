@@ -76,7 +76,7 @@ fn a_refusal_gives_the_command() -> Result<()> {
 fn without_localed_the_system_locale_is_unavailable() -> Result<()> {
     run(async {
         let mut stand_in = StandIn::start().await?;
-        stand_in.stop();
+        stand_in.stop().await?;
         let localed = Localed::connect(&stand_in.bus()).await?;
         assert!(matches!(
             localed.locale().await,

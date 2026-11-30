@@ -428,10 +428,23 @@ impl StandIn {
         change(&mut lock(&self.shared));
     }
 
-    /// Stops the stand-ins, as on a system without timedated and localed: nobody owns their
-    /// names any more.
-    pub fn stop(&mut self) {
-        self.server = None;
+    /// Stops the stand-ins, as on a system without timedated, localed and geoclue: nobody owns
+    /// their names any more. It returns once the bus has said so: dropping the connection alone
+    /// closes it in the background, and a call made right after could still reach the stand-in or
+    /// the closing connection.
+    ///
+    /// # Errors
+    ///
+    /// If the bus refuses to release a name, or the connection can't be closed.
+    pub async fn stop(&mut self) -> Result<(), Error> {
+        let Some(server) = self.server.take() else {
+            return Ok(());
+        };
+        for name in [SERVICE, LOCALE_SERVICE, GEO_SERVICE] {
+            server.release_name(name).await?;
+        }
+        server.close().await?;
+        Ok(())
     }
 
     /// Sets the time zone as `timedatectl` would elsewhere, and reports the change.
