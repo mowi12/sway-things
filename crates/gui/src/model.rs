@@ -388,8 +388,8 @@ impl Model {
         model
     }
 
-    fn start(&self, mut applier: Applier, status: IncludeStatus, autosave: bool) {
-        let socket = applier.client().map(|client| client.socket().to_path_buf());
+    fn start(&self, applier: Applier, status: IncludeStatus, autosave: bool) {
+        let socket = applier.socket();
         let mut devices = Devices::default();
         devices.set_stored(applier.state());
         let mut outputs = Outputs::default();

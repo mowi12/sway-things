@@ -8,8 +8,10 @@
 //! own fields for each call, so its fields stay private and a part can be tested on a `Live`
 //! of its own.
 
+mod reloads;
 mod waiting;
 
+pub use reloads::ReloadWatch;
 pub use waiting::{Until, Waiting, WaitingChange};
 
 use std::path::Path;

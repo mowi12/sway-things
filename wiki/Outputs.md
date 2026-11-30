@@ -28,9 +28,9 @@ built on it: kanshi's profiles, mirroring, the placement of the workspaces and t
 - **Positions are absolute:** a drop stores the position of every output that is on, so an output plugged in later with
   other outputs (another dock) comes back where it stood and may not touch them; the page then offers _Arrange Side by
   Side_. Arrangements per combination of outputs are for display profiles (kanshi).
-- **Hotplug without polling:** `OutputWatch` subscribes to sway's `output` events on a connection of its own and reads
-  `GET_OUTPUTS` again after each one. sway sends an event without details for every change of the layout, so only real
-  changes are reported (added, removed, changed).
+- **Hotplug without polling:** `OutputWatch` connects to the session's socket itself (`OutputWatch::connect`),
+  subscribes to sway's `output` events and reads `GET_OUTPUTS` again after each one. sway sends an event without details
+  for every change of the layout, so only real changes are reported (added, removed, changed).
 - **Stored but not connected:** an output with values in the settings files stays listed as disconnected, by its
   identifier.
 - **What sway chose:** `Output::session_value(key)` is what the output runs with for a Displays setting, as the setting

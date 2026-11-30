@@ -17,18 +17,6 @@ why = "The notification hooks connect to the sway of the daemon's session and ha
 
 [[violation]]
 rule = "R3-front-ends"
-from = "gui::model::watch"
-to = "core::ipc::Client"
-why = "The window watches the session (input devices, outputs, reloads) on a sway client it connects itself. Repair: watches of the core that connect to the socket themselves and hand out what changed."
-
-[[violation]]
-rule = "R3-front-ends"
-from = "gui::model::watch"
-to = "core::ipc::events::Reloads"
-why = "The window follows sway's reloads with the event stream of the sway layer. Repair: a watch of the core that connects to the socket itself and hands out the reloads."
-
-[[violation]]
-rule = "R3-front-ends"
 from = "gui::widgets::wallpaper::preview"
 to = "core::ipc::Client"
 why = "The wallpaper page connects to sway to show the next picture of a collection now. Repair: a use case of the wallpaper that connects to sway itself."

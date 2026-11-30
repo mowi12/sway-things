@@ -81,6 +81,8 @@ pub const FRONT_END_VALUES: &[&str] = &[
     "core::command::hook::Needs",
     "core::command::hook::QuickSwitch",
     "core::ipc::compositor::Compositor",
+    // An error a page or the command line shows as text.
+    "core::ipc::IpcError",
     "core::sway_config::bindings::line::Keymap",
     "core::sway_config::bindings::line::Line",
     "core::sway_config::bindings::line::Flags",

@@ -17,12 +17,11 @@
 //! [`OutputSelector::output`](crate::command::output::OutputSelector::output).
 //!
 //! ```no_run
-//! use sway_things_core::ipc::Client;
 //! use sway_things_core::sway_outputs::OutputWatch;
 //!
 //! # async fn example() -> Result<(), Box<dyn std::error::Error>> {
-//! let sway = Client::connect().await?;
-//! let mut watch = OutputWatch::start(&sway).await?;
+//! let socket = std::env::var_os("SWAYSOCK").ok_or("not in a sway session")?;
+//! let mut watch = OutputWatch::connect(socket).await?;
 //! for output in watch.outputs().iter() {
 //!     println!("{} ({})", output.label(), output.name());
 //! }
@@ -554,13 +553,24 @@ pub struct OutputWatch {
 
 impl OutputWatch {
     /// Subscribes to the `output` events of the session of `client` and reads its outputs, on a
-    /// connection of its own.
+    /// connection of its own ([`OutputWatch::connect`]).
+    ///
+    /// # Errors
+    ///
+    /// Those of [`OutputWatch::connect`].
+    #[cfg(test)]
+    pub(crate) async fn start(client: &Client) -> Result<Self, IpcError> {
+        Self::connect(client.socket()).await
+    }
+
+    /// Connects to the session on `socket`, subscribes to its `output` events and reads its
+    /// outputs.
     ///
     /// # Errors
     ///
     /// The errors of [`Client::connect_to`], [`Client::subscribe`] and [`Client::outputs`].
-    pub async fn start(client: &Client) -> Result<Self, IpcError> {
-        let mut client = Client::connect_to(client.socket()).await?;
+    pub async fn connect(socket: impl Into<std::path::PathBuf>) -> Result<Self, IpcError> {
+        let mut client = Client::connect_to(socket).await?;
         // First the subscription, so an output that is plugged in meanwhile isn't missed.
         let events = client.subscribe(&[EventType::Output]).await?;
         let outputs = Outputs::new(&client.outputs().await?);
