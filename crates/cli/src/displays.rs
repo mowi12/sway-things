@@ -12,7 +12,7 @@ use sway_things_core::registry::{Registry, Scope};
 use sway_things_core::state::StateError;
 use sway_things_core::sway_outputs::Outputs;
 
-use super::{Command, Exit, Io, Session, error_line};
+use super::{Command, Exit, Io, Session};
 
 /// What the command line needs to know of the displays to find the device a command names.
 pub(super) struct Displays {
@@ -42,7 +42,7 @@ impl Displays {
         ) = (&listed, command)
         {
             if device.is_some() && is_for_displays(Some(key)) {
-                io.error(error_line(&error.text().translated()));
+                io.error(error.text().translated());
                 return Err(Exit::Failure);
             }
         }
