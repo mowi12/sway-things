@@ -100,7 +100,7 @@ fn walk(tree: &Node) -> Vec<&Node> {
 
 /// The rectangle of the focused window in `tree`; `None` if the focus is on no window (an empty
 /// workspace).
-pub fn focused_window(tree: &Node) -> Option<Rect> {
+pub(crate) fn focused_window(tree: &Node) -> Option<Rect> {
     walk(tree)
         .into_iter()
         .find(|node| node.focused && is_window(node))
@@ -110,7 +110,7 @@ pub fn focused_window(tree: &Node) -> Option<Rect> {
 
 /// The rectangles of the windows on screen in `tree`, for slurp to offer: those sway reports as
 /// visible.
-pub fn visible_windows(tree: &Node) -> Vec<Rect> {
+pub(crate) fn visible_windows(tree: &Node) -> Vec<Rect> {
     walk(tree)
         .into_iter()
         .filter(|node| is_window(node) && node.visible == Some(true))

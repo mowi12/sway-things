@@ -377,8 +377,21 @@ pub struct Outputs {
 }
 
 impl Outputs {
+    /// The outputs of a reply to `GET_OUTPUTS`, as sway sends it (JSON), for the tests of the
+    /// front ends, which never see sway's types.
+    ///
+    /// # Panics
+    ///
+    /// If `json` isn't such a reply.
+    #[cfg(any(test, feature = "test-support"))]
+    pub fn from_reply(json: &str) -> Self {
+        #[allow(clippy::expect_used, reason = "for tests only")]
+        let found: Vec<types::Output> = serde_json::from_str(json).expect("a reply to GET_OUTPUTS");
+        Self::new(&found)
+    }
+
     /// The outputs of a reply to `GET_OUTPUTS`.
-    pub fn new(outputs: &[types::Output]) -> Self {
+    pub(crate) fn new(outputs: &[types::Output]) -> Self {
         let mut list = Self::default();
         list.update(outputs);
         list
@@ -386,7 +399,7 @@ impl Outputs {
 
     /// Replaces the connected outputs with those of a newer reply to `GET_OUTPUTS` and returns
     /// what changed: first the outputs that are gone, then the others in sway's order.
-    pub fn update(&mut self, outputs: &[types::Output]) -> Vec<Change> {
+    pub(crate) fn update(&mut self, outputs: &[types::Output]) -> Vec<Change> {
         let mut connected: Vec<Output> = outputs
             .iter()
             .filter(|output| !output.non_desktop)

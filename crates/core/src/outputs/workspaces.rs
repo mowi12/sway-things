@@ -226,7 +226,7 @@ pub fn with_fallbacks(
 /// # Errors
 ///
 /// [`TextError`] if a name can't be put into a command.
-pub fn commands(
+pub(crate) fn commands(
     placement: &BTreeMap<String, String>,
     outputs: &Outputs,
     open: &[crate::ipc::types::Workspace],
@@ -246,7 +246,7 @@ pub fn commands(
 /// # Errors
 ///
 /// [`TextError`] if a name can't be put into a command.
-pub fn placing(
+pub(crate) fn placing(
     placement: &BTreeMap<String, Vec<String>>,
     outputs: &Outputs,
     open: &[crate::ipc::types::Workspace],
@@ -353,7 +353,7 @@ pub fn fixed(
 /// # Errors
 ///
 /// The IPC errors of asking sway and of the commands.
-pub async fn apply(
+pub(crate) async fn apply(
     client: &mut crate::ipc::Client,
     state: &State,
     profiles: Option<&super::profiles::Profiles>,
@@ -396,7 +396,7 @@ pub async fn apply(
 /// # Errors
 ///
 /// The IPC errors of asking sway.
-pub async fn settled(
+pub(crate) async fn settled(
     client: &mut crate::ipc::Client,
     profiles: Option<&super::profiles::Profiles>,
 ) -> Result<(), crate::ipc::IpcError> {
@@ -466,7 +466,7 @@ const PATIENCE: std::time::Duration = std::time::Duration::from_secs(4);
 /// # Errors
 ///
 /// [`TextError`] if a name can't be put into a command.
-pub fn showing_own(
+pub(crate) fn showing_own(
     placement: &BTreeMap<String, Vec<String>>,
     shown: &[&Output],
     outputs: &Outputs,

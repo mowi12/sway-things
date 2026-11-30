@@ -206,12 +206,12 @@ pub struct Colors {
 /// `exec_always sway-things hook notification-daemon`. The hook starts it with an argument list
 /// (swaync with our files, `-c` and `-s`), unless a daemon runs already, so a reload of sway
 /// also starts one that ended.
-pub fn start_line() -> SwayCmd {
+pub(crate) fn start_line() -> SwayCmd {
     crate::command::hook(crate::command::Hook::NotificationDaemon)
 }
 
 /// The command that has sway run the hook once, now (over IPC).
-pub fn start_now() -> SwayCmd {
+pub(crate) fn start_now() -> SwayCmd {
     SwayCmd::new("exec")
         .keyword("sway-things")
         .keyword("hook")

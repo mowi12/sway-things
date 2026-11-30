@@ -417,8 +417,15 @@ impl<V: Validate> Applier<V> {
         self.compositor
     }
 
-    /// The connection to the session, for requests of the caller's own.
-    pub fn client(&mut self) -> Option<&mut Client> {
+    /// The connection to the session. Only the core holds a client: the front ends go through
+    /// the applier's operations and those it lends (`sessions_mut()`).
+    pub(crate) fn client(&mut self) -> Option<&mut Client> {
+        self.client.as_mut()
+    }
+
+    /// The connection to the session, for the core's tests against a running sway.
+    #[cfg(feature = "test-support")]
+    pub fn client_for_tests(&mut self) -> Option<&mut Client> {
         self.client.as_mut()
     }
 

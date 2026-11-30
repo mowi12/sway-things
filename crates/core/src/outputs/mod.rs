@@ -32,7 +32,7 @@ pub use crate::registry::output::{ENABLED, MODE, POSITION, SCALE, TRANSFORM};
 
 /// The command the generated config runs at every start and reload of sway while Sway Things
 /// stores anything for an output: `exec_always sway-things hook displays` ([`ensure_one_on`]).
-pub fn guard_command() -> crate::command::SwayCmd {
+pub(crate) fn guard_command() -> crate::command::SwayCmd {
     crate::command::hook(crate::command::Hook::Displays)
 }
 
@@ -51,7 +51,7 @@ pub fn guard_command() -> crate::command::SwayCmd {
 /// # Errors
 ///
 /// The errors of [`Client::subscribe`], [`Client::outputs`] and [`Client::run`].
-pub async fn ensure_one_on(client: &mut Client) -> Result<Option<String>, IpcError> {
+pub(crate) async fn ensure_one_on(client: &mut Client) -> Result<Option<String>, IpcError> {
     // First the subscription, so an output that comes meanwhile isn't missed.
     let events = client.subscribe(&[EventType::Output]).await?;
     // One wait for the next event across the loop: a wait given up halfway through reading an

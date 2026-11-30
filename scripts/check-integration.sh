@@ -56,8 +56,8 @@ usage() {
 }
 
 # The tests that need a running sway, so a plain `cargo test` skips them.
-sway_tests=(cargo test --locked --package sway-things-core --test ipc --test generate_sway --test sway_config_sway
-  --test apply_sway)
+sway_tests=(cargo test --locked --package sway-things-core --features test-support --test ipc --test generate_sway
+  --test sway_config_sway --test apply_sway)
 cli_tests=(cargo test --locked --package sway-things-cli --test cli_sway --test kanshi_sway)
 # The tests that need stand-ins for services, but no sway: dbus-daemon and python-dbusmock (BlueZ, NetworkManager,
 # Avahi and cups-pk-helper), dbus-daemon (the notification daemons), PipeWire, WirePlumber and pipewire-pulse with pactl

@@ -59,7 +59,11 @@ fn focused_workspace(tree: &Node) -> Option<String> {
 }
 
 async fn tree(applier: &mut Applier) -> Result<Node> {
-    Ok(applier.client().ok_or("no session")?.tree().await?)
+    Ok(applier
+        .client_for_tests()
+        .ok_or("no session")?
+        .tree()
+        .await?)
 }
 
 async fn switch_to(sway: &mut Client, workspace: &str) -> Result<()> {
@@ -117,7 +121,7 @@ fn a_changed_setting_survives_a_reload() -> Result<()> {
                     "{persisted:?}"
                 );
                 // sway reloads right after it answered, before it reads the next request.
-                let sway = applier.client().ok_or("no session")?;
+                let sway = applier.client_for_tests().ok_or("no session")?;
                 sway.run(&command::reload()).await?;
                 let new = format!("sway-things apply {round}");
                 switch_to(sway, &new).await?;
@@ -133,7 +137,7 @@ fn a_changed_setting_survives_a_reload() -> Result<()> {
             assert_eq!(reset, Some((from_config[1] - 35).max(0)));
             let persisted = applier.persist(&[], &access).await?;
             assert!(persisted.saved && persisted.is_complete(), "{persisted:?}");
-            let sway = applier.client().ok_or("no session")?;
+            let sway = applier.client_for_tests().ok_or("no session")?;
             switch_to(sway, &home).await?;
             Ok(())
         },

@@ -124,11 +124,16 @@ A layer is assigned per top-level module, its submodules included. Features may 
 forms. `apply` and `generate` reach a feature only through the [participants](#participants); `doctor` checks every
 feature itself, one file per feature.
 
-The front ends (`cli`, `gui`) sit above the use cases: they don't use the sway layer or the participants, so what is
-sent to sway, read from it and watched is decided in the core. They may use the values of the sway layer that talk to
-nothing and that pages show or the command line maps from (a color, an input type, a display's mode, the types of a
-binding line, the compositor), listed in `FRONT_END_VALUES` in `crates/architecture/src/rules.rs` (`R3-front-ends`,
-[Testing](Testing.md#architecture-tests)).
+The front ends (`cli`, `gui`) don't use the sway layer or the participants, so what is sent to sway, read from it and
+watched is decided in the core. Only the core holds a sway client: the applier, or a use case of the core that connects
+by itself (the watches of the devices, outputs and reloads, the hooks of the displays, what a screenshot captures, the
+notification click). The front ends reach the applier's session through its operations and those it lends
+(`sessions_mut()`: the displays, the bar, the wallpaper, the keyboards, autostart), never through a client of their own.
+They may use the values of the sway layer that talk to nothing and that pages show or the command line maps from (a
+color, an input type, a display's mode, the types of a binding line, the user's config as read, the errors of values,
+the compositor), listed in `FRONT_END_VALUES` in `crates/architecture/src/rules.rs` (`R3-front-ends`,
+[Testing](Testing.md#architecture-tests)). A core function whose signature names any other item of the sway layer (a
+`Client`, a `SwayCmd`, sway's IPC types) is no front-end API.
 
 In `cli` and `gui`, cycles are allowed only inside one top-level module, and in the GUI only inside one `widgets::<x>`,
 one per page or building block (`widgets::apps::autostart` and `widgets::apps::dialogs` may use each other;

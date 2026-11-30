@@ -201,10 +201,7 @@ fn question() -> Result<Question> {
     };
     let outputs = |list: &[&String]| -> Result<Outputs> {
         let list: Vec<&str> = list.iter().map(|text| text.as_str()).collect();
-        Ok(Outputs::new(&serde_json::from_str::<Vec<_>>(&format!(
-            "[{}]",
-            list.join(",")
-        ))?))
+        Ok(Outputs::from_reply(&format!("[{}]", list.join(","))))
     };
     let laptop = display("eDP-1", "Panel", 0);
     let projector = display("HDMI-A-1", "Beamer", 1920);

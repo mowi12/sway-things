@@ -930,7 +930,7 @@ mod display_tests {
     fn a_display_named_by_its_name_is_stored_by_its_identifier() {
         let json = r#"[{"name": "DP-4", "active": true, "primary": false, "make": "Dell",
             "model": "U2723QE", "serial": "ABC", "modes": []}]"#;
-        let outputs = Outputs::new(&serde_json::from_str::<Vec<_>>(json).unwrap());
+        let outputs = Outputs::from_reply(json);
         let resolve = |key, device| resolve_display(key, device, Some(&outputs));
         assert_eq!(
             resolve(Some("output.scale"), Some("DP-4")).as_deref(),

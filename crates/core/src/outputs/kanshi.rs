@@ -421,7 +421,7 @@ pub fn user_profiles(text: &str) -> Vec<(String, Vec<String>)> {
 /// Has sway start kanshi, unless one runs for this session already ([`super::kanshi_runs`]):
 /// started by sway, it runs in the session with sway's environment. Says whether sway was
 /// asked; what it answered doesn't matter, kanshi's own log says why it didn't start.
-pub async fn start(client: &mut Client) -> bool {
+pub(crate) async fn start(client: &mut Client) -> bool {
     if super::kanshi_runs() {
         return false;
     }

@@ -153,6 +153,10 @@ pub struct Function {
     pub documented: bool,
     /// The primitives and functions its body uses.
     pub uses: Vec<Use>,
+    /// The items its signature names in its inputs and its output (not `self`), each by the
+    /// module that defines it and its name there, e.g. `(ipc, "Client")`: what a caller hands it
+    /// or gets back.
+    pub signature: Vec<(usize, String)>,
 }
 
 /// The call graph and which of its functions block.
@@ -453,6 +457,51 @@ fn node(
             body.visit_signature(signature);
             body.visit_block(block);
         }),
+        signature: signature_items(graph, module, signature),
+    }
+}
+
+/// The items `signature` names in its inputs and output, resolved in `module`; `self` and the
+/// paths that leave the workspace are left out.
+fn signature_items(
+    graph: &Graph,
+    module: usize,
+    signature: &syn::Signature,
+) -> Vec<(usize, String)> {
+    let mut types = SignatureTypes {
+        graph,
+        module,
+        named: BTreeSet::new(),
+    };
+    for input in &signature.inputs {
+        if let syn::FnArg::Typed(typed) = input {
+            types.visit_type(&typed.ty);
+        }
+    }
+    types.visit_return_type(&signature.output);
+    types.named.into_iter().collect()
+}
+
+/// Collects the items the types of a signature name.
+struct SignatureTypes<'g> {
+    graph: &'g Graph,
+    module: usize,
+    named: BTreeSet<(usize, String)>,
+}
+
+impl<'ast> Visit<'ast> for SignatureTypes<'_> {
+    fn visit_type_path(&mut self, path: &'ast syn::TypePath) {
+        if path.qself.is_none() {
+            let segments = path_segments(&path.path);
+            if let Some(Named::Item(module, item)) =
+                self.graph.resolve_named(self.module, &segments)
+            {
+                if let Some(name) = item.first() {
+                    self.named.insert((module, name.clone()));
+                }
+            }
+        }
+        visit::visit_type_path(self, path);
     }
 }
 
@@ -482,6 +531,7 @@ fn initializer(
         origin: Origin::Static,
         documented: documented(attrs),
         uses: body_uses(graph, module, None, |body| body.visit_expr(init)),
+        signature: Vec::new(),
     })
 }
 

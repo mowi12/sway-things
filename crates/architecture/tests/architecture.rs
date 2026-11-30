@@ -100,6 +100,7 @@ fn the_rules_match_the_baseline() {
     let analysis = Analysis::build(&graph, &rules::not_blocking());
     violations.extend(rules::blocking_docs(&graph, &analysis));
     violations.extend(rules::blocking_calls(&graph, &analysis));
+    violations.extend(rules::front_end_calls(&graph, &analysis));
 
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("baseline.toml");
     let text = fs::read_to_string(&path).unwrap_or_default();
