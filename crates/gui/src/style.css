@@ -98,6 +98,21 @@ st-page .st-about-copy {
   margin-top: 12px;
 }
 
+/* The Checkup on About & Maintenance: the heading of a part of the findings, and the icons of a
+   warning and a problem in the theme's colors. */
+st-page .st-checkup-part {
+  font-size: 0.85em;
+  font-weight: bold;
+}
+
+st-page .st-checkup-warning {
+  color: @warning_color;
+}
+
+st-page .st-checkup-problem {
+  color: @error_color;
+}
+
 st-page .st-about-links {
   margin-top: 6px;
 }

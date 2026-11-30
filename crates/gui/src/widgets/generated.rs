@@ -332,37 +332,43 @@ impl GeneratedWindow {
 
     /// Asks whether to overwrite `file`, and has the model write it on yes.
     fn confirm_overwrite(&self, file: ConfigFile) {
-        let Some(model) = self.imp().model.get() else {
-            return;
-        };
-        let dialog = gtk::AlertDialog::builder()
-            .message(trf(
-                msg!("Overwrite {file}?"),
-                &[("file", &file.file_name())],
-            ))
-            .detail(tr(msg!(
-                "The changes made to it outside Sway Things are lost: it gets what Sway Things \
-                 generates from your settings."
-            )))
-            .buttons([tr(msg!("Cancel")), tr(msg!("Overwrite"))])
-            .cancel_button(0)
-            .default_button(0)
-            .modal(true)
-            .build();
-        dialog.choose(
-            Some(self),
-            gtk::gio::Cancellable::NONE,
-            glib::clone!(
-                #[weak]
-                model,
-                move |answer| {
-                    if answer == Ok(1) {
-                        model.overwrite(file);
-                    }
-                }
-            ),
-        );
+        if let Some(model) = self.imp().model.get() {
+            confirm_overwrite(self, model, file);
+        }
     }
+}
+
+/// Asks over the window of `widget` whether to overwrite the generated `file`, changed outside
+/// Sway Things, and has `model` write it on yes.
+pub fn confirm_overwrite(widget: &impl IsA<gtk::Widget>, model: &Model, file: ConfigFile) {
+    let window = widget.root().and_downcast::<gtk::Window>();
+    let dialog = gtk::AlertDialog::builder()
+        .message(trf(
+            msg!("Overwrite {file}?"),
+            &[("file", &file.file_name())],
+        ))
+        .detail(tr(msg!(
+            "The changes made to it outside Sway Things are lost: it gets what Sway Things \
+             generates from your settings."
+        )))
+        .buttons([tr(msg!("Cancel")), tr(msg!("Overwrite"))])
+        .cancel_button(0)
+        .default_button(0)
+        .modal(true)
+        .build();
+    dialog.choose(
+        window.as_ref(),
+        gtk::gio::Cancellable::NONE,
+        glib::clone!(
+            #[weak]
+            model,
+            move |answer| {
+                if answer == Ok(1) {
+                    model.overwrite(file);
+                }
+            }
+        ),
+    );
 }
 
 impl FileView {

@@ -437,6 +437,8 @@ pub struct Finding {
     pub file: Option<PathBuf>,
     /// The line in [`Finding::file`], counted from 1.
     pub line: Option<usize>,
+    /// The text of [`Finding::line`] as it is written there, for copying it.
+    pub text: Option<String>,
     /// The setting it is about.
     pub key: Option<&'static str>,
     /// The input device of [`Finding::key`], or `None` for the whole session or input type.
@@ -455,6 +457,7 @@ impl Finding {
             hint: None,
             file: None,
             line: None,
+            text: None,
             key: None,
             device: None,
             fix: None,
@@ -485,6 +488,12 @@ impl Finding {
     pub(super) fn at(mut self, file: &Path, line: usize) -> Self {
         self.file = Some(file.to_owned());
         self.line = (line > 0).then_some(line);
+        self
+    }
+
+    /// With `text`, the line of the file it is about.
+    pub(super) fn with_text(mut self, text: &str) -> Self {
+        self.text = Some(text.to_owned());
         self
     }
 

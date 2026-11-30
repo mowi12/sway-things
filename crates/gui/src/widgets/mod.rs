@@ -54,7 +54,7 @@ pub use clamp::Clamp;
 pub use device_selector::DeviceSelector;
 pub use displays::{Arrangement, Canvas, OutputPicker};
 pub use environment::VariableList;
-pub use generated::GeneratedWindow;
+pub use generated::{GeneratedWindow, confirm_overwrite};
 pub use group_row::GroupRow;
 pub use layout_list::LayoutList;
 pub use network::{Bus as NetworkBus, NetworkPage};
@@ -69,7 +69,8 @@ pub use region::RegionTimePage;
 pub use row_layout::{RowLayout, TEXT_WIDTH};
 pub use scroll_line::{FULL_OFFSET, ScrollLine, scroller_in};
 pub use services::{
-    Endpoints, OPEN_LINK, SHOW_GENERATED, Services, gtk_version, open_link, show_generated,
+    Endpoints, OPEN_LINK, RELOAD_SWAY, SHOW_GENERATED, SHOW_INSTRUCTIONS, Services, confirm_reload,
+    gtk_version, open_link, show_generated, show_instructions,
 };
 pub use setting_row::SettingRow;
 pub use shortcuts::{Captured, Editor as ShortcutEditor, GdkKeymap, ShortcutList, capture};

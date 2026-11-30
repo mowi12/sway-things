@@ -7,20 +7,17 @@
 //! [`Look`].
 
 use crate::Stream;
-use std::borrow::Cow;
 use std::fmt;
-use std::path::Path;
 
 use anstyle::{AnsiColor, Style};
 use clap::Args;
 use serde_json::{Value as Json, json};
-use sway_things_core::doctor::{
-    Checkup, Diagnosis, Finding, Fix, FixError, Section, Severity, Step,
-};
+use sway_things_core::doctor::report::{self, Line};
+use sway_things_core::doctor::{Checkup, Diagnosis, Fix, FixError, Severity};
 use sway_things_core::generate::{Outcome, Report, Validate};
-use sway_things_core::i18n::{Msg, MsgPlural, Text, ntrf, tr, trf};
+use sway_things_core::i18n::{Text, tr, trf};
+use sway_things_core::msg;
 use sway_things_core::system::{self, Details};
-use sway_things_core::{msg, msg_plural};
 
 use crate::Exit;
 use crate::spinner::Spinner;
@@ -124,7 +121,7 @@ pub async fn doctor_with<V: Validate>(
         None
     };
     let diagnosis = checkup
-        .diagnose_with(|step| spinner.say(step_message(step)))
+        .diagnose_with(|step| spinner.say(report::step_text(step)))
         .await;
     spinner.clear();
     if args.json {
@@ -145,34 +142,9 @@ pub async fn doctor_with<V: Validate>(
     }
 }
 
-/// What the spinner says while `step` runs.
-fn step_message(step: Step) -> Cow<'static, str> {
-    match step {
-        Step::Section(Section::Compositor) => tr(msg!("Checking the compositor…")).into(),
-        Step::Section(Section::Config) => tr(msg!("Checking your sway config…")).into(),
-        Step::Section(Section::Settings) => tr(msg!("Checking the settings files…")).into(),
-        Step::Section(Section::Generated) => tr(msg!("Checking the generated files…")).into(),
-        Step::Validate(file) => trf(
-            msg!("Validating {file} with sway…"),
-            &[("file", &file.file_name())],
-        )
-        .into(),
-        Step::Section(Section::Conflicts) => {
-            tr(msg!("Comparing your config with the stored settings…")).into()
-        }
-        Step::Section(Section::Apps) => {
-            tr(msg!("Checking the default apps and what starts at login…")).into()
-        }
-        Step::Section(Section::Scanners) => tr(msg!("Checking what scanners need…")).into(),
-        Step::Section(Section::Environment) => {
-            tr(msg!("Checking the environment and the portals…")).into()
-        }
-    }
-}
-
 async fn fix<V: Validate>(checkup: &Checkup<'_, V>, overwrite: bool, spinner: &Spinner) -> Fixed {
     let before = checkup
-        .diagnose_with(|step| spinner.say(step_message(step)))
+        .diagnose_with(|step| spinner.say(report::step_text(step)))
         .await;
     if !before.can_fix(overwrite) {
         return Fixed::Nothing {
@@ -189,26 +161,6 @@ async fn fix<V: Validate>(checkup: &Checkup<'_, V>, overwrite: bool, spinner: &S
         Ok(report) => Fixed::Done(report),
         Err(error) => Fixed::Failed(error),
     }
-}
-
-/// The status word of `severity`, padded to the width of the longest.
-fn status_word(severity: Severity) -> String {
-    let word = |severity| {
-        tr(match severity {
-            // TRANSLATORS: A status word of `sway-things doctor`, in a column before each finding.
-            Severity::Ok => msg!("ok"),
-            // TRANSLATORS: A status word of `sway-things doctor`, in a column before each finding.
-            Severity::Warning => msg!("warning"),
-            // TRANSLATORS: A status word of `sway-things doctor`, in a column before each finding.
-            Severity::Problem => msg!("problem"),
-        })
-    };
-    let width = [Severity::Ok, Severity::Warning, Severity::Problem]
-        .into_iter()
-        .map(|severity| word(severity).chars().count())
-        .max()
-        .unwrap_or_default();
-    format!("{:width$}", word(severity))
 }
 
 /// Section headings.
@@ -240,31 +192,6 @@ impl Paint {
             text,
         }
     }
-
-    /// `text` with every mention of `file` dimmed, with the line number after it, if any.
-    fn dim_path(self, text: &str, file: Option<&Path>) -> String {
-        let Some(file) = file.filter(|_| self.color) else {
-            return text.to_owned();
-        };
-        let path = file.display().to_string();
-        if path.is_empty() {
-            return text.to_owned();
-        }
-        let mut result = String::with_capacity(text.len());
-        let mut rest = text;
-        while let Some(start) = rest.find(&path) {
-            let after = &rest[start + path.len()..];
-            let digits = after.strip_prefix(':').map_or(0, |line| {
-                line.bytes().take_while(u8::is_ascii_digit).count()
-            });
-            let end = start + path.len() + if digits > 0 { 1 + digits } else { 0 };
-            result.push_str(&rest[..start]);
-            result.push_str(&self.paint(DIM, &rest[start..end]).to_string());
-            rest = &rest[end..];
-        }
-        result.push_str(rest);
-        result
-    }
 }
 
 /// Text in a style; the plain style and empty text add no escape codes.
@@ -290,16 +217,7 @@ impl fmt::Display for Painted<'_> {
 
 /// The system details, under their heading, then a blank line.
 fn system_text(system: &Details, paint: Paint, out: &mut Stream<'_>) {
-    writeln!(out, "{}", paint.paint(HEADING, tr(system::heading())));
-    for (label, value) in system.lines() {
-        writeln!(
-            out,
-            "  {}: {}",
-            label.translated(),
-            value.text().translated()
-        );
-    }
-    writeln!(out);
+    write_lines(&report::system_lines(system), paint, out);
 }
 
 /// The system details for scripts: a value or `null` each, and whether each tool is installed.
@@ -332,8 +250,7 @@ fn text<V>(
     paint: Paint,
     out: &mut Stream<'_>,
 ) {
-    let status_width = status_word(Severity::Ok).chars().count();
-    let indent = " ".repeat(2 + status_width + 2);
+    let indent = report::indent();
     if let Some(fixed) = fixed {
         // TRANSLATORS: The heading of what `sway-things doctor --fix` did.
         writeln!(out, "{}", paint.paint(HEADING, tr(msg!("Fix"))));
@@ -366,137 +283,31 @@ fn text<V>(
         writeln!(out);
     }
 
-    let mut first = true;
-    for section in Section::ALL {
-        let findings: Vec<&Finding> = diagnosis
-            .findings()
-            .iter()
-            .filter(|finding| finding.section() == section)
-            .collect();
-        if findings.is_empty() {
-            continue;
-        }
-        if !first {
-            writeln!(out);
-        }
-        first = false;
-        writeln!(out, "{}", paint.paint(HEADING, tr(section.title())));
-        for finding in findings {
-            finding_text(finding, &indent, paint, out);
-        }
-    }
-
-    writeln!(out);
-    writeln!(out, "{}", summary(diagnosis, paint));
-    if !args.fix && diagnosis.can_fix(true) {
-        let command = paint.paint(COMMAND, "sway-things doctor --fix");
-        writeln!(
-            out,
-            "{}",
-            trf(
-                msg!("Run `{command}` to write the generated files again."),
-                &[("command", &command)]
-            )
-        );
-    }
+    write_lines(&report::findings_lines(diagnosis, !args.fix), paint, out);
 }
 
-/// The last line of the report: how many problems and warnings there are.
-fn summary(diagnosis: &Diagnosis, paint: Paint) -> String {
-    let problems = diagnosis.count(Severity::Problem);
-    let warnings = diagnosis.count(Severity::Warning);
-    if problems == 0 && warnings == 0 {
-        return paint
-            .paint(
-                AnsiColor::Green.on_default().bold(),
-                tr(msg!("Everything is fine.")),
-            )
-            .to_string();
-    }
-    let counted = |count: usize, none: Msg, some: MsgPlural, color: AnsiColor| {
-        if count == 0 {
-            tr(none).to_owned()
-        } else {
-            let text = ntrf(some, count, &[("count", &count)]);
-            paint.paint(color.on_default().bold(), &text).to_string()
-        }
-    };
-    let problems = counted(
-        problems,
-        msg!("no problems"),
-        msg_plural!("{count} problem", "{count} problems"),
-        AnsiColor::Red,
-    );
-    let warnings = counted(
-        warnings,
-        msg!("no warnings"),
-        msg_plural!("{count} warning", "{count} warnings"),
-        AnsiColor::Yellow,
-    );
-    // TRANSLATORS: The summary of `sway-things doctor`: "2 problems, no warnings."
-    trf(
-        msg!("{problems}, {warnings}."),
-        &[("problems", &problems), ("warnings", &warnings)],
-    )
-}
-
-fn finding_text(finding: &Finding, indent: &str, paint: Paint, out: &mut Stream<'_>) {
-    let message = finding.message.translated();
-    let mut lines = message.lines();
-    let status = status_word(finding.severity);
-    let (word, padding) = status.split_at(status.trim_end().len());
-    writeln!(
-        out,
-        "  {}{padding}  {}",
-        paint.paint(severity_style(finding.severity), word),
-        paint.dim_path(lines.next().unwrap_or_default(), finding.file.as_deref())
-    );
+/// `lines` with their styles, as `paint` says.
+fn write_lines(lines: &[Line], paint: Paint, out: &mut Stream<'_>) {
     for line in lines {
-        write_indented(out, indent, line, Style::new(), paint);
+        let text: String = line
+            .iter()
+            .map(|span| paint.paint(style_of(span.style), &span.text).to_string())
+            .collect();
+        writeln!(out, "{text}");
     }
-    for detail in &finding.details {
-        write_indented(
-            out,
-            &format!("{indent}  "),
-            &detail.translated(),
-            DIM,
-            paint,
-        );
-    }
-    if let Some(hint) = &finding.hint {
-        for line in hint.translated().lines() {
-            write_indented(out, indent, line, DIM, paint);
-        }
-    }
-    let (command, text) = match finding.fix {
-        // TRANSLATORS: Before a command that fixes a finding of `sway-things doctor`.
-        Some(Fix::Regenerate) => ("sway-things doctor --fix", msg!("Fix: {command}")),
-        Some(Fix::Overwrite) => (
-            "sway-things doctor --fix --overwrite",
-            msg!("Fix: {command} (your changes to the file are lost)"),
-        ),
-        None => return,
-    };
-    // The command keeps its own style; the text around it is dimmed.
-    let text = tr(text);
-    let line = match text.split_once("{command}") {
-        Some((before, after)) => format!(
-            "{}{}{}",
-            paint.paint(DIM, before),
-            paint.paint(COMMAND, command),
-            paint.paint(DIM, after)
-        ),
-        None => paint.paint(DIM, text).to_string(),
-    };
-    writeln!(out, "{indent}{line}");
 }
 
-/// `line` after `indent`, in `style`; an empty line stays empty.
-fn write_indented(out: &mut Stream<'_>, indent: &str, line: &str, style: Style, paint: Paint) {
-    if line.is_empty() {
-        writeln!(out);
-    } else {
-        writeln!(out, "{indent}{}", paint.paint(style, line));
+/// How a piece of the report looks on a terminal.
+fn style_of(style: report::Style) -> Style {
+    match style {
+        report::Style::Plain => Style::new(),
+        report::Style::Heading => HEADING,
+        report::Style::Dim => DIM,
+        report::Style::Command => COMMAND,
+        report::Style::Status(severity) => severity_style(severity),
+        report::Style::Summary(Severity::Ok) => AnsiColor::Green.on_default().bold(),
+        report::Style::Summary(Severity::Warning) => AnsiColor::Yellow.on_default().bold(),
+        report::Style::Summary(Severity::Problem) => AnsiColor::Red.on_default().bold(),
     }
 }
 

@@ -13,8 +13,8 @@ use sway_things_core::registry::{ConfigFile, Page, Setting};
 
 use super::{
     Section, ShowDaemon, about_section, add_apps_parts, add_workspace_map, arrangement_section,
-    brightness_section, dnd_section, follow_daemon, generated_section, shortcuts_section,
-    test_area_section,
+    brightness_section, checkup_section, dnd_section, follow_daemon, generated_section,
+    shortcuts_section, test_area_section,
 };
 use crate::model::Model;
 use crate::widgets::displays::{self, Arrangement};
@@ -49,6 +49,7 @@ pub(super) fn before_rows(
     match page {
         Page::About => {
             sections.push(about_section(model, body, services));
+            sections.push(checkup_section(model, body, services));
             sections.push(generated_section(model, body));
             *first = false;
             Before::default()

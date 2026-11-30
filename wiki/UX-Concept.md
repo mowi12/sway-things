@@ -59,6 +59,19 @@ looks like the user's other GTK4 apps and takes its accent color from sway.
   are read again each time the section shows. Below the button, a centered line of links with a symbolic icon each:
   _Website_ (a globe), _Source Code (GitHub)_ (code brackets) and _Report a Bug_ (a bug). They open in the default
   browser; the app itself makes no network request.
+- **Checkup** follows "About" on About & Maintenance: the checkup of `sway-things doctor`, run each time the section
+  shows and again with _Check Again_ beside the summary, with a spinner that says the step (_Validating 10-input.conf
+  with sway…_). Nothing runs in the background and nothing outside the page shows its result. The summary says
+  _Everything is fine._ or how many problems and warnings there are; below it only the warnings and problems, under the
+  heading of their part (Sway config, Generated files, Conflicts, …), each with an icon, its message, the lines sway
+  rejects and the hint. A generated file that is missing or out of date has _Regenerate_, which writes it at once (only
+  Sway Things' own files); one changed outside has _Overwrite…_, which asks as the Generated config window does; both
+  need the include line. While the line is missing, its finding has _Show Instructions_, which brings the welcome screen
+  back. A finding in the user's config or kanshi's has a ⋮ menu with _Go to Setting_ (when it is about one), _Open in
+  Editor_ at the line and _Copy Line_. After a fix the checkup runs again. The ok findings are folded behind _Show all
+  checks (N)_. In a session, a _Reload sway_ row ends the list: _Reload…_ asks as the reload banner does and can't be
+  pressed while a risky change waits. Below the list, _Copy Report_ copies the system details and every finding as
+  `sway-things doctor` prints them, then says _Copied_ for two seconds.
 - A **setting row** has a title, optional plain-language subtitle and the control on the right. For sway settings an app
   preference (_Show sway directives_, off by default) adds the **sway directive in monospace** as a line below the
   subtitle (`pointer_accel 0.30`), so users who want to learn the config language see it as they go and the others get a

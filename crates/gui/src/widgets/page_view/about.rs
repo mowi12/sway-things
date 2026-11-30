@@ -122,7 +122,7 @@ pub(super) fn about_section(model: &Model, body: &gtk::Box, services: &Services)
 }
 
 /// Reads the system details, asking the services at `services`.
-async fn read_details(compositor: Option<Compositor>, services: Endpoints) -> Details {
+pub(super) async fn read_details(compositor: Option<Compositor>, services: Endpoints) -> Details {
     let nm = NetworkManager::at(&services.network).await.ok();
     let sound = match services.sound {
         SoundServer::Session => Sound::connect().ok(),

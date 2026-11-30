@@ -279,6 +279,15 @@ impl Page {
                 msg!("NTP"),
                 msg!("synchronize"),
             ],
+            Self::About => &[
+                msg!("checkup"),
+                msg!("doctor"),
+                msg!("validate"),
+                msg!("reload"),
+                msg!("conflicts"),
+                msg!("include line"),
+                msg!("version"),
+            ],
             _ => &[],
         }
     }
