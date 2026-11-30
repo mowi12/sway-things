@@ -13,8 +13,9 @@
 //! command goes to sway, which starts swaybg again. Sway Things runs no process of its own (no
 //! daemon): the generated config runs `sway-things hook wallpaper` at login ([`login`]), which
 //! changes the picture of every output with a collection if its time has come and starts a
-//! systemd user timer for collections that change daily or after an interval. Without systemd,
-//! pictures change at login only.
+//! systemd user timer for collections that change daily or after an interval. A daily collection
+//! changes with the local date: at the first login of a day, or when the hourly timer runs past
+//! midnight. Without systemd, pictures change at login only.
 
 use std::collections::BTreeSet;
 use std::ffi::OsString;
@@ -23,6 +24,10 @@ use std::hash::{BuildHasher, Hasher};
 use std::io;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
+
+use jiff::Timestamp;
+use jiff::civil::Date;
+use jiff::tz::TimeZone;
 
 use super::collection::{COLLECTION, Change, Collection, Order, home};
 use crate::command::{SwayCmd, Target};
@@ -38,7 +43,7 @@ use crate::state::State;
 /// `-<identifier>`, [escaped](escape).
 const UNIT: &str = "sway-things-wallpaper";
 
-/// A timer may fire this much early, and a daily change is still due.
+/// A login this little before the end of an interval changes the picture already.
 const SLACK: Duration = Duration::from_secs(5 * 60);
 
 /// `exec sway-things hook wallpaper`: the config line that shows the current picture of every
@@ -133,27 +138,37 @@ pub enum Moment {
 }
 
 /// Whether the picture of a collection that changes at `change`, and last changed at `changed`,
-/// changes at `moment`.
+/// changes at `moment`. A daily collection changes once the date in `zone` differs from the date
+/// of the last change; an interval once it has passed.
 pub fn is_due(
     change: Change,
     changed: Option<SystemTime>,
     now: SystemTime,
     moment: Moment,
+    zone: &TimeZone,
 ) -> bool {
-    let elapsed = changed.map(|changed| now.duration_since(changed).unwrap_or_default());
     match (moment, change) {
         // The timer of an interval fires when the interval has passed.
         (Moment::Now, _) | (Moment::Login, Change::Login) | (Moment::Timer, Change::Every(_)) => {
             true
         }
         (Moment::Timer, Change::Login) => false,
-        (Moment::Login | Moment::Timer, Change::Daily | Change::Every(_)) => {
-            match (elapsed, change.period()) {
-                (Some(elapsed), Some(period)) => elapsed + SLACK >= period,
+        (Moment::Login | Moment::Timer, Change::Daily) => {
+            match changed.map(|changed| (date(changed, zone), date(now, zone))) {
+                Some((Some(changed), Some(today))) => changed != today,
                 _ => true,
             }
         }
+        (Moment::Login, Change::Every(period)) => changed.is_none_or(|changed| {
+            now.duration_since(changed).unwrap_or_default() + SLACK >= period
+        }),
     }
+}
+
+/// The date of `time` in `zone`.
+fn date(time: SystemTime, zone: &TimeZone) -> Option<Date> {
+    let timestamp = Timestamp::try_from(time).ok()?;
+    Some(zone.to_datetime(timestamp).date())
 }
 
 /// An output, or every output, that shows a collection.
@@ -247,6 +262,7 @@ pub(crate) async fn next(
             changed_at(&link),
             SystemTime::now(),
             moment,
+            &TimeZone::system(),
         )
     {
         return Ok(None);
@@ -442,23 +458,29 @@ pub async fn schedule(
     program: &Path,
 ) -> Result<(), CycleError> {
     unschedule(output).await;
-    let period = match change {
+    let when = match change {
         Change::Login => return Ok(()),
-        // Checked every hour: a day counts from the last change, which may be a login.
-        Change::Daily => Duration::from_secs(60 * 60),
-        Change::Every(period) => period,
+        // At the start of every hour of the local time: the first one of a new date changes the
+        // picture, also after a suspend or a change of the time zone.
+        Change::Daily => vec!["--on-calendar=hourly".to_owned()],
+        Change::Every(period) => {
+            let seconds = period.as_secs().max(60);
+            vec![
+                format!("--on-active={seconds}s"),
+                format!("--on-unit-active={seconds}s"),
+            ]
+        }
     };
-    let seconds = period.as_secs().max(60);
     let mut command = async_process::Command::new("systemd-run");
-    command.args([
-        "--user".to_owned(),
-        "--quiet".to_owned(),
-        "--collect".to_owned(),
-        format!("--unit={}", unit(output)),
-        format!("--on-active={seconds}s"),
-        format!("--on-unit-active={seconds}s"),
-        "--timer-property=AccuracySec=1s".to_owned(),
-    ]);
+    command
+        .args([
+            "--user".to_owned(),
+            "--quiet".to_owned(),
+            "--collect".to_owned(),
+            format!("--unit={}", unit(output)),
+        ])
+        .args(when)
+        .arg("--timer-property=AccuracySec=1s");
     // The timer's service runs outside the session: it needs the socket of this sway, and the
     // state folder this process uses.
     for variable in ["SWAYSOCK", "XDG_STATE_HOME"] {
@@ -578,10 +600,23 @@ mod tests {
     use std::path::PathBuf;
     use std::time::{Duration, SystemTime};
 
+    use jiff::Timestamp;
+    use jiff::tz::{Offset, TimeZone};
+
     use super::{Moment, choose, current, escape, is_due, point, start_command, unit};
     use crate::command::Target;
     use crate::paths::Paths;
-    use crate::wallpaper::{Change, DAY, Order};
+    use crate::wallpaper::{Change, Order};
+
+    /// The moment `time` (RFC 3339, with its offset).
+    fn at(time: &str) -> SystemTime {
+        SystemTime::from(time.parse::<Timestamp>().unwrap())
+    }
+
+    /// A zone `hours` ahead of UTC.
+    fn zone(hours: i8) -> TimeZone {
+        TimeZone::fixed(Offset::constant(hours))
+    }
 
     fn pictures() -> Vec<PathBuf> {
         ["/p/a.png", "/p/b.png", "/p/c.png"]
@@ -621,24 +656,110 @@ mod tests {
 
     #[test]
     fn changes_are_due_by_their_kind() {
-        let now = SystemTime::UNIX_EPOCH + DAY * 100;
+        let utc = TimeZone::UTC;
+        let now = at("2026-11-30T12:00:00Z");
         let ago = |seconds: u64| Some(now - Duration::from_secs(seconds));
         let hour = Change::Every(Duration::from_secs(3600));
-        assert!(is_due(Change::Login, ago(1), now, Moment::Login));
-        assert!(!is_due(Change::Login, ago(1), now, Moment::Timer));
-        assert!(is_due(Change::Login, ago(1), now, Moment::Now));
-        assert!(!is_due(Change::Daily, ago(3600), now, Moment::Login));
-        assert!(!is_due(Change::Daily, ago(3600), now, Moment::Timer));
-        assert!(is_due(
-            Change::Daily,
-            ago(DAY.as_secs() - 60),
-            now,
-            Moment::Timer
+        assert!(is_due(Change::Login, ago(1), now, Moment::Login, &utc));
+        assert!(!is_due(Change::Login, ago(1), now, Moment::Timer, &utc));
+        assert!(is_due(Change::Login, ago(1), now, Moment::Now, &utc));
+        assert!(is_due(Change::Daily, ago(1), now, Moment::Now, &utc));
+        assert!(is_due(Change::Daily, None, now, Moment::Login, &utc));
+        assert!(is_due(Change::Daily, None, now, Moment::Timer, &utc));
+        assert!(!is_due(hour, ago(600), now, Moment::Login, &utc));
+        assert!(is_due(hour, ago(3600 - 60), now, Moment::Login, &utc));
+        assert!(is_due(hour, ago(7200), now, Moment::Login, &utc));
+        assert!(is_due(hour, ago(600), now, Moment::Timer, &utc));
+        assert!(is_due(hour, None, now, Moment::Login, &utc));
+    }
+
+    #[test]
+    fn a_daily_collection_changes_with_the_local_date() {
+        let utc = TimeZone::UTC;
+        let daily = |changed: &str, now: &str, moment| {
+            is_due(Change::Daily, Some(at(changed)), at(now), moment, &utc)
+        };
+        for moment in [Moment::Login, Moment::Timer] {
+            // Later the same day: not yet, even almost 24 hours after the last change.
+            assert!(!daily(
+                "2026-11-30T00:05:00Z",
+                "2026-11-30T23:55:00Z",
+                moment
+            ));
+            // A change shortly before midnight: due right after it.
+            assert!(!daily(
+                "2026-11-30T23:55:00Z",
+                "2026-11-30T23:59:59Z",
+                moment
+            ));
+            assert!(daily(
+                "2026-11-30T23:55:00Z",
+                "2026-12-01T00:00:00Z",
+                moment
+            ));
+            // A login on a new day, whatever the hour of the last change.
+            assert!(daily(
+                "2026-11-30T08:00:00Z",
+                "2026-12-01T07:00:00Z",
+                moment
+            ));
+            assert!(daily(
+                "2026-11-28T12:00:00Z",
+                "2026-11-30T12:00:00Z",
+                moment
+            ));
+        }
+    }
+
+    #[test]
+    fn the_date_is_that_of_the_local_time_zone() {
+        let berlin = zone(1);
+        let new_york = zone(-5);
+        let daily = |changed: &str, now: &str, zone: &TimeZone| {
+            is_due(
+                Change::Daily,
+                Some(at(changed)),
+                at(now),
+                Moment::Timer,
+                zone,
+            )
+        };
+        // 23:30 and 00:30 UTC are the same day in New York, and two days in Berlin.
+        assert!(!daily(
+            "2026-11-30T23:30:00Z",
+            "2026-12-01T00:30:00Z",
+            &new_york
         ));
-        assert!(is_due(Change::Daily, None, now, Moment::Login));
-        assert!(!is_due(hour, ago(600), now, Moment::Login));
-        assert!(is_due(hour, ago(7200), now, Moment::Login));
-        assert!(is_due(hour, ago(600), now, Moment::Timer));
+        assert!(daily(
+            "2026-11-30T22:30:00Z",
+            "2026-11-30T23:30:00Z",
+            &berlin
+        ));
+        // After a move west, the last change counts in the new zone: 23:00 in Berlin is 17:00
+        // in New York, the same day as 20:00 there.
+        assert!(!daily(
+            "2026-11-30T23:00:00+01:00",
+            "2026-11-30T20:00:00-05:00",
+            &new_york
+        ));
+        // After a move east: 20:00 in New York is 02:00 of the next day in Berlin, and so is
+        // 07:00 there.
+        assert!(!daily(
+            "2026-11-30T20:00:00-05:00",
+            "2026-12-01T07:00:00+01:00",
+            &berlin
+        ));
+        assert!(daily(
+            "2026-11-30T17:00:00-05:00",
+            "2026-12-01T07:00:00+01:00",
+            &berlin
+        ));
+        // A last change after now (a clock set back) is of another day, too.
+        assert!(daily(
+            "2026-12-05T12:00:00Z",
+            "2026-11-30T12:00:00Z",
+            &berlin
+        ));
     }
 
     #[test]

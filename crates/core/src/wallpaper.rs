@@ -30,8 +30,8 @@ mod collection;
 mod cycle;
 
 pub use collection::{
-    CHANGE, COLLECTION, Change, Collection, DAY, EXTENSIONS, INTERVAL, ORDER, Order, PICTURES,
-    expand, home, is_collection_name, is_picture, pictures_in, tilde,
+    CHANGE, COLLECTION, Change, Collection, EXTENSIONS, INTERVAL, ORDER, Order, PICTURES, expand,
+    home, is_collection_name, is_picture, pictures_in, tilde,
 };
 pub(crate) use cycle::start_command;
 pub use cycle::{

@@ -20,9 +20,6 @@ pub const EXTENSIONS: &[&str] = &[
     "png", "jpg", "jpeg", "webp", "avif", "jxl", "bmp", "tif", "tiff",
 ];
 
-/// One day.
-pub const DAY: Duration = Duration::from_secs(24 * 60 * 60);
-
 /// Whether `path` has the extension of a picture.
 pub fn is_picture(path: &Path) -> bool {
     path.extension()
@@ -78,21 +75,10 @@ pub fn tilde(path: &Path, home: Option<&Path>) -> String {
 pub enum Change {
     /// At every login.
     Login,
-    /// Once a day: 24 hours after the last change.
+    /// Once per calendar day: at the first login or hour of a new local date.
     Daily,
     /// After this time.
     Every(Duration),
-}
-
-impl Change {
-    /// The time between two pictures; `None` if only logins change the picture.
-    pub fn period(self) -> Option<Duration> {
-        match self {
-            Self::Login => None,
-            Self::Daily => Some(DAY),
-            Self::Every(period) => Some(period),
-        }
-    }
 }
 
 /// Which picture comes next.
