@@ -464,6 +464,9 @@ no new patterns for blind spots this watch covers.
   has it, a reduced performance explained, polkit's refusal putting the slider back; the battery's charge, time left,
   health, cycles and limit in its rows, the limit switched on through UPower, a change of the charge shown in place; and
   without the daemons, the line about power-profiles-daemon and no Battery section.
+- Brightness (a keyboard light in a fake sysfs and the stand-in for logind's session, `brightness.rs`): a light that
+  reads 3 of 2 shows _Off_, _Auto_, _1_, _2_ with _Auto_ active, not clickable and with its hint; choosing _1_ reaches
+  logind, and once the light reads 1, _Auto_ hides again.
 - About: About & Maintenance shows the system details (Sway Things, the compositor with SwayFX's sway base, GTK, the
   distribution, NetworkManager, UPower and CUPS as not running, whether cups-pk-helper is installed, the kernel and the
   delegated tools), _Copy System Details_ copies them as the block `doctor` starts with and says _Copied_ for a moment,

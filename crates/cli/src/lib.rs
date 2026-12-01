@@ -652,7 +652,14 @@ async fn run_alone(command: &Command, out: &mut Stream<'_>, err: &mut Stream<'_>
         Command::Record { area } => capture::record(*area, err).await,
         Command::Clipboard(action) => capture::clipboard(*action, err).await,
         Command::Brightness { action, device } => {
-            light::brightness(action, device.as_deref(), out, err).await
+            light::brightness(
+                sway_things_core::brightness::sysfs(),
+                action,
+                device.as_deref(),
+                out,
+                err,
+            )
+            .await
         }
         Command::PowerProfile { action } => {
             power::power_profile(action, &sway_things_core::power::Bus::System, out, err).await

@@ -10,7 +10,7 @@ use std::error::Error;
 
 use async_io::block_on;
 use sway_things_core::brightness::stand_in::StandIn;
-use sway_things_core::brightness::{Device, Kind};
+use sway_things_core::brightness::{Device, Kind, Level};
 
 type Result<T> = std::result::Result<T, Box<dyn Error + Send + Sync>>;
 
@@ -23,7 +23,7 @@ fn logind_is_asked_for_the_raw_value_within_the_limits() -> Result<()> {
         let panel = Device {
             name: "intel_backlight".into(),
             kind: Kind::Raw,
-            brightness: 600,
+            brightness: Level::Raw(600),
             max: 1200,
         };
         logind.set(&panel, 0).await?;
@@ -31,7 +31,7 @@ fn logind_is_asked_for_the_raw_value_within_the_limits() -> Result<()> {
         let keyboard = Device {
             name: "tpacpi::kbd_backlight".into(),
             kind: Kind::Keyboard,
-            brightness: 1,
+            brightness: Level::Raw(1),
             max: 2,
         };
         logind.set(&keyboard, 0).await?;

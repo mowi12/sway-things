@@ -7,7 +7,8 @@
 //!   `/sys/class/leds` whose name ends in `::kbd_backlight`) are read from sysfs and set through
 //!   logind's `Session.SetBrightness` on the system bus ([`Logind`]), which lets the user of the
 //!   session set them without root. A backlight never goes below 1 % ([`Device::raw_for`]), so
-//!   the panel can't go black.
+//!   the panel can't go black. A keyboard light that reads above its maximum is in the
+//!   firmware's automatic mode ([`Level::Auto`]), which can't be set from here.
 //! - **External monitors** speak DDC/CI over their cable: [`ddc`] runs `ddcutil`.
 //!
 //! The kernel or `systemd-backlight` brings a backlight back at boot, and a monitor keeps its own
@@ -59,6 +60,17 @@ impl Kind {
     }
 }
 
+/// The brightness of a device now.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Level {
+    /// A raw value, from 0 to the device's maximum.
+    Raw(u32),
+    /// A keyboard light the firmware drives by itself: `thinkpad_acpi` reads it as one above
+    /// `max_brightness` (lit while typing, chosen with Fn+Space). The LED core caps every write
+    /// at `max_brightness`, so it can't be set from userspace.
+    Auto,
+}
+
 /// A backlight or the keyboard light, as sysfs has it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Device {
@@ -66,16 +78,29 @@ pub struct Device {
     pub name: String,
     /// What it is.
     pub kind: Kind,
-    /// Its brightness now, from 0 to `max`.
-    pub brightness: u32,
+    /// Its brightness now.
+    pub brightness: Level,
     /// Its highest brightness.
     pub max: u32,
 }
 
 impl Device {
-    /// The brightness in percent, rounded.
-    pub fn percent(&self) -> u32 {
-        percent_of(self.brightness, self.max)
+    /// The raw brightness now; `None` in [`Level::Auto`].
+    pub const fn raw(&self) -> Option<u32> {
+        match self.brightness {
+            Level::Raw(raw) => Some(raw),
+            Level::Auto => None,
+        }
+    }
+
+    /// Whether the firmware drives it by itself ([`Level::Auto`]).
+    pub const fn is_auto(&self) -> bool {
+        matches!(self.brightness, Level::Auto)
+    }
+
+    /// The brightness in percent, rounded; `None` in [`Level::Auto`].
+    pub fn percent(&self) -> Option<u32> {
+        self.raw().map(|raw| percent_of(raw, self.max))
     }
 
     /// The lowest raw value it may be set to: 1 % of a backlight (at least 1), 0 for the keyboard.
@@ -94,14 +119,16 @@ impl Device {
 
     /// The raw value one step of [`STEP_PERCENT`] up (if `up`) or down from the brightness now,
     /// within the limits of [`Device::raw_for`]; at least one raw step where the range is small.
-    pub fn stepped(&self, up: bool) -> u32 {
+    /// `None` in [`Level::Auto`], which has no place among the steps.
+    pub fn stepped(&self, up: bool) -> Option<u32> {
+        let now = self.raw()?;
         let step = raw_of(STEP_PERCENT, self.max).max(1);
         let raw = if up {
-            self.brightness.saturating_add(step)
+            now.saturating_add(step)
         } else {
-            self.brightness.saturating_sub(step)
+            now.saturating_sub(step)
         };
-        raw.clamp(self.min_raw(), self.max)
+        Some(raw.clamp(self.min_raw(), self.max))
     }
 }
 
@@ -158,7 +185,8 @@ pub fn devices_in(root: &Path) -> Vec<Device> {
 }
 
 /// The device whose sysfs directory is `dir`, named `name`; `None` if its files can't be read
-/// or it has no range.
+/// or it has no range. A keyboard light above its maximum is [`Level::Auto`]; a backlight above
+/// it is capped.
 fn read_device(dir: &Path, name: String, keyboard: bool) -> Option<Device> {
     let number = |file: &str| -> Option<u32> {
         std::fs::read_to_string(dir.join(file))
@@ -168,7 +196,12 @@ fn read_device(dir: &Path, name: String, keyboard: bool) -> Option<Device> {
             .ok()
     };
     let max = number("max_brightness").filter(|max| *max > 0)?;
-    let brightness = number("brightness")?.min(max);
+    let raw = number("brightness")?;
+    let brightness = if keyboard && raw > max {
+        Level::Auto
+    } else {
+        Level::Raw(raw.min(max))
+    };
     let kind = if keyboard {
         Kind::Keyboard
     } else {
@@ -192,7 +225,18 @@ fn read_device(dir: &Path, name: String, keyboard: bool) -> Option<Device> {
 ///
 /// Reads `/sys/class/backlight` and `/sys/class/leds`.
 pub fn device(name: &str) -> Option<Device> {
-    devices().into_iter().find(|device| device.name == name)
+    device_in(Path::new(SYSFS), name)
+}
+
+/// [`device`] below `root` (the place of `/sys/class`).
+///
+/// # Blocking
+///
+/// Reads `/sys/class/backlight` and `/sys/class/leds`.
+pub fn device_in(root: &Path, name: &str) -> Option<Device> {
+    devices_in(root)
+        .into_iter()
+        .find(|device| device.name == name)
 }
 
 /// The backlight of the screen: the first of [`devices`] that lights one.
@@ -201,7 +245,23 @@ pub fn device(name: &str) -> Option<Device> {
 ///
 /// Reads `/sys/class/backlight` and `/sys/class/leds`.
 pub fn screen() -> Option<Device> {
-    devices().into_iter().find(|device| device.kind.is_screen())
+    screen_in(Path::new(SYSFS))
+}
+
+/// [`screen`] below `root` (the place of `/sys/class`).
+///
+/// # Blocking
+///
+/// Reads `/sys/class/backlight` and `/sys/class/leds`.
+pub fn screen_in(root: &Path) -> Option<Device> {
+    devices_in(root)
+        .into_iter()
+        .find(|device| device.kind.is_screen())
+}
+
+/// The place of `/sys/class`, where [`devices`] reads.
+pub fn sysfs() -> &'static Path {
+    Path::new(SYSFS)
 }
 
 /// Why a brightness couldn't be set.

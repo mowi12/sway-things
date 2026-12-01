@@ -1087,7 +1087,7 @@ _sway-things_commands() {
 (( $+functions[_sway-things__subcmd__brightness_commands] )) ||
 _sway-things__subcmd__brightness_commands() {
     local commands; commands=(
-'get:Print the brightness in percent' \
+'get:Print the brightness in percent, or auto for a keyboard light the hardware drives' \
 'set:Set the brightness, in percent\: 50% or 50' \
 'up:Make it brighter by 5 %' \
 'down:Make it darker by 5 %, not below 1 % for a backlight' \
@@ -1108,7 +1108,7 @@ _sway-things__subcmd__brightness__subcmd__get_commands() {
 (( $+functions[_sway-things__subcmd__brightness__subcmd__help_commands] )) ||
 _sway-things__subcmd__brightness__subcmd__help_commands() {
     local commands; commands=(
-'get:Print the brightness in percent' \
+'get:Print the brightness in percent, or auto for a keyboard light the hardware drives' \
 'set:Set the brightness, in percent\: 50% or 50' \
 'up:Make it brighter by 5 %' \
 'down:Make it darker by 5 %, not below 1 % for a backlight' \
@@ -1237,7 +1237,7 @@ _sway-things__subcmd__help_commands() {
 (( $+functions[_sway-things__subcmd__help__subcmd__brightness_commands] )) ||
 _sway-things__subcmd__help__subcmd__brightness_commands() {
     local commands; commands=(
-'get:Print the brightness in percent' \
+'get:Print the brightness in percent, or auto for a keyboard light the hardware drives' \
 'set:Set the brightness, in percent\: 50% or 50' \
 'up:Make it brighter by 5 %' \
 'down:Make it darker by 5 %, not below 1 % for a backlight' \

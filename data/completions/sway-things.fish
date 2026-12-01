@@ -284,7 +284,7 @@ complete -c sway-things -n "__fish_sway_things_using_subcommand brightness; and 
 always\t''
 never\t''"
 complete -c sway-things -n "__fish_sway_things_using_subcommand brightness; and not __fish_seen_subcommand_from get set up down help" -s h -l help -d 'Print help (see more with \'--help\')'
-complete -c sway-things -n "__fish_sway_things_using_subcommand brightness; and not __fish_seen_subcommand_from get set up down help" -f -a "get" -d 'Print the brightness in percent'
+complete -c sway-things -n "__fish_sway_things_using_subcommand brightness; and not __fish_seen_subcommand_from get set up down help" -f -a "get" -d 'Print the brightness in percent, or auto for a keyboard light the hardware drives'
 complete -c sway-things -n "__fish_sway_things_using_subcommand brightness; and not __fish_seen_subcommand_from get set up down help" -f -a "set" -d 'Set the brightness, in percent: 50% or 50'
 complete -c sway-things -n "__fish_sway_things_using_subcommand brightness; and not __fish_seen_subcommand_from get set up down help" -f -a "up" -d 'Make it brighter by 5 %'
 complete -c sway-things -n "__fish_sway_things_using_subcommand brightness; and not __fish_seen_subcommand_from get set up down help" -f -a "down" -d 'Make it darker by 5 %, not below 1 % for a backlight'
@@ -309,7 +309,7 @@ complete -c sway-things -n "__fish_sway_things_using_subcommand brightness; and 
 always\t''
 never\t''"
 complete -c sway-things -n "__fish_sway_things_using_subcommand brightness; and __fish_seen_subcommand_from down" -s h -l help -d 'Print help'
-complete -c sway-things -n "__fish_sway_things_using_subcommand brightness; and __fish_seen_subcommand_from help" -f -a "get" -d 'Print the brightness in percent'
+complete -c sway-things -n "__fish_sway_things_using_subcommand brightness; and __fish_seen_subcommand_from help" -f -a "get" -d 'Print the brightness in percent, or auto for a keyboard light the hardware drives'
 complete -c sway-things -n "__fish_sway_things_using_subcommand brightness; and __fish_seen_subcommand_from help" -f -a "set" -d 'Set the brightness, in percent: 50% or 50'
 complete -c sway-things -n "__fish_sway_things_using_subcommand brightness; and __fish_seen_subcommand_from help" -f -a "up" -d 'Make it brighter by 5 %'
 complete -c sway-things -n "__fish_sway_things_using_subcommand brightness; and __fish_seen_subcommand_from help" -f -a "down" -d 'Make it darker by 5 %, not below 1 % for a backlight'
@@ -378,7 +378,7 @@ complete -c sway-things -n "__fish_sway_things_using_subcommand help; and __fish
 complete -c sway-things -n "__fish_sway_things_using_subcommand help; and __fish_seen_subcommand_from clipboard" -f -a "pick" -d 'Show the history in the launcher that is installed (fuzzel, wofi, rofi, tofi or bemenu) and copy the entry you pick again; the history key runs this'
 complete -c sway-things -n "__fish_sway_things_using_subcommand help; and __fish_seen_subcommand_from clipboard" -f -a "clear" -d 'Remove every entry of the history'
 complete -c sway-things -n "__fish_sway_things_using_subcommand help; and __fish_seen_subcommand_from wallpaper" -f -a "next" -d 'Show the next picture of the collection'
-complete -c sway-things -n "__fish_sway_things_using_subcommand help; and __fish_seen_subcommand_from brightness" -f -a "get" -d 'Print the brightness in percent'
+complete -c sway-things -n "__fish_sway_things_using_subcommand help; and __fish_seen_subcommand_from brightness" -f -a "get" -d 'Print the brightness in percent, or auto for a keyboard light the hardware drives'
 complete -c sway-things -n "__fish_sway_things_using_subcommand help; and __fish_seen_subcommand_from brightness" -f -a "set" -d 'Set the brightness, in percent: 50% or 50'
 complete -c sway-things -n "__fish_sway_things_using_subcommand help; and __fish_seen_subcommand_from brightness" -f -a "up" -d 'Make it brighter by 5 %'
 complete -c sway-things -n "__fish_sway_things_using_subcommand help; and __fish_seen_subcommand_from brightness" -f -a "down" -d 'Make it darker by 5 %, not below 1 % for a backlight'

@@ -4,6 +4,8 @@
 //! `brightness`, `night-light` and `hook night-light`: the Brightness & Night Light page from the
 //! command line, through [`sway_things_core::brightness`] and [`sway_things_core::night_light`].
 
+use std::path::Path;
+
 use crate::Stream;
 
 use clap::Subcommand;
@@ -19,7 +21,7 @@ use super::{Command, Exit, Io, Prompt, Session, Switch, fail_with};
 /// A command of `sway-things brightness`.
 #[derive(Debug, Clone, PartialEq, Eq, Subcommand)]
 pub enum BrightnessAction {
-    /// Print the brightness in percent
+    /// Print the brightness in percent, or auto for a keyboard light the hardware drives
     Get,
     /// Set the brightness, in percent: 50% or 50
     Set {
@@ -38,12 +40,16 @@ fn parse_percent(text: &str) -> Option<u32> {
     digits.parse::<u32>().ok().filter(|percent| *percent <= 100)
 }
 
-/// The device `name` names, or the screen's backlight.
-fn device_of(name: Option<&str>) -> Result<Device, Text> {
+/// What `brightness get` prints for a keyboard light in [`brightness::Level::Auto`]; scripts read
+/// it, so it isn't translated.
+const AUTO: &str = "auto";
+
+/// The device `name` names below `root` (the place of `/sys/class`), or the screen's backlight.
+fn device_of(root: &Path, name: Option<&str>) -> Result<Device, Text> {
     match name {
-        Some(name) => brightness::device(name)
+        Some(name) => brightness::device_in(root, name)
             .ok_or_else(|| Text::new(msg!("There is no backlight named {name}")).arg("name", name)),
-        None => brightness::screen().ok_or_else(|| {
+        None => brightness::screen_in(root).ok_or_else(|| {
             Text::new(msg!(
                 "This computer has no backlight that can be set (/sys/class/backlight is empty)"
             ))
@@ -52,20 +58,24 @@ fn device_of(name: Option<&str>) -> Result<Device, Text> {
 }
 
 /// `brightness`: prints or changes the brightness of the backlight `device` (by its name in
-/// sysfs, a keyboard light too), else of the screen's.
+/// sysfs, a keyboard light too), else of the screen's; `root` is the place of `/sys/class`.
 pub(super) async fn brightness(
+    root: &Path,
     action: &BrightnessAction,
     device: Option<&str>,
     out: &mut Stream<'_>,
     err: &mut Stream<'_>,
 ) -> Exit {
-    let device = match device_of(device) {
+    let device = match device_of(root, device) {
         Ok(device) => device,
         Err(text) => return fail_with(err, &text),
     };
     let raw = match action {
         BrightnessAction::Get => {
-            writeln!(out, "{}%", device.percent());
+            match device.percent() {
+                Some(percent) => writeln!(out, "{percent}%"),
+                None => writeln!(out, "{AUTO}"),
+            }
             return Exit::Ok;
         }
         BrightnessAction::Set { value } => {
@@ -79,8 +89,18 @@ pub(super) async fn brightness(
             };
             device.raw_for(percent)
         }
-        BrightnessAction::Up => device.stepped(true),
-        BrightnessAction::Down => device.stepped(false),
+        BrightnessAction::Up | BrightnessAction::Down => {
+            let Some(raw) = device.stepped(*action == BrightnessAction::Up) else {
+                return fail_with(
+                    err,
+                    &Text::new(msg!(
+                        "The keyboard light is in auto mode: set a percent with sway-things brightness set, or \
+                         change it on the keyboard (Fn+Space on ThinkPads)"
+                    )),
+                );
+            };
+            raw
+        }
     };
     let logind = match Logind::connect().await {
         Ok(logind) => logind,
@@ -101,7 +121,14 @@ pub(super) async fn run<V: Validate>(
 ) -> Exit {
     match command {
         Command::Brightness { action, device } => {
-            brightness(action, device.as_deref(), io.out, io.err).await
+            brightness(
+                brightness::sysfs(),
+                action,
+                device.as_deref(),
+                io.out,
+                io.err,
+            )
+            .await
         }
         Command::NightLight { switch } => night_light(*switch, session, prompt, io).await,
         _ => Exit::Ok,
@@ -185,7 +212,58 @@ pub(super) fn hook_night_light<V: Validate>(session: &Session<V>, io: &mut Io<'_
 
 #[cfg(test)]
 mod tests {
-    use super::parse_percent;
+    use std::path::Path;
+
+    use async_io::block_on;
+
+    use super::{BrightnessAction, brightness, parse_percent};
+    use crate::{Exit, Stream};
+
+    /// A keyboard light as `thinkpad_acpi` reads it in auto mode: 3 of 2.
+    fn auto_keyboard(root: &Path) {
+        let dir = root.join("leds").join("tpacpi::kbd_backlight");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("brightness"), "3\n").unwrap();
+        std::fs::write(dir.join("max_brightness"), "2\n").unwrap();
+    }
+
+    /// Runs `action` on the keyboard light below `root`: the exit, what it printed and said.
+    fn run(root: &Path, action: &BrightnessAction) -> (Exit, String, String) {
+        let (mut printed, mut said) = (Vec::new(), Vec::new());
+        let exit = {
+            let (mut out, mut err) = (Stream::new(&mut printed), Stream::new(&mut said));
+            block_on(brightness(
+                root,
+                action,
+                Some("tpacpi::kbd_backlight"),
+                &mut out,
+                &mut err,
+            ))
+        };
+        (
+            exit,
+            String::from_utf8(printed).unwrap(),
+            String::from_utf8(said).unwrap(),
+        )
+    }
+
+    #[test]
+    fn a_keyboard_light_in_auto_mode_reads_auto_and_has_no_step_up_or_down() {
+        let root = tempfile::tempdir().unwrap();
+        auto_keyboard(root.path());
+        let (exit, printed, said) = run(root.path(), &BrightnessAction::Get);
+        assert_eq!(
+            (exit, printed.as_str(), said.as_str()),
+            (Exit::Ok, "auto\n", "")
+        );
+        for action in [BrightnessAction::Up, BrightnessAction::Down] {
+            let (exit, printed, said) = run(root.path(), &action);
+            assert_eq!(exit, Exit::Failure);
+            assert_eq!(printed, "");
+            assert!(said.contains("auto mode"), "{said}");
+            assert!(said.contains("Fn+Space"), "{said}");
+        }
+    }
 
     #[test]
     fn a_percent_has_an_optional_sign() {

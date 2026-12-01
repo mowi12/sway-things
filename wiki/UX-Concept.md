@@ -941,8 +941,12 @@ Day temperature      ─────────────────●  [ 6
   and GNOME prefer it) from 1 % to 100 %, never to black; a slider per external monitor that answers over DDC/CI, with
   its connector below its name, found in the background each time the page shows (_Looking for external monitors…_
   meanwhile) and set once the slider stood still for half a second; and the keyboard light as a button per step (_Off_,
-  _1_, _2_), or a slider where it has more than three. The sliders follow the brightness keys and bars every second
-  while the page is on screen; one just moved keeps its place. A change logind refuses shows its reason under the row.
+  _1_, _2_), or a slider where it has more than three. While the keyboard light is in its automatic mode (Fn+Space on
+  ThinkPads), _Auto_ shows after _Off_, in the order the key cycles: active, not clickable, with a tooltip that it is
+  chosen on the keyboard and left by choosing a step (on a slider, _Auto_ in place of the percent). It shows only then,
+  since whether a keyboard has the mode can't be told otherwise. The sliders follow the brightness keys and bars every
+  second while the page is on screen; one just moved keeps its place. A change logind refuses shows its reason under the
+  row.
 - **Notes about external monitors** show only while an external display is connected: ddcutil missing (with the install
   command for the distribution's package manager and _Copy_), no access to `/dev/i2c-*` (the command that adds the user
   to the `i2c` group), the `i2c-dev` module missing (the command that loads it). Without a backlight and without

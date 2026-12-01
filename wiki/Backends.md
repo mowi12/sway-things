@@ -408,8 +408,11 @@ argument list. The facts behind it are in the [Sway Reference](Sway-Reference.md
   (`*::kbd_backlight`), the screens first by preference (firmware, platform, raw), as systemd and GNOME prefer them.
   `Logind` sets one through `Session.SetBrightness` on `/org/freedesktop/login1/session/auto` over the system bus, so
   neither root nor brightnessctl is needed. A backlight never goes below 1 % (`Device::min_raw`, at least one raw step),
-  so the panel can't go black; the keyboard light goes down to off. Nothing is stored: the kernel or `systemd-backlight`
-  brings the backlight back at boot. `sway-things brightness` uses the same code.
+  so the panel can't go black; the keyboard light goes down to off. A keyboard light that reads above its
+  `max_brightness` is in the firmware's automatic mode (`Level::Auto`; on ThinkPads 3 of 2): it has no percent and no
+  step up or down, and the kernel caps every write at the maximum, so it can only be left by setting a step, not set. A
+  backlight above its maximum is capped. Nothing is stored: the kernel or `systemd-backlight` brings the backlight back
+  at boot. `sway-things brightness` uses the same code.
 - **External monitors** (`brightness::ddc`): `ddcutil detect --brief` lists the displays that answer over DDC/CI,
   without built-in panels (eDP, LVDS, DSI); each is addressed by its I²C bus (`--bus`), which stays while it is
   connected. `getvcp 10` and `setvcp 10` read and set the brightness (VCP feature `0x10`). Each call takes 50 to 500 ms,
