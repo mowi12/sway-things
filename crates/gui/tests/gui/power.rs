@@ -13,7 +13,10 @@ pub(crate) fn check_power_pages() -> Vec<(String, Outcome)> {
             "power: the profiles, saving power on battery and polkit's refusal".to_owned(),
             check_power_profiles(),
         ),
-        ("power: the battery".to_owned(), check_power_battery()),
+        (
+            "power: the battery and its charge limit".to_owned(),
+            check_power_battery(),
+        ),
         (
             "power: without the daemons".to_owned(),
             check_power_without_daemons(),
@@ -116,8 +119,8 @@ pub(crate) fn check_power_profiles() -> Outcome {
     Ok(())
 }
 
-/// The Battery section: charge, state and health in its rows, and a battery that changes shown
-/// in place.
+/// The Battery section: charge, state and health in its rows, the limit with the firmware's
+/// numbers, switched on through UPower, and a battery that changes shown in place.
 pub(crate) fn check_power_battery() -> Outcome {
     let mut stand_in = async_io::block_on(PowerStandIn::start())
         .map_err(|error| format!("  the stand-in: {error}"))?;
@@ -132,6 +135,10 @@ pub(crate) fn check_power_battery() -> Outcome {
             ("EnergyFull", DbusValue::from(52.2)),
             ("EnergyFullDesign", DbusValue::from(60.0)),
             ("ChargeCycles", DbusValue::from(212i32)),
+            ("ChargeThresholdSupported", DbusValue::from(true)),
+            ("ChargeThresholdEnabled", DbusValue::from(false)),
+            ("ChargeStartThreshold", DbusValue::from(75u32)),
+            ("ChargeEndThreshold", DbusValue::from(80u32)),
         ],
     ))
     .map_err(|error| format!("  {error}"))?;
@@ -150,8 +157,18 @@ pub(crate) fn check_power_battery() -> Outcome {
         &format!("  the charge: {:?}", section.texts()),
     )?;
     ensure(
-        has("87 % of its original capacity · 212 charge cycles"),
-        &format!("  the health: {:?}", section.texts()),
+        has("87 % of its original capacity · 212 charge cycles")
+            && has("Stops charging at 80 % and charges again below 75 %"),
+        &format!("  the health and the limit: {:?}", section.texts()),
+    )?;
+    let limit = section.limit().ok_or("  no charge limit")?;
+    ensure(!limit.is_active(), "  the limit shows on while it is off")?;
+    limit.set_active(true);
+    ensure(
+        run_until(Duration::from_secs(5), || {
+            section.limit().is_some_and(|limit| limit.state())
+        }),
+        "  switching the limit on didn't reach UPower",
     )?;
     async_io::block_on(stand_in.update_battery(
         &path,

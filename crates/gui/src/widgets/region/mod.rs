@@ -262,7 +262,11 @@ fn subtitle() -> gtk::Label {
 
 /// A modal dialog over `parent` named `title`, and the box for its content. `resizable` for a
 /// dialog with a list.
-fn dialog(parent: Option<&gtk::Window>, title: &str, resizable: bool) -> (gtk::Window, gtk::Box) {
+pub(super) fn dialog(
+    parent: Option<&gtk::Window>,
+    title: &str,
+    resizable: bool,
+) -> (gtk::Window, gtk::Box) {
     let window = gtk::Window::builder()
         .modal(true)
         .resizable(resizable)

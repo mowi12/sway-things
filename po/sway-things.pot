@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-01 14:11+0100\n"
+"POT-Creation-Date: 2026-12-01 12:52+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -3556,6 +3556,17 @@ msgstr ""
 #: crates/core/src/power/battery.rs
 #, rust-format
 msgid "UPower failed: {error}"
+msgstr ""
+
+#: crates/core/src/power/limit.rs
+msgid ""
+"Charging must start again below where it stops: from 1 %, and stop at 100 % "
+"at the most."
+msgstr ""
+
+#: crates/core/src/power/limit.rs
+#, rust-format
+msgid "{supply} isn't a battery the command can name"
 msgstr ""
 
 #: crates/core/src/power/mod.rs
@@ -10919,6 +10930,7 @@ msgstr ""
 
 #: crates/gui/src/widgets/apps/dialogs.rs
 #: crates/gui/src/widgets/network/dialogs.rs
+#: crates/gui/src/widgets/power/limit.rs
 #: crates/gui/src/widgets/printers/details.rs
 #: crates/gui/src/widgets/printers/dialogs.rs
 #: crates/gui/src/widgets/printers/scan.rs
@@ -11118,7 +11130,8 @@ msgstr ""
 msgid "Bar program: Waybar"
 msgstr ""
 
-#: crates/gui/src/widgets/bar/backend.rs crates/gui/src/widgets/region/time.rs
+#: crates/gui/src/widgets/bar/backend.rs crates/gui/src/widgets/power/mod.rs
+#: crates/gui/src/widgets/region/time.rs
 msgid "Change…"
 msgstr ""
 
@@ -12003,6 +12016,7 @@ msgstr ""
 
 #: crates/gui/src/widgets/bar/status.rs crates/gui/src/widgets/bluetooth/mod.rs
 #: crates/gui/src/widgets/brightness.rs crates/gui/src/widgets/notifications.rs
+#: crates/gui/src/widgets/power/limit.rs
 #: crates/gui/src/widgets/region/language.rs
 #: crates/gui/src/widgets/region/mod.rs crates/gui/src/widgets/welcome.rs
 msgid "Copy"
@@ -12013,6 +12027,7 @@ msgstr ""
 #: crates/gui/src/widgets/generated.rs crates/gui/src/widgets/notifications.rs
 #: crates/gui/src/widgets/page_view/about.rs
 #: crates/gui/src/widgets/page_view/checkup.rs
+#: crates/gui/src/widgets/power/limit.rs
 #: crates/gui/src/widgets/region/language.rs
 #: crates/gui/src/widgets/region/mod.rs crates/gui/src/widgets/welcome.rs
 msgid "Copied"
@@ -12465,6 +12480,7 @@ msgid "More actions"
 msgstr ""
 
 #: crates/gui/src/widgets/bluetooth/mod.rs crates/gui/src/widgets/brightness.rs
+#: crates/gui/src/widgets/power/limit.rs
 #: crates/gui/src/widgets/region/language.rs
 #: crates/gui/src/widgets/region/mod.rs
 msgid "Copy the command"
@@ -14605,6 +14621,41 @@ msgstr ""
 msgid "This page is planned for a later version of Sway Things."
 msgstr ""
 
+#: crates/gui/src/widgets/power/limit.rs
+msgid "Charge limit"
+msgstr ""
+
+#: crates/gui/src/widgets/power/limit.rs
+#, rust-format
+msgid ""
+"Sway Things can't change the system's charge limit itself. Run the command "
+"below in a terminal: it writes {file}, which sets the limit now and at every "
+"start."
+msgstr ""
+
+#: crates/gui/src/widgets/power/limit.rs
+msgid "Stop charging at"
+msgstr ""
+
+#: crates/gui/src/widgets/power/limit.rs
+msgid "Start charging again below"
+msgstr ""
+
+#: crates/gui/src/widgets/power/limit.rs
+msgid "Remove Limit"
+msgstr ""
+
+#: crates/gui/src/widgets/power/limit.rs
+msgid "The command removes the file instead and lets the battery charge fully"
+msgstr ""
+
+#: crates/gui/src/widgets/power/limit.rs
+#, rust-format
+msgid ""
+"{files} sets the limit too. Remove it, or both are applied at every start "
+"and the last one wins."
+msgstr ""
+
 #. TRANSLATORS: A time left, in minutes, such as "25 min".
 #: crates/gui/src/widgets/power/mod.rs
 #, rust-format
@@ -14668,6 +14719,14 @@ msgstr ""
 msgid "Health"
 msgstr ""
 
+#: crates/gui/src/widgets/power/mod.rs
+msgid "Limit charging to protect the battery"
+msgstr ""
+
+#: crates/gui/src/widgets/power/mod.rs
+msgid "Change the charge limit"
+msgstr ""
+
 #. TRANSLATORS: How long the battery lasts, such as "1 h 25 min left".
 #: crates/gui/src/widgets/power/mod.rs
 #, rust-format
@@ -14694,6 +14753,38 @@ msgid "{count} charge cycle"
 msgid_plural "{count} charge cycles"
 msgstr[0] ""
 msgstr[1] ""
+
+#: crates/gui/src/widgets/power/mod.rs
+#, rust-format
+msgid ""
+"Set by {file}. Change it there or with Change…: switching it here would undo "
+"it until the next start."
+msgstr ""
+
+#: crates/gui/src/widgets/power/mod.rs
+#, rust-format
+msgid "Set with Change… in {file}, at every start."
+msgstr ""
+
+#: crates/gui/src/widgets/power/mod.rs
+msgid ""
+"Set outside Sway Things. Change it where it was set: switching it here would "
+"undo it."
+msgstr ""
+
+#: crates/gui/src/widgets/power/mod.rs
+#, rust-format
+msgid "Stops charging at {end} % and charges again below {start} %"
+msgstr ""
+
+#: crates/gui/src/widgets/power/mod.rs
+#, rust-format
+msgid "Stops charging at {end} %"
+msgstr ""
+
+#: crates/gui/src/widgets/power/mod.rs
+msgid "Stops charging before the battery is full, as the firmware sets it"
+msgstr ""
 
 #: crates/gui/src/widgets/printers/actions.rs
 #, rust-format

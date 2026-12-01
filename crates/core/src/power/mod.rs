@@ -2,14 +2,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! The Power & Lock page's services: the power profile through power-profiles-daemon
-//! ([`PowerProfiles`]; tuned-ppd offers the same interface) and the computer's batteries through
-//! UPower ([`Upower`]), both on the system bus.
+//! ([`PowerProfiles`]; tuned-ppd offers the same interface) and the computer's batteries with
+//! their charge limit through UPower ([`Upower`]), both on the system bus.
 //!
-//! Nothing here is stored by Sway Things: the daemon owns the profile, and every
+//! Nothing here is stored by Sway Things: the daemons own the profile and the limit, and every
 //! change is a D-Bus call that polkit guards (`allow_active`: the active session may, without a
 //! password). Names and reasons come from the daemons and are only ever shown as plain text.
 
 mod battery;
+pub mod limit;
 mod profiles;
 
 #[cfg(any(test, feature = "test-support"))]
@@ -21,7 +22,8 @@ use crate::dbus;
 use crate::i18n::Text;
 use crate::msg;
 
-pub use battery::{Battery, State, Technology, Upower};
+pub use battery::{Battery, ChargeLimit, State, Technology, Upower};
+pub use limit::LIMIT_FILE;
 pub use profiles::{Hold, PowerProfiles, Profile, Profiles};
 
 /// Where the daemons are; with [`Endpoint::Off`](crate::dbus::Endpoint::Off), the page shows that

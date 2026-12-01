@@ -14,7 +14,9 @@ use std::time::Duration;
 use async_io::{Timer, block_on};
 use futures_lite::{StreamExt, future};
 use sway_things_core::power::stand_in::{Daemon, StandIn};
-use sway_things_core::power::{Bus, Error as PowerError, PowerProfiles, Profile, State, Upower};
+use sway_things_core::power::{
+    Bus, ChargeLimit, Error as PowerError, PowerProfiles, Profile, State, Upower,
+};
 use zbus::zvariant::Value;
 
 type Result<T> = std::result::Result<T, Box<dyn Error + Send + Sync>>;
@@ -134,11 +136,14 @@ fn a_refused_change_says_so() -> Result<()> {
 
 #[test]
 #[ignore = "needs dbus-daemon and python-dbusmock; run scripts/check-integration.sh"]
-fn batteries_are_read_and_followed() -> Result<()> {
+fn batteries_and_their_charge_limit() -> Result<()> {
     run(async {
         let mut stand_in = StandIn::start().await?;
         stand_in.start_upower().await?;
-        let upower = Upower::connect(&stand_in.bus()).await?;
+        let files = tempfile::tempdir()?;
+        let upower = Upower::connect(&stand_in.bus())
+            .await?
+            .with_files(files.path().join("sys"), files.path().join("etc"));
         assert_eq!(upower.batteries().await?, []);
 
         let mut changes = upower.changes().await?;
@@ -151,6 +156,10 @@ fn batteries_are_read_and_followed() -> Result<()> {
                     ("EnergyFull", Value::from(48.0)),
                     ("EnergyFullDesign", Value::from(60.0)),
                     ("ChargeCycles", Value::from(312i32)),
+                    ("ChargeThresholdSupported", Value::from(true)),
+                    ("ChargeThresholdEnabled", Value::from(false)),
+                    ("ChargeStartThreshold", Value::from(75u32)),
+                    ("ChargeEndThreshold", Value::from(80u32)),
                 ],
             )
             .await?;
@@ -164,6 +173,31 @@ fn batteries_are_read_and_followed() -> Result<()> {
         assert_eq!(battery.state, State::NotCharging);
         assert_eq!(battery.health, Some(80));
         assert_eq!(battery.cycles, Some(312));
+        assert_eq!(
+            battery.limit,
+            Some(ChargeLimit {
+                enabled: false,
+                upower: false,
+                start: Some(75),
+                end: Some(80),
+                sources: Vec::new(),
+                supported: true,
+                supply: None,
+            })
+        );
+
+        upower.set_charge_limit(&path, true).await?;
+        until(
+            || upower.batteries(),
+            |batteries| {
+                batteries
+                    .first()
+                    .and_then(|battery| battery.limit.as_ref())
+                    .is_some_and(|limit| limit.upower && limit.enabled)
+            },
+        )
+        .await?;
+
         stand_in
             .update_battery(
                 &path,
@@ -187,6 +221,12 @@ fn batteries_are_read_and_followed() -> Result<()> {
             batteries.first().and_then(|battery| battery.to_empty),
             Some(Duration::from_secs(3600))
         );
+
+        stand_in.deny_charge_limit(&path).await?;
+        assert!(matches!(
+            upower.set_charge_limit(&path, false).await,
+            Err(PowerError::Denied(_))
+        ));
 
         stand_in.stop_upower();
         until(
@@ -217,7 +257,10 @@ fn a_mouse_is_no_battery_of_the_computer() -> Result<()> {
                 ],
             )
             .await?;
-        let upower = Upower::connect(&stand_in.bus()).await?;
+        let files = tempfile::tempdir()?;
+        let upower = Upower::connect(&stand_in.bus())
+            .await?
+            .with_files(files.path().join("sys"), files.path().join("etc"));
         assert_eq!(upower.batteries().await?, []);
         Ok(())
     })

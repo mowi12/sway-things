@@ -967,8 +967,7 @@ Day temperature      ─────────────────●  [ 6
 ### Power & Lock
 
 The page shows the live state of power-profiles-daemon and UPower; Sway Things stores none of it, so it has no reset and
-no indicators (see [Backends → Power](Backends.md#power)). The charge limit, the idle timeouts and the lock screen are
-planned.
+no indicators (see [Backends → Power](Backends.md#power)). The idle timeouts and the lock screen are planned.
 
 ```text
 POWER MODE
@@ -985,6 +984,9 @@ Charge                                           ████████░░�
 80 % · Plugged in, not charging
 Health
 102 % of its original capacity · 44 charge cycles · Lithium polymer
+Limit charging to protect the battery          [Change…]  [  ●]
+Stops charging at 80 % and charges again below 75 %
+Set by /etc/tmpfiles.d/battery-charge-threshold.conf. Change it there or with Change…: …
 ```
 
 - **Power mode:** a slider with a stop per profile the computer offers, from the least power on the left; it snaps to
@@ -995,9 +997,17 @@ Health
   (_com.example.Game keeps Performance on: Playing_). Without the daemon, a line says that switching needs
   power-profiles-daemon or tuned-ppd; the slider comes once it starts.
 - **Battery:** a section per battery of the computer (named by maker and model when there are several): the charge with
-  the state and the time left or until full, and the health (capacity against the design, the charge cycles, the
-  technology; each only where the battery reports it). On a computer without a battery, or without UPower, the section
-  doesn't show.
+  the state and the time left or until full, the health (capacity against the design, the charge cycles, the technology;
+  each only where the battery reports it), and the charge limit where the firmware has one, with its limits. On a
+  computer without a battery, or without UPower, the section doesn't show.
+- **The charge limit's switch** shows the limit the kernel has in effect. A limit set by a file of the system
+  (tmpfiles.d, TLP) or by hand is locked here, with a note naming the file, because switching it through UPower would
+  undo it until the next start.
+- **Change…** (where the kernel has thresholds) opens a dialog with _Stop charging at_ and _Start charging again below_.
+  Sway Things can't write the system's limits, so it shows the command that does, with _Copy_: it writes
+  `/etc/tmpfiles.d/sway-things-battery.conf` and applies it, now and at every start. Another file that sets the limit
+  too is named with a warning; _Remove Limit_ (once that file exists) gives the command that removes it. The page reads
+  the limit again when the dialog closes.
 - **A refused change** (polkit, in a session that isn't the active one) shows its reason under the section, and the
   controls go back to what the daemon has.
 - From a key or a bar module: `sway-things power-profile set power-saver`; no key is bound by default.

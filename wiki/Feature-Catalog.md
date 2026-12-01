@@ -427,6 +427,8 @@ include.
       performance is reduced and the apps that hold a profile; `sway-things power-profile`)
 - [x] 🟢 Save power on battery: power-profiles-daemon's own switch (`BatteryAware`, 0.30 and later)
 - [x] 🟡 Battery info and health (UPower D-Bus): charge, state, time left, capacity against the design, charge cycles
+- [x] 🟡 Charge limit to protect the battery: switched through UPower (1.90.5 and later, polkit), the limits changed
+      with a command to copy (a tmpfiles.d entry), and a limit set by another file (tmpfiles.d, TLP) shown read-only
 - [ ] 🟡 Power button action: **read-only** (`logind.conf` is root-owned), with an explanation and a copyable drop-in
 
 - [ ] 🟡 Logout / power menu config (wlogout / nwg-bar)

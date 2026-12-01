@@ -205,8 +205,9 @@ impl StandIn {
     }
 
     /// Adds a battery of the computer named `name` (`battery_BAT0`) with `properties` over the
-    /// defaults (a present battery that powers the computer), announced with `DeviceAdded`. Its
-    /// path.
+    /// defaults (a present battery that powers the computer), announced with `DeviceAdded`. With
+    /// a charge limit (`ChargeThresholdSupported`), `EnableChargeThreshold` switches
+    /// `ChargeThresholdEnabled`. Its path.
     ///
     /// # Errors
     ///
@@ -235,7 +236,9 @@ impl StandIn {
                 .iter()
                 .map(|(property, value)| (*property, value)),
         );
-        let methods: Vec<(&str, &str, &str, &str)> = Vec::new();
+        let code = "self.UpdateProperties('org.freedesktop.UPower.Device', \
+                    {'ChargeThresholdEnabled': args[0]})";
+        let methods = vec![("EnableChargeThreshold", "b", "", code)];
         self.call(
             UPOWER,
             UPOWER_PATH,
@@ -273,6 +276,24 @@ impl StandIn {
             path,
             "UpdateProperties",
             &(UPOWER_DEVICE, properties),
+        )
+        .await
+    }
+
+    /// Makes the battery at `path` refuse to switch its limit, as polkit does in a session that
+    /// isn't the active one.
+    ///
+    /// # Errors
+    ///
+    /// If the stand-in refuses.
+    pub async fn deny_charge_limit(&self, path: &str) -> Result<(), Error> {
+        let code = "raise dbus.exceptions.DBusException('Not authorized', \
+                    name='org.freedesktop.DBus.Error.AccessDenied')";
+        self.call(
+            UPOWER,
+            path,
+            "AddMethod",
+            &(UPOWER_DEVICE, "EnableChargeThreshold", "b", "", code),
         )
         .await
     }

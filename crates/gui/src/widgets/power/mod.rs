@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! The Power & Lock page: the power mode, live from power-profiles-daemon (or tuned-ppd), and
-//! the computer's batteries, live from UPower.
+//! the computer's batteries with their charge limit, live from UPower.
 //!
-//! Sway Things stores none of it: the daemons keep the profile, and polkit lets the active
-//! session change it without a password. Names, reasons and app IDs come from the
+//! Sway Things stores none of it: the daemons keep the profile and the limit, and polkit lets
+//! the active session change both without a password. Names, reasons and app IDs come from the
 //! daemons and are only ever shown as plain label text.
 
 use std::cell::{Cell, RefCell};
@@ -26,6 +26,8 @@ use crate::widgets::live::follow_changes;
 
 /// How long to collect a burst of changes before reading a daemon again.
 const THROTTLE: Duration = Duration::from_millis(100);
+
+mod limit;
 
 mod imp {
     use std::cell::OnceCell;
@@ -533,7 +535,7 @@ async fn refresh_profiles(weak: &std::rc::Weak<ProfileInner>) -> bool {
     true
 }
 
-/// The Battery section: per battery of the computer its charge and its health.
+/// The Battery section: per battery of the computer its charge, its health and its charge limit.
 /// Hidden on a computer without a battery, and without UPower.
 #[derive(Clone)]
 pub struct BatterySection {
@@ -557,13 +559,24 @@ impl Drop for BatteryInner {
     }
 }
 
-/// The widgets of one battery, updated in place.
+/// The widgets of one battery, updated in place, so the switch keeps its focus.
 struct BatteryView {
     root: gtk::Box,
     charge: gtk::Label,
     level: gtk::LevelBar,
     health_row: gtk::ListBoxRow,
     health: gtk::Label,
+    limit_row: gtk::ListBoxRow,
+    limit_subtitle: gtk::Label,
+    limit: gtk::Switch,
+    /// Who set a limit that isn't UPower's.
+    limit_note: gtk::Label,
+    /// Opens the dialog that changes the limits; only where the kernel has them.
+    change: gtk::Button,
+    /// The limit as last shown, for the dialog.
+    current: Rc<RefCell<Option<sway_things_core::power::ChargeLimit>>>,
+    /// Set while the switch is moved to UPower's state.
+    updating: Rc<Cell<bool>>,
 }
 
 impl BatterySection {
@@ -623,7 +636,7 @@ impl BatterySection {
             let views = batteries
                 .iter()
                 .map(|battery| {
-                    let view = Self::view(battery, several);
+                    let view = self.view(battery, several);
                     inner.root.append(&view.root);
                     (battery.path.clone(), view)
                 })
@@ -636,7 +649,7 @@ impl BatterySection {
     }
 
     /// The view of `battery`, one of `several`.
-    fn view(battery: &Battery, several: bool) -> BatteryView {
+    fn view(&self, battery: &Battery, several: bool) -> BatteryView {
         let title = if several && !battery.name.is_empty() {
             trf(
                 // TRANSLATORS: The heading of one of several batteries, with its maker and
@@ -673,13 +686,95 @@ impl BatterySection {
         ));
         list.append(&health_row);
 
+        let limit = gtk::Switch::new();
+        limit.set_valign(gtk::Align::Center);
+        let limit_title = tr(msg!("Limit charging to protect the battery"));
+        limit.update_property(&[gtk::accessible::Property::Label(limit_title)]);
+        let limit_subtitle = subtitle();
+        let edit = gtk::Button::with_label(tr(msg!("Change…")));
+        edit.set_valign(gtk::Align::Center);
+        edit.update_property(&[gtk::accessible::Property::Label(tr(msg!(
+            "Change the charge limit"
+        )))]);
+        let limit_row = list_row(&row(
+            &gtk::Label::new(Some(limit_title)),
+            &limit_subtitle,
+            &[edit.upcast_ref(), limit.upcast_ref()],
+        ));
+        list.append(&limit_row);
+        let limit_note = note(false);
+        root.append(&limit_note);
+        let error = note(true);
+        root.append(&error);
+
+        let updating = Rc::new(Cell::new(false));
+        let weak = Rc::downgrade(&self.inner);
+        let path = battery.path.clone();
+        let flag = Rc::clone(&updating);
+        let shown_error = error.clone();
+        limit.connect_state_set(move |_, on| {
+            if !flag.get() {
+                if let Some(inner) = weak.upgrade() {
+                    Self { inner }.set_limit(&path, on, &shown_error);
+                }
+            }
+            glib::Propagation::Stop
+        });
+        let current: Rc<RefCell<Option<sway_things_core::power::ChargeLimit>>> = Rc::default();
+        let weak = Rc::downgrade(&self.inner);
+        let shown = Rc::clone(&current);
+        edit.connect_clicked(move |button| {
+            let Some(limit) = shown.borrow().clone() else {
+                return;
+            };
+            let Some(supply) = limit.supply.clone() else {
+                return;
+            };
+            let parent = button.root().and_downcast::<gtk::Window>();
+            let weak = weak.clone();
+            limit::open(parent.as_ref(), &supply, &limit, move || {
+                let reads = weak.clone();
+                let task = glib::spawn_future_local(async move {
+                    refresh_batteries(&reads).await;
+                });
+                if let Some(inner) = weak.upgrade() {
+                    inner.tasks.borrow_mut().push(task);
+                }
+            });
+        });
         BatteryView {
             root,
             charge,
             level,
             health_row,
             health,
+            limit_row,
+            limit_subtitle,
+            limit,
+            limit_note,
+            change: edit,
+            current,
+            updating,
         }
+    }
+
+    /// Switches the charge limit of the battery at `path`; a failure shows in `error`.
+    fn set_limit(&self, path: &str, on: bool, error: &gtk::Label) {
+        let Some(upower) = self.inner.upower.borrow().clone() else {
+            return;
+        };
+        let weak = Rc::downgrade(&self.inner);
+        let path = path.to_owned();
+        let error = error.clone();
+        let task = glib::spawn_future_local(async move {
+            let sent = upower.set_charge_limit(&path, on).await;
+            set_hint(
+                &error,
+                sent.err().map(|error| error.text().translated()).as_deref(),
+            );
+            refresh_batteries(&weak).await;
+        });
+        self.inner.tasks.borrow_mut().push(task);
     }
 
     /// The texts of the rows of the batteries, for tests.
@@ -688,6 +783,13 @@ impl BatterySection {
             return Vec::new();
         }
         crate::widgets::list::labels_in(self.inner.root.upcast_ref())
+    }
+
+    /// The charge limit's switch of the first battery if it shows, for tests.
+    pub fn limit(&self) -> Option<gtk::Switch> {
+        let views = self.inner.views.borrow();
+        let (_, view) = views.first()?;
+        view.limit_row.is_visible().then(|| view.limit.clone())
     }
 }
 
@@ -745,6 +847,62 @@ impl BatteryView {
         }
         self.health_row.set_visible(!health.is_empty());
         self.health.set_text(&health.join(" · "));
+
+        self.limit_row.set_visible(battery.limit.is_some());
+        if let Some(limit) = &battery.limit {
+            self.updating.set(true);
+            self.limit.set_state(limit.enabled);
+            self.limit.set_active(limit.enabled);
+            self.limit.set_sensitive(limit.switchable());
+            self.updating.set(false);
+            let others: Vec<String> = limit
+                .others()
+                .map(|file| file.display().to_string())
+                .collect();
+            let elsewhere = match () {
+                () if !others.is_empty() => Some(trf(
+                    // TRANSLATORS: The charge limit is written by a file of the system at boot,
+                    // such as /etc/tmpfiles.d/battery.conf or /etc/tlp.conf.
+                    msg!(
+                        "Set by {file}. Change it there or with Change…: switching it here \
+                         would undo it until the next start."
+                    ),
+                    &[("file", &others.join(", "))],
+                )),
+                () if limit.ours() => Some(trf(
+                    msg!("Set with Change… in {file}, at every start."),
+                    &[("file", &sway_things_core::power::LIMIT_FILE)],
+                )),
+                () if limit.set_elsewhere() => Some(
+                    tr(msg!(
+                        "Set outside Sway Things. Change it where it was set: switching it here \
+                         would undo it."
+                    ))
+                    .to_owned(),
+                ),
+                () => None,
+            };
+            set_hint(&self.limit_note, elsewhere.as_deref());
+            self.change.set_visible(limit.supply.is_some());
+            self.current.replace(Some(limit.clone()));
+            let text = match (limit.start, limit.end) {
+                (Some(start), Some(end)) => trf(
+                    msg!("Stops charging at {end} % and charges again below {start} %"),
+                    &[("end", &end.to_string()), ("start", &start.to_string())],
+                ),
+                (None, Some(end)) => trf(
+                    msg!("Stops charging at {end} %"),
+                    &[("end", &end.to_string())],
+                ),
+                _ => tr(msg!(
+                    "Stops charging before the battery is full, as the firmware sets it"
+                ))
+                .to_owned(),
+            };
+            self.limit_subtitle.set_text(&text);
+        } else {
+            set_hint(&self.limit_note, None);
+        }
     }
 }
 

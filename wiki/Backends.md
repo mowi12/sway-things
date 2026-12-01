@@ -364,7 +364,7 @@ needs, so a key press is quick. The facts behind it are in the
 
 ## Power
 
-`crates/core/src/power/` has no `Backend` either: the profile and the batteries are live state the daemons keep, and
+`crates/core/src/power/` has no `Backend` either: the profile and the charge limit are live state the daemons keep, and
 nothing is stored. Both talk to the system bus (`power::Bus`, a `dbus::Endpoint`); every change is a call polkit guards
 with `allow_active`, so the session at the computer needs no password, and `AllowInteractiveAuth` is set for other
 setups. The facts behind it are in the [Sway Reference](Sway-Reference.md#power-profiles-and-batteries).
@@ -380,9 +380,23 @@ setups. The facts behind it are in the [Sway Reference](Sway-Reference.md#power-
 - **The batteries** (`power::Upower`): `EnumerateDevices`, then `GetAll` per device; a battery of the computer is type 2
   with `PowerSupply` and `IsPresent` (a mouse's battery is on the Bluetooth page). `Battery` has the charge, the state
   (pending charge reads as _plugged in, not charging_), the time to empty or full, the health (`EnergyFull` against
-  `EnergyFullDesign`, since `Capacity` stops at 100), the charge cycles (`ChargeCycles`, none below 0) and the
-  technology. `changes` yields on `PropertiesChanged` under `/org/freedesktop/UPower/devices`, on UPower's own signals
-  and on its name coming or going.
+  `EnergyFullDesign`, since `Capacity` stops at 100), the charge cycles (`ChargeCycles`, none below 0), the technology
+  and the charge limit. `changes` yields on `PropertiesChanged` under `/org/freedesktop/UPower/devices`, on UPower's own
+  signals and on its name coming or going.
+- **The charge limit** (`ChargeLimit`): what is in effect is the kernel's, read from
+  `/sys/class/power_supply/<NativePath>/charge_control_*_threshold` (an end below 100 is a limit), not UPower's switch,
+  which knows only itself. `limit_sources` finds the files that set the thresholds at boot: tmpfiles.d entries, TLP's
+  settings, udev rules and systemd units that write `charge_control_*` (`/etc` only, read in `blocking::unblock`). A
+  limit such a file sets, or one in effect that UPower didn't set, is `set_elsewhere`: switching it through UPower would
+  write 95–100 and undo it, so the page doesn't. Otherwise `Upower::set_charge_limit` calls `EnableChargeThreshold(b)`
+  (UPower 1.90.5 and later, `ChargeThresholdSupported`).
+- **Changing the limits** (`power::limit`): the thresholds are root's and UPower ignores its hardware database once it
+  has values, so `set_command` builds a command for the user to run: it writes
+  `/etc/tmpfiles.d/sway-things-battery.conf` (`LIMIT_FILE`) with the two `w` lines in the order the kernel takes from
+  the current values, and applies it with `systemd-tmpfiles --create`, so the limit holds now and at every start.
+  `remove_command` removes that file and writes an end of 100, then a start of 95 as UPower does: a lower start left in
+  place would still hold a battery above it. The supply name must be letters, digits, `_` and `-`; Sway Things never
+  runs either command.
 - **The command line** (`sway-things power-profile get|set`) uses the same `PowerProfiles` on the system bus.
 
 ## Brightness and night light

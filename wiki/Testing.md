@@ -295,7 +295,8 @@ virtual DRM node): apply over IPC, read back, validate generated files (incl. `9
   `upower` templates on a private bus (`crates/core/tests/power_dbus.rs`, stand-in in `power::stand_in`,
   `test-support`): the profiles read and switched with the change reported, `BatteryAware` once the daemon has it, a
   reduced performance, the old bus name, a daemon that starts later and one missing, polkit's refusal; a battery of the
-  computer with its health and cycles, a change of its state, UPower stopping, and a mouse's battery left out
+  computer with its health, cycles and charge limit, the limit switched on, a change of its state, polkit's refusal,
+  UPower stopping, and a mouse's battery left out
 - Backlights through logind's session against a stand-in on a private bus (`crates/core/tests/brightness_logind.rs`,
   stand-in in `brightness::stand_in`, `test-support`): `SetBrightness` asked with the subsystem, the device and the raw
   value, a screen's raised to its lowest value, a keyboard's light down to 0
@@ -461,8 +462,8 @@ no new patterns for blind spots this watch covers.
 - Power & Lock (against the stand-ins for power-profiles-daemon and UPower, `power.rs`): the slider's stops with
   _Balanced_ active, a move reaching the daemon, a change made elsewhere, _Save power on battery_ only once the daemon
   has it, a reduced performance explained, polkit's refusal putting the slider back; the battery's charge, time left,
-  health and cycles in its rows, a change of the charge shown in place; and without the daemons, the line about
-  power-profiles-daemon and no Battery section.
+  health, cycles and limit in its rows, the limit switched on through UPower, a change of the charge shown in place; and
+  without the daemons, the line about power-profiles-daemon and no Battery section.
 - About: About & Maintenance shows the system details (Sway Things, the compositor with SwayFX's sway base, GTK, the
   distribution, NetworkManager, UPower and CUPS as not running, whether cups-pk-helper is installed, the kernel and the
   delegated tools), _Copy System Details_ copies them as the block `doctor` starts with and says _Copied_ for a moment,
