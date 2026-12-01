@@ -43,6 +43,7 @@ pub mod environment;
 pub mod idle;
 pub mod input;
 mod link;
+pub mod lock_screen;
 pub mod look;
 pub mod night_light;
 pub mod notifications;
@@ -110,6 +111,7 @@ static BUILTIN: LazyLock<Registry> = LazyLock::new(|| {
     settings.extend(apps::settings());
     settings.extend(capture::settings());
     settings.extend(idle::settings());
+    settings.extend(lock_screen::settings());
     settings.extend(night_light::settings());
     settings.extend(region::settings());
     settings.extend(environment::settings());

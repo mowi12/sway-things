@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! The Power & Lock page: locking, turning the screens off and suspending after a while with
-//! swayidle ([`idle`]), rows of the settings Sway Things stores; the power mode, live from
-//! power-profiles-daemon (or tuned-ppd), and the computer's batteries with their charge limit,
-//! live from UPower.
+//! swayidle ([`idle`]) and the lock screen's look ([`lock_screen`]), rows of the settings Sway
+//! Things stores; the power mode, live from power-profiles-daemon (or tuned-ppd), and the
+//! computer's batteries with their charge limit, live from UPower.
 //!
 //! Sway Things stores nothing of the power mode and the batteries: the daemons keep the profile
 //! and the limit, and polkit lets the active session change both without a password. Names,
@@ -22,6 +22,7 @@ use sway_things_core::power::{
 };
 
 use self::idle::IdleSection;
+use self::lock_screen::LockScreenSection;
 use crate::i18n::{msg, msg_plural, ntrf, tr, trf};
 use crate::model::Model;
 use crate::style;
@@ -33,6 +34,7 @@ const THROTTLE: Duration = Duration::from_millis(100);
 
 mod idle;
 mod limit;
+mod lock_screen;
 
 mod imp {
     use std::cell::OnceCell;
@@ -46,6 +48,7 @@ mod imp {
         /// The only child: the sections, one below the other.
         pub content: gtk::Box,
         pub(super) idle: OnceCell<super::IdleSection>,
+        pub(super) lock_screen: OnceCell<super::LockScreenSection>,
         pub(super) profiles: OnceCell<super::ProfileSection>,
         pub(super) batteries: OnceCell<super::BatterySection>,
     }
@@ -92,6 +95,10 @@ impl PowerLockPage {
         let content = &page.imp().content;
         if let Some(model) = model {
             crate::cell::init(&page.imp().idle, IdleSection::new(content, model));
+            crate::cell::init(
+                &page.imp().lock_screen,
+                LockScreenSection::new(content, model),
+            );
         }
         let profiles = ProfileSection::new(content, model.is_none());
         profiles.follow(bus.clone());
@@ -104,16 +111,25 @@ impl PowerLockPage {
 
     /// The rows of the settings the page stores, for search and deep links.
     pub fn rows(&self) -> Vec<crate::widgets::SettingRow> {
-        self.imp()
-            .idle
-            .get()
-            .map(IdleSection::rows)
-            .unwrap_or_default()
+        let imp = self.imp();
+        let mut rows = imp.idle.get().map(IdleSection::rows).unwrap_or_default();
+        rows.extend(
+            imp.lock_screen
+                .get()
+                .map(LockScreenSection::rows)
+                .unwrap_or_default(),
+        );
+        rows
     }
 
     /// The Lock and Turn Off section, for tests.
     pub fn idle_section(&self) -> Option<&IdleSection> {
         self.imp().idle.get()
+    }
+
+    /// The Lock Screen section, for tests.
+    pub fn lock_screen_section(&self) -> Option<&LockScreenSection> {
+        self.imp().lock_screen.get()
     }
 
     /// The Power Mode section, for tests.

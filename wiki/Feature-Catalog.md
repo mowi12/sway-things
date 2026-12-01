@@ -420,7 +420,8 @@ include.
 - [x] 🟡 Turn screens off after N minutes (`output * power off`)
 - [x] 🟡 Suspend after N minutes, on battery vs. AC (logind `Suspend`, the source from UPower or the kernel)
 - [x] 🟡 Lock before sleep (`swayidle before-sleep`)
-- [ ] 🟡 Lock screen appearance: color, image, indicator, ring colors (our swaylock config, `swaylock -C`)
+- [x] 🟡 Lock screen appearance: the app's theme (each display's wallpaper, the window colors and the accent) or a
+      color, image, indicator and ring colors of your own (our swaylock config, `swaylock -C`)
 - ~~🟡 Lid action when **no** external screen is connected: lock / suspend via `bindswitch` in our include~~: it would
   double-trigger with logind's own lid handling; replaced by logind's lid settings, read-only (#402)
 - [ ] 🟡 Lid action: logind's `HandleLidSwitch*` shown **read-only** (`logind.conf` is root-owned), with an explanation

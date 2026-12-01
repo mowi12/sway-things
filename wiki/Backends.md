@@ -436,7 +436,22 @@ light's tool. The facts behind it are in the [Sway Reference](Sway-Reference.md#
   `output * power off|on` over IPC; `suspend --on <source>` asks logind's `Suspend(false)` on the system bus only if the
   computer runs on that source: UPower's `OnBattery`, else the kernel's power supplies (a charger online is AC, a
   discharging battery or chargers all offline is battery, no battery is AC). Nothing watches the charger: the source is
-  checked when the timeout fires.
+  checked when the timeout fires. `lock` writes the lock screen's look first (below) and gives it to swaylock with `-C`.
+- **The lock screen's look** (`lock.*`, `registry::lock_screen`, `power::lock_screen`): Sway Things' own
+  `$XDG_CONFIG_HOME/sway-things/swaylock/config` (header first; a file without it is someone else's and never written,
+  and swaylock then locks with its own look), so the user's own swaylock config stays out. `lock_as_set` writes it right
+  before swaylock starts, from the settings files, the displays and the config of the sway session: a collection's next
+  picture and a changed accent show at the next lock. _Follow the app's theme_ (`Look::of`, the default): each display's
+  wallpaper as the Wallpaper page has it (stored, else the user's `output … bg` lines, else none) as
+  `image=<name>:<path>`, the fit where every display with a picture has the same one (else `fill`, swaylock has one
+  `scaling`), the focused display's color behind it, and `Colors::theme`: the accent (`client.focused` child border) for
+  the ring and while checking, halfway to white for a key press, the focused title bar at `c0` inside, its text, the
+  urgent window's border for a wrong password, no line. _Custom_: a color, one picture for every display with its fit,
+  the indicator (`no-unlock-indicator` when off) and its radius (thickness a fifth of it), and the seven colors, which
+  start as swaylock's own. A wrong password sets the ring and the text (and the backspace highlight), checking the ring
+  and the text; the inside stays, and the cleared state looks like the normal one. Every path goes in single quotes for
+  swaylock's `wordexp`; a path with a control character or two spaces, and a display name with `:` or a control
+  character, are left out, so the color shows instead.
 
 ## Brightness and night light
 

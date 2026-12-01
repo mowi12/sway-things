@@ -110,8 +110,11 @@ nothing set up on the Displays page and the workspaces placed round robin (`kans
 The handover's reading of a swayidle of the user's (`power::idle::handover`, unit tests): the man page's example, a line
 with `sh -c '…'`, a line without arguments, a config with comments and an unknown line, the default config files.
 
-swayidle's arguments: the sample settings in → `ci/integration/generated/idle/swayidle.args`, one argument per line, as
-`sway-things hook idle` starts swayidle with them (`idle_fixtures.rs`).
+swayidle's arguments and swaylock's config: the sample settings in → `ci/integration/generated/idle/swayidle.args`, one
+argument per line, as `sway-things hook idle` starts swayidle with them, and `generated/idle/swaylock.config`, the lock
+screen's look for one display (`idle_fixtures.rs`). The look's unit tests (`power::lock_screen`): the theme's colors
+from sway's defaults and from the user's config, each display's wallpaper and the shared fit, the custom look as
+swaylock reads it, the quotes for `wordexp` and what is left out, and a file of someone else's never written.
 
 ## Architecture tests
 

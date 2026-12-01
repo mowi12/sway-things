@@ -219,11 +219,12 @@
   Turn Off section (`power/idle.rs`) builds a `SettingRow` per idle setting, which `build_page` hands to the view for
   search, the indicators and the page's reset; below the switch, notes like the night light's say whether swayidle runs,
   why not (with the install command without swayidle, or swaylock below _Lock the screen_), or that the user's config
-  starts one, and lock the rows meanwhile. Bluetooth follows UPower's changes too and, while the snapshot says
-  `ChargeSource::Kernel` (no UPower, and a paired device connected or a device's battery among the kernel's power
-  supplies, which report nothing), reads a snapshot every 30 s; `bluetooth/rows.rs` turns a battery into the row's text
-  and icon. The sections, rows and hints are the shared ones of `widgets/list.rs` (the notices of every page are
-  `widgets/notice.rs`, every command or line to copy a `widgets::CopyBlock`), the forget dialog is
+  starts one, and lock the rows meanwhile. The Lock Screen section (`power/lock_screen.rs`) does the same for the look
+  and shows the custom rows only while _Custom_ is chosen. Bluetooth follows UPower's changes too and, while the
+  snapshot says `ChargeSource::Kernel` (no UPower, and a paired device connected or a device's battery among the
+  kernel's power supplies, which report nothing), reads a snapshot every 30 s; `bluetooth/rows.rs` turns a battery into
+  the row's text and icon. The sections, rows and hints are the shared ones of `widgets/list.rs` (the notices of every
+  page are `widgets/notice.rs`, every command or line to copy a `widgets::CopyBlock`), the forget dialog is
   `live::confirm_forget`, and `window::live_view` puts each page under its title with its _Advanced…_ button. Bluetooth
   and Network search only while the page is on screen and the radio is on, or after _Search_ with the preference set to
   manual. Their dialogs (`dialogs.rs`) take the pairing agent's and the secret agent's questions (Wi-Fi passwords, a VPN

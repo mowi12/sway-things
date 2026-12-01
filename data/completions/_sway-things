@@ -1508,7 +1508,7 @@ _sway-things__subcmd__help__subcmd__hook__subcmd__gsettings_commands() {
 (( $+functions[_sway-things__subcmd__help__subcmd__hook__subcmd__idle_commands] )) ||
 _sway-things__subcmd__help__subcmd__hook__subcmd__idle_commands() {
     local commands; commands=(
-'lock:Lock the screen with swaylock, unless it is locked; returns once it is' \
+'lock:Lock the screen with swaylock and the look of the Power & Lock page, unless it is locked; returns once it is' \
 'screens-off:Turn every screen off' \
 'screens-on:Turn every screen on again' \
 'suspend:Suspend the computer through logind, if it runs on the power source given' \
@@ -1815,7 +1815,7 @@ _sway-things__subcmd__hook__subcmd__help__subcmd__help_commands() {
 (( $+functions[_sway-things__subcmd__hook__subcmd__help__subcmd__idle_commands] )) ||
 _sway-things__subcmd__hook__subcmd__help__subcmd__idle_commands() {
     local commands; commands=(
-'lock:Lock the screen with swaylock, unless it is locked; returns once it is' \
+'lock:Lock the screen with swaylock and the look of the Power & Lock page, unless it is locked; returns once it is' \
 'screens-off:Turn every screen off' \
 'screens-on:Turn every screen on again' \
 'suspend:Suspend the computer through logind, if it runs on the power source given' \
@@ -1900,7 +1900,7 @@ _sway-things__subcmd__hook__subcmd__help__subcmd__workspaces_commands() {
 (( $+functions[_sway-things__subcmd__hook__subcmd__idle_commands] )) ||
 _sway-things__subcmd__hook__subcmd__idle_commands() {
     local commands; commands=(
-'lock:Lock the screen with swaylock, unless it is locked; returns once it is' \
+'lock:Lock the screen with swaylock and the look of the Power & Lock page, unless it is locked; returns once it is' \
 'screens-off:Turn every screen off' \
 'screens-on:Turn every screen on again' \
 'suspend:Suspend the computer through logind, if it runs on the power source given' \
@@ -1911,7 +1911,7 @@ _sway-things__subcmd__hook__subcmd__idle_commands() {
 (( $+functions[_sway-things__subcmd__hook__subcmd__idle__subcmd__help_commands] )) ||
 _sway-things__subcmd__hook__subcmd__idle__subcmd__help_commands() {
     local commands; commands=(
-'lock:Lock the screen with swaylock, unless it is locked; returns once it is' \
+'lock:Lock the screen with swaylock and the look of the Power & Lock page, unless it is locked; returns once it is' \
 'screens-off:Turn every screen off' \
 'screens-on:Turn every screen on again' \
 'suspend:Suspend the computer through logind, if it runs on the power source given' \

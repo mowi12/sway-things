@@ -199,7 +199,7 @@ complete -c sway-things -n "__fish_sway_things_using_subcommand hook; and __fish
 always\t''
 never\t''"
 complete -c sway-things -n "__fish_sway_things_using_subcommand hook; and __fish_seen_subcommand_from idle" -s h -l help -d 'Print help'
-complete -c sway-things -n "__fish_sway_things_using_subcommand hook; and __fish_seen_subcommand_from idle" -f -a "lock" -d 'Lock the screen with swaylock, unless it is locked; returns once it is'
+complete -c sway-things -n "__fish_sway_things_using_subcommand hook; and __fish_seen_subcommand_from idle" -f -a "lock" -d 'Lock the screen with swaylock and the look of the Power & Lock page, unless it is locked; returns once it is'
 complete -c sway-things -n "__fish_sway_things_using_subcommand hook; and __fish_seen_subcommand_from idle" -f -a "screens-off" -d 'Turn every screen off'
 complete -c sway-things -n "__fish_sway_things_using_subcommand hook; and __fish_seen_subcommand_from idle" -f -a "screens-on" -d 'Turn every screen on again'
 complete -c sway-things -n "__fish_sway_things_using_subcommand hook; and __fish_seen_subcommand_from idle" -f -a "suspend" -d 'Suspend the computer through logind, if it runs on the power source given'

@@ -989,6 +989,12 @@ Suspend when plugged in                                     [  ●]
 Suspend when plugged in after                          [ 60 ] min
 Lock before sleep                                           [●  ]
 
+LOCK SCREEN
+Look                                      [Follow the app's theme ▾]
+Following the app's theme, the lock screen shows each display's wallpaper …
+  (Custom: Background color, Picture, Fit, Show the indicator, Indicator size, Ring, Inside, Line, Text,
+   Key press, Wrong password, Checking)
+
 POWER MODE
 Power mode
 Standard performance and power use
@@ -1025,6 +1031,12 @@ Set by /etc/tmpfiles.d/battery-charge-threshold.conf. Change it there or with Ch
   it_, _3. Save the file, then log out and back in_ (a reload leaves the swayidle that runs). A swayidle that runs
   without our marker gets the notice with its process and what its arguments do. Sway Things never starts a second one.
   The rows are locked meanwhile; the switch stays usable while it is on, so it can be switched off.
+- **Lock Screen:** swaylock's look. _Follow the app's theme_ (the default) shows each display's wallpaper with the
+  Wallpaper page's fit (where the displays share one, else _Fill_) and the indicator in the window colors and the
+  accent, so it follows the Wallpaper and Windows pages by itself. _Custom_ shows its rows: a background color, a
+  picture for every display with its fit, the indicator on or off and its size (locked while it is off), and the colors
+  of the ring, the inside, the line, the text, a key press, a wrong password and the check; they start as swaylock's
+  own. Without swaylock, a note gives the command that installs it, and the rows are locked.
 - **Power mode:** a slider with a stop per profile the computer offers, from the least power on the left; it snaps to
   the stops while dragged and switches when it lands on another one. The stops' names sit under it (the first at the
   left edge, the last at the right), and the line above says what the profile at the slider does. A change made

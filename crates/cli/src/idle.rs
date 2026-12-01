@@ -14,6 +14,7 @@ use sway_things_core::i18n::{tr, trf};
 use sway_things_core::msg;
 use sway_things_core::power::Bus;
 use sway_things_core::power::idle::{self, Synced};
+use sway_things_core::power::lock_screen;
 
 use super::{Exit, Io, Session, fail_with};
 use crate::Stream;
@@ -21,7 +22,8 @@ use crate::Stream;
 /// What `hook idle` does for swayidle.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Subcommand)]
 pub enum IdleCommand {
-    /// Lock the screen with swaylock, unless it is locked; returns once it is
+    /// Lock the screen with swaylock and the look of the Power & Lock page, unless it is locked;
+    /// returns once it is
     Lock,
     /// Turn every screen off
     ScreensOff,
@@ -109,10 +111,16 @@ pub(super) fn report(synced: &Synced, external: bool, err: &mut Stream<'_>) {
 /// sleep doesn't wait for the settings to load.
 pub(super) async fn hook_idle_action(command: IdleCommand, err: &mut Stream<'_>) -> Exit {
     match command.action() {
-        IdleAction::Lock => match idle::lock(None) {
-            Ok(_) => Exit::Ok,
-            Err(error) => fail_with(err, &error.text()),
-        },
+        IdleAction::Lock => {
+            let (locked, problem) = lock_screen::lock_as_set().await;
+            if let Some(problem) = problem {
+                writeln!(err, "{}", super::error_line(&problem.text().translated()));
+            }
+            match locked {
+                Ok(_) => Exit::Ok,
+                Err(error) => fail_with(err, &error.text()),
+            }
+        }
         IdleAction::ScreensOff | IdleAction::ScreensOn => {
             let on = command.action() == IdleAction::ScreensOn;
             match idle::screens(on).await {

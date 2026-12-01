@@ -28,6 +28,8 @@ pub const FOCUSED_INACTIVE_BACKGROUND: &str = "windows.focused_inactive.backgrou
 pub const UNFOCUSED_BACKGROUND: &str = "windows.unfocused.background";
 /// The background of an urgent window's title bar.
 pub const URGENT_BACKGROUND: &str = "windows.urgent.background";
+/// The border of an urgent window's title bar.
+pub const URGENT_BORDER: &str = "windows.urgent.border";
 
 const GAPS_INNER: &str = "windows.gaps.inner";
 const GAPS_OUTER: &str = "windows.gaps.outer";
@@ -138,7 +140,7 @@ const STATES: [State; 4] = [
             msg!("theme"),
         ],
         keys: [
-            "windows.urgent.border",
+            URGENT_BORDER,
             URGENT_BACKGROUND,
             "windows.urgent.text",
             "windows.urgent.indicator",

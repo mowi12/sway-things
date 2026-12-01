@@ -318,6 +318,8 @@ pub enum ValueError {
     TypingKey,
     /// The text isn't a folder: not absolute (or below `~/`), or with a line break.
     NotAFolder,
+    /// The text isn't a picture's file: not absolute (or below `~/`), or with a line break.
+    NotAPicture,
     /// The text isn't a file name pattern: empty, with a slash or a line break, or with a `%`
     /// that isn't a known conversion.
     NotAFileName,
@@ -422,6 +424,10 @@ impl ValueError {
             .into(),
             Self::NotAFolder => {
                 msg!("must be a folder that starts with / or ~/, without line breaks, or empty")
+                    .into()
+            }
+            Self::NotAPicture => {
+                msg!("must be a picture that starts with / or ~/, without line breaks, or empty")
                     .into()
             }
             Self::NotAFileName => msg!(
