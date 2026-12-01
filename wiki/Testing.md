@@ -114,7 +114,8 @@ swayidle's arguments and swaylock's config: the sample settings in → `ci/integ
 argument per line, as `sway-things hook idle` starts swayidle with them, and `generated/idle/swaylock.config`, the lock
 screen's look for one display (`idle_fixtures.rs`). The look's unit tests (`power::lock_screen`): the theme's colors
 from sway's defaults and from the user's config, each display's wallpaper and the shared fit, the custom look as
-swaylock reads it, the quotes for `wordexp` and what is left out, and a file of someone else's never written.
+swaylock reads it, the quotes for `wordexp` and what is left out, a file of someone else's never written, and the extras
+of swaylock-effects only for it (no clock without the indicator).
 
 ## Architecture tests
 

@@ -1036,7 +1036,9 @@ Set by /etc/tmpfiles.d/battery-charge-threshold.conf. Change it there or with Ch
   accent, so it follows the Wallpaper and Windows pages by itself. _Custom_ shows its rows: a background color, a
   picture for every display with its fit, the indicator on or off and its size (locked while it is off), and the colors
   of the ring, the inside, the line, the text, a key press, a wrong password and the check; they start as swaylock's
-  own. Without swaylock, a note gives the command that installs it, and the rows are locked.
+  own. With swaylock-effects (told apart from swaylock by its help), _Blur the background_ and _Show the clock_ show for
+  either look; the clock is locked while the custom indicator is off. Without swaylock, a note gives the command that
+  installs it, and the rows are locked.
 - **Power mode:** a slider with a stop per profile the computer offers, from the least power on the left; it snaps to
   the stops while dragged and switches when it lands on another one. The stops' names sit under it (the first at the
   left edge, the last at the right), and the line above says what the profile at the slider does. A change made

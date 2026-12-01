@@ -42,6 +42,10 @@ pub const KEY_COLOR: &str = "lock.key_color";
 pub const WRONG_COLOR: &str = "lock.wrong_color";
 /// The key of the ring's color while the password is checked.
 pub const VERIFYING_COLOR: &str = "lock.verifying_color";
+/// The key of whether the background is blurred (swaylock-effects).
+pub const BLUR: &str = "lock.blur";
+/// The key of whether the time and date show in the indicator (swaylock-effects).
+pub const CLOCK: &str = "lock.clock";
 
 /// The smallest and largest radius of the indicator, in pixels.
 pub const INDICATOR_SIZES: (i64, i64) = (25, 200);
@@ -79,7 +83,38 @@ const SECTION: crate::i18n::Msg = msg!("Lock Screen");
 pub(super) fn settings() -> Vec<Setting> {
     let mut settings = look();
     settings.extend(colors());
+    settings.extend(effects());
     settings
+}
+
+/// The extras of swaylock-effects, for either look.
+fn effects() -> Vec<Setting> {
+    let page = Page::PowerLock;
+    vec![
+        Setting::toggle(BLUR, page, false)
+            .section(SECTION)
+            .title(msg!("Blur the background"))
+            .subtitle(msg!(
+                "Blurs the picture behind the indicator; with swaylock-effects"
+            ))
+            .requires_tools(&["swaylock"])
+            .keywords(&[msg!("lock screen"), msg!("blur"), msg!("swaylock-effects")])
+            .build(),
+        Setting::toggle(CLOCK, page, false)
+            .section(SECTION)
+            .title(msg!("Show the clock"))
+            .subtitle(msg!(
+                "The time and date in the indicator; with swaylock-effects"
+            ))
+            .requires_tools(&["swaylock"])
+            .keywords(&[
+                msg!("lock screen"),
+                msg!("clock"),
+                msg!("time"),
+                msg!("swaylock-effects"),
+            ])
+            .build(),
+    ]
 }
 
 /// The look, the background and the indicator.

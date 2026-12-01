@@ -20,7 +20,7 @@ fn display(name: &str, identifier: &str, focused: bool) -> Display {
 #[test]
 fn the_theme_takes_the_window_colors_and_the_accent() {
     let (_dir, state) = load("version = 1\n", "version = 1\n");
-    let look = Look::of(&state, None, &[]);
+    let look = Look::of(&state, None, &[], false);
     assert!(look.theme && look.indicator);
     assert_eq!(look.radius, None);
     // sway's own colors: the focused border #285577 is the accent.
@@ -57,6 +57,7 @@ fn the_theme_follows_the_user_s_config_where_nothing_is_stored() {
         &state,
         Some(&config),
         &[display("eDP-1", "Maker Panel 1", true)],
+        false,
     );
     assert_eq!(look.colors.ring, Color::rgb(0xaa, 0, 0));
     assert_eq!(look.colors.inside, Color::rgba(0x22, 0x22, 0x22, 0xc0));
@@ -84,7 +85,7 @@ fn each_display_shows_its_wallpaper_and_the_fit_is_shared_or_fill() {
         display("eDP-1", "Maker Panel 1", false),
         display("DP-4", "Dell U2720Q ABC", true),
     ];
-    let look = Look::of(&state, None, &displays);
+    let look = Look::of(&state, None, &displays, false);
     assert_eq!(
         look.images,
         [
@@ -103,7 +104,7 @@ fn each_display_shows_its_wallpaper_and_the_fit_is_shared_or_fill() {
     assert_eq!(look.scaling, Fill::Fill);
     assert_eq!(look.image_on(Some("DP-4")), Some(Path::new("/dell.png")));
     // Without displays known, the wallpaper of every display.
-    let any = Look::of(&state, None, &[]);
+    let any = Look::of(&state, None, &[], false);
     assert_eq!(any.scaling, Fill::Center);
     assert_eq!(any.image_on(Some("HDMI-A-1")), Some(Path::new("/all.png")));
 }
@@ -115,7 +116,7 @@ fn the_custom_look_is_written_as_swaylock_takes_it() {
          scaling = \"fit\"\nindicator_size = 100\nring_color = \"#ff0000\"\n",
         "version = 1\n",
     );
-    let look = Look::of(&state, None, &[display("eDP-1", "x", true)]);
+    let look = Look::of(&state, None, &[display("eDP-1", "x", true)], false);
     assert!(!look.theme);
     let config = look.config();
     let lines: Vec<&str> = config.lines().collect();
@@ -142,7 +143,7 @@ fn the_custom_look_is_written_as_swaylock_takes_it() {
         "version = 1\n",
     );
     assert!(
-        Look::of(&hidden, None, &[])
+        Look::of(&hidden, None, &[], false)
             .config()
             .contains("\nno-unlock-indicator\n")
     );
@@ -182,6 +183,7 @@ fn paths_and_names_that_would_reach_wordexp_unquoted_are_left_out() {
             Color::rgb(7, 8, 9),
             Color::rgb(10, 11, 12),
         ),
+        extras: super::Extras::default(),
     };
     assert!(!look.config().contains("image="), "{}", look.config());
 }
@@ -199,4 +201,26 @@ fn a_file_of_someone_else_s_is_never_written() {
         Err(WriteError::Foreign(path.clone()))
     );
     assert_eq!(std::fs::read_to_string(&path).unwrap(), "color=ff0000\n");
+}
+
+#[test]
+fn the_extras_of_swaylock_effects_are_written_only_for_it() {
+    let (_dir, state) = load(
+        "version = 1\n\n[lock]\nblur = true\nclock = true\n",
+        "version = 1\n",
+    );
+    let plain = Look::of(&state, None, &[], false);
+    assert_eq!(plain.extras, super::Extras::default());
+    assert!(!plain.config().contains("effect-blur"));
+    let effects = Look::of(&state, None, &[], true).config();
+    assert!(
+        effects.contains("\neffect-blur=7x5\nclock\nindicator\n"),
+        "{effects}"
+    );
+    // The clock is in the indicator: none without it.
+    let (_dir, hidden) = load(
+        "version = 1\n\n[lock]\nlook = \"custom\"\nindicator = false\nclock = true\n",
+        "version = 1\n",
+    );
+    assert!(!Look::of(&hidden, None, &[], true).extras.clock);
 }

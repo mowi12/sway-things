@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-01 18:00+0100\n"
+"POT-Creation-Date: 2026-12-01 18:03+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -4673,7 +4673,8 @@ msgstr ""
 msgid "layout"
 msgstr ""
 
-#: crates/core/src/registry/bar.rs crates/core/src/registry/page.rs
+#: crates/core/src/registry/bar.rs crates/core/src/registry/lock_screen.rs
+#: crates/core/src/registry/page.rs
 msgid "clock"
 msgstr ""
 
@@ -7577,13 +7578,42 @@ msgid "Lock Screen"
 msgstr ""
 
 #: crates/core/src/registry/lock_screen.rs
-msgid ""
-"Following the app's theme, the lock screen shows each display's wallpaper "
-"with the window colors and the accent"
+msgid "Blur the background"
+msgstr ""
+
+#: crates/core/src/registry/lock_screen.rs
+msgid "Blurs the picture behind the indicator; with swaylock-effects"
 msgstr ""
 
 #: crates/core/src/registry/lock_screen.rs
 msgid "lock screen"
+msgstr ""
+
+#: crates/core/src/registry/lock_screen.rs
+msgid "blur"
+msgstr ""
+
+#: crates/core/src/registry/lock_screen.rs
+msgid "swaylock-effects"
+msgstr ""
+
+#: crates/core/src/registry/lock_screen.rs
+msgid "Show the clock"
+msgstr ""
+
+#: crates/core/src/registry/lock_screen.rs
+msgid "The time and date in the indicator; with swaylock-effects"
+msgstr ""
+
+#: crates/core/src/registry/lock_screen.rs
+#: crates/core/src/registry/night_light.rs crates/core/src/registry/page.rs
+msgid "time"
+msgstr ""
+
+#: crates/core/src/registry/lock_screen.rs
+msgid ""
+"Following the app's theme, the lock screen shows each display's wallpaper "
+"with the window colors and the accent"
 msgstr ""
 
 #: crates/core/src/registry/lock_screen.rs
@@ -8061,10 +8091,6 @@ msgstr ""
 
 #: crates/core/src/registry/night_light.rs
 msgid "sunrise"
-msgstr ""
-
-#: crates/core/src/registry/night_light.rs crates/core/src/registry/page.rs
-msgid "time"
 msgstr ""
 
 #: crates/core/src/registry/night_light.rs

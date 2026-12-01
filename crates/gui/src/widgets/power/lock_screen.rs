@@ -3,15 +3,19 @@
 
 //! The Lock Screen section of Power & Lock: the look of swaylock, rows built from the registry.
 //! _Look_ always shows; the rows of the custom look only while _Custom_ is chosen, and the
-//! indicator's size only while it shows. Without swaylock, the command that installs it, and the
-//! rows locked.
+//! indicator's size only while it shows. The extras of swaylock-effects (blur, clock) show only
+//! when it is the swaylock installed, the clock only with the indicator. Without swaylock, the
+//! command that installs it, and the rows locked.
 
+use std::cell::Cell;
 use std::rc::{Rc, Weak};
 
 use gtk::glib;
 use gtk::prelude::*;
 use sway_things_core::power::idle::{self, SWAYLOCK};
-use sway_things_core::power::lock_screen::{INDICATOR, INDICATOR_SIZE, KEYS, LOOK};
+use sway_things_core::power::lock_screen::{
+    self, BLUR, CLOCK, INDICATOR, INDICATOR_SIZE, KEYS, LOOK,
+};
 use sway_things_core::registry::{Registry, Setting, Value};
 
 use crate::i18n::{msg, tr};
@@ -33,6 +37,8 @@ struct Inner {
     rows: Vec<(gtk::ListBoxRow, SettingRow)>,
     /// The note without swaylock.
     missing: gtk::Box,
+    /// Whether the swaylock installed is swaylock-effects, once it is known.
+    effects: Cell<bool>,
 }
 
 impl LockScreenSection {
@@ -69,6 +75,18 @@ impl LockScreenSection {
             model: model.downgrade(),
             rows,
             missing,
+            effects: Cell::new(false),
+        });
+        // `swaylock --help` tells swaylock-effects apart: off the main loop.
+        let weak = Rc::downgrade(&inner);
+        glib::spawn_future_local(async move {
+            let effects = gtk::gio::spawn_blocking(lock_screen::is_effects)
+                .await
+                .unwrap_or(false);
+            if let Some(inner) = weak.upgrade() {
+                inner.effects.set(effects);
+                inner.refresh();
+            }
         });
         let weak = Rc::downgrade(&inner);
         model.connect_changed(move |_| {
@@ -94,6 +112,11 @@ impl LockScreenSection {
     /// The rows of the settings, for search and deep links.
     pub fn rows(&self) -> Vec<SettingRow> {
         self.inner.rows.iter().map(|(_, row)| row.clone()).collect()
+    }
+
+    /// Whether the swaylock installed is swaylock-effects, as far as the section knows.
+    pub fn is_effects(&self) -> bool {
+        self.inner.effects.get()
     }
 
     /// The keys of the rows that show, for tests.
@@ -127,8 +150,14 @@ impl Inner {
             let Some(key) = row.setting().map(Setting::key) else {
                 continue;
             };
-            item.set_visible(key == LOOK || custom);
-            item.set_sensitive(swaylock && (key != INDICATOR_SIZE || indicator));
+            let effects = self.effects.get();
+            item.set_visible(match key {
+                LOOK => true,
+                BLUR | CLOCK => effects,
+                _ => custom,
+            });
+            let needs_indicator = key == INDICATOR_SIZE || (key == CLOCK && custom);
+            item.set_sensitive(swaylock && (!needs_indicator || indicator));
         }
     }
 }
