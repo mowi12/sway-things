@@ -50,9 +50,9 @@ flowchart LR
 The core idea: **apply live over IPC, persist to our own state file, generate our own include files, and only ever read
 the user's files.**
 
-The diagram shows what is built. The pages still to come add services and tools the same way (localed, UPower,
-power-profiles-daemon and logind over D-Bus; waybar, swayidle, swaync and mako through their files); their plans are in
-the [Feature Catalog](Feature-Catalog.md) and below under _planned_.
+The diagram shows what is built. The pages still to come add services and tools the same way (UPower and logind over
+D-Bus; waybar, swayidle, swaync and mako through their files); their plans are in the
+[Feature Catalog](Feature-Catalog.md) and below under _planned_.
 
 ## Cargo workspace
 
@@ -92,6 +92,7 @@ Each module starts with a doc comment that says what it is for; this map is wher
 | core | `brightness`, `night_light`, `packages` | the backlights through logind, the external monitors through ddcutil, the night light's tools and their location from the time zone, and the install command of the distribution for a missing program ([Backends](Backends.md#brightness-and-night-light)) |
 | core | `capture` | screenshots, the clipboard history and screen recording: the keys of Screenshots & Clipboard, the tools they run, notifications ([Backends](Backends.md#screenshots-clipboard-and-recording)) |
 | core | `session` | what the commands, hooks and the app share in a sway session: `process` finds the processes Sway Things started in `/proc` again, `lock` keeps two of them from doing one thing at once ([Backends](Backends.md#screenshots-clipboard-and-recording)) |
+| core | `power` | the power profile through power-profiles-daemon ([Power](Backends.md#power)) |
 | core | `bluetooth`, `network`, `sound`, `printers`, `scanners`, `region`, `notifications`, `gsettings`, `delegate`, `dbus` | the services and tools besides sway (the notification daemons: [Notifications](Backends.md#notifications); `bluetooth::battery`: whether Bluetooth devices charge, from UPower or the kernel), `scanners`: SANE's scanimage, what is missing for scanners, and a PDF writer; `region`: systemd-timedated, the time zones from tzdata, geoclue, the installed locales and systemd-localed; and the D-Bus helpers BlueZ, NetworkManager and the printers share ([Backends](Backends.md)) |
 | core | `environment` | Sway Things' environment.d file, collected from the settings that declare variables, and whether the session read it; `syntax` reads and expands environment.d's syntax, `files` every environment.d file in systemd's order ([Environment](Backends.md#environment)); `portals` checks the XDG desktop portals and makes Sway Things' portal configuration ([XDG desktop portals](Backends.md#xdg-desktop-portals)) |
 | core | `apps` | desktop entries, the installed apps, the terminal and launcher, the default apps, the autostart entries and their runners, and the files of other programs they need ([Apps and autostart](Backends.md#apps-and-autostart)) |

@@ -291,6 +291,10 @@ virtual DRM node): apply over IPC, read back, validate generated files (incl. `9
 - systemd-localed against a stand-in on the same private bus (`crates/core/tests/region_localed.rs`): the system's
   language and formats read and set, polkit's refusal with the `localectl` command, a variable localed doesn't take, and
   localed missing
+- power-profiles-daemon against python-dbusmock's `upower_power_profiles_daemon` and `power_profiles_daemon` templates
+  on a private bus (`crates/core/tests/power_dbus.rs`, stand-in in `power::stand_in`, `test-support`): the profiles read
+  and switched with the change reported, `BatteryAware` once the daemon has it, a reduced performance, the old bus name,
+  a daemon that starts later and one missing, polkit's refusal
 - Backlights through logind's session against a stand-in on a private bus (`crates/core/tests/brightness_logind.rs`,
   stand-in in `brightness::stand_in`, `test-support`): `SetBrightness` asked with the subsystem, the device and the raw
   value, a screen's raised to its lowest value, a keyboard's light down to 0
@@ -453,6 +457,10 @@ no new patterns for blind spots this watch covers.
   placeholder takes the section's place. Language & Formats (against the stand-in for localed): the stored language in
   its row, the preview of the C locale, polkit's refusal of the system's locale with the `localectl` command, and
   without localed _System Default…_ insensitive with the reason.
+- Power & Lock (against the stand-in for power-profiles-daemon, `power.rs`): the slider's stops with _Balanced_ active,
+  a move reaching the daemon, a change made elsewhere, _Save power on battery_ only once the daemon has it, a reduced
+  performance explained, polkit's refusal putting the slider back; and without the daemon, the line about
+  power-profiles-daemon.
 - About: About & Maintenance shows the system details (Sway Things, the compositor with SwayFX's sway base, GTK, the
   distribution, NetworkManager, UPower and CUPS as not running, whether cups-pk-helper is installed, the kernel and the
   delegated tools), _Copy System Details_ copies them as the block `doctor` starts with and says _Copied_ for a moment,

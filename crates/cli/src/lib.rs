@@ -17,6 +17,7 @@ mod hook;
 mod light;
 mod notify;
 mod output;
+mod power;
 mod prompt;
 mod spinner;
 mod stream;
@@ -53,6 +54,7 @@ use wallpaper::wallpaper;
 pub use doctor::{DoctorArgs, Look, doctor, doctor_with};
 pub use light::BrightnessAction;
 pub use notify::{NotificationsCommand, Quick, QuickAction, Switch};
+pub use power::{PowerProfileAction, ProfileArg};
 pub use prompt::{Prompt, Terminal};
 pub use spinner::Spinner;
 pub use stream::Stream;
@@ -245,6 +247,15 @@ pub enum Command {
         #[arg(long, global = true, value_name = "NAME")]
         device: Option<String>,
     },
+    /// Print or switch the power profile, through power-profiles-daemon
+    ///
+    /// The profiles are the daemon's: Power Saver, Balanced and, where the computer offers it,
+    /// Performance. Sway Things stores nothing; the daemon keeps the profile.
+    PowerProfile {
+        /// What to do
+        #[command(subcommand)]
+        action: PowerProfileAction,
+    },
     /// Switch the night light on or off, as the Brightness & Night Light page does: stores the
     /// switch and starts or ends its tool (wlsunset or gammastep)
     NightLight {
@@ -387,6 +398,7 @@ impl Command {
             | Self::Record { .. }
             | Self::Clipboard(_)
             | Self::Brightness { .. }
+            | Self::PowerProfile { .. }
             | Self::Notifications(_)
             | Self::Doctor(_) => Needs::Nothing,
         }
@@ -642,6 +654,9 @@ async fn run_alone(command: &Command, out: &mut Stream<'_>, err: &mut Stream<'_>
         Command::Brightness { action, device } => {
             light::brightness(action, device.as_deref(), out, err).await
         }
+        Command::PowerProfile { action } => {
+            power::power_profile(action, &sway_things_core::power::Bus::System, out, err).await
+        }
         Command::Notifications(command) => notify::notifications(command, out, err).await,
         Command::Doctor(_)
         | Command::Hook(_)
@@ -804,6 +819,7 @@ async fn run_in<V: Validate>(
         | Command::Record { .. }
         | Command::Clipboard(_)
         | Command::Brightness { .. }
+        | Command::PowerProfile { .. }
         | Command::Notifications(_) => Exit::Ok,
         Command::NightLight { .. } => {
             let exit = light::run(command, session, prompt, &mut io).await;

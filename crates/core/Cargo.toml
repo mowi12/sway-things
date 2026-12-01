@@ -74,6 +74,10 @@ name = "sound_pulse"
 required-features = ["test-support"]
 
 [[test]]
+name = "power_dbus"
+required-features = ["test-support"]
+
+[[test]]
 name = "region_timedate"
 required-features = ["test-support"]
 

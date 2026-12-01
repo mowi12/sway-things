@@ -21,7 +21,7 @@ trait Backend {
 }
 ```
 
-| Area | Backends (reference first); only display profiles, the bar, audio, Bluetooth, the network, printers, notifications and the system clock are built |
+| Area | Backends (reference first); only display profiles, the bar, audio, Bluetooth, the network, printers, notifications, the system clock and the power profile are built |
 | --- | --- |
 | Display profiles | kanshi, per combination of displays; without kanshi: static `output` lines in `20-output.conf` (no profiles); shikane later |
 | Bar | waybar, swaybar (`bar {}` block) |
@@ -40,7 +40,7 @@ trait Backend {
 | Network | NetworkManager (D-Bus) |
 | Printers | CUPS (IPP over its domain socket); cups-pk-helper (D-Bus, polkit); Avahi (D-Bus) |
 | Scanners | SANE's `scanimage` (subprocess); Avahi (D-Bus) |
-| Power | power-profiles-daemon / tuned-ppd, UPower (D-Bus) |
+| Power | power-profiles-daemon / tuned-ppd, UPower (D-Bus, see [below](#power)) |
 | Brightness | logind `Session.SetBrightness` (no root needed); ddcutil for external monitors (see [below](#brightness-and-night-light)) |
 | Time / locale | systemd-timedated, systemd-localed (D-Bus, polkit) |
 
@@ -361,6 +361,23 @@ needs, so a key press is quick. The facts behind it are in the
   compares the versions of wl-paste and cliphist. clipman isn't offered: it keeps only text.
 - **Programs** (`capture::tools`): each with its package; `missing_for` says which part that is on misses what, for
   `doctor` and the page.
+
+## Power
+
+`crates/core/src/power/` has no `Backend` either: the profile is live state the daemon keeps, and nothing is stored. It
+talks to the system bus (`power::Bus`, a `dbus::Endpoint`); every change is a call polkit guards with `allow_active`, so
+the session at the computer needs no password, and `AllowInteractiveAuth` is set for other setups. The facts behind it
+are in the [Sway Reference](Sway-Reference.md#power-profiles).
+
+- **The profile** (`power::PowerProfiles`): `GetAll` on `org.freedesktop.UPower.PowerProfiles` (power-profiles-daemon
+  0.20 and later, tuned-ppd), else on `net.hadess.PowerProfiles`; the name that answered is kept for the next calls.
+  `Profiles` has the active profile, the ones offered (`Profiles`, in the order power saver, balanced, performance;
+  names the daemon doesn't define are left out), why performance is reduced (`PerformanceDegraded`, in plain words for
+  `lap-detected` and `high-operating-temperature`), the apps that hold a profile (`ActiveProfileHolds`) and
+  `BatteryAware` (0.30 and later; `None` before). `set_profile` and `set_battery_aware` set the properties through
+  `org.freedesktop.DBus.Properties.Set`. `changes` yields on `PropertiesChanged` at both objects and on both names
+  coming or going, so a daemon that starts later shows without polling.
+- **The command line** (`sway-things power-profile get|set`) uses the same `PowerProfiles` on the system bus.
 
 ## Brightness and night light
 

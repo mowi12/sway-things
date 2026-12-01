@@ -273,6 +273,7 @@ pub const CORE_LAYERS: &[Layer] = &[
             "notifications",
             "outputs",
             "packages",
+            "power",
             "printers",
             "region",
             "scanners",

@@ -44,6 +44,7 @@ pub mod outputs;
 pub mod packages;
 pub mod participant;
 pub mod paths;
+pub mod power;
 pub mod printers;
 pub mod push;
 pub mod region;

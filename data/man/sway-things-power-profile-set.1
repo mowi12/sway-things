@@ -1,0 +1,43 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH sway-things-power-profile-set 1 "" "Sway Things 0.7.0" "Sway Things Manual"
+.SH NAME
+sway\-things\-power\-profile\-set \- Switch to a profile
+.SH SYNOPSIS
+\fBsway\-things power\-profile set\fR [\fB\-\-color\fR] [\fB\-h\fR|\fB\-\-help\fR] <\fIPROFILE\fR> 
+.SH DESCRIPTION
+Switch to a profile
+.SH OPTIONS
+.TP
+\fB\-\-color\fR \fI<WHEN>\fR [default: auto]
+Controls when to use color
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+auto
+.IP \(bu 2
+always
+.IP \(bu 2
+never
+.RE
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help (see a summary with \*(Aq\-h\*(Aq)
+.TP
+<\fIPROFILE\fR>
+The profile
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+power\-saver: Lower performance and longer battery life
+.IP \(bu 2
+balanced: Standard performance and power use
+.IP \(bu 2
+performance: High performance and power use, where the computer offers it
+.RE

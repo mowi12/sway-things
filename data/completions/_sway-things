@@ -688,6 +688,70 @@ esac
     ;;
 esac
 ;;
+(power-profile)
+_arguments "${_arguments_options[@]}" : \
+'--color=[Controls when to use color]:WHEN:(auto always never)' \
+'-h[Print help (see more with '\''--help'\'')]' \
+'--help[Print help (see more with '\''--help'\'')]' \
+":: :_sway-things__subcmd__power-profile_commands" \
+"*::: :->power-profile" \
+&& ret=0
+
+    case $state in
+    (power-profile)
+        words=($line[1] "${words[@]}")
+        (( CURRENT += 1 ))
+        curcontext="${curcontext%:*:*}:sway-things-power-profile-command-$line[1]:"
+        case $line[1] in
+            (get)
+_arguments "${_arguments_options[@]}" : \
+'--color=[Controls when to use color]:WHEN:(auto always never)' \
+'-h[Print help]' \
+'--help[Print help]' \
+&& ret=0
+;;
+(set)
+_arguments "${_arguments_options[@]}" : \
+'--color=[Controls when to use color]:WHEN:(auto always never)' \
+'-h[Print help (see more with '\''--help'\'')]' \
+'--help[Print help (see more with '\''--help'\'')]' \
+':profile -- The profile:((power-saver\:"Lower performance and longer battery life"
+balanced\:"Standard performance and power use"
+performance\:"High performance and power use, where the computer offers it"))' \
+&& ret=0
+;;
+(help)
+_arguments "${_arguments_options[@]}" : \
+":: :_sway-things__subcmd__power-profile__subcmd__help_commands" \
+"*::: :->help" \
+&& ret=0
+
+    case $state in
+    (help)
+        words=($line[1] "${words[@]}")
+        (( CURRENT += 1 ))
+        curcontext="${curcontext%:*:*}:sway-things-power-profile-help-command-$line[1]:"
+        case $line[1] in
+            (get)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(set)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(help)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+        esac
+    ;;
+esac
+;;
+        esac
+    ;;
+esac
+;;
 (night-light)
 _arguments "${_arguments_options[@]}" : \
 '--color=[Controls when to use color]:WHEN:(auto always never)' \
@@ -954,6 +1018,30 @@ _arguments "${_arguments_options[@]}" : \
     ;;
 esac
 ;;
+(power-profile)
+_arguments "${_arguments_options[@]}" : \
+":: :_sway-things__subcmd__help__subcmd__power-profile_commands" \
+"*::: :->power-profile" \
+&& ret=0
+
+    case $state in
+    (power-profile)
+        words=($line[1] "${words[@]}")
+        (( CURRENT += 1 ))
+        curcontext="${curcontext%:*:*}:sway-things-help-power-profile-command-$line[1]:"
+        case $line[1] in
+            (get)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(set)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+        esac
+    ;;
+esac
+;;
 (night-light)
 _arguments "${_arguments_options[@]}" : \
 && ret=0
@@ -990,6 +1078,7 @@ _sway-things_commands() {
 'clipboard:Pick an entry of the clipboard history, or clear it' \
 'wallpaper:Change the picture of a wallpaper collection' \
 'brightness:Print or change the brightness of the screen'\''s backlight, through logind' \
+'power-profile:Print or switch the power profile, through power-profiles-daemon' \
 'night-light:Switch the night light on or off, as the Brightness & Night Light page does\: stores the switch and starts or ends its tool (wlsunset or gammastep)' \
 'help:Print this message or the help of the given subcommand(s)' \
     )
@@ -1139,6 +1228,7 @@ _sway-things__subcmd__help_commands() {
 'clipboard:Pick an entry of the clipboard history, or clear it' \
 'wallpaper:Change the picture of a wallpaper collection' \
 'brightness:Print or change the brightness of the screen'\''s backlight, through logind' \
+'power-profile:Print or switch the power profile, through power-profiles-daemon' \
 'night-light:Switch the night light on or off, as the Brightness & Night Light page does\: stores the switch and starts or ends its tool (wlsunset or gammastep)' \
 'help:Print this message or the help of the given subcommand(s)' \
     )
@@ -1364,6 +1454,24 @@ _sway-things__subcmd__help__subcmd__notifications__subcmd__test_commands() {
 _sway-things__subcmd__help__subcmd__open_commands() {
     local commands; commands=()
     _describe -t commands 'sway-things help open commands' commands "$@"
+}
+(( $+functions[_sway-things__subcmd__help__subcmd__power-profile_commands] )) ||
+_sway-things__subcmd__help__subcmd__power-profile_commands() {
+    local commands; commands=(
+'get:Print the active profile' \
+'set:Switch to a profile' \
+    )
+    _describe -t commands 'sway-things help power-profile commands' commands "$@"
+}
+(( $+functions[_sway-things__subcmd__help__subcmd__power-profile__subcmd__get_commands] )) ||
+_sway-things__subcmd__help__subcmd__power-profile__subcmd__get_commands() {
+    local commands; commands=()
+    _describe -t commands 'sway-things help power-profile get commands' commands "$@"
+}
+(( $+functions[_sway-things__subcmd__help__subcmd__power-profile__subcmd__set_commands] )) ||
+_sway-things__subcmd__help__subcmd__power-profile__subcmd__set_commands() {
+    local commands; commands=()
+    _describe -t commands 'sway-things help power-profile set commands' commands "$@"
 }
 (( $+functions[_sway-things__subcmd__help__subcmd__record_commands] )) ||
 _sway-things__subcmd__help__subcmd__record_commands() {
@@ -1713,6 +1821,49 @@ _sway-things__subcmd__notifications__subcmd__test_commands() {
 _sway-things__subcmd__open_commands() {
     local commands; commands=()
     _describe -t commands 'sway-things open commands' commands "$@"
+}
+(( $+functions[_sway-things__subcmd__power-profile_commands] )) ||
+_sway-things__subcmd__power-profile_commands() {
+    local commands; commands=(
+'get:Print the active profile' \
+'set:Switch to a profile' \
+'help:Print this message or the help of the given subcommand(s)' \
+    )
+    _describe -t commands 'sway-things power-profile commands' commands "$@"
+}
+(( $+functions[_sway-things__subcmd__power-profile__subcmd__get_commands] )) ||
+_sway-things__subcmd__power-profile__subcmd__get_commands() {
+    local commands; commands=()
+    _describe -t commands 'sway-things power-profile get commands' commands "$@"
+}
+(( $+functions[_sway-things__subcmd__power-profile__subcmd__help_commands] )) ||
+_sway-things__subcmd__power-profile__subcmd__help_commands() {
+    local commands; commands=(
+'get:Print the active profile' \
+'set:Switch to a profile' \
+'help:Print this message or the help of the given subcommand(s)' \
+    )
+    _describe -t commands 'sway-things power-profile help commands' commands "$@"
+}
+(( $+functions[_sway-things__subcmd__power-profile__subcmd__help__subcmd__get_commands] )) ||
+_sway-things__subcmd__power-profile__subcmd__help__subcmd__get_commands() {
+    local commands; commands=()
+    _describe -t commands 'sway-things power-profile help get commands' commands "$@"
+}
+(( $+functions[_sway-things__subcmd__power-profile__subcmd__help__subcmd__help_commands] )) ||
+_sway-things__subcmd__power-profile__subcmd__help__subcmd__help_commands() {
+    local commands; commands=()
+    _describe -t commands 'sway-things power-profile help help commands' commands "$@"
+}
+(( $+functions[_sway-things__subcmd__power-profile__subcmd__help__subcmd__set_commands] )) ||
+_sway-things__subcmd__power-profile__subcmd__help__subcmd__set_commands() {
+    local commands; commands=()
+    _describe -t commands 'sway-things power-profile help set commands' commands "$@"
+}
+(( $+functions[_sway-things__subcmd__power-profile__subcmd__set_commands] )) ||
+_sway-things__subcmd__power-profile__subcmd__set_commands() {
+    local commands; commands=()
+    _describe -t commands 'sway-things power-profile set commands' commands "$@"
 }
 (( $+functions[_sway-things__subcmd__record_commands] )) ||
 _sway-things__subcmd__record_commands() {

@@ -42,6 +42,7 @@ with what the app reads.
 | `record [region\|display]` | stops the recording Sway Things started, or starts one; without an argument, what the page says. The recording key runs it. |
 | `clipboard pick\|clear` | shows the clipboard history in the launcher and copies the entry picked again, or empties the history. |
 | `brightness get\|set <N>%\|up\|down [--device <name>]` | prints the brightness of the screen's backlight in percent, or sets it through logind, in steps of 5 % for `up` and `down`; never below 1 % for a backlight. `--device` names a backlight or keyboard light by its sysfs name. It reads neither the settings nor sway ([Brightness](Backends.md#brightness-and-night-light)). |
+| `power-profile get\|set <power-saver\|balanced\|performance>` | prints the active power profile of power-profiles-daemon (and why performance is reduced, on stderr), or switches to one the computer offers; a profile it doesn't offer is a usage error. It reads neither the settings nor sway ([Power](Backends.md#power)). |
 | `night-light on\|off\|toggle` | stores the night light's switch as `set night_light.enabled` does, then has its tool follow it ([Night light](Backends.md#brightness-and-night-light)); for a key or a bar module. |
 
 - **`--color auto|always|never`** (global, `colorchoice-clap`) decides colors; `auto` colors only a terminal and follows

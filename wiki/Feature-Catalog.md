@@ -423,7 +423,9 @@ include.
 - [ ] 🟡 Lock screen appearance: color, image, indicator, ring colors (our swaylock config, `swaylock -C`)
 - [ ] 🟡 Lid action when **no** external screen is connected: lock / suspend via `bindswitch` in our include. Must not
       double-trigger with logind's own lid handling; logind settings themselves are read-only
-- [ ] 🟡 Power profile: power saver / balanced / performance (power-profiles-daemon D-Bus)
+- [x] 🟡 Power profile: power saver / balanced / performance (power-profiles-daemon D-Bus, tuned-ppd too; why
+      performance is reduced and the apps that hold a profile; `sway-things power-profile`)
+- [x] 🟢 Save power on battery: power-profiles-daemon's own switch (`BatteryAware`, 0.30 and later)
 - [ ] 🟡 Battery info and health (UPower D-Bus)
 - [ ] 🟡 Power button action: **read-only** (`logind.conf` is root-owned), with an explanation and a copyable drop-in
 

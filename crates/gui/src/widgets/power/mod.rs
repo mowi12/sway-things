@@ -1,0 +1,503 @@
+// SPDX-FileCopyrightText: 2026 Sway Things contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+//! The Power & Lock page: the power mode, live from power-profiles-daemon (or tuned-ppd).
+//!
+//! Sway Things stores none of it: the daemon keeps the profile, and polkit lets the active
+//! session change it without a password. Reasons and app IDs come from the daemon and are only
+//! ever shown as plain label text.
+
+use std::cell::{Cell, RefCell};
+use std::rc::Rc;
+use std::time::Duration;
+
+use gtk::glib;
+use gtk::prelude::*;
+use gtk::subclass::prelude::*;
+use sway_things_core::power::{Bus, Error, PowerProfiles, Profile, Profiles};
+
+use crate::i18n::{msg, tr, trf};
+use crate::style;
+use crate::widgets::list::{heading, hint, list_row, row, section, set_hint};
+use crate::widgets::live::follow_changes;
+
+/// How long to collect a burst of changes before reading a daemon again.
+const THROTTLE: Duration = Duration::from_millis(100);
+
+mod imp {
+    use std::cell::OnceCell;
+
+    use gtk::glib;
+    use gtk::prelude::*;
+    use gtk::subclass::prelude::*;
+
+    #[derive(Default)]
+    pub struct PowerLockPage {
+        /// The only child: the sections, one below the other.
+        pub content: gtk::Box,
+        pub(super) profiles: OnceCell<super::ProfileSection>,
+    }
+
+    #[glib::object_subclass]
+    impl ObjectSubclass for PowerLockPage {
+        const NAME: &'static str = "StPowerLockPage";
+        type Type = super::PowerLockPage;
+        type ParentType = gtk::Widget;
+
+        fn class_init(klass: &mut Self::Class) {
+            klass.set_css_name("st-power-lock");
+            klass.set_layout_manager_type::<gtk::BinLayout>();
+        }
+    }
+
+    impl ObjectImpl for PowerLockPage {
+        fn constructed(&self) {
+            self.parent_constructed();
+            self.content.set_orientation(gtk::Orientation::Vertical);
+            self.content.set_parent(&*self.obj());
+        }
+
+        fn dispose(&self) {
+            self.content.unparent();
+        }
+    }
+
+    impl WidgetImpl for PowerLockPage {}
+}
+
+glib::wrapper! {
+    /// The power mode and the batteries, live from their daemons.
+    pub struct PowerLockPage(ObjectSubclass<imp::PowerLockPage>)
+        @extends gtk::Widget,
+        @implements gtk::Accessible, gtk::Buildable, gtk::ConstraintTarget;
+}
+
+impl PowerLockPage {
+    /// The page with power-profiles-daemon and UPower on `bus`, which it connects to right away
+    /// and follows.
+    pub fn new(bus: &Bus) -> Self {
+        let page: Self = glib::Object::new();
+        let content = &page.imp().content;
+        let profiles = ProfileSection::new(content);
+        profiles.follow(bus.clone());
+        crate::cell::init(&page.imp().profiles, profiles);
+        page
+    }
+
+    /// The Power Mode section, for tests.
+    pub fn profile_section(&self) -> Option<&ProfileSection> {
+        self.imp().profiles.get()
+    }
+}
+
+/// A label for the subtitle of a row.
+fn subtitle() -> gtk::Label {
+    let label = gtk::Label::new(None);
+    label.add_css_class(style::DIM);
+    label
+}
+
+/// A label for a note or an error under a section, hidden until it has a text.
+fn note(error: bool) -> gtk::Label {
+    let label = gtk::Label::new(None);
+    label.set_xalign(0.0);
+    label.set_wrap(true);
+    label.set_wrap_mode(gtk::pango::WrapMode::WordChar);
+    label.set_margin_top(8);
+    label.add_css_class(if error { "error" } else { style::DIM });
+    label.set_visible(false);
+    label
+}
+
+/// The Power Mode section: a slider with a stop per profile, saving power on battery, and why
+/// performance is reduced or which apps hold a profile.
+#[derive(Clone)]
+pub struct ProfileSection {
+    inner: Rc<ProfileInner>,
+}
+
+struct ProfileInner {
+    list: gtk::ListBox,
+    /// Shown instead of the list while the daemon isn't there.
+    missing: gtk::Label,
+    /// The slider with a stop per profile the computer offers, from the least power on the left.
+    scale: gtk::Scale,
+    /// What the profile at the slider does.
+    description: gtk::Label,
+    /// The names of the stops under the slider: the first at the left edge, the last at the
+    /// right, the others centered, so none sticks out of the row.
+    names: gtk::Box,
+    /// The profiles at the slider's stops, as last shown.
+    stops: RefCell<Vec<Profile>>,
+    /// The profile the daemon has, as last shown, so a stop moved back to it sends nothing.
+    active: Cell<Option<Profile>>,
+    aware_row: gtk::ListBoxRow,
+    aware: gtk::Switch,
+    /// Why performance is reduced, and the apps that hold a profile.
+    notes: gtk::Label,
+    /// Why the last change failed.
+    error: gtk::Label,
+    profiles: RefCell<Option<PowerProfiles>>,
+    /// Set while the buttons are moved to the daemon's state, so that isn't taken for a change.
+    updating: Cell<bool>,
+    tasks: RefCell<Vec<glib::JoinHandle<()>>>,
+}
+
+impl Drop for ProfileInner {
+    fn drop(&mut self) {
+        for task in self.tasks.take() {
+            task.abort();
+        }
+    }
+}
+
+impl ProfileSection {
+    /// The section, appended to `content` as its first section.
+    fn new(content: &gtk::Box) -> Self {
+        let title = tr(msg!("Power Mode"));
+        content.append(&heading(title, true));
+        let list = gtk::ListBox::new();
+        section(&list, title);
+        let missing = gtk::Label::new(None);
+        hint(&missing);
+        let scale = gtk::Scale::with_range(gtk::Orientation::Horizontal, 0.0, 2.0, 1.0);
+        scale.set_draw_value(false);
+        // Whole numbers only: the slider snaps to the stops while it is dragged.
+        scale.set_round_digits(0);
+        scale.set_digits(0);
+        scale.set_hexpand(true);
+        scale.set_margin_start(8);
+        scale.set_margin_end(8);
+        scale.update_property(&[gtk::accessible::Property::Label(tr(msg!("Power mode")))]);
+        let description = subtitle();
+        let mode = gtk::Box::new(gtk::Orientation::Vertical, 6);
+        mode.append(&row(
+            &gtk::Label::new(Some(tr(msg!("Power mode")))),
+            &description,
+            &[],
+        ));
+        mode.append(&scale);
+        let names = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+        names.set_homogeneous(true);
+        names.set_margin_start(8);
+        names.set_margin_end(8);
+        mode.append(&names);
+        list.append(&list_row(&mode));
+        let aware = gtk::Switch::new();
+        aware.set_valign(gtk::Align::Center);
+        let aware_title = tr(msg!("Save power on battery"));
+        aware.update_property(&[gtk::accessible::Property::Label(aware_title)]);
+        let aware_subtitle = subtitle();
+        aware_subtitle.set_text(tr(msg!(
+            "Lowers the power use by itself while the computer runs on battery"
+        )));
+        let aware_row = list_row(&row(
+            &gtk::Label::new(Some(aware_title)),
+            &aware_subtitle,
+            &[aware.upcast_ref()],
+        ));
+        list.append(&aware_row);
+        let inner = Rc::new(ProfileInner {
+            list,
+            missing,
+            scale,
+            description,
+            names,
+            stops: RefCell::default(),
+            active: Cell::new(None),
+            aware_row,
+            aware,
+            notes: note(false),
+            error: note(true),
+            profiles: RefCell::default(),
+            updating: Cell::new(false),
+            tasks: RefCell::default(),
+        });
+        content.append(&inner.missing);
+        content.append(&inner.list);
+        content.append(&inner.notes);
+        content.append(&inner.error);
+        let weak = Rc::downgrade(&inner);
+        inner.scale.connect_value_changed(move |scale| {
+            let Some(inner) = weak.upgrade() else {
+                return;
+            };
+            let Some(profile) = stop(&inner.stops.borrow(), scale.value()) else {
+                return;
+            };
+            inner.description.set_text(tr(profile.description()));
+            scale.update_property(&[gtk::accessible::Property::ValueText(tr(profile.title()))]);
+            if !inner.updating.get() && inner.active.get() != Some(profile) {
+                Self { inner }.set_profile(profile);
+            }
+        });
+        let weak = Rc::downgrade(&inner);
+        inner.aware.connect_state_set(move |_, on| {
+            if let Some(inner) = weak.upgrade() {
+                if !inner.updating.get() {
+                    Self { inner }.set_battery_aware(on);
+                }
+            }
+            glib::Propagation::Stop
+        });
+        let section = Self { inner };
+        section.show(Err(Error::Unavailable(msg!("Connecting…").into())));
+        section
+    }
+
+    /// Connects to the daemon on `bus` and follows it until the section goes.
+    fn follow(&self, bus: Bus) {
+        let weak = Rc::downgrade(&self.inner);
+        let task = glib::spawn_future_local(async move {
+            let profiles = match PowerProfiles::connect(&bus).await {
+                Ok(profiles) => profiles,
+                Err(error) => {
+                    if let Some(inner) = weak.upgrade() {
+                        Self { inner }.show(Err(error));
+                    }
+                    return;
+                }
+            };
+            if let Some(inner) = weak.upgrade() {
+                inner.profiles.replace(Some(profiles.clone()));
+            }
+            let changes = profiles.changes().await;
+            if !refresh_profiles(&weak).await {
+                return;
+            }
+            if let Ok(changes) = changes {
+                follow_changes(changes, THROTTLE, || refresh_profiles(&weak)).await;
+            }
+        });
+        self.inner.tasks.borrow_mut().push(task);
+    }
+
+    /// Switches to `profile`, then shows what the daemon has.
+    fn set_profile(&self, profile: Profile) {
+        self.change(move |profiles| async move { profiles.set_profile(profile).await });
+    }
+
+    /// Turns saving power on battery on or off, then shows what the daemon has.
+    fn set_battery_aware(&self, on: bool) {
+        self.change(move |profiles| async move { profiles.set_battery_aware(on).await });
+    }
+
+    /// Sends a change through `send`; a failure shows under the section.
+    fn change<F, R>(&self, send: F)
+    where
+        F: FnOnce(PowerProfiles) -> R + 'static,
+        R: std::future::Future<Output = Result<(), Error>>,
+    {
+        let Some(profiles) = self.inner.profiles.borrow().clone() else {
+            return;
+        };
+        let weak = Rc::downgrade(&self.inner);
+        let task = glib::spawn_future_local(async move {
+            let result = send(profiles).await;
+            let Some(inner) = weak.upgrade() else {
+                return;
+            };
+            set_hint(
+                &inner.error,
+                result
+                    .err()
+                    .map(|error| error.text().translated())
+                    .as_deref(),
+            );
+            refresh_profiles(&weak).await;
+        });
+        self.inner.tasks.borrow_mut().push(task);
+    }
+
+    /// Puts a stop on the slider per profile in `available`, with its name under it.
+    fn set_stops(&self, available: &[Profile]) {
+        let inner = &self.inner;
+        inner.scale.clear_marks();
+        while let Some(child) = inner.names.first_child() {
+            inner.names.remove(&child);
+        }
+        let last = available.len().saturating_sub(1);
+        for (index, profile) in available.iter().enumerate() {
+            inner
+                .scale
+                .add_mark(index_value(index), gtk::PositionType::Bottom, None);
+            let name = gtk::Label::new(Some(tr(profile.title())));
+            name.add_css_class(style::DIM);
+            name.set_ellipsize(gtk::pango::EllipsizeMode::End);
+            name.set_xalign(if index == 0 {
+                0.0
+            } else if index == last {
+                1.0
+            } else {
+                0.5
+            });
+            inner.names.append(&name);
+        }
+        inner.scale.set_range(0.0, index_value(last.max(1)));
+        inner.stops.replace(available.to_vec());
+    }
+
+    /// Shows what the daemon reports, or why it can't be read.
+    fn show(&self, read: Result<Profiles, Error>) {
+        let inner = &self.inner;
+        inner.updating.set(true);
+        match read {
+            Ok(profiles) => {
+                inner.list.set_visible(true);
+                set_hint(&inner.missing, None);
+                if *inner.stops.borrow() != profiles.available {
+                    self.set_stops(&profiles.available);
+                }
+                inner.active.set(profiles.active);
+                let at = profiles
+                    .active
+                    .and_then(|active| profiles.available.iter().position(|p| *p == active));
+                inner
+                    .scale
+                    .set_sensitive(at.is_some() && profiles.available.len() > 1);
+                if let Some(index) = at {
+                    inner.scale.set_value(index_value(index));
+                }
+                if let Some(active) = profiles.active {
+                    inner.description.set_text(tr(active.description()));
+                    inner
+                        .scale
+                        .update_property(&[gtk::accessible::Property::ValueText(tr(
+                            active.title()
+                        ))]);
+                }
+                inner
+                    .aware_row
+                    .set_visible(profiles.battery_aware.is_some());
+                inner
+                    .aware
+                    .set_state(profiles.battery_aware.unwrap_or(false));
+                inner
+                    .aware
+                    .set_active(profiles.battery_aware.unwrap_or(false));
+                let mut notes = Vec::new();
+                if let Some(degraded) = profiles.degraded_text() {
+                    notes.push(degraded.translated());
+                }
+                for hold in &profiles.holds {
+                    let profile = hold.profile.map_or("", |profile| tr(profile.title()));
+                    notes.push(if hold.reason.is_empty() {
+                        trf(
+                            // TRANSLATORS: An app keeps a power mode while it runs, such as
+                            // "com.example.Game keeps Performance on".
+                            msg!("{app} keeps {profile} on"),
+                            &[("app", &hold.app), ("profile", &profile)],
+                        )
+                    } else {
+                        trf(
+                            // TRANSLATORS: As above, with the app's reason, such as
+                            // "com.example.Game keeps Performance on: Playing".
+                            msg!("{app} keeps {profile} on: {reason}"),
+                            &[
+                                ("app", &hold.app),
+                                ("profile", &profile),
+                                ("reason", &hold.reason),
+                            ],
+                        )
+                    });
+                }
+                set_hint(
+                    &inner.notes,
+                    (!notes.is_empty()).then(|| notes.join("\n")).as_deref(),
+                );
+            }
+            Err(Error::Unavailable(_)) => {
+                inner.list.set_visible(false);
+                set_hint(
+                    &inner.missing,
+                    Some(tr(msg!(
+                        "Switching the power mode needs power-profiles-daemon or tuned-ppd, \
+                         which isn't running."
+                    ))),
+                );
+                set_hint(&inner.notes, None);
+            }
+            Err(error) => {
+                set_hint(&inner.error, Some(&error.text().translated()));
+            }
+        }
+        inner.updating.set(false);
+    }
+
+    /// The profiles at the slider's stops and which one it is at, for tests.
+    pub fn shown(&self) -> Vec<(Profile, bool)> {
+        if !self.inner.list.is_visible() {
+            return Vec::new();
+        }
+        let at = stop(&self.inner.stops.borrow(), self.inner.scale.value());
+        self.inner
+            .stops
+            .borrow()
+            .iter()
+            .map(|profile| (*profile, Some(*profile) == at))
+            .collect()
+    }
+
+    /// Moves the slider to `profile`, as a drag does, for tests.
+    pub fn choose(&self, profile: Profile) {
+        let index = self.inner.stops.borrow().iter().position(|p| *p == profile);
+        if let Some(index) = index {
+            self.inner.scale.set_value(index_value(index));
+        }
+    }
+
+    /// The switch _Save power on battery_ if it shows, for tests.
+    pub fn battery_aware(&self) -> Option<gtk::Switch> {
+        self.inner
+            .aware_row
+            .is_visible()
+            .then(|| self.inner.aware.clone())
+    }
+
+    /// The texts shown under the section: why the daemon is missing, the notes and the error;
+    /// for tests.
+    pub fn texts(&self) -> Vec<String> {
+        [&self.inner.missing, &self.inner.notes, &self.inner.error]
+            .into_iter()
+            .filter(|label| label.is_visible())
+            .map(|label| label.text().to_string())
+            .collect()
+    }
+}
+
+/// The slider's value of the stop at `index`.
+#[allow(
+    clippy::cast_precision_loss,
+    reason = "a handful of stops, far below f64's exact integers"
+)]
+fn index_value(index: usize) -> f64 {
+    index as f64
+}
+
+/// The profile at the stop nearest to `value` among `stops`.
+#[allow(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    reason = "rounded and clamped to the stops first"
+)]
+fn stop(stops: &[Profile], value: f64) -> Option<Profile> {
+    let last = stops.len().checked_sub(1)?;
+    let index = value.round().clamp(0.0, index_value(last)) as usize;
+    stops.get(index).copied()
+}
+
+/// Reads the daemon again and shows it; false once the section is gone.
+async fn refresh_profiles(weak: &std::rc::Weak<ProfileInner>) -> bool {
+    let Some(profiles) = weak
+        .upgrade()
+        .and_then(|inner| inner.profiles.borrow().clone())
+    else {
+        return weak.upgrade().is_some();
+    };
+    let read = profiles.profiles().await;
+    let Some(inner) = weak.upgrade() else {
+        return false;
+    };
+    ProfileSection { inner }.show(read);
+    true
+}

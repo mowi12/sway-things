@@ -51,6 +51,7 @@ mod measured;
 mod network;
 mod notifications;
 mod place;
+mod power;
 mod printers;
 mod region;
 mod reload;
@@ -85,6 +86,8 @@ use sway_things_core::ipc::stand_in::{
 use sway_things_core::network::stand_in::{self as nm_stand_in, StandIn as NmStandIn};
 use sway_things_core::paths::Layer;
 use sway_things_core::paths::Paths;
+use sway_things_core::power::stand_in::{Daemon as PowerDaemon, StandIn as PowerStandIn};
+use sway_things_core::power::{PowerProfiles, Profile};
 use sway_things_core::printers::stand_in::{FakePrinter, StandIn as CupsStandIn};
 use sway_things_core::region::Bus as RegionBus;
 use sway_things_core::region::stand_in::StandIn as RegionStandIn;
@@ -100,9 +103,9 @@ use sway_things_gui::style;
 use sway_things_gui::theme;
 use sway_things_gui::widgets::{
     Arrangement, BluetoothBus, BluetoothPage, DeviceSelector, FULL_OFFSET, GdkKeymap, GroupRow,
-    LayoutList, NetworkBus, NetworkPage, OptionBrowser, OutputPicker, PageView, PrintService,
-    PrintersPage, RegionTimePage, RowLayout, ScanDialog, ScanService, SettingRow, ShortcutEditor,
-    SoundPage, SoundServer, TestArea,
+    LayoutList, NetworkBus, NetworkPage, OptionBrowser, OutputPicker, PageView, PowerLockPage,
+    PrintService, PrintersPage, RegionTimePage, RowLayout, ScanDialog, ScanService, SettingRow,
+    ShortcutEditor, SoundPage, SoundServer, TestArea,
 };
 use sway_things_gui::window::{NARROW_WIDTH, Window};
 
@@ -123,6 +126,7 @@ use self::look::*;
 use self::network::*;
 use self::notifications::*;
 use self::place::*;
+use self::power::*;
 use self::printers::*;
 use self::region::*;
 use self::reload::*;
@@ -273,6 +277,7 @@ fn check_the_rest(settings: &gtk::Settings) -> Vec<(String, Outcome)> {
     results.extend(measured::checked("network", check_network_pages()));
     results.extend(measured::checked("printers", check_printers_pages()));
     results.extend(measured::checked("region", check_region_pages()));
+    results.extend(measured::checked("power", check_power_pages()));
     results.extend(measured::checked("keyboard", check_keyboard()));
     results.extend(measured::checked("indicators", check_indicators()));
     results.extend(measured::checked("look", check_look()));

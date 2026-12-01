@@ -212,7 +212,8 @@
   `app.wifi_search`, `app.sound_above_100`) and puts its _Advanced…_ button, which starts the specialist tool, in the
   page header. Each page follows the service's change stream on the main loop (`glib::spawn_future_local`, holding the
   page by a `WeakRef`), reads a new snapshot at most every 200 ms (Sound 100 ms, `live::follow_changes`) and updates its
-  rows in place; the tasks end in `dispose`. Bluetooth follows UPower's changes too and, while the snapshot says
+  rows in place; the tasks end in `dispose`. Power & Lock (`power/`) is built the same way around `power::PowerProfiles`
+  (100 ms, no _Advanced…_ button). Bluetooth follows UPower's changes too and, while the snapshot says
   `ChargeSource::Kernel` (no UPower, and a paired device connected or a device's battery among the kernel's power
   supplies, which report nothing), reads a snapshot every 30 s; `bluetooth/rows.rs` turns a battery into the row's text
   and icon. The sections, rows and hints are the shared ones of `widgets/list.rs` (the notices of every page are

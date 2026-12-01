@@ -964,6 +964,34 @@ Day temperature      ─────────────────●  [ 6
   or pacman, from os-release), with _Copy_; the page looks again every three seconds while it is on screen.
 - From a key or a bar module: `sway-things night-light toggle`; no key is bound by default.
 
+### Power & Lock
+
+The page shows the live state of power-profiles-daemon; Sway Things stores none of it, so it has no reset and no
+indicators (see [Backends → Power](Backends.md#power)). The batteries, the idle timeouts and the lock screen are
+planned.
+
+```text
+POWER MODE
+Power mode
+Standard performance and power use
+  ●────────────────────────●────────────────────────●
+Power Saver               Balanced            Performance
+Save power on battery                                       [  ●]
+Lowers the power use by itself while the computer runs on battery
+Performance is reduced because the computer is on your lap.
+```
+
+- **Power mode:** a slider with a stop per profile the computer offers, from the least power on the left; it snaps to
+  the stops while dragged and switches when it lands on another one. The stops' names sit under it (the first at the
+  left edge, the last at the right), and the line above says what the profile at the slider does. A change made
+  elsewhere (a key, a bar, `powerprofilesctl`) shows within a moment. _Save power on battery_ shows only with
+  power-profiles-daemon 0.30 or later. Below the slider: why performance is reduced, and each app that holds a profile
+  (_com.example.Game keeps Performance on: Playing_). Without the daemon, a line says that switching needs
+  power-profiles-daemon or tuned-ppd; the slider comes once it starts.
+- **A refused change** (polkit, in a session that isn't the active one) shows its reason under the section, and the
+  controls go back to what the daemon has.
+- From a key or a bar module: `sway-things power-profile set power-saver`; no key is bound by default.
+
 ### Region & Time
 
 The Region & Time page shows systemd-timedated's live state in its _Date & Time_ section; only the automatic time zone

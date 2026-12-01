@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-11-30 22:07+0100\n"
+"POT-Creation-Date: 2026-12-01 14:03+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -568,6 +568,15 @@ msgstr ""
 #: crates/cli/src/output.rs
 #, rust-format
 msgid " (from {settings})"
+msgstr ""
+
+#: crates/cli/src/power.rs
+msgid "The active profile is unknown"
+msgstr ""
+
+#: crates/cli/src/power.rs
+#, rust-format
+msgid "This computer doesn't offer the profile {profile}"
 msgstr ""
 
 #. TRANSLATORS: Asks whether to keep a change that can lock the user out, counting down
@@ -1564,7 +1573,7 @@ msgid "no bus at {address} ({error})"
 msgstr ""
 
 #: crates/core/src/bluetooth/bluez.rs crates/core/src/network/nm.rs
-#: crates/core/src/region/timedate.rs
+#: crates/core/src/power/mod.rs crates/core/src/region/timedate.rs
 #, rust-format
 msgid "no bus ({error})"
 msgstr ""
@@ -3488,6 +3497,59 @@ msgstr ""
 
 #: crates/core/src/paths.rs
 msgid "the host name can't be used as a file name"
+msgstr ""
+
+#: crates/core/src/power/mod.rs
+#, rust-format
+msgid ""
+"Not allowed: {reason}. Only the session in front of the computer may change "
+"it."
+msgstr ""
+
+#: crates/core/src/power/profiles.rs
+msgid "Power Saver"
+msgstr ""
+
+#: crates/core/src/power/profiles.rs
+msgid "Balanced"
+msgstr ""
+
+#: crates/core/src/power/profiles.rs
+msgid "Performance"
+msgstr ""
+
+#: crates/core/src/power/profiles.rs
+msgid "Lower performance and longer battery life"
+msgstr ""
+
+#: crates/core/src/power/profiles.rs
+msgid "Standard performance and power use"
+msgstr ""
+
+#: crates/core/src/power/profiles.rs
+msgid "High performance and power use"
+msgstr ""
+
+#: crates/core/src/power/profiles.rs
+msgid "Performance is reduced because the computer is on your lap."
+msgstr ""
+
+#: crates/core/src/power/profiles.rs
+msgid "Performance is reduced because the computer is too hot."
+msgstr ""
+
+#: crates/core/src/power/profiles.rs
+#, rust-format
+msgid "Performance is reduced: {reason}."
+msgstr ""
+
+#: crates/core/src/power/profiles.rs
+msgid "power-profiles-daemon isn't running"
+msgstr ""
+
+#: crates/core/src/power/profiles.rs
+#, rust-format
+msgid "power-profiles-daemon failed: {error}"
 msgstr ""
 
 #: crates/core/src/printers/admin.rs
@@ -12254,7 +12316,7 @@ msgstr ""
 
 #: crates/gui/src/widgets/bluetooth/mod.rs
 #: crates/gui/src/widgets/network/actions.rs
-#: crates/gui/src/widgets/network/rows.rs
+#: crates/gui/src/widgets/network/rows.rs crates/gui/src/widgets/power/mod.rs
 msgid "Connecting…"
 msgstr ""
 
@@ -14495,6 +14557,42 @@ msgstr ""
 
 #: crates/gui/src/widgets/placeholder.rs
 msgid "This page is planned for a later version of Sway Things."
+msgstr ""
+
+#: crates/gui/src/widgets/power/mod.rs
+msgid "Power Mode"
+msgstr ""
+
+#: crates/gui/src/widgets/power/mod.rs
+msgid "Power mode"
+msgstr ""
+
+#: crates/gui/src/widgets/power/mod.rs
+msgid "Save power on battery"
+msgstr ""
+
+#: crates/gui/src/widgets/power/mod.rs
+msgid "Lowers the power use by itself while the computer runs on battery"
+msgstr ""
+
+#. TRANSLATORS: An app keeps a power mode while it runs, such as
+#. "com.example.Game keeps Performance on".
+#: crates/gui/src/widgets/power/mod.rs
+#, rust-format
+msgid "{app} keeps {profile} on"
+msgstr ""
+
+#. TRANSLATORS: As above, with the app's reason, such as
+#. "com.example.Game keeps Performance on: Playing".
+#: crates/gui/src/widgets/power/mod.rs
+#, rust-format
+msgid "{app} keeps {profile} on: {reason}"
+msgstr ""
+
+#: crates/gui/src/widgets/power/mod.rs
+msgid ""
+"Switching the power mode needs power-profiles-daemon or tuned-ppd, which "
+"isn't running."
 msgstr ""
 
 #: crates/gui/src/widgets/printers/actions.rs

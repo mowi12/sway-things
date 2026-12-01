@@ -1,0 +1,144 @@
+// SPDX-FileCopyrightText: 2026 Sway Things contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+//! The Power & Lock page against the stand-in for power-profiles-daemon.
+
+use zbus::zvariant::Value as DbusValue;
+
+use super::*;
+
+pub(crate) fn check_power_pages() -> Vec<(String, Outcome)> {
+    vec![
+        (
+            "power: the profiles, saving power on battery and polkit's refusal".to_owned(),
+            check_power_profiles(),
+        ),
+        (
+            "power: without the daemon".to_owned(),
+            check_power_without_daemons(),
+        ),
+    ]
+}
+
+/// The Power Mode section: the three profiles with _Balanced_ active, a click reaching the
+/// daemon, a change elsewhere showing, saving power on battery once the daemon has it, a reduced
+/// performance explained, and a refusal of polkit putting the buttons back.
+pub(crate) fn check_power_profiles() -> Outcome {
+    let mut stand_in = async_io::block_on(PowerStandIn::start())
+        .map_err(|error| format!("  the stand-in: {error}"))?;
+    async_io::block_on(stand_in.start_profiles(PowerDaemon::Current))
+        .map_err(|error| format!("  power-profiles-daemon's stand-in: {error}"))?;
+    let page = PowerLockPage::new(&stand_in.bus());
+    let window = gtk::Window::new();
+    window.set_default_size(720, 700);
+    window.set_child(Some(&scrolled(&page)));
+    window.present();
+    settle(&window)?;
+    let section = page.profile_section().ok_or("  no Power Mode section")?;
+    let balanced = vec![
+        (Profile::PowerSaver, false),
+        (Profile::Balanced, true),
+        (Profile::Performance, false),
+    ];
+    ensure(
+        run_until(Duration::from_secs(10), || section.shown() == balanced),
+        &format!("  the profiles: {:?}", section.shown()),
+    )?;
+    ensure(
+        section.battery_aware().is_none(),
+        "  Save power on battery shows for a daemon without it",
+    )?;
+    let daemon = async_io::block_on(PowerProfiles::connect(&stand_in.bus()))
+        .map_err(|error| format!("  {error}"))?;
+    let active = || {
+        async_io::block_on(daemon.profiles())
+            .ok()
+            .and_then(|profiles| profiles.active)
+    };
+    section.choose(Profile::PowerSaver);
+    ensure(
+        run_until(Duration::from_secs(5), || {
+            active() == Some(Profile::PowerSaver)
+        }),
+        "  choosing Power Saver didn't reach the daemon",
+    )?;
+    async_io::block_on(stand_in.update_profiles(&[
+        ("ActiveProfile", DbusValue::from("performance")),
+        ("PerformanceDegraded", DbusValue::from("lap-detected")),
+        ("BatteryAware", DbusValue::from(false)),
+    ]))
+    .map_err(|error| format!("  {error}"))?;
+    ensure(
+        run_until(Duration::from_secs(5), || {
+            section.shown().contains(&(Profile::Performance, true))
+                && section.battery_aware().is_some()
+        }),
+        &format!("  a change elsewhere: {:?}", section.shown()),
+    )?;
+    ensure(
+        section
+            .texts()
+            .iter()
+            .any(|text| text.contains("on your lap")),
+        &format!("  the reduced performance: {:?}", section.texts()),
+    )?;
+    let aware = section
+        .battery_aware()
+        .ok_or("  no Save power on battery")?;
+    aware.set_active(true);
+    ensure(
+        run_until(Duration::from_secs(5), || {
+            async_io::block_on(daemon.profiles())
+                .is_ok_and(|profiles| profiles.battery_aware == Some(true))
+        }),
+        "  Save power on battery didn't reach the daemon",
+    )?;
+    shoot(&window, "power-profiles")?;
+    async_io::block_on(stand_in.deny_profiles()).map_err(|error| format!("  {error}"))?;
+    section.choose(Profile::Balanced);
+    ensure(
+        run_until(Duration::from_secs(5), || {
+            section
+                .texts()
+                .iter()
+                .any(|text| text.starts_with("Not allowed"))
+                && section.shown().contains(&(Profile::Performance, true))
+        }),
+        &format!(
+            "  polkit's refusal: {:?}, {:?}",
+            section.texts(),
+            section.shown()
+        ),
+    )?;
+    stand_in.stop_profiles();
+    window.destroy();
+    Ok(())
+}
+
+/// Without power-profiles-daemon the section says what is missing.
+pub(crate) fn check_power_without_daemons() -> Outcome {
+    let stand_in = async_io::block_on(PowerStandIn::start())
+        .map_err(|error| format!("  the stand-in: {error}"))?;
+    let page = PowerLockPage::new(&stand_in.bus());
+    let window = gtk::Window::new();
+    window.set_default_size(720, 500);
+    window.set_child(Some(&scrolled(&page)));
+    window.present();
+    settle(&window)?;
+    let profiles = page.profile_section().ok_or("  no Power Mode section")?;
+    ensure(
+        run_until(Duration::from_secs(10), || {
+            profiles
+                .texts()
+                .iter()
+                .any(|text| text.contains("power-profiles-daemon"))
+        }),
+        &format!("  without the daemon: {:?}", profiles.texts()),
+    )?;
+    ensure(
+        profiles.shown().is_empty(),
+        "  profiles show without the daemon",
+    )?;
+    window.destroy();
+    Ok(())
+}
