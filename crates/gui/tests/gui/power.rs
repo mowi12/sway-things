@@ -1,0 +1,225 @@
+// SPDX-FileCopyrightText: 2026 Sway Things contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+//! The Power & Lock page against the stand-ins for power-profiles-daemon and UPower.
+
+use zbus::zvariant::Value as DbusValue;
+
+use super::*;
+
+pub(crate) fn check_power_pages() -> Vec<(String, Outcome)> {
+    vec![
+        (
+            "power: the profiles, saving power on battery and polkit's refusal".to_owned(),
+            check_power_profiles(),
+        ),
+        (
+            "power: the battery and its charge limit".to_owned(),
+            check_power_battery(),
+        ),
+        (
+            "power: without the daemons".to_owned(),
+            check_power_without_daemons(),
+        ),
+    ]
+}
+
+/// The Power Mode section: the three profiles with _Balanced_ active, a click reaching the
+/// daemon, a change elsewhere showing, saving power on battery once the daemon has it, a reduced
+/// performance explained, and a refusal of polkit putting the buttons back.
+pub(crate) fn check_power_profiles() -> Outcome {
+    let mut stand_in = async_io::block_on(PowerStandIn::start())
+        .map_err(|error| format!("  the stand-in: {error}"))?;
+    async_io::block_on(stand_in.start_profiles(PowerDaemon::Current))
+        .map_err(|error| format!("  power-profiles-daemon's stand-in: {error}"))?;
+    let page = PowerLockPage::new(&stand_in.bus());
+    let window = gtk::Window::new();
+    window.set_default_size(720, 700);
+    window.set_child(Some(&scrolled(&page)));
+    window.present();
+    settle(&window)?;
+    let section = page.profile_section().ok_or("  no Power Mode section")?;
+    let balanced = vec![
+        (Profile::PowerSaver, false),
+        (Profile::Balanced, true),
+        (Profile::Performance, false),
+    ];
+    ensure(
+        run_until(Duration::from_secs(10), || section.shown() == balanced),
+        &format!("  the profiles: {:?}", section.shown()),
+    )?;
+    ensure(
+        section.battery_aware().is_none(),
+        "  Save power on battery shows for a daemon without it",
+    )?;
+    let daemon = async_io::block_on(PowerProfiles::connect(&stand_in.bus()))
+        .map_err(|error| format!("  {error}"))?;
+    let active = || {
+        async_io::block_on(daemon.profiles())
+            .ok()
+            .and_then(|profiles| profiles.active)
+    };
+    section.choose(Profile::PowerSaver);
+    ensure(
+        run_until(Duration::from_secs(5), || {
+            active() == Some(Profile::PowerSaver)
+        }),
+        "  choosing Power Saver didn't reach the daemon",
+    )?;
+    async_io::block_on(stand_in.update_profiles(&[
+        ("ActiveProfile", DbusValue::from("performance")),
+        ("PerformanceDegraded", DbusValue::from("lap-detected")),
+        ("BatteryAware", DbusValue::from(false)),
+    ]))
+    .map_err(|error| format!("  {error}"))?;
+    ensure(
+        run_until(Duration::from_secs(5), || {
+            section.shown().contains(&(Profile::Performance, true))
+                && section.battery_aware().is_some()
+        }),
+        &format!("  a change elsewhere: {:?}", section.shown()),
+    )?;
+    ensure(
+        section
+            .texts()
+            .iter()
+            .any(|text| text.contains("on your lap")),
+        &format!("  the reduced performance: {:?}", section.texts()),
+    )?;
+    let aware = section
+        .battery_aware()
+        .ok_or("  no Save power on battery")?;
+    aware.set_active(true);
+    ensure(
+        run_until(Duration::from_secs(5), || {
+            async_io::block_on(daemon.profiles())
+                .is_ok_and(|profiles| profiles.battery_aware == Some(true))
+        }),
+        "  Save power on battery didn't reach the daemon",
+    )?;
+    shoot(&window, "power-profiles")?;
+    async_io::block_on(stand_in.deny_profiles()).map_err(|error| format!("  {error}"))?;
+    section.choose(Profile::Balanced);
+    ensure(
+        run_until(Duration::from_secs(5), || {
+            section
+                .texts()
+                .iter()
+                .any(|text| text.starts_with("Not allowed"))
+                && section.shown().contains(&(Profile::Performance, true))
+        }),
+        &format!(
+            "  polkit's refusal: {:?}, {:?}",
+            section.texts(),
+            section.shown()
+        ),
+    )?;
+    stand_in.stop_profiles();
+    window.destroy();
+    Ok(())
+}
+
+/// The Battery section: charge, state and health in its rows, the limit with the firmware's
+/// numbers, switched on through UPower, and a battery that changes shown in place.
+pub(crate) fn check_power_battery() -> Outcome {
+    let mut stand_in = async_io::block_on(PowerStandIn::start())
+        .map_err(|error| format!("  the stand-in: {error}"))?;
+    async_io::block_on(stand_in.start_upower())
+        .map_err(|error| format!("  UPower's stand-in: {error}"))?;
+    let path = async_io::block_on(stand_in.add_battery(
+        "battery_BAT0",
+        &[
+            ("Percentage", DbusValue::from(62.0)),
+            ("State", DbusValue::from(2u32)),
+            ("TimeToEmpty", DbusValue::from(5400i64)),
+            ("EnergyFull", DbusValue::from(52.2)),
+            ("EnergyFullDesign", DbusValue::from(60.0)),
+            ("ChargeCycles", DbusValue::from(212i32)),
+            ("ChargeThresholdSupported", DbusValue::from(true)),
+            ("ChargeThresholdEnabled", DbusValue::from(false)),
+            ("ChargeStartThreshold", DbusValue::from(75u32)),
+            ("ChargeEndThreshold", DbusValue::from(80u32)),
+        ],
+    ))
+    .map_err(|error| format!("  {error}"))?;
+    let page = PowerLockPage::new(&stand_in.bus());
+    let window = gtk::Window::new();
+    window.set_default_size(720, 700);
+    window.set_child(Some(&scrolled(&page)));
+    window.present();
+    settle(&window)?;
+    let section = page.battery_section().ok_or("  no Battery section")?;
+    let has = |wanted: &str| section.texts().iter().any(|text| text == wanted);
+    ensure(
+        run_until(Duration::from_secs(10), || {
+            has("62 % · On battery · 1 h 30 min left")
+        }),
+        &format!("  the charge: {:?}", section.texts()),
+    )?;
+    ensure(
+        has("87 % of its original capacity · 212 charge cycles")
+            && has("Stops charging at 80 % and charges again below 75 %"),
+        &format!("  the health and the limit: {:?}", section.texts()),
+    )?;
+    let limit = section.limit().ok_or("  no charge limit")?;
+    ensure(!limit.is_active(), "  the limit shows on while it is off")?;
+    limit.set_active(true);
+    ensure(
+        run_until(Duration::from_secs(5), || {
+            section.limit().is_some_and(|limit| limit.state())
+        }),
+        "  switching the limit on didn't reach UPower",
+    )?;
+    async_io::block_on(stand_in.update_battery(
+        &path,
+        &[
+            ("Percentage", DbusValue::from(80.0)),
+            ("State", DbusValue::from(5u32)),
+        ],
+    ))
+    .map_err(|error| format!("  {error}"))?;
+    ensure(
+        run_until(Duration::from_secs(5), || {
+            has("80 % · Plugged in, not charging")
+        }),
+        &format!("  the charge after a change: {:?}", section.texts()),
+    )?;
+    shoot(&window, "power-battery")?;
+    stand_in.stop_upower();
+    window.destroy();
+    Ok(())
+}
+
+/// Without power-profiles-daemon the section says what is missing, and without UPower (or a
+/// battery) no Battery section shows.
+pub(crate) fn check_power_without_daemons() -> Outcome {
+    let stand_in = async_io::block_on(PowerStandIn::start())
+        .map_err(|error| format!("  the stand-in: {error}"))?;
+    let page = PowerLockPage::new(&stand_in.bus());
+    let window = gtk::Window::new();
+    window.set_default_size(720, 500);
+    window.set_child(Some(&scrolled(&page)));
+    window.present();
+    settle(&window)?;
+    let profiles = page.profile_section().ok_or("  no Power Mode section")?;
+    ensure(
+        run_until(Duration::from_secs(10), || {
+            profiles
+                .texts()
+                .iter()
+                .any(|text| text.contains("power-profiles-daemon"))
+        }),
+        &format!("  without the daemon: {:?}", profiles.texts()),
+    )?;
+    ensure(
+        profiles.shown().is_empty(),
+        "  profiles show without the daemon",
+    )?;
+    let batteries = page.battery_section().ok_or("  no Battery section")?;
+    ensure(
+        batteries.texts().is_empty(),
+        &format!("  a battery shows without UPower: {:?}", batteries.texts()),
+    )?;
+    window.destroy();
+    Ok(())
+}

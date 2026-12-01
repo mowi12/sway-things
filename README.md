@@ -149,8 +149,9 @@ sway-things doctor                        # system details, setup and conflicts
   optional.
 - The Bar page sets up waybar, or swaybar; its usage templates for Claude Code and Codex need curl and jq. Brightness &
   Night Light uses systemd-logind, ddcutil for external monitors, and wlsunset or gammastep. Region & Time uses
-  systemd-timedated and systemd-localed, and geoclue for the automatic time zone. Environment checks
-  xdg-desktop-portal-wlr and xdg-desktop-portal-gtk. All are optional.
+  systemd-timedated and systemd-localed, and geoclue for the automatic time zone. Power & Lock uses
+  power-profiles-daemon or tuned-ppd, and UPower for the batteries. Environment checks xdg-desktop-portal-wlr and
+  xdg-desktop-portal-gtk. All are optional.
 - Later pages will use further optional companion tools, for example swayidle and swaylock. Pages for missing tools stay
   visible and tell you how to install them.
 

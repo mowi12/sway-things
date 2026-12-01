@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-11-30 22:07+0100\n"
+"POT-Creation-Date: 2026-12-01 13:10+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -570,6 +570,15 @@ msgstr ""
 msgid " (from {settings})"
 msgstr ""
 
+#: crates/cli/src/power.rs
+msgid "The active profile is unknown"
+msgstr ""
+
+#: crates/cli/src/power.rs
+#, rust-format
+msgid "This computer doesn't offer the profile {profile}"
+msgstr ""
+
 #. TRANSLATORS: Asks whether to keep a change that can lock the user out, counting down
 #. the seconds until it is reverted. The answers that mean yes are translated
 #. separately; English "y" and "yes" always work too.
@@ -793,7 +802,7 @@ msgstr ""
 msgid "Locale"
 msgstr ""
 
-#: crates/core/src/bar/catalog.rs
+#: crates/core/src/bar/catalog.rs crates/gui/src/widgets/power/mod.rs
 msgid "Battery"
 msgstr ""
 
@@ -1564,7 +1573,7 @@ msgid "no bus at {address} ({error})"
 msgstr ""
 
 #: crates/core/src/bluetooth/bluez.rs crates/core/src/network/nm.rs
-#: crates/core/src/region/timedate.rs
+#: crates/core/src/power/mod.rs crates/core/src/region/timedate.rs
 #, rust-format
 msgid "no bus ({error})"
 msgstr ""
@@ -3490,6 +3499,129 @@ msgstr ""
 msgid "the host name can't be used as a file name"
 msgstr ""
 
+#. TRANSLATORS: A value in the About section: a version that couldn't be found.
+#: crates/core/src/power/battery.rs crates/core/src/region/locales.rs
+#: crates/gui/src/widgets/page_view/about.rs
+msgid "Unknown"
+msgstr ""
+
+#: crates/core/src/power/battery.rs crates/gui/src/widgets/bluetooth/rows.rs
+msgid "Charging"
+msgstr ""
+
+#: crates/core/src/power/battery.rs
+msgid "On battery"
+msgstr ""
+
+#: crates/core/src/power/battery.rs
+msgid "Empty"
+msgstr ""
+
+#: crates/core/src/power/battery.rs crates/gui/src/widgets/bluetooth/rows.rs
+msgid "Fully charged"
+msgstr ""
+
+#: crates/core/src/power/battery.rs
+msgid "Plugged in, not charging"
+msgstr ""
+
+#: crates/core/src/power/battery.rs
+msgid "Lithium ion"
+msgstr ""
+
+#: crates/core/src/power/battery.rs
+msgid "Lithium polymer"
+msgstr ""
+
+#: crates/core/src/power/battery.rs
+msgid "Lithium iron phosphate"
+msgstr ""
+
+#: crates/core/src/power/battery.rs
+msgid "Lead acid"
+msgstr ""
+
+#: crates/core/src/power/battery.rs
+msgid "Nickel cadmium"
+msgstr ""
+
+#: crates/core/src/power/battery.rs
+msgid "Nickel metal hydride"
+msgstr ""
+
+#: crates/core/src/power/battery.rs
+msgid "UPower isn't running"
+msgstr ""
+
+#: crates/core/src/power/battery.rs
+#, rust-format
+msgid "UPower failed: {error}"
+msgstr ""
+
+#: crates/core/src/power/limit.rs
+msgid ""
+"Charging must start again below where it stops: from 1 %, and stop at 100 % "
+"at the most."
+msgstr ""
+
+#: crates/core/src/power/limit.rs
+#, rust-format
+msgid "{supply} isn't a battery the command can name"
+msgstr ""
+
+#: crates/core/src/power/mod.rs
+#, rust-format
+msgid ""
+"Not allowed: {reason}. Only the session in front of the computer may change "
+"it."
+msgstr ""
+
+#: crates/core/src/power/profiles.rs
+msgid "Power Saver"
+msgstr ""
+
+#: crates/core/src/power/profiles.rs
+msgid "Balanced"
+msgstr ""
+
+#: crates/core/src/power/profiles.rs
+msgid "Performance"
+msgstr ""
+
+#: crates/core/src/power/profiles.rs
+msgid "Lower performance and longer battery life"
+msgstr ""
+
+#: crates/core/src/power/profiles.rs
+msgid "Standard performance and power use"
+msgstr ""
+
+#: crates/core/src/power/profiles.rs
+msgid "High performance and power use"
+msgstr ""
+
+#: crates/core/src/power/profiles.rs
+msgid "Performance is reduced because the computer is on your lap."
+msgstr ""
+
+#: crates/core/src/power/profiles.rs
+msgid "Performance is reduced because the computer is too hot."
+msgstr ""
+
+#: crates/core/src/power/profiles.rs
+#, rust-format
+msgid "Performance is reduced: {reason}."
+msgstr ""
+
+#: crates/core/src/power/profiles.rs
+msgid "power-profiles-daemon isn't running"
+msgstr ""
+
+#: crates/core/src/power/profiles.rs
+#, rust-format
+msgid "power-profiles-daemon failed: {error}"
+msgstr ""
+
 #: crates/core/src/printers/admin.rs
 #, rust-format
 msgid "cups-pk-helper failed: {error}"
@@ -3755,11 +3887,6 @@ msgstr ""
 
 #: crates/core/src/region/locales.rs
 msgid "Letter"
-msgstr ""
-
-#. TRANSLATORS: A value in the About section: a version that couldn't be found.
-#: crates/core/src/region/locales.rs crates/gui/src/widgets/page_view/about.rs
-msgid "Unknown"
 msgstr ""
 
 #: crates/core/src/region/locales.rs
@@ -10803,6 +10930,7 @@ msgstr ""
 
 #: crates/gui/src/widgets/apps/dialogs.rs
 #: crates/gui/src/widgets/network/dialogs.rs
+#: crates/gui/src/widgets/power/limit.rs
 #: crates/gui/src/widgets/printers/details.rs
 #: crates/gui/src/widgets/printers/dialogs.rs
 #: crates/gui/src/widgets/printers/scan.rs
@@ -11002,7 +11130,8 @@ msgstr ""
 msgid "Bar program: Waybar"
 msgstr ""
 
-#: crates/gui/src/widgets/bar/backend.rs crates/gui/src/widgets/region/time.rs
+#: crates/gui/src/widgets/bar/backend.rs crates/gui/src/widgets/power/mod.rs
+#: crates/gui/src/widgets/region/time.rs
 msgid "Change…"
 msgstr ""
 
@@ -11885,23 +12014,6 @@ msgstr ""
 msgid "Give a program first."
 msgstr ""
 
-#: crates/gui/src/widgets/bar/status.rs crates/gui/src/widgets/bluetooth/mod.rs
-#: crates/gui/src/widgets/brightness.rs crates/gui/src/widgets/notifications.rs
-#: crates/gui/src/widgets/region/language.rs
-#: crates/gui/src/widgets/region/mod.rs crates/gui/src/widgets/welcome.rs
-msgid "Copy"
-msgstr ""
-
-#: crates/gui/src/widgets/bar/status.rs
-#: crates/gui/src/widgets/displays/kanshi_note.rs
-#: crates/gui/src/widgets/generated.rs crates/gui/src/widgets/notifications.rs
-#: crates/gui/src/widgets/page_view/about.rs
-#: crates/gui/src/widgets/page_view/checkup.rs
-#: crates/gui/src/widgets/region/language.rs
-#: crates/gui/src/widgets/region/mod.rs crates/gui/src/widgets/welcome.rs
-msgid "Copied"
-msgstr ""
-
 #: crates/gui/src/widgets/bar/status.rs
 msgid "Use your waybar config as the starting point?"
 msgstr ""
@@ -12254,7 +12366,7 @@ msgstr ""
 
 #: crates/gui/src/widgets/bluetooth/mod.rs
 #: crates/gui/src/widgets/network/actions.rs
-#: crates/gui/src/widgets/network/rows.rs
+#: crates/gui/src/widgets/network/rows.rs crates/gui/src/widgets/power/mod.rs
 msgid "Connecting…"
 msgstr ""
 
@@ -12346,12 +12458,6 @@ msgstr ""
 #: crates/gui/src/widgets/environment/variables.rs
 #: crates/gui/src/widgets/network/rows.rs
 msgid "More actions"
-msgstr ""
-
-#: crates/gui/src/widgets/bluetooth/mod.rs crates/gui/src/widgets/brightness.rs
-#: crates/gui/src/widgets/region/language.rs
-#: crates/gui/src/widgets/region/mod.rs
-msgid "Copy the command"
 msgstr ""
 
 #: crates/gui/src/widgets/bluetooth/mod.rs
@@ -12585,16 +12691,8 @@ msgid "Forget…"
 msgstr ""
 
 #: crates/gui/src/widgets/bluetooth/rows.rs
-msgid "Fully charged"
-msgstr ""
-
-#: crates/gui/src/widgets/bluetooth/rows.rs
 #, rust-format
 msgid "Charging, {percent} %"
-msgstr ""
-
-#: crates/gui/src/widgets/bluetooth/rows.rs
-msgid "Charging"
 msgstr ""
 
 #: crates/gui/src/widgets/bluetooth/rows.rs
@@ -12644,7 +12742,7 @@ msgstr ""
 msgid "Looking for external monitors…"
 msgstr ""
 
-#: crates/gui/src/widgets/brightness.rs
+#: crates/gui/src/widgets/brightness.rs crates/gui/src/widgets/power/mod.rs
 #: crates/gui/src/widgets/printers/supplies.rs
 #: crates/gui/src/widgets/sound/volume.rs
 #, rust-format
@@ -12789,6 +12887,22 @@ msgstr ""
 
 #: crates/gui/src/widgets/capture.rs
 msgid "Press the keys; Backspace for no key, Escape to keep them"
+msgstr ""
+
+#: crates/gui/src/widgets/copy_block.rs
+msgid "Copy Command"
+msgstr ""
+
+#: crates/gui/src/widgets/copy_block.rs
+#: crates/gui/src/widgets/page_view/checkup.rs
+msgid "Copy Line"
+msgstr ""
+
+#: crates/gui/src/widgets/copy_block.rs crates/gui/src/widgets/generated.rs
+#: crates/gui/src/widgets/page_view/about.rs
+#: crates/gui/src/widgets/page_view/checkup.rs
+#: crates/gui/src/widgets/welcome.rs
+msgid "Copied"
 msgstr ""
 
 #: crates/gui/src/widgets/cursor.rs
@@ -12947,12 +13061,6 @@ msgstr ""
 #: crates/gui/src/widgets/displays/canvas/labels.rs
 #, rust-format
 msgid "Display {number}, {label}, {details}, at {x}, {y}"
-msgstr ""
-
-#: crates/gui/src/widgets/displays/kanshi_note.rs
-#: crates/gui/src/widgets/environment/mod.rs
-#: crates/gui/src/widgets/page_view/checkup.rs
-msgid "Copy Line"
 msgstr ""
 
 #: crates/gui/src/widgets/displays/kanshi_note.rs
@@ -14478,10 +14586,6 @@ msgid "System Details"
 msgstr ""
 
 #: crates/gui/src/widgets/page_view/system_details.rs
-msgid "Copy Command"
-msgstr ""
-
-#: crates/gui/src/widgets/page_view/system_details.rs
 msgid "Not packaged for this distribution"
 msgstr ""
 
@@ -14495,6 +14599,171 @@ msgstr ""
 
 #: crates/gui/src/widgets/placeholder.rs
 msgid "This page is planned for a later version of Sway Things."
+msgstr ""
+
+#: crates/gui/src/widgets/power/limit.rs
+msgid "Charge limit"
+msgstr ""
+
+#: crates/gui/src/widgets/power/limit.rs
+#, rust-format
+msgid ""
+"Sway Things can't change the system's charge limit itself. Run the command "
+"below in a terminal: it writes {file}, which sets the limit now and at every "
+"start."
+msgstr ""
+
+#: crates/gui/src/widgets/power/limit.rs
+msgid "Stop charging at"
+msgstr ""
+
+#: crates/gui/src/widgets/power/limit.rs
+msgid "Start charging again below"
+msgstr ""
+
+#: crates/gui/src/widgets/power/limit.rs
+msgid "Remove Limit"
+msgstr ""
+
+#: crates/gui/src/widgets/power/limit.rs
+msgid "The command removes the file instead and lets the battery charge fully"
+msgstr ""
+
+#: crates/gui/src/widgets/power/limit.rs
+#, rust-format
+msgid ""
+"{files} sets the limit too. Remove it, or both are applied at every start "
+"and the last one wins."
+msgstr ""
+
+#. TRANSLATORS: A time left, in minutes, such as "25 min".
+#: crates/gui/src/widgets/power/mod.rs
+#, rust-format
+msgid "{minutes} min"
+msgstr ""
+
+#. TRANSLATORS: A time left, such as "1 h 25 min".
+#: crates/gui/src/widgets/power/mod.rs
+#, rust-format
+msgid "{hours} h {minutes} min"
+msgstr ""
+
+#: crates/gui/src/widgets/power/mod.rs
+msgid "Power Mode"
+msgstr ""
+
+#: crates/gui/src/widgets/power/mod.rs
+msgid "Power mode"
+msgstr ""
+
+#: crates/gui/src/widgets/power/mod.rs
+msgid "Save power on battery"
+msgstr ""
+
+#: crates/gui/src/widgets/power/mod.rs
+msgid "Lowers the power use by itself while the computer runs on battery"
+msgstr ""
+
+#. TRANSLATORS: An app keeps a power mode while it runs, such as
+#. "com.example.Game keeps Performance on".
+#: crates/gui/src/widgets/power/mod.rs
+#, rust-format
+msgid "{app} keeps {profile} on"
+msgstr ""
+
+#. TRANSLATORS: As above, with the app's reason, such as
+#. "com.example.Game keeps Performance on: Playing".
+#: crates/gui/src/widgets/power/mod.rs
+#, rust-format
+msgid "{app} keeps {profile} on: {reason}"
+msgstr ""
+
+#: crates/gui/src/widgets/power/mod.rs
+msgid ""
+"Switching the power mode needs power-profiles-daemon or tuned-ppd, which "
+"isn't running."
+msgstr ""
+
+#. TRANSLATORS: The heading of one of several batteries, with its maker and
+#. model, such as "Battery: Sunwoda 5B11M90046".
+#: crates/gui/src/widgets/power/mod.rs
+#, rust-format
+msgid "Battery: {name}"
+msgstr ""
+
+#: crates/gui/src/widgets/power/mod.rs
+msgid "Charge"
+msgstr ""
+
+#: crates/gui/src/widgets/power/mod.rs
+msgid "Health"
+msgstr ""
+
+#: crates/gui/src/widgets/power/mod.rs
+msgid "Limit charging to protect the battery"
+msgstr ""
+
+#: crates/gui/src/widgets/power/mod.rs
+msgid "Change the charge limit"
+msgstr ""
+
+#. TRANSLATORS: How long the battery lasts, such as "1 h 25 min left".
+#: crates/gui/src/widgets/power/mod.rs
+#, rust-format
+msgid "{time} left"
+msgstr ""
+
+#. TRANSLATORS: How long until the battery is full, such as
+#. "1 h 25 min until full".
+#: crates/gui/src/widgets/power/mod.rs
+#, rust-format
+msgid "{time} until full"
+msgstr ""
+
+#. TRANSLATORS: How much a battery holds against when it was new, such as
+#. "87 % of its original capacity".
+#: crates/gui/src/widgets/power/mod.rs
+#, rust-format
+msgid "{percent} % of its original capacity"
+msgstr ""
+
+#: crates/gui/src/widgets/power/mod.rs
+#, rust-format
+msgid "{count} charge cycle"
+msgid_plural "{count} charge cycles"
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/gui/src/widgets/power/mod.rs
+#, rust-format
+msgid ""
+"Set by {file}. Change it there or with Change…: switching it here would undo "
+"it until the next start."
+msgstr ""
+
+#: crates/gui/src/widgets/power/mod.rs
+#, rust-format
+msgid "Set with Change… in {file}, at every start."
+msgstr ""
+
+#: crates/gui/src/widgets/power/mod.rs
+msgid ""
+"Set outside Sway Things. Change it where it was set: switching it here would "
+"undo it."
+msgstr ""
+
+#: crates/gui/src/widgets/power/mod.rs
+#, rust-format
+msgid "Stops charging at {end} % and charges again below {start} %"
+msgstr ""
+
+#: crates/gui/src/widgets/power/mod.rs
+#, rust-format
+msgid "Stops charging at {end} %"
+msgstr ""
+
+#: crates/gui/src/widgets/power/mod.rs
+msgid "Stops charging before the battery is full, as the firmware sets it"
 msgstr ""
 
 #: crates/gui/src/widgets/printers/actions.rs
@@ -16209,6 +16478,10 @@ msgstr ""
 
 #: crates/gui/src/widgets/wallpaper/preview.rs
 msgid "Use the Same Wallpaper"
+msgstr ""
+
+#: crates/gui/src/widgets/welcome.rs
+msgid "Copy"
 msgstr ""
 
 #: crates/gui/src/widgets/welcome.rs

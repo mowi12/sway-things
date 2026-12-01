@@ -16,7 +16,8 @@
 # crates/core/tests/network_nm.rs), the notification daemons against stand-ins on a private bus
 # (crates/core/tests/notifications_bus.rs), systemd-timedated and geoclue against stand-ins on a private bus
 # (crates/core/tests/region_timedate.rs, crates/core/tests/region_geoclue.rs), systemd-localed against one
-# (crates/core/tests/region_localed.rs), the Settings portal's color scheme against one
+# (crates/core/tests/region_localed.rs), power-profiles-daemon and UPower against python-dbusmock
+# (crates/core/tests/power_dbus.rs), the Settings portal's color scheme against one
 # (crates/core/tests/portal_appearance.rs), and the sound backend against a private PipeWire with pipewire-pulse and
 # virtual devices (crates/core/tests/sound_pulse.rs), and the printers backend against the distribution's cupsd run as
 # the user with its own socket, a fake driverless printer on the loopback address, and Avahi and cups-pk-helper on a
@@ -60,13 +61,13 @@ sway_tests=(cargo test --locked --package sway-things-core --features test-suppo
   --test sway_config_sway --test apply_sway)
 cli_tests=(cargo test --locked --package sway-things-cli --test cli_sway --test kanshi_sway)
 # The tests that need stand-ins for services, but no sway: dbus-daemon and python-dbusmock (BlueZ, NetworkManager,
-# Avahi and cups-pk-helper), dbus-daemon (the notification daemons), PipeWire, WirePlumber and pipewire-pulse with pactl
+# Avahi, cups-pk-helper, power-profiles-daemon and UPower), dbus-daemon (the notification daemons), PipeWire, WirePlumber and pipewire-pulse with pactl
 # and pacat (the sound server), cupsd (CUPS) and scanimage (SANE).
 dbus_tests=(cargo test --locked --package sway-things-core --features test-support --test bluetooth_bluez
   --test network_nm --test sound_pulse --test notifications_dbus --test printers_cups
   --test scanners_sane --test notifications_bus --test region_timedate
   --test region_geoclue --test region_localed --test brightness_logind
-  --test portal_appearance)
+  --test portal_appearance --test power_dbus)
 # The tests that need a display.
 gui_tests=(cargo test --locked --package sway-things-gui --test gui --test gui_pseudo)
 

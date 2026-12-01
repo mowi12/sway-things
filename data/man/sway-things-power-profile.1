@@ -1,0 +1,37 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH sway-things-power-profile 1 "" "Sway Things 0.7.0" "Sway Things Manual"
+.SH NAME
+sway\-things\-power\-profile \- Print or switch the power profile, through power\-profiles\-daemon
+.SH SYNOPSIS
+\fBsway\-things power\-profile\fR [\fB\-\-color\fR] [\fB\-h\fR|\fB\-\-help\fR] <\fIsubcommands\fR>
+.SH DESCRIPTION
+Print or switch the power profile, through power\-profiles\-daemon
+.PP
+The profiles are the daemon\*(Aqs: Power Saver, Balanced and, where the computer offers it, Performance. Sway Things stores nothing; the daemon keeps the profile.
+.SH OPTIONS
+.TP
+\fB\-\-color\fR \fI<WHEN>\fR [default: auto]
+Controls when to use color
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+auto
+.IP \(bu 2
+always
+.IP \(bu 2
+never
+.RE
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help (see a summary with \*(Aq\-h\*(Aq)
+.SH SUBCOMMANDS
+.TP
+sway\-things\-power\-profile\-get(1)
+Print the active profile
+.TP
+sway\-things\-power\-profile\-set(1)
+Switch to a profile

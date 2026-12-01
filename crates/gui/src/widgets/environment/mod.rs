@@ -25,9 +25,9 @@ use sway_things_core::paths::Dirs;
 use sway_things_core::registry::environment::{PORTAL_CONFIG, VARIABLES};
 use sway_things_core::registry::{EnvironmentMapping, Registry, Setting};
 
-use super::SettingRow;
 use super::notice::{self, Tone};
 use super::setting_row::tilde;
+use super::{CopyBlock, SettingRow};
 use crate::i18n::{Msg, msg, tr, trf};
 use crate::model::Model;
 use crate::style;
@@ -298,21 +298,14 @@ fn not_read(model: &Model) -> Vec<String> {
 }
 
 /// The notice above the page's rows that the session doesn't read environment.d, with the line
-/// to run before sway starts and a button that copies it; hidden while the session reads it.
+/// to run before sway starts, to copy; hidden while the session reads it.
 pub fn note(model: &Model) -> gtk::Widget {
     let said = notice::text("");
-    let line = gtk::Label::new(Some(&session::import_line(&session::generator())));
-    line.set_wrap(true);
-    line.set_wrap_mode(gtk::pango::WrapMode::WordChar);
-    line.set_xalign(0.0);
-    line.set_selectable(true);
-    line.add_css_class("monospace");
-    line.add_css_class(style::DIM);
-    let content = gtk::Box::new(gtk::Orientation::Vertical, 6);
+    let line = CopyBlock::line(&session::import_line(&session::generator()));
+    let content = gtk::Box::new(gtk::Orientation::Vertical, 8);
     content.append(&said);
-    content.append(&line);
-    let copy = copy_button(&line);
-    let note = notice::notice(Tone::Warning, &content, Some(&copy));
+    content.append(line.widget());
+    let note = notice::notice(Tone::Warning, &content, None);
     note.set_margin_bottom(12);
     let follow = glib::clone!(
         #[weak]
@@ -328,36 +321,4 @@ pub fn note(model: &Model) -> gtk::Widget {
     follow(model);
     model.connect_changed(follow);
     note.upcast()
-}
-
-/// A button that copies the text of `line` and says so for a moment.
-fn copy_button(line: &gtk::Label) -> gtk::Button {
-    let copy = gtk::Button::with_label(tr(msg!("Copy Line")));
-    // Each click says "Copied" for a while; only the latest click's timeout restores the label.
-    let clicks = Rc::new(Cell::new(0_u32));
-    copy.connect_clicked(glib::clone!(
-        #[weak]
-        line,
-        move |button| {
-            button.clipboard().set_text(&line.text());
-            button.set_label(tr(msg!("Copied")));
-            let click = clicks.get().wrapping_add(1);
-            clicks.set(click);
-            glib::timeout_add_seconds_local_once(
-                2,
-                glib::clone!(
-                    #[weak]
-                    button,
-                    #[strong]
-                    clicks,
-                    move || {
-                        if clicks.get() == click {
-                            button.set_label(tr(msg!("Copy Line")));
-                        }
-                    }
-                ),
-            );
-        }
-    ));
-    copy
 }

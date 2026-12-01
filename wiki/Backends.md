@@ -21,7 +21,7 @@ trait Backend {
 }
 ```
 
-| Area | Backends (reference first); only display profiles, the bar, audio, Bluetooth, the network, printers, notifications and the system clock are built |
+| Area | Backends (reference first); only display profiles, the bar, audio, Bluetooth, the network, printers, notifications, the system clock and the power profile are built |
 | --- | --- |
 | Display profiles | kanshi, per combination of displays; without kanshi: static `output` lines in `20-output.conf` (no profiles); shikane later |
 | Bar | waybar, swaybar (`bar {}` block) |
@@ -40,7 +40,7 @@ trait Backend {
 | Network | NetworkManager (D-Bus) |
 | Printers | CUPS (IPP over its domain socket); cups-pk-helper (D-Bus, polkit); Avahi (D-Bus) |
 | Scanners | SANE's `scanimage` (subprocess); Avahi (D-Bus) |
-| Power | power-profiles-daemon / tuned-ppd, UPower (D-Bus) |
+| Power | power-profiles-daemon / tuned-ppd, UPower (D-Bus, see [below](#power)) |
 | Brightness | logind `Session.SetBrightness` (no root needed); ddcutil for external monitors (see [below](#brightness-and-night-light)) |
 | Time / locale | systemd-timedated, systemd-localed (D-Bus, polkit) |
 
@@ -361,6 +361,43 @@ needs, so a key press is quick. The facts behind it are in the
   compares the versions of wl-paste and cliphist. clipman isn't offered: it keeps only text.
 - **Programs** (`capture::tools`): each with its package; `missing_for` says which part that is on misses what, for
   `doctor` and the page.
+
+## Power
+
+`crates/core/src/power/` has no `Backend` either: the profile and the charge limit are live state the daemons keep, and
+nothing is stored. Both talk to the system bus (`power::Bus`, a `dbus::Endpoint`); every change is a call polkit guards
+with `allow_active`, so the session at the computer needs no password, and `AllowInteractiveAuth` is set for other
+setups. The facts behind it are in the [Sway Reference](Sway-Reference.md#power-profiles-and-batteries).
+
+- **The profile** (`power::PowerProfiles`): `GetAll` on `org.freedesktop.UPower.PowerProfiles` (power-profiles-daemon
+  0.20 and later, tuned-ppd), else on `net.hadess.PowerProfiles`; the name that answered is kept for the next calls.
+  `Profiles` has the active profile, the ones offered (`Profiles`, in the order power saver, balanced, performance;
+  names the daemon doesn't define are left out), why performance is reduced (`PerformanceDegraded`, in plain words for
+  `lap-detected` and `high-operating-temperature`), the apps that hold a profile (`ActiveProfileHolds`) and
+  `BatteryAware` (0.30 and later; `None` before). `set_profile` and `set_battery_aware` set the properties through
+  `org.freedesktop.DBus.Properties.Set`. `changes` yields on `PropertiesChanged` at both objects and on both names
+  coming or going, so a daemon that starts later shows without polling.
+- **The batteries** (`power::Upower`): `EnumerateDevices`, then `GetAll` per device; a battery of the computer is type 2
+  with `PowerSupply` and `IsPresent` (a mouse's battery is on the Bluetooth page). `Battery` has the charge, the state
+  (pending charge reads as _plugged in, not charging_), the time to empty or full, the health (`EnergyFull` against
+  `EnergyFullDesign`, since `Capacity` stops at 100), the charge cycles (`ChargeCycles`, none below 0), the technology
+  and the charge limit. `changes` yields on `PropertiesChanged` under `/org/freedesktop/UPower/devices`, on UPower's own
+  signals and on its name coming or going.
+- **The charge limit** (`ChargeLimit`): what is in effect is the kernel's, read from
+  `/sys/class/power_supply/<NativePath>/charge_control_*_threshold` (an end below 100 is a limit), not UPower's switch,
+  which knows only itself. `limit_sources` finds the files that set the thresholds at boot: tmpfiles.d entries, TLP's
+  settings, udev rules and systemd units that write `charge_control_*` (`/etc` only, read in `blocking::unblock`). A
+  limit such a file sets, or one in effect that UPower didn't set, is `set_elsewhere`: switching it through UPower would
+  write 95–100 and undo it, so the page doesn't. Otherwise `Upower::set_charge_limit` calls `EnableChargeThreshold(b)`
+  (UPower 1.90.5 and later, `ChargeThresholdSupported`).
+- **Changing the limits** (`power::limit`): the thresholds are root's and UPower ignores its hardware database once it
+  has values, so `set_command` builds a command for the user to run: it writes
+  `/etc/tmpfiles.d/sway-things-battery.conf` (`LIMIT_FILE`) with the two `w` lines in the order the kernel takes from
+  the current values, and applies it with `systemd-tmpfiles --create`, so the limit holds now and at every start.
+  `remove_command` removes that file and writes an end of 100, then a start of 95 as UPower does: a lower start left in
+  place would still hold a battery above it. The supply name must be letters, digits, `_` and `-`; Sway Things never
+  runs either command.
+- **The command line** (`sway-things power-profile get|set`) uses the same `PowerProfiles` on the system bus.
 
 ## Brightness and night light
 

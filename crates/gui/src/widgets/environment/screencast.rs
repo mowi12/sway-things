@@ -17,11 +17,11 @@ use sway_things_core::registry::environment::{SCREENCAST_CHOOSER, SCREENCAST_OUT
 use sway_things_core::registry::{Kind, Setting};
 
 use super::variables::editor_button;
-use super::{DIRS, copy_button, tilde};
+use super::{DIRS, tilde};
 use crate::i18n::{Msg, msg, tr, trf};
 use crate::model::Model;
 use crate::style;
-use crate::widgets::SettingRow;
+use crate::widgets::{CopyBlock, SettingRow};
 
 // Messages used inside `glib::clone!` blocks, which xgettext can't look into: they are marked
 // out here.
@@ -239,21 +239,7 @@ fn line(said: &str) -> gtk::Widget {
     label.upcast()
 }
 
-/// A command to copy, in monospace, with a button that copies it.
+/// A command to copy, in a block.
 fn to_copy(command: &str) -> gtk::Widget {
-    let label = gtk::Label::new(Some(command));
-    label.set_xalign(0.0);
-    label.set_hexpand(true);
-    // A long command wraps instead of widening the page.
-    label.set_wrap(true);
-    label.set_wrap_mode(gtk::pango::WrapMode::WordChar);
-    label.set_selectable(true);
-    label.add_css_class("monospace");
-    let copy = copy_button(&label);
-    copy.set_valign(gtk::Align::Center);
-    let row = gtk::Box::new(gtk::Orientation::Horizontal, 12);
-    row.add_css_class("st-portals-copy");
-    row.append(&label);
-    row.append(&copy);
-    row.upcast()
+    CopyBlock::command(command).widget().clone().upcast()
 }

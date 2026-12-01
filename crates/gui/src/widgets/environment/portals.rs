@@ -28,11 +28,11 @@ use sway_things_core::registry::Value;
 use sway_things_core::registry::environment::{PASS_SESSION_VARIABLES, PORTAL_CONFIG};
 
 use super::variables::editor_button;
-use super::{DIRS, copy_button, dialog_window, tilde};
+use super::{DIRS, dialog_window, tilde};
 use crate::i18n::{Msg, msg, tr, trf};
 use crate::model::Model;
 use crate::style;
-use crate::widgets::list;
+use crate::widgets::{CopyBlock, CopyKind, list};
 
 // Messages used inside `glib::clone!` blocks, which xgettext can't look into: they are marked
 // out here.
@@ -235,22 +235,9 @@ fn text(said: &str) -> gtk::Widget {
     label.upcast()
 }
 
-/// Lines to copy, in monospace, with a button that copies them.
-fn to_copy(lines: &str) -> gtk::Widget {
-    let label = gtk::Label::new(Some(lines));
-    label.set_xalign(0.0);
-    label.set_hexpand(true);
-    label.set_wrap(true);
-    label.set_wrap_mode(gtk::pango::WrapMode::WordChar);
-    label.set_selectable(true);
-    label.add_css_class("monospace");
-    let copy = copy_button(&label);
-    copy.set_valign(gtk::Align::Center);
-    let line = gtk::Box::new(gtk::Orientation::Horizontal, 12);
-    line.add_css_class("st-portals-copy");
-    line.append(&label);
-    line.append(&copy);
-    line.upcast()
+/// A command or lines of `kind` to copy, in a block.
+fn to_copy(kind: CopyKind, text: &str) -> gtk::Widget {
+    CopyBlock::new(kind, text).widget().clone().upcast()
 }
 
 /// A button that stores `value` for `key`.
@@ -283,7 +270,10 @@ fn installed(check: &Check) -> gtk::Widget {
                 &[("package", &component.package())],
             )));
             if let Some(manager) = manager {
-                parts.push(to_copy(&manager.install_command(&[component.package()])));
+                parts.push(to_copy(
+                    CopyKind::Command,
+                    &manager.install_command(&[component.package()]),
+                ));
             }
         } else {
             parts.push(text(&trf(
@@ -325,7 +315,7 @@ fn configured(model: &Model, check: &Check, writable: bool) -> gtk::Widget {
             ),
             &[("file", &tilde(users))],
         )));
-        parts.push(to_copy(portals::LINES));
+        parts.push(to_copy(CopyKind::Line, portals::LINES));
         parts.push(editor_button(model, users.clone(), 1).upcast());
     } else if ours_decides && model.state().is_some_and(|state| portals::enabled(&state)) {
         parts.push(text(tr(msg!(

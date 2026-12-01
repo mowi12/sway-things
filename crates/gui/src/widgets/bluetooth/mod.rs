@@ -580,22 +580,7 @@ impl BluetoothPage {
         text.set_wrap(true);
         text.add_css_class("error");
         help.append(&text);
-        let line = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-        let command = gtk::Label::new(Some(UNBLOCK_COMMAND));
-        command.set_xalign(0.0);
-        command.set_hexpand(true);
-        command.set_selectable(true);
-        command.add_css_class("monospace");
-        let copy = gtk::Button::with_label(tr(msg!("Copy")));
-        copy.update_property(&[gtk::accessible::Property::Label(tr(msg!(
-            "Copy the command"
-        )))]);
-        copy.connect_clicked(|button| {
-            button.clipboard().set_text(UNBLOCK_COMMAND);
-        });
-        line.append(&command);
-        line.append(&copy);
-        help.append(&line);
+        help.append(crate::widgets::CopyBlock::command(UNBLOCK_COMMAND).widget());
     }
 
     /// Connects to BlueZ, shows what it reports and follows its changes and the agent's questions

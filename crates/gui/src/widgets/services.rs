@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! Where the pages find the services of the system (BlueZ, NetworkManager, the sound server,
-//! timedated, CUPS, SANE) and the version of GTK the app runs with. The window holds one
+//! timedated, power-profiles-daemon and UPower, CUPS, SANE) and the version of GTK the app runs with. The window holds one
 //! [`Services`] and hands it to the pages it builds, so no page reaches for the window.
 
 use std::cell::RefCell;
@@ -24,6 +24,8 @@ pub struct Endpoints {
     pub sound: SoundServer,
     /// Where Region & Time finds systemd-timedated.
     pub region: sway_things_core::region::Bus,
+    /// Where Power & Lock finds power-profiles-daemon and UPower.
+    pub power: sway_things_core::power::Bus,
     /// Where Printers & Scanners finds CUPS; the About section asks it there too.
     pub print: PrintService,
     /// Where Printers & Scanners finds SANE.
@@ -38,6 +40,7 @@ impl Endpoints {
             network: NetworkBus::Off,
             sound: SoundServer::Off,
             region: sway_things_core::region::Bus::Off,
+            power: sway_things_core::power::Bus::Off,
             print: PrintService::Off,
             scan: ScanService::Off,
         }

@@ -964,6 +964,54 @@ Day temperature      ─────────────────●  [ 6
   or pacman, from os-release), with _Copy_; the page looks again every three seconds while it is on screen.
 - From a key or a bar module: `sway-things night-light toggle`; no key is bound by default.
 
+### Power & Lock
+
+The page shows the live state of power-profiles-daemon and UPower; Sway Things stores none of it, so it has no reset and
+no indicators (see [Backends → Power](Backends.md#power)). The idle timeouts and the lock screen are planned.
+
+```text
+POWER MODE
+Power mode
+Standard performance and power use
+  ●────────────────────────●────────────────────────●
+Power Saver               Balanced            Performance
+Save power on battery                                       [  ●]
+Lowers the power use by itself while the computer runs on battery
+Performance is reduced because the computer is on your lap.
+
+BATTERY
+Charge                                           ████████░░░
+80 % · Plugged in, not charging
+Health
+102 % of its original capacity · 44 charge cycles · Lithium polymer
+Limit charging to protect the battery          [Change…]  [  ●]
+Stops charging at 80 % and charges again below 75 %
+Set by /etc/tmpfiles.d/battery-charge-threshold.conf. Change it there or with Change…: …
+```
+
+- **Power mode:** a slider with a stop per profile the computer offers, from the least power on the left; it snaps to
+  the stops while dragged and switches when it lands on another one. The stops' names sit under it (the first at the
+  left edge, the last at the right), and the line above says what the profile at the slider does. A change made
+  elsewhere (a key, a bar, `powerprofilesctl`) shows within a moment. _Save power on battery_ shows only with
+  power-profiles-daemon 0.30 or later. Below the slider: why performance is reduced, and each app that holds a profile
+  (_com.example.Game keeps Performance on: Playing_). Without the daemon, a line says that switching needs
+  power-profiles-daemon or tuned-ppd; the slider comes once it starts.
+- **Battery:** a section per battery of the computer (named by maker and model when there are several): the charge with
+  the state and the time left or until full, the health (capacity against the design, the charge cycles, the technology;
+  each only where the battery reports it), and the charge limit where the firmware has one, with its limits. On a
+  computer without a battery, or without UPower, the section doesn't show.
+- **The charge limit's switch** shows the limit the kernel has in effect. A limit set by a file of the system
+  (tmpfiles.d, TLP) or by hand is locked here, with a note naming the file, because switching it through UPower would
+  undo it until the next start.
+- **Change…** (where the kernel has thresholds) opens a dialog with _Stop charging at_ and _Start charging again below_.
+  Sway Things can't write the system's limits, so it shows the command that does, to copy: it writes
+  `/etc/tmpfiles.d/sway-things-battery.conf` and applies it, now and at every start. Another file that sets the limit
+  too is named with a warning; _Remove Limit_ (once that file exists) gives the command that removes it. The page reads
+  the limit again when the dialog closes.
+- **A refused change** (polkit, in a session that isn't the active one) shows its reason under the section, and the
+  controls go back to what the daemon has.
+- From a key or a bar module: `sway-things power-profile set power-saver`; no key is bound by default.
+
 ### Region & Time
 
 The Region & Time page shows systemd-timedated's live state in its _Date & Time_ section; only the automatic time zone
@@ -1178,6 +1226,11 @@ being dragged stays under the pointer when its first change stores a value.
   displays that overlap (Displays), apps that can't read the settings (Apps Look & Feel). Every page draws them alike,
   as a framed box like a section with an icon (information, or a warning when something keeps the page from working),
   the text and, where there is something to do, one button.
+- **Commands and lines to copy** (a command for a terminal, a line for a config file) are always a block of their own,
+  set off from the text around them, in monospace: a command starts with a dim `$`, a line has none. The block wraps
+  only between words, never with a hyphen, and puts each part of a long command (`&&`, `||`, `|`) on a line of its own
+  ending in `\`; what is copied is the text as given. Its copy button sits inside it (_Copy Command_, _Copy Line_) and
+  shows a check with _Copied_ for two seconds. The welcome screen keeps its labeled _Copy_ button, its main action.
 
 ## First run: instructions only
 

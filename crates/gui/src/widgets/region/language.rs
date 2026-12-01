@@ -428,7 +428,7 @@ fn choices(default: String, installed: &[(String, String)]) -> Vec<(String, Stri
 }
 
 /// The notice below the list that says how to add a missing language on `family`: the command,
-/// where Sway Things knows it, on a line of its own with _Copy_.
+/// where Sway Things knows it, in a block to copy.
 fn add_notice(family: Family) -> gtk::Box {
     let command = locales::add_command(family);
     let text = notice::text(if command.is_some() {
@@ -441,28 +441,12 @@ fn add_notice(family: Family) -> gtk::Box {
              add more."
         ))
     });
-    let content = gtk::Box::new(gtk::Orientation::Vertical, 6);
+    let content = gtk::Box::new(gtk::Orientation::Vertical, 8);
     content.append(&text);
-    let copy = command.map(|command| {
-        let line = gtk::Label::new(Some(command));
-        line.set_xalign(0.0);
-        line.set_wrap(true);
-        line.set_wrap_mode(gtk::pango::WrapMode::Char);
-        line.set_selectable(true);
-        line.add_css_class("monospace");
-        line.add_css_class(style::DIM);
-        content.append(&line);
-        let copy = gtk::Button::with_label(tr(msg!("Copy")));
-        copy.update_property(&[gtk::accessible::Property::Label(tr(msg!(
-            "Copy the command"
-        )))]);
-        copy.connect_clicked(move |button| {
-            button.clipboard().set_text(command);
-            button.set_label(tr(msg!("Copied")));
-        });
-        copy
-    });
-    let added = notice::notice(Tone::Info, &content, copy.as_ref());
+    if let Some(command) = command {
+        content.append(crate::widgets::CopyBlock::command(command).widget());
+    }
+    let added = notice::notice(Tone::Info, &content, None);
     added.set_margin_top(12);
     added
 }

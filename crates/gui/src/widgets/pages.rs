@@ -2,16 +2,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! The one place a page is built: one exhaustive `match` over the pages, so a new page can't be
-//! forgotten. The live pages (Sound, Bluetooth, Network, Region & Time, Printers & Scanners) are
-//! built around a handle from the core at the endpoints of [`Services`]; every other page from
-//! the registry ([`PageView::for_settings`]), with its own parts.
+//! forgotten. The live pages (Sound, Bluetooth, Network, Region & Time, Power & Lock, Printers &
+//! Scanners) are built around a handle from the core at the endpoints of [`Services`]; every
+//! other page from the registry ([`PageView::for_settings`]), with its own parts.
 
 use gtk::prelude::*;
 use sway_things_core::registry::{self, Page, Registry, Value};
 
 use super::{
-    BluetoothPage, NetworkPage, PageView, Placeholder, PrintersPage, RegionTimePage, Services,
-    SoundPage,
+    BluetoothPage, NetworkPage, PageView, Placeholder, PowerLockPage, PrintersPage, RegionTimePage,
+    Services, SoundPage,
 };
 use crate::i18n::{msg, tr};
 use crate::model::Model;
@@ -73,25 +73,11 @@ pub fn build_page(page: Page, model: Option<&Model>, services: &Services) -> Pag
             live_view(page, &body, body.advanced_button())
         }
         // Live state from timedated; only the automatic time zone comes from the model.
-        Page::RegionTime => {
-            let body = RegionTimePage::new(&endpoints.region, model);
-            let view = live_view(page, &body, None);
-            if let Some(model) = model.filter(|model| model.error().is_none()) {
-                let weak = body.downgrade();
-                follow(
-                    model,
-                    registry::region::AUTOMATIC_TIMEZONE,
-                    is_on,
-                    move |on| {
-                        if let Some(body) = weak.upgrade() {
-                            body.set_automatic_timezone(on);
-                        }
-                    },
-                );
-                view.set_rows(body.rows());
-                view.add_page_reset(model, page);
-            }
-            view
+        Page::RegionTime => region_time_page(page, model, &endpoints.region),
+        // Live state from power-profiles-daemon and UPower: nothing of it comes from the model.
+        Page::PowerLock => {
+            let body = PowerLockPage::new(&endpoints.power);
+            live_view(page, &body, None)
         }
         // Live state from CUPS and SANE: nothing of it comes from the model.
         Page::PrintersScanners => {
@@ -120,12 +106,38 @@ pub fn build_page(page: Page, model: Option<&Model>, services: &Services) -> Pag
         | Page::Notifications
         | Page::AppsAutostart
         | Page::ScreenshotsClipboard
-        | Page::PowerLock
         | Page::BrightnessNightLight
         | Page::Accessibility
         | Page::Environment
         | Page::About => settings_page(page, model, services),
     }
+}
+
+/// Region & Time: live state from timedated at `bus`, with the row of the automatic time zone
+/// from `model`.
+fn region_time_page(
+    page: Page,
+    model: Option<&Model>,
+    bus: &sway_things_core::region::Bus,
+) -> PageView {
+    let body = RegionTimePage::new(bus, model);
+    let view = live_view(page, &body, None);
+    if let Some(model) = model.filter(|model| model.error().is_none()) {
+        let weak = body.downgrade();
+        follow(
+            model,
+            registry::region::AUTOMATIC_TIMEZONE,
+            is_on,
+            move |on| {
+                if let Some(body) = weak.upgrade() {
+                    body.set_automatic_timezone(on);
+                }
+            },
+        );
+        view.set_rows(body.rows());
+        view.add_page_reset(model, page);
+    }
+    view
 }
 
 /// A page built from the registry, with its parts; a placeholder while the settings load or if
