@@ -218,11 +218,12 @@ impl KanshiFiles {
         &self,
         profiles: &super::profiles::Profiles,
         placing: Option<super::workspaces::Placing>,
+        lid: bool,
     ) -> String {
         let theirs = self.after_ours();
         let ask = super::mirror::installed() && self.includes_after_ours().is_empty();
         let from = Self::shown(&self.config);
-        super::profiles::kanshi_config_with(profiles, placing, &theirs, &from, ask)
+        super::profiles::kanshi_config_with(profiles, placing, lid, &theirs, &from, ask)
     }
 
     /// `path` as people write it: with `~` for the home directory.
@@ -272,8 +273,9 @@ impl KanshiFiles {
         &self,
         profiles: &Profiles,
         places: Option<Placing>,
+        lid: bool,
     ) -> Result<bool, KanshiError> {
-        let wrote = self.write(&self.config_for(profiles, places))?;
+        let wrote = self.write(&self.config_for(profiles, places, lid))?;
         if wrote {
             reload().await;
         }

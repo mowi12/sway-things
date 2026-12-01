@@ -30,6 +30,7 @@ mod files;
 mod finding;
 mod found;
 mod kanshi;
+mod lid;
 pub mod report;
 mod scanners;
 #[cfg(test)]
@@ -92,6 +93,9 @@ pub struct Checkup<'a, V> {
     /// Sway Things' files of the Environment page and the XDG desktop portals; `None` for a
     /// checkup that doesn't look at the machine.
     pub environment: Option<environment::EnvironmentCheck>,
+    /// What logind does when the lid closes with another display on; `None` without logind or
+    /// for a checkup that doesn't look at the machine.
+    pub lid_docked: Option<crate::power::logind::Action>,
 }
 
 impl<'a, V: Validate> Checkup<'a, V> {
@@ -144,6 +148,7 @@ impl<'a, V: Validate> Checkup<'a, V> {
             apps: apps::AppsCheck::for_user().await,
             scanners: Some(scanners),
             environment: environment::EnvironmentCheck::for_user().await,
+            lid_docked: crate::power::logind::docked_action(&crate::power::Bus::System).await,
         }
     }
 }
@@ -176,6 +181,7 @@ impl<'a, V: Validate> Checkup<'a, V> {
             apps: None,
             scanners: None,
             environment: None,
+            lid_docked: None,
         }
     }
 }
@@ -225,6 +231,7 @@ impl<V: Validate> Checkup<'_, V> {
             &mut findings,
         );
         self.history_twice(&mut findings);
+        self.lid(&mut findings);
         progress(Step::Section(Section::Generated));
         self.files(generated.as_deref(), &mut findings, &mut progress)
             .await;

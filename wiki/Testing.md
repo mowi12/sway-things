@@ -121,6 +121,12 @@ logind's actions (`power::logind`, unit tests): read from its properties with it
 empty plugged-in value as unset, every value read back as itself, and the drop-in's command with every event, refusing a
 value logind doesn't know, and the command that removes it.
 
+The laptop's lid (`outputs::lid`, unit tests): the `bindswitch` lines and the `unbindswitch` commands, the user's own
+bindings of the lid found but ours, the panel turned off only while another display is on (not one that shows the
+panel's picture), and the note of one sway session; kanshi's profiles of ours and the copies of the user's ending with
+`hook lid` while the switch is on (`outputs::profiles`); `doctor`'s `lid_bound_twice` and `lid_docked`. The sample
+settings switch it on, so `generated/*/80-hooks.conf` has the two lines and passes `sway --validate`.
+
 ## Architecture tests
 
 `crates/architecture` (dev only, no default member) parses the sources of `core`, `cli` and `gui` with `syn` and builds
@@ -266,6 +272,10 @@ virtual DRM node): apply over IPC, read back, validate generated files (incl. `9
   the file of ours without its `exec swaymsg workspace` lines, kanshi applies the user's display setup, the workspaces
   stand round robin, also after a `reload` and after the user changed their profile (that step needs `kanshictl`); not
   on SwayFX, which can't apply a display setup without a render node
+- The lid's switch (`crates/cli/tests/kanshi_sway.rs`, in a headless sway of its own with two displays, not on SwayFX):
+  `set lid.panel_off true` writes the `bindswitch` lines and binds them in sway at once, `hook lid closed` turns no
+  headless display off (none is built in), `hook lid open` turns on the display noted as turned off for the lid and
+  removes the note, and a display switched off without a note stays off
 - The IPC client's tests (`crates/core/tests/ipc.rs`; all built in the containers, skipped by a plain `cargo test`):
   compositor detection, a command read back, sway's message for a rejected command, version gating, every typed reply,
   tick and workspace events, the device watch on a session without devices

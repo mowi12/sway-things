@@ -192,6 +192,7 @@ pub(super) async fn run_notification_hook(
         | Hook::Workspaces
         | Hook::Mirror
         | Hook::NewDisplay
+        | Hook::Lid { .. }
         | Hook::Clipboard
         | Hook::NightLight
         | Hook::Idle { .. }

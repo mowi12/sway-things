@@ -1160,6 +1160,7 @@ fn doctor_without_sway_skips_validation() {
         apps: None,
         scanners: None,
         environment: None,
+        lid_docked: None,
     };
     let mut out = Vec::new();
     let exit = block_on(doctor(
@@ -1225,6 +1226,7 @@ fn doctor_looking(setup: &Setup, args: &DoctorArgs, look: &Look) -> (Exit, Strin
         apps: None,
         scanners: None,
         environment: None,
+        lid_docked: None,
     };
     let mut out = Vec::new();
     let exit = block_on(doctor_with(
@@ -1391,6 +1393,7 @@ fn doctor_starts_with_the_system_details() {
         apps: None,
         scanners: None,
         environment: None,
+        lid_docked: None,
     };
     let system = debian_details(setup.session.applier.compositor());
     let mut out = Vec::new();

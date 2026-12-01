@@ -47,12 +47,17 @@ struct Inner {
     held: gtk::Label,
     /// The explanation below the list.
     explanation: gtk::Label,
+    /// The warning while the Displays page turns the panel off with the lid and logind does
+    /// something else than nothing then.
+    docked: gtk::Label,
     /// Opens the dialog; only where systemd-logind takes a drop-in.
     change: gtk::Button,
     read: RefCell<Option<Read>>,
     bus: Bus,
     /// Whether locking happens on logind's lock, for the note in the dialog.
     locks: Box<dyn Fn() -> bool>,
+    /// Whether the lid's switch of the Displays page is on.
+    lid_on: Box<dyn Fn() -> bool>,
     /// The read that runs, ended when another starts or the section goes.
     task: RefCell<Option<glib::JoinHandle<()>>>,
 }
@@ -68,12 +73,13 @@ impl Drop for Inner {
 impl LogindSection {
     /// The section, appended to `content` (as its `first`), with logind on `bus`, hidden until
     /// logind answers. `locks` says whether a session lock locks the screen: logind's `lock`
-    /// asks for one.
+    /// asks for one; `lid_on` whether the Displays page turns the panel off with the lid.
     pub fn new(
         content: &gtk::Box,
         bus: &Bus,
         first: bool,
         locks: impl Fn() -> bool + 'static,
+        lid_on: impl Fn() -> bool + 'static,
     ) -> Self {
         let title = tr(msg!("Lid and Power Button"));
         let root = gtk::Box::new(gtk::Orientation::Vertical, 0);
@@ -107,6 +113,9 @@ impl LogindSection {
         list.append(&held_row);
         root.append(&list);
 
+        let docked = note(false);
+        docked.add_css_class("warning");
+        root.append(&docked);
         let explanation = note(false);
         explanation.set_visible(true);
         root.append(&explanation);
@@ -122,10 +131,12 @@ impl LogindSection {
             values,
             held,
             explanation,
+            docked,
             change,
             read: RefCell::default(),
             bus: bus.clone(),
             locks: Box::new(locks),
+            lid_on: Box::new(lid_on),
             task: RefCell::default(),
         });
         let weak = Rc::downgrade(&inner);
@@ -243,6 +254,15 @@ impl Inner {
         });
         self.held
             .set_text(&read.actions.power_key_long_press.text().translated());
+        let docked = (self.lid_on)() && read.actions.lid_docked != Action::Ignore;
+        self.docked.set_visible(docked);
+        if docked {
+            self.docked.set_text(tr(msg!(
+                "The Displays page turns the built-in display off when the lid closes with \
+                 another display on, but logind also acts then: set With another display on to \
+                 Do nothing, or the computer won't stay on with the lid closed."
+            )));
+        }
         self.change.set_visible(drop_in);
         self.read.replace(Some(read));
     }

@@ -12,6 +12,7 @@ pub mod hooks;
 pub mod kanshi;
 pub mod kanshi_config;
 pub mod layout;
+pub mod lid;
 pub mod mirror;
 pub mod modes;
 pub mod new_display;

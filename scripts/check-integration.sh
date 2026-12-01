@@ -11,8 +11,8 @@
 # ci/integration/parser.conf that sway reports (crates/core/tests/sway_config_sway.rs), and a setting that is changed
 # end to end and must survive a reload (crates/core/tests/apply_sway.rs), and the `sway-things` binary changing settings
 # (crates/cli/tests/cli_sway.rs), starting swayidle with the idle settings and having it run our hook (the screens not
-# on SwayFX), and placing the workspaces while the user's own kanshi profile sets up the displays, in a headless sway
-# of its own with two displays and kanshi, not on SwayFX (crates/cli/tests/kanshi_sway.rs). The BlueZ
+# on SwayFX), and placing the workspaces while the user's own kanshi profile sets up the displays and the lid's hook,
+# in a headless sway of its own with two displays and kanshi, not on SwayFX (crates/cli/tests/kanshi_sway.rs). The BlueZ
 # and NetworkManager backends run against python-dbusmock on a private bus (crates/core/tests/bluetooth_bluez.rs,
 # crates/core/tests/network_nm.rs), the notification daemons against stand-ins on a private bus
 # (crates/core/tests/notifications_bus.rs), systemd-timedated and geoclue against stand-ins on a private bus

@@ -345,6 +345,36 @@ impl Logind {
     }
 }
 
+/// Whether the laptop's lid is closed, as logind says (`LidClosed`, false without a lid); `None`
+/// without logind.
+pub async fn lid_closed(bus: &Bus) -> Option<bool> {
+    let connection = bus.connect().await?.ok()?;
+    let reply = connection
+        .call_method(
+            Some(LOGIND),
+            LOGIND_PATH,
+            Some("org.freedesktop.DBus.Properties"),
+            "Get",
+            &(LOGIND_MANAGER, "LidClosed"),
+        )
+        .await
+        .ok()?;
+    let value: OwnedValue = reply.body().deserialize().ok()?;
+    bool::try_from(value).ok()
+}
+
+/// What logind does when the lid closes while another display is on, read on `bus`; `None`
+/// without logind. The lid's switch of the Displays page says so when it isn't _Do nothing_, as
+/// the computer would then sleep or lock as the panel turns off.
+pub async fn docked_action(bus: &Bus) -> Option<Action> {
+    let logind = Logind::connect(bus).await.ok()?;
+    logind
+        .actions()
+        .await
+        .ok()
+        .map(|actions| actions.lid_docked)
+}
+
 /// Whether systemd-logind is the one to give a drop-in: systemd runs the computer.
 pub fn takes_drop_in() -> bool {
     Path::new(SYSTEMD_RUNS).is_dir()

@@ -7,7 +7,9 @@
 //! returns what they say ([`Done`]) for the front ends to report.
 
 use crate::capture::clipboard;
+use crate::ipc::IpcError;
 use crate::night_light;
+use crate::outputs::lid;
 use crate::power::idle;
 use crate::wallpaper;
 
@@ -35,6 +37,12 @@ pub enum FollowUp {
         settings: idle::Settings,
         /// Whether the user's config starts swayidle itself.
         external: bool,
+    },
+    /// The lid's switch is bound in sway or not, and the lid applied as it is
+    /// ([`lid::sync`]).
+    SyncLid {
+        /// Whether the switch is on (and the user's config doesn't bind the lid).
+        on: bool,
     },
     /// The timers of the wallpaper collections start again for `timers`
     /// ([`wallpaper::reschedule`]), if a systemd user manager runs them.
@@ -70,6 +78,8 @@ pub enum Done {
         /// Whether the user's config starts swayidle itself.
         external: bool,
     },
+    /// The lid's switch in sway, and the panels.
+    Lid(Result<(), IpcError>),
     /// The timers of the wallpaper collections.
     Wallpaper(Result<(), wallpaper::CycleError>),
     /// A service; the error `systemctl` reported.
@@ -93,6 +103,16 @@ impl FollowUp {
                 result: blocking::unblock(move || idle::sync_with(|| settings, external)).await,
                 external,
             },
+            Self::SyncLid { on } => {
+                let profiles = blocking::unblock(|| {
+                    crate::paths::Paths::from_env().ok().and_then(|paths| {
+                        crate::outputs::profiles::Profiles::load(paths.displays()).ok()
+                    })
+                })
+                .await;
+                let lid_closed = crate::power::logind::lid_closed(&crate::power::Bus::System).await;
+                Done::Lid(lid::sync(on, lid_closed, profiles.as_ref()).await)
+            }
             Self::RescheduleWallpaper { timers } => {
                 // Without a user manager, the pictures change at login only.
                 if !wallpaper::has_timers() {

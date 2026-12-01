@@ -53,6 +53,7 @@ fn ours(theirs: &[UserProfile], placing: Option<Placing>) -> String {
     kanshi_config_with(
         &Profiles::empty(Path::new("/nonexistent")),
         placing,
+        false,
         theirs,
         FROM,
         false,

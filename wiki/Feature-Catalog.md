@@ -114,8 +114,8 @@ Workspace placement: see [Workspaces](#workspaces).
 
 #### Laptop lid (opt-in)
 
-- [ ] 🟡 Lid closed with another screen active → turn off the built-in panel and move its workspaces; restore on open.
-      `bindswitch` lines in our include call `sway-things hook lid closed|open`
+- [x] 🟡 Lid closed with another screen active → turn off the built-in panel and move its workspaces; restore on open.
+      `bindswitch` lines in our include call `sway-things hook lid closed|open`; kanshi's profiles apply the lid too
 
 **Maybe:** 🟡 adaptive sync / VRR per output · 🟡 sway-only output options (allow tearing, 10-bit, subpixel, scale
 filter, ICC profile) · 🟡 custom modes / modelines · 🟡 show which profile is active and why · 🟡 per-profile custom

@@ -21,6 +21,7 @@ use gtk::subclass::prelude::*;
 use sway_things_core::power::{
     Battery, Bus, Error, PowerProfiles, Profile, Profiles, State, Upower,
 };
+use sway_things_core::registry::{Registry, Value};
 
 use self::idle::IdleSection;
 use self::lock_screen::LockScreenSection;
@@ -108,9 +109,20 @@ impl PowerLockPage {
                 .and_then(glib::WeakRef::upgrade)
                 .is_some_and(|model| idle::settings_of(&model).on)
         };
+        let weak = model.map(Model::downgrade);
+        let lid_on = move || {
+            weak.as_ref()
+                .and_then(glib::WeakRef::upgrade)
+                .is_some_and(|model| {
+                    Registry::builtin()
+                        .get(sway_things_core::outputs::lid::ENABLED)
+                        .and_then(|setting| model.view(setting, None))
+                        .is_some_and(|view| view.value == Value::Bool(true))
+                })
+        };
         crate::cell::init(
             &page.imp().logind,
-            LogindSection::new(content, bus, model.is_none(), locks),
+            LogindSection::new(content, bus, model.is_none(), locks, lid_on),
         );
         if let Some(model) = model {
             crate::cell::init(

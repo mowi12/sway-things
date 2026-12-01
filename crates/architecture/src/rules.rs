@@ -100,6 +100,8 @@ pub const FRONT_END_VALUES: &[&str] = &[
     // maps its arguments to them.
     "core::command::hook::IdleAction",
     "core::command::hook::PowerSource",
+    // What the lid did, which the command line maps its argument to.
+    "core::command::hook::LidAction",
     "core::ipc::compositor::Compositor",
     // An error a page or the command line shows as text.
     "core::ipc::IpcError",

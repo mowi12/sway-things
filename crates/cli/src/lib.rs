@@ -36,6 +36,7 @@ use change::{Change, Reset, fail, get, reset, set, show_generated};
 use clap::builder::PossibleValuesParser;
 use clap::{Parser, Subcommand};
 use displays::{Displays, note_kanshi};
+pub use hook::LidArg;
 use hook::{hook_for_user, run_hook};
 use sway_things_core::apply::{Applier, Opened};
 use sway_things_core::command;
@@ -325,6 +326,14 @@ pub enum Hook {
     /// the same picture or extends the desktop, and remember the answer: run by kanshi when one
     /// display more than such a combination is connected
     NewDisplay,
+    /// Turn the built-in display off while the lid is closed and another display is on, and on
+    /// again when it opens, as the Displays page says: sway's lid switch runs these. Without an
+    /// action, as the lid is now: run by kanshi after it set up the displays
+    Lid {
+        /// What the lid did; without, as logind says it is now
+        #[arg(value_enum)]
+        action: Option<LidArg>,
+    },
     /// Show the next picture of each wallpaper collection whose time has come, and start the
     /// timers of those that change daily or after an interval: run when sway starts while a
     /// display shows a collection
@@ -438,6 +447,7 @@ impl Hook {
             Self::Workspaces => command::Hook::Workspaces,
             Self::Mirror => command::Hook::Mirror,
             Self::NewDisplay => command::Hook::NewDisplay,
+            Self::Lid { .. } => command::Hook::Lid,
             Self::Wallpaper => command::Hook::Wallpaper,
             Self::Clipboard => command::Hook::Clipboard,
             Self::NightLight => command::Hook::NightLight,
@@ -602,10 +612,16 @@ fn report_follow_up(done: Done, io: &mut Io<'_, '_, '_>) {
             io.error(error.text().translated());
         }
         Done::Wallpaper(Err(error)) => io.warn(error.text().translated()),
+        Done::Lid(Err(error)) => {
+            io.error(error.text().translated());
+        }
         Done::Service(Err(error)) => {
             io.error(error);
         }
-        Done::Clipboard(Ok(_)) | Done::Wallpaper(Ok(())) | Done::Service(Ok(())) => {}
+        Done::Clipboard(Ok(_))
+        | Done::Lid(Ok(()))
+        | Done::Wallpaper(Ok(()))
+        | Done::Service(Ok(())) => {}
     }
 }
 

@@ -15,12 +15,15 @@ use sway_things_core::apps;
 use sway_things_core::bar::{self, process};
 use sway_things_core::capture::clipboard::{self, Synced};
 use sway_things_core::capture::{self as capture, HISTORY, Settings};
+use sway_things_core::command::LidAction;
 use sway_things_core::generate::Validate;
 use sway_things_core::i18n::{Text, trf};
 use sway_things_core::ipc::IpcError;
 use sway_things_core::msg;
 use sway_things_core::outputs::hooks::{self, HookEnv};
 use sway_things_core::paths::Paths;
+use sway_things_core::power::Bus as PowerBus;
+use sway_things_core::power::logind;
 use sway_things_core::region::geo::{self, Detected};
 use sway_things_core::region::{Bus as RegionBus, Timedate};
 use sway_things_core::registry::region::AUTOMATIC_TIMEZONE;
@@ -107,6 +110,7 @@ async fn run_app_hook(hook: &Hook, err: &mut Stream<'_>) -> Option<Exit> {
         | Hook::Workspaces
         | Hook::Mirror
         | Hook::NewDisplay
+        | Hook::Lid { .. }
         | Hook::Clipboard
         | Hook::NightLight
         | Hook::Idle { .. }
@@ -146,6 +150,7 @@ pub(super) async fn run_without_session(
         | Hook::Workspaces
         | Hook::Mirror
         | Hook::NewDisplay
+        | Hook::Lid { .. }
         | Hook::Wallpaper
         | Hook::NightLight
         | Hook::Idle { action: None }
@@ -154,11 +159,38 @@ pub(super) async fn run_without_session(
 }
 
 /// A hook of the displays ([`Needs::Client`](sway_things_core::command::Needs::Client)) for the
-/// user who runs `sway-things`, with their settings files ([`hooks::run`]).
+/// user who runs `sway-things`, with their settings files ([`hooks::run`], [`hooks::lid`]).
+/// `hook displays` and `hook lid` without an action get the lid as logind says it is.
 pub(super) async fn hook_for_user(hook: &Hook, err: &mut Stream<'_>) -> Exit {
     let mut problems = Vec::new();
-    let ran = hooks::run(hook.name(), &HookEnv::from_env(), &mut problems).await;
+    let mut env = HookEnv::from_env();
+    if matches!(hook, Hook::Displays | Hook::Lid { action: None }) {
+        env.lid_closed = logind::lid_closed(&PowerBus::System).await;
+    }
+    let ran = match hook {
+        Hook::Lid { action } => hooks::lid(action.map(LidArg::action), &env, env.lid_closed).await,
+        _ => hooks::run(hook.name(), &env, &mut problems).await,
+    };
     report_display_hook(ran, &problems, err)
+}
+
+/// What the lid did, as sway's `bindswitch` lines name it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, clap::ValueEnum)]
+pub enum LidArg {
+    /// The lid closed
+    Closed,
+    /// The lid opened
+    Open,
+}
+
+impl LidArg {
+    /// The core's action this one is.
+    pub fn action(self) -> LidAction {
+        match self {
+            Self::Closed => LidAction::Closed,
+            Self::Open => LidAction::Open,
+        }
+    }
 }
 
 /// A hook in a session that runs already (as the tests do; for the user, `run_for_user` runs
@@ -193,6 +225,7 @@ pub(super) async fn run_hook<V: Validate>(
             return hook_clipboard(|| history, io.err);
         }
         Hook::Displays
+        | Hook::Lid { .. }
         | Hook::Workspaces
         | Hook::Mirror
         | Hook::Launch { .. }

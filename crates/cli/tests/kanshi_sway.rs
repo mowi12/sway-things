@@ -4,12 +4,13 @@
 //! The workspaces placed by Sway Things while the user's own kanshi profile sets up the
 //! displays, against a real sway and a real kanshi: the user's display setup applies, their own
 //! `exec swaymsg workspace` lines don't, and the placement survives a reload of sway and an
-//! edit of their profile.
+//! edit of their profile. And the lid's switch of the Displays page: sway binds the lid at once,
+//! and opening the lid turns on only the display noted as turned off for it.
 //!
-//! This test needs sway and kanshi, so a plain `cargo test` skips it.
-//! `scripts/check-integration.sh` runs it with `--ignored`. It starts a headless sway of its own
-//! (two displays, its own runtime directory), so the session the other tests share keeps its one
-//! display and no kanshi. Not on SwayFX, which can't apply a display setup in a container.
+//! These tests need sway (and kanshi), so a plain `cargo test` skips them.
+//! `scripts/check-integration.sh` runs them with `--ignored`. Each starts a headless sway of its
+//! own (two displays, its own runtime directory), so the session the other tests share keeps its
+//! one display and no kanshi. Not on SwayFX, which can't apply a display setup in a container.
 
 use std::error::Error;
 use std::fs;
@@ -134,6 +135,16 @@ impl Sway {
             .as_f64()
     }
 
+    /// Whether the output `name` is on.
+    fn active(&self, name: &str) -> Option<bool> {
+        self.json("get_outputs")
+            .ok()?
+            .as_array()?
+            .iter()
+            .find(|output| output["name"] == name)?["active"]
+            .as_bool()
+    }
+
     /// The output the workspace `number` is on, if it is open.
     fn workspace_output(&self, number: i64) -> Option<String> {
         self.json("get_workspaces")
@@ -199,6 +210,15 @@ fn runs(name: &str) -> bool {
             fs::read_to_string(entry.path().join("comm")).is_ok_and(|comm| comm.trim() == name)
         })
     })
+}
+
+/// Whether the `sway` on `PATH` is SwayFX, which can't apply a display setup in a container:
+/// its renderer needs a render node to allocate buffers.
+fn swayfx() -> Result<bool> {
+    let version = Command::new("sway").arg("--version").output()?;
+    Ok(String::from_utf8_lossy(&version.stdout)
+        .to_lowercase()
+        .contains("swayfx"))
 }
 
 /// Whether `program` is on `PATH`.
@@ -330,5 +350,75 @@ fn the_workspaces_are_placed_while_the_users_own_kanshi_profile_sets_up_the_disp
         );
         assert_round_robin(&sway, "after the user's profile changed")?;
     }
+    Ok(())
+}
+
+#[test]
+#[ignore = "needs sway; run scripts/check-integration.sh"]
+fn the_lid_is_bound_at_once_and_opening_it_turns_on_only_what_was_turned_off() -> Result<()> {
+    if swayfx()? {
+        eprintln!("Skipped: SwayFX can't turn a display on in a container");
+        return Ok(());
+    }
+    let home = tempfile::tempdir()?;
+    let runtime = home.path().join("runtime");
+    let config_home = home.path().join("config");
+    let state_home = home.path().join("state");
+    for dir in [&runtime, &config_home, &state_home] {
+        fs::create_dir_all(dir)?;
+    }
+    // Wayland wants a runtime directory only its user can enter.
+    fs::set_permissions(&runtime, fs::Permissions::from_mode(0o700))?;
+    let sway_config = home.path().join("sway.conf");
+    fs::write(
+        &sway_config,
+        format!(
+            "include {}/sway/sway-things/*.conf\n",
+            config_home.display()
+        ),
+    )?;
+    let sway = Sway::start(&runtime, &config_home, &state_home, &sway_config)?;
+    let created = sway.msg(&["create_output"])?;
+    assert!(created.status.success(), "{created:?}");
+
+    // Switched on: the generated file binds the lid, and sway has the bindings at once.
+    let set = sway.sway_things(&["set", "lid.panel_off", "true"])?;
+    assert_eq!(set.status.code(), Some(0), "{set:?}");
+    let hooks = fs::read_to_string(config_home.join("sway/sway-things/80-hooks.conf"))?;
+    assert!(
+        hooks.contains(
+            "bindswitch --locked --no-warn --reload lid:on exec sway-things hook lid closed\n"
+        ),
+        "{hooks}"
+    );
+    // sway refuses to take away a binding it doesn't have. `--`: `--locked` isn't swaymsg's.
+    let unbound = sway.msg(&["--", "unbindswitch", "--locked", "lid:on"])?;
+    assert!(unbound.status.success(), "lid:on wasn't bound: {unbound:?}");
+
+    // Neither headless display is a built-in panel: closing the lid turns nothing off.
+    let closed = sway.sway_things(&["hook", "lid", "closed"])?;
+    assert_eq!(closed.status.code(), Some(0), "{closed:?}");
+    assert_eq!(sway.active("HEADLESS-1"), Some(true));
+    assert_eq!(sway.active("HEADLESS-2"), Some(true));
+
+    // A display noted as turned off for the lid comes back when it opens, and the note goes.
+    let off = sway.msg(&["output", "HEADLESS-2", "disable"])?;
+    assert!(off.status.success(), "{off:?}");
+    let note = runtime.join("sway-things-lid");
+    fs::write(&note, format!("{}\nHEADLESS-2\n", sway.socket.display()))?;
+    let open = sway.sway_things(&["hook", "lid", "open"])?;
+    assert_eq!(open.status.code(), Some(0), "{open:?}");
+    assert!(
+        wait_for(|| (sway.active("HEADLESS-2") == Some(true)).then_some(())).is_some(),
+        "HEADLESS-2 stayed off\n{}",
+        sway.log()
+    );
+    assert!(!note.exists());
+    // Opening again turns nothing on: a display switched off on purpose stays off.
+    let off = sway.msg(&["output", "HEADLESS-2", "disable"])?;
+    assert!(off.status.success(), "{off:?}");
+    let open = sway.sway_things(&["hook", "lid", "open"])?;
+    assert_eq!(open.status.code(), Some(0), "{open:?}");
+    assert_eq!(sway.active("HEADLESS-2"), Some(false));
     Ok(())
 }

@@ -42,6 +42,7 @@ mod effects;
 pub mod environment;
 pub mod idle;
 pub mod input;
+pub mod lid;
 mod link;
 pub mod lock_screen;
 pub mod look;
@@ -98,6 +99,7 @@ static BUILTIN: LazyLock<Registry> = LazyLock::new(|| {
     settings.extend(input::settings());
     settings.extend(cursor::settings());
     settings.extend(output::settings());
+    settings.extend(lid::settings());
     settings.extend(windows::settings());
     settings.extend(effects::settings());
     settings.extend(wallpaper::settings());

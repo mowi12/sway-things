@@ -257,6 +257,14 @@ new mode, a rotation and switching an output off go through the safety net.
   second unit of a model already seen that reports the same serial (some projectors report one for every unit) counts as
   seen and isn't asked about; plugged in again while its question waits, it isn't asked a second time. Without a
   notification server, or one without buttons, kanshi's log says why nothing was asked.
+- **Laptop Lid** (only with a built-in panel): _Turn off the built-in display when the lid closes_, off by default.
+  While it is on and another display is on, closing the lid turns the panel off and its workspaces move to the other
+  display; opening it turns the panel on again and they come back. With no other display on, the system decides
+  (logind). Below the switch: a line of the user's config that binds the lid itself, with _Open in Editor_ and how to
+  hand over (the switch waits, usable while on); a warning while logind also acts when the lid closes with another
+  display on (_With another display on_ isn't _Do nothing_; the same warning is on the Power & Lock page and in
+  `doctor`); and while the panel is off for the lid, that its settings stay as they are. The picker says _(off while the
+  lid is closed)_ for it, and what is stored for it stays on. The canvas shows only the displays that are on.
 
 ### Workspaces
 

@@ -169,6 +169,10 @@ pub enum Code {
     ToolMissing,
     /// The clipboard history is on, and the user's config starts one of its own too.
     HistoryTwice,
+    /// The lid's switch is on, and the user's config binds the lid too.
+    LidBoundTwice,
+    /// The lid's switch is on, and logind acts when the lid closes with another display on.
+    LidDocked,
     /// A generated file holds what Sway Things generates.
     FileCurrent,
     /// A generated file doesn't exist and isn't needed.
@@ -285,6 +289,8 @@ impl Code {
             Self::SettingNotCopied => "setting_not_copied",
             Self::ToolMissing => "tool_missing",
             Self::HistoryTwice => "history_twice",
+            Self::LidBoundTwice => "lid_bound_twice",
+            Self::LidDocked => "lid_docked",
             Self::FileCurrent => "file_current",
             Self::FileNotNeeded => "file_not_needed",
             Self::FileMissing => "file_missing",
@@ -359,7 +365,9 @@ impl Code {
             | Self::SettingSkipped
             | Self::SettingNotCopied
             | Self::ToolMissing
-            | Self::HistoryTwice => Section::Settings,
+            | Self::HistoryTwice
+            | Self::LidBoundTwice
+            | Self::LidDocked => Section::Settings,
             Self::FileCurrent
             | Self::FileNotNeeded
             | Self::FileMissing

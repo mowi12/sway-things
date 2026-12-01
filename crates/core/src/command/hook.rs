@@ -22,6 +22,9 @@ pub enum Hook {
     Mirror,
     /// `new-display`: asks how a display plugged in to a known combination is used.
     NewDisplay,
+    /// `lid [action]`: turns the built-in panel off or on with the lid ([`LidAction`]); without
+    /// an action, as the lid is now.
+    Lid,
     /// `wallpaper`: shows the next picture of the collections whose time has come.
     Wallpaper,
     /// `clipboard`: starts or ends the watcher of the clipboard history.
@@ -71,7 +74,9 @@ impl Hook {
             | Self::NotificationClick
             | Self::NotificationDaemon
             | Self::Quick => Needs::Nothing,
-            Self::Displays | Self::Workspaces | Self::Mirror | Self::NewDisplay => Needs::Client,
+            Self::Displays | Self::Workspaces | Self::Mirror | Self::NewDisplay | Self::Lid => {
+                Needs::Client
+            }
             Self::Gsettings | Self::Wallpaper | Self::NightLight | Self::Idle | Self::Waybar => {
                 Needs::Session
             }
@@ -85,12 +90,13 @@ impl Hook {
     }
 
     /// Every hook.
-    pub const ALL: [Self; 16] = [
+    pub const ALL: [Self; 17] = [
         Self::Gsettings,
         Self::Displays,
         Self::Workspaces,
         Self::Mirror,
         Self::NewDisplay,
+        Self::Lid,
         Self::Wallpaper,
         Self::Clipboard,
         Self::NightLight,
@@ -112,6 +118,7 @@ impl Hook {
             Self::Workspaces => "workspaces",
             Self::Mirror => "mirror",
             Self::NewDisplay => "new-display",
+            Self::Lid => "lid",
             Self::Wallpaper => "wallpaper",
             Self::Clipboard => "clipboard",
             Self::NightLight => "night-light",
@@ -239,6 +246,38 @@ impl IdleAction {
     }
 }
 
+/// What the lid did, the argument of `sway-things hook lid` that sway's `bindswitch` lines run.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum LidAction {
+    /// `closed`: the lid closed.
+    Closed,
+    /// `open`: the lid opened.
+    Open,
+}
+
+impl LidAction {
+    /// Both.
+    pub const ALL: [Self; 2] = [Self::Closed, Self::Open];
+
+    /// Its name on the command line: `closed`.
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Closed => "closed",
+            Self::Open => "open",
+        }
+    }
+
+    /// The action whose name is `name`.
+    pub fn from_name(name: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|action| action.name() == name)
+    }
+
+    /// The command line sway runs for it: `sway-things hook lid closed`.
+    pub fn line(self) -> String {
+        Hook::Lid.command_line(&[self.name()])
+    }
+}
+
 /// The option of `sway-things hook idle suspend` that names the power source.
 pub const SUSPEND_ON: &str = "--on";
 
@@ -271,7 +310,7 @@ impl PowerSource {
 
 #[cfg(test)]
 mod tests {
-    use super::{Hook, IdleAction, Needs, PowerSource};
+    use super::{Hook, IdleAction, LidAction, Needs, PowerSource};
 
     #[test]
     fn only_the_hooks_that_read_the_settings_load_the_session_and_warn_of_its_problems() {
@@ -312,9 +351,19 @@ mod tests {
                 Hook::Displays,
                 Hook::Workspaces,
                 Hook::Mirror,
-                Hook::NewDisplay
+                Hook::NewDisplay,
+                Hook::Lid
             ]
         );
+    }
+
+    #[test]
+    fn the_lid_runs_fixed_lines_only() {
+        assert_eq!(LidAction::Closed.line(), "sway-things hook lid closed");
+        assert_eq!(LidAction::Open.line(), "sway-things hook lid open");
+        for action in LidAction::ALL {
+            assert_eq!(LidAction::from_name(action.name()), Some(action));
+        }
     }
 
     #[test]
