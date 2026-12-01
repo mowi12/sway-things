@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 # The oldest supported sway: 1.10.1 from Debian 13, with the oldest supported GTK: 4.18.
-FROM debian:trixie-slim@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2
+FROM debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
 
 RUN apt-get update \
   && apt-get install -y --no-install-recommends ca-certificates cargo sway kanshi swayidle libgtk-4-dev libgtk4-layer-shell-dev libpulse-dev pkgconf fonts-dejavu-core dbus-daemon python3-dbusmock \
