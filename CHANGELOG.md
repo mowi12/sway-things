@@ -2,6 +2,61 @@
 
 All notable changes to Sway Things, written for users. git-cliff drafts each section from the Conventional Commits.
 
+## 0.8.0 (2026-12-01)
+
+A new Power & Lock page locks the screen, turns it off and suspends after a while, sets the lock screen's look, switches
+the power mode and shows the battery; the Displays page can turn the laptop's panel off when the lid closes at a desk;
+and About & Maintenance checks your setup, shows the full system details and restores earlier settings.
+
+### Pages
+
+- **Power & Lock** (new):
+  - _Lock and Turn Off_ starts swayidle: lock the screen, turn the screens off and suspend after a while, with separate
+    times on battery and plugged in, and lock before sleep. Off by default. A swayidle of your own keeps running, and
+    the page shows what it does and how to hand it over.
+  - _Lock Screen_ sets swaylock's look: following the app's theme (each display's wallpaper, the window colors and the
+    accent) or your own background, picture, indicator and colors, with blur and a clock when swaylock-effects is
+    installed. A preview shows it, and _Lock Now to Try_ locks with it.
+  - _Lid and Power Button_ shows what the system does when the lid closes (on battery, plugged in, with another display
+    on) and when the power button is pressed. These are the system's settings: _Change…_ gives the command that changes
+    them, to run in a terminal.
+  - _Power Mode_ switches between power saver, balanced and performance (power-profiles-daemon or tuned-ppd), says why
+    performance is reduced and which apps hold a mode, and can save power on battery by itself.
+  - _Battery_ shows the charge, the time left and the battery's health, and limits charging to protect it where the
+    computer supports it (through UPower, or a command to run for other limits).
+- **Displays:** _Turn off the built-in display when the lid closes_ (off by default): with another display on, closing
+  the lid turns the laptop's panel off and its workspaces move to the other display; opening it brings both back. Also
+  on the lock screen, after a reload and with kanshi. With no other display on, the system decides as before.
+- **About & Maintenance:**
+  - _Checkup_ runs the checks of `sway-things doctor` each time the page shows and lists only what needs attention, each
+    with what can be done: regenerate or overwrite a generated file, show how to add the include line, go to the setting
+    or open your config at the line. _Reload sway_ and _Copy Report_ are there too.
+  - _System Details…_ shows everything by group, with the hardware (graphics cards, displays, input devices) and, for a
+    missing tool, the command that installs it on your distribution.
+  - _Backup & Restore_ lists the earlier states of your settings with what differs from now, restores one, and exports
+    or imports your settings as one file. A restore or import can be kept or reverted, like a risky change.
+- **Brightness & Night Light:** a ThinkPad keyboard light in its automatic mode shows _Auto_ instead of full brightness.
+- **Wallpaper:** a daily collection changes at local midnight (or at the first login of the day) instead of 24 hours
+  after the last change.
+
+### App
+
+- Every command to run and every line to put into a file is shown the same way on every page: set off from the text,
+  wrapping only between words, with its copy button inside.
+
+### Command line
+
+- New: `sway-things power-profile get|set`, `history` (with `restore`), `export` and `import`.
+- `sway-things doctor` prints the system details by group with the hardware, `--json` adds them, and a missing tool
+  comes with its install command. New checks: the lid bound by your config too, and the system also acting when the lid
+  closes at a desk.
+
+### Packages
+
+- Same distributions as 0.7: openSUSE Tumbleweed, Fedora 43 and 44, Debian 13 and Ubuntu 26.04 from the openSUSE Build
+  Service; Fedora Rawhide and Debian unstable on a best-effort basis. No new requirements: swayidle, swaylock (or
+  swaylock-effects), power-profiles-daemon and UPower are optional, and a page says how to install what it needs.
+
 ## 0.7.0 (2026-11-30)
 
 A maintenance release without new pages: the window no longer stalls while Sway Things reads files or waits for
