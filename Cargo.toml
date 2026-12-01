@@ -46,7 +46,7 @@ clap_mangen = "0.3"
 colorchoice-clap = "1"
 futures-lite = { version = "2", default-features = false, features = ["std"] }
 # GLib 2.80 for ApplicationCommandLine::printerr_literal; GTK 4.18 needs GLib 2.82 anyway.
-gio = { version = "0.21", features = ["v2_80"] }
+gio = { version = "0.22", features = ["v2_80"] }
 glib-build-tools = "0.21"
 gtk = { package = "gtk4", version = "0.10", features = ["v4_18"] }
 # 0.7 is the line for gtk4 0.10; without its v1_3 feature it takes gtk4-layer-shell 1.0 (Debian 13).
@@ -55,8 +55,8 @@ gtk4-layer-shell = "0.7"
 libpulse-binding = "2"
 indicatif = { version = "0.18", default-features = false, features = ["unicode-width"] }
 # Time zones and their offsets from the system's tzdata (`/usr/share/zoneinfo`), no bundled copy.
-jiff = { version = "0.2", default-features = false, features = ["std", "tz-system", "tzdb-zoneinfo"] }
-notify = { version = "8", default-features = false }
+jiff = { version = "1.0", default-features = false, features = ["std", "tz-system", "tzdb-zoneinfo"] }
+notify = { version = "9", default-features = false }
 # Line numbers in the architecture test's messages; only that dev-only crate uses proc-macro2 as a normal dependency.
 proc-macro2 = { version = "1", default-features = false, features = ["span-locations"] }
 proptest = { version = "1", default-features = false, features = ["std"] }
