@@ -1,12 +1,14 @@
 // SPDX-FileCopyrightText: 2026 Sway Things contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! The Power & Lock page: the power mode, live from power-profiles-daemon (or tuned-ppd), and
-//! the computer's batteries with their charge limit, live from UPower.
+//! The Power & Lock page: locking, turning the screens off and suspending after a while with
+//! swayidle ([`idle`]) and the lock screen's look ([`lock_screen`]), rows of the settings Sway
+//! Things stores; the power mode, live from power-profiles-daemon (or tuned-ppd), and the
+//! computer's batteries with their charge limit, live from UPower.
 //!
-//! Sway Things stores none of it: the daemons keep the profile and the limit, and polkit lets
-//! the active session change both without a password. Names, reasons and app IDs come from the
-//! daemons and are only ever shown as plain label text.
+//! Sway Things stores nothing of the power mode and the batteries: the daemons keep the profile
+//! and the limit, and polkit lets the active session change both without a password. Names,
+//! reasons and app IDs come from the daemons and are only ever shown as plain label text.
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -19,7 +21,10 @@ use sway_things_core::power::{
     Battery, Bus, Error, PowerProfiles, Profile, Profiles, State, Upower,
 };
 
+use self::idle::IdleSection;
+use self::lock_screen::LockScreenSection;
 use crate::i18n::{msg, msg_plural, ntrf, tr, trf};
+use crate::model::Model;
 use crate::style;
 use crate::widgets::list::{heading, hint, list_row, row, section, set_hint};
 use crate::widgets::live::follow_changes;
@@ -27,7 +32,10 @@ use crate::widgets::live::follow_changes;
 /// How long to collect a burst of changes before reading a daemon again.
 const THROTTLE: Duration = Duration::from_millis(100);
 
+mod idle;
 mod limit;
+mod lock_screen;
+mod preview;
 
 mod imp {
     use std::cell::OnceCell;
@@ -40,6 +48,8 @@ mod imp {
     pub struct PowerLockPage {
         /// The only child: the sections, one below the other.
         pub content: gtk::Box,
+        pub(super) idle: OnceCell<super::IdleSection>,
+        pub(super) lock_screen: OnceCell<super::LockScreenSection>,
         pub(super) profiles: OnceCell<super::ProfileSection>,
         pub(super) batteries: OnceCell<super::BatterySection>,
     }
@@ -80,17 +90,47 @@ glib::wrapper! {
 
 impl PowerLockPage {
     /// The page with power-profiles-daemon and UPower on `bus`, which it connects to right away
-    /// and follows.
-    pub fn new(bus: &Bus) -> Self {
+    /// and follows, and with the rows of the settings it stores from `model`, if there is one.
+    pub fn new(bus: &Bus, model: Option<&Model>) -> Self {
         let page: Self = glib::Object::new();
         let content = &page.imp().content;
-        let profiles = ProfileSection::new(content);
+        if let Some(model) = model {
+            crate::cell::init(&page.imp().idle, IdleSection::new(content, model));
+            crate::cell::init(
+                &page.imp().lock_screen,
+                LockScreenSection::new(content, model),
+            );
+        }
+        let profiles = ProfileSection::new(content, model.is_none());
         profiles.follow(bus.clone());
         crate::cell::init(&page.imp().profiles, profiles);
         let batteries = BatterySection::new(content);
         batteries.follow(bus.clone());
         crate::cell::init(&page.imp().batteries, batteries);
         page
+    }
+
+    /// The rows of the settings the page stores, for search and deep links.
+    pub fn rows(&self) -> Vec<crate::widgets::SettingRow> {
+        let imp = self.imp();
+        let mut rows = imp.idle.get().map(IdleSection::rows).unwrap_or_default();
+        rows.extend(
+            imp.lock_screen
+                .get()
+                .map(LockScreenSection::rows)
+                .unwrap_or_default(),
+        );
+        rows
+    }
+
+    /// The Lock and Turn Off section, for tests.
+    pub fn idle_section(&self) -> Option<&IdleSection> {
+        self.imp().idle.get()
+    }
+
+    /// The Lock Screen section, for tests.
+    pub fn lock_screen_section(&self) -> Option<&LockScreenSection> {
+        self.imp().lock_screen.get()
     }
 
     /// The Power Mode section, for tests.
@@ -185,10 +225,10 @@ impl Drop for ProfileInner {
 }
 
 impl ProfileSection {
-    /// The section, appended to `content` as its first section.
-    fn new(content: &gtk::Box) -> Self {
+    /// The section, appended to `content`; `first` if it is the first section.
+    fn new(content: &gtk::Box, first: bool) -> Self {
         let title = tr(msg!("Power Mode"));
-        content.append(&heading(title, true));
+        content.append(&heading(title, first));
         let list = gtk::ListBox::new();
         section(&list, title);
         let missing = gtk::Label::new(None);

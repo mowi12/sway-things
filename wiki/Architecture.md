@@ -92,14 +92,14 @@ Each module starts with a doc comment that says what it is for; this map is wher
 | core | `brightness`, `night_light`, `packages` | the backlights through logind, the external monitors through ddcutil, the night light's tools and their location from the time zone, and the install command of the distribution for a missing program ([Backends](Backends.md#brightness-and-night-light)) |
 | core | `capture` | screenshots, the clipboard history and screen recording: the keys of Screenshots & Clipboard, the tools they run, notifications ([Backends](Backends.md#screenshots-clipboard-and-recording)) |
 | core | `session` | what the commands, hooks and the app share in a sway session: `process` finds the processes Sway Things started in `/proc` again, `lock` keeps two of them from doing one thing at once ([Backends](Backends.md#screenshots-clipboard-and-recording)) |
-| core | `power` | the power profile through power-profiles-daemon and the computer's batteries with their charge limit through UPower ([Power](Backends.md#power)) |
+| core | `power` | the power profile through power-profiles-daemon and the computer's batteries with their charge limit through UPower ([Power](Backends.md#power)); `power::idle`: swayidle started by its hook with the idle settings, and what swayidle runs (swaylock, the screens over IPC, logind's suspend on one power source); `power::lock_screen`: swaylock's config of the lock screen's look ([Idle and lock](Backends.md#idle-and-lock)) |
 | core | `bluetooth`, `network`, `sound`, `printers`, `scanners`, `region`, `notifications`, `gsettings`, `delegate`, `dbus` | the services and tools besides sway (the notification daemons: [Notifications](Backends.md#notifications); `bluetooth::battery`: whether Bluetooth devices charge, from UPower or the kernel), `scanners`: SANE's scanimage, what is missing for scanners, and a PDF writer; `region`: systemd-timedated, the time zones from tzdata, geoclue, the installed locales and systemd-localed; and the D-Bus helpers BlueZ, NetworkManager and the printers share ([Backends](Backends.md)) |
 | core | `environment` | Sway Things' environment.d file, collected from the settings that declare variables, and whether the session read it; `syntax` reads and expands environment.d's syntax, `files` every environment.d file in systemd's order ([Environment](Backends.md#environment)); `portals` checks the XDG desktop portals and makes Sway Things' portal configuration ([XDG desktop portals](Backends.md#xdg-desktop-portals)) |
 | core | `apps` | desktop entries, the installed apps, the terminal and launcher, the default apps, the autostart entries and their runners, and the files of other programs they need ([Apps and autostart](Backends.md#apps-and-autostart)) |
 | core | `bar` | the bar: waybar's files, what starts and runs it, the import of the user's config, swaybar's lines ([Bar](Backends.md#bar)) |
 | core | `doctor`, `system` | the checkup and the system details ([Doctor](Command-Line.md#doctor)) |
 | core | `i18n`, `theme` | translations, colors and contrast ([Internationalization](UI-Architecture.md#internationalization)) |
-| cli | `lib`, `main`, `change`, `hook`, `capture`, `notify`, `light`, `displays`, `doctor`, `output`, `prompt`, `spinner` | the arguments and `run`; get, set, reset and show-generated; the hooks; screenshot, record and clipboard; `notifications` and the hooks of the notification daemon; `brightness`, `night-light` and its hook; the displays a command names; the doctor's report, `get`'s output, the safety-net prompt, the spinner ([Command Line](Command-Line.md)) |
+| cli | `lib`, `main`, `change`, `hook`, `capture`, `notify`, `light`, `idle`, `displays`, `doctor`, `output`, `prompt`, `spinner` | the arguments and `run`; get, set, reset and show-generated; the hooks; screenshot, record and clipboard; `notifications` and the hooks of the notification daemon; `brightness`, `night-light` and its hook; `hook idle` and what swayidle runs; the displays a command names; the doctor's report, `get`'s output, the safety-net prompt, the spinner ([Command Line](Command-Line.md)) |
 | gui | `app`, `args`, `window`, `model` | the application, its argument, the main window, the settings behind it ([UI Architecture](UI-Architecture.md)) |
 | gui | `widgets` | every building block and custom page, one module each |
 | gui | `theme`, `style`, `icons`, `contrast`, `i18n`, `xkb`, `themes`, `apps`, `editor` | colors, the style sheet, bundled icons, the runtime contrast check, translations, the XKB names, the installed themes and apps (each read once at startup, off the main context), opening the editor |
@@ -486,15 +486,15 @@ stored settings, with `Line::plain`, `Line::rendered` and `Line::comment`); name
 (`other_files`, kept like the generated files through `manifest::keep`) and what happens once one of them changed
 (`when_written`); says whether a key is applied as a change of the bindings (`binds`); makes what its lines name exist
 before they are written (`prepare`, the wallpaper's links); and says what follows a change in the running session
-(`follow_ups`). Follow-ups are data (`FollowUp`: the clipboard history's watcher, the night light's tool, the timers of
-the wallpaper collections, the user manager reading environment.d again, the portals restarting); only the applier runs
-them, off its executor (`FollowUp::run`), and returns what they say (`Done`, a value the front ends may use):
-`Applier::persist` the ones of the files it wrote, `Applier::after_change` the ones of a change. A new follow-up is
-added in its participant only. So `generate` and `apply` don't name the features, and the architecture test holds them
-to it (`R7-participants`), with the few uses it allows by name and reason (`apply` works out a change of the bindings
-with `bindings::live`, on the whole table across the participants). The doctor does name them: it checks every feature
-by design, one file per feature in `doctor/`. A participant also says when a change it holds takes effect only at a
-reload (`waits_for_reload`: swaybar's font taken away).
+(`follow_ups`). Follow-ups are data (`FollowUp`: the clipboard history's watcher, the night light's tool, swayidle, the
+timers of the wallpaper collections, the user manager reading environment.d again, the portals restarting); only the
+applier runs them, off its executor (`FollowUp::run`), and returns what they say (`Done`, a value the front ends may
+use): `Applier::persist` the ones of the files it wrote, `Applier::after_change` the ones of a change. A new follow-up
+is added in its participant only. So `generate` and `apply` don't name the features, and the architecture test holds
+them to it (`R7-participants`), with the few uses it allows by name and reason (`apply` works out a change of the
+bindings with `bindings::live`, on the whole table across the participants). The doctor does name them: it checks every
+feature by design, one file per feature in `doctor/`. A participant also says when a change it holds takes effect only
+at a reload (`waits_for_reload`: swaybar's font taken away).
 
 A feature that keeps state between changes or does async work around persisting is a part of `participant::Sessions`
 instead (the notification daemon, `notifications::Session`; the bar, `bar::Session`): the applier calls each part
@@ -518,10 +518,9 @@ $XDG_CONFIG_HOME/sway/sway-things/
 ├── 30-appearance.conf
 ├── 40-behavior.conf
 ├── 50-bindings.conf       # the bindings of Keyboard Shortcuts
-├── 60-idle.conf           # planned: swayidle exec line, if the user handed idle over
 ├── 70-autostart.conf      # the autostart entries and the runner of the XDG autostart entries
 ├── 75-bar.conf            # swaybar's `bar sway-things …` lines, or the hook that starts waybar
-├── 80-hooks.conf          # hook gsettings, clipboard, night-light, timezone; later: bindswitch lid → hook lid …
+├── 80-hooks.conf          # hook gsettings, clipboard, night-light, idle, timezone
 └── 90-effects.conf        # SwayFX only; comments instead of directives on vanilla sway
 ```
 
@@ -588,16 +587,16 @@ The app never adds this line itself. It shows the line with a copy button and de
 ### Other tools
 
 kanshi ([Outputs](Outputs.md)), mako and swaync ([Notifications](Backends.md#notifications)), waybar
-([Bar](Backends.md#bar)), wlsunset and gammastep ([Brightness and night light](Backends.md#brightness-and-night-light))
-and the environment.d file ([Environment](Backends.md#environment)) are built; the other rows are the plan for the pages
-still to come.
+([Bar](Backends.md#bar)), wlsunset and gammastep ([Brightness and night light](Backends.md#brightness-and-night-light)),
+swayidle and swaylock ([Idle and lock](Backends.md#idle-and-lock)) and the environment.d file
+([Environment](Backends.md#environment)) are built; the other rows are the plan for the pages still to come.
 
 | Tool | Include support | Strategy |
 | --- | --- | --- |
 | kanshi | yes (`include`, wordexp) | Our file `~/.config/kanshi/sway-things.conf`; the user adds `include` to their kanshi config. With no kanshi config at all, we create `~/.config/kanshi/config` ourselves |
 | waybar | `include` exists, but **the first definition wins**, so included files can only add, never override | **Handover:** our complete config + CSS in `~/.config/sway-things/waybar/`; the user's `exec waybar` line gets `-c`/`-s` (a line to copy), a `bar { swaybar_command waybar }` block goes (sway can't give that command options), a systemd unit gets a drop-in, and without either our `75-bar.conf` starts it. "Import as starting point" reads their file into our state. See [Bar](Backends.md#bar) |
-| swaylock | no | Our config `~/.config/sway-things/swaylock/config`; our generated swayidle line calls `swaylock -C <path>` |
-| swayidle | n/a (started via `exec`) | Our generated `60-idle.conf` holds the `exec swayidle …` line. If the user's config already starts swayidle, the page shows "managed externally" plus a handover explanation |
+| swaylock | no (`-C` names the file) | Our config `~/.config/sway-things/swaylock/config`, written by `sway-things hook idle lock` before it starts `swaylock -f -C <path>`; nothing locks without swaylock. See [Idle and lock](Backends.md#idle-and-lock) |
+| swayidle | a config file (`-C`), besides arguments | Started by `sway-things hook idle` from `80-hooks.conf` with arguments and `-C /dev/null`, detached and marked, so a change applies without a reload; it runs only fixed lines of ours. A line of the user's config that starts swayidle, or one that runs without our marker, keeps Sway Things from starting one. See [Idle and lock](Backends.md#idle-and-lock) |
 | mako | yes (`include=`, absolute or `~/` path, only among the global options; later definitions win) | Our file `~/.config/mako/sway-things`; the user adds `include=` after their own global options and before their first `[section]`. With no mako config at all, we create one that only includes ours. See [Notifications](Backends.md#notifications) |
 | swaync | no, but `-c` / `-s` flags | Handover: our `config.json` + `style.css` in `~/.config/sway-things/swaync/`; the user starts swaync with `-c`/`-s`, or the page starts it. See [Notifications](Backends.md#notifications) |
 | dunst | drop-ins in `dunstrc.d/` next to the `dunstrc` dunst found | Not written yet: Do Not Disturb only. A drop-in in `~/.config/dunst/dunstrc.d/` is only read when `~/.config/dunst/dunstrc` exists |

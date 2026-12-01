@@ -30,7 +30,7 @@ const SERVICE: &str = "org.freedesktop.UPower";
 /// Its main object, which lists the devices and reports new and removed ones.
 const PATH: &str = "/org/freedesktop/UPower";
 /// Where the kernel lists its power supplies.
-const POWER_SUPPLY: &str = "/sys/class/power_supply";
+pub(super) const POWER_SUPPLY: &str = "/sys/class/power_supply";
 /// Where its devices are.
 const DEVICES: &str = "/org/freedesktop/UPower/devices";
 /// The interface of a device.

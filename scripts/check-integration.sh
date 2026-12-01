@@ -10,14 +10,16 @@
 # the write path of the generators (crates/core/tests/generate_sway.rs), the config parser, which must find the modes of
 # ci/integration/parser.conf that sway reports (crates/core/tests/sway_config_sway.rs), and a setting that is changed
 # end to end and must survive a reload (crates/core/tests/apply_sway.rs), and the `sway-things` binary changing settings
-# (crates/cli/tests/cli_sway.rs) and placing the workspaces while the user's own kanshi profile sets up the displays, in
-# a headless sway of its own with two displays and kanshi, not on SwayFX (crates/cli/tests/kanshi_sway.rs). The BlueZ
+# (crates/cli/tests/cli_sway.rs), starting swayidle with the idle settings and having it run our hook (the screens not
+# on SwayFX), and placing the workspaces while the user's own kanshi profile sets up the displays, in a headless sway
+# of its own with two displays and kanshi, not on SwayFX (crates/cli/tests/kanshi_sway.rs). The BlueZ
 # and NetworkManager backends run against python-dbusmock on a private bus (crates/core/tests/bluetooth_bluez.rs,
 # crates/core/tests/network_nm.rs), the notification daemons against stand-ins on a private bus
 # (crates/core/tests/notifications_bus.rs), systemd-timedated and geoclue against stand-ins on a private bus
 # (crates/core/tests/region_timedate.rs, crates/core/tests/region_geoclue.rs), systemd-localed against one
 # (crates/core/tests/region_localed.rs), power-profiles-daemon and UPower against python-dbusmock
-# (crates/core/tests/power_dbus.rs), the Settings portal's color scheme against one
+# (crates/core/tests/power_dbus.rs), the idle hook's suspend against stand-ins for logind and UPower
+# (crates/core/tests/idle_dbus.rs), the Settings portal's color scheme against one
 # (crates/core/tests/portal_appearance.rs), and the sound backend against a private PipeWire with pipewire-pulse and
 # virtual devices (crates/core/tests/sound_pulse.rs), and the printers backend against the distribution's cupsd run as
 # the user with its own socket, a fake driverless printer on the loopback address, and Avahi and cups-pk-helper on a
@@ -41,9 +43,9 @@
 # The images are tagged sway-things-ci:NAME; SWAY_THINGS_CI_IMAGE names another repository than sway-things-ci, so
 # runs from several checkouts don't replace each other's images.
 #
-# Needs sway, swaymsg, cargo, dbus-daemon, python-dbusmock, pipewire, wireplumber, pipewire-pulse, pactl, pacat, cupsd
-# with its ipp backend and filters, and scanimage with SANE's test backend; for --container, docker or podman
-# (CONTAINER_ENGINE overrides the choice).
+# Needs sway, swaymsg, swayidle, cargo, dbus-daemon, python-dbusmock, pipewire, wireplumber, pipewire-pulse, pactl,
+# pacat, cupsd with its ipp backend and filters, and scanimage with SANE's test backend; for --container, docker or
+# podman (CONTAINER_ENGINE overrides the choice).
 
 set -euo pipefail
 
@@ -67,7 +69,7 @@ dbus_tests=(cargo test --locked --package sway-things-core --features test-suppo
   --test network_nm --test sound_pulse --test notifications_dbus --test printers_cups
   --test scanners_sane --test notifications_bus --test region_timedate
   --test region_geoclue --test region_localed --test brightness_logind
-  --test portal_appearance --test power_dbus)
+  --test portal_appearance --test power_dbus --test idle_dbus)
 # The tests that need a display.
 gui_tests=(cargo test --locked --package sway-things-gui --test gui --test gui_pseudo)
 
@@ -128,7 +130,7 @@ if [[ -n $container ]]; then
   exit
 fi
 
-require sway swaymsg cargo
+require sway swaymsg swayidle cargo
 
 sway --version
 # An absolute path: sway 1.10 resolves a relative include against the directory of a relative config path twice and

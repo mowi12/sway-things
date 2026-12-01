@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! The hooks of the command line, `sway-things hook <name>`: what the core writes into the
-//! generated sway files, kanshi's profiles, the notification daemons' configs and the autostart
-//! entries, and the command line parses. Their names are spelled out only here; the command line
+//! generated sway files, kanshi's profiles, the notification daemons' configs, the autostart
+//! entries and swayidle's arguments, and the command line parses. Their names are spelled out only here; the command line
 //! maps its arguments to [`Hook`] and [`QuickSwitch`], and its tests parse every name.
 
 /// What every hook's command line starts with.
@@ -28,6 +28,8 @@ pub enum Hook {
     Clipboard,
     /// `night-light`: starts or ends the night light's tool.
     NightLight,
+    /// `idle [action]`: starts or ends swayidle; with an [`IdleAction`], what swayidle runs.
+    Idle,
     /// `launch <id>`: starts an app by its desktop file ID.
     Launch,
     /// `autostart`: starts the XDG autostart entries through systemd.
@@ -70,7 +72,9 @@ impl Hook {
             | Self::NotificationDaemon
             | Self::Quick => Needs::Nothing,
             Self::Displays | Self::Workspaces | Self::Mirror | Self::NewDisplay => Needs::Client,
-            Self::Gsettings | Self::Wallpaper | Self::NightLight | Self::Waybar => Needs::Session,
+            Self::Gsettings | Self::Wallpaper | Self::NightLight | Self::Idle | Self::Waybar => {
+                Needs::Session
+            }
         }
     }
 
@@ -81,7 +85,7 @@ impl Hook {
     }
 
     /// Every hook.
-    pub const ALL: [Self; 15] = [
+    pub const ALL: [Self; 16] = [
         Self::Gsettings,
         Self::Displays,
         Self::Workspaces,
@@ -90,6 +94,7 @@ impl Hook {
         Self::Wallpaper,
         Self::Clipboard,
         Self::NightLight,
+        Self::Idle,
         Self::Launch,
         Self::Autostart,
         Self::NotificationClick,
@@ -110,6 +115,7 @@ impl Hook {
             Self::Wallpaper => "wallpaper",
             Self::Clipboard => "clipboard",
             Self::NightLight => "night-light",
+            Self::Idle => "idle",
             Self::Launch => "launch",
             Self::Autostart => "autostart",
             Self::NotificationClick => "notification-click",
@@ -194,9 +200,78 @@ impl QuickSwitch {
 /// The action of `sway-things hook quick` that prints the switch's state.
 pub const QUICK_STATE: &str = "state";
 
+/// What swayidle runs, the first argument of `sway-things hook idle`. swayidle runs each command
+/// through `sh -c`, so it only ever gets these fixed lines ([`IdleAction::line`]), never a word
+/// from outside.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum IdleAction {
+    /// `lock`: locks the screen with swaylock, unless it is locked.
+    Lock,
+    /// `screens-off`: turns every screen off (`output * power off`).
+    ScreensOff,
+    /// `screens-on`: turns every screen on again.
+    ScreensOn,
+    /// `suspend --on <source>`: suspends while the computer runs on that [`PowerSource`].
+    Suspend(PowerSource),
+}
+
+impl IdleAction {
+    /// Its name on the command line: `screens-off`.
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Lock => "lock",
+            Self::ScreensOff => "screens-off",
+            Self::ScreensOn => "screens-on",
+            Self::Suspend(_) => "suspend",
+        }
+    }
+
+    /// The command line swayidle runs for it: `sway-things hook idle suspend --on battery`.
+    pub fn line(self) -> String {
+        match self {
+            Self::Suspend(source) => {
+                Hook::Idle.command_line(&[self.name(), SUSPEND_ON, source.name()])
+            }
+            Self::Lock | Self::ScreensOff | Self::ScreensOn => {
+                Hook::Idle.command_line(&[self.name()])
+            }
+        }
+    }
+}
+
+/// The option of `sway-things hook idle suspend` that names the power source.
+pub const SUSPEND_ON: &str = "--on";
+
+/// Where the computer takes its power from.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum PowerSource {
+    /// `battery`: it runs on battery.
+    Battery,
+    /// `ac`: it is plugged in, or has no battery.
+    Ac,
+}
+
+impl PowerSource {
+    /// Both.
+    pub const ALL: [Self; 2] = [Self::Battery, Self::Ac];
+
+    /// Its name on the command line: `battery`.
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Battery => "battery",
+            Self::Ac => "ac",
+        }
+    }
+
+    /// The source whose name is `name`.
+    pub fn from_name(name: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|source| source.name() == name)
+    }
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{Hook, Needs};
+    use super::{Hook, IdleAction, Needs, PowerSource};
 
     #[test]
     fn only_the_hooks_that_read_the_settings_load_the_session_and_warn_of_its_problems() {
@@ -210,6 +285,7 @@ mod tests {
                 Hook::Gsettings,
                 Hook::Wallpaper,
                 Hook::NightLight,
+                Hook::Idle,
                 Hook::Waybar
             ]
         );
@@ -219,7 +295,12 @@ mod tests {
             .collect();
         assert_eq!(
             warning,
-            [Hook::Gsettings, Hook::Wallpaper, Hook::NightLight]
+            [
+                Hook::Gsettings,
+                Hook::Wallpaper,
+                Hook::NightLight,
+                Hook::Idle
+            ]
         );
         let client: Vec<Hook> = Hook::ALL
             .into_iter()
@@ -234,5 +315,29 @@ mod tests {
                 Hook::NewDisplay
             ]
         );
+    }
+
+    #[test]
+    fn swayidle_gets_fixed_lines_only() {
+        assert_eq!(IdleAction::Lock.line(), "sway-things hook idle lock");
+        assert_eq!(
+            IdleAction::ScreensOff.line(),
+            "sway-things hook idle screens-off"
+        );
+        assert_eq!(
+            IdleAction::ScreensOn.line(),
+            "sway-things hook idle screens-on"
+        );
+        assert_eq!(
+            IdleAction::Suspend(PowerSource::Battery).line(),
+            "sway-things hook idle suspend --on battery"
+        );
+        assert_eq!(
+            IdleAction::Suspend(PowerSource::Ac).line(),
+            "sway-things hook idle suspend --on ac"
+        );
+        for source in PowerSource::ALL {
+            assert_eq!(PowerSource::from_name(source.name()), Some(source));
+        }
     }
 }

@@ -356,6 +356,12 @@ impl Output {
         self.selected().bool(enabled, BoolStyle::EnableDisable)
     }
 
+    /// `power on` or `power off`: the screen goes dark or comes back, and unlike `disable` the
+    /// output keeps its workspaces and windows.
+    pub fn power(&self, on: bool) -> SwayCmd {
+        self.command("power").bool(on, BoolStyle::OnOff)
+    }
+
     /// `bg <color> solid_color`: the output is filled with one color. sway only takes opaque
     /// colors, so an alpha is dropped.
     pub fn background_color(&self, color: Color) -> SwayCmd {

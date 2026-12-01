@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-01 17:27+0100\n"
+"POT-Creation-Date: 2026-12-01 18:10+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -352,6 +352,17 @@ msgstr ""
 msgid ""
 "{place} may start waybar, so Sway Things doesn't start a second one. To use "
 "the bar of the Bar page there, the line is: {line}"
+msgstr ""
+
+#: crates/cli/src/idle.rs
+#, rust-format
+msgid ""
+"A swayidle of your own runs already (process {pid}), so Sway Things starts "
+"none"
+msgstr ""
+
+#: crates/cli/src/idle.rs
+msgid "Your sway config starts swayidle itself, so Sway Things starts none"
 msgstr ""
 
 #: crates/cli/src/lib.rs
@@ -1145,6 +1156,7 @@ msgid "Show when empty"
 msgstr ""
 
 #: crates/core/src/bar/catalog.rs crates/core/src/registry/behavior.rs
+#: crates/core/src/registry/lock_screen.rs
 #: crates/core/src/registry/notifications.rs
 msgid "Custom"
 msgstr ""
@@ -3214,6 +3226,7 @@ msgstr ""
 
 #: crates/core/src/manifest/other.rs crates/core/src/night_light/mod.rs
 #: crates/core/src/notifications/files.rs
+#: crates/core/src/power/lock_screen/mod.rs
 #, rust-format
 msgid "{file} can't be written: {error}"
 msgstr ""
@@ -3564,6 +3577,57 @@ msgstr ""
 msgid "UPower failed: {error}"
 msgstr ""
 
+#: crates/core/src/power/idle/act.rs
+msgid "logind isn't there, so the computer can't be suspended"
+msgstr ""
+
+#: crates/core/src/power/idle/act.rs
+#, rust-format
+msgid "logind didn't suspend: {error}"
+msgstr ""
+
+#: crates/core/src/power/idle/act.rs
+msgid "swaylock isn't installed; install it"
+msgstr ""
+
+#: crates/core/src/power/idle/act.rs
+msgid "swaylock didn't lock the screen"
+msgstr ""
+
+#: crates/core/src/power/idle/act.rs
+#, rust-format
+msgid "swaylock didn't lock the screen: {error}"
+msgstr ""
+
+#: crates/core/src/power/idle/mod.rs
+msgid ""
+"Not in a sway session (XDG_RUNTIME_DIR or WAYLAND_DISPLAY isn't set), so "
+"swayidle is neither started nor ended"
+msgstr ""
+
+#: crates/core/src/power/idle/mod.rs
+msgid "Another command of Sway Things is starting swayidle"
+msgstr ""
+
+#: crates/core/src/power/idle/mod.rs
+msgid "swayidle isn't installed; install it"
+msgstr ""
+
+#: crates/core/src/power/idle/mod.rs
+msgid ""
+"Nothing is set to happen: turn on at least one step, or install swaylock to "
+"lock the screen"
+msgstr ""
+
+#: crates/core/src/power/idle/mod.rs
+msgid "swayidle ended right after it started"
+msgstr ""
+
+#: crates/core/src/power/idle/mod.rs
+#, rust-format
+msgid "swayidle ended right after it started: {error}"
+msgstr ""
+
 #: crates/core/src/power/limit.rs
 msgid ""
 "Charging must start again below where it stops: from 1 %, and stop at 100 % "
@@ -3573,6 +3637,19 @@ msgstr ""
 #: crates/core/src/power/limit.rs
 #, rust-format
 msgid "{supply} isn't a battery the command can name"
+msgstr ""
+
+#: crates/core/src/power/lock_screen/mod.rs
+msgid ""
+"Neither HOME nor XDG_CONFIG_HOME is set, so the lock screen's look can't be "
+"written"
+msgstr ""
+
+#: crates/core/src/power/lock_screen/mod.rs
+#, rust-format
+msgid ""
+"{file} wasn't written by Sway Things, so it is left alone and swaylock locks "
+"with its own look"
 msgstr ""
 
 #: crates/core/src/power/mod.rs
@@ -3974,7 +4051,8 @@ msgid "The color of switches, sliders and selections in this app"
 msgstr ""
 
 #: crates/core/src/registry/app.rs crates/core/src/registry/bar.rs
-#: crates/core/src/registry/look.rs crates/core/src/registry/notifications.rs
+#: crates/core/src/registry/lock_screen.rs crates/core/src/registry/look.rs
+#: crates/core/src/registry/notifications.rs
 #: crates/core/src/registry/windows.rs
 msgid "theme"
 msgstr ""
@@ -3984,7 +4062,8 @@ msgid "highlight"
 msgstr ""
 
 #: crates/core/src/registry/app.rs crates/core/src/registry/bar.rs
-#: crates/core/src/registry/value.rs crates/core/src/registry/windows.rs
+#: crates/core/src/registry/lock_screen.rs crates/core/src/registry/value.rs
+#: crates/core/src/registry/windows.rs
 msgid "color"
 msgstr ""
 
@@ -4158,7 +4237,8 @@ msgstr ""
 msgid "pictures"
 msgstr ""
 
-#: crates/core/src/registry/app.rs crates/core/src/registry/wallpaper.rs
+#: crates/core/src/registry/app.rs crates/core/src/registry/lock_screen.rs
+#: crates/core/src/registry/wallpaper.rs
 msgid "background"
 msgstr ""
 
@@ -4554,7 +4634,7 @@ msgstr ""
 msgid "Placement"
 msgstr ""
 
-#: crates/core/src/registry/bar.rs
+#: crates/core/src/registry/bar.rs crates/core/src/registry/lock_screen.rs
 msgid "Look"
 msgstr ""
 
@@ -4593,11 +4673,12 @@ msgstr ""
 msgid "layout"
 msgstr ""
 
-#: crates/core/src/registry/bar.rs crates/core/src/registry/page.rs
+#: crates/core/src/registry/bar.rs crates/core/src/registry/lock_screen.rs
+#: crates/core/src/registry/page.rs
 msgid "clock"
 msgstr ""
 
-#: crates/core/src/registry/bar.rs
+#: crates/core/src/registry/bar.rs crates/core/src/registry/idle.rs
 msgid "battery"
 msgstr ""
 
@@ -4770,7 +4851,7 @@ msgid "0 fits the bar to its items"
 msgstr ""
 
 #: crates/core/src/registry/bar.rs crates/core/src/registry/capture.rs
-#: crates/core/src/registry/output.rs
+#: crates/core/src/registry/lock_screen.rs crates/core/src/registry/output.rs
 msgid "size"
 msgstr ""
 
@@ -4957,7 +5038,8 @@ msgstr ""
 msgid "Background"
 msgstr ""
 
-#: crates/core/src/registry/bar.rs crates/core/src/registry/notifications.rs
+#: crates/core/src/registry/bar.rs crates/core/src/registry/lock_screen.rs
+#: crates/core/src/registry/notifications.rs
 msgid "Text"
 msgstr ""
 
@@ -5575,7 +5657,7 @@ msgstr ""
 msgid "screensaver"
 msgstr ""
 
-#: crates/core/src/registry/behavior.rs
+#: crates/core/src/registry/behavior.rs crates/core/src/registry/idle.rs
 msgid "lock"
 msgstr ""
 
@@ -5583,7 +5665,7 @@ msgstr ""
 msgid "video"
 msgstr ""
 
-#: crates/core/src/registry/behavior.rs
+#: crates/core/src/registry/behavior.rs crates/core/src/registry/idle.rs
 msgid "sleep"
 msgstr ""
 
@@ -6048,7 +6130,8 @@ msgstr ""
 msgid "Hides the cursor while the mouse doesn't move"
 msgstr ""
 
-#: crates/core/src/registry/cursor.rs crates/core/src/registry/notifications.rs
+#: crates/core/src/registry/cursor.rs crates/core/src/registry/idle.rs
+#: crates/core/src/registry/notifications.rs
 msgid "timeout"
 msgstr ""
 
@@ -6729,6 +6812,135 @@ msgstr ""
 msgid "write ${NAME}, ${NAME:-default} or ${NAME:+alternate}; $$ for a $"
 msgstr ""
 
+#: crates/core/src/registry/idle.rs crates/gui/src/widgets/power/idle.rs
+msgid "Lock and Turn Off"
+msgstr ""
+
+#: crates/core/src/registry/idle.rs
+msgid "Lock and Turn Off Automatically"
+msgstr ""
+
+#: crates/core/src/registry/idle.rs
+msgid ""
+"After a while without input, with swayidle. An app that plays a video or is "
+"full screen can hold it off"
+msgstr ""
+
+#: crates/core/src/registry/idle.rs
+msgid "idle"
+msgstr ""
+
+#: crates/core/src/registry/idle.rs
+msgid "swayidle"
+msgstr ""
+
+#: crates/core/src/registry/idle.rs
+msgid "screen saver"
+msgstr ""
+
+#: crates/core/src/registry/idle.rs
+msgid "blank"
+msgstr ""
+
+#: crates/core/src/registry/idle.rs
+#: crates/core/src/sway_config/bindings/command.rs
+msgid "Lock the screen"
+msgstr ""
+
+#: crates/core/src/registry/idle.rs
+msgid "With swaylock; your password unlocks it"
+msgstr ""
+
+#: crates/core/src/registry/idle.rs crates/core/src/registry/lock_screen.rs
+msgid "swaylock"
+msgstr ""
+
+#: crates/core/src/registry/idle.rs
+msgid "password"
+msgstr ""
+
+#: crates/core/src/registry/idle.rs
+msgid "Lock after"
+msgstr ""
+
+#: crates/core/src/registry/idle.rs
+msgid "Minutes without input"
+msgstr ""
+
+#: crates/core/src/registry/idle.rs crates/core/src/registry/wallpaper.rs
+#: crates/gui/src/widgets/wallpaper/collections.rs
+msgid "minutes"
+msgstr ""
+
+#: crates/core/src/registry/idle.rs
+msgid "Turn the screens off"
+msgstr ""
+
+#: crates/core/src/registry/idle.rs
+msgid "They come back at the next key press or mouse move"
+msgstr ""
+
+#: crates/core/src/registry/idle.rs
+msgid "screens"
+msgstr ""
+
+#: crates/core/src/registry/idle.rs
+msgid "dpms"
+msgstr ""
+
+#: crates/core/src/registry/idle.rs
+msgid "power off"
+msgstr ""
+
+#: crates/core/src/registry/idle.rs
+msgid "Turn off after"
+msgstr ""
+
+#: crates/core/src/registry/idle.rs
+msgid "Suspend on battery"
+msgstr ""
+
+#: crates/core/src/registry/idle.rs
+msgid "While the computer runs on battery"
+msgstr ""
+
+#: crates/core/src/registry/idle.rs
+msgid "suspend"
+msgstr ""
+
+#: crates/core/src/registry/idle.rs
+msgid "Suspend on battery after"
+msgstr ""
+
+#: crates/core/src/registry/idle.rs
+msgid "Suspend when plugged in"
+msgstr ""
+
+#: crates/core/src/registry/idle.rs
+msgid "While the computer is plugged in, or has no battery"
+msgstr ""
+
+#: crates/core/src/registry/idle.rs
+msgid "plugged in"
+msgstr ""
+
+#: crates/core/src/registry/idle.rs
+msgid "Suspend when plugged in after"
+msgstr ""
+
+#: crates/core/src/registry/idle.rs
+msgid "Lock before sleep"
+msgstr ""
+
+#: crates/core/src/registry/idle.rs
+msgid ""
+"Locks the screen before the computer suspends, however it is sent to sleep"
+msgstr ""
+
+#: crates/core/src/registry/idle.rs
+msgid "lid"
+msgstr ""
+
 #: crates/core/src/registry/input.rs crates/gui/src/widgets/bar/dialog.rs
 #: crates/gui/src/widgets/values.rs
 msgid "On"
@@ -7331,6 +7543,213 @@ msgstr ""
 msgid "unknown setting {key}; the settings that start with {prefix} are {keys}"
 msgstr ""
 
+#: crates/core/src/registry/lock_screen.rs
+msgid "Follow the app's theme"
+msgstr ""
+
+#: crates/core/src/registry/lock_screen.rs
+#: crates/core/src/registry/wallpaper.rs
+msgid "Fill the screen, cut off what doesn’t fit"
+msgstr ""
+
+#: crates/core/src/registry/lock_screen.rs
+#: crates/core/src/registry/wallpaper.rs
+msgid "Fit inside the screen"
+msgstr ""
+
+#: crates/core/src/registry/lock_screen.rs
+#: crates/core/src/registry/wallpaper.rs
+msgid "Stretch to the screen"
+msgstr ""
+
+#: crates/core/src/registry/lock_screen.rs
+#: crates/core/src/registry/wallpaper.rs
+msgid "Center at its own size"
+msgstr ""
+
+#: crates/core/src/registry/lock_screen.rs
+#: crates/core/src/registry/wallpaper.rs
+msgid "Tile at its own size"
+msgstr ""
+
+#: crates/core/src/registry/lock_screen.rs
+#: crates/gui/src/widgets/power/lock_screen.rs
+msgid "Lock Screen"
+msgstr ""
+
+#: crates/core/src/registry/lock_screen.rs
+msgid "Blur the background"
+msgstr ""
+
+#: crates/core/src/registry/lock_screen.rs
+msgid "Blurs the picture behind the indicator; with swaylock-effects"
+msgstr ""
+
+#: crates/core/src/registry/lock_screen.rs
+msgid "lock screen"
+msgstr ""
+
+#: crates/core/src/registry/lock_screen.rs
+msgid "blur"
+msgstr ""
+
+#: crates/core/src/registry/lock_screen.rs
+msgid "swaylock-effects"
+msgstr ""
+
+#: crates/core/src/registry/lock_screen.rs
+msgid "Show the clock"
+msgstr ""
+
+#: crates/core/src/registry/lock_screen.rs
+msgid "The time and date in the indicator; with swaylock-effects"
+msgstr ""
+
+#: crates/core/src/registry/lock_screen.rs
+#: crates/core/src/registry/night_light.rs crates/core/src/registry/page.rs
+msgid "time"
+msgstr ""
+
+#: crates/core/src/registry/lock_screen.rs
+msgid ""
+"Following the app's theme, the lock screen shows each display's wallpaper "
+"with the window colors and the accent"
+msgstr ""
+
+#: crates/core/src/registry/lock_screen.rs
+msgid "appearance"
+msgstr ""
+
+#: crates/core/src/registry/lock_screen.rs
+#: crates/gui/src/widgets/wallpaper/mod.rs
+msgid "Background color"
+msgstr ""
+
+#: crates/core/src/registry/lock_screen.rs
+msgid "Fills the screen without a picture, and around one"
+msgstr ""
+
+#: crates/core/src/registry/lock_screen.rs
+#: crates/gui/src/widgets/wallpaper/preview.rs
+msgid "Picture"
+msgstr ""
+
+#: crates/core/src/registry/lock_screen.rs
+msgid ""
+"An absolute path, or one in your home folder (~/…), shown on every display"
+msgstr ""
+
+#: crates/core/src/registry/lock_screen.rs
+msgid "No picture"
+msgstr ""
+
+#: crates/core/src/registry/lock_screen.rs
+msgid "image"
+msgstr ""
+
+#: crates/core/src/registry/lock_screen.rs
+#: crates/core/src/registry/wallpaper.rs
+#: crates/gui/src/widgets/displays/mirroring.rs
+#: crates/gui/src/widgets/wallpaper/mod.rs
+#: crates/gui/src/widgets/wallpaper/preview.rs
+msgid "Fit"
+msgstr ""
+
+#: crates/core/src/registry/lock_screen.rs
+msgid "How the picture covers the screen"
+msgstr ""
+
+#: crates/core/src/registry/lock_screen.rs
+#: crates/core/src/registry/wallpaper.rs
+msgid "scale"
+msgstr ""
+
+#: crates/core/src/registry/lock_screen.rs
+msgid "Show the indicator"
+msgstr ""
+
+#: crates/core/src/registry/lock_screen.rs
+msgid "The ring that answers each key press while you type"
+msgstr ""
+
+#: crates/core/src/registry/lock_screen.rs
+#: crates/core/src/registry/shortcuts.rs
+msgid "indicator"
+msgstr ""
+
+#: crates/core/src/registry/lock_screen.rs
+msgid "ring"
+msgstr ""
+
+#: crates/core/src/registry/lock_screen.rs
+msgid "Indicator size"
+msgstr ""
+
+#: crates/core/src/registry/lock_screen.rs
+msgid "The ring's radius"
+msgstr ""
+
+#: crates/core/src/registry/lock_screen.rs
+msgid "Ring"
+msgstr ""
+
+#: crates/core/src/registry/lock_screen.rs
+msgid "Inside"
+msgstr ""
+
+#: crates/core/src/registry/lock_screen.rs
+msgid "Inside the ring"
+msgstr ""
+
+#: crates/core/src/registry/lock_screen.rs
+msgid "Line"
+msgstr ""
+
+#: crates/core/src/registry/lock_screen.rs
+msgid "Between the inside and the ring"
+msgstr ""
+
+#: crates/core/src/registry/lock_screen.rs crates/core/src/registry/look.rs
+#: crates/core/src/registry/value.rs
+msgid "text"
+msgstr ""
+
+#: crates/core/src/registry/lock_screen.rs
+msgid "Key press"
+msgstr ""
+
+#: crates/core/src/registry/lock_screen.rs
+msgid "The part of the ring that lights up with each key"
+msgstr ""
+
+#: crates/core/src/registry/lock_screen.rs
+msgid "key"
+msgstr ""
+
+#: crates/core/src/registry/lock_screen.rs
+msgid "Wrong password"
+msgstr ""
+
+#: crates/core/src/registry/lock_screen.rs
+msgid "The ring and the text after a wrong password"
+msgstr ""
+
+#: crates/core/src/registry/lock_screen.rs
+msgid "wrong"
+msgstr ""
+
+#: crates/core/src/registry/lock_screen.rs
+msgid "Checking"
+msgstr ""
+
+#: crates/core/src/registry/lock_screen.rs
+msgid "The ring and the text while the password is checked"
+msgstr ""
+
+#: crates/core/src/registry/lock_screen.rs
+msgid "verifying"
+msgstr ""
+
 #. TRANSLATORS: No light or dark style asked for: apps choose, most of them light.
 #: crates/core/src/registry/look.rs
 msgid "No preference"
@@ -7464,10 +7883,6 @@ msgstr ""
 
 #: crates/core/src/registry/look.rs
 msgid "font"
-msgstr ""
-
-#: crates/core/src/registry/look.rs crates/core/src/registry/value.rs
-msgid "text"
 msgstr ""
 
 #: crates/core/src/registry/look.rs
@@ -7676,10 +8091,6 @@ msgstr ""
 
 #: crates/core/src/registry/night_light.rs
 msgid "sunrise"
-msgstr ""
-
-#: crates/core/src/registry/night_light.rs crates/core/src/registry/page.rs
-msgid "time"
 msgstr ""
 
 #: crates/core/src/registry/night_light.rs
@@ -8643,6 +9054,10 @@ msgid "s"
 msgstr ""
 
 #: crates/core/src/registry/setting.rs
+msgid "min"
+msgstr ""
+
+#: crates/core/src/registry/setting.rs
 msgid "K"
 msgstr ""
 
@@ -8668,10 +9083,6 @@ msgstr ""
 
 #: crates/core/src/registry/shortcuts.rs
 msgid "popup"
-msgstr ""
-
-#: crates/core/src/registry/shortcuts.rs
-msgid "indicator"
 msgstr ""
 
 #: crates/core/src/registry/shortcuts.rs crates/gui/src/widgets/page_view.rs
@@ -8888,6 +9299,11 @@ msgstr ""
 
 #: crates/core/src/registry/value.rs
 msgid ""
+"must be a picture that starts with / or ~/, without line breaks, or empty"
+msgstr ""
+
+#: crates/core/src/registry/value.rs
+msgid ""
 "must be a file name without slashes or line breaks; % starts a date or time "
 "like %Y-%m-%d %H-%M-%S, and %% is a %"
 msgstr ""
@@ -8999,26 +9415,6 @@ msgid "In order"
 msgstr ""
 
 #: crates/core/src/registry/wallpaper.rs
-msgid "Fill the screen, cut off what doesn’t fit"
-msgstr ""
-
-#: crates/core/src/registry/wallpaper.rs
-msgid "Fit inside the screen"
-msgstr ""
-
-#: crates/core/src/registry/wallpaper.rs
-msgid "Stretch to the screen"
-msgstr ""
-
-#: crates/core/src/registry/wallpaper.rs
-msgid "Center at its own size"
-msgstr ""
-
-#: crates/core/src/registry/wallpaper.rs
-msgid "Tile at its own size"
-msgstr ""
-
-#: crates/core/src/registry/wallpaper.rs
 msgid "desktop picture"
 msgstr ""
 
@@ -9034,13 +9430,6 @@ msgstr ""
 
 #: crates/core/src/registry/wallpaper.rs
 msgid "No image"
-msgstr ""
-
-#: crates/core/src/registry/wallpaper.rs
-#: crates/gui/src/widgets/displays/mirroring.rs
-#: crates/gui/src/widgets/wallpaper/mod.rs
-#: crates/gui/src/widgets/wallpaper/preview.rs
-msgid "Fit"
 msgstr ""
 
 #: crates/core/src/registry/wallpaper.rs
@@ -9065,10 +9454,6 @@ msgstr ""
 
 #: crates/core/src/registry/wallpaper.rs
 msgid "tile"
-msgstr ""
-
-#: crates/core/src/registry/wallpaper.rs
-msgid "scale"
 msgstr ""
 
 #: crates/core/src/registry/wallpaper.rs
@@ -9150,11 +9535,6 @@ msgstr ""
 
 #: crates/core/src/registry/wallpaper.rs
 msgid "Minutes until the next picture"
-msgstr ""
-
-#: crates/core/src/registry/wallpaper.rs
-#: crates/gui/src/widgets/wallpaper/collections.rs
-msgid "minutes"
 msgstr ""
 
 #: crates/core/src/registry/wallpaper.rs
@@ -10047,10 +10427,6 @@ msgstr ""
 
 #: crates/core/src/sway_config/bindings/command.rs
 msgid "Stop playing"
-msgstr ""
-
-#: crates/core/src/sway_config/bindings/command.rs
-msgid "Lock the screen"
 msgstr ""
 
 #: crates/core/src/sway_config/bindings/command.rs
@@ -10972,6 +11348,7 @@ msgstr ""
 #: crates/gui/src/widgets/apps/mod.rs crates/gui/src/widgets/bar/status.rs
 #: crates/gui/src/widgets/environment/variables.rs
 #: crates/gui/src/widgets/page_view/checkup.rs
+#: crates/gui/src/widgets/power/idle.rs
 #: crates/gui/src/widgets/shortcuts/parts.rs
 msgid "Open in Editor"
 msgstr ""
@@ -14125,7 +14502,7 @@ msgstr ""
 msgid "Runs with {tool}."
 msgstr ""
 
-#: crates/gui/src/widgets/night_light.rs
+#: crates/gui/src/widgets/night_light.rs crates/gui/src/widgets/power/idle.rs
 msgid "Starts once you stop changing the settings."
 msgstr ""
 
@@ -14617,6 +14994,116 @@ msgstr ""
 msgid "This page is planned for a later version of Sway Things."
 msgstr ""
 
+#: crates/gui/src/widgets/power/idle.rs
+msgid "Runs with swayidle."
+msgstr ""
+
+#: crates/gui/src/widgets/power/idle.rs
+msgid ""
+"Locking the screen needs swaylock. Install it to lock after a while and "
+"before sleep:"
+msgstr ""
+
+#: crates/gui/src/widgets/power/idle.rs
+msgid ""
+"Locking and turning off after a while needs swayidle. Install it, and "
+"swaylock to lock the screen:"
+msgstr ""
+
+#: crates/gui/src/widgets/power/idle.rs
+#, rust-format
+msgid ""
+"swayidle runs already (process {pid}), started outside Sway Things, by a "
+"systemd unit or by hand. A second one would lock and turn off twice, so the "
+"settings here wait until it ends; then turn them on here. It does this:"
+msgstr ""
+
+#. TRANSLATORS: A time without input, such as "5 min".
+#. TRANSLATORS: A time left, in minutes, such as "25 min".
+#: crates/gui/src/widgets/power/idle.rs crates/gui/src/widgets/power/mod.rs
+#, rust-format
+msgid "{minutes} min"
+msgstr ""
+
+#. TRANSLATORS: A time without input, such as "90 s".
+#: crates/gui/src/widgets/power/idle.rs
+#, rust-format
+msgid "{seconds} s"
+msgstr ""
+
+#: crates/gui/src/widgets/power/idle.rs
+#, rust-format
+msgid "After {time} without input: {command}"
+msgstr ""
+
+#: crates/gui/src/widgets/power/idle.rs
+#, rust-format
+msgid "After {time} without input: {command}; at the next input: {resume}"
+msgstr ""
+
+#: crates/gui/src/widgets/power/idle.rs
+#, rust-format
+msgid "Before sleep: {command}"
+msgstr ""
+
+#: crates/gui/src/widgets/power/idle.rs
+#, rust-format
+msgid "After waking up: {command}"
+msgstr ""
+
+#: crates/gui/src/widgets/power/idle.rs
+#, rust-format
+msgid "When the session is locked: {command}"
+msgstr ""
+
+#: crates/gui/src/widgets/power/idle.rs
+#, rust-format
+msgid "When the session is unlocked: {command}"
+msgstr ""
+
+#: crates/gui/src/widgets/power/idle.rs
+#, rust-format
+msgid "Tells logind it is idle after {time}"
+msgstr ""
+
+#: crates/gui/src/widgets/power/idle.rs
+msgid "It names no events."
+msgstr ""
+
+#: crates/gui/src/widgets/power/idle.rs
+#, rust-format
+msgid "It reads {file} too."
+msgstr ""
+
+#: crates/gui/src/widgets/power/idle.rs
+#, rust-format
+msgid ""
+"Your sway config starts its own swayidle ({place}). A second one would lock "
+"and turn off twice, so the settings here are off. It does this:"
+msgstr ""
+
+#: crates/gui/src/widgets/power/idle.rs
+msgid ""
+"To set it up here, edit a line of that file; it is not a command for a "
+"terminal."
+msgstr ""
+
+#: crates/gui/src/widgets/power/idle.rs
+#, rust-format
+msgid "1. Open {place}, your sway config, at the line."
+msgstr ""
+
+#: crates/gui/src/widgets/power/idle.rs
+#, rust-format
+msgid "2. Remove that line, or put # in front of it: {line}"
+msgstr ""
+
+#: crates/gui/src/widgets/power/idle.rs
+msgid ""
+"3. Save the file, then log out and back in: a reload of sway leaves the "
+"swayidle that runs. Then turn on Lock and Turn Off Automatically here."
+msgstr ""
+
 #: crates/gui/src/widgets/power/limit.rs
 msgid "Charge limit"
 msgstr ""
@@ -14652,10 +15139,8 @@ msgid ""
 "and the last one wins."
 msgstr ""
 
-#. TRANSLATORS: A time left, in minutes, such as "25 min".
-#: crates/gui/src/widgets/power/mod.rs
-#, rust-format
-msgid "{minutes} min"
+#: crates/gui/src/widgets/power/lock_screen.rs
+msgid "The lock screen is swaylock's. Install it to lock the screen:"
 msgstr ""
 
 #. TRANSLATORS: A time left, such as "1 h 25 min".
@@ -14780,6 +15265,22 @@ msgstr ""
 
 #: crates/gui/src/widgets/power/mod.rs
 msgid "Stops charging before the battery is full, as the firmware sets it"
+msgstr ""
+
+#: crates/gui/src/widgets/power/preview.rs
+msgid "Preview of the lock screen"
+msgstr ""
+
+#: crates/gui/src/widgets/power/preview.rs
+msgid "Lock Now to Try"
+msgstr ""
+
+#: crates/gui/src/widgets/power/preview.rs
+msgid "Unlock it with your password"
+msgstr ""
+
+#: crates/gui/src/widgets/power/preview.rs
+msgid "Try the lock screen"
 msgstr ""
 
 #: crates/gui/src/widgets/printers/actions.rs
@@ -16370,10 +16871,6 @@ msgid "Use Default"
 msgstr ""
 
 #: crates/gui/src/widgets/wallpaper/mod.rs
-msgid "Background color"
-msgstr ""
-
-#: crates/gui/src/widgets/wallpaper/mod.rs
 msgid ""
 "No collections yet. A collection is a set of pictures and folders whose "
 "pictures take turns."
@@ -16442,10 +16939,6 @@ msgstr ""
 #: crates/gui/src/widgets/wallpaper/preview.rs
 #, rust-format
 msgid "Display {number}, {name}"
-msgstr ""
-
-#: crates/gui/src/widgets/wallpaper/preview.rs
-msgid "Picture"
 msgstr ""
 
 #. TRANSLATORS: What a display shows: one picture, from {folder}.

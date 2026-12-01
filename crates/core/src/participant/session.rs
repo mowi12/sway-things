@@ -89,6 +89,32 @@ impl Participant for NightLight {
     }
 }
 
+/// The idle handling: `sway-things hook idle` while its switch is on, which starts swayidle; after
+/// a change of its settings, swayidle follows, unless the user's config starts one.
+pub(super) struct Idle;
+
+impl Participant for Idle {
+    fn lines(&self, ctx: &Context<'_>) -> Vec<(ConfigFile, Line)> {
+        if !crate::power::idle::Settings::of(ctx.state).on {
+            return Vec::new();
+        }
+        vec![hook_line(Hook::Idle, vec![crate::power::idle::ENABLED])]
+    }
+
+    fn follow_ups(&self, change: &Change<'_>) -> Vec<FollowUp> {
+        if !change.touches(&crate::power::idle::KEYS) {
+            return Vec::new();
+        }
+        let external = change
+            .config
+            .is_some_and(|config| !crate::power::idle::own_lines(config).is_empty());
+        vec![FollowUp::SyncIdle {
+            settings: crate::power::idle::Settings::of(change.state),
+            external,
+        }]
+    }
+}
+
 /// `sway-things hook workspaces` while the workspaces are placed, since sway forgets their
 /// displays at a reload.
 pub(super) struct Workspaces;

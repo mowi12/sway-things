@@ -21,11 +21,11 @@ trait Backend {
 }
 ```
 
-| Area | Backends (reference first); only display profiles, the bar, audio, Bluetooth, the network, printers, notifications, the system clock and the power profile are built |
+| Area | Backends (reference first); only display profiles, the bar, audio, Bluetooth, the network, printers, notifications, the system clock, the power profile and idle / lock are built |
 | --- | --- |
 | Display profiles | kanshi, per combination of displays; without kanshi: static `output` lines in `20-output.conf` (no profiles); shikane later |
 | Bar | waybar, swaybar (`bar {}` block) |
-| Idle / lock | swayidle + swaylock |
+| Idle / lock | swayidle + swaylock (see [below](#idle-and-lock)) |
 | Notifications | mako, swaync, dunst (see [Notifications](#notifications)) |
 | Night light | wlsunset, gammastep (see [below](#brightness-and-night-light)) |
 | Wallpaper | swaybg via `output * bg`; swww later |
@@ -398,6 +398,67 @@ setups. The facts behind it are in the [Sway Reference](Sway-Reference.md#power-
   place would still hold a battery above it. The supply name must be letters, digits, `_` and `-`; Sway Things never
   runs either command.
 - **The command line** (`sway-things power-profile get|set`) uses the same `PowerProfiles` on the system bus.
+
+## Idle and lock
+
+`crates/core/src/power/idle/` needs no `Backend` either: swayidle is started with an argument list, like the night
+light's tool. The facts behind it are in the [Sway Reference](Sway-Reference.md#idle-and-lock-screen).
+
+- **Settings** (`idle.*`, `registry::idle`): the switch (off by default: nothing runs until it is on), and a switch and
+  minutes for each step: lock (on, 5), screens off (on, 10), suspend on battery (off, 15) and when plugged in (off, 60),
+  1–120 minutes for the first two and 5–240 for suspending; and lock before sleep (on). Every timeout counts from the
+  last input, so their order is free. They have no sway directive; while the switch is on, `80-hooks.conf` runs
+  `sway-things hook idle`.
+- **The plan** (`idle::plan`): `-w -C /dev/null`, then `timeout <s> 'sway-things hook idle lock'`,
+  `timeout <s> '… screens-off' resume '… screens-on'`, `timeout <s> '… suspend --on battery'` and `'… --on ac'`,
+  `before-sleep '… lock'`, `after-resume '… screens-on'` (screens turned off before a suspend come back with it) and
+  `lock '… lock'` for logind's lock event (`loginctl lock-session`), each as its step says. swayidle runs its commands
+  through `sh -c`, so these fixed lines of `command::IdleAction` are all it gets, never a word from outside;
+  `-C /dev/null` keeps a swayidle config of the user's out, which swayidle would read besides the arguments; `-w` has it
+  wait for each, so the lock is in place before the computer sleeps. Without swaylock, the steps that lock are left out;
+  with nothing left, swayidle doesn't start and the page says so.
+- **Starting it** (`idle::sync`): as the night light's tool, under the session's lock `idle`: swayidle detached
+  (`setsid -f`) with `SWAY_THINGS_IDLE=<fingerprint of its arguments>`; one whose fingerprint matches is kept, the
+  others Sway Things started in this session are ended (which runs their pending `resume`: screens it turned off come
+  back), its standard error goes to `$XDG_RUNTIME_DIR/sway-things-idle.log`, and 0.5 s later it must still run (a
+  swayidle built without logind ends at once when asked for `before-sleep` or `lock`). A swayidle of the user's own is
+  never ended, and none is started while one runs without the marker or an `exec` line of the user's config starts one
+  (`idle::own_lines`). The app runs it 0.8 s after the settings stood still, off the main loop.
+- **Handover** (`idle::handover`): what a swayidle of the user's does, shown read-only: `line_args` splits the `exec`
+  line like a shell (the script of `sh -c '…'` again) and takes the words after `swayidle` up to the end of its command;
+  a swayidle that runs gives its arguments from `/proc`. `plan_of` reads their events (`timeout`, `resume`,
+  `before-sleep`, `after-resume`, `lock`, `unlock`, `idlehint`) and those of the config it reads (`-C`, else the first
+  of `$XDG_CONFIG_HOME/swayidle/config`, `~/.swayidle/config`, `/etc/swayidle/config`). Nothing of it is run; the
+  commands are only shown as text.
+- **What swayidle runs** (`hook idle <action>`, `idle::act`), with argument arrays only: `lock` starts `swaylock -f`
+  unless swaylock runs in the session already, and returns once the screen is locked (its standard error goes to
+  `$XDG_RUNTIME_DIR/sway-things-lock.log`, read for the reason if it didn't lock); `screens-off` and `screens-on` send
+  `output * power off|on` over IPC; `suspend --on <source>` asks logind's `Suspend(false)` on the system bus only if the
+  computer runs on that source: UPower's `OnBattery`, else the kernel's power supplies (a charger online is AC, a
+  discharging battery or chargers all offline is battery, no battery is AC). Nothing watches the charger: the source is
+  checked when the timeout fires. `lock` writes the lock screen's look first (below) and gives it to swaylock with `-C`.
+- **The lock screen's look** (`lock.*`, `registry::lock_screen`, `power::lock_screen`): Sway Things' own
+  `$XDG_CONFIG_HOME/sway-things/swaylock/config` (header first; a file without it is someone else's and never written,
+  and swaylock then locks with its own look), so the user's own swaylock config stays out. `lock_as_set` writes it right
+  before swaylock starts, from the settings files, the displays and the config of the sway session: a collection's next
+  picture and a changed accent show at the next lock. _Follow the app's theme_ (`Look::of`, the default): each display's
+  wallpaper as the Wallpaper page has it (stored, else the user's `output … bg` lines, else none) as
+  `image=<name>:<path>`, the fit where every display with a picture has the same one (else `fill`, swaylock has one
+  `scaling`), the focused display's color behind it, and `Colors::theme`: the accent (`client.focused` child border) for
+  the ring and while checking, halfway to white for a key press, the focused title bar at `c0` inside, its text, the
+  urgent window's border for a wrong password, no line. _Custom_: a color, one picture for every display with its fit,
+  the indicator (`no-unlock-indicator` when off) and its radius (thickness a fifth of it), and the seven colors, which
+  start as swaylock's own. A wrong password sets the ring and the text (and the backspace highlight), checking the ring
+  and the text; the inside stays, and the cleared state looks like the normal one. Every path goes in single quotes for
+  swaylock's `wordexp`; a path with a control character or two spaces, and a display name with `:` or a control
+  character, are left out, so the color shows instead.
+- **Trying the look** (`lock_screen::lock_with`): _Lock Now to Try_ writes the config of the look the page shows and
+  locks with it, as the hook does.
+- **swaylock-effects** (`lock_screen::is_effects`): the same binary name and version line, told apart by `--effect-blur`
+  in `swaylock --help` (on standard error); only then does the page show its extras and the config get them: _Blur the
+  background_ (`effect-blur=7x5`, the picture, never a screenshot of the screen) and _Show the clock_ (`clock` and
+  `indicator`, which keeps the indicator on screen; none while the custom indicator is off). swaylock stops reading its
+  config at an option it doesn't know, so a plain swaylock never gets them.
 
 ## Brightness and night light
 

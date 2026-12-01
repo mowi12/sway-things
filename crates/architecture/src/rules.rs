@@ -89,11 +89,17 @@ pub const FRONT_END_VALUES: &[&str] = &[
     "core::command::input::InputSelector",
     "core::command::input::XkbSwitch",
     "core::command::output::Mode",
+    // How a picture covers a screen, which the lock screen's preview draws.
+    "core::command::output::Fill",
     "core::command::output::OutputSelector",
     "core::command::output::Transform",
     "core::command::hook::Hook",
     "core::command::hook::Needs",
     "core::command::hook::QuickSwitch",
+    // What swayidle has the idle hook do, and the power source of a timeout: the command line
+    // maps its arguments to them.
+    "core::command::hook::IdleAction",
+    "core::command::hook::PowerSource",
     "core::ipc::compositor::Compositor",
     // An error a page or the command line shows as text.
     "core::ipc::IpcError",

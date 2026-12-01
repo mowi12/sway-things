@@ -56,13 +56,13 @@
   up).
 - **Follow-ups of a change:** `Applier::after_change(keys)` runs what has to follow a change of `keys` in the running
   session, as the participants say (`Participant::follow_ups`): the clipboard history's watcher, the night light's tool
-  (unless the user's config starts one) and the timers of the wallpaper collections follow the settings. It returns what
-  each did (`Done`) for the front end to report. It runs only in a session and only for an applier of the user
-  (`Applier::open`; one made for tests runs none), and leaves out a follow-up that would do the same as the last one of
-  its kind, so a change of a picture's fit leaves the timers running. An applier just opened takes the timers of the
-  stored settings as running: the hook started them at login. The command line calls it after `set`, `reset` and
-  `night-light`; the app queues it once the settings stood still for 0.8 s, with the keys of every change since, and
-  once for every setting when it starts.
+  and swayidle (each unless the user's config starts one) and the timers of the wallpaper collections follow the
+  settings. It returns what each did (`Done`) for the front end to report. It runs only in a session and only for an
+  applier of the user (`Applier::open`; one made for tests runs none), and leaves out a follow-up that would do the same
+  as the last one of its kind, so a change of a picture's fit leaves the timers running. An applier just opened takes
+  the timers of the stored settings as running: the hook started them at login. The command line calls it after `set`,
+  `reset` and `night-light`; the app queues it once the settings stood still for 0.8 s, with the keys of every change
+  since, and once for every setting when it starts.
 - **Stateful parts** (`participant::Sessions`): a feature that keeps state between changes and does async work around
   persisting is a part of `Sessions`, one typed field each: the displays while kanshi sets them up (`outputs::Session`),
   the notification daemon (`notifications::Session`) and the bar (`bar::Session`). The applier calls every part through

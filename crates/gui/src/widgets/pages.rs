@@ -74,10 +74,17 @@ pub fn build_page(page: Page, model: Option<&Model>, services: &Services) -> Pag
         }
         // Live state from timedated; only the automatic time zone comes from the model.
         Page::RegionTime => region_time_page(page, model, &endpoints.region),
-        // Live state from power-profiles-daemon and UPower: nothing of it comes from the model.
+        // Live state from power-profiles-daemon and UPower; the idle handling comes from the
+        // model.
         Page::PowerLock => {
-            let body = PowerLockPage::new(&endpoints.power);
-            live_view(page, &body, None)
+            let model = model.filter(|model| model.error().is_none());
+            let body = PowerLockPage::new(&endpoints.power, model);
+            let view = live_view(page, &body, None);
+            if let Some(model) = model {
+                view.set_rows(body.rows());
+                view.add_page_reset(model, page);
+            }
+            view
         }
         // Live state from CUPS and SANE: nothing of it comes from the model.
         Page::PrintersScanners => {

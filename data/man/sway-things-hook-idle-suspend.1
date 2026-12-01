@@ -1,0 +1,41 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH sway-things-hook-idle-suspend 1 "" "Sway Things 0.7.0" "Sway Things Manual"
+.SH NAME
+sway\-things\-hook\-idle\-suspend \- Suspend the computer through logind, if it runs on the power source given
+.SH SYNOPSIS
+\fBsway\-things hook idle suspend\fR [\fB\-\-color\fR] [\fB\-h\fR|\fB\-\-help\fR] <\fB\-\-on\fR> 
+.SH DESCRIPTION
+Suspend the computer through logind, if it runs on the power source given
+.SH OPTIONS
+.TP
+\fB\-\-on\fR \fI<SOURCE>\fR
+The power source the timeout is for
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+battery: On battery
+.IP \(bu 2
+ac: Plugged in, or without a battery
+.RE
+.TP
+\fB\-\-color\fR \fI<WHEN>\fR [default: auto]
+Controls when to use color
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+auto
+.IP \(bu 2
+always
+.IP \(bu 2
+never
+.RE
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help (see a summary with \*(Aq\-h\*(Aq)

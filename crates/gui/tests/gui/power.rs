@@ -32,7 +32,7 @@ pub(crate) fn check_power_profiles() -> Outcome {
         .map_err(|error| format!("  the stand-in: {error}"))?;
     async_io::block_on(stand_in.start_profiles(PowerDaemon::Current))
         .map_err(|error| format!("  power-profiles-daemon's stand-in: {error}"))?;
-    let page = PowerLockPage::new(&stand_in.bus());
+    let page = PowerLockPage::new(&stand_in.bus(), None);
     let window = gtk::Window::new();
     window.set_default_size(720, 700);
     window.set_child(Some(&scrolled(&page)));
@@ -142,7 +142,7 @@ pub(crate) fn check_power_battery() -> Outcome {
         ],
     ))
     .map_err(|error| format!("  {error}"))?;
-    let page = PowerLockPage::new(&stand_in.bus());
+    let page = PowerLockPage::new(&stand_in.bus(), None);
     let window = gtk::Window::new();
     window.set_default_size(720, 700);
     window.set_child(Some(&scrolled(&page)));
@@ -195,7 +195,7 @@ pub(crate) fn check_power_battery() -> Outcome {
 pub(crate) fn check_power_without_daemons() -> Outcome {
     let stand_in = async_io::block_on(PowerStandIn::start())
         .map_err(|error| format!("  the stand-in: {error}"))?;
-    let page = PowerLockPage::new(&stand_in.bus());
+    let page = PowerLockPage::new(&stand_in.bus(), None);
     let window = gtk::Window::new();
     window.set_default_size(720, 500);
     window.set_child(Some(&scrolled(&page)));

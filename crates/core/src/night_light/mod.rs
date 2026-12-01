@@ -25,7 +25,7 @@ pub mod location;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use sha2::{Digest, Sha256};
 
@@ -702,7 +702,7 @@ pub fn sync_with(settings: impl FnOnce() -> Settings, external: bool) -> Result<
             unwanted.push(found.pid);
         }
     }
-    end(&unwanted);
+    process::end(&unwanted);
     synced.ended = unwanted.len();
     if let (Some(plan), Some(fingerprint), false) = (wanted, fingerprint, synced.kept) {
         match start(&plan, &fingerprint) {
@@ -722,28 +722,6 @@ fn wanted_plan(settings: &Settings) -> Result<Plan, Problem> {
         write_config(&config, text)?;
     }
     Ok(plan)
-}
-
-/// Ends the processes `pids` and waits up to three seconds for them, then kills those left.
-///
-/// # Blocking
-///
-/// Waits up to three seconds for the processes to end.
-fn end(pids: &[u32]) {
-    if pids.is_empty() {
-        return;
-    }
-    process::signal(pids, "TERM");
-    let start = Instant::now();
-    while pids.iter().any(|pid| process::runs(*pid)) && start.elapsed() < Duration::from_secs(3) {
-        std::thread::sleep(Duration::from_millis(50));
-    }
-    let left: Vec<u32> = pids
-        .iter()
-        .copied()
-        .filter(|pid| process::runs(*pid))
-        .collect();
-    process::signal(&left, "KILL");
 }
 
 /// Starts the tool of `plan` detached, marked with `fingerprint`, and checks a moment later that

@@ -970,10 +970,36 @@ Day temperature      ─────────────────●  [ 6
 
 ### Power & Lock
 
-The page shows the live state of power-profiles-daemon and UPower; Sway Things stores none of it, so it has no reset and
-no indicators (see [Backends → Power](Backends.md#power)). The idle timeouts and the lock screen are planned.
+The page has the idle handling first, settings Sway Things stores (with indicators and the page's reset, see
+[Backends → Idle and lock](Backends.md#idle-and-lock)), then the live state of power-profiles-daemon and UPower, which
+Sway Things doesn't store (see [Backends → Power](Backends.md#power)).
 
 ```text
+LOCK AND TURN OFF
+Lock and Turn Off Automatically                             [  ●]
+After a while without input, with swayidle. …
+Runs with swayidle.
+Lock the screen                                             [●  ]
+Lock after                                              [ 5 ] min
+Turn the screens off                                        [●  ]
+Turn off after                                         [ 10 ] min
+Suspend on battery                                          [  ●]
+Suspend on battery after                               [ 15 ] min
+Suspend when plugged in                                     [  ●]
+Suspend when plugged in after                          [ 60 ] min
+Lock before sleep                                           [●  ]
+
+LOCK SCREEN
+          ┌──────────────────────┐
+          │   wallpaper   ◯      │    (the preview, 16:10)
+          └──────────────────────┘
+Look                                      [Follow the app's theme ▾]
+Following the app's theme, the lock screen shows each display's wallpaper …
+  (Custom: Background color, Picture, Fit, Show the indicator, Indicator size, Ring, Inside, Line, Text,
+   Key press, Wrong password, Checking)
+Try the lock screen                                     [Lock Now to Try]
+Unlock it with your password
+
 POWER MODE
 Power mode
 Standard performance and power use
@@ -993,6 +1019,37 @@ Stops charging at 80 % and charges again below 75 %
 Set by /etc/tmpfiles.d/battery-charge-threshold.conf. Change it there or with Change…: …
 ```
 
+- **Lock and Turn Off:** off by default, so nothing runs until the switch is on. Each step has a switch and its minutes
+  (a timeout counts from the last input, so the order is free); suspending is per power source, both off by default;
+  lock before sleep is on. While the switch is on, logind's lock (`loginctl lock-session`) locks too. The rows are
+  locked while the switch is off; the minutes of a step are locked while its switch is off.
+- **Below the switch:** _Runs with swayidle._, _Starts once you stop changing the settings._ while a change waits 0.8 s,
+  or why it can't run (nothing set to happen, swayidle's own error). A change applies without a reload or a new login.
+- **Requires swayidle / swaylock:** without swayidle the section is locked and a notice gives the command that installs
+  swayidle and swaylock; without swaylock, a note below _Lock the screen_ gives the command that installs it, and the
+  rows that lock are locked, while turning the screens off and suspending still work. The page looks again every three
+  seconds while it is on screen.
+- **Managed externally:** while a line of the user's config starts swayidle, a notice names it with file:line, says that
+  a second swayidle would lock and turn off twice, shows what it does read-only (_After 5 min without input: swaylock
+  -f_, _Before sleep: …_, from the line and the swayidle config it reads) and the steps of the handover, as on the Bar
+  page: _1. Open ~/.config/sway/config at the line_ with _Open in Editor_, _2. Remove that line, or put # in front of
+  it_, _3. Save the file, then log out and back in_ (a reload leaves the swayidle that runs). A swayidle that runs
+  without our marker gets the notice with its process and what its arguments do. Sway Things never starts a second one.
+  The rows are locked meanwhile; the switch stays usable while it is on, so it can be switched off.
+- **Lock Screen preview:** drawn in GTK above the rows, from the same look the hook writes for swaylock: the focused
+  display's background (its color, its picture with the fit, blurred with swaylock-effects' blur) and the indicator as
+  it shows while typing (inside, ring with a key press, lines, and the clock with swaylock-effects), at its size on a
+  1920 px wide screen. It follows every change of this page, the Wallpaper page and the Windows page.
+- **Lock Now to Try** (last row; locked without swaylock): locks the screen with the look shown, so the look can be
+  tried; why it didn't lock shows below it.
+- **Lock Screen:** swaylock's look. _Follow the app's theme_ (the default) shows each display's wallpaper with the
+  Wallpaper page's fit (where the displays share one, else _Fill_) and the indicator in the window colors and the
+  accent, so it follows the Wallpaper and Windows pages by itself. _Custom_ shows its rows: a background color, a
+  picture for every display with its fit, the indicator on or off and its size (locked while it is off), and the colors
+  of the ring, the inside, the line, the text, a key press, a wrong password and the check; they start as swaylock's
+  own. With swaylock-effects (told apart from swaylock by its help), _Blur the background_ and _Show the clock_ show for
+  either look; the clock is locked while the custom indicator is off. Without swaylock, a note gives the command that
+  installs it, and the rows are locked.
 - **Power mode:** a slider with a stop per profile the computer offers, from the least power on the left; it snaps to
   the stops while dragged and switches when it lands on another one. The stops' names sit under it (the first at the
   left edge, the last at the right), and the line above says what the profile at the slider does. A change made

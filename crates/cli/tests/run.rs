@@ -21,7 +21,7 @@ use sway_things_cli::{
     doctor, doctor_with, run,
 };
 use sway_things_core::apply::{Applier, Countdown};
-use sway_things_core::command::{self, QuickSwitch};
+use sway_things_core::command::{self, IdleAction, PowerSource, QuickSwitch};
 use sway_things_core::delegate;
 use sway_things_core::doctor::{Checkup, Found, Installed};
 use sway_things_core::generate::{ConfigError, Locations, Validate};
@@ -800,6 +800,23 @@ fn every_hook_the_core_writes_runs_that_hook() {
             };
             assert_eq!((which.switch(), parsed), (switch, action), "{line}");
         }
+    }
+    // What swayidle runs.
+    for action in [
+        IdleAction::Lock,
+        IdleAction::ScreensOff,
+        IdleAction::ScreensOn,
+        IdleAction::Suspend(PowerSource::Battery),
+        IdleAction::Suspend(PowerSource::Ac),
+    ] {
+        let line = action.line();
+        let Hook::Idle {
+            action: Some(parsed),
+        } = parse_written(&line).unwrap()
+        else {
+            panic!("{line} isn't the idle hook with an action");
+        };
+        assert_eq!(parsed.action(), action, "{line}");
     }
     // mako's click binding, with the id mako puts in for `$id`.
     let binding = mako::click_binding();
