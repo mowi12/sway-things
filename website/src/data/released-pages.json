@@ -17,6 +17,7 @@
   { "id": "notifications", "name": "Notifications", "gallery": true },
   { "id": "apps-autostart", "name": "Apps & Autostart" },
   { "id": "screenshots-clipboard", "name": "Screenshots & Clipboard" },
+  { "id": "power-lock", "name": "Power & Lock" },
   { "id": "brightness-night-light", "name": "Brightness & Night Light" },
   { "id": "region-time", "name": "Region & Time" },
   { "id": "environment", "name": "Environment" }
