@@ -55,7 +55,7 @@ gtk4-layer-shell = "0.7"
 libpulse-binding = "2"
 indicatif = { version = "0.18", default-features = false, features = ["unicode-width"] }
 # Time zones and their offsets from the system's tzdata (`/usr/share/zoneinfo`), no bundled copy.
-jiff = { version = "0.2", default-features = false, features = ["std", "tz-system", "tzdb-zoneinfo"] }
+jiff = { version = "1.0", default-features = false, features = ["std", "tz-system", "tzdb-zoneinfo"] }
 notify = { version = "8", default-features = false }
 # Line numbers in the architecture test's messages; only that dev-only crate uses proc-macro2 as a normal dependency.
 proc-macro2 = { version = "1", default-features = false, features = ["span-locations"] }

@@ -610,7 +610,7 @@ mod tests {
 
     /// The moment `time` (RFC 3339, with its offset).
     fn at(time: &str) -> SystemTime {
-        SystemTime::from(time.parse::<Timestamp>().unwrap())
+        SystemTime::try_from(time.parse::<Timestamp>().unwrap()).unwrap()
     }
 
     /// A zone `hours` ahead of UTC.

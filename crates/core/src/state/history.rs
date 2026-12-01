@@ -60,7 +60,7 @@ pub fn local_time(time: SystemTime) -> String {
         |_| String::new(),
         |timestamp| {
             timestamp
-                .to_zoned(TimeZone::system())
+                .to_zoned_datetime(TimeZone::system())
                 .strftime("%Y-%m-%d %H:%M")
                 .to_string()
         },
@@ -196,7 +196,7 @@ fn parse_id(id: &str) -> Option<Snapshot> {
     }
     let taken = DateTime::strptime(FORMAT, stamp)
         .ok()?
-        .to_zoned(TimeZone::UTC)
+        .to_zoned_datetime(TimeZone::UTC)
         .ok()?
         .timestamp();
     if taken < Timestamp::UNIX_EPOCH {
@@ -204,7 +204,7 @@ fn parse_id(id: &str) -> Option<Snapshot> {
     }
     Some(Snapshot {
         id: id.to_owned(),
-        taken_at: SystemTime::from(taken),
+        taken_at: SystemTime::try_from(taken).ok()?,
     })
 }
 
