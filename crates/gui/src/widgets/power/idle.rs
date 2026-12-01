@@ -122,7 +122,7 @@ struct Inner {
 }
 
 /// The settings of the idle handling the model shows.
-fn settings_of(model: &Model) -> Settings {
+pub(super) fn settings_of(model: &Model) -> Settings {
     Settings::read(|key| {
         Registry::builtin()
             .get(key)

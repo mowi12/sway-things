@@ -106,7 +106,7 @@ reports, the view of the generated config and the app's own preferences. The oth
 
 ### System
 
-- **Power & Lock:** idle timeouts, lock screen, power profile, battery
+- **Power & Lock:** idle timeouts, lock screen, power profile, battery, what the lid and the power button do
 - **Brightness & Night Light:** screen, external monitor and keyboard brightness, a night light with wlsunset or
   gammastep
 - **Region & Time:** time zone, automatic time and time zone, language and formats
@@ -150,8 +150,9 @@ sway-things doctor                        # system details, setup and conflicts
 - The Bar page sets up waybar, or swaybar; its usage templates for Claude Code and Codex need curl and jq. Brightness &
   Night Light uses systemd-logind, ddcutil for external monitors, and wlsunset or gammastep. Region & Time uses
   systemd-timedated and systemd-localed, and geoclue for the automatic time zone. Power & Lock uses
-  power-profiles-daemon or tuned-ppd, UPower for the batteries, and swayidle and swaylock to lock and turn off after a
-  while. Environment checks xdg-desktop-portal-wlr and xdg-desktop-portal-gtk. All are optional.
+  power-profiles-daemon or tuned-ppd, UPower for the batteries, systemd-logind for the lid and the power button, and
+  swayidle and swaylock to lock and turn off after a while. Environment checks xdg-desktop-portal-wlr and
+  xdg-desktop-portal-gtk. All are optional.
 - Pages for missing tools stay visible and tell you how to install them.
 
 ## Installation

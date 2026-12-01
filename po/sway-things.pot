@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-01 18:10+0100\n"
+"POT-Creation-Date: 2026-12-01 20:10+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -3528,7 +3528,7 @@ msgstr ""
 msgid "Charging"
 msgstr ""
 
-#: crates/core/src/power/battery.rs
+#: crates/core/src/power/battery.rs crates/gui/src/widgets/power/logind.rs
 msgid "On battery"
 msgstr ""
 
@@ -3650,6 +3650,77 @@ msgstr ""
 msgid ""
 "{file} wasn't written by Sway Things, so it is left alone and swaylock locks "
 "with its own look"
+msgstr ""
+
+#: crates/core/src/power/logind.rs
+msgid "Do nothing"
+msgstr ""
+
+#: crates/core/src/power/logind.rs
+msgid "Power off"
+msgstr ""
+
+#: crates/core/src/power/logind.rs
+msgid "Restart"
+msgstr ""
+
+#: crates/core/src/power/logind.rs
+msgid "Halt"
+msgstr ""
+
+#: crates/core/src/power/logind.rs
+msgid "Restart with kexec"
+msgstr ""
+
+#: crates/core/src/power/logind.rs
+msgid "Restart the system's services"
+msgstr ""
+
+#: crates/core/src/power/logind.rs
+msgid "Suspend"
+msgstr ""
+
+#: crates/core/src/power/logind.rs
+msgid "Hibernate"
+msgstr ""
+
+#: crates/core/src/power/logind.rs
+msgid "Suspend, ready to hibernate (hybrid sleep)"
+msgstr ""
+
+#: crates/core/src/power/logind.rs
+msgid "Suspend, then hibernate"
+msgstr ""
+
+#: crates/core/src/power/logind.rs
+msgid "Sleep, as the system's sleep settings say"
+msgstr ""
+
+#: crates/core/src/power/logind.rs crates/core/src/registry/idle.rs
+#: crates/core/src/sway_config/bindings/command.rs
+msgid "Lock the screen"
+msgstr ""
+
+#: crates/core/src/power/logind.rs
+msgid "Reset to factory settings"
+msgstr ""
+
+#: crates/core/src/power/logind.rs
+msgid "Secure attention key"
+msgstr ""
+
+#: crates/core/src/power/logind.rs
+#, rust-format
+msgid "{action} isn't an action logind knows"
+msgstr ""
+
+#: crates/core/src/power/logind.rs
+msgid "logind isn't running"
+msgstr ""
+
+#: crates/core/src/power/logind.rs
+#, rust-format
+msgid "logind failed: {error}"
 msgstr ""
 
 #: crates/core/src/power/mod.rs
@@ -6840,11 +6911,6 @@ msgstr ""
 
 #: crates/core/src/registry/idle.rs
 msgid "blank"
-msgstr ""
-
-#: crates/core/src/registry/idle.rs
-#: crates/core/src/sway_config/bindings/command.rs
-msgid "Lock the screen"
 msgstr ""
 
 #: crates/core/src/registry/idle.rs
@@ -11312,7 +11378,7 @@ msgstr ""
 
 #: crates/gui/src/widgets/apps/dialogs.rs
 #: crates/gui/src/widgets/network/dialogs.rs
-#: crates/gui/src/widgets/power/limit.rs
+#: crates/gui/src/widgets/power/limit.rs crates/gui/src/widgets/power/logind.rs
 #: crates/gui/src/widgets/printers/details.rs
 #: crates/gui/src/widgets/printers/dialogs.rs
 #: crates/gui/src/widgets/printers/scan.rs
@@ -11513,8 +11579,8 @@ msgstr ""
 msgid "Bar program: Waybar"
 msgstr ""
 
-#: crates/gui/src/widgets/bar/backend.rs crates/gui/src/widgets/power/mod.rs
-#: crates/gui/src/widgets/region/time.rs
+#: crates/gui/src/widgets/bar/backend.rs crates/gui/src/widgets/power/logind.rs
+#: crates/gui/src/widgets/power/mod.rs crates/gui/src/widgets/region/time.rs
 msgid "Change…"
 msgstr ""
 
@@ -15141,6 +15207,90 @@ msgstr ""
 
 #: crates/gui/src/widgets/power/lock_screen.rs
 msgid "The lock screen is swaylock's. Install it to lock the screen:"
+msgstr ""
+
+#: crates/gui/src/widgets/power/logind.rs
+msgid "Lid and Power Button"
+msgstr ""
+
+#: crates/gui/src/widgets/power/logind.rs
+msgid "When the Lid Closes"
+msgstr ""
+
+#: crates/gui/src/widgets/power/logind.rs
+msgid "Plugged in"
+msgstr ""
+
+#: crates/gui/src/widgets/power/logind.rs
+msgid "With another display on"
+msgstr ""
+
+#: crates/gui/src/widgets/power/logind.rs
+msgid "When the Power Button Is Pressed"
+msgstr ""
+
+#: crates/gui/src/widgets/power/logind.rs
+msgid "Held down"
+msgstr ""
+
+#. TRANSLATORS: What logind does when the lid closes while plugged in, when
+#. nothing is set for it, such as "Suspend (as on battery)".
+#: crates/gui/src/widgets/power/logind.rs
+#, rust-format
+msgid "{action} (as on battery)"
+msgstr ""
+
+#: crates/gui/src/widgets/power/logind.rs
+msgid ""
+"These are the system's settings, kept by logind. Sway Things only shows "
+"them; Change… gives you the command that changes them."
+msgstr ""
+
+#: crates/gui/src/widgets/power/logind.rs
+#, rust-format
+msgid ""
+"These are the system's settings, kept by elogind in {dir}. Sway Things only "
+"shows them."
+msgstr ""
+
+#: crates/gui/src/widgets/power/logind.rs
+#, rust-format
+msgid ""
+"Sway Things can't change the system's settings itself. Run the command below "
+"in a terminal: it writes {file}, which logind reads at once and at every "
+"start."
+msgstr ""
+
+#: crates/gui/src/widgets/power/logind.rs
+msgid ""
+"Lock the screen only locks while Lock and Turn Off is on: logind asks the "
+"session to lock, and swayidle does it."
+msgstr ""
+
+#: crates/gui/src/widgets/power/logind.rs
+msgid "Remove Drop-in"
+msgstr ""
+
+#: crates/gui/src/widgets/power/logind.rs
+msgid ""
+"The command removes the file instead, and logind goes back to the system's "
+"settings"
+msgstr ""
+
+#: crates/gui/src/widgets/power/logind.rs
+msgid "Lid closed on battery"
+msgstr ""
+
+#: crates/gui/src/widgets/power/logind.rs
+msgid "Lid closed while plugged in"
+msgstr ""
+
+#: crates/gui/src/widgets/power/logind.rs
+msgid "Lid closed with another display on"
+msgstr ""
+
+#: crates/gui/src/widgets/power/logind.rs
+msgid "Power button pressed"
 msgstr ""
 
 #. TRANSLATORS: A time left, such as "1 h 25 min".

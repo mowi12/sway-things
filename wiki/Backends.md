@@ -398,6 +398,20 @@ setups. The facts behind it are in the [Sway Reference](Sway-Reference.md#power-
   place would still hold a battery above it. The supply name must be letters, digits, `_` and `-`; Sway Things never
   runs either command.
 - **The command line** (`sway-things power-profile get|set`) uses the same `PowerProfiles` on the system bus.
+- **The lid and the power button** (`power::logind`): `Logind::actions` reads `GetAll` of
+  `org.freedesktop.login1.Manager` into `Actions`, what logind does at each `Event` (`HandleLidSwitch`,
+  `HandleLidSwitchExternalPower`, `HandleLidSwitchDocked`, `HandlePowerKey`) and when the power button is held down
+  (`HandlePowerKeyLongPress`, only shown); a missing value is logind's default, an empty `HandleLidSwitchExternalPower`
+  unset, so plugged in does what the lid does on battery (`Actions::follows`). A value this version doesn't know stays
+  `Action::Other`, shown as data. The properties are constant, so there is no `changes`: the page reads them again.
+  `Logind::offered` is the actions the dialog offers (do nothing, lock, suspend, hibernate, hybrid sleep, suspend then
+  hibernate, sleep, power off) without the sleep states whose `Can*` says `na`, and without sleep where logind has no
+  `CanSleep` (before systemd 256, elogind). `drop_in_command` builds a command for the user to run: it writes
+  `/etc/systemd/logind.conf.d/90-sway-things.conf` (`DROP_IN`, a high number, as the last drop-in wins) with every
+  event's value under `[Login]`, and has logind read it with `systemctl reload systemd-logind`, which keeps the
+  sessions; an `Other` value is refused. `remove_command` removes the file the same way. Both only where systemd runs
+  the computer (`takes_drop_in`, `/run/systemd/system`); elogind is only read. The facts are in the
+  [Sway Reference](Sway-Reference.md#loginds-lid-and-power-button).
 
 ## Idle and lock
 

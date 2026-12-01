@@ -117,6 +117,10 @@ from sway's defaults and from the user's config, each display's wallpaper and th
 swaylock reads it, the quotes for `wordexp` and what is left out, a file of someone else's never written, and the extras
 of swaylock-effects only for it (no clock without the indicator).
 
+logind's actions (`power::logind`, unit tests): read from its properties with its defaults for what is missing and an
+empty plugged-in value as unset, every value read back as itself, and the drop-in's command with every event, refusing a
+value logind doesn't know, and the command that removes it.
+
 ## Architecture tests
 
 `crates/architecture` (dev only, no default member) parses the sources of `core`, `cli` and `gui` with `syn` and builds
@@ -305,12 +309,14 @@ virtual DRM node): apply over IPC, read back, validate generated files (incl. `9
 - systemd-localed against a stand-in on the same private bus (`crates/core/tests/region_localed.rs`): the system's
   language and formats read and set, polkit's refusal with the `localectl` command, a variable localed doesn't take, and
   localed missing
-- power-profiles-daemon and UPower against python-dbusmock's `upower_power_profiles_daemon`, `power_profiles_daemon` and
-  `upower` templates on a private bus (`crates/core/tests/power_dbus.rs`, stand-in in `power::stand_in`,
-  `test-support`): the profiles read and switched with the change reported, `BatteryAware` once the daemon has it, a
-  reduced performance, the old bus name, a daemon that starts later and one missing, polkit's refusal; a battery of the
-  computer with its health, cycles and charge limit, the limit switched on, a change of its state, polkit's refusal,
-  UPower stopping, and a mouse's battery left out
+- power-profiles-daemon, UPower and logind against python-dbusmock's `upower_power_profiles_daemon`,
+  `power_profiles_daemon`, `upower` and `logind` templates on a private bus (`crates/core/tests/power_dbus.rs`, stand-in
+  in `power::stand_in`, `test-support`): the profiles read and switched with the change reported, `BatteryAware` once
+  the daemon has it, a reduced performance, the old bus name, a daemon that starts later and one missing, polkit's
+  refusal; a battery of the computer with its health, cycles and charge limit, the limit switched on, a change of its
+  state, polkit's refusal, UPower stopping, and a mouse's battery left out; logind's actions for the lid and the power
+  button (`Handle*` added to the template), plugged in following the lid while unset, its defaults for what is missing,
+  no hibernation where `CanHibernate` says `na` and no sleep without `CanSleep`
 - The idle hook's suspend against a stand-in for logind's manager and UPower on a private bus
   (`crates/core/tests/idle_dbus.rs`, stand-in in `power::idle::stand_in`, `test-support`): on battery only the battery
   timeout suspends, plugged in only the AC one, without UPower the kernel's power supplies tell, and logind is asked
@@ -480,8 +486,9 @@ no new patterns for blind spots this watch covers.
 - Power & Lock (against the stand-ins for power-profiles-daemon and UPower, `power.rs`): the slider's stops with
   _Balanced_ active, a move reaching the daemon, a change made elsewhere, _Save power on battery_ only once the daemon
   has it, a reduced performance explained, polkit's refusal putting the slider back; the battery's charge, time left,
-  health, cycles and limit in its rows, the limit switched on through UPower, a change of the charge shown in place; and
-  without the daemons, the line about power-profiles-daemon and no Battery section.
+  health, cycles and limit in its rows, the limit switched on through UPower, a change of the charge shown in place;
+  logind's actions for the lid and the power button in words, plugged in _(as on battery)_ while unset, and held down;
+  and without the daemons, the line about power-profiles-daemon, no Battery section and no Lid and Power Button section.
 - Brightness (a keyboard light in a fake sysfs and the stand-in for logind's session, `brightness.rs`): a light that
   reads 3 of 2 shows _Off_, _Auto_, _1_, _2_ with _Auto_ active, not clickable and with its hint; choosing _1_ reaches
   logind, and once the light reads 1, _Auto_ hides again.

@@ -3,8 +3,9 @@
 
 //! The Power & Lock page: locking, turning the screens off and suspending after a while with
 //! swayidle ([`idle`]) and the lock screen's look ([`lock_screen`]), rows of the settings Sway
-//! Things stores; the power mode, live from power-profiles-daemon (or tuned-ppd), and the
-//! computer's batteries with their charge limit, live from UPower.
+//! Things stores; the power mode, live from power-profiles-daemon (or tuned-ppd), the computer's
+//! batteries with their charge limit, live from UPower, and what logind does with the lid and the
+//! power button ([`logind`]), read only.
 //!
 //! Sway Things stores nothing of the power mode and the batteries: the daemons keep the profile
 //! and the limit, and polkit lets the active session change both without a password. Names,
@@ -23,6 +24,7 @@ use sway_things_core::power::{
 
 use self::idle::IdleSection;
 use self::lock_screen::LockScreenSection;
+use self::logind::LogindSection;
 use crate::i18n::{msg, msg_plural, ntrf, tr, trf};
 use crate::model::Model;
 use crate::style;
@@ -35,6 +37,7 @@ const THROTTLE: Duration = Duration::from_millis(100);
 mod idle;
 mod limit;
 mod lock_screen;
+mod logind;
 mod preview;
 
 mod imp {
@@ -52,6 +55,7 @@ mod imp {
         pub(super) lock_screen: OnceCell<super::LockScreenSection>,
         pub(super) profiles: OnceCell<super::ProfileSection>,
         pub(super) batteries: OnceCell<super::BatterySection>,
+        pub(super) logind: OnceCell<super::LogindSection>,
     }
 
     #[glib::object_subclass]
@@ -96,12 +100,25 @@ impl PowerLockPage {
         let content = &page.imp().content;
         if let Some(model) = model {
             crate::cell::init(&page.imp().idle, IdleSection::new(content, model));
+        }
+        // The lid and the power button belong with locking and turning off.
+        let weak = model.map(Model::downgrade);
+        let locks = move || {
+            weak.as_ref()
+                .and_then(glib::WeakRef::upgrade)
+                .is_some_and(|model| idle::settings_of(&model).on)
+        };
+        crate::cell::init(
+            &page.imp().logind,
+            LogindSection::new(content, bus, model.is_none(), locks),
+        );
+        if let Some(model) = model {
             crate::cell::init(
                 &page.imp().lock_screen,
                 LockScreenSection::new(content, model),
             );
         }
-        let profiles = ProfileSection::new(content, model.is_none());
+        let profiles = ProfileSection::new(content, false);
         profiles.follow(bus.clone());
         crate::cell::init(&page.imp().profiles, profiles);
         let batteries = BatterySection::new(content);
@@ -141,6 +158,11 @@ impl PowerLockPage {
     /// The Battery section, for tests.
     pub fn battery_section(&self) -> Option<&BatterySection> {
         self.imp().batteries.get()
+    }
+
+    /// The Lid and Power Button section, for tests.
+    pub fn logind_section(&self) -> Option<&LogindSection> {
+        self.imp().logind.get()
     }
 }
 
