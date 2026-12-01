@@ -12,8 +12,9 @@ sway or, without one, the installed `sway`, and the main config sway loaded or w
 and followed and the displays' owner (sway or kanshi) detected: `Applier::open` returns a ready applier (`Opened`), and
 the app's include watch starts from the status it read (`IncludeWatch::starting_from`). `doctor` starts on its own so it
 works where that fails, and `open` needs none of it. After `set`, `reset` and `night-light`, `Applier::after_change`
-runs what follows the change in the session (the clipboard history's watcher, the night light's tool, the timers of the
-wallpaper collections; [Applying Settings](Applying-Settings.md)), and the command line reports each `Done` on stderr.
+runs what follows the change in the session (the clipboard history's watcher, the night light's tool, swayidle, the
+timers of the wallpaper collections; [Applying Settings](Applying-Settings.md)), and the command line reports each
+`Done` on stderr.
 
 The man pages (`data/man/`, one per command plus `sway-things-gui.1`) and the shell completions for bash, zsh and fish
 (`data/completions/`) are generated from these clap definitions by `crates/cli-docs` and committed, like the translation
@@ -37,7 +38,7 @@ with what the app reads.
 | `open [<link>]` (also `sway-things` without a command) | starts the app, or brings the running window up, at a [deep link](Architecture.md#settings-registry): a page id or a setting key. It checks the link first and lists the valid page ids or the keys closest to an unknown key; then it starts `sway-things-gui [<link>]` in a process group of its own, with stdin closed, and returns at once. It reads neither the settings nor sway. The app is the one `SWAY_THINGS_GUI` names, the one next to `sway-things`, or the first in `PATH`. |
 | `notifications dnd [on\|off\|toggle]`, `notifications status\|test\|import-swaync [<file>]` | Do Not Disturb of the daemon that runs (prints `on` or `off`), which daemon runs, a test notification, and the user's swaync config read into the settings ([Notifications](Backends.md#notifications)). |
 | `doctor [--fix [--overwrite]] [--json]` | why settings might not take effect, section by section ([Doctor](#doctor)); `--fix` writes the generated files that are missing or out of date, with `--overwrite` also those changed outside. |
-| `hook <gsettings\|displays\|workspaces\|mirror\|new-display\|wallpaper\|waybar\|clipboard\|night-light\|timezone\|launch\|autostart>` | the glue that generated config runs at login, on reload and on hotplug, so nothing has to keep running ([No daemon](#no-daemon-the-cli-as-a-hook)). |
+| `hook <gsettings\|displays\|workspaces\|mirror\|new-display\|wallpaper\|waybar\|clipboard\|night-light\|idle\|timezone\|launch\|autostart>` | the glue that generated config runs at login, on reload and on hotplug, so nothing has to keep running ([No daemon](#no-daemon-the-cli-as-a-hook)). |
 | `screenshot region\|window\|display\|all` | takes a screenshot as Screenshots & Clipboard says ([Backends](Backends.md#screenshots-clipboard-and-recording)); the screenshot keys run it. |
 | `record [region\|display]` | stops the recording Sway Things started, or starts one; without an argument, what the page says. The recording key runs it. |
 | `clipboard pick\|clear` | shows the clipboard history in the launcher and copies the entry picked again, or empties the history. |
@@ -182,6 +183,14 @@ is needed, generated config calls the CLI briefly:
   config starts, or one that runs already, is left alone ([Night light](Backends.md#brightness-and-night-light)). `set`
   and `reset` of a night-light setting and `night-light` do the same right away in a session.
 
+- **`hook idle`**: starts swayidle as the Power & Lock page says, or ends the one Sway Things started; `80-hooks.conf`
+  runs it with `exec_always` while the switch is on. A swayidle the user's config starts, or one that runs already, is
+  left alone ([Idle and lock](Backends.md#idle-and-lock)). `set` and `reset` of an idle setting do the same right away
+  in a session. swayidle in turn runs `hook idle lock`, `screens-off`, `screens-on` and `suspend --on battery|ac`: the
+  only lines it gets, since it runs them through `sh -c`. They need nothing loaded: `lock` starts `swaylock -f` unless
+  it runs and returns once the screen is locked, `screens-off` and `screens-on` send `output * power off|on` over IPC,
+  `suspend` asks logind only on the power source its timeout is for.
+
 - **`hook wallpaper`**: shows the next picture of each [collection](Backends.md#wallpaper-collections) whose time has
   come and starts the timers of those that change daily or after an interval (`wallpaper::login`); `20-output.conf` runs
   it with `exec`, once when sway starts, while a display shows a collection, since a reload would move on a collection
@@ -198,10 +207,12 @@ files leaves kanshi out, also one that runs, so tests never reach the machine's.
 anything else (`run_app_hook` in `crates/cli/src/hook.rs`).
 
 What a hook loads is one classification in the core, `command::Hook::needs`: nothing (`launch`, `autostart`,
-`clipboard`, `timezone` and the notification daemon's hooks read what they need themselves; `run_without_session`), a
-connection to sway (the four of the displays; `hook_for_user`), or the whole session (`gsettings`, `wallpaper`,
-`night-light`, `waybar`, which run like any command). `Hook::warns_of_settings_problems` says from it which hooks warn
-of the settings files' problems first: those that load the session, except `waybar`, which reports its own.
+`clipboard`, `timezone`, the notification daemon's hooks and what swayidle runs read what they need themselves;
+`run_without_session`), a connection to sway (the four of the displays; `hook_for_user`), or the whole session
+(`gsettings`, `wallpaper`, `night-light`, `idle`, `waybar`, which run like any command). `hook idle` with an action is
+the one hook whose arguments change it: `Command::needs` gives it nothing to load, so the lock before sleep is quick.
+`Hook::warns_of_settings_problems` says from it which hooks warn of the settings files' problems first: those that load
+the session, except `waybar`, which reports its own.
 
 Every command is classified the same way, in one table: `Command::needs` (a hook's from `Hook::needs`). `run_for_user`
 dispatches on it once: the doctor on its own (it works where the session can't be opened), a hook by what it needs, a

@@ -49,6 +49,37 @@ fn the_night_light_follows_unless_the_user_s_config_starts_one() {
 }
 
 #[test]
+fn swayidle_follows_unless_the_user_s_config_starts_one() {
+    let (_dir, state) = state("version = 1\n\n[idle]\nenabled = true\n", "version = 1\n");
+    let keys = [crate::power::idle::LOCK_AFTER];
+    let change = Change {
+        keys: &keys,
+        state: &state,
+        config: None,
+    };
+    assert!(matches!(
+        follow_ups(&change).as_slice(),
+        [FollowUp::SyncIdle {
+            external: false,
+            settings: crate::power::idle::Settings { on: true, .. },
+        }]
+    ));
+    let config = crate::sway_config::parse(
+        std::path::Path::new("/config"),
+        &crate::sway_config::MemoryFiles::new().file("/config", "exec swayidle -w\n"),
+    );
+    let change = Change {
+        keys: &keys,
+        state: &state,
+        config: Some(&config),
+    };
+    assert!(matches!(
+        follow_ups(&change).as_slice(),
+        [FollowUp::SyncIdle { external: true, .. }]
+    ));
+}
+
+#[test]
 fn a_change_of_a_wallpaper_setting_starts_the_timers_of_the_collections_again() {
     let (_dir, state) = state(
         "version = 1\n\n[wallpaper]\ncollection = \"Trips\"\n",

@@ -215,7 +215,11 @@
   page by a `WeakRef`), reads a new snapshot at most every 200 ms (Sound 100 ms, `live::follow_changes`) and updates its
   rows in place; the tasks end in `dispose`. Power & Lock (`power/`) is built the same way around `power::PowerProfiles`
   and `power::Upower` (100 ms, no _Advanced…_ button): a battery's rows are kept by its UPower object and updated in
-  place, so a switch keeps its focus. Bluetooth follows UPower's changes too and, while the snapshot says
+  place, so a switch keeps its focus. Above them, the page has rows from the registry, like Region & Time: the Lock and
+  Turn Off section (`power/idle.rs`) builds a `SettingRow` per idle setting, which `build_page` hands to the view for
+  search, the indicators and the page's reset; below the switch, notes like the night light's say whether swayidle runs,
+  why not (with the install command without swayidle, or swaylock below _Lock the screen_), or that the user's config
+  starts one, and lock the rows meanwhile. Bluetooth follows UPower's changes too and, while the snapshot says
   `ChargeSource::Kernel` (no UPower, and a paired device connected or a device's battery among the kernel's power
   supplies, which report nothing), reads a snapshot every 30 s; `bluetooth/rows.rs` turns a battery into the row's text
   and icon. The sections, rows and hints are the shared ones of `widgets/list.rs` (the notices of every page are

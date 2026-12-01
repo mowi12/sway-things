@@ -14,6 +14,7 @@ mod change;
 mod displays;
 mod doctor;
 mod hook;
+mod idle;
 mod light;
 mod notify;
 mod output;
@@ -52,6 +53,7 @@ use sway_things_core::system::Details;
 use wallpaper::wallpaper;
 
 pub use doctor::{DoctorArgs, Look, doctor, doctor_with};
+pub use idle::{IdleCommand, SourceArg};
 pub use light::BrightnessAction;
 pub use notify::{NotificationsCommand, Quick, QuickAction, Switch};
 pub use power::{PowerProfileAction, ProfileArg};
@@ -335,6 +337,15 @@ pub enum Hook {
     /// says, and end it if the night light is off: run at every start and reload of sway while it
     /// is on. A night light your config starts itself, or that runs already, is left alone.
     NightLight,
+    /// Start swayidle as the Power & Lock page says, and end it if its switch is off: run at
+    /// every start and reload of sway while it is on. A swayidle your config starts itself, or
+    /// that runs already, is left alone. With an action, do what swayidle asks: swayidle runs
+    /// these
+    Idle {
+        /// What swayidle asks for; without, start or end swayidle
+        #[command(subcommand)]
+        action: Option<IdleCommand>,
+    },
     /// Start an installed app by its desktop file ID, as its desktop entry says (in a terminal
     /// if it asks for one): the autostart entries of Sway Things that are apps run this
     Launch {
@@ -382,6 +393,8 @@ impl Command {
     pub fn needs(&self) -> command::Needs {
         use command::Needs;
         match self {
+            // What swayidle runs reads what it needs itself, so the lock before sleep is quick.
+            Self::Hook(Hook::Idle { action: Some(_) }) => Needs::Nothing,
             Self::Hook(hook) => hook.name().needs(),
             Self::Notifications(NotificationsCommand::ImportSwaync { .. })
             | Self::Get { .. }
@@ -409,8 +422,8 @@ impl Command {
     /// swaync import).
     pub fn warns_of_settings_problems(&self) -> bool {
         match self {
+            Self::Hook(Hook::Idle { action: Some(_) }) | Self::Notifications(_) => false,
             Self::Hook(hook) => hook.name().warns_of_settings_problems(),
-            Self::Notifications(_) => false,
             _ => self.needs() == command::Needs::Session,
         }
     }
@@ -428,6 +441,7 @@ impl Hook {
             Self::Wallpaper => command::Hook::Wallpaper,
             Self::Clipboard => command::Hook::Clipboard,
             Self::NightLight => command::Hook::NightLight,
+            Self::Idle { .. } => command::Hook::Idle,
             Self::Launch { .. } => command::Hook::Launch,
             Self::Autostart => command::Hook::Autostart,
             Self::NotificationClick { .. } => command::Hook::NotificationClick,
@@ -562,9 +576,19 @@ async fn after_change<V: Validate>(
     exit
 }
 
-/// Says on stderr what went wrong with a follow-up, and why the night light runs none.
+/// Says on stderr what went wrong with a follow-up, and why the night light or swayidle runs
+/// none.
 fn report_follow_up(done: Done, io: &mut Io<'_, '_, '_>) {
     match done {
+        Done::Idle {
+            result: Ok(synced),
+            external,
+        } => idle::report(&synced, external, io.err),
+        Done::Idle {
+            result: Err(error), ..
+        } => {
+            io.error(error.text().translated());
+        }
         Done::NightLight {
             result: Ok(synced),
             external,

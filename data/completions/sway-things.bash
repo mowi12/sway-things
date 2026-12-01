@@ -211,6 +211,9 @@ _sway__things() {
             sway__things__subcmd__help__subcmd__hook,gsettings)
                 cmd="sway__things__subcmd__help__subcmd__hook__subcmd__gsettings"
                 ;;
+            sway__things__subcmd__help__subcmd__hook,idle)
+                cmd="sway__things__subcmd__help__subcmd__hook__subcmd__idle"
+                ;;
             sway__things__subcmd__help__subcmd__hook,launch)
                 cmd="sway__things__subcmd__help__subcmd__hook__subcmd__launch"
                 ;;
@@ -243,6 +246,18 @@ _sway__things() {
                 ;;
             sway__things__subcmd__help__subcmd__hook,workspaces)
                 cmd="sway__things__subcmd__help__subcmd__hook__subcmd__workspaces"
+                ;;
+            sway__things__subcmd__help__subcmd__hook__subcmd__idle,lock)
+                cmd="sway__things__subcmd__help__subcmd__hook__subcmd__idle__subcmd__lock"
+                ;;
+            sway__things__subcmd__help__subcmd__hook__subcmd__idle,screens-off)
+                cmd="sway__things__subcmd__help__subcmd__hook__subcmd__idle__subcmd__screens__subcmd__off"
+                ;;
+            sway__things__subcmd__help__subcmd__hook__subcmd__idle,screens-on)
+                cmd="sway__things__subcmd__help__subcmd__hook__subcmd__idle__subcmd__screens__subcmd__on"
+                ;;
+            sway__things__subcmd__help__subcmd__hook__subcmd__idle,suspend)
+                cmd="sway__things__subcmd__help__subcmd__hook__subcmd__idle__subcmd__suspend"
                 ;;
             sway__things__subcmd__help__subcmd__notifications,dnd)
                 cmd="sway__things__subcmd__help__subcmd__notifications__subcmd__dnd"
@@ -292,6 +307,9 @@ _sway__things() {
             sway__things__subcmd__hook,help)
                 cmd="sway__things__subcmd__hook__subcmd__help"
                 ;;
+            sway__things__subcmd__hook,idle)
+                cmd="sway__things__subcmd__hook__subcmd__idle"
+                ;;
             sway__things__subcmd__hook,launch)
                 cmd="sway__things__subcmd__hook__subcmd__launch"
                 ;;
@@ -340,6 +358,9 @@ _sway__things() {
             sway__things__subcmd__hook__subcmd__help,help)
                 cmd="sway__things__subcmd__hook__subcmd__help__subcmd__help"
                 ;;
+            sway__things__subcmd__hook__subcmd__help,idle)
+                cmd="sway__things__subcmd__hook__subcmd__help__subcmd__idle"
+                ;;
             sway__things__subcmd__hook__subcmd__help,launch)
                 cmd="sway__things__subcmd__hook__subcmd__help__subcmd__launch"
                 ;;
@@ -372,6 +393,48 @@ _sway__things() {
                 ;;
             sway__things__subcmd__hook__subcmd__help,workspaces)
                 cmd="sway__things__subcmd__hook__subcmd__help__subcmd__workspaces"
+                ;;
+            sway__things__subcmd__hook__subcmd__help__subcmd__idle,lock)
+                cmd="sway__things__subcmd__hook__subcmd__help__subcmd__idle__subcmd__lock"
+                ;;
+            sway__things__subcmd__hook__subcmd__help__subcmd__idle,screens-off)
+                cmd="sway__things__subcmd__hook__subcmd__help__subcmd__idle__subcmd__screens__subcmd__off"
+                ;;
+            sway__things__subcmd__hook__subcmd__help__subcmd__idle,screens-on)
+                cmd="sway__things__subcmd__hook__subcmd__help__subcmd__idle__subcmd__screens__subcmd__on"
+                ;;
+            sway__things__subcmd__hook__subcmd__help__subcmd__idle,suspend)
+                cmd="sway__things__subcmd__hook__subcmd__help__subcmd__idle__subcmd__suspend"
+                ;;
+            sway__things__subcmd__hook__subcmd__idle,help)
+                cmd="sway__things__subcmd__hook__subcmd__idle__subcmd__help"
+                ;;
+            sway__things__subcmd__hook__subcmd__idle,lock)
+                cmd="sway__things__subcmd__hook__subcmd__idle__subcmd__lock"
+                ;;
+            sway__things__subcmd__hook__subcmd__idle,screens-off)
+                cmd="sway__things__subcmd__hook__subcmd__idle__subcmd__screens__subcmd__off"
+                ;;
+            sway__things__subcmd__hook__subcmd__idle,screens-on)
+                cmd="sway__things__subcmd__hook__subcmd__idle__subcmd__screens__subcmd__on"
+                ;;
+            sway__things__subcmd__hook__subcmd__idle,suspend)
+                cmd="sway__things__subcmd__hook__subcmd__idle__subcmd__suspend"
+                ;;
+            sway__things__subcmd__hook__subcmd__idle__subcmd__help,help)
+                cmd="sway__things__subcmd__hook__subcmd__idle__subcmd__help__subcmd__help"
+                ;;
+            sway__things__subcmd__hook__subcmd__idle__subcmd__help,lock)
+                cmd="sway__things__subcmd__hook__subcmd__idle__subcmd__help__subcmd__lock"
+                ;;
+            sway__things__subcmd__hook__subcmd__idle__subcmd__help,screens-off)
+                cmd="sway__things__subcmd__hook__subcmd__idle__subcmd__help__subcmd__screens__subcmd__off"
+                ;;
+            sway__things__subcmd__hook__subcmd__idle__subcmd__help,screens-on)
+                cmd="sway__things__subcmd__hook__subcmd__idle__subcmd__help__subcmd__screens__subcmd__on"
+                ;;
+            sway__things__subcmd__hook__subcmd__idle__subcmd__help,suspend)
+                cmd="sway__things__subcmd__hook__subcmd__idle__subcmd__help__subcmd__suspend"
                 ;;
             sway__things__subcmd__notifications,dnd)
                 cmd="sway__things__subcmd__notifications__subcmd__dnd"
@@ -1038,7 +1101,7 @@ _sway__things() {
             return 0
             ;;
         sway__subcmd__things__subcmd__help__subcmd__hook)
-            opts="gsettings displays workspaces mirror new-display wallpaper clipboard night-light launch autostart notification-click notification-daemon timezone quick waybar"
+            opts="gsettings displays workspaces mirror new-display wallpaper clipboard night-light idle launch autostart notification-click notification-daemon timezone quick waybar"
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
                 return 0
@@ -1096,6 +1159,76 @@ _sway__things() {
         sway__subcmd__things__subcmd__help__subcmd__hook__subcmd__gsettings)
             opts=""
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        sway__subcmd__things__subcmd__help__subcmd__hook__subcmd__idle)
+            opts="lock screens-off screens-on suspend"
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        sway__subcmd__things__subcmd__help__subcmd__hook__subcmd__idle__subcmd__lock)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 5 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        sway__subcmd__things__subcmd__help__subcmd__hook__subcmd__idle__subcmd__screens__subcmd__off)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 5 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        sway__subcmd__things__subcmd__help__subcmd__hook__subcmd__idle__subcmd__screens__subcmd__on)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 5 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        sway__subcmd__things__subcmd__help__subcmd__hook__subcmd__idle__subcmd__suspend)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 5 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
                 return 0
             fi
@@ -1592,7 +1725,7 @@ _sway__things() {
             return 0
             ;;
         sway__subcmd__things__subcmd__hook)
-            opts="-h --color --help gsettings displays workspaces mirror new-display wallpaper clipboard night-light launch autostart notification-click notification-daemon timezone quick waybar help"
+            opts="-h --color --help gsettings displays workspaces mirror new-display wallpaper clipboard night-light idle launch autostart notification-click notification-daemon timezone quick waybar help"
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 2 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
                 return 0
@@ -1682,7 +1815,7 @@ _sway__things() {
             return 0
             ;;
         sway__subcmd__things__subcmd__hook__subcmd__help)
-            opts="gsettings displays workspaces mirror new-display wallpaper clipboard night-light launch autostart notification-click notification-daemon timezone quick waybar help"
+            opts="gsettings displays workspaces mirror new-display wallpaper clipboard night-light idle launch autostart notification-click notification-daemon timezone quick waybar help"
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
                 return 0
@@ -1754,6 +1887,76 @@ _sway__things() {
         sway__subcmd__things__subcmd__hook__subcmd__help__subcmd__help)
             opts=""
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        sway__subcmd__things__subcmd__hook__subcmd__help__subcmd__idle)
+            opts="lock screens-off screens-on suspend"
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        sway__subcmd__things__subcmd__hook__subcmd__help__subcmd__idle__subcmd__lock)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 5 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        sway__subcmd__things__subcmd__hook__subcmd__help__subcmd__idle__subcmd__screens__subcmd__off)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 5 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        sway__subcmd__things__subcmd__hook__subcmd__help__subcmd__idle__subcmd__screens__subcmd__on)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 5 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        sway__subcmd__things__subcmd__hook__subcmd__help__subcmd__idle__subcmd__suspend)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 5 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
                 return 0
             fi
@@ -1912,6 +2115,184 @@ _sway__things() {
                 return 0
             fi
             case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        sway__subcmd__things__subcmd__hook__subcmd__idle)
+            opts="-h --color --help lock screens-off screens-on suspend help"
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                --color)
+                    COMPREPLY=($(compgen -W "auto always never" -- "${cur}"))
+                    return 0
+                    ;;
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        sway__subcmd__things__subcmd__hook__subcmd__idle__subcmd__help)
+            opts="lock screens-off screens-on suspend help"
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        sway__subcmd__things__subcmd__hook__subcmd__idle__subcmd__help__subcmd__help)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 5 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        sway__subcmd__things__subcmd__hook__subcmd__idle__subcmd__help__subcmd__lock)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 5 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        sway__subcmd__things__subcmd__hook__subcmd__idle__subcmd__help__subcmd__screens__subcmd__off)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 5 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        sway__subcmd__things__subcmd__hook__subcmd__idle__subcmd__help__subcmd__screens__subcmd__on)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 5 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        sway__subcmd__things__subcmd__hook__subcmd__idle__subcmd__help__subcmd__suspend)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 5 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        sway__subcmd__things__subcmd__hook__subcmd__idle__subcmd__lock)
+            opts="-h --color --help"
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                --color)
+                    COMPREPLY=($(compgen -W "auto always never" -- "${cur}"))
+                    return 0
+                    ;;
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        sway__subcmd__things__subcmd__hook__subcmd__idle__subcmd__screens__subcmd__off)
+            opts="-h --color --help"
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                --color)
+                    COMPREPLY=($(compgen -W "auto always never" -- "${cur}"))
+                    return 0
+                    ;;
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        sway__subcmd__things__subcmd__hook__subcmd__idle__subcmd__screens__subcmd__on)
+            opts="-h --color --help"
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                --color)
+                    COMPREPLY=($(compgen -W "auto always never" -- "${cur}"))
+                    return 0
+                    ;;
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        sway__subcmd__things__subcmd__hook__subcmd__idle__subcmd__suspend)
+            opts="-h --on --color --help"
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                --on)
+                    COMPREPLY=($(compgen -W "battery ac" -- "${cur}"))
+                    return 0
+                    ;;
+                --color)
+                    COMPREPLY=($(compgen -W "auto always never" -- "${cur}"))
+                    return 0
+                    ;;
                 *)
                     COMPREPLY=()
                     ;;

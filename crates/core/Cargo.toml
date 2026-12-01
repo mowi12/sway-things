@@ -78,6 +78,10 @@ name = "power_dbus"
 required-features = ["test-support"]
 
 [[test]]
+name = "idle_dbus"
+required-features = ["test-support"]
+
+[[test]]
 name = "region_timedate"
 required-features = ["test-support"]
 

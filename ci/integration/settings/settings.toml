@@ -190,6 +190,13 @@ from = "21:00"
 to = "06:30"
 temperature_night = 3500
 
+[idle]
+enabled = true
+lock_after = 3
+screens_off_after = 7
+suspend_battery = true
+suspend_battery_after = 20
+
 [region]
 automatic_timezone = true
 language = "en_US.UTF-8"

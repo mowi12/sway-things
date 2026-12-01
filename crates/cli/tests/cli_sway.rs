@@ -116,3 +116,126 @@ fn the_command_line_changes_a_setting_end_to_end() -> Result<()> {
     assert!(!fs::read_to_string(&generated)?.contains("gaps inner"));
     Ok(())
 }
+
+/// The process numbers of the swayidles `sway-things` started: those with the marker in their
+/// environment.
+fn our_swayidles() -> Vec<u32> {
+    let Ok(processes) = fs::read_dir("/proc") else {
+        return Vec::new();
+    };
+    processes
+        .filter_map(std::result::Result::ok)
+        .filter_map(|process| {
+            let pid: u32 = process.file_name().to_str()?.parse().ok()?;
+            let comm = fs::read_to_string(process.path().join("comm")).ok()?;
+            let environ = fs::read(process.path().join("environ")).ok()?;
+            let marked = environ
+                .split(|byte| *byte == 0)
+                .any(|entry| entry.starts_with(b"SWAY_THINGS_IDLE="));
+            (comm.trim_end() == "swayidle" && marked).then_some(pid)
+        })
+        .collect()
+}
+
+/// Whether every output of the sway at `$SWAYSOCK` has its power as `on`.
+fn screens_are(on: bool) -> Result<bool> {
+    let output = Command::new("swaymsg")
+        .args(["--raw", "--type", "get_outputs"])
+        .output()?;
+    let outputs: Vec<serde_json::Value> = serde_json::from_slice(&output.stdout)?;
+    Ok(!outputs.is_empty()
+        && outputs
+            .iter()
+            .all(|output| output["power"].as_bool() == Some(on)))
+}
+
+/// Waits up to five seconds for `condition`.
+fn wait_for(mut condition: impl FnMut() -> Result<bool>) -> Result<bool> {
+    for _ in 0..50 {
+        if condition()? {
+            return Ok(true);
+        }
+        std::thread::sleep(std::time::Duration::from_millis(100));
+    }
+    condition()
+}
+
+#[test]
+#[ignore = "needs a running sway; run scripts/check-integration.sh"]
+fn swayidle_starts_with_the_settings_and_runs_our_hook() -> Result<()> {
+    let runtime = PathBuf::from(std::env::var_os("XDG_RUNTIME_DIR").ok_or("no XDG_RUNTIME_DIR")?);
+    let display = fs::read_dir(&runtime)?
+        .filter_map(std::result::Result::ok)
+        .map(|entry| entry.file_name().to_string_lossy().into_owned())
+        .filter(|name| {
+            name.strip_prefix("wayland-")
+                .is_some_and(|rest| rest.bytes().all(|byte| byte.is_ascii_digit()))
+        })
+        .min()
+        .ok_or("no Wayland socket of sway")?;
+    let config_home = runtime.join("idle");
+    let settings = config_home.join("sway-things/settings.toml");
+    fs::create_dir_all(settings.parent().ok_or("no folder")?)?;
+    let state = tempfile::tempdir()?;
+    let hook = || -> Result<Output> {
+        let bin = PathBuf::from(env!("CARGO_BIN_EXE_sway-things"));
+        let mut paths = vec![bin.parent().ok_or("no directory of the binary")?.to_owned()];
+        paths.extend(std::env::split_paths(
+            &std::env::var_os("PATH").unwrap_or_default(),
+        ));
+        Ok(Command::new(&bin)
+            .args(["hook", "idle"])
+            .env("PATH", std::env::join_paths(paths)?)
+            .env("XDG_CONFIG_HOME", &config_home)
+            .env("XDG_STATE_HOME", state.path())
+            .env("WAYLAND_DISPLAY", &display)
+            .stdin(Stdio::null())
+            .output()?)
+    };
+
+    // Only the screens: nothing locks, and nothing needs logind.
+    fs::write(
+        &settings,
+        "version = 1\n\n[idle]\nenabled = true\nlock = false\nlock_before_sleep = false\n",
+    )?;
+    let output = hook()?;
+    assert_eq!(output.status.code(), Some(0), "{output:?}");
+    let started = our_swayidles();
+    assert_eq!(started.len(), 1, "{output:?}");
+    // Running it again keeps the swayidle that runs as set.
+    let output = hook()?;
+    assert_eq!(output.status.code(), Some(0), "{output:?}");
+    assert_eq!(our_swayidles(), started);
+
+    // SwayFX can't allocate buffers in a container (its renderer needs a render node), so its
+    // displays are never on and the screens can't be told apart. What is tested is the same on
+    // sway.
+    let version = Command::new("sway").arg("--version").output()?;
+    let swayfx = String::from_utf8_lossy(&version.stdout)
+        .to_lowercase()
+        .contains("swayfx");
+    if swayfx {
+        eprintln!("Skipped the screens: SwayFX can't turn a display on in a container");
+    } else {
+        // SIGUSR1 has swayidle run its timeouts at once: our hook turns the screens off.
+        assert!(
+            screens_are(true)?,
+            "the screens are off before swayidle goes idle"
+        );
+        let status = Command::new("kill")
+            .args(["-s", "USR1", &started[0].to_string()])
+            .status()?;
+        assert!(status.success());
+        assert!(wait_for(|| screens_are(false))?, "the screens stayed on");
+    }
+
+    // Switched off, swayidle ends and runs its resume command first: the screens are back.
+    fs::write(&settings, "version = 1\n\n[idle]\nenabled = false\n")?;
+    let output = hook()?;
+    assert_eq!(output.status.code(), Some(0), "{output:?}");
+    if !swayfx {
+        assert!(wait_for(|| screens_are(true))?, "the screens stayed off");
+    }
+    assert!(wait_for(|| Ok(our_swayidles().is_empty()))?);
+    Ok(())
+}

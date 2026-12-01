@@ -21,11 +21,11 @@ trait Backend {
 }
 ```
 
-| Area | Backends (reference first); only display profiles, the bar, audio, Bluetooth, the network, printers, notifications, the system clock and the power profile are built |
+| Area | Backends (reference first); only display profiles, the bar, audio, Bluetooth, the network, printers, notifications, the system clock, the power profile and idle / lock are built |
 | --- | --- |
 | Display profiles | kanshi, per combination of displays; without kanshi: static `output` lines in `20-output.conf` (no profiles); shikane later |
 | Bar | waybar, swaybar (`bar {}` block) |
-| Idle / lock | swayidle + swaylock |
+| Idle / lock | swayidle + swaylock (see [below](#idle-and-lock)) |
 | Notifications | mako, swaync, dunst (see [Notifications](#notifications)) |
 | Night light | wlsunset, gammastep (see [below](#brightness-and-night-light)) |
 | Wallpaper | swaybg via `output * bg`; swww later |
@@ -398,6 +398,39 @@ setups. The facts behind it are in the [Sway Reference](Sway-Reference.md#power-
   place would still hold a battery above it. The supply name must be letters, digits, `_` and `-`; Sway Things never
   runs either command.
 - **The command line** (`sway-things power-profile get|set`) uses the same `PowerProfiles` on the system bus.
+
+## Idle and lock
+
+`crates/core/src/power/idle/` needs no `Backend` either: swayidle is started with an argument list, like the night
+light's tool. The facts behind it are in the [Sway Reference](Sway-Reference.md#idle-and-lock-screen).
+
+- **Settings** (`idle.*`, `registry::idle`): the switch (off by default: nothing runs until it is on), and a switch and
+  minutes for each step: lock (on, 5), screens off (on, 10), suspend on battery (off, 15) and when plugged in (off, 60),
+  1–120 minutes for the first two and 5–240 for suspending; and lock before sleep (on). Every timeout counts from the
+  last input, so their order is free. They have no sway directive; while the switch is on, `80-hooks.conf` runs
+  `sway-things hook idle`.
+- **The plan** (`idle::plan`): `-w -C /dev/null`, then `timeout <s> 'sway-things hook idle lock'`,
+  `timeout <s> '… screens-off' resume '… screens-on'`, `timeout <s> '… suspend --on battery'` and `'… --on ac'`,
+  `before-sleep '… lock'`, `after-resume '… screens-on'` (screens turned off before a suspend come back with it) and
+  `lock '… lock'` for logind's lock event (`loginctl lock-session`), each as its step says. swayidle runs its commands
+  through `sh -c`, so these fixed lines of `command::IdleAction` are all it gets, never a word from outside;
+  `-C /dev/null` keeps a swayidle config of the user's out, which swayidle would read besides the arguments; `-w` has it
+  wait for each, so the lock is in place before the computer sleeps. Without swaylock, the steps that lock are left out;
+  with nothing left, swayidle doesn't start and the page says so.
+- **Starting it** (`idle::sync`): as the night light's tool, under the session's lock `idle`: swayidle detached
+  (`setsid -f`) with `SWAY_THINGS_IDLE=<fingerprint of its arguments>`; one whose fingerprint matches is kept, the
+  others Sway Things started in this session are ended (which runs their pending `resume`: screens it turned off come
+  back), its standard error goes to `$XDG_RUNTIME_DIR/sway-things-idle.log`, and 0.5 s later it must still run (a
+  swayidle built without logind ends at once when asked for `before-sleep` or `lock`). A swayidle of the user's own is
+  never ended, and none is started while one runs without the marker or an `exec` line of the user's config starts one
+  (`idle::own_lines`). The app runs it 0.8 s after the settings stood still, off the main loop.
+- **What swayidle runs** (`hook idle <action>`, `idle::act`), with argument arrays only: `lock` starts `swaylock -f`
+  unless swaylock runs in the session already, and returns once the screen is locked (its standard error goes to
+  `$XDG_RUNTIME_DIR/sway-things-lock.log`, read for the reason if it didn't lock); `screens-off` and `screens-on` send
+  `output * power off|on` over IPC; `suspend --on <source>` asks logind's `Suspend(false)` on the system bus only if the
+  computer runs on that source: UPower's `OnBattery`, else the kernel's power supplies (a charger online is AC, a
+  discharging battery or chargers all offline is battery, no battery is AC). Nothing watches the charger: the source is
+  checked when the timeout fires.
 
 ## Brightness and night light
 

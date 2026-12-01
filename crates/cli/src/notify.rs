@@ -194,6 +194,7 @@ pub(super) async fn run_notification_hook(
         | Hook::NewDisplay
         | Hook::Clipboard
         | Hook::NightLight
+        | Hook::Idle { .. }
         | Hook::Timezone
         | Hook::Launch { .. }
         | Hook::Autostart

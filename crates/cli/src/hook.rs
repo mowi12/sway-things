@@ -6,8 +6,8 @@
 //! [`sway_things_core::outputs::hooks`], `clipboard` through
 //! [`sway_things_core::capture::clipboard`], `launch` and `autostart` through
 //! [`sway_things_core::apps`], which need neither the settings nor sway, `timezone` through
-//! [`sway_things_core::region::geo`], and the hooks of the notification daemon through
-//! [`notify::run_notification_hook`].
+//! [`sway_things_core::region::geo`], the hooks of the notification daemon through
+//! [`notify::run_notification_hook`], and swayidle's through [`super::idle`].
 
 use crate::Stream;
 
@@ -109,6 +109,7 @@ async fn run_app_hook(hook: &Hook, err: &mut Stream<'_>) -> Option<Exit> {
         | Hook::NewDisplay
         | Hook::Clipboard
         | Hook::NightLight
+        | Hook::Idle { .. }
         | Hook::Timezone
         | Hook::Wallpaper
         | Hook::NotificationClick { .. }
@@ -132,6 +133,9 @@ pub(super) async fn run_without_session(
     match hook {
         Hook::Clipboard => hook_clipboard(read_history, err),
         Hook::Timezone => hook_timezone(err).await,
+        Hook::Idle {
+            action: Some(action),
+        } => super::idle::hook_idle_action(*action, err).await,
         Hook::NotificationClick { .. } | Hook::NotificationDaemon | Hook::Quick { .. } => {
             super::notify::notification_hook_for_user(hook, out, err).await
         }
@@ -144,6 +148,7 @@ pub(super) async fn run_without_session(
         | Hook::NewDisplay
         | Hook::Wallpaper
         | Hook::NightLight
+        | Hook::Idle { action: None }
         | Hook::Waybar => Exit::Ok,
     }
 }
@@ -174,6 +179,10 @@ pub(super) async fn run_hook<V: Validate>(
             return notify::run_notification_hook(hook, socket.as_deref(), io.out, io.err).await;
         }
         Hook::NightLight => return super::light::hook_night_light(session, io),
+        Hook::Idle { action: None } => return super::idle::hook_idle(session, io),
+        Hook::Idle {
+            action: Some(action),
+        } => return super::idle::hook_idle_action(*action, io.err).await,
         Hook::Waybar => return hook_waybar(session, io).await,
         Hook::Clipboard => {
             let state = session.applier.state();

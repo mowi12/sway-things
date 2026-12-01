@@ -12,6 +12,7 @@ use std::ffi::OsString;
 use std::os::unix::ffi::OsStringExt as _;
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
+use std::time::{Duration, Instant};
 
 /// A process of this session, found in `/proc`.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -143,4 +144,22 @@ pub fn signal(pids: &[u32], signal: &str) {
 /// Whether the process `pid` still runs.
 pub fn runs(pid: u32) -> bool {
     PathBuf::from(format!("/proc/{pid}")).exists()
+}
+
+/// Ends the processes `pids` and waits up to three seconds for them, then kills those left.
+///
+/// # Blocking
+///
+/// Waits up to three seconds for the processes to end.
+pub fn end(pids: &[u32]) {
+    if pids.is_empty() {
+        return;
+    }
+    signal(pids, "TERM");
+    let start = Instant::now();
+    while pids.iter().any(|pid| runs(*pid)) && start.elapsed() < Duration::from_secs(3) {
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    let left: Vec<u32> = pids.iter().copied().filter(|pid| runs(*pid)).collect();
+    signal(&left, "KILL");
 }

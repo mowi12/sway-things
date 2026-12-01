@@ -416,13 +416,15 @@ include.
 
 ### Power & Lock
 
-- [ ] 🟡 Lock screen after N minutes (swayidle line in our include)
-- [ ] 🟡 Turn screens off after N minutes (`output * power off`)
-- [ ] 🟡 Suspend after N minutes, on battery vs. AC
-- [ ] 🟡 Lock before sleep (`swayidle before-sleep`)
+- [x] 🟡 Lock screen after N minutes (swayidle started by `sway-things hook idle`, also on logind's lock event)
+- [x] 🟡 Turn screens off after N minutes (`output * power off`)
+- [x] 🟡 Suspend after N minutes, on battery vs. AC (logind `Suspend`, the source from UPower or the kernel)
+- [x] 🟡 Lock before sleep (`swayidle before-sleep`)
 - [ ] 🟡 Lock screen appearance: color, image, indicator, ring colors (our swaylock config, `swaylock -C`)
-- [ ] 🟡 Lid action when **no** external screen is connected: lock / suspend via `bindswitch` in our include. Must not
-      double-trigger with logind's own lid handling; logind settings themselves are read-only
+- ~~🟡 Lid action when **no** external screen is connected: lock / suspend via `bindswitch` in our include~~: it would
+  double-trigger with logind's own lid handling; replaced by logind's lid settings, read-only (#402)
+- [ ] 🟡 Lid action: logind's `HandleLidSwitch*` shown **read-only** (`logind.conf` is root-owned), with an explanation
+      and a copyable drop-in (#402)
 - [x] 🟡 Power profile: power saver / balanced / performance (power-profiles-daemon D-Bus, tuned-ppd too; why
       performance is reduced and the apps that hold a profile; `sway-things power-profile`)
 - [x] 🟢 Save power on battery: power-profiles-daemon's own switch (`BatteryAware`, 0.30 and later)
@@ -431,7 +433,7 @@ include.
       with a command to copy (a tmpfiles.d entry), and a limit set by another file (tmpfiles.d, TLP) shown read-only
 - [ ] 🟡 Power button action: **read-only** (`logind.conf` is root-owned), with an explanation and a copyable drop-in
 
-- [ ] 🟡 Logout / power menu config (wlogout / nwg-bar)
+- **Maybe:** 🟡 logout / power menu config (wlogout / nwg-bar)
 
 ### Brightness & Night Light
 

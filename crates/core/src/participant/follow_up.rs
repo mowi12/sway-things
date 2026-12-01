@@ -8,6 +8,7 @@
 
 use crate::capture::clipboard;
 use crate::night_light;
+use crate::power::idle;
 use crate::wallpaper;
 
 /// Something to do after a change.
@@ -26,6 +27,13 @@ pub enum FollowUp {
         /// The settings.
         settings: night_light::Settings,
         /// Whether the user's config starts a night light itself.
+        external: bool,
+    },
+    /// swayidle follows the idle settings ([`idle::sync_with`]).
+    SyncIdle {
+        /// The settings.
+        settings: idle::Settings,
+        /// Whether the user's config starts swayidle itself.
         external: bool,
     },
     /// The timers of the wallpaper collections start again for `timers`
@@ -55,6 +63,13 @@ pub enum Done {
         /// Whether the user's config starts a night light itself.
         external: bool,
     },
+    /// swayidle; `external` as the follow-up said.
+    Idle {
+        /// What the sync did.
+        result: Result<idle::Synced, idle::SyncError>,
+        /// Whether the user's config starts swayidle itself.
+        external: bool,
+    },
     /// The timers of the wallpaper collections.
     Wallpaper(Result<(), wallpaper::CycleError>),
     /// A service; the error `systemctl` reported.
@@ -72,6 +87,10 @@ impl FollowUp {
             Self::SyncNightLight { settings, external } => Done::NightLight {
                 result: blocking::unblock(move || night_light::sync_with(|| settings, external))
                     .await,
+                external,
+            },
+            Self::SyncIdle { settings, external } => Done::Idle {
+                result: blocking::unblock(move || idle::sync_with(|| settings, external)).await,
                 external,
             },
             Self::RescheduleWallpaper { timers } => {
@@ -95,9 +114,9 @@ impl FollowUp {
 impl FollowUp {
     /// Whether the session has what it does from its start, for the stored settings: the hook
     /// at login started the timers of the collections, and every change since started them
-    /// again. Starting them once more would put the next picture off. The night light's tool and
-    /// the clipboard history's watcher follow once more instead, since the hook may have found
-    /// their lock held.
+    /// again. Starting them once more would put the next picture off. The night light's tool,
+    /// swayidle and the clipboard history's watcher follow once more instead, since the hook may
+    /// have found their lock held.
     pub(crate) fn in_place_at_start(&self) -> bool {
         matches!(self, Self::RescheduleWallpaper { .. })
     }

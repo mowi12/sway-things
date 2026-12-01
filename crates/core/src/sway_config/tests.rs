@@ -763,11 +763,12 @@ fn the_default_config_is_found_in_sways_order() {
 }
 
 /// The hooks the generated files of the sample settings run.
-const SAMPLE_HOOKS: [&str; 4] = [
+const SAMPLE_HOOKS: [&str; 5] = [
     "sway-things hook displays",
     "sway-things hook gsettings",
     "sway-things hook clipboard",
     "sway-things hook night-light",
+    "sway-things hook idle",
 ];
 
 #[test]
@@ -807,7 +808,7 @@ fn the_sample_and_generated_configs_parse() {
             .find(|directive| directive.is(block, name))
             .map(|directive| directive.args.join(" "))
     };
-    assert_eq!(generated.len(), 119);
+    assert_eq!(generated.len(), 120);
     // The quotes for `wordexp` stay; sway removes them when it expands the path.
     let bg = find(&["output", "HEADLESS-1"], "bg");
     assert_eq!(bg.as_deref(), Some("'/etc/passwd' fit #285577"));

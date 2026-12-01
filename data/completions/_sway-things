@@ -322,6 +322,91 @@ _arguments "${_arguments_options[@]}" : \
 '--help[Print help]' \
 && ret=0
 ;;
+(idle)
+_arguments "${_arguments_options[@]}" : \
+'--color=[Controls when to use color]:WHEN:(auto always never)' \
+'-h[Print help]' \
+'--help[Print help]' \
+":: :_sway-things__subcmd__hook__subcmd__idle_commands" \
+"*::: :->idle" \
+&& ret=0
+
+    case $state in
+    (idle)
+        words=($line[1] "${words[@]}")
+        (( CURRENT += 1 ))
+        curcontext="${curcontext%:*:*}:sway-things-hook-idle-command-$line[1]:"
+        case $line[1] in
+            (lock)
+_arguments "${_arguments_options[@]}" : \
+'--color=[Controls when to use color]:WHEN:(auto always never)' \
+'-h[Print help]' \
+'--help[Print help]' \
+&& ret=0
+;;
+(screens-off)
+_arguments "${_arguments_options[@]}" : \
+'--color=[Controls when to use color]:WHEN:(auto always never)' \
+'-h[Print help]' \
+'--help[Print help]' \
+&& ret=0
+;;
+(screens-on)
+_arguments "${_arguments_options[@]}" : \
+'--color=[Controls when to use color]:WHEN:(auto always never)' \
+'-h[Print help]' \
+'--help[Print help]' \
+&& ret=0
+;;
+(suspend)
+_arguments "${_arguments_options[@]}" : \
+'--on=[The power source the timeout is for]:SOURCE:((battery\:"On battery"
+ac\:"Plugged in, or without a battery"))' \
+'--color=[Controls when to use color]:WHEN:(auto always never)' \
+'-h[Print help (see more with '\''--help'\'')]' \
+'--help[Print help (see more with '\''--help'\'')]' \
+&& ret=0
+;;
+(help)
+_arguments "${_arguments_options[@]}" : \
+":: :_sway-things__subcmd__hook__subcmd__idle__subcmd__help_commands" \
+"*::: :->help" \
+&& ret=0
+
+    case $state in
+    (help)
+        words=($line[1] "${words[@]}")
+        (( CURRENT += 1 ))
+        curcontext="${curcontext%:*:*}:sway-things-hook-idle-help-command-$line[1]:"
+        case $line[1] in
+            (lock)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(screens-off)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(screens-on)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(suspend)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(help)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+        esac
+    ;;
+esac
+;;
+        esac
+    ;;
+esac
+;;
 (launch)
 _arguments "${_arguments_options[@]}" : \
 '--color=[Controls when to use color]:WHEN:(auto always never)' \
@@ -425,6 +510,38 @@ _arguments "${_arguments_options[@]}" : \
 (night-light)
 _arguments "${_arguments_options[@]}" : \
 && ret=0
+;;
+(idle)
+_arguments "${_arguments_options[@]}" : \
+":: :_sway-things__subcmd__hook__subcmd__help__subcmd__idle_commands" \
+"*::: :->idle" \
+&& ret=0
+
+    case $state in
+    (idle)
+        words=($line[1] "${words[@]}")
+        (( CURRENT += 1 ))
+        curcontext="${curcontext%:*:*}:sway-things-hook-help-idle-command-$line[1]:"
+        case $line[1] in
+            (lock)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(screens-off)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(screens-on)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(suspend)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+        esac
+    ;;
+esac
 ;;
 (launch)
 _arguments "${_arguments_options[@]}" : \
@@ -902,6 +1019,38 @@ _arguments "${_arguments_options[@]}" : \
 _arguments "${_arguments_options[@]}" : \
 && ret=0
 ;;
+(idle)
+_arguments "${_arguments_options[@]}" : \
+":: :_sway-things__subcmd__help__subcmd__hook__subcmd__idle_commands" \
+"*::: :->idle" \
+&& ret=0
+
+    case $state in
+    (idle)
+        words=($line[1] "${words[@]}")
+        (( CURRENT += 1 ))
+        curcontext="${curcontext%:*:*}:sway-things-help-hook-idle-command-$line[1]:"
+        case $line[1] in
+            (lock)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(screens-off)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(screens-on)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(suspend)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+        esac
+    ;;
+esac
+;;
 (launch)
 _arguments "${_arguments_options[@]}" : \
 && ret=0
@@ -1325,6 +1474,7 @@ _sway-things__subcmd__help__subcmd__hook_commands() {
 'wallpaper:Show the next picture of each wallpaper collection whose time has come, and start the timers of those that change daily or after an interval\: run when sway starts while a display shows a collection' \
 'clipboard:Start the watcher of the clipboard history (wl-paste --watch cliphist store) if the Screenshots & Clipboard page has the history on, and end it if not\: run at every start and reload of sway while it is on' \
 'night-light:Start the night light'\''s tool (wlsunset or gammastep) as the Brightness & Night Light page says, and end it if the night light is off\: run at every start and reload of sway while it is on. A night light your config starts itself, or that runs already, is left alone' \
+'idle:Start swayidle as the Power & Lock page says, and end it if its switch is off\: run at every start and reload of sway while it is on. A swayidle your config starts itself, or that runs already, is left alone. With an action, do what swayidle asks\: swayidle runs these' \
 'launch:Start an installed app by its desktop file ID, as its desktop entry says (in a terminal if it asks for one)\: the autostart entries of Sway Things that are apps run this' \
 'autostart:Hand the session'\''s variables to the systemd user session and start the XDG autostart entries through it (xdg-desktop-autostart.target)\: run at login while Sway Things starts them with systemd' \
 'notification-click:Bring the window of a clicked notification'\''s app to the front\: run by swaync (as a script, with the notification in its environment) and mako (with --mako) while the Notifications page says so' \
@@ -1354,6 +1504,36 @@ _sway-things__subcmd__help__subcmd__hook__subcmd__displays_commands() {
 _sway-things__subcmd__help__subcmd__hook__subcmd__gsettings_commands() {
     local commands; commands=()
     _describe -t commands 'sway-things help hook gsettings commands' commands "$@"
+}
+(( $+functions[_sway-things__subcmd__help__subcmd__hook__subcmd__idle_commands] )) ||
+_sway-things__subcmd__help__subcmd__hook__subcmd__idle_commands() {
+    local commands; commands=(
+'lock:Lock the screen with swaylock, unless it is locked; returns once it is' \
+'screens-off:Turn every screen off' \
+'screens-on:Turn every screen on again' \
+'suspend:Suspend the computer through logind, if it runs on the power source given' \
+    )
+    _describe -t commands 'sway-things help hook idle commands' commands "$@"
+}
+(( $+functions[_sway-things__subcmd__help__subcmd__hook__subcmd__idle__subcmd__lock_commands] )) ||
+_sway-things__subcmd__help__subcmd__hook__subcmd__idle__subcmd__lock_commands() {
+    local commands; commands=()
+    _describe -t commands 'sway-things help hook idle lock commands' commands "$@"
+}
+(( $+functions[_sway-things__subcmd__help__subcmd__hook__subcmd__idle__subcmd__screens-off_commands] )) ||
+_sway-things__subcmd__help__subcmd__hook__subcmd__idle__subcmd__screens-off_commands() {
+    local commands; commands=()
+    _describe -t commands 'sway-things help hook idle screens-off commands' commands "$@"
+}
+(( $+functions[_sway-things__subcmd__help__subcmd__hook__subcmd__idle__subcmd__screens-on_commands] )) ||
+_sway-things__subcmd__help__subcmd__hook__subcmd__idle__subcmd__screens-on_commands() {
+    local commands; commands=()
+    _describe -t commands 'sway-things help hook idle screens-on commands' commands "$@"
+}
+(( $+functions[_sway-things__subcmd__help__subcmd__hook__subcmd__idle__subcmd__suspend_commands] )) ||
+_sway-things__subcmd__help__subcmd__hook__subcmd__idle__subcmd__suspend_commands() {
+    local commands; commands=()
+    _describe -t commands 'sway-things help hook idle suspend commands' commands "$@"
 }
 (( $+functions[_sway-things__subcmd__help__subcmd__hook__subcmd__launch_commands] )) ||
 _sway-things__subcmd__help__subcmd__hook__subcmd__launch_commands() {
@@ -1552,6 +1732,7 @@ _sway-things__subcmd__hook_commands() {
 'wallpaper:Show the next picture of each wallpaper collection whose time has come, and start the timers of those that change daily or after an interval\: run when sway starts while a display shows a collection' \
 'clipboard:Start the watcher of the clipboard history (wl-paste --watch cliphist store) if the Screenshots & Clipboard page has the history on, and end it if not\: run at every start and reload of sway while it is on' \
 'night-light:Start the night light'\''s tool (wlsunset or gammastep) as the Brightness & Night Light page says, and end it if the night light is off\: run at every start and reload of sway while it is on. A night light your config starts itself, or that runs already, is left alone' \
+'idle:Start swayidle as the Power & Lock page says, and end it if its switch is off\: run at every start and reload of sway while it is on. A swayidle your config starts itself, or that runs already, is left alone. With an action, do what swayidle asks\: swayidle runs these' \
 'launch:Start an installed app by its desktop file ID, as its desktop entry says (in a terminal if it asks for one)\: the autostart entries of Sway Things that are apps run this' \
 'autostart:Hand the session'\''s variables to the systemd user session and start the XDG autostart entries through it (xdg-desktop-autostart.target)\: run at login while Sway Things starts them with systemd' \
 'notification-click:Bring the window of a clicked notification'\''s app to the front\: run by swaync (as a script, with the notification in its environment) and mako (with --mako) while the Notifications page says so' \
@@ -1594,6 +1775,7 @@ _sway-things__subcmd__hook__subcmd__help_commands() {
 'wallpaper:Show the next picture of each wallpaper collection whose time has come, and start the timers of those that change daily or after an interval\: run when sway starts while a display shows a collection' \
 'clipboard:Start the watcher of the clipboard history (wl-paste --watch cliphist store) if the Screenshots & Clipboard page has the history on, and end it if not\: run at every start and reload of sway while it is on' \
 'night-light:Start the night light'\''s tool (wlsunset or gammastep) as the Brightness & Night Light page says, and end it if the night light is off\: run at every start and reload of sway while it is on. A night light your config starts itself, or that runs already, is left alone' \
+'idle:Start swayidle as the Power & Lock page says, and end it if its switch is off\: run at every start and reload of sway while it is on. A swayidle your config starts itself, or that runs already, is left alone. With an action, do what swayidle asks\: swayidle runs these' \
 'launch:Start an installed app by its desktop file ID, as its desktop entry says (in a terminal if it asks for one)\: the autostart entries of Sway Things that are apps run this' \
 'autostart:Hand the session'\''s variables to the systemd user session and start the XDG autostart entries through it (xdg-desktop-autostart.target)\: run at login while Sway Things starts them with systemd' \
 'notification-click:Bring the window of a clicked notification'\''s app to the front\: run by swaync (as a script, with the notification in its environment) and mako (with --mako) while the Notifications page says so' \
@@ -1629,6 +1811,36 @@ _sway-things__subcmd__hook__subcmd__help__subcmd__gsettings_commands() {
 _sway-things__subcmd__hook__subcmd__help__subcmd__help_commands() {
     local commands; commands=()
     _describe -t commands 'sway-things hook help help commands' commands "$@"
+}
+(( $+functions[_sway-things__subcmd__hook__subcmd__help__subcmd__idle_commands] )) ||
+_sway-things__subcmd__hook__subcmd__help__subcmd__idle_commands() {
+    local commands; commands=(
+'lock:Lock the screen with swaylock, unless it is locked; returns once it is' \
+'screens-off:Turn every screen off' \
+'screens-on:Turn every screen on again' \
+'suspend:Suspend the computer through logind, if it runs on the power source given' \
+    )
+    _describe -t commands 'sway-things hook help idle commands' commands "$@"
+}
+(( $+functions[_sway-things__subcmd__hook__subcmd__help__subcmd__idle__subcmd__lock_commands] )) ||
+_sway-things__subcmd__hook__subcmd__help__subcmd__idle__subcmd__lock_commands() {
+    local commands; commands=()
+    _describe -t commands 'sway-things hook help idle lock commands' commands "$@"
+}
+(( $+functions[_sway-things__subcmd__hook__subcmd__help__subcmd__idle__subcmd__screens-off_commands] )) ||
+_sway-things__subcmd__hook__subcmd__help__subcmd__idle__subcmd__screens-off_commands() {
+    local commands; commands=()
+    _describe -t commands 'sway-things hook help idle screens-off commands' commands "$@"
+}
+(( $+functions[_sway-things__subcmd__hook__subcmd__help__subcmd__idle__subcmd__screens-on_commands] )) ||
+_sway-things__subcmd__hook__subcmd__help__subcmd__idle__subcmd__screens-on_commands() {
+    local commands; commands=()
+    _describe -t commands 'sway-things hook help idle screens-on commands' commands "$@"
+}
+(( $+functions[_sway-things__subcmd__hook__subcmd__help__subcmd__idle__subcmd__suspend_commands] )) ||
+_sway-things__subcmd__hook__subcmd__help__subcmd__idle__subcmd__suspend_commands() {
+    local commands; commands=()
+    _describe -t commands 'sway-things hook help idle suspend commands' commands "$@"
 }
 (( $+functions[_sway-things__subcmd__hook__subcmd__help__subcmd__launch_commands] )) ||
 _sway-things__subcmd__hook__subcmd__help__subcmd__launch_commands() {
@@ -1684,6 +1896,73 @@ _sway-things__subcmd__hook__subcmd__help__subcmd__waybar_commands() {
 _sway-things__subcmd__hook__subcmd__help__subcmd__workspaces_commands() {
     local commands; commands=()
     _describe -t commands 'sway-things hook help workspaces commands' commands "$@"
+}
+(( $+functions[_sway-things__subcmd__hook__subcmd__idle_commands] )) ||
+_sway-things__subcmd__hook__subcmd__idle_commands() {
+    local commands; commands=(
+'lock:Lock the screen with swaylock, unless it is locked; returns once it is' \
+'screens-off:Turn every screen off' \
+'screens-on:Turn every screen on again' \
+'suspend:Suspend the computer through logind, if it runs on the power source given' \
+'help:Print this message or the help of the given subcommand(s)' \
+    )
+    _describe -t commands 'sway-things hook idle commands' commands "$@"
+}
+(( $+functions[_sway-things__subcmd__hook__subcmd__idle__subcmd__help_commands] )) ||
+_sway-things__subcmd__hook__subcmd__idle__subcmd__help_commands() {
+    local commands; commands=(
+'lock:Lock the screen with swaylock, unless it is locked; returns once it is' \
+'screens-off:Turn every screen off' \
+'screens-on:Turn every screen on again' \
+'suspend:Suspend the computer through logind, if it runs on the power source given' \
+'help:Print this message or the help of the given subcommand(s)' \
+    )
+    _describe -t commands 'sway-things hook idle help commands' commands "$@"
+}
+(( $+functions[_sway-things__subcmd__hook__subcmd__idle__subcmd__help__subcmd__help_commands] )) ||
+_sway-things__subcmd__hook__subcmd__idle__subcmd__help__subcmd__help_commands() {
+    local commands; commands=()
+    _describe -t commands 'sway-things hook idle help help commands' commands "$@"
+}
+(( $+functions[_sway-things__subcmd__hook__subcmd__idle__subcmd__help__subcmd__lock_commands] )) ||
+_sway-things__subcmd__hook__subcmd__idle__subcmd__help__subcmd__lock_commands() {
+    local commands; commands=()
+    _describe -t commands 'sway-things hook idle help lock commands' commands "$@"
+}
+(( $+functions[_sway-things__subcmd__hook__subcmd__idle__subcmd__help__subcmd__screens-off_commands] )) ||
+_sway-things__subcmd__hook__subcmd__idle__subcmd__help__subcmd__screens-off_commands() {
+    local commands; commands=()
+    _describe -t commands 'sway-things hook idle help screens-off commands' commands "$@"
+}
+(( $+functions[_sway-things__subcmd__hook__subcmd__idle__subcmd__help__subcmd__screens-on_commands] )) ||
+_sway-things__subcmd__hook__subcmd__idle__subcmd__help__subcmd__screens-on_commands() {
+    local commands; commands=()
+    _describe -t commands 'sway-things hook idle help screens-on commands' commands "$@"
+}
+(( $+functions[_sway-things__subcmd__hook__subcmd__idle__subcmd__help__subcmd__suspend_commands] )) ||
+_sway-things__subcmd__hook__subcmd__idle__subcmd__help__subcmd__suspend_commands() {
+    local commands; commands=()
+    _describe -t commands 'sway-things hook idle help suspend commands' commands "$@"
+}
+(( $+functions[_sway-things__subcmd__hook__subcmd__idle__subcmd__lock_commands] )) ||
+_sway-things__subcmd__hook__subcmd__idle__subcmd__lock_commands() {
+    local commands; commands=()
+    _describe -t commands 'sway-things hook idle lock commands' commands "$@"
+}
+(( $+functions[_sway-things__subcmd__hook__subcmd__idle__subcmd__screens-off_commands] )) ||
+_sway-things__subcmd__hook__subcmd__idle__subcmd__screens-off_commands() {
+    local commands; commands=()
+    _describe -t commands 'sway-things hook idle screens-off commands' commands "$@"
+}
+(( $+functions[_sway-things__subcmd__hook__subcmd__idle__subcmd__screens-on_commands] )) ||
+_sway-things__subcmd__hook__subcmd__idle__subcmd__screens-on_commands() {
+    local commands; commands=()
+    _describe -t commands 'sway-things hook idle screens-on commands' commands "$@"
+}
+(( $+functions[_sway-things__subcmd__hook__subcmd__idle__subcmd__suspend_commands] )) ||
+_sway-things__subcmd__hook__subcmd__idle__subcmd__suspend_commands() {
+    local commands; commands=()
+    _describe -t commands 'sway-things hook idle suspend commands' commands "$@"
 }
 (( $+functions[_sway-things__subcmd__hook__subcmd__launch_commands] )) ||
 _sway-things__subcmd__hook__subcmd__launch_commands() {

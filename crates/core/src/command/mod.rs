@@ -33,7 +33,9 @@ use crate::version::{SwayFxVersion, SwayVersion};
 
 pub use color::{Color, ColorError};
 pub use criteria::{Criteria, CriteriaKey};
-pub use hook::{Hook, Needs, QUICK_STATE, QuickSwitch, runs_hook};
+pub use hook::{
+    Hook, IdleAction, Needs, PowerSource, QUICK_STATE, QuickSwitch, SUSPEND_ON, runs_hook,
+};
 pub use text::{SwayText, TextError};
 
 /// Where a rendered command goes.

@@ -3,13 +3,16 @@
 
 //! The Power & Lock page's services: the power profile through power-profiles-daemon
 //! ([`PowerProfiles`]; tuned-ppd offers the same interface) and the computer's batteries with
-//! their charge limit through UPower ([`Upower`]), both on the system bus.
+//! their charge limit through UPower ([`Upower`]), both on the system bus; locking, turning the
+//! screens off and suspending after a while without input with swayidle ([`idle`]).
 //!
-//! Nothing here is stored by Sway Things: the daemons own the profile and the limit, and every
+//! Sway Things stores nothing of the profile and the limit: the daemons own them, and every
 //! change is a D-Bus call that polkit guards (`allow_active`: the active session may, without a
 //! password). Names and reasons come from the daemons and are only ever shown as plain text.
+//! The idle settings are Sway Things' own, in the registry.
 
 mod battery;
+pub mod idle;
 pub mod limit;
 mod profiles;
 

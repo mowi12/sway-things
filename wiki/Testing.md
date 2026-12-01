@@ -107,6 +107,9 @@ The file for kanshi: a user's own kanshi config in (`ci/integration/kanshi/confi
 per combination and its own `exec swaymsg workspace` lines) → `ci/integration/generated/kanshi/sway-things.conf` with
 nothing set up on the Displays page and the workspaces placed round robin (`kanshi_fixtures.rs`).
 
+swayidle's arguments: the sample settings in → `ci/integration/generated/idle/swayidle.args`, one argument per line, as
+`sway-things hook idle` starts swayidle with them (`idle_fixtures.rs`).
+
 ## Architecture tests
 
 `crates/architecture` (dev only, no default member) parses the sources of `core`, `cli` and `gui` with `syn` and builds
@@ -243,6 +246,10 @@ virtual DRM node): apply over IPC, read back, validate generated files (incl. `9
   risky setting set and reset with `--yes`, and `doctor` validating the generated files and replacing a
   `90-effects.conf` with a SwayFX directive (which only SwayFX accepts) with `--fix --overwrite`
   (`crates/cli/tests/cli_sway.rs`, with `XDG_CONFIG_HOME` in another directory the sample config includes)
+- swayidle started by `sway-things hook idle` with the idle settings (kept as it is when the hook runs again), our hook
+  turning the screens off when swayidle goes idle (SIGUSR1), and the screens back on when switching it off ends swayidle
+  (`crates/cli/tests/cli_sway.rs`; the containers have swayidle, not swaylock, so nothing locks; the screens not on
+  SwayFX, whose displays are never on in a container)
 - The workspaces placed while the user's own kanshi profile sets up the displays (`crates/cli/tests/kanshi_sway.rs`, in
   a headless sway of its own with two displays and a real kanshi): `set workspaces.placement` copies the profile into
   the file of ours without its `exec swaymsg workspace` lines, kanshi applies the user's display setup, the workspaces
@@ -297,6 +304,10 @@ virtual DRM node): apply over IPC, read back, validate generated files (incl. `9
   reduced performance, the old bus name, a daemon that starts later and one missing, polkit's refusal; a battery of the
   computer with its health, cycles and charge limit, the limit switched on, a change of its state, polkit's refusal,
   UPower stopping, and a mouse's battery left out
+- The idle hook's suspend against a stand-in for logind's manager and UPower on a private bus
+  (`crates/core/tests/idle_dbus.rs`, stand-in in `power::idle::stand_in`, `test-support`): on battery only the battery
+  timeout suspends, plugged in only the AC one, without UPower the kernel's power supplies tell, and logind is asked
+  without interaction
 - Backlights through logind's session against a stand-in on a private bus (`crates/core/tests/brightness_logind.rs`,
   stand-in in `brightness::stand_in`, `test-support`): `SetBrightness` asked with the subsystem, the device and the raw
   value, a screen's raised to its lowest value, a keyboard's light down to 0
