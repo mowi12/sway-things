@@ -422,7 +422,7 @@ include.
 - [x] 🟡 Lock before sleep (`swayidle before-sleep`)
 - [x] 🟡 Lock screen appearance: the app's theme (each display's wallpaper, the window colors and the accent) or a
       color, image, indicator and ring colors of your own (our swaylock config, `swaylock -C`); blur and a clock with
-      swaylock-effects
+      swaylock-effects; a preview drawn in GTK and _Lock Now to Try_
 - ~~🟡 Lid action when **no** external screen is connected: lock / suspend via `bindswitch` in our include~~: it would
   double-trigger with logind's own lid handling; replaced by logind's lid settings, read-only (#402)
 - [ ] 🟡 Lid action: logind's `HandleLidSwitch*` shown **read-only** (`logind.conf` is root-owned), with an explanation

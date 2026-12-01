@@ -35,6 +35,7 @@ const THROTTLE: Duration = Duration::from_millis(100);
 mod idle;
 mod limit;
 mod lock_screen;
+mod preview;
 
 mod imp {
     use std::cell::OnceCell;

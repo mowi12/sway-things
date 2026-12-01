@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-01 18:03+0100\n"
+"POT-Creation-Date: 2026-12-01 18:10+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -15265,6 +15265,22 @@ msgstr ""
 
 #: crates/gui/src/widgets/power/mod.rs
 msgid "Stops charging before the battery is full, as the firmware sets it"
+msgstr ""
+
+#: crates/gui/src/widgets/power/preview.rs
+msgid "Preview of the lock screen"
+msgstr ""
+
+#: crates/gui/src/widgets/power/preview.rs
+msgid "Lock Now to Try"
+msgstr ""
+
+#: crates/gui/src/widgets/power/preview.rs
+msgid "Unlock it with your password"
+msgstr ""
+
+#: crates/gui/src/widgets/power/preview.rs
+msgid "Try the lock screen"
 msgstr ""
 
 #: crates/gui/src/widgets/printers/actions.rs

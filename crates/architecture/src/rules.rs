@@ -89,6 +89,8 @@ pub const FRONT_END_VALUES: &[&str] = &[
     "core::command::input::InputSelector",
     "core::command::input::XkbSwitch",
     "core::command::output::Mode",
+    // How a picture covers a screen, which the lock screen's preview draws.
+    "core::command::output::Fill",
     "core::command::output::OutputSelector",
     "core::command::output::Transform",
     "core::command::hook::Hook",

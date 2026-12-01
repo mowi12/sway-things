@@ -452,6 +452,8 @@ light's tool. The facts behind it are in the [Sway Reference](Sway-Reference.md#
   and the text; the inside stays, and the cleared state looks like the normal one. Every path goes in single quotes for
   swaylock's `wordexp`; a path with a control character or two spaces, and a display name with `:` or a control
   character, are left out, so the color shows instead.
+- **Trying the look** (`lock_screen::lock_with`): _Lock Now to Try_ writes the config of the look the page shows and
+  locks with it, as the hook does.
 - **swaylock-effects** (`lock_screen::is_effects`): the same binary name and version line, told apart by `--effect-blur`
   in `swaylock --help` (on standard error); only then does the page show its extras and the config get them: _Blur the
   background_ (`effect-blur=7x5`, the picture, never a screenshot of the screen) and _Show the clock_ (`clock` and

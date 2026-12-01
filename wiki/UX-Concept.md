@@ -990,10 +990,15 @@ Suspend when plugged in after                          [ 60 ] min
 Lock before sleep                                           [●  ]
 
 LOCK SCREEN
+          ┌──────────────────────┐
+          │   wallpaper   ◯      │    (the preview, 16:10)
+          └──────────────────────┘
 Look                                      [Follow the app's theme ▾]
 Following the app's theme, the lock screen shows each display's wallpaper …
   (Custom: Background color, Picture, Fit, Show the indicator, Indicator size, Ring, Inside, Line, Text,
    Key press, Wrong password, Checking)
+Try the lock screen                                     [Lock Now to Try]
+Unlock it with your password
 
 POWER MODE
 Power mode
@@ -1031,6 +1036,12 @@ Set by /etc/tmpfiles.d/battery-charge-threshold.conf. Change it there or with Ch
   it_, _3. Save the file, then log out and back in_ (a reload leaves the swayidle that runs). A swayidle that runs
   without our marker gets the notice with its process and what its arguments do. Sway Things never starts a second one.
   The rows are locked meanwhile; the switch stays usable while it is on, so it can be switched off.
+- **Lock Screen preview:** drawn in GTK above the rows, from the same look the hook writes for swaylock: the focused
+  display's background (its color, its picture with the fit, blurred with swaylock-effects' blur) and the indicator as
+  it shows while typing (inside, ring with a key press, lines, and the clock with swaylock-effects), at its size on a
+  1920 px wide screen. It follows every change of this page, the Wallpaper page and the Windows page.
+- **Lock Now to Try** (last row; locked without swaylock): locks the screen with the look shown, so the look can be
+  tried; why it didn't lock shows below it.
 - **Lock Screen:** swaylock's look. _Follow the app's theme_ (the default) shows each display's wallpaper with the
   Wallpaper page's fit (where the displays share one, else _Fill_) and the indicator in the window colors and the
   accent, so it follows the Wallpaper and Windows pages by itself. _Custom_ shows its rows: a background color, a

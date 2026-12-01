@@ -663,3 +663,22 @@ pub async fn lock_as_set() -> (
     })
     .await
 }
+
+/// Locks the screen with `look`, as _Lock Now to Try_ does: swaylock's config written
+/// ([`prepare`]), then [`lock`](super::idle::lock) with it. A config that can't be written
+/// leaves swaylock with its own look; why is the second value.
+pub async fn lock_with(
+    look: Look,
+) -> (
+    Result<super::idle::Locked, super::idle::LockError>,
+    Option<WriteError>,
+) {
+    blocking::unblock(move || {
+        let (path, problem) = match prepare(&look) {
+            Ok(path) => (Some(path), None),
+            Err(problem) => (None, Some(problem)),
+        };
+        (super::idle::lock(path.as_deref()), problem)
+    })
+    .await
+}
