@@ -4,7 +4,7 @@
 # Builds the Debian package with dpkg-buildpackage, as the repository xUbuntu_26.04 on the openSUSE Build Service does.
 # The image holds the build dependencies of packaging/debian/control, lintian, and sway for the install test (sway
 # never runs).
-FROM ubuntu:26.04@sha256:065aa8626841f16057b78b027b464cd59c4fac36c204c72dcbf48d66f5fa8a96
+FROM ubuntu:26.04@sha256:d66b366dac61b575bee2aef07e9c26e8070096fbe84a3d4d3eb0da069b5d76db
 
 COPY packaging/debian/control /tmp/source/debian/control
 RUN apt-get update \

@@ -6,7 +6,7 @@
 # Its sway binary has the cap_sys_nice file capability, which containers don't grant, so the image removes it. CUPS's
 # stand-in runs cupsd as the tester, which Void installs for root only. util-linux brings setsid, which the base image
 # lacks and Sway Things starts its helpers with.
-FROM ghcr.io/void-linux/void-glibc@sha256:7de4630b6d3e0a76e9e68771837c15fc179e320de292b06e29c7292756d29583
+FROM ghcr.io/void-linux/void-glibc@sha256:29553a65c00385e351b6cf4991a59f5197294f5729b87395ac122614626828b0
 
 RUN xbps-install -Syu xbps \
   && xbps-install -Syu bash shadow swayfx kanshi swayidle util-linux mesa-dri libcap-progs rust cargo gcc gtk4-devel gtk4-layer-shell-devel pulseaudio-devel pkg-config dejavu-fonts-ttf dbus python3-dbusmock \
