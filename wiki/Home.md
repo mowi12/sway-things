@@ -33,10 +33,10 @@ This wiki is for developers, human and AI. The user-facing overview is the [READ
 
 ## Status
 
-Version 0.7.0 is released: the core, the CLI and the app with the four pages of the v0.1 scope, the Bluetooth and
+Version 0.8.0 is released: the core, the CLI and the app with the four pages of the v0.1 scope, the Bluetooth and
 Network pages, the Cursor & Tablet, Displays, Sound, Apps Look & Feel, Workspaces and Wallpaper pages, the Keyboard
 Shortcuts, Screenshots & Clipboard, Apps & Autostart and Notifications pages, the Printers & Scanners, Bar, Brightness &
-Night Light, Region & Time and Environment pages and the system details on About & Maintenance, packaged on the openSUSE
-Build Service. 0.7.0 added no pages: the app and the command line go through one core, and the main loop stays free.
-What v0.1 contained and how work continues is in the [Roadmap](Roadmap.md); the changes per release are in the
-[changelog](../CHANGELOG.md).
+Night Light, Region & Time, Environment and Power & Lock pages and About & Maintenance with the checkup, the system
+details and backup and restore, packaged on the openSUSE Build Service. 0.8.0 added Power & Lock, the laptop's lid on
+Displays and the maintenance parts of About & Maintenance. What v0.1 contained and how work continues is in the
+[Roadmap](Roadmap.md); the changes per release are in the [changelog](../CHANGELOG.md).
