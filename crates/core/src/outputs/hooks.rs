@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! The hooks that generated config runs, so nothing of Sway Things has to keep running:
-//! `sway-things hook displays`, `hook workspaces`, `hook mirror` and `hook new-display`. The
+//! `sway-things hook displays`, `hook workspaces`, `hook mirror`, `hook new-display` and `hook lid`. The
 //! command line only connects and prints; what each hook does is here, so the user's run and the
 //! tests run the same code.
 //!
@@ -13,14 +13,14 @@
 
 use std::time::Duration;
 
-use crate::command::Hook;
+use crate::command::{Hook, LidAction};
 use crate::i18n::Text;
 use crate::ipc::{Client, IpcError};
 use crate::msg;
 use crate::outputs::kanshi::{self, Inclusion, KanshiFiles};
 use crate::outputs::new_display::{self, Asked, Decision};
 use crate::outputs::profiles::{Profile, Profiles};
-use crate::outputs::{self, mirror, workspaces};
+use crate::outputs::{self, lid, mirror, workspaces};
 use crate::paths::Paths;
 use crate::registry::Registry;
 use crate::state::State;
@@ -35,6 +35,9 @@ pub struct HookEnv {
     /// kanshi's config and our file for it, if kanshi is installed. Without them a hook leaves
     /// kanshi out entirely, also a kanshi that runs, so a test never reaches the machine's.
     pub kanshi: Option<KanshiFiles>,
+    /// Whether the laptop's lid is closed (logind's `LidClosed`), which the command line reads
+    /// for `hook displays` and `hook lid`; `None` if it can't be told.
+    pub lid_closed: Option<bool>,
 }
 
 impl HookEnv {
@@ -43,6 +46,7 @@ impl HookEnv {
         Self {
             paths: Paths::from_env().ok(),
             kanshi: KanshiFiles::from_env().filter(|_| kanshi::installed()),
+            lid_closed: None,
         }
     }
 
@@ -109,7 +113,9 @@ pub(crate) async fn run_on(
             mirror(client, env, problems).await?;
             Ran::Done
         }
-        Hook::Gsettings
+        // Its action and the lid come from the command line: [`lid`].
+        Hook::Lid
+        | Hook::Gsettings
         | Hook::Wallpaper
         | Hook::Clipboard
         | Hook::NightLight
@@ -158,6 +164,9 @@ pub(crate) async fn displays(
     // already). The workspaces are placed by `hook workspaces`, which runs at the same time.
     // Its IPC errors are those of a picture that doesn't start: a display is on all the same.
     crate::best_effort::repeated_later(mirror(client, env, problems).await);
+    // The reload switched a panel turned off for the lid on again; the lid's own `--reload`
+    // binding runs only while sway reads its config, before the displays stand.
+    crate::best_effort::repeated_later(lid_on(client, None, env, env.lid_closed).await);
     ensured
 }
 
@@ -223,6 +232,46 @@ pub(crate) async fn mirror(
     // Last: kanshi runs this hook again after reading its file, and finds everything noted.
     let _ = refresh_kanshi(env, &profiles).await;
     Ok(started)
+}
+
+/// `hook lid [action]` for the user who runs it, with the files of `env`, in the session of
+/// `$SWAYSOCK` (or sway's newest socket): what the lid's `bindswitch` lines run, and, without an
+/// action, kanshi's profiles after setting up the displays. `lid_closed` is logind's `LidClosed`,
+/// for a run without an action. Nothing while the switch is off, but turning on again the panels
+/// turned off for the lid.
+///
+/// # Errors
+///
+/// The error of connecting, and those of [`lid::closed`] and [`lid::open`].
+pub async fn lid(
+    action: Option<LidAction>,
+    env: &HookEnv,
+    lid_closed: Option<bool>,
+) -> Result<Ran, IpcError> {
+    let mut client = Client::connect_for_hook().await?;
+    lid_on(&mut client, action, env, lid_closed).await?;
+    Ok(Ran::Done)
+}
+
+/// [`lid`] on `client`.
+pub(crate) async fn lid_on(
+    client: &mut Client,
+    action: Option<LidAction>,
+    env: &HookEnv,
+    lid_closed: Option<bool>,
+) -> Result<(), IpcError> {
+    let Some(state) = env.state() else {
+        return Ok(());
+    };
+    let profiles = env.profiles();
+    match action {
+        Some(LidAction::Closed) if lid::is_on(&state) => {
+            lid::closed(client, profiles.as_ref()).await.map(drop)
+        }
+        Some(LidAction::Closed) => Ok(()),
+        Some(LidAction::Open) => lid::open(client).await.map(drop),
+        None => lid::check(client, &state, profiles.as_ref(), lid_closed).await,
+    }
 }
 
 /// What `hook new-display` did, for the command line to say.
@@ -387,7 +436,11 @@ async fn refresh_kanshi(env: &HookEnv, profiles: &Profiles) -> bool {
     };
     matches!(
         files
-            .refresh(profiles, workspaces::Placing::of(&state))
+            .refresh(
+                profiles,
+                workspaces::Placing::of(&state),
+                lid::is_on(&state),
+            )
             .await,
         Ok(true)
     )

@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Sway Things contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! A stand-in for power-profiles-daemon and UPower, for tests: python-dbusmock's
-//! `upower_power_profiles_daemon` template (or `power_profiles_daemon`, the old bus name) and its
-//! `upower` template on a private bus, with methods to add batteries, change properties and
-//! refuse changes as polkit does. Built with the `test-support` feature.
+//! A stand-in for power-profiles-daemon, UPower and logind, for tests: python-dbusmock's
+//! `upower_power_profiles_daemon` template (or `power_profiles_daemon`, the old bus name), its
+//! `upower` template and its `logind` template on a private bus, with methods to add batteries,
+//! change properties and refuse changes as polkit does. Built with the `test-support` feature.
 //!
 //! It needs `dbus-daemon` and python-dbusmock (`python3 -m dbusmock`), which the integration
 //! containers have; the tests that use it are ignored by a plain `cargo test`.
@@ -28,6 +28,10 @@ const UPOWER: &str = "org.freedesktop.UPower";
 const UPOWER_PATH: &str = "/org/freedesktop/UPower";
 /// The interface of a UPower device.
 const UPOWER_DEVICE: &str = "org.freedesktop.UPower.Device";
+/// logind's bus name, main object and its interface.
+const LOGIND: &str = "org.freedesktop.login1";
+const LOGIND_PATH: &str = "/org/freedesktop/login1";
+const LOGIND_MANAGER: &str = "org.freedesktop.login1.Manager";
 
 /// Which bus name the daemon's stand-in owns.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -67,6 +71,7 @@ pub struct StandIn {
     daemon: Child,
     profiles: Option<(Daemon, Child)>,
     upower: Option<Child>,
+    logind: Option<Child>,
     dir: TempDir,
 }
 
@@ -74,6 +79,9 @@ impl Drop for StandIn {
     fn drop(&mut self) {
         self.stop_profiles();
         self.stop_upower();
+        if let Some(mut child) = self.logind.take() {
+            crate::child::end(&mut child);
+        }
         crate::child::end(&mut self.daemon);
     }
 }
@@ -97,6 +105,7 @@ impl StandIn {
             daemon,
             profiles: None,
             upower: None,
+            logind: None,
             dir,
         })
     }
@@ -298,10 +307,57 @@ impl StandIn {
         .await
     }
 
+    /// Starts logind's stand-in (again): `can` are the answers of its `Can*` methods over `yes`
+    /// (`("CanHibernate", "na")`), `handles` its `Handle*` properties (`("HandleLidSwitch",
+    /// "lock")`), of which it has none otherwise.
+    ///
+    /// # Errors
+    ///
+    /// If python-dbusmock is missing, doesn't come up within ten seconds or refuses.
+    pub async fn start_logind(
+        &mut self,
+        can: &[(&str, &str)],
+        handles: &[(&str, &str)],
+    ) -> Result<(), Error> {
+        if let Some(mut child) = self.logind.take() {
+            crate::child::end(&mut child);
+        }
+        let parameters: HashMap<&str, &str> = can.iter().copied().collect();
+        let parameters = serde_json::to_string(&parameters)?;
+        self.logind = Some(self.spawn_with("logind", Some(&parameters), "logind.log")?);
+        self.wait_for(LOGIND, "logind.log").await?;
+        for (name, value) in handles {
+            self.call(
+                LOGIND,
+                LOGIND_PATH,
+                "AddProperty",
+                &(LOGIND_MANAGER, *name, Value::from(*value)),
+            )
+            .await?;
+        }
+        Ok(())
+    }
+
     /// Starts python-dbusmock with `template` on the bus, logging to `log` in our directory.
     fn spawn(&self, template: &str, log: &str) -> Result<Child, Error> {
+        self.spawn_with(template, None, log)
+    }
+
+    /// [`StandIn::spawn`] with the template's `parameters` (JSON), if any.
+    fn spawn_with(
+        &self,
+        template: &str,
+        parameters: Option<&str>,
+        log: &str,
+    ) -> Result<Child, Error> {
         Ok(Command::new("python3")
             .args(["-m", "dbusmock", "--session", "--template", template])
+            .args(
+                parameters
+                    .map(|parameters| ["--parameters", parameters])
+                    .into_iter()
+                    .flatten(),
+            )
             .arg("--logfile")
             .arg(self.dir.path().join(log))
             .env("DBUS_SESSION_BUS_ADDRESS", &self.address)

@@ -218,7 +218,7 @@ impl<V: Validate> Checkup<'_, V> {
             return;
         }
         let places = crate::outputs::workspaces::Placing::of(self.state);
-        let expected = files.config_for(profiles, places);
+        let expected = files.config_for(profiles, places, crate::outputs::lid::is_on(self.state));
         let finding = match std::fs::read_to_string(&files.ours) {
             Ok(text) if text == expected => return,
             Ok(_) => Finding::new(

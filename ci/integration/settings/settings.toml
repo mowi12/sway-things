@@ -197,6 +197,9 @@ screens_off_after = 7
 suspend_battery = true
 suspend_battery_after = 20
 
+[lid]
+panel_off = true
+
 [region]
 automatic_timezone = true
 language = "en_US.UTF-8"

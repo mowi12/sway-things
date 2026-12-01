@@ -105,6 +105,7 @@ impl Setup {
             apps: None,
             scanners: None,
             environment: None,
+            lid_docked: None,
         }
     }
 
@@ -929,6 +930,7 @@ fn the_default_apps_and_the_autostart_runner_are_checked() {
                 apps: Some(check.clone()),
                 scanners: None,
                 environment: None,
+                lid_docked: None,
                 ..setup.checkup()
             }
             .diagnose(),
@@ -1194,4 +1196,32 @@ fn a_file_of_waybars_that_cant_be_written_fails_the_fix_after_the_generated_file
     // The generated files were written all the same, and the user's file is left alone.
     assert!(setup.path(ConfigFile::Bar).exists());
     assert_eq!(fs::read_to_string(&config).unwrap(), "{}\n");
+}
+
+#[test]
+fn the_lids_switch_is_checked_against_the_users_binding_and_logind() {
+    let lid = "version = 1\n\n[lid]\npanel_off = true\n";
+    let setup = Setup::new(
+        lid,
+        &format!("bindswitch lid:on output eDP-1 disable\n{INCLUDE}"),
+    );
+    let mut checkup = setup.checkup();
+    checkup.lid_docked = Some(crate::power::logind::Action::Suspend);
+    let diagnosis = block_on(checkup.diagnose());
+    let twice = one(&diagnosis, Code::LidBoundTwice);
+    assert_eq!(twice.severity, Severity::Warning);
+    let docked = one(&diagnosis, Code::LidDocked);
+    assert!(docked.message.english().ends_with("Suspend."), "{docked:?}");
+
+    // Nothing while logind does nothing then, or while the switch is off.
+    let setup = Setup::new(lid, INCLUDE);
+    let mut checkup = setup.checkup();
+    checkup.lid_docked = Some(crate::power::logind::Action::Ignore);
+    let diagnosis = block_on(checkup.diagnose());
+    none(&diagnosis, Code::LidBoundTwice);
+    none(&diagnosis, Code::LidDocked);
+    let setup = Setup::new("version = 1\n", INCLUDE);
+    let mut checkup = setup.checkup();
+    checkup.lid_docked = Some(crate::power::logind::Action::Suspend);
+    none(&block_on(checkup.diagnose()), Code::LidDocked);
 }

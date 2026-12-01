@@ -285,6 +285,35 @@ was on_. Without a session the outputs aren't known, so switching one off is all
 leaves. Undocking in a running session isn't covered: sway has no config hook for an output that goes; display profiles
 (kanshi) are the place for that.
 
+## The laptop's lid
+
+While _Turn off the built-in display when the lid closes_ (`lid.panel_off`, off by default) is on, `80-hooks.conf` binds
+the lid's switch (`outputs::lid::bindings`):
+`bindswitch --locked --no-warn --reload lid:on exec sway-things hook lid closed` and
+`bindswitch --locked --no-warn lid:off exec sway-things hook lid open`. `--locked` lets them run on the lock screen;
+`--reload` runs the closed one again at a reload with the lid closed, as the reload turns the panel on again. A change
+of the switch is bound in sway at once (`FollowUp::SyncLid`: `bindswitch`, or `unbindswitch` when it goes off), and the
+lid applied as logind says it is (`LidClosed`).
+
+- **Closed** (`lid::closed`): once the outputs have stood still for half a second, the built-in panels that are on (eDP,
+  LVDS, DSI, DPI) are disabled, but only while another display is on that doesn't show a panel's picture (a mirror of
+  the combination's profile). sway moves their workspaces to another display itself. With no other display on, the hook
+  does nothing and logind's action is the only one; logind ignores the lid by default while another display is on
+  (docked). The panels are noted in `$XDG_RUNTIME_DIR/sway-things-lid` with the session's IPC socket.
+- **Open** (`lid::open`): the panels noted for this session are enabled again, and sway moves back the workspaces whose
+  first display they are; the note goes. A panel switched off on purpose isn't noted and stays off; switching the
+  setting off opens too.
+- **After the displays were set up** (`lid::check`, `hook lid` without an action, and the end of `hook displays`): the
+  lid as logind's `LidClosed` says, so a reload or a display plugged in while the lid is closed doesn't bring the panel
+  back. While the switch is on, kanshi's profiles of ours (and the copies of the user's) end with
+  `exec sway-things hook lid`. Docking a closed laptop without kanshi isn't covered: nothing runs when a display comes.
+- **What is stored:** the lid is no setting of the displays. Following the combination (`Profile::capture_in`) takes a
+  noted panel as on, so the remembered displays and the page keep it on.
+- **The user's own binding:** sway tells switch bindings apart by the switch, its state and `--locked`; one without
+  `--locked` wins while unlocked, and a later one with the same flags replaces ours. While a line of the user's config
+  binds `lid:` (`lid::own_lines`), the switch waits and no change is bound live; `doctor` reports both
+  (`lid_bound_twice`) and logind acting on the docked lid (`lid_docked`).
+
 ## Arranging
 
 `outputs::layout` is the geometry of the Displays canvas, without GTK. `logical_size` is an output's size in the layout

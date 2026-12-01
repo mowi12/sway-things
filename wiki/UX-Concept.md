@@ -257,6 +257,14 @@ new mode, a rotation and switching an output off go through the safety net.
   second unit of a model already seen that reports the same serial (some projectors report one for every unit) counts as
   seen and isn't asked about; plugged in again while its question waits, it isn't asked a second time. Without a
   notification server, or one without buttons, kanshi's log says why nothing was asked.
+- **Laptop Lid** (only with a built-in panel): _Turn off the built-in display when the lid closes_, off by default.
+  While it is on and another display is on, closing the lid turns the panel off and its workspaces move to the other
+  display; opening it turns the panel on again and they come back. With no other display on, the system decides
+  (logind). Below the switch: a line of the user's config that binds the lid itself, with _Open in Editor_ and how to
+  hand over (the switch waits, usable while on); a warning while logind also acts when the lid closes with another
+  display on (_With another display on_ isn't _Do nothing_; the same warning is on the Power & Lock page and in
+  `doctor`); and while the panel is off for the lid, that its settings stay as they are. The picker says _(off while the
+  lid is closed)_ for it, and what is stored for it stays on. The canvas shows only the displays that are on.
 
 ### Workspaces
 
@@ -971,8 +979,9 @@ Day temperature      ─────────────────●  [ 6
 ### Power & Lock
 
 The page has the idle handling first, settings Sway Things stores (with indicators and the page's reset, see
-[Backends → Idle and lock](Backends.md#idle-and-lock)), then the live state of power-profiles-daemon and UPower, which
-Sway Things doesn't store (see [Backends → Power](Backends.md#power)).
+[Backends → Idle and lock](Backends.md#idle-and-lock)), then what logind does with the lid and the power button, read
+only, and the live state of power-profiles-daemon and UPower, which Sway Things doesn't store either (see
+[Backends → Power](Backends.md#power)).
 
 ```text
 LOCK AND TURN OFF
@@ -988,6 +997,16 @@ Suspend on battery after                               [ 15 ] min
 Suspend when plugged in                                     [  ●]
 Suspend when plugged in after                          [ 60 ] min
 Lock before sleep                                           [●  ]
+
+LID AND POWER BUTTON
+When the Lid Closes
+    On battery                                                Suspend
+    Plugged in                                Suspend (as on battery)
+    With another display on                                Do nothing
+When the Power Button Is Pressed                            Power off
+    Held down                                              Do nothing
+These are the system's settings, kept by logind. …
+                                                            [Change…]
 
 LOCK SCREEN
           ┌──────────────────────┐
@@ -1036,6 +1055,17 @@ Set by /etc/tmpfiles.d/battery-charge-threshold.conf. Change it there or with Ch
   it_, _3. Save the file, then log out and back in_ (a reload leaves the swayidle that runs). A swayidle that runs
   without our marker gets the notice with its process and what its arguments do. Sway Things never starts a second one.
   The rows are locked meanwhile; the switch stays usable while it is on, so it can be switched off.
+- **Lid and Power Button** (after Lock and Turn Off; hidden without logind): what logind does _When the Lid Closes_, _On
+  battery_, _Plugged in_ (_Suspend (as on battery)_ while nothing is set for it) and _With another display on_, and
+  _When the Power Button Is Pressed_ and when it is _Held down_, in words, read only. A note says these are the system's
+  settings. _Change…_ (only where systemd-logind runs; under elogind the note names `/etc/elogind/logind.conf.d/`
+  instead) opens a dialog with a drop-down per event but holding the button down, offering do nothing, lock the screen,
+  suspend, hibernate, hybrid sleep, suspend then hibernate, sleep and power off (only the sleep states the computer has;
+  what logind does now stays a choice). Sway Things can't write the system's settings, so it shows the command that
+  does, to copy: it writes `/etc/systemd/logind.conf.d/90-sway-things.conf` and has logind read it at once, keeping the
+  session. Picking _Lock the screen_ while _Lock and Turn Off_ is off says that nothing would lock then. _Remove
+  Drop-in_ (once that file exists) gives the command that removes it. The section reads logind again when the dialog
+  closes and when the page comes back.
 - **Lock Screen preview:** drawn in GTK above the rows, from the same look the hook writes for swaylock: the focused
   display's background (its color, its picture with the fit, blurred with swaylock-effects' blur) and the indicator as
   it shows while typing (inside, ring with a key press, lines, and the clock with swaylock-effects), at its size on a

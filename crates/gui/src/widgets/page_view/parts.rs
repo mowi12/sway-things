@@ -225,13 +225,16 @@ pub(super) fn below(model: &Model, page: Page, row: &SettingRow) -> Vec<gtk::Wid
     widgets.extend(capture::below(model, row));
     widgets.extend(night_light::below(model, row));
     widgets.extend(notifications::below(model, row));
+    widgets.extend(displays::lid::below(model, row));
     widgets
 }
 
 /// The generated files `page` writes to besides those of its sway directives, for its footer:
-/// the bindings and hooks of Screenshots & Clipboard, the hook of the night light.
+/// the bindings and hooks of Screenshots & Clipboard, the hook of the night light, the lid's
+/// bindings of Displays.
 pub(super) fn files(page: Page) -> Vec<ConfigFile> {
     let mut files = capture::files(page);
     files.extend(night_light::files(page));
+    files.extend(displays::lid::files(page));
     files
 }

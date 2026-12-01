@@ -79,7 +79,8 @@ reports, the view of the generated config and the app's own preferences. The oth
 - **Mouse & Touchpad:** speed, acceleration, scrolling, tap to click, per-device settings, a test area
 - **Keyboard:** layouts and variants, layout switching shortcut, Caps Lock and other XKB options, key repeat
 - **Cursor & Tablet:** cursor theme and size, hiding the cursor, mapping a tablet or touchscreen to a display
-- **Displays:** drag-and-drop arrangement, resolution, scale, rotation, mirroring, profiles (kanshi)
+- **Displays:** drag-and-drop arrangement, resolution, scale, rotation, mirroring, profiles (kanshi), built-in display
+  off when the lid closes at a desk
 - **Sound:** output and input devices, volume, per-app volume, device profiles
 - **Bluetooth:** turning it on and off, finding, pairing and connecting devices
 - **Network:** Wi-Fi networks and their passwords, hidden networks, wired and VPN connections, VPN sign-in
@@ -106,7 +107,7 @@ reports, the view of the generated config and the app's own preferences. The oth
 
 ### System
 
-- **Power & Lock:** idle timeouts, lock screen, power profile, battery
+- **Power & Lock:** idle timeouts, lock screen, power profile, battery, what the lid and the power button do
 - **Brightness & Night Light:** screen, external monitor and keyboard brightness, a night light with wlsunset or
   gammastep
 - **Region & Time:** time zone, automatic time and time zone, language and formats
@@ -150,8 +151,9 @@ sway-things doctor                        # system details, setup and conflicts
 - The Bar page sets up waybar, or swaybar; its usage templates for Claude Code and Codex need curl and jq. Brightness &
   Night Light uses systemd-logind, ddcutil for external monitors, and wlsunset or gammastep. Region & Time uses
   systemd-timedated and systemd-localed, and geoclue for the automatic time zone. Power & Lock uses
-  power-profiles-daemon or tuned-ppd, UPower for the batteries, and swayidle and swaylock to lock and turn off after a
-  while. Environment checks xdg-desktop-portal-wlr and xdg-desktop-portal-gtk. All are optional.
+  power-profiles-daemon or tuned-ppd, UPower for the batteries, systemd-logind for the lid and the power button, and
+  swayidle and swaylock to lock and turn off after a while. Environment checks xdg-desktop-portal-wlr and
+  xdg-desktop-portal-gtk. All are optional.
 - Pages for missing tools stay visible and tell you how to install them.
 
 ## Installation

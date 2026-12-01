@@ -520,7 +520,7 @@ $XDG_CONFIG_HOME/sway/sway-things/
 ├── 50-bindings.conf       # the bindings of Keyboard Shortcuts
 ├── 70-autostart.conf      # the autostart entries and the runner of the XDG autostart entries
 ├── 75-bar.conf            # swaybar's `bar sway-things …` lines, or the hook that starts waybar
-├── 80-hooks.conf          # hook gsettings, clipboard, night-light, idle, timezone
+├── 80-hooks.conf          # hook gsettings, clipboard, night-light, idle, timezone; the lid's bindswitch lines
 └── 90-effects.conf        # SwayFX only; comments instead of directives on vanilla sway
 ```
 

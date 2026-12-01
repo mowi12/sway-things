@@ -115,6 +115,40 @@ impl Participant for Idle {
     }
 }
 
+/// The laptop's lid: while its switch is on, `80-hooks.conf` binds the lid's switch to `sway-things
+/// hook lid` ([`crate::outputs::lid::bindings`]); after a change, sway is bound at once and the
+/// panels follow, unless the user's config binds the lid itself.
+pub(super) struct Lid;
+
+impl Participant for Lid {
+    fn lines(&self, ctx: &Context<'_>) -> Vec<(ConfigFile, Line)> {
+        if !crate::outputs::lid::is_on(ctx.state) {
+            return Vec::new();
+        }
+        crate::outputs::lid::bindings()
+            .iter()
+            .map(|command| {
+                (
+                    ConfigFile::Hooks,
+                    Line::rendered(command, Source::of(vec![crate::outputs::lid::ENABLED])),
+                )
+            })
+            .collect()
+    }
+
+    fn follow_ups(&self, change: &Change<'_>) -> Vec<FollowUp> {
+        if !change.touches(&crate::outputs::lid::KEYS) {
+            return Vec::new();
+        }
+        let external = change
+            .config
+            .is_some_and(|config| !crate::outputs::lid::own_lines(config).is_empty());
+        vec![FollowUp::SyncLid {
+            on: crate::outputs::lid::is_on(change.state) && !external,
+        }]
+    }
+}
+
 /// `sway-things hook workspaces` while the workspaces are placed, since sway forgets their
 /// displays at a reload.
 pub(super) struct Workspaces;

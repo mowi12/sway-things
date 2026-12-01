@@ -208,11 +208,12 @@ impl Session {
             return;
         }
         let places = crate::outputs::workspaces::Placing::of(live.state);
+        let lid = crate::outputs::lid::is_on(live.state);
         let (Some(files), Some(profiles)) = (self.kanshi_files.as_ref(), self.profiles.as_ref())
         else {
             return;
         };
-        if let Some(problem) = Self::write_kanshi(Some(files), profiles, places).await {
+        if let Some(problem) = Self::write_kanshi(Some(files), profiles, places, lid).await {
             self.problem = Some(problem);
             return;
         }
@@ -278,6 +279,7 @@ impl Session {
             self.kanshi_files.as_ref(),
             profiles,
             crate::outputs::workspaces::Placing::of(live.state),
+            crate::outputs::lid::is_on(live.state),
         )
         .await;
         // The generated config starts kanshi, but it doesn't run yet (the displays are set up
@@ -312,6 +314,7 @@ impl Session {
             return Ok(false);
         };
         let outputs = Outputs::new(&client.outputs().await.map_err(DisplaysError::Ipc)?);
+        let session = client.socket().display().to_string();
         let combination = combination_of(&outputs);
         if combination.is_empty() {
             return Ok(false);
@@ -344,7 +347,7 @@ impl Session {
             .as_ref()
             .and_then(|profiles| profiles.arranged(&names))
             .cloned()
-            .or_else(|| Profile::capture(&outputs));
+            .or_else(|| Profile::capture_in(&outputs, &session));
         let Some(profile) = profile else {
             return Ok(false);
         };
@@ -419,6 +422,7 @@ impl Session {
             self.kanshi_files.as_ref(),
             profiles,
             crate::outputs::workspaces::Placing::of(live.state),
+            crate::outputs::lid::is_on(live.state),
         )
         .await;
     }
@@ -442,9 +446,10 @@ impl Session {
         files: Option<&KanshiFiles>,
         profiles: &Profiles,
         places: Option<crate::outputs::workspaces::Placing>,
+        lid: bool,
     ) -> Option<Text> {
         files?
-            .refresh(profiles, places)
+            .refresh(profiles, places, lid)
             .await
             .err()
             .map(|error| error.text())
@@ -539,6 +544,7 @@ impl Session {
             self.kanshi_files.as_ref(),
             profiles,
             crate::outputs::workspaces::Placing::of(live.state),
+            crate::outputs::lid::is_on(live.state),
         )
         .await;
         // The picture doesn't take the focus when it starts (the generated config says so from
@@ -623,6 +629,7 @@ impl Session {
         }
         self.reread_profiles();
         let places = crate::outputs::workspaces::Placing::of(live.state);
+        let lid = crate::outputs::lid::is_on(live.state);
         let (Some(client), Some(profiles)) = (live.client.as_deref_mut(), self.profiles.as_mut())
         else {
             return Ok(false);
@@ -690,7 +697,7 @@ impl Session {
         }
         repeated_later(crate::outputs::mirror::leave_ended(client, profiles).await);
         // kanshi reads the file without the profile: another one that matches applies.
-        self.problem = Self::write_kanshi(self.kanshi_files.as_ref(), profiles, places).await;
+        self.problem = Self::write_kanshi(self.kanshi_files.as_ref(), profiles, places, lid).await;
         if let Some(client) = live.client.as_deref_mut() {
             repeated_later(crate::outputs::ensure_one_on(client).await);
         }
@@ -803,7 +810,9 @@ impl Session {
     pub(crate) async fn write_profiles_for_kanshi(&mut self, live: &mut Live<'_>) {
         if let Some(profiles) = &self.profiles {
             let places = crate::outputs::workspaces::Placing::of(live.state);
-            self.problem = Self::write_kanshi(self.kanshi_files.as_ref(), profiles, places).await;
+            let lid = crate::outputs::lid::is_on(live.state);
+            self.problem =
+                Self::write_kanshi(self.kanshi_files.as_ref(), profiles, places, lid).await;
         }
     }
 
@@ -886,6 +895,7 @@ impl<'a> DisplaySync<'a> {
         let env = super::hooks::HookEnv {
             paths: Some(self.live.state.paths().clone()),
             kanshi: self.session.kanshi_files().cloned(),
+            lid_closed: None,
         };
         let Some(client) = self.live.client.as_deref_mut() else {
             return Ok(super::hooks::Ran::Done);

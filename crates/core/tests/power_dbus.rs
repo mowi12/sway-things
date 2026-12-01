@@ -1,8 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Sway Things contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! The power profile and the batteries against python-dbusmock's `upower_power_profiles_daemon`,
-//! `power_profiles_daemon` and `upower` templates on a private bus.
+//! The power profile, the batteries and logind's actions for the lid and the power button against
+//! python-dbusmock's `upower_power_profiles_daemon`, `power_profiles_daemon`, `upower` and
+//! `logind` templates on a private bus.
 //!
 //! These tests need `dbus-daemon` and python-dbusmock, so a plain `cargo test` skips them.
 //! `scripts/check-integration.sh` runs them with `--ignored` in the containers, which have both.
@@ -13,6 +14,7 @@ use std::time::Duration;
 
 use async_io::{Timer, block_on};
 use futures_lite::{StreamExt, future};
+use sway_things_core::power::logind::{Action, Event, Logind};
 use sway_things_core::power::stand_in::{Daemon, StandIn};
 use sway_things_core::power::{
     Bus, ChargeLimit, Error as PowerError, PowerProfiles, Profile, State, Upower,
@@ -262,6 +264,50 @@ fn a_mouse_is_no_battery_of_the_computer() -> Result<()> {
             .await?
             .with_files(files.path().join("sys"), files.path().join("etc"));
         assert_eq!(upower.batteries().await?, []);
+        Ok(())
+    })
+}
+
+#[test]
+#[ignore = "needs dbus-daemon and python-dbusmock; run scripts/check-integration.sh"]
+fn logind_says_what_the_lid_and_the_power_button_do() -> Result<()> {
+    run(async {
+        let mut stand_in = StandIn::start().await?;
+        stand_in
+            .start_logind(
+                &[("CanHibernate", "na"), ("CanHybridSleep", "no")],
+                &[
+                    ("HandleLidSwitch", "suspend"),
+                    ("HandleLidSwitchExternalPower", ""),
+                    ("HandleLidSwitchDocked", "ignore"),
+                    ("HandlePowerKey", "poweroff"),
+                ],
+            )
+            .await?;
+        let logind = Logind::connect(&stand_in.bus()).await?;
+        let actions = logind.actions().await?;
+        assert_eq!(actions.get(Event::Lid), &Action::Suspend);
+        // Unset, plugged in does what the lid does on battery.
+        assert!(actions.follows(Event::LidExternalPower));
+        assert_eq!(actions.get(Event::LidExternalPower), &Action::Suspend);
+        assert_eq!(actions.get(Event::LidDocked), &Action::Ignore);
+        assert_eq!(actions.get(Event::PowerKey), &Action::PowerOff);
+        // No hibernation without a place to hibernate to; "no" (polkit) still lets logind do it.
+        let offered = logind.offered().await;
+        assert!(!offered.contains(&Action::Hibernate), "{offered:?}");
+        assert!(offered.contains(&Action::HybridSleep), "{offered:?}");
+        assert!(offered.contains(&Action::Suspend), "{offered:?}");
+        // The template has no `CanSleep`, as logind before systemd 256.
+        assert!(!offered.contains(&Action::Sleep), "{offered:?}");
+
+        stand_in
+            .start_logind(&[], &[("HandleLidSwitchExternalPower", "lock")])
+            .await?;
+        let actions = Logind::connect(&stand_in.bus()).await?.actions().await?;
+        assert!(!actions.follows(Event::LidExternalPower));
+        assert_eq!(actions.get(Event::LidExternalPower), &Action::Lock);
+        // What logind leaves out is its default.
+        assert_eq!(actions.get(Event::PowerKey), &Action::PowerOff);
         Ok(())
     })
 }

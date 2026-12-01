@@ -213,9 +213,10 @@ impl Output {
         }
     }
 
-    /// Whether the output is a laptop's or tablet's own panel, by its connector (eDP, LVDS, DSI).
+    /// Whether the output is a laptop's or tablet's own panel, by its connector (eDP, LVDS, DSI,
+    /// DPI).
     pub fn is_built_in(&self) -> bool {
-        ["eDP-", "LVDS-", "DSI-"]
+        ["eDP-", "LVDS-", "DSI-", "DPI-"]
             .iter()
             .any(|prefix| self.name.starts_with(prefix))
     }

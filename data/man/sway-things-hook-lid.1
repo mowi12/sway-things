@@ -1,0 +1,41 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH sway-things-hook-lid 1 "" "Sway Things 0.7.0" "Sway Things Manual"
+.SH NAME
+sway\-things\-hook\-lid \- Turn the built\-in display off while the lid is closed and another display is on, and on again when it opens, as the Displays page says: sway\*(Aqs lid switch runs these. Without an action, as the lid is now: run by kanshi after it set up the displays
+.SH SYNOPSIS
+\fBsway\-things hook lid\fR [\fB\-\-color\fR] [\fB\-h\fR|\fB\-\-help\fR] [\fIACTION\fR] 
+.SH DESCRIPTION
+Turn the built\-in display off while the lid is closed and another display is on, and on again when it opens, as the Displays page says: sway\*(Aqs lid switch runs these. Without an action, as the lid is now: run by kanshi after it set up the displays
+.SH OPTIONS
+.TP
+\fB\-\-color\fR \fI<WHEN>\fR [default: auto]
+Controls when to use color
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+auto
+.IP \(bu 2
+always
+.IP \(bu 2
+never
+.RE
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help (see a summary with \*(Aq\-h\*(Aq)
+.TP
+[\fIACTION\fR]
+What the lid did; without, as logind says it is now
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+closed: The lid closed
+.IP \(bu 2
+open: The lid opened
+.RE

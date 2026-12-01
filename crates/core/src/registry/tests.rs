@@ -497,6 +497,8 @@ fn app_preferences_and_collections_have_no_sway_mapping() {
         let is_night_light = setting.page() == Page::BrightnessNightLight;
         // Power & Lock: swayidle is started by a hook with them, swaylock reads our file.
         let is_power_lock = setting.page() == Page::PowerLock;
+        // The lid: a hook binds its switch while it is on.
+        let is_lid = setting.key() == super::lid::ENABLED;
         // Environment variables go to Sway Things' environment.d file, the portal configuration
         // and the output chooser to files of the portals.
         let is_environment = setting.environment().is_some()
@@ -524,6 +526,7 @@ fn app_preferences_and_collections_have_no_sway_mapping() {
                 || is_daemon
                 || is_night_light
                 || is_power_lock
+                || is_lid
                 || is_environment
                 || is_region
                 || is_bar,

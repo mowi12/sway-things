@@ -14,14 +14,25 @@ use super::ALL_DISPLAYS;
 use crate::i18n::{msg, tr, trf};
 
 /// The entry of an output in the picker: its number, make and model, and its name or that it
-/// is off or not connected.
-pub(super) fn entry(number: usize, output: &Output) -> String {
+/// is off (for the closed lid, `lid_off`) or not connected.
+pub(super) fn entry(number: usize, output: &Output, lid_off: bool) -> String {
     let label = output.label();
     if !output.is_connected() {
         trf(
             // TRANSLATORS: A display in the drop-down of displays: its number and name.
             msg!("{number}  {label} (not connected)"),
             &[("number", &number), ("label", &label)],
+        )
+    } else if !output.is_enabled() && lid_off {
+        trf(
+            // TRANSLATORS: A display in the drop-down of displays: its number, name and connector;
+            // the laptop's own panel, which Sway Things turned off as the lid is closed.
+            msg!("{number}  {label} \u{b7} {name} (off while the lid is closed)"),
+            &[
+                ("number", &number),
+                ("label", &label),
+                ("name", &output.name()),
+            ],
         )
     } else if !output.is_enabled() {
         trf(
@@ -140,10 +151,17 @@ impl OutputPicker {
     /// Lists the outputs of `outputs`; the output picked stays picked while it is listed.
     pub(super) fn update(&self, outputs: &Outputs) {
         let picked = self.selected();
+        let lid_off = sway_things_core::outputs::lid::noted_in_session();
         let entries: Vec<(String, String)> = outputs
             .iter()
             .enumerate()
-            .map(|(index, output)| (output.identifier().to_owned(), entry(index + 1, output)))
+            .map(|(index, output)| {
+                let noted = lid_off.iter().any(|name| name == output.name());
+                (
+                    output.identifier().to_owned(),
+                    entry(index + 1, output, noted),
+                )
+            })
             .collect();
         let same = {
             let identifiers = self.identifiers.borrow();

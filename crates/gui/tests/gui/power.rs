@@ -21,6 +21,10 @@ pub(crate) fn check_power_pages() -> Vec<(String, Outcome)> {
             "power: without the daemons".to_owned(),
             check_power_without_daemons(),
         ),
+        (
+            "power: what logind does with the lid and the power button".to_owned(),
+            check_power_logind(),
+        ),
     ]
 }
 
@@ -219,6 +223,57 @@ pub(crate) fn check_power_without_daemons() -> Outcome {
     ensure(
         batteries.texts().is_empty(),
         &format!("  a battery shows without UPower: {:?}", batteries.texts()),
+    )?;
+    let logind = page
+        .logind_section()
+        .ok_or("  no Lid and Power Button section")?;
+    ensure(!logind.is_shown(), "  the lid shows without logind")?;
+    window.destroy();
+    Ok(())
+}
+
+/// The Lid and Power Button section: logind's actions in words, plugged in following the lid
+/// on battery while unset.
+pub(crate) fn check_power_logind() -> Outcome {
+    let mut stand_in = async_io::block_on(PowerStandIn::start())
+        .map_err(|error| format!("  the stand-in: {error}"))?;
+    async_io::block_on(stand_in.start_logind(
+        &[],
+        &[
+            ("HandleLidSwitch", "lock"),
+            ("HandleLidSwitchExternalPower", ""),
+            ("HandleLidSwitchDocked", "ignore"),
+            ("HandlePowerKey", "suspend"),
+        ],
+    ))
+    .map_err(|error| format!("  logind's stand-in: {error}"))?;
+    let page = PowerLockPage::new(&stand_in.bus(), None);
+    let window = gtk::Window::new();
+    window.set_default_size(720, 900);
+    window.set_child(Some(&scrolled(&page)));
+    window.present();
+    settle(&window)?;
+    let logind = page
+        .logind_section()
+        .ok_or("  no Lid and Power Button section")?;
+    ensure(
+        run_until(Duration::from_secs(10), || logind.is_shown()),
+        "  the section doesn't show with logind",
+    )?;
+    let values: Vec<String> = logind.values().into_iter().map(|(_, text)| text).collect();
+    ensure(
+        values
+            == [
+                "Lock the screen",
+                "Lock the screen (as on battery)",
+                "Do nothing",
+                "Suspend",
+            ],
+        &format!("  the actions: {values:?}"),
+    )?;
+    ensure(
+        logind.held() == "Do nothing",
+        &format!("  held down: {}", logind.held()),
     )?;
     window.destroy();
     Ok(())

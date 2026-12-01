@@ -137,6 +137,7 @@ pub static PARTICIPANTS: &[&dyn Participant] = &[
     &session::Clipboard,
     &session::NightLight,
     &session::Idle,
+    &session::Lid,
     &session::Workspaces,
     &session::Timezone,
     &session::NotificationDaemon,

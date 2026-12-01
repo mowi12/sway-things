@@ -301,6 +301,15 @@ _arguments "${_arguments_options[@]}" : \
 '--help[Print help]' \
 && ret=0
 ;;
+(lid)
+_arguments "${_arguments_options[@]}" : \
+'--color=[Controls when to use color]:WHEN:(auto always never)' \
+'-h[Print help (see more with '\''--help'\'')]' \
+'--help[Print help (see more with '\''--help'\'')]' \
+'::action -- What the lid did; without, as logind says it is now:((closed\:"The lid closed"
+open\:"The lid opened"))' \
+&& ret=0
+;;
 (wallpaper)
 _arguments "${_arguments_options[@]}" : \
 '--color=[Controls when to use color]:WHEN:(auto always never)' \
@@ -496,6 +505,10 @@ _arguments "${_arguments_options[@]}" : \
 && ret=0
 ;;
 (new-display)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(lid)
 _arguments "${_arguments_options[@]}" : \
 && ret=0
 ;;
@@ -1007,6 +1020,10 @@ _arguments "${_arguments_options[@]}" : \
 _arguments "${_arguments_options[@]}" : \
 && ret=0
 ;;
+(lid)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
 (wallpaper)
 _arguments "${_arguments_options[@]}" : \
 && ret=0
@@ -1471,6 +1488,7 @@ _sway-things__subcmd__help__subcmd__hook_commands() {
 'workspaces:Put the workspaces on the displays connected now as the Workspaces page says\: run at every start and reload of sway while a rule places them, and by kanshi when it applied a profile' \
 'mirror:Show displays on others as remembered for the displays connected now (wl-mirror), and end the mirrors of other combinations\: run by kanshi when it applied a profile, and from a key binding of yours to bring back a picture that went' \
 'new-display:Ask once whether a display plugged in to a combination set up on the Displays page shows the same picture or extends the desktop, and remember the answer\: run by kanshi when one display more than such a combination is connected' \
+'lid:Turn the built-in display off while the lid is closed and another display is on, and on again when it opens, as the Displays page says\: sway'\''s lid switch runs these. Without an action, as the lid is now\: run by kanshi after it set up the displays' \
 'wallpaper:Show the next picture of each wallpaper collection whose time has come, and start the timers of those that change daily or after an interval\: run when sway starts while a display shows a collection' \
 'clipboard:Start the watcher of the clipboard history (wl-paste --watch cliphist store) if the Screenshots & Clipboard page has the history on, and end it if not\: run at every start and reload of sway while it is on' \
 'night-light:Start the night light'\''s tool (wlsunset or gammastep) as the Brightness & Night Light page says, and end it if the night light is off\: run at every start and reload of sway while it is on. A night light your config starts itself, or that runs already, is left alone' \
@@ -1539,6 +1557,11 @@ _sway-things__subcmd__help__subcmd__hook__subcmd__idle__subcmd__suspend_commands
 _sway-things__subcmd__help__subcmd__hook__subcmd__launch_commands() {
     local commands; commands=()
     _describe -t commands 'sway-things help hook launch commands' commands "$@"
+}
+(( $+functions[_sway-things__subcmd__help__subcmd__hook__subcmd__lid_commands] )) ||
+_sway-things__subcmd__help__subcmd__hook__subcmd__lid_commands() {
+    local commands; commands=()
+    _describe -t commands 'sway-things help hook lid commands' commands "$@"
 }
 (( $+functions[_sway-things__subcmd__help__subcmd__hook__subcmd__mirror_commands] )) ||
 _sway-things__subcmd__help__subcmd__hook__subcmd__mirror_commands() {
@@ -1729,6 +1752,7 @@ _sway-things__subcmd__hook_commands() {
 'workspaces:Put the workspaces on the displays connected now as the Workspaces page says\: run at every start and reload of sway while a rule places them, and by kanshi when it applied a profile' \
 'mirror:Show displays on others as remembered for the displays connected now (wl-mirror), and end the mirrors of other combinations\: run by kanshi when it applied a profile, and from a key binding of yours to bring back a picture that went' \
 'new-display:Ask once whether a display plugged in to a combination set up on the Displays page shows the same picture or extends the desktop, and remember the answer\: run by kanshi when one display more than such a combination is connected' \
+'lid:Turn the built-in display off while the lid is closed and another display is on, and on again when it opens, as the Displays page says\: sway'\''s lid switch runs these. Without an action, as the lid is now\: run by kanshi after it set up the displays' \
 'wallpaper:Show the next picture of each wallpaper collection whose time has come, and start the timers of those that change daily or after an interval\: run when sway starts while a display shows a collection' \
 'clipboard:Start the watcher of the clipboard history (wl-paste --watch cliphist store) if the Screenshots & Clipboard page has the history on, and end it if not\: run at every start and reload of sway while it is on' \
 'night-light:Start the night light'\''s tool (wlsunset or gammastep) as the Brightness & Night Light page says, and end it if the night light is off\: run at every start and reload of sway while it is on. A night light your config starts itself, or that runs already, is left alone' \
@@ -1772,6 +1796,7 @@ _sway-things__subcmd__hook__subcmd__help_commands() {
 'workspaces:Put the workspaces on the displays connected now as the Workspaces page says\: run at every start and reload of sway while a rule places them, and by kanshi when it applied a profile' \
 'mirror:Show displays on others as remembered for the displays connected now (wl-mirror), and end the mirrors of other combinations\: run by kanshi when it applied a profile, and from a key binding of yours to bring back a picture that went' \
 'new-display:Ask once whether a display plugged in to a combination set up on the Displays page shows the same picture or extends the desktop, and remember the answer\: run by kanshi when one display more than such a combination is connected' \
+'lid:Turn the built-in display off while the lid is closed and another display is on, and on again when it opens, as the Displays page says\: sway'\''s lid switch runs these. Without an action, as the lid is now\: run by kanshi after it set up the displays' \
 'wallpaper:Show the next picture of each wallpaper collection whose time has come, and start the timers of those that change daily or after an interval\: run when sway starts while a display shows a collection' \
 'clipboard:Start the watcher of the clipboard history (wl-paste --watch cliphist store) if the Screenshots & Clipboard page has the history on, and end it if not\: run at every start and reload of sway while it is on' \
 'night-light:Start the night light'\''s tool (wlsunset or gammastep) as the Brightness & Night Light page says, and end it if the night light is off\: run at every start and reload of sway while it is on. A night light your config starts itself, or that runs already, is left alone' \
@@ -1846,6 +1871,11 @@ _sway-things__subcmd__hook__subcmd__help__subcmd__idle__subcmd__suspend_commands
 _sway-things__subcmd__hook__subcmd__help__subcmd__launch_commands() {
     local commands; commands=()
     _describe -t commands 'sway-things hook help launch commands' commands "$@"
+}
+(( $+functions[_sway-things__subcmd__hook__subcmd__help__subcmd__lid_commands] )) ||
+_sway-things__subcmd__hook__subcmd__help__subcmd__lid_commands() {
+    local commands; commands=()
+    _describe -t commands 'sway-things hook help lid commands' commands "$@"
 }
 (( $+functions[_sway-things__subcmd__hook__subcmd__help__subcmd__mirror_commands] )) ||
 _sway-things__subcmd__hook__subcmd__help__subcmd__mirror_commands() {
@@ -1968,6 +1998,11 @@ _sway-things__subcmd__hook__subcmd__idle__subcmd__suspend_commands() {
 _sway-things__subcmd__hook__subcmd__launch_commands() {
     local commands; commands=()
     _describe -t commands 'sway-things hook launch commands' commands "$@"
+}
+(( $+functions[_sway-things__subcmd__hook__subcmd__lid_commands] )) ||
+_sway-things__subcmd__hook__subcmd__lid_commands() {
+    local commands; commands=()
+    _describe -t commands 'sway-things hook lid commands' commands "$@"
 }
 (( $+functions[_sway-things__subcmd__hook__subcmd__mirror_commands] )) ||
 _sway-things__subcmd__hook__subcmd__mirror_commands() {

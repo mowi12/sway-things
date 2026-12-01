@@ -17,6 +17,7 @@
 mod canvas;
 mod identify;
 mod kanshi_note;
+pub mod lid;
 mod mirroring;
 mod picker;
 

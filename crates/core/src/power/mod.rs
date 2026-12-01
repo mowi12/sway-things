@@ -4,8 +4,9 @@
 //! The Power & Lock page's services: the power profile through power-profiles-daemon
 //! ([`PowerProfiles`]; tuned-ppd offers the same interface) and the computer's batteries with
 //! their charge limit through UPower ([`Upower`]), both on the system bus; locking, turning the
-//! screens off and suspending after a while without input with swayidle ([`idle`]), and the lock
-//! screen's look ([`lock_screen`]).
+//! screens off and suspending after a while without input with swayidle ([`idle`]), the lock
+//! screen's look ([`lock_screen`]), and what logind does with the lid and the power button
+//! ([`logind`]), read only.
 //!
 //! Sway Things stores nothing of the profile and the limit: the daemons own them, and every
 //! change is a D-Bus call that polkit guards (`allow_active`: the active session may, without a
@@ -16,6 +17,7 @@ mod battery;
 pub mod idle;
 pub mod limit;
 pub mod lock_screen;
+pub mod logind;
 mod profiles;
 
 #[cfg(any(test, feature = "test-support"))]
