@@ -61,6 +61,10 @@ pub struct Arrangement {
     gaps: gtk::Box,
     /// Says how the arrangement is remembered: by kanshi, or what that takes.
     kanshi: gtk::Box,
+    /// What the note about kanshi says.
+    kanshi_text: gtk::Label,
+    /// The line the note gives for kanshi's config, to copy.
+    kanshi_line: super::CopyBlock,
     identify: gtk::Button,
     /// The windows with the numbers while they are shown, and what they show.
     identifying: Rc<RefCell<Option<Identifying>>>,
@@ -118,7 +122,7 @@ impl Arrangement {
             move |_| canvas.arrange_side_by_side()
         ));
 
-        let kanshi = kanshi_note();
+        let (kanshi, kanshi_text, kanshi_line) = kanshi_note();
 
         let root = gtk::Box::new(gtk::Orientation::Vertical, 12);
         root.add_css_class("st-display-arrangement");
@@ -134,6 +138,8 @@ impl Arrangement {
             hint: below.upcast(),
             gaps,
             kanshi,
+            kanshi_text,
+            kanshi_line,
             identify,
             identifying: Rc::new(RefCell::new(None)),
         };
@@ -175,38 +181,22 @@ impl Arrangement {
     /// it takes for that (the include line for kanshi's config, above the user's own profiles,
     /// or kanshi itself). `outputs` are the displays connected now.
     fn show_kanshi(&self, model: &Model, known: bool, outputs: &Outputs) {
-        // The children of the notice: the icon, what is said and the copy button.
-        let mut parts = std::iter::successors(self.kanshi.first_child(), WidgetExt::next_sibling);
-        let (Some(said), Some(copy)) = (parts.nth(1), parts.next()) else {
-            return;
-        };
-        let lines = (said.first_child(), said.last_child());
-        let (Some(note), Some(shown)) = lines else {
-            return;
-        };
-        let (Ok(note), Ok(shown), Ok(copy)) = (
-            note.downcast::<gtk::Label>(),
-            shown.downcast::<gtk::Label>(),
-            copy.downcast::<gtk::Button>(),
-        ) else {
-            return;
-        };
         let (text, line, warns) = kanshi_says(model, outputs);
         notice::set_tone(&self.kanshi, if warns { Tone::Warning } else { Tone::Info });
-        copy.set_tooltip_text(line.as_deref());
-        copy.set_visible(line.is_some());
-        shown.set_text(line.as_deref().unwrap_or_default());
-        shown.set_visible(line.is_some());
-        note.set_text(text.as_deref().unwrap_or_default());
+        self.kanshi_line
+            .set_text(line.as_deref().unwrap_or_default());
+        self.kanshi_line.widget().set_visible(line.is_some());
+        self.kanshi_text
+            .set_text(text.as_deref().unwrap_or_default());
         self.kanshi.set_visible(known && text.is_some());
     }
 
     /// The note about kanshi, if it is shown: how the arrangement is remembered, or what keeps
     /// kanshi from bringing it back.
     pub fn kanshi_note(&self) -> Option<String> {
-        let note = self.kanshi.first_child()?.next_sibling()?.first_child()?;
-        let note = note.downcast::<gtk::Label>().ok()?;
-        self.kanshi.is_visible().then(|| note.text().to_string())
+        self.kanshi
+            .is_visible()
+            .then(|| self.kanshi_text.text().to_string())
     }
 
     /// Whether the note that kanshi sets up the displays is shown.
@@ -361,6 +351,8 @@ impl Arrangement {
             hint: self.hint.downgrade(),
             gaps: self.gaps.downgrade(),
             kanshi: self.kanshi.downgrade(),
+            kanshi_text: self.kanshi_text.downgrade(),
+            kanshi_line: self.kanshi_line.clone(),
             identify: self.identify.downgrade(),
             identifying: Rc::clone(&self.identifying),
         }
@@ -376,6 +368,9 @@ pub(super) struct WeakArrangement {
     hint: glib::WeakRef<gtk::Widget>,
     gaps: glib::WeakRef<gtk::Box>,
     kanshi: glib::WeakRef<gtk::Box>,
+    kanshi_text: glib::WeakRef<gtk::Label>,
+    /// Strong: the block holds nothing of the arrangement, so it makes no cycle.
+    kanshi_line: super::CopyBlock,
     identify: glib::WeakRef<gtk::Button>,
     identifying: Rc<RefCell<Option<Identifying>>>,
 }
@@ -389,6 +384,8 @@ impl WeakArrangement {
             hint: self.hint.upgrade()?,
             gaps: self.gaps.upgrade()?,
             kanshi: self.kanshi.upgrade()?,
+            kanshi_text: self.kanshi_text.upgrade()?,
+            kanshi_line: self.kanshi_line.clone(),
             identify: self.identify.upgrade()?,
             identifying: Rc::clone(&self.identifying),
         })

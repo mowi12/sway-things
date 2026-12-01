@@ -135,24 +135,7 @@ fn tool_row(line: &Line, manager_known: bool) -> gtk::Box {
         row.append(&label);
     }
     if let Some(command) = &line.install {
-        let text = gtk::Label::new(Some(command));
-        text.set_xalign(0.0);
-        text.set_hexpand(true);
-        text.set_selectable(true);
-        text.set_wrap(true);
-        text.set_wrap_mode(gtk::pango::WrapMode::WordChar);
-        text.add_css_class("monospace");
-        let copy = gtk::Button::from_icon_name("edit-copy-symbolic");
-        copy.add_css_class("flat");
-        copy.set_valign(gtk::Align::Center);
-        copy.set_tooltip_text(Some(tr(msg!("Copy Command"))));
-        copy.update_property(&[gtk::accessible::Property::Label(tr(msg!("Copy Command")))]);
-        let command = command.clone();
-        copy.connect_clicked(move |button| button.clipboard().set_text(&command));
-        let install = gtk::Box::new(gtk::Orientation::Horizontal, 6);
-        install.append(&text);
-        install.append(&copy);
-        row.append(&install);
+        row.append(crate::widgets::CopyBlock::command(command).widget());
     } else if manager_known && line.value == sway_things_core::system::Value::NotInstalled {
         let label = gtk::Label::new(Some(tr(msg!("Not packaged for this distribution"))));
         label.set_xalign(0.0);

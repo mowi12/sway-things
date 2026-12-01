@@ -24,12 +24,9 @@ use sway_things_core::registry::{Value, bar as keys};
 use crate::i18n::{Msg, msg, tr, trf};
 use crate::model::Model;
 use crate::style;
+use crate::widgets::{CopyBlock, CopyKind};
 
 // Messages used inside `glib::clone!` blocks, which xgettext can't look into.
-/// The button that copies a line.
-const COPY: Msg = msg!("Copy");
-/// Its label right after a click.
-const COPIED: Msg = msg!("Copied");
 /// The title of the import's question.
 const IMPORT_QUESTION: Msg = msg!("Use your waybar config as the starting point?");
 /// What the import does, in its question.
@@ -535,9 +532,9 @@ impl Status {
                 ),
                 None,
             ));
-            steps.append(&copyable_line(&commands.change));
+            steps.append(&copyable_line(CopyKind::Command, &commands.change));
             steps.append(&step_line(tr(msg!("To take it back later, run:")), None));
-            steps.append(&copyable_line(&commands.undo));
+            steps.append(&copyable_line(CopyKind::Command, &commands.undo));
         }
         let open = gtk::Button::with_label(tr(OPEN_IN_EDITOR));
         let path = edit.line.file.clone();
@@ -688,7 +685,7 @@ impl Status {
                     true,
                 );
                 if let Some(text) = process::handover(starter, files) {
-                    self.copyable(&text);
+                    self.copyable(CopyKind::Line, &text);
                 }
             }
             Starter::Unit | Starter::UnitStart(_) => self.unit_notes(starter, files),
@@ -709,15 +706,15 @@ impl Status {
             true,
         );
         if let Some(text) = process::handover(starter, files) {
-            self.copyable(&text);
+            self.copyable(CopyKind::Line, &text);
         }
         let commands = process::unit_commands();
         self.dim(tr(msg!(
             "Or stop waybar's service, so Sway Things starts its own: run the first command in a \
              terminal yourself; the second one takes it back."
         )));
-        self.copyable(&commands.change);
-        self.copyable(&commands.undo);
+        self.copyable(CopyKind::Command, &commands.change);
+        self.copyable(CopyKind::Command, &commands.undo);
     }
 
     /// While a bar of the user's shows Sway Things' waybar (`line` starts theirs), and whether it
@@ -814,9 +811,9 @@ impl Status {
         self.lines.append(&label);
     }
 
-    /// `text` in monospace, selectable, with a copy button.
-    fn copyable(&self, text: &str) {
-        self.lines.append(&copyable_line(text));
+    /// `text`, a command or a line of `kind`, in a block to copy.
+    fn copyable(&self, kind: CopyKind, text: &str) {
+        self.lines.append(&copyable_line(kind, text));
     }
 }
 
@@ -836,34 +833,9 @@ fn step_line(text: &str, button: Option<&gtk::Widget>) -> gtk::Box {
     line
 }
 
-/// `text` in monospace, selectable, with a copy button.
-fn copyable_line(text: &str) -> gtk::Box {
-    let line = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-    let label = gtk::Label::new(Some(text));
-    label.set_xalign(0.0);
-    label.set_hexpand(true);
-    label.set_wrap(true);
-    label.set_wrap_mode(gtk::pango::WrapMode::WordChar);
-    label.set_selectable(true);
-    label.add_css_class("monospace");
-    line.append(&label);
-    let copy = gtk::Button::with_label(tr(COPY));
-    copy.set_valign(gtk::Align::Center);
-    let text = text.to_owned();
-    copy.connect_clicked(move |button| {
-        button.clipboard().set_text(&text);
-        button.set_label(tr(COPIED));
-        glib::timeout_add_local_once(
-            Duration::from_secs(2),
-            glib::clone!(
-                #[weak]
-                button,
-                move || button.set_label(tr(COPY))
-            ),
-        );
-    });
-    line.append(&copy);
-    line
+/// `text`, a command or a line of `kind`, in a block to copy.
+fn copyable_line(kind: CopyKind, text: &str) -> gtk::Box {
+    CopyBlock::new(kind, text).widget().clone()
 }
 
 /// Asks before the import, then imports.

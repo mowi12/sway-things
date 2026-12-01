@@ -3,68 +3,31 @@
 
 //! The note about kanshi above the canvas: what kanshi does with the arrangement, the line its
 //! config needs, and the warnings when the user's profiles come first.
-use std::cell::Cell;
-use std::rc::Rc;
-
-use gtk::glib;
 use gtk::prelude::*;
 use sway_things_core::outputs::kanshi;
 use sway_things_core::sway_outputs::{Output, Outputs};
 
 use crate::i18n::{msg, tr, trf};
 use crate::model::Model;
-use crate::style;
+use crate::widgets::CopyBlock;
 use crate::widgets::notice::{self, Tone};
 
-/// The note about kanshi above the canvas, a [notice](notice::notice), hidden: an icon, what is
-/// said with the line to put in the kanshi config on a line of its own under it, and the button
-/// that copies the line and says so for a moment.
-pub(super) fn kanshi_note() -> gtk::Box {
+/// The note about kanshi above the canvas, a [notice](notice::notice), hidden: an icon, and
+/// what is said with the line to put in the kanshi config under it, to copy. Also the label of
+/// what is said and the block of the line, which [`Arrangement`](super::Arrangement) fills in.
+pub(super) fn kanshi_note() -> (gtk::Box, gtk::Label, CopyBlock) {
     let note = gtk::Label::new(None);
     note.set_wrap(true);
     note.set_xalign(0.0);
     note.set_selectable(true);
-    let copy = gtk::Button::with_label(tr(msg!("Copy Line")));
-    copy.set_visible(false);
-    // Each click says "Copied" for a while; only the latest click's timeout restores the label.
-    let clicks = Rc::new(Cell::new(0_u32));
-    copy.connect_clicked(move |button| {
-        let Some(line) = button.tooltip_text() else {
-            return;
-        };
-        button.clipboard().set_text(&line);
-        button.set_label(tr(msg!("Copied")));
-        let click = clicks.get().wrapping_add(1);
-        clicks.set(click);
-        glib::timeout_add_seconds_local_once(
-            2,
-            glib::clone!(
-                #[weak]
-                button,
-                #[strong]
-                clicks,
-                move || {
-                    if clicks.get() == click {
-                        button.set_label(tr(msg!("Copy Line")));
-                    }
-                }
-            ),
-        );
-    });
-    // The line for the kanshi config, on a line of its own under what it is for.
-    let line = gtk::Label::new(None);
-    line.set_wrap(true);
-    line.set_wrap_mode(gtk::pango::WrapMode::WordChar);
-    line.set_xalign(0.0);
-    line.set_selectable(true);
-    line.add_css_class("monospace");
-    line.add_css_class(style::DIM);
-    let said = gtk::Box::new(gtk::Orientation::Vertical, 6);
+    let line = CopyBlock::line("");
+    line.widget().set_visible(false);
+    let said = gtk::Box::new(gtk::Orientation::Vertical, 8);
     said.append(&note);
-    said.append(&line);
-    let kanshi = notice::notice(Tone::Info, &said, Some(&copy));
+    said.append(line.widget());
+    let kanshi = notice::notice(Tone::Info, &said, None);
     kanshi.set_visible(false);
-    kanshi
+    (kanshi, note, line)
 }
 
 /// What the note says (`said`, with whether something is to do about it) with how to do it:

@@ -402,6 +402,18 @@ st-welcome .st-include-line {
   padding: 10px 12px;
 }
 
+/* A command or line to copy (widgets/copy_block.rs): set off from the text around it */
+.st-copy-block {
+  background-color: alpha(currentColor, 0.06);
+  border: 1px solid alpha(currentColor, 0.12);
+  border-radius: 8px;
+  padding: 4px 4px 4px 12px;
+}
+
+.st-copy-block > label {
+  padding: 6px 0;
+}
+
 /* Placeholder for pages that aren't built yet */
 st-placeholder {
   margin-top: 48px;
@@ -794,12 +806,6 @@ st-page list.st-environment-list > row {
 
 .st-portals-step {
   margin-bottom: 4px;
-}
-
-.st-portals-copy {
-  padding: 6px 8px;
-  border-radius: 6px;
-  background: alpha(currentColor, 0.06);
 }
 
 /* Why a variable can't be saved: in the text color, bold, as the error color is too faint in

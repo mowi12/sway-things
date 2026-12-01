@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-01 12:52+0100\n"
+"POT-Creation-Date: 2026-12-01 13:10+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -12014,25 +12014,6 @@ msgstr ""
 msgid "Give a program first."
 msgstr ""
 
-#: crates/gui/src/widgets/bar/status.rs crates/gui/src/widgets/bluetooth/mod.rs
-#: crates/gui/src/widgets/brightness.rs crates/gui/src/widgets/notifications.rs
-#: crates/gui/src/widgets/power/limit.rs
-#: crates/gui/src/widgets/region/language.rs
-#: crates/gui/src/widgets/region/mod.rs crates/gui/src/widgets/welcome.rs
-msgid "Copy"
-msgstr ""
-
-#: crates/gui/src/widgets/bar/status.rs
-#: crates/gui/src/widgets/displays/kanshi_note.rs
-#: crates/gui/src/widgets/generated.rs crates/gui/src/widgets/notifications.rs
-#: crates/gui/src/widgets/page_view/about.rs
-#: crates/gui/src/widgets/page_view/checkup.rs
-#: crates/gui/src/widgets/power/limit.rs
-#: crates/gui/src/widgets/region/language.rs
-#: crates/gui/src/widgets/region/mod.rs crates/gui/src/widgets/welcome.rs
-msgid "Copied"
-msgstr ""
-
 #: crates/gui/src/widgets/bar/status.rs
 msgid "Use your waybar config as the starting point?"
 msgstr ""
@@ -12479,13 +12460,6 @@ msgstr ""
 msgid "More actions"
 msgstr ""
 
-#: crates/gui/src/widgets/bluetooth/mod.rs crates/gui/src/widgets/brightness.rs
-#: crates/gui/src/widgets/power/limit.rs
-#: crates/gui/src/widgets/region/language.rs
-#: crates/gui/src/widgets/region/mod.rs
-msgid "Copy the command"
-msgstr ""
-
 #: crates/gui/src/widgets/bluetooth/mod.rs
 #: crates/gui/src/widgets/network/mod.rs
 #, rust-format
@@ -12915,6 +12889,22 @@ msgstr ""
 msgid "Press the keys; Backspace for no key, Escape to keep them"
 msgstr ""
 
+#: crates/gui/src/widgets/copy_block.rs
+msgid "Copy Command"
+msgstr ""
+
+#: crates/gui/src/widgets/copy_block.rs
+#: crates/gui/src/widgets/page_view/checkup.rs
+msgid "Copy Line"
+msgstr ""
+
+#: crates/gui/src/widgets/copy_block.rs crates/gui/src/widgets/generated.rs
+#: crates/gui/src/widgets/page_view/about.rs
+#: crates/gui/src/widgets/page_view/checkup.rs
+#: crates/gui/src/widgets/welcome.rs
+msgid "Copied"
+msgstr ""
+
 #: crates/gui/src/widgets/cursor.rs
 #, rust-format
 msgid "{size} px (default)"
@@ -13071,12 +13061,6 @@ msgstr ""
 #: crates/gui/src/widgets/displays/canvas/labels.rs
 #, rust-format
 msgid "Display {number}, {label}, {details}, at {x}, {y}"
-msgstr ""
-
-#: crates/gui/src/widgets/displays/kanshi_note.rs
-#: crates/gui/src/widgets/environment/mod.rs
-#: crates/gui/src/widgets/page_view/checkup.rs
-msgid "Copy Line"
 msgstr ""
 
 #: crates/gui/src/widgets/displays/kanshi_note.rs
@@ -14599,10 +14583,6 @@ msgstr ""
 
 #: crates/gui/src/widgets/page_view/system_details.rs
 msgid "System Details"
-msgstr ""
-
-#: crates/gui/src/widgets/page_view/system_details.rs
-msgid "Copy Command"
 msgstr ""
 
 #: crates/gui/src/widgets/page_view/system_details.rs
@@ -16498,6 +16478,10 @@ msgstr ""
 
 #: crates/gui/src/widgets/wallpaper/preview.rs
 msgid "Use the Same Wallpaper"
+msgstr ""
+
+#: crates/gui/src/widgets/welcome.rs
+msgid "Copy"
 msgstr ""
 
 #: crates/gui/src/widgets/welcome.rs

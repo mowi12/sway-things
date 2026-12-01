@@ -662,7 +662,7 @@ fn import_note(model: &Model, files: &Files) -> gtk::Widget {
     note
 }
 
-/// A note: `text`, and `copy` in monospace with a button that copies it.
+/// A note: `text`, and the line `copy` in a block to copy.
 fn note(text: &str, copy: Option<&str>) -> gtk::Widget {
     let root = gtk::Box::new(gtk::Orientation::Vertical, 6);
     root.add_css_class("st-note");
@@ -673,23 +673,7 @@ fn note(text: &str, copy: Option<&str>) -> gtk::Widget {
     label.set_selectable(true);
     root.append(&label);
     if let Some(copy) = copy {
-        let line = gtk::Box::new(gtk::Orientation::Horizontal, 12);
-        let code = gtk::Label::new(Some(copy));
-        code.add_css_class("monospace");
-        code.set_xalign(0.0);
-        code.set_hexpand(true);
-        code.set_wrap(true);
-        code.set_wrap_mode(gtk::pango::WrapMode::Char);
-        code.set_selectable(true);
-        let button = gtk::Button::with_label(tr(msg!("Copy")));
-        let text = copy.to_owned();
-        button.connect_clicked(move |button| {
-            button.clipboard().set_text(&text);
-            button.set_label(tr(msg!("Copied")));
-        });
-        line.append(&code);
-        line.append(&button);
-        root.append(&line);
+        root.append(crate::widgets::CopyBlock::line(copy).widget());
     }
     root.upcast()
 }

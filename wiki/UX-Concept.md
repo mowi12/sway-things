@@ -1004,7 +1004,7 @@ Set by /etc/tmpfiles.d/battery-charge-threshold.conf. Change it there or with Ch
   (tmpfiles.d, TLP) or by hand is locked here, with a note naming the file, because switching it through UPower would
   undo it until the next start.
 - **Change…** (where the kernel has thresholds) opens a dialog with _Stop charging at_ and _Start charging again below_.
-  Sway Things can't write the system's limits, so it shows the command that does, with _Copy_: it writes
+  Sway Things can't write the system's limits, so it shows the command that does, to copy: it writes
   `/etc/tmpfiles.d/sway-things-battery.conf` and applies it, now and at every start. Another file that sets the limit
   too is named with a warning; _Remove Limit_ (once that file exists) gives the command that removes it. The page reads
   the limit again when the dialog closes.
@@ -1226,6 +1226,11 @@ being dragged stays under the pointer when its first change stores a value.
   displays that overlap (Displays), apps that can't read the settings (Apps Look & Feel). Every page draws them alike,
   as a framed box like a section with an icon (information, or a warning when something keeps the page from working),
   the text and, where there is something to do, one button.
+- **Commands and lines to copy** (a command for a terminal, a line for a config file) are always a block of their own,
+  set off from the text around them, in monospace: a command starts with a dim `$`, a line has none. The block wraps
+  only between words, never with a hyphen, and puts each part of a long command (`&&`, `||`, `|`) on a line of its own
+  ending in `\`; what is copied is the text as given. Its copy button sits inside it (_Copy Command_, _Copy Line_) and
+  shows a check with _Copied_ for two seconds. The welcome screen keeps its labeled _Copy_ button, its main action.
 
 ## First run: instructions only
 

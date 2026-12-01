@@ -5,10 +5,9 @@
 //! again, and the command that sets them for the user to run in a terminal.
 //!
 //! Sway Things can't write the kernel's thresholds (they are root's), so the dialog only builds
-//! the command ([`sway_things_core::power::limit`]) and shows it with _Copy_; the page reads the
+//! the command ([`sway_things_core::power::limit`]) and shows it to copy; the page reads the
 //! limit again when the dialog closes.
 
-use std::cell::RefCell;
 use std::rc::Rc;
 
 use gtk::glib;
@@ -16,7 +15,7 @@ use gtk::prelude::*;
 use sway_things_core::power::{ChargeLimit, LIMIT_FILE, limit};
 
 use crate::i18n::{msg, tr, trf};
-use crate::style;
+use crate::widgets::CopyBlock;
 
 /// Where charging stops by default, when the kernel has no limit.
 const DEFAULT_END: u8 = 80;
@@ -194,73 +193,41 @@ fn value(button: &gtk::SpinButton) -> u8 {
     u8::try_from(button.value_as_int().clamp(0, 100)).unwrap_or(0)
 }
 
-/// The command to run, with _Copy_, or why there is none.
+/// The command to run, to copy, or why there is none.
 #[derive(Clone)]
 struct Command {
     root: gtk::Box,
-    line: gtk::Label,
-    copy: gtk::Button,
+    block: CopyBlock,
     error: gtk::Label,
-    copied: Rc<RefCell<String>>,
 }
 
 impl Command {
     fn new() -> Self {
         let root = gtk::Box::new(gtk::Orientation::Vertical, 6);
-        let row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-        let line = gtk::Label::new(None);
-        line.set_xalign(0.0);
-        line.set_hexpand(true);
-        line.set_wrap(true);
-        line.set_wrap_mode(gtk::pango::WrapMode::Char);
-        line.set_selectable(true);
-        line.add_css_class("monospace");
-        let copy = gtk::Button::with_label(tr(msg!("Copy")));
-        copy.set_valign(gtk::Align::Center);
-        copy.update_property(&[gtk::accessible::Property::Label(tr(msg!(
-            "Copy the command"
-        )))]);
-        row.append(&line);
-        row.append(&copy);
+        let block = CopyBlock::command("");
         let error = gtk::Label::new(None);
         error.set_xalign(0.0);
         error.set_wrap(true);
         error.add_css_class("error");
         error.set_visible(false);
-        root.append(&row);
+        root.append(block.widget());
         root.append(&error);
-        let copied: Rc<RefCell<String>> = Rc::default();
-        let text = Rc::clone(&copied);
-        copy.connect_clicked(move |button| {
-            button.clipboard().set_text(&text.borrow());
-            button.set_label(tr(msg!("Copied")));
-        });
-        Self {
-            root,
-            line,
-            copy,
-            error,
-            copied,
-        }
+        Self { root, block, error }
     }
 
     /// Shows `command`, or why there is none.
     fn show(&self, command: Result<String, String>) {
         match command {
             Ok(command) => {
-                self.line.set_text(&command);
-                self.line.remove_css_class(style::DIM);
-                command.clone_into(&mut self.copied.borrow_mut());
-                self.copy.set_sensitive(true);
+                self.block.set_text(&command);
+                self.block.widget().set_visible(true);
                 self.error.set_visible(false);
             }
             Err(why) => {
-                self.line.add_css_class(style::DIM);
-                self.copy.set_sensitive(false);
+                self.block.widget().set_visible(false);
                 self.error.set_text(&why);
                 self.error.set_visible(true);
             }
         }
-        self.copy.set_label(tr(msg!("Copy")));
     }
 }

@@ -17,8 +17,6 @@ mod language;
 mod time;
 mod zones;
 
-use std::cell::RefCell;
-
 use gtk::glib;
 use gtk::prelude::*;
 use gtk::subclass::prelude::*;
@@ -31,7 +29,7 @@ use self::time::TimeSection;
 use crate::i18n::{msg, tr};
 use crate::model::Model;
 use crate::style;
-use crate::widgets::SettingRow;
+use crate::widgets::{CopyBlock, SettingRow};
 
 mod imp {
     use std::cell::{OnceCell, RefCell};
@@ -172,66 +170,55 @@ impl RegionTimePage {
 }
 
 /// The help shown under a section when a change failed: why, and the command that does the same
-/// in a terminal, with _Copy_.
-#[derive(Debug, Default)]
+/// in a terminal, to copy.
 pub struct Help {
-    /// Holds the text and the command line; hidden without a failure.
+    /// Holds the text and the command; hidden without a failure.
     pub root: gtk::Box,
     text: gtk::Label,
-    line: gtk::Box,
-    command: gtk::Label,
-    copy: gtk::Button,
-    /// The command _Copy_ copies.
-    copied: std::rc::Rc<RefCell<String>>,
+    command: CopyBlock,
+}
+
+impl Default for Help {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl std::fmt::Debug for Help {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Help")
+            .field("text", &self.text())
+            .finish_non_exhaustive()
+    }
 }
 
 impl Help {
     /// The help, hidden.
     pub fn new() -> Self {
-        let help = Self::default();
-        help.root.set_orientation(gtk::Orientation::Vertical);
-        help.root.set_spacing(6);
-        help.root.set_margin_top(8);
-        help.root.set_visible(false);
-        help.text.set_xalign(0.0);
-        help.text.set_wrap(true);
-        help.text.set_wrap_mode(gtk::pango::WrapMode::WordChar);
-        help.text.add_css_class("error");
-        help.root.append(&help.text);
-        help.line.set_spacing(8);
-        help.command.set_xalign(0.0);
-        help.command.set_hexpand(true);
-        help.command.set_wrap(true);
-        help.command.set_wrap_mode(gtk::pango::WrapMode::Char);
-        help.command.set_selectable(true);
-        help.command.add_css_class("monospace");
-        help.copy.set_label(tr(msg!("Copy")));
-        help.copy.set_valign(gtk::Align::Center);
-        help.copy
-            .update_property(&[gtk::accessible::Property::Label(tr(msg!(
-                "Copy the command"
-            )))]);
-        let copied = std::rc::Rc::clone(&help.copied);
-        help.copy.connect_clicked(move |button| {
-            button.clipboard().set_text(&copied.borrow());
-            button.set_label(tr(msg!("Copied")));
-        });
-        help.line.append(&help.command);
-        help.line.append(&help.copy);
-        help.root.append(&help.line);
-        help
+        let root = gtk::Box::new(gtk::Orientation::Vertical, 8);
+        root.set_margin_top(8);
+        root.set_visible(false);
+        let text = gtk::Label::new(None);
+        text.set_xalign(0.0);
+        text.set_wrap(true);
+        text.set_wrap_mode(gtk::pango::WrapMode::WordChar);
+        text.add_css_class("error");
+        root.append(&text);
+        let command = CopyBlock::command("");
+        root.append(command.widget());
+        Self {
+            root,
+            text,
+            command,
+        }
     }
 
-    /// Shows `text`, and `command` with _Copy_ if there is one; `None` hides the help.
+    /// Shows `text`, and `command` to copy if there is one; `None` hides the help.
     pub fn show(&self, text: Option<&str>, command: Option<&str>) {
         self.root.set_visible(text.is_some());
         self.text.set_text(text.unwrap_or_default());
-        self.line.set_visible(command.is_some());
+        self.command.widget().set_visible(command.is_some());
         self.command.set_text(command.unwrap_or_default());
-        command
-            .unwrap_or_default()
-            .clone_into(&mut self.copied.borrow_mut());
-        self.copy.set_label(tr(msg!("Copy")));
     }
 
     /// The text shown, empty while hidden; for tests.
@@ -245,8 +232,8 @@ impl Help {
 
     /// The command shown, empty without one; for tests.
     pub fn command(&self) -> String {
-        if self.root.is_visible() && self.line.is_visible() {
-            self.command.text().to_string()
+        if self.root.is_visible() && self.command.widget().is_visible() {
+            self.command.text()
         } else {
             String::new()
         }

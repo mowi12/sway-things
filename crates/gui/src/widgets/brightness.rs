@@ -24,6 +24,7 @@ use sway_things_core::brightness::ddc::{self, Access, Level, Monitor};
 use sway_things_core::brightness::{self, Device, Kind, Logind};
 use sway_things_core::packages::Manager;
 
+use super::CopyBlock;
 use super::list::{self, list_row, section_list};
 use super::notice::{self, Tone};
 use crate::i18n::{Msg, msg, tr, trf};
@@ -286,24 +287,12 @@ fn external_connected() -> bool {
     })
 }
 
-/// A notice with `text`, a command in monospace and a button that copies it.
+/// A notice with `text` and the command to copy.
 pub fn command_notice(tone: Tone, text: &str, command: &str) -> gtk::Box {
-    let content = gtk::Box::new(gtk::Orientation::Vertical, 6);
+    let content = gtk::Box::new(gtk::Orientation::Vertical, 8);
     content.append(&notice::text(text));
-    let line = gtk::Label::new(Some(command));
-    line.set_xalign(0.0);
-    line.set_selectable(true);
-    line.set_wrap(true);
-    line.set_wrap_mode(gtk::pango::WrapMode::WordChar);
-    line.add_css_class("monospace");
-    content.append(&line);
-    let copy = gtk::Button::with_label(tr(msg!("Copy")));
-    copy.update_property(&[gtk::accessible::Property::Label(tr(msg!(
-        "Copy the command"
-    )))]);
-    let command = command.to_owned();
-    copy.connect_clicked(move |button| button.clipboard().set_text(&command));
-    notice::notice(tone, &content, Some(&copy))
+    content.append(CopyBlock::command(command).widget());
+    notice::notice(tone, &content, None)
 }
 
 /// The command that installs `packages` here, or a plain list of them.
