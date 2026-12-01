@@ -11159,6 +11159,7 @@ msgstr ""
 #: crates/gui/src/widgets/apps/mod.rs crates/gui/src/widgets/bar/status.rs
 #: crates/gui/src/widgets/environment/variables.rs
 #: crates/gui/src/widgets/page_view/checkup.rs
+#: crates/gui/src/widgets/power/idle.rs
 #: crates/gui/src/widgets/shortcuts/parts.rs
 msgid "Open in Editor"
 msgstr ""
@@ -14359,7 +14360,7 @@ msgid ""
 "light here, remove that line, then turn the night light on here."
 msgstr ""
 
-#: crates/gui/src/widgets/night_light.rs crates/gui/src/widgets/power/idle.rs
+#: crates/gui/src/widgets/night_light.rs
 #: crates/gui/src/widgets/setting_row/indicators.rs
 #: crates/gui/src/widgets/wallpaper/notices.rs
 #: crates/gui/src/widgets/welcome.rs
@@ -14825,15 +14826,93 @@ msgstr ""
 msgid ""
 "swayidle runs already (process {pid}), started outside Sway Things, by a "
 "systemd unit or by hand. A second one would lock and turn off twice, so the "
-"settings here wait until it ends; then turn them on here."
+"settings here wait until it ends; then turn them on here. It does this:"
+msgstr ""
+
+#. TRANSLATORS: A time without input, such as "5 min".
+#. TRANSLATORS: A time left, in minutes, such as "25 min".
+#: crates/gui/src/widgets/power/idle.rs crates/gui/src/widgets/power/mod.rs
+#, rust-format
+msgid "{minutes} min"
+msgstr ""
+
+#. TRANSLATORS: A time without input, such as "90 s".
+#: crates/gui/src/widgets/power/idle.rs
+#, rust-format
+msgid "{seconds} s"
+msgstr ""
+
+#: crates/gui/src/widgets/power/idle.rs
+#, rust-format
+msgid "After {time} without input: {command}"
+msgstr ""
+
+#: crates/gui/src/widgets/power/idle.rs
+#, rust-format
+msgid "After {time} without input: {command}; at the next input: {resume}"
+msgstr ""
+
+#: crates/gui/src/widgets/power/idle.rs
+#, rust-format
+msgid "Before sleep: {command}"
+msgstr ""
+
+#: crates/gui/src/widgets/power/idle.rs
+#, rust-format
+msgid "After waking up: {command}"
+msgstr ""
+
+#: crates/gui/src/widgets/power/idle.rs
+#, rust-format
+msgid "When the session is locked: {command}"
+msgstr ""
+
+#: crates/gui/src/widgets/power/idle.rs
+#, rust-format
+msgid "When the session is unlocked: {command}"
+msgstr ""
+
+#: crates/gui/src/widgets/power/idle.rs
+#, rust-format
+msgid "Tells logind it is idle after {time}"
+msgstr ""
+
+#: crates/gui/src/widgets/power/idle.rs
+msgid "It names no events."
+msgstr ""
+
+#: crates/gui/src/widgets/power/idle.rs
+#, rust-format
+msgid "It reads {file} too."
 msgstr ""
 
 #: crates/gui/src/widgets/power/idle.rs
 #, rust-format
 msgid ""
-"Your config starts swayidle itself ({place}: {line}). A second one would "
-"lock and turn off twice, so the settings here are off. To set them here, "
-"remove that line, then turn them on here."
+"Your sway config starts its own swayidle ({place}). A second one would lock "
+"and turn off twice, so the settings here are off. It does this:"
+msgstr ""
+
+#: crates/gui/src/widgets/power/idle.rs
+msgid ""
+"To set it up here, edit a line of that file; it is not a command for a "
+"terminal."
+msgstr ""
+
+#: crates/gui/src/widgets/power/idle.rs
+#, rust-format
+msgid "1. Open {place}, your sway config, at the line."
+msgstr ""
+
+#: crates/gui/src/widgets/power/idle.rs
+#, rust-format
+msgid "2. Remove that line, or put # in front of it: {line}"
+msgstr ""
+
+#: crates/gui/src/widgets/power/idle.rs
+msgid ""
+"3. Save the file, then log out and back in: a reload of sway leaves the "
+"swayidle that runs. Then turn on Lock and Turn Off Automatically here."
 msgstr ""
 
 #: crates/gui/src/widgets/power/limit.rs
@@ -14869,12 +14948,6 @@ msgstr ""
 msgid ""
 "{files} sets the limit too. Remove it, or both are applied at every start "
 "and the last one wins."
-msgstr ""
-
-#. TRANSLATORS: A time left, in minutes, such as "25 min".
-#: crates/gui/src/widgets/power/mod.rs
-#, rust-format
-msgid "{minutes} min"
 msgstr ""
 
 #. TRANSLATORS: A time left, such as "1 h 25 min".

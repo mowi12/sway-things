@@ -107,6 +107,9 @@ The file for kanshi: a user's own kanshi config in (`ci/integration/kanshi/confi
 per combination and its own `exec swaymsg workspace` lines) → `ci/integration/generated/kanshi/sway-things.conf` with
 nothing set up on the Displays page and the workspaces placed round robin (`kanshi_fixtures.rs`).
 
+The handover's reading of a swayidle of the user's (`power::idle::handover`, unit tests): the man page's example, a line
+with `sh -c '…'`, a line without arguments, a config with comments and an unknown line, the default config files.
+
 swayidle's arguments: the sample settings in → `ci/integration/generated/idle/swayidle.args`, one argument per line, as
 `sway-things hook idle` starts swayidle with them (`idle_fixtures.rs`).
 

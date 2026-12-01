@@ -6,19 +6,21 @@
 //!
 //! - without swayidle, the command that installs it, the section locked; without swaylock, the
 //!   same below _Lock the screen_, and the rows that lock are locked;
-//! - while the user's config starts swayidle, or one of the user's own runs, that line with
-//!   _Open config in editor_ and how to hand over, the rows locked;
+//! - while the user's config starts swayidle, or one of the user's own runs, what it does
+//!   (read-only, from the line or the process, and the swayidle config it reads) and how to hand
+//!   over, with _Open in Editor_, the rows locked;
 //! - else whether swayidle runs, or why not.
 //!
 //! swayidle follows the settings through the model once they stood still for a moment
 //! ([`Model::connect_followed`]); the notes show why it didn't start.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 
 use gtk::glib;
 use gtk::prelude::*;
 use sway_things_core::participant::Done;
+use sway_things_core::power::idle::handover::{self, Event};
 use sway_things_core::power::idle::{
     self, ENABLED, KEYS, LOCK, LOCK_AFTER, LOCK_BEFORE_SLEEP, Problem, SWAYIDLE, SWAYLOCK, Settings,
 };
@@ -48,6 +50,8 @@ struct StartLine {
     file: std::path::PathBuf,
     number: usize,
     text: String,
+    /// swayidle's arguments in it.
+    args: Vec<String>,
 }
 
 /// What the notes show, to rebuild them only when it changes.
@@ -60,6 +64,35 @@ enum Shown {
     Problem(String),
     Starts,
     Nothing,
+}
+
+/// What the section learns from the system: which tools are installed and which swayidle runs.
+/// Reading it takes a pass over `/proc` and searches of `PATH`, so it is read off the main
+/// context ([`Inner::probe`]).
+#[derive(Clone)]
+struct Probed {
+    swayidle: bool,
+    swaylock: bool,
+    /// A swayidle of the user's own.
+    foreign: Option<idle::Foreign>,
+    /// Whether the swayidle Sway Things started runs.
+    running: bool,
+}
+
+impl Probed {
+    /// Reads it now.
+    ///
+    /// # Blocking
+    ///
+    /// Reads `/proc` and searches `PATH`.
+    fn now() -> Self {
+        Self {
+            swayidle: idle::has_swayidle(),
+            swaylock: idle::has_swaylock(),
+            foreign: idle::foreign(),
+            running: idle::running(),
+        }
+    }
 }
 
 /// The Lock and Turn Off section.
@@ -81,6 +114,11 @@ struct Inner {
     /// Why swayidle didn't start when it last followed the settings, with the settings it
     /// followed.
     problem: RefCell<Option<(Settings, Problem)>>,
+    /// What was last read from the system; nothing until the first read ends.
+    probed: RefCell<Option<Probed>>,
+    /// Whether a read runs, and whether another was asked for meanwhile.
+    probing: Cell<bool>,
+    again: Cell<bool>,
 }
 
 /// The settings of the idle handling the model shows.
@@ -139,7 +177,11 @@ impl IdleSection {
             swaylock_row,
             shown: RefCell::new(None),
             problem: RefCell::new(None),
+            probed: RefCell::new(None),
+            probing: Cell::new(false),
+            again: Cell::new(false),
         });
+        // A change of a setting changes what the notes say, not what runs: that follows below.
         let weak = Rc::downgrade(&inner);
         model.connect_changed(move |_| {
             if let Some(inner) = weak.upgrade() {
@@ -161,7 +203,7 @@ impl IdleSection {
                 .problem
                 .replace(problem.map(|problem| (settings_of(model), problem)));
             inner.shown.replace(None);
-            inner.refresh();
+            inner.probe();
         });
         // A swayidle started or ended elsewhere shows while the page is on screen.
         let weak: Weak<Inner> = Rc::downgrade(&inner);
@@ -170,11 +212,11 @@ impl IdleSection {
                 return glib::ControlFlow::Break;
             };
             if inner.rows.first().is_some_and(|(item, _)| item.is_mapped()) {
-                inner.refresh();
+                inner.probe();
             }
             glib::ControlFlow::Continue
         });
-        inner.refresh();
+        inner.probe();
         Self { inner }
     }
 
@@ -190,15 +232,48 @@ impl IdleSection {
 }
 
 impl Inner {
+    /// Reads what runs and what is installed off the main context, then refreshes. A read asked
+    /// for while one runs follows it.
+    fn probe(self: &Rc<Self>) {
+        if self.probing.replace(true) {
+            self.again.set(true);
+            return;
+        }
+        let weak = Rc::downgrade(self);
+        glib::spawn_future_local(async move {
+            loop {
+                let probed = gtk::gio::spawn_blocking(Probed::now).await;
+                let Some(inner) = weak.upgrade() else {
+                    return;
+                };
+                if let Ok(probed) = probed {
+                    inner.probed.replace(Some(probed));
+                    inner.refresh();
+                }
+                if !inner.again.replace(false) {
+                    inner.probing.set(false);
+                    return;
+                }
+            }
+        });
+    }
+
     /// Locks the rows while swayidle can't run here, and rebuilds the notes if what they say
-    /// changed.
+    /// changed, from what was last read ([`Inner::probe`]).
     fn refresh(&self) {
         let Some(model) = self.model.upgrade() else {
             return;
         };
+        let Some(probed) = self.probed.borrow().clone() else {
+            return;
+        };
         let settings = settings_of(&model);
-        let swayidle = idle::has_swayidle();
-        let swaylock = idle::has_swaylock();
+        let Probed {
+            swayidle,
+            swaylock,
+            foreign,
+            running,
+        } = probed;
         let external = model.status().and_then(|status| {
             idle::own_lines(status.config())
                 .first()
@@ -206,9 +281,9 @@ impl Inner {
                     file: directive.file.to_path_buf(),
                     number: directive.line,
                     text: directive.text.clone(),
+                    args: handover::line_args(directive),
                 })
         });
-        let foreign = idle::foreign();
         let managed = external.is_some() || foreign.is_some();
         let locked = managed || !swayidle;
         for (item, row) in &self.rows {
@@ -232,7 +307,7 @@ impl Inner {
             Shown::Foreign(foreign)
         } else if !settings.on {
             Shown::Nothing
-        } else if idle::running() {
+        } else if running {
             Shown::Runs
         } else if let Some(problem) = self.problem(&settings, swaylock) {
             Shown::Problem(problem)
@@ -282,15 +357,17 @@ fn note_for(model: &Model, shown: &Shown) -> Option<gtk::Widget> {
         .upcast(),
         Shown::External(line) => external_notice(model, line).upcast(),
         Shown::Foreign(foreign) => {
-            let text = notice::text(&trf(
+            let content = gtk::Box::new(gtk::Orientation::Vertical, 8);
+            content.append(&notice::text(&trf(
                 msg!(
                     "swayidle runs already (process {pid}), started outside Sway Things, by a \
                      systemd unit or by hand. A second one would lock and turn off twice, so the \
-                     settings here wait until it ends; then turn them on here."
+                     settings here wait until it ends; then turn them on here. It does this:"
                 ),
                 &[("pid", &foreign.pid)],
-            ));
-            notice::notice(Tone::Warning, &text, None).upcast()
+            )));
+            content.append(&events_of(foreign.args.clone()));
+            notice::notice(Tone::Warning, &content, None).upcast()
         }
         Shown::Runs => dim(tr(RUNS)),
         Shown::Problem(problem) => {
@@ -313,23 +390,124 @@ fn dim(text: &str) -> gtk::Widget {
     label.upcast()
 }
 
-/// The notice about a line of the user's config that starts swayidle, with a button that opens
-/// it in the editor.
-fn external_notice(model: &Model, line: &StartLine) -> gtk::Box {
-    let text = notice::text(&trf(
-        // TRANSLATORS: {place} is a file and line such as ~/.config/sway/config:12, {line} the
-        // line as written.
-        msg!(
-            "Your config starts swayidle itself ({place}: {line}). A second one would lock and \
-             turn off twice, so the settings here are off. To set them here, remove that line, \
-             then turn them on here."
+/// `seconds` in minutes where they are whole minutes, else in seconds.
+fn time(seconds: u64) -> String {
+    if seconds % 60 == 0 {
+        // TRANSLATORS: A time without input, such as "5 min".
+        trf(msg!("{minutes} min"), &[("minutes", &(seconds / 60))])
+    } else {
+        // TRANSLATORS: A time without input, such as "90 s".
+        trf(msg!("{seconds} s"), &[("seconds", &seconds)])
+    }
+}
+
+/// What `event` does, in words; the commands are the user's, shown as written.
+fn event_text(event: &Event) -> String {
+    match event {
+        Event::Timeout {
+            seconds,
+            command,
+            resume: None,
+        } => trf(
+            msg!("After {time} without input: {command}"),
+            &[("time", &time(*seconds)), ("command", command)],
         ),
-        &[
-            ("place", &format!("{}:{}", tilde(&line.file), line.number)),
-            ("line", &line.text),
-        ],
+        Event::Timeout {
+            seconds,
+            command,
+            resume: Some(resume),
+        } => trf(
+            msg!("After {time} without input: {command}; at the next input: {resume}"),
+            &[
+                ("time", &time(*seconds)),
+                ("command", command),
+                ("resume", resume),
+            ],
+        ),
+        Event::BeforeSleep(command) => {
+            trf(msg!("Before sleep: {command}"), &[("command", command)])
+        }
+        Event::AfterResume(command) => {
+            trf(msg!("After waking up: {command}"), &[("command", command)])
+        }
+        Event::Lock(command) => trf(
+            msg!("When the session is locked: {command}"),
+            &[("command", command)],
+        ),
+        Event::Unlock(command) => trf(
+            msg!("When the session is unlocked: {command}"),
+            &[("command", command)],
+        ),
+        Event::IdleHint(seconds) => trf(
+            msg!("Tells logind it is idle after {time}"),
+            &[("time", &time(*seconds))],
+        ),
+    }
+}
+
+/// The events of a swayidle with the arguments `args`, read-only: a line each, and the config
+/// it reads. They are read off the main loop (the config is a file).
+fn events_of(args: Vec<String>) -> gtk::Box {
+    let list = gtk::Box::new(gtk::Orientation::Vertical, 4);
+    list.set_margin_start(12);
+    let weak = list.downgrade();
+    glib::spawn_future_local(async move {
+        let Ok(plan) = gtk::gio::spawn_blocking(move || handover::plan_of(&args)).await else {
+            return;
+        };
+        let Some(list) = weak.upgrade() else {
+            return;
+        };
+        if plan.events.is_empty() {
+            list.append(&dim(tr(msg!("It names no events."))));
+        }
+        for event in &plan.events {
+            let label = notice::text(&event_text(event));
+            label.add_css_class(style::DIM);
+            list.append(&label);
+        }
+        if let Some(config) = &plan.config {
+            list.append(&dim(&trf(
+                msg!("It reads {file} too."),
+                &[("file", &tilde(config))],
+            )));
+        }
+    });
+    list
+}
+
+/// A step of the handover: its text and, if given, a button after it.
+fn step_line(text: &str, button: Option<&gtk::Button>) -> gtk::Box {
+    let line = gtk::Box::new(gtk::Orientation::Horizontal, 12);
+    let label = notice::text(text);
+    label.set_hexpand(true);
+    line.append(&label);
+    if let Some(button) = button {
+        button.set_valign(gtk::Align::Center);
+        line.append(button);
+    }
+    line
+}
+
+/// The notice about a line of the user's config that starts swayidle: what it does, read-only,
+/// and how to hand over, with a button that opens the line in the editor.
+fn external_notice(model: &Model, line: &StartLine) -> gtk::Box {
+    let place = format!("{}:{}", tilde(&line.file), line.number);
+    let content = gtk::Box::new(gtk::Orientation::Vertical, 8);
+    let text = notice::text(&trf(
+        // TRANSLATORS: {place} is a file and line such as ~/.config/sway/config:12.
+        msg!(
+            "Your sway config starts its own swayidle ({place}). A second one would lock and turn \
+             off twice, so the settings here are off. It does this:"
+        ),
+        &[("place", &place)],
     ));
-    let open = gtk::Button::with_label(tr(msg!("Open config in editor")));
+    content.append(&text);
+    content.append(&events_of(line.args.clone()));
+    content.append(&notice::text(tr(msg!(
+        "To set it up here, edit a line of that file; it is not a command for a terminal."
+    ))));
+    let open = gtk::Button::with_label(tr(msg!("Open in Editor")));
     let (file, number) = (line.file.clone(), line.number);
     let weak_model = model.downgrade();
     let weak_text = text.downgrade();
@@ -344,5 +522,29 @@ fn external_notice(model: &Model, line: &StartLine) -> gtk::Box {
             }
         });
     });
-    notice::notice(Tone::Warning, &text, Some(&open))
+    let steps = gtk::Box::new(gtk::Orientation::Vertical, 8);
+    steps.set_margin_start(12);
+    steps.append(&step_line(
+        &trf(
+            msg!("1. Open {place}, your sway config, at the line."),
+            &[("place", &place)],
+        ),
+        Some(&open),
+    ));
+    steps.append(&step_line(
+        &trf(
+            msg!("2. Remove that line, or put # in front of it: {line}"),
+            &[("line", &line.text)],
+        ),
+        None,
+    ));
+    steps.append(&step_line(
+        tr(msg!(
+            "3. Save the file, then log out and back in: a reload of sway leaves the swayidle that \
+             runs. Then turn on Lock and Turn Off Automatically here."
+        )),
+        None,
+    ));
+    content.append(&steps);
+    notice::notice(Tone::Warning, &content, None)
 }

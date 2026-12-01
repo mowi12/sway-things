@@ -21,6 +21,7 @@
 //! one runs or the config starts one, Sway Things starts none.
 
 mod act;
+pub mod handover;
 #[cfg(any(test, feature = "test-support"))]
 pub mod stand_in;
 

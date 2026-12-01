@@ -1018,9 +1018,12 @@ Set by /etc/tmpfiles.d/battery-charge-threshold.conf. Change it there or with Ch
   swayidle and swaylock; without swaylock, a note below _Lock the screen_ gives the command that installs it, and the
   rows that lock are locked, while turning the screens off and suspending still work. The page looks again every three
   seconds while it is on screen.
-- **Managed externally:** while a line of the user's config starts swayidle, a notice names it with file:line and the
-  line, says that a second swayidle would lock and turn off twice, and how to hand over (remove the line, then switch it
-  on here), with _Open config in editor_; a swayidle that runs without our marker gets the same notice with its process.
+- **Managed externally:** while a line of the user's config starts swayidle, a notice names it with file:line, says that
+  a second swayidle would lock and turn off twice, shows what it does read-only (_After 5 min without input: swaylock
+  -f_, _Before sleep: …_, from the line and the swayidle config it reads) and the steps of the handover, as on the Bar
+  page: _1. Open ~/.config/sway/config at the line_ with _Open in Editor_, _2. Remove that line, or put # in front of
+  it_, _3. Save the file, then log out and back in_ (a reload leaves the swayidle that runs). A swayidle that runs
+  without our marker gets the notice with its process and what its arguments do. Sway Things never starts a second one.
   The rows are locked meanwhile; the switch stays usable while it is on, so it can be switched off.
 - **Power mode:** a slider with a stop per profile the computer offers, from the least power on the left; it snaps to
   the stops while dragged and switches when it lands on another one. The stops' names sit under it (the first at the

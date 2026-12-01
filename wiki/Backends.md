@@ -424,6 +424,12 @@ light's tool. The facts behind it are in the [Sway Reference](Sway-Reference.md#
   swayidle built without logind ends at once when asked for `before-sleep` or `lock`). A swayidle of the user's own is
   never ended, and none is started while one runs without the marker or an `exec` line of the user's config starts one
   (`idle::own_lines`). The app runs it 0.8 s after the settings stood still, off the main loop.
+- **Handover** (`idle::handover`): what a swayidle of the user's does, shown read-only: `line_args` splits the `exec`
+  line like a shell (the script of `sh -c '…'` again) and takes the words after `swayidle` up to the end of its command;
+  a swayidle that runs gives its arguments from `/proc`. `plan_of` reads their events (`timeout`, `resume`,
+  `before-sleep`, `after-resume`, `lock`, `unlock`, `idlehint`) and those of the config it reads (`-C`, else the first
+  of `$XDG_CONFIG_HOME/swayidle/config`, `~/.swayidle/config`, `/etc/swayidle/config`). Nothing of it is run; the
+  commands are only shown as text.
 - **What swayidle runs** (`hook idle <action>`, `idle::act`), with argument arrays only: `lock` starts `swaylock -f`
   unless swaylock runs in the session already, and returns once the screen is locked (its standard error goes to
   `$XDG_RUNTIME_DIR/sway-things-lock.log`, read for the reason if it didn't lock); `screens-off` and `screens-on` send
