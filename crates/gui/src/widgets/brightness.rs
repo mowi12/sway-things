@@ -9,12 +9,15 @@
 //!   background each time the section shows, and set once the slider stood still for a moment.
 //!   Without ddcutil or the access to `/dev/i2c-*`, a notice says how to get it, while an external
 //!   display is connected.
-//! - The keyboard light, as buttons for its few steps (a slider where it has more).
+//! - The keyboard light, as buttons for its few steps (a slider where it has more). While the
+//!   firmware drives it by itself ([`brightness::Level::Auto`]), an _Auto_ button shows after
+//!   _Off_, active and not clickable: auto mode is chosen on the keyboard.
 //!
 //! The sliders follow changes made elsewhere (the brightness keys, a bar) every second while the
 //! section is on screen; one being moved keeps its place.
 
 use std::cell::{Cell, RefCell};
+use std::path::PathBuf;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
@@ -40,9 +43,22 @@ const DDC_SETTLE: Duration = Duration::from_millis(500);
 const LOOKING: Msg = msg!("Looking for external monitors…");
 /// The percent beside a slider.
 const PERCENT: Msg = msg!("{percent} %");
+/// The keyboard light's automatic mode, as its button or in place of the percent.
+const AUTO: Msg = msg!("Auto");
+/// What the automatic mode is and how it is left: the tooltip and accessible description.
+const AUTO_HINT: Msg = msg!(
+    "Auto: the keyboard lights up while you type. It is chosen on the keyboard (Fn+Space on \
+     ThinkPads); choose a step to leave it."
+);
 
 /// The section's content: the list of what can be dimmed and the notes below it.
 pub fn panel() -> gtk::Widget {
+    panel_for(brightness::sysfs().to_path_buf(), None)
+}
+
+/// [`panel`] with the devices below `root` (the place of `/sys/class`) and, if given, `logind`
+/// in place of the user's session on the system bus: for the tests.
+pub fn panel_for(root: PathBuf, logind: Option<Logind>) -> gtk::Widget {
     let panel = gtk::Box::new(gtk::Orientation::Vertical, 8);
     let list = section_list(tr(msg!("Brightness")));
     let hint = gtk::Label::new(None);
@@ -52,10 +68,11 @@ pub fn panel() -> gtk::Widget {
     panel.append(&hint);
     panel.append(&notes);
     let ui = Rc::new(Ui {
+        root,
         list,
         hint,
         notes,
-        logind: RefCell::new(None),
+        logind: RefCell::new(logind),
         backlights: RefCell::new(Vec::new()),
         monitors: RefCell::new(Vec::new()),
         detecting: Cell::new(false),
@@ -72,6 +89,8 @@ pub fn panel() -> gtk::Widget {
 
 /// What the section shows and keeps.
 struct Ui {
+    /// The place of `/sys/class`.
+    root: PathBuf,
     list: gtk::ListBox,
     hint: gtk::Label,
     notes: gtk::Box,
@@ -92,8 +111,9 @@ impl Ui {
     /// they are read off the main context.
     fn build_backlights(self: &Rc<Self>) {
         let weak = Rc::downgrade(self);
+        let root = self.root.clone();
         glib::spawn_future_local(async move {
-            let devices = gtk::gio::spawn_blocking(brightness::devices)
+            let devices = gtk::gio::spawn_blocking(move || brightness::devices_in(&root))
                 .await
                 .unwrap_or_default();
             if let Some(ui) = weak.upgrade() {
@@ -153,11 +173,12 @@ impl Ui {
                     .map(|row| row.device.borrow().name.clone())
                     .collect();
                 let weak = Rc::downgrade(&ui);
+                let root = ui.root.clone();
                 glib::spawn_future_local(async move {
                     let devices = gtk::gio::spawn_blocking(move || {
                         names
                             .iter()
-                            .map(|name| brightness::device(name))
+                            .map(|name| brightness::device_in(&root, name))
                             .collect::<Vec<_>>()
                     })
                     .await
@@ -395,8 +416,9 @@ struct BacklightRow {
 enum Control {
     /// A slider in percent and its label.
     Slider(gtk::Scale, gtk::Label),
-    /// A button per raw step, for a keyboard light with few steps.
-    Steps(Vec<gtk::ToggleButton>),
+    /// A button per raw step, for a keyboard light with few steps, and the _Auto_ button in
+    /// their group, shown only while [`brightness::Level::Auto`] is read.
+    Steps(Vec<gtk::ToggleButton>, gtk::ToggleButton),
 }
 
 impl BacklightRow {
@@ -421,6 +443,7 @@ impl BacklightRow {
                     gtk::ToggleButton::with_label(&label)
                 })
                 .collect();
+            let auto = auto_button();
             let linked = gtk::Box::new(gtk::Orientation::Horizontal, 0);
             linked.add_css_class("linked");
             linked.set_valign(gtk::Align::Center);
@@ -429,8 +452,13 @@ impl BacklightRow {
                     button.set_group(Some(first));
                 }
                 linked.append(button);
+                // As Fn+Space cycles: off, auto, then the steps.
+                if index == 0 {
+                    auto.set_group(Some(button));
+                    linked.append(&auto);
+                }
             }
-            (Control::Steps(steps), linked.upcast::<gtk::Widget>())
+            (Control::Steps(steps, auto), linked.upcast::<gtk::Widget>())
         } else {
             let min = if screen {
                 f64::from(brightness::MIN_BACKLIGHT_PERCENT)
@@ -484,16 +512,28 @@ impl BacklightRow {
         self.updating.set(true);
         match &self.control {
             Control::Slider(scale, percent) => {
-                let value = f64::from(device.percent());
-                scale.set_value(value);
-                show_percent(percent, scale.value());
-            }
-            Control::Steps(steps) => {
-                let index = usize::try_from(device.brightness).unwrap_or(0);
-                if let Some(button) = steps.get(index) {
-                    button.set_active(true);
+                if let Some(value) = device.percent() {
+                    scale.set_value(f64::from(value));
+                    show_percent(percent, scale.value());
+                    percent.set_tooltip_text(None);
+                } else {
+                    percent.set_text(tr(AUTO));
+                    percent.set_tooltip_text(Some(tr(AUTO_HINT)));
                 }
             }
+            Control::Steps(steps, auto) => match device.brightness {
+                brightness::Level::Auto => {
+                    auto.set_visible(true);
+                    auto.set_active(true);
+                }
+                brightness::Level::Raw(raw) => {
+                    auto.set_visible(false);
+                    let index = usize::try_from(raw).unwrap_or(0);
+                    if let Some(button) = steps.get(index) {
+                        button.set_active(true);
+                    }
+                }
+            },
         }
         self.updating.set(false);
     }
@@ -523,7 +563,7 @@ impl BacklightRow {
                     row.send(&ui, raw);
                 });
             }
-            Control::Steps(steps) => {
+            Control::Steps(steps, _) => {
                 for (step, button) in steps.iter().enumerate() {
                     let (row, ui) = (Rc::downgrade(self), Rc::downgrade(ui));
                     let raw = u32::try_from(step).unwrap_or(0);
@@ -570,6 +610,17 @@ impl BacklightRow {
             row.held_until.set(Some(Instant::now() + HOLD));
         });
     }
+}
+
+/// The _Auto_ button of a keyboard light's steps: hidden until [`brightness::Level::Auto`] is read, and never
+/// clickable, since auto mode can't be set from userspace.
+fn auto_button() -> gtk::ToggleButton {
+    let auto = gtk::ToggleButton::with_label(tr(AUTO));
+    auto.set_sensitive(false);
+    auto.set_visible(false);
+    auto.set_tooltip_text(Some(tr(AUTO_HINT)));
+    auto.update_property(&[gtk::accessible::Property::Description(tr(AUTO_HINT))]);
+    auto
 }
 
 /// The row of an external monitor, with its brightness `level` or why it can't be read.

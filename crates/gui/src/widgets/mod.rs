@@ -52,6 +52,7 @@ mod xkb_options;
 
 pub use apps::AutostartList;
 pub use bluetooth::{BluetoothPage, Bus as BluetoothBus};
+pub use brightness::panel_for as brightness_panel;
 pub use clamp::Clamp;
 pub use copy_block::{CopyBlock, Kind as CopyKind};
 pub use device_selector::DeviceSelector;

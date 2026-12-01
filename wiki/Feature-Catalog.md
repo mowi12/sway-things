@@ -437,6 +437,8 @@ include.
 
 - [x] 🟡 Brightness slider (logind `SetBrightness`, from 1 %; `ddcutil` for external monitors; the keyboard light;
       `sway-things brightness`)
+- [x] 🟡 Keyboard light in automatic mode (a ThinkPad's reads one above its maximum) shown as _Auto_, read-only, in the
+      row and as `auto` in `sway-things brightness get`
 - [x] 🟡 Night light: color temperature, schedule or location based (wlsunset / gammastep; sunset to sunrise from the
       time zone's place or a location entered by hand, fixed times, always on; `sway-things night-light`)
 

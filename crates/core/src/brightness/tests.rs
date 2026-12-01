@@ -3,8 +3,8 @@
 
 use std::path::Path;
 
-use super::ddc::{self, Access, Level, Monitor};
-use super::{Device, Kind, devices_in, percent_of, raw_of};
+use super::ddc::{self, Access, Monitor};
+use super::{Device, Kind, Level, device_in, devices_in, percent_of, raw_of, screen_in};
 
 fn write_device(root: &Path, class: &str, name: &str, kind: Option<&str>, value: u32, max: u32) {
     let dir = root.join(class).join(name);
@@ -51,7 +51,7 @@ fn devices_are_the_backlights_by_preference_then_the_keyboard() {
             ("tpacpi::kbd_backlight", Kind::Keyboard),
         ]
     );
-    assert_eq!(found[1].percent(), 50);
+    assert_eq!(found[1].percent(), Some(50));
     assert_eq!(found[2].kind.subsystem(), "leds");
 }
 
@@ -60,7 +60,7 @@ fn a_backlight_never_goes_below_one_percent_but_the_keyboard_goes_off() {
     let panel = Device {
         name: "amdgpu_bl1".into(),
         kind: Kind::Raw,
-        brightness: 49150,
+        brightness: Level::Raw(49150),
         max: 65535,
     };
     assert_eq!(panel.min_raw(), 655);
@@ -71,21 +71,48 @@ fn a_backlight_never_goes_below_one_percent_but_the_keyboard_goes_off() {
     let small = Device {
         name: "acpi_video0".into(),
         kind: Kind::Firmware,
-        brightness: 1,
+        brightness: Level::Raw(1),
         max: 7,
     };
     assert_eq!(small.min_raw(), 1);
-    assert_eq!(small.stepped(false), 1);
-    assert_eq!(small.stepped(true), 2);
+    assert_eq!(small.stepped(false), Some(1));
+    assert_eq!(small.stepped(true), Some(2));
     let keyboard = Device {
         name: "tpacpi::kbd_backlight".into(),
         kind: Kind::Keyboard,
-        brightness: 1,
+        brightness: Level::Raw(1),
         max: 2,
     };
     assert_eq!(keyboard.raw_for(0), 0);
-    assert_eq!(keyboard.stepped(false), 0);
-    assert_eq!(keyboard.stepped(true), 2);
+    assert_eq!(keyboard.stepped(false), Some(0));
+    assert_eq!(keyboard.stepped(true), Some(2));
+}
+
+#[test]
+fn a_keyboard_light_above_its_maximum_is_auto_and_a_backlight_is_capped() {
+    // As thinkpad_acpi reads in auto mode: `brightness` 3 of `max_brightness` 2.
+    let root = tempfile::tempdir().unwrap();
+    write_device(root.path(), "leds", "tpacpi::kbd_backlight", None, 3, 2);
+    write_device(
+        root.path(),
+        "backlight",
+        "acpi_video0",
+        Some("firmware"),
+        12,
+        10,
+    );
+    let keyboard = device_in(root.path(), "tpacpi::kbd_backlight").unwrap();
+    assert_eq!(keyboard.brightness, Level::Auto);
+    assert!(keyboard.is_auto());
+    assert_eq!(keyboard.raw(), None);
+    assert_eq!(keyboard.percent(), None);
+    assert_eq!(keyboard.stepped(true), None);
+    assert_eq!(keyboard.stepped(false), None);
+    // A step can still be chosen.
+    assert_eq!(keyboard.raw_for(50), 1);
+    let screen = screen_in(root.path()).unwrap();
+    assert_eq!(screen.brightness, Level::Raw(10));
+    assert_eq!(screen.percent(), Some(100));
 }
 
 #[test]
@@ -153,7 +180,7 @@ fn detect_finds_the_external_monitors_by_bus() {
 fn a_brightness_answer_is_current_and_max() {
     assert_eq!(
         ddc::parse_level("VCP 10 C 40 100\n"),
-        Some(Level {
+        Some(ddc::Level {
             current: 40,
             max: 100
         })
@@ -162,7 +189,7 @@ fn a_brightness_answer_is_current_and_max() {
     assert_eq!(ddc::parse_level("VCP 10 C 40 0\n"), None);
     assert_eq!(ddc::parse_level("VCP 12 C 40 100\n"), None);
     assert_eq!(
-        ddc::parse_level("VCP 10 C 40 100\n").map(Level::percent),
+        ddc::parse_level("VCP 10 C 40 100\n").map(ddc::Level::percent),
         Some(40)
     );
 }
