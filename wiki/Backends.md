@@ -364,10 +364,10 @@ needs, so a key press is quick. The facts behind it are in the
 
 ## Power
 
-`crates/core/src/power/` has no `Backend` either: the profile is live state the daemon keeps, and nothing is stored. It
-talks to the system bus (`power::Bus`, a `dbus::Endpoint`); every change is a call polkit guards with `allow_active`, so
-the session at the computer needs no password, and `AllowInteractiveAuth` is set for other setups. The facts behind it
-are in the [Sway Reference](Sway-Reference.md#power-profiles).
+`crates/core/src/power/` has no `Backend` either: the profile and the batteries are live state the daemons keep, and
+nothing is stored. Both talk to the system bus (`power::Bus`, a `dbus::Endpoint`); every change is a call polkit guards
+with `allow_active`, so the session at the computer needs no password, and `AllowInteractiveAuth` is set for other
+setups. The facts behind it are in the [Sway Reference](Sway-Reference.md#power-profiles-and-batteries).
 
 - **The profile** (`power::PowerProfiles`): `GetAll` on `org.freedesktop.UPower.PowerProfiles` (power-profiles-daemon
   0.20 and later, tuned-ppd), else on `net.hadess.PowerProfiles`; the name that answered is kept for the next calls.
@@ -377,6 +377,12 @@ are in the [Sway Reference](Sway-Reference.md#power-profiles).
   `BatteryAware` (0.30 and later; `None` before). `set_profile` and `set_battery_aware` set the properties through
   `org.freedesktop.DBus.Properties.Set`. `changes` yields on `PropertiesChanged` at both objects and on both names
   coming or going, so a daemon that starts later shows without polling.
+- **The batteries** (`power::Upower`): `EnumerateDevices`, then `GetAll` per device; a battery of the computer is type 2
+  with `PowerSupply` and `IsPresent` (a mouse's battery is on the Bluetooth page). `Battery` has the charge, the state
+  (pending charge reads as _plugged in, not charging_), the time to empty or full, the health (`EnergyFull` against
+  `EnergyFullDesign`, since `Capacity` stops at 100), the charge cycles (`ChargeCycles`, none below 0) and the
+  technology. `changes` yields on `PropertiesChanged` under `/org/freedesktop/UPower/devices`, on UPower's own signals
+  and on its name coming or going.
 - **The command line** (`sway-things power-profile get|set`) uses the same `PowerProfiles` on the system bus.
 
 ## Brightness and night light

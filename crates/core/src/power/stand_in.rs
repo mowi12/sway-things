@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Sway Things contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! A stand-in for power-profiles-daemon, for tests: python-dbusmock's
-//! `upower_power_profiles_daemon` template (or `power_profiles_daemon`, the old bus name) on a
-//! private bus, with methods to change its properties and refuse changes as polkit does. Built
-//! with the `test-support` feature.
+//! A stand-in for power-profiles-daemon and UPower, for tests: python-dbusmock's
+//! `upower_power_profiles_daemon` template (or `power_profiles_daemon`, the old bus name) and its
+//! `upower` template on a private bus, with methods to add batteries, change properties and
+//! refuse changes as polkit does. Built with the `test-support` feature.
 //!
 //! It needs `dbus-daemon` and python-dbusmock (`python3 -m dbusmock`), which the integration
 //! containers have; the tests that use it are ignored by a plain `cargo test`.
@@ -23,6 +23,11 @@ use super::Bus;
 
 /// The interface dbusmock puts on every object.
 const DBUS_MOCK: &str = "org.freedesktop.DBus.Mock";
+/// UPower's bus name and main object.
+const UPOWER: &str = "org.freedesktop.UPower";
+const UPOWER_PATH: &str = "/org/freedesktop/UPower";
+/// The interface of a UPower device.
+const UPOWER_DEVICE: &str = "org.freedesktop.UPower.Device";
 
 /// Which bus name the daemon's stand-in owns.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -61,12 +66,14 @@ pub struct StandIn {
     connection: Connection,
     daemon: Child,
     profiles: Option<(Daemon, Child)>,
+    upower: Option<Child>,
     dir: TempDir,
 }
 
 impl Drop for StandIn {
     fn drop(&mut self) {
         self.stop_profiles();
+        self.stop_upower();
         crate::child::end(&mut self.daemon);
     }
 }
@@ -89,11 +96,12 @@ impl StandIn {
             connection,
             daemon,
             profiles: None,
+            upower: None,
             dir,
         })
     }
 
-    /// The bus, for [`super::PowerProfiles::connect`].
+    /// The bus, for [`super::PowerProfiles::connect`] and [`super::Upower::connect`].
     pub fn bus(&self) -> Bus {
         Bus::Address(self.address.clone())
     }
@@ -174,6 +182,97 @@ impl StandIn {
             path,
             "AddMethod",
             &("org.freedesktop.DBus.Properties", "Set", "ssv", "", code),
+        )
+        .await
+    }
+
+    /// Starts UPower's stand-in (again), with no device but the display device.
+    ///
+    /// # Errors
+    ///
+    /// If python-dbusmock is missing or doesn't come up within ten seconds.
+    pub async fn start_upower(&mut self) -> Result<(), Error> {
+        self.stop_upower();
+        self.upower = Some(self.spawn("upower", "upower.log")?);
+        self.wait_for(UPOWER, "upower.log").await
+    }
+
+    /// Stops UPower's stand-in.
+    pub fn stop_upower(&mut self) {
+        if let Some(mut child) = self.upower.take() {
+            crate::child::end(&mut child);
+        }
+    }
+
+    /// Adds a battery of the computer named `name` (`battery_BAT0`) with `properties` over the
+    /// defaults (a present battery that powers the computer), announced with `DeviceAdded`. Its
+    /// path.
+    ///
+    /// # Errors
+    ///
+    /// If the stand-in refuses.
+    pub async fn add_battery(
+        &self,
+        name: &str,
+        properties: &[(&str, Value<'_>)],
+    ) -> Result<String, Error> {
+        let path = format!("{UPOWER_PATH}/devices/{name}");
+        let defaults = [
+            ("Type", Value::from(2u32)),
+            ("PowerSupply", Value::from(true)),
+            ("IsPresent", Value::from(true)),
+            ("State", Value::from(2u32)),
+            ("Percentage", Value::from(50.0)),
+            ("TimeToEmpty", Value::from(0i64)),
+            ("TimeToFull", Value::from(0i64)),
+        ];
+        let mut all: HashMap<&str, &Value<'_>> = defaults
+            .iter()
+            .map(|(property, value)| (*property, value))
+            .collect();
+        all.extend(
+            properties
+                .iter()
+                .map(|(property, value)| (*property, value)),
+        );
+        let methods: Vec<(&str, &str, &str, &str)> = Vec::new();
+        self.call(
+            UPOWER,
+            UPOWER_PATH,
+            "AddObject",
+            &(path.as_str(), UPOWER_DEVICE, all, methods),
+        )
+        .await?;
+        let args = vec![Value::from(ObjectPath::try_from(path.as_str())?)];
+        self.call(
+            UPOWER,
+            UPOWER_PATH,
+            "EmitSignal",
+            &(UPOWER, "DeviceAdded", "o", args),
+        )
+        .await?;
+        Ok(path)
+    }
+
+    /// Changes properties of the UPower device at `path`, with `PropertiesChanged`.
+    ///
+    /// # Errors
+    ///
+    /// If the stand-in refuses.
+    pub async fn update_battery(
+        &self,
+        path: &str,
+        properties: &[(&str, Value<'_>)],
+    ) -> Result<(), Error> {
+        let properties: HashMap<&str, &Value<'_>> = properties
+            .iter()
+            .map(|(property, value)| (*property, value))
+            .collect();
+        self.call(
+            UPOWER,
+            path,
+            "UpdateProperties",
+            &(UPOWER_DEVICE, properties),
         )
         .await
     }

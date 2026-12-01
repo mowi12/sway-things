@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Sway Things contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! The Power & Lock page against the stand-in for power-profiles-daemon.
+//! The Power & Lock page against the stand-ins for power-profiles-daemon and UPower.
 
 use zbus::zvariant::Value as DbusValue;
 
@@ -13,8 +13,9 @@ pub(crate) fn check_power_pages() -> Vec<(String, Outcome)> {
             "power: the profiles, saving power on battery and polkit's refusal".to_owned(),
             check_power_profiles(),
         ),
+        ("power: the battery".to_owned(), check_power_battery()),
         (
-            "power: without the daemon".to_owned(),
+            "power: without the daemons".to_owned(),
             check_power_without_daemons(),
         ),
     ]
@@ -115,7 +116,65 @@ pub(crate) fn check_power_profiles() -> Outcome {
     Ok(())
 }
 
-/// Without power-profiles-daemon the section says what is missing.
+/// The Battery section: charge, state and health in its rows, and a battery that changes shown
+/// in place.
+pub(crate) fn check_power_battery() -> Outcome {
+    let mut stand_in = async_io::block_on(PowerStandIn::start())
+        .map_err(|error| format!("  the stand-in: {error}"))?;
+    async_io::block_on(stand_in.start_upower())
+        .map_err(|error| format!("  UPower's stand-in: {error}"))?;
+    let path = async_io::block_on(stand_in.add_battery(
+        "battery_BAT0",
+        &[
+            ("Percentage", DbusValue::from(62.0)),
+            ("State", DbusValue::from(2u32)),
+            ("TimeToEmpty", DbusValue::from(5400i64)),
+            ("EnergyFull", DbusValue::from(52.2)),
+            ("EnergyFullDesign", DbusValue::from(60.0)),
+            ("ChargeCycles", DbusValue::from(212i32)),
+        ],
+    ))
+    .map_err(|error| format!("  {error}"))?;
+    let page = PowerLockPage::new(&stand_in.bus());
+    let window = gtk::Window::new();
+    window.set_default_size(720, 700);
+    window.set_child(Some(&scrolled(&page)));
+    window.present();
+    settle(&window)?;
+    let section = page.battery_section().ok_or("  no Battery section")?;
+    let has = |wanted: &str| section.texts().iter().any(|text| text == wanted);
+    ensure(
+        run_until(Duration::from_secs(10), || {
+            has("62 % · On battery · 1 h 30 min left")
+        }),
+        &format!("  the charge: {:?}", section.texts()),
+    )?;
+    ensure(
+        has("87 % of its original capacity · 212 charge cycles"),
+        &format!("  the health: {:?}", section.texts()),
+    )?;
+    async_io::block_on(stand_in.update_battery(
+        &path,
+        &[
+            ("Percentage", DbusValue::from(80.0)),
+            ("State", DbusValue::from(5u32)),
+        ],
+    ))
+    .map_err(|error| format!("  {error}"))?;
+    ensure(
+        run_until(Duration::from_secs(5), || {
+            has("80 % · Plugged in, not charging")
+        }),
+        &format!("  the charge after a change: {:?}", section.texts()),
+    )?;
+    shoot(&window, "power-battery")?;
+    stand_in.stop_upower();
+    window.destroy();
+    Ok(())
+}
+
+/// Without power-profiles-daemon the section says what is missing, and without UPower (or a
+/// battery) no Battery section shows.
 pub(crate) fn check_power_without_daemons() -> Outcome {
     let stand_in = async_io::block_on(PowerStandIn::start())
         .map_err(|error| format!("  the stand-in: {error}"))?;
@@ -138,6 +197,11 @@ pub(crate) fn check_power_without_daemons() -> Outcome {
     ensure(
         profiles.shown().is_empty(),
         "  profiles show without the daemon",
+    )?;
+    let batteries = page.battery_section().ok_or("  no Battery section")?;
+    ensure(
+        batteries.texts().is_empty(),
+        &format!("  a battery shows without UPower: {:?}", batteries.texts()),
     )?;
     window.destroy();
     Ok(())

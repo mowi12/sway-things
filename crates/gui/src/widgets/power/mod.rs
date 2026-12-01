@@ -1,11 +1,12 @@
 // SPDX-FileCopyrightText: 2026 Sway Things contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! The Power & Lock page: the power mode, live from power-profiles-daemon (or tuned-ppd).
+//! The Power & Lock page: the power mode, live from power-profiles-daemon (or tuned-ppd), and
+//! the computer's batteries, live from UPower.
 //!
-//! Sway Things stores none of it: the daemon keeps the profile, and polkit lets the active
-//! session change it without a password. Reasons and app IDs come from the daemon and are only
-//! ever shown as plain label text.
+//! Sway Things stores none of it: the daemons keep the profile, and polkit lets the active
+//! session change it without a password. Names, reasons and app IDs come from the
+//! daemons and are only ever shown as plain label text.
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -14,9 +15,11 @@ use std::time::Duration;
 use gtk::glib;
 use gtk::prelude::*;
 use gtk::subclass::prelude::*;
-use sway_things_core::power::{Bus, Error, PowerProfiles, Profile, Profiles};
+use sway_things_core::power::{
+    Battery, Bus, Error, PowerProfiles, Profile, Profiles, State, Upower,
+};
 
-use crate::i18n::{msg, tr, trf};
+use crate::i18n::{msg, msg_plural, ntrf, tr, trf};
 use crate::style;
 use crate::widgets::list::{heading, hint, list_row, row, section, set_hint};
 use crate::widgets::live::follow_changes;
@@ -36,6 +39,7 @@ mod imp {
         /// The only child: the sections, one below the other.
         pub content: gtk::Box,
         pub(super) profiles: OnceCell<super::ProfileSection>,
+        pub(super) batteries: OnceCell<super::BatterySection>,
     }
 
     #[glib::object_subclass]
@@ -81,12 +85,20 @@ impl PowerLockPage {
         let profiles = ProfileSection::new(content);
         profiles.follow(bus.clone());
         crate::cell::init(&page.imp().profiles, profiles);
+        let batteries = BatterySection::new(content);
+        batteries.follow(bus.clone());
+        crate::cell::init(&page.imp().batteries, batteries);
         page
     }
 
     /// The Power Mode section, for tests.
     pub fn profile_section(&self) -> Option<&ProfileSection> {
         self.imp().profiles.get()
+    }
+
+    /// The Battery section, for tests.
+    pub fn battery_section(&self) -> Option<&BatterySection> {
+        self.imp().batteries.get()
     }
 }
 
@@ -107,6 +119,25 @@ fn note(error: bool) -> gtk::Label {
     label.add_css_class(if error { "error" } else { style::DIM });
     label.set_visible(false);
     label
+}
+
+/// `duration` in hours and minutes, such as "1 h 25 min".
+fn duration(duration: Duration) -> String {
+    let minutes = duration.as_secs().div_ceil(60);
+    let (hours, minutes) = (minutes / 60, minutes % 60);
+    if hours == 0 {
+        // TRANSLATORS: A time left, in minutes, such as "25 min".
+        trf(msg!("{minutes} min"), &[("minutes", &minutes.to_string())])
+    } else {
+        trf(
+            // TRANSLATORS: A time left, such as "1 h 25 min".
+            msg!("{hours} h {minutes} min"),
+            &[
+                ("hours", &hours.to_string()),
+                ("minutes", &minutes.to_string()),
+            ],
+        )
+    }
 }
 
 /// The Power Mode section: a slider with a stop per profile, saving power on battery, and why
@@ -499,5 +530,237 @@ async fn refresh_profiles(weak: &std::rc::Weak<ProfileInner>) -> bool {
         return false;
     };
     ProfileSection { inner }.show(read);
+    true
+}
+
+/// The Battery section: per battery of the computer its charge and its health.
+/// Hidden on a computer without a battery, and without UPower.
+#[derive(Clone)]
+pub struct BatterySection {
+    inner: Rc<BatteryInner>,
+}
+
+struct BatteryInner {
+    /// Holds the views of the batteries.
+    root: gtk::Box,
+    /// The views, by the batteries' objects.
+    views: RefCell<Vec<(String, BatteryView)>>,
+    upower: RefCell<Option<Upower>>,
+    tasks: RefCell<Vec<glib::JoinHandle<()>>>,
+}
+
+impl Drop for BatteryInner {
+    fn drop(&mut self) {
+        for task in self.tasks.take() {
+            task.abort();
+        }
+    }
+}
+
+/// The widgets of one battery, updated in place.
+struct BatteryView {
+    root: gtk::Box,
+    charge: gtk::Label,
+    level: gtk::LevelBar,
+    health_row: gtk::ListBoxRow,
+    health: gtk::Label,
+}
+
+impl BatterySection {
+    /// The section, appended to `content`, hidden until a battery is found.
+    fn new(content: &gtk::Box) -> Self {
+        let root = gtk::Box::new(gtk::Orientation::Vertical, 0);
+        root.set_visible(false);
+        content.append(&root);
+        Self {
+            inner: Rc::new(BatteryInner {
+                root,
+                views: RefCell::default(),
+                upower: RefCell::default(),
+                tasks: RefCell::default(),
+            }),
+        }
+    }
+
+    /// Connects to UPower on `bus` and follows it until the section goes.
+    fn follow(&self, bus: Bus) {
+        let weak = Rc::downgrade(&self.inner);
+        let task = glib::spawn_future_local(async move {
+            let Ok(upower) = Upower::connect(&bus).await else {
+                return;
+            };
+            if let Some(inner) = weak.upgrade() {
+                inner.upower.replace(Some(upower.clone()));
+            }
+            let changes = upower.changes().await;
+            if !refresh_batteries(&weak).await {
+                return;
+            }
+            if let Ok(changes) = changes {
+                follow_changes(changes, THROTTLE, || refresh_batteries(&weak)).await;
+            }
+        });
+        self.inner.tasks.borrow_mut().push(task);
+    }
+
+    /// Shows `batteries`; none hides the section.
+    fn show(&self, batteries: &[Battery]) {
+        let inner = &self.inner;
+        inner.root.set_visible(!batteries.is_empty());
+        let same = {
+            let views = inner.views.borrow();
+            views.len() == batteries.len()
+                && views
+                    .iter()
+                    .zip(batteries)
+                    .all(|((path, _), battery)| *path == battery.path)
+        };
+        if !same {
+            for (_, view) in inner.views.take() {
+                inner.root.remove(&view.root);
+            }
+            let several = batteries.len() > 1;
+            let views = batteries
+                .iter()
+                .map(|battery| {
+                    let view = Self::view(battery, several);
+                    inner.root.append(&view.root);
+                    (battery.path.clone(), view)
+                })
+                .collect();
+            inner.views.replace(views);
+        }
+        for ((_, view), battery) in inner.views.borrow().iter().zip(batteries) {
+            view.show(battery);
+        }
+    }
+
+    /// The view of `battery`, one of `several`.
+    fn view(battery: &Battery, several: bool) -> BatteryView {
+        let title = if several && !battery.name.is_empty() {
+            trf(
+                // TRANSLATORS: The heading of one of several batteries, with its maker and
+                // model, such as "Battery: Sunwoda 5B11M90046".
+                msg!("Battery: {name}"),
+                &[("name", &battery.name)],
+            )
+        } else {
+            tr(msg!("Battery")).to_owned()
+        };
+        let root = gtk::Box::new(gtk::Orientation::Vertical, 0);
+        // The Power Mode section comes first, so a battery is never the page's first section.
+        root.append(&heading(&title, false));
+        let list = gtk::ListBox::new();
+        section(&list, &title);
+        root.append(&list);
+
+        let charge = subtitle();
+        let level = gtk::LevelBar::for_interval(0.0, 100.0);
+        level.set_valign(gtk::Align::Center);
+        level.set_size_request(120, -1);
+        level.update_property(&[gtk::accessible::Property::Label(tr(msg!("Charge")))]);
+        list.append(&list_row(&row(
+            &gtk::Label::new(Some(tr(msg!("Charge")))),
+            &charge,
+            &[level.upcast_ref()],
+        )));
+
+        let health = subtitle();
+        let health_row = list_row(&row(
+            &gtk::Label::new(Some(tr(msg!("Health")))),
+            &health,
+            &[],
+        ));
+        list.append(&health_row);
+
+        BatteryView {
+            root,
+            charge,
+            level,
+            health_row,
+            health,
+        }
+    }
+
+    /// The texts of the rows of the batteries, for tests.
+    pub fn texts(&self) -> Vec<String> {
+        if !self.inner.root.is_visible() {
+            return Vec::new();
+        }
+        crate::widgets::list::labels_in(self.inner.root.upcast_ref())
+    }
+}
+
+impl BatteryView {
+    /// Puts `battery` into the rows.
+    fn show(&self, battery: &Battery) {
+        let percent = trf(
+            msg!("{percent} %"),
+            &[("percent", &battery.percent.to_string())],
+        );
+        let state = tr(battery.state.title());
+        let left = match battery.state {
+            State::Discharging => battery.to_empty.map(|left| {
+                trf(
+                    // TRANSLATORS: How long the battery lasts, such as "1 h 25 min left".
+                    msg!("{time} left"),
+                    &[("time", &duration(left))],
+                )
+            }),
+            State::Charging => battery.to_full.map(|left| {
+                trf(
+                    // TRANSLATORS: How long until the battery is full, such as
+                    // "1 h 25 min until full".
+                    msg!("{time} until full"),
+                    &[("time", &duration(left))],
+                )
+            }),
+            _ => None,
+        };
+        let parts: Vec<String> = [Some(percent), Some(state.to_owned()), left]
+            .into_iter()
+            .flatten()
+            .collect();
+        self.charge.set_text(&parts.join(" · "));
+        self.level.set_value(f64::from(battery.percent));
+
+        let mut health = Vec::new();
+        if let Some(percent) = battery.health {
+            health.push(trf(
+                // TRANSLATORS: How much a battery holds against when it was new, such as
+                // "87 % of its original capacity".
+                msg!("{percent} % of its original capacity"),
+                &[("percent", &percent.to_string())],
+            ));
+        }
+        if let Some(cycles) = battery.cycles {
+            health.push(ntrf(
+                msg_plural!("{count} charge cycle", "{count} charge cycles"),
+                usize::try_from(cycles).unwrap_or(usize::MAX),
+                &[("count", &cycles.to_string())],
+            ));
+        }
+        if let Some(technology) = battery.technology.title() {
+            health.push(tr(technology).to_owned());
+        }
+        self.health_row.set_visible(!health.is_empty());
+        self.health.set_text(&health.join(" · "));
+    }
+}
+
+/// Reads UPower again and shows the batteries; false once the section is gone. Without UPower
+/// the section hides.
+async fn refresh_batteries(weak: &std::rc::Weak<BatteryInner>) -> bool {
+    let Some(upower) = weak
+        .upgrade()
+        .and_then(|inner| inner.upower.borrow().clone())
+    else {
+        return weak.upgrade().is_some();
+    };
+    let batteries = upower.batteries().await.unwrap_or_default();
+    let Some(inner) = weak.upgrade() else {
+        return false;
+    };
+    BatterySection { inner }.show(&batteries);
     true
 }

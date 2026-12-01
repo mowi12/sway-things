@@ -966,8 +966,8 @@ Day temperature      ─────────────────●  [ 6
 
 ### Power & Lock
 
-The page shows the live state of power-profiles-daemon; Sway Things stores none of it, so it has no reset and no
-indicators (see [Backends → Power](Backends.md#power)). The batteries, the idle timeouts and the lock screen are
+The page shows the live state of power-profiles-daemon and UPower; Sway Things stores none of it, so it has no reset and
+no indicators (see [Backends → Power](Backends.md#power)). The charge limit, the idle timeouts and the lock screen are
 planned.
 
 ```text
@@ -979,6 +979,12 @@ Power Saver               Balanced            Performance
 Save power on battery                                       [  ●]
 Lowers the power use by itself while the computer runs on battery
 Performance is reduced because the computer is on your lap.
+
+BATTERY
+Charge                                           ████████░░░
+80 % · Plugged in, not charging
+Health
+102 % of its original capacity · 44 charge cycles · Lithium polymer
 ```
 
 - **Power mode:** a slider with a stop per profile the computer offers, from the least power on the left; it snaps to
@@ -988,6 +994,10 @@ Performance is reduced because the computer is on your lap.
   power-profiles-daemon 0.30 or later. Below the slider: why performance is reduced, and each app that holds a profile
   (_com.example.Game keeps Performance on: Playing_). Without the daemon, a line says that switching needs
   power-profiles-daemon or tuned-ppd; the slider comes once it starts.
+- **Battery:** a section per battery of the computer (named by maker and model when there are several): the charge with
+  the state and the time left or until full, and the health (capacity against the design, the charge cycles, the
+  technology; each only where the battery reports it). On a computer without a battery, or without UPower, the section
+  doesn't show.
 - **A refused change** (polkit, in a session that isn't the active one) shows its reason under the section, and the
   controls go back to what the daemon has.
 - From a key or a bar module: `sway-things power-profile set power-saver`; no key is bound by default.

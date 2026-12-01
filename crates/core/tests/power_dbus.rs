@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Sway Things contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! The power profile against python-dbusmock's `upower_power_profiles_daemon` and
-//! `power_profiles_daemon` templates on a private bus.
+//! The power profile and the batteries against python-dbusmock's `upower_power_profiles_daemon`,
+//! `power_profiles_daemon` and `upower` templates on a private bus.
 //!
 //! These tests need `dbus-daemon` and python-dbusmock, so a plain `cargo test` skips them.
 //! `scripts/check-integration.sh` runs them with `--ignored` in the containers, which have both.
@@ -14,7 +14,7 @@ use std::time::Duration;
 use async_io::{Timer, block_on};
 use futures_lite::{StreamExt, future};
 use sway_things_core::power::stand_in::{Daemon, StandIn};
-use sway_things_core::power::{Bus, Error as PowerError, PowerProfiles, Profile};
+use sway_things_core::power::{Bus, Error as PowerError, PowerProfiles, Profile, State, Upower};
 use zbus::zvariant::Value;
 
 type Result<T> = std::result::Result<T, Box<dyn Error + Send + Sync>>;
@@ -128,6 +128,97 @@ fn a_refused_change_says_so() -> Result<()> {
             profiles.set_profile(Profile::PowerSaver).await,
             Err(PowerError::Denied(_))
         ));
+        Ok(())
+    })
+}
+
+#[test]
+#[ignore = "needs dbus-daemon and python-dbusmock; run scripts/check-integration.sh"]
+fn batteries_are_read_and_followed() -> Result<()> {
+    run(async {
+        let mut stand_in = StandIn::start().await?;
+        stand_in.start_upower().await?;
+        let upower = Upower::connect(&stand_in.bus()).await?;
+        assert_eq!(upower.batteries().await?, []);
+
+        let mut changes = upower.changes().await?;
+        let path = stand_in
+            .add_battery(
+                "battery_BAT0",
+                &[
+                    ("Percentage", Value::from(80.0)),
+                    ("State", Value::from(5u32)),
+                    ("EnergyFull", Value::from(48.0)),
+                    ("EnergyFullDesign", Value::from(60.0)),
+                    ("ChargeCycles", Value::from(312i32)),
+                ],
+            )
+            .await?;
+        changes.next().await;
+        let batteries = upower.batteries().await?;
+        let [battery] = batteries.as_slice() else {
+            return Err(format!("one battery expected: {batteries:?}").into());
+        };
+        assert_eq!(battery.path, path);
+        assert_eq!(battery.percent, 80);
+        assert_eq!(battery.state, State::NotCharging);
+        assert_eq!(battery.health, Some(80));
+        assert_eq!(battery.cycles, Some(312));
+        stand_in
+            .update_battery(
+                &path,
+                &[
+                    ("State", Value::from(2u32)),
+                    ("TimeToEmpty", Value::from(3600i64)),
+                ],
+            )
+            .await?;
+        changes.next().await;
+        let batteries = until(
+            || upower.batteries(),
+            |batteries| {
+                batteries
+                    .first()
+                    .is_some_and(|b| b.state == State::Discharging)
+            },
+        )
+        .await?;
+        assert_eq!(
+            batteries.first().and_then(|battery| battery.to_empty),
+            Some(Duration::from_secs(3600))
+        );
+
+        stand_in.stop_upower();
+        until(
+            || async { Ok::<_, PowerError>(upower.batteries().await.is_err()) },
+            |gone| *gone,
+        )
+        .await?;
+        assert!(matches!(
+            upower.batteries().await,
+            Err(PowerError::Unavailable(_))
+        ));
+        Ok(())
+    })
+}
+
+#[test]
+#[ignore = "needs dbus-daemon and python-dbusmock; run scripts/check-integration.sh"]
+fn a_mouse_is_no_battery_of_the_computer() -> Result<()> {
+    run(async {
+        let mut stand_in = StandIn::start().await?;
+        stand_in.start_upower().await?;
+        stand_in
+            .add_battery(
+                "mouse_hidpp_battery_0",
+                &[
+                    ("PowerSupply", Value::from(false)),
+                    ("Type", Value::from(5u32)),
+                ],
+            )
+            .await?;
+        let upower = Upower::connect(&stand_in.bus()).await?;
+        assert_eq!(upower.batteries().await?, []);
         Ok(())
     })
 }
