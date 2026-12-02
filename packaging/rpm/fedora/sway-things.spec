@@ -57,6 +57,11 @@ Requires:       (sway or swayfx)
 # WebP wallpapers: swaybg and the Wallpaper page read pictures with gdk-pixbuf.
 Recommends:     webp-pixbuf-loader
 
+# One rustc of the rpm profile (codegen-units=1, full debuginfo) needs up to 4 GB for sway-things-core; with one job
+# per CPU, the 10 GB aarch64 OBS workers run out of memory. Lowers %%_smp_build_ncpus, which %%cargo_build and
+# %%cargo_test pass to cargo as -j.
+%constrain_build -m 4096
+
 %description
 Sway Things is a settings app for the sway Wayland compositor and SwayFX: a
 searchable sidebar of pages, controls that apply instantly, and a safety net
