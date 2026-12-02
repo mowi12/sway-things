@@ -839,8 +839,30 @@ fn commands_parse_as_documented() {
             key: None,
             device: None,
             collection: None,
+            workspace: None,
             json: true
         })
+    );
+    let cli = Cli::try_parse_from([
+        "sway-things",
+        "get",
+        "workspace.gaps.inner",
+        "--workspace",
+        "3: mail",
+    ])
+    .unwrap();
+    assert_eq!(
+        cli.command,
+        Some(Command::Get {
+            key: Some("workspace.gaps.inner".to_owned()),
+            device: None,
+            collection: None,
+            workspace: Some("3: mail".to_owned()),
+            json: false
+        })
+    );
+    assert!(
+        Cli::try_parse_from(["sway-things", "get", "--workspace", "3", "--device", "x"]).is_err()
     );
     let cli = Cli::try_parse_from(["sway-things"]).unwrap();
     assert_eq!(cli.command, None);

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-02 12:46+0100\n"
+"POT-Creation-Date: 2026-12-02 12:41+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -563,6 +563,12 @@ msgstr ""
 #: crates/cli/src/output.rs
 #, rust-format
 msgid "collection {collection}"
+msgstr ""
+
+#. TRANSLATORS: The heading of a workspace's settings in `sway-things get`.
+#: crates/cli/src/output.rs
+#, rust-format
+msgid "workspace {workspace}"
 msgstr ""
 
 #. TRANSLATORS: The heading of a display's settings in `sway-things get`.
