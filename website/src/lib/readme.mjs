@@ -86,9 +86,16 @@ export function cliExample() {
   return match[1].trimEnd();
 }
 
-/** The requirements, as HTML. */
+/** The requirements: what every page needs, as HTML, and the groups of what single pages need, each as HTML. */
 export async function requirements() {
-  return html(section('Requirements'));
+  const { intro, parts } = subsections(section('Requirements'));
+  if (parts.length === 0) {
+    throw new Error('README.md: "## Requirements" has no subsections');
+  }
+  return {
+    intro: await html(intro),
+    groups: await Promise.all(parts.map(async ({ title, body }) => ({ title, html: await html(body) }))),
+  };
 }
 
 /**
