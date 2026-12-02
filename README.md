@@ -1,10 +1,13 @@
 <p align="center">
-  <img
-    src="data/icons/hicolor/scalable/apps/io.github.mowi12.SwayThings.svg"
-    width="128"
-    height="128"
-    alt="Sway Things app icon"
-  >
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="data/branding/icon-dark.svg">
+    <img
+      src="data/icons/hicolor/scalable/apps/io.github.mowi12.SwayThings.svg"
+      width="128"
+      height="128"
+      alt="Sway Things app icon"
+    >
+  </picture>
 </p>
 
 <p align="center">
