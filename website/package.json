@@ -4,14 +4,15 @@
   "type": "module",
   "scripts": {
     "dev": "ASTRO_TELEMETRY_DISABLED=1 astro dev",
+    "dev:host": "ASTRO_TELEMETRY_DISABLED=1 astro dev --host",
     "build": "ASTRO_TELEMETRY_DISABLED=1 astro build",
-    "preview": "ASTRO_TELEMETRY_DISABLED=1 astro preview"
+    "preview": "ASTRO_TELEMETRY_DISABLED=1 astro preview",
+    "preview:host": "ASTRO_TELEMETRY_DISABLED=1 astro preview --host"
   },
   "dependencies": {
     "@astrojs/markdown-remark": "7.3.10",
     "@fontsource/ibm-plex-mono": "5.3.0",
     "@fontsource/ibm-plex-sans": "5.3.0",
-    "@fontsource/ibm-plex-sans-condensed": "5.3.0",
     "astro": "7.4.13",
     "sharp": "0.35.5"
   },

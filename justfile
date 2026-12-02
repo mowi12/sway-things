@@ -40,9 +40,10 @@ checks:
 fmt:
     scripts/check-fmt.sh --fix
 
-# Serve the website with live reload (run `npm ci --prefix website` once first)
-website:
-    npm --prefix website run dev
+# Serve the website with live reload (`npm ci --prefix website` once first); `host` also serves it to your phone,
+# `preview` builds it and serves the build to your phone
+website mode="":
+    {{ if mode == "preview" { "npm --prefix website run build && npm --prefix website run preview:host" } else if mode == "host" { "npm --prefix website run dev:host" } else { "npm --prefix website run dev" } }}
 
 # Build the binaries, the merged metadata and the translations for PREFIX (default /usr/local)
 build *args:

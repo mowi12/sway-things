@@ -29,8 +29,13 @@ const { title, description, heading, lang } = Astro.props;
 main {
   flex: 1;
   width: 100%;
-  max-width: calc(var(--measure) + 2 * var(--gutter));
+  max-width: calc(1240px + 2 * var(--gutter));
+  margin: 0 auto;
   padding: clamp(24px, 5vw, 56px) var(--gutter) 64px;
+}
+
+main > :global(*) {
+  max-width: var(--measure);
 }
 
 h1 {

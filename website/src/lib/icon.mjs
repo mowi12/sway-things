@@ -5,7 +5,8 @@
 
 import raw from '../../../data/icons/hicolor/scalable/apps/io.github.mowi12.SwayThings.svg?raw';
 
-function stripComments(svg) {
+/** The SVG markup without its XML comments. */
+export function stripComments(svg) {
   let previous;
   let result = svg;
   do {

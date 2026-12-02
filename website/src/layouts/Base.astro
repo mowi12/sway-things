@@ -2,7 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Sway Things contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// Every page: the navy frame of the app icon around a white pane, and the footer.
+// Every page: the page itself on paper, and the footer on the graphite of the bottom stone. The start page ends in a
+// graphite band of its own, which the footer continues; other pages give the footer the stone's rounded top.
 import '../styles/tokens.css';
 import '../styles/global.css';
 
@@ -12,9 +13,11 @@ import { faces, fontFaceCss } from '../lib/fonts.mjs';
 interface Props {
   title: string;
   description: string;
+  // The footer continues a graphite band above it, instead of starting with a rounded top of its own.
+  footerJoined?: boolean;
 }
 
-const { title, description } = Astro.props;
+const { title, description, footerJoined = false } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 ---
 
@@ -31,27 +34,31 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
       <link rel="preload" href={url} as="font" type="font/woff2" crossorigin />
     ))}
     <style is:inline set:html={fontFaceCss} />
-    <meta name="theme-color" content="#285577" />
+    <meta name="theme-color" content="#f0f0ee" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#1d2023" media="(prefers-color-scheme: dark)" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
     <meta property="og:type" content="website" />
   </head>
   <body>
-    <div class="pane">
+    <div class="page">
       <slot />
-      <Footer />
     </div>
+    <Footer joined={footerJoined} />
   </body>
 </html>
 
 <style>
-.pane {
+body {
   display: flex;
   flex-direction: column;
-  min-height: calc(100vh - 2 * var(--frame-width));
-  background: var(--pane);
-  border-radius: var(--radius-pane);
-  overflow: clip;
+  min-height: 100vh;
+}
+
+.page {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
 }
 </style>

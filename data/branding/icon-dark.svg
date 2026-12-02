@@ -1,0 +1,9 @@
+<!-- SPDX-FileCopyrightText: 2026 Sway Things contributors -->
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 64 64">
+  <title>Sway Things</title>
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="#f0f0ee"/>
+  <ellipse cx="30" cy="47" rx="21" ry="7" fill="#3a3f44"/>
+  <ellipse cx="35" cy="31" rx="15" ry="5" transform="rotate(-4 35 31)" fill="#3a3f44"/>
+  <ellipse cx="41" cy="17" rx="10" ry="5" transform="rotate(-12 41 17)" fill="#ff8a3d"/>
+</svg>

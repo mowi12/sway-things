@@ -4,9 +4,10 @@ config:
     tables: false
   table-column-style:
     style: compact
-  # Only for the centered app icon and badges at the top of the README; other HTML stays forbidden.
+  # Only for the centered app icon (with its dark variant) and badges at the top of the README; other HTML stays
+  # forbidden.
   no-inline-html:
-    allowed_elements: [p, img, a]
+    allowed_elements: [p, picture, source, img, a]
   # The PR template, CLAUDE.md and the wiki sidebar and footer have no title.
   first-line-heading: false
   # Every release in CHANGELOG.md has its own Pages, Packages, … sections.

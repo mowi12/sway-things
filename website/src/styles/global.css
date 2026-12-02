@@ -11,6 +11,7 @@
 
 html {
   background: var(--page);
+  overflow-x: clip;
   color: var(--ink);
   font: 17px/1.6 var(--font-text);
   -webkit-text-size-adjust: 100%;
@@ -29,23 +30,21 @@ section[id] {
 
 body {
   margin: 0;
-  padding: var(--frame-width);
 }
 
 ::selection {
-  background: var(--accent);
-  color: var(--on-accent);
+  background: var(--orange);
+  color: var(--graphite);
 }
 
 a {
   color: inherit;
-  text-decoration-color: var(--accent);
-  text-decoration-thickness: 2px;
+  text-decoration-thickness: 1px;
   text-underline-offset: 0.2em;
 }
 
 :focus-visible {
-  outline: 3px solid var(--accent);
+  outline: 3px solid var(--orange);
   outline-offset: 3px;
   border-radius: 4px;
 }
@@ -54,6 +53,9 @@ h1,
 h2,
 h3 {
   font-family: var(--font-display);
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
   color: var(--heading);
   text-wrap: balance;
   margin: 0;
@@ -61,6 +63,11 @@ h3 {
 
 p {
   text-wrap: pretty;
+}
+
+strong,
+b {
+  font-weight: 600;
 }
 
 code,

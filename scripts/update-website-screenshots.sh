@@ -4,8 +4,7 @@
 #
 # Takes fresh screenshots of the app (scripts/gui-screenshots.sh, on GTK's Broadway backend: no window opens and no
 # compositor starts) and copies those the website shows, in light and dark, into website/src/assets/screenshots/: the
-# released pages marked "gallery" in website/src/data/released-pages.json, and Mouse & Touchpad, the one at the top of
-# the page. Part of a release pull request (wiki/Releasing.md).
+# released pages marked "gallery" in website/src/data/released-pages.json, and Mouse & Touchpad. Part of a release pull request (wiki/Releasing.md).
 #
 # Usage: scripts/update-website-screenshots.sh
 #

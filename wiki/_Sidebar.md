@@ -13,6 +13,7 @@
   - [Website](Website.md)
 - [Sway Reference](Sway-Reference.md)
 - [UX Concept](UX-Concept.md)
+- [Branding](Branding.md)
 - [Roadmap](Roadmap.md)
 - [Releasing](Releasing.md)
 - [Feature Catalog](Feature-Catalog.md)
