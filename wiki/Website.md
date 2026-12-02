@@ -64,3 +64,6 @@ and a 404 page, in English (the imprint in German), and it serves the install sc
   the screenshots and the released pages ([Releasing](Releasing.md)).
 
 To work on it: `npm ci --prefix website`, then `npm --prefix website run dev` serves it with live reload.
+`npm --prefix website run dev:host` also serves it on the local network, to try it on a phone (the firewall has to allow
+the port, 4321 by default). `npm --prefix website run build`, then `npm --prefix website run preview:host` (or
+`just website preview`, which does both) serves the built site the same way.
