@@ -4,7 +4,7 @@
 .SH NAME
 sway\-things\-get \- Show the value in effect and where it comes from; without a key, every stored setting
 .SH SYNOPSIS
-\fBsway\-things get\fR [\fB\-\-device\fR] [\fB\-\-collection\fR] [\fB\-\-workspace\fR] [\fB\-\-json\fR] [\fB\-\-color\fR] [\fB\-h\fR|\fB\-\-help\fR] [\fIKEY\fR] 
+\fBsway\-things get\fR [\fB\-\-device\fR] [\fB\-\-collection\fR] [\fB\-\-workspace\fR] [\fB\-\-app\fR] [\fB\-\-json\fR] [\fB\-\-color\fR] [\fB\-h\fR|\fB\-\-help\fR] [\fIKEY\fR] 
 .SH DESCRIPTION
 Show the value in effect and where it comes from; without a key, every stored setting
 .SH OPTIONS
@@ -17,6 +17,9 @@ The wallpaper collection, by its name
 .TP
 \fB\-\-workspace\fR \fI<NAME>\fR
 The workspace, by its name, e.g. 3 or "3: mail"
+.TP
+\fB\-\-app\fR \fI<ID>\fR
+The app, by the `app_id` or `class` of its windows as `swaymsg \-t get_tree` shows it
 .TP
 \fB\-\-json\fR
 Print JSON for scripts

@@ -4,7 +4,7 @@
 .SH NAME
 sway\-things\-set \- Change a setting: live, in the settings files and in the generated sway config
 .SH SYNOPSIS
-\fBsway\-things set\fR [\fB\-\-device\fR] [\fB\-\-collection\fR] [\fB\-\-workspace\fR] [\fB\-\-host\fR] [\fB\-\-shared\fR] [\fB\-\-yes\fR] [\fB\-\-overwrite\fR] [\fB\-\-color\fR] [\fB\-h\fR|\fB\-\-help\fR] <\fIKEY\fR> <\fIVALUE\fR> 
+\fBsway\-things set\fR [\fB\-\-device\fR] [\fB\-\-collection\fR] [\fB\-\-workspace\fR] [\fB\-\-app\fR] [\fB\-\-host\fR] [\fB\-\-shared\fR] [\fB\-\-yes\fR] [\fB\-\-overwrite\fR] [\fB\-\-color\fR] [\fB\-h\fR|\fB\-\-help\fR] <\fIKEY\fR> <\fIVALUE\fR> 
 .SH DESCRIPTION
 Change a setting: live, in the settings files and in the generated sway config
 .SH OPTIONS
@@ -17,6 +17,9 @@ The wallpaper collection, by its name
 .TP
 \fB\-\-workspace\fR \fI<NAME>\fR
 The workspace, by its name, e.g. 3 or "3: mail"
+.TP
+\fB\-\-app\fR \fI<ID>\fR
+The app, by the `app_id` or `class` of its windows as `swaymsg \-t get_tree` shows it
 .TP
 \fB\-\-host\fR
 Store the value for this machine only, in settings.d/<hostname>.toml

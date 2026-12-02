@@ -98,6 +98,13 @@ pub enum Command {
         /// The workspace, by its name, e.g. 3 or "3: mail"
         #[arg(long, value_name = "NAME", conflicts_with_all = ["device", "collection"])]
         workspace: Option<String>,
+        /// The app, by the `app_id` or `class` of its windows as `swaymsg -t get_tree` shows it
+        #[arg(
+            long,
+            value_name = "ID",
+            conflicts_with_all = ["device", "collection", "workspace"]
+        )]
+        app: Option<String>,
         /// Print JSON for scripts
         #[arg(long)]
         json: bool,
@@ -121,6 +128,13 @@ pub enum Command {
         /// The workspace, by its name, e.g. 3 or "3: mail"
         #[arg(long, value_name = "NAME", conflicts_with_all = ["device", "collection"])]
         workspace: Option<String>,
+        /// The app, by the `app_id` or `class` of its windows as `swaymsg -t get_tree` shows it
+        #[arg(
+            long,
+            value_name = "ID",
+            conflicts_with_all = ["device", "collection", "workspace"]
+        )]
+        app: Option<String>,
         /// Store the value for this machine only, in settings.d/<hostname>.toml
         #[arg(long, conflicts_with = "shared")]
         host: bool,
@@ -149,6 +163,13 @@ pub enum Command {
         /// The workspace, by its name, e.g. 3 or "3: mail"
         #[arg(long, value_name = "NAME", conflicts_with_all = ["device", "collection"])]
         workspace: Option<String>,
+        /// The app, by the `app_id` or `class` of its windows as `swaymsg -t get_tree` shows it
+        #[arg(
+            long,
+            value_name = "ID",
+            conflicts_with_all = ["device", "collection", "workspace"]
+        )]
+        app: Option<String>,
         /// Reset a setting that can lock you out without asking to keep it
         #[arg(long)]
         yes: bool,
@@ -793,9 +814,10 @@ async fn run_in<V: Validate>(
             device,
             collection,
             workspace,
+            app,
             json,
         } => {
-            let device = match collection.as_ref().or(workspace.as_ref()) {
+            let device = match collection.as_ref().or(workspace.as_ref()).or(app.as_ref()) {
                 Some(instance) => Some(instance.clone()),
                 None => resolved(key.as_deref(), device.as_deref()),
             };
@@ -814,6 +836,7 @@ async fn run_in<V: Validate>(
             device,
             collection,
             workspace,
+            app,
             host,
             shared,
             yes,
@@ -823,6 +846,7 @@ async fn run_in<V: Validate>(
                 device: device.as_deref(),
                 collection: collection.as_deref(),
                 workspace: workspace.as_deref(),
+                app: app.as_deref(),
             };
             let device = match displays.stored_for(key, instance) {
                 Ok(device) => device,
@@ -844,6 +868,7 @@ async fn run_in<V: Validate>(
             device,
             collection,
             workspace,
+            app,
             yes,
             overwrite,
         } => {
@@ -851,6 +876,7 @@ async fn run_in<V: Validate>(
                 device: device.as_deref(),
                 collection: collection.as_deref(),
                 workspace: workspace.as_deref(),
+                app: app.as_deref(),
             };
             let device = match displays.stored_for(key, instance) {
                 Ok(device) => device,

@@ -571,6 +571,12 @@ msgstr ""
 msgid "workspace {workspace}"
 msgstr ""
 
+#. TRANSLATORS: The heading of an app's settings in `sway-things get`.
+#: crates/cli/src/output.rs
+#, rust-format
+msgid "app {app}"
+msgstr ""
+
 #. TRANSLATORS: The heading of a display's settings in `sway-things get`.
 #: crates/cli/src/output.rs
 #, rust-format

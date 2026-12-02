@@ -166,6 +166,9 @@ pub(crate) fn list(all: &[Shown], paths: &Paths, out: &mut Stream<'_>) {
                 } else if of_workspace(shown.key) {
                     // TRANSLATORS: The heading of a workspace's settings in `sway-things get`.
                     trf(msg!("workspace {workspace}"), &[("workspace", device)])
+                } else if of_scope(shown.key, Scope::PerApp) {
+                    // TRANSLATORS: The heading of an app's settings in `sway-things get`.
+                    trf(msg!("app {app}"), &[("app", device)])
                 } else if for_displays(shown.key) {
                     // TRANSLATORS: The heading of a display's settings in `sway-things get`.
                     trf(msg!("display {display}"), &[("display", device)])
@@ -184,12 +187,13 @@ pub(crate) fn list(all: &[Shown], paths: &Paths, out: &mut Stream<'_>) {
     }
 }
 
-/// The setting `key` as the user names it: with `--device`, `--collection` or `--workspace`, if
-/// it is for one.
+/// The setting `key` as the user names it: with `--device`, `--collection`, `--workspace` or
+/// `--app`, if it is for one.
 pub(crate) fn name(key: &str, device: Option<&str>) -> String {
     match device {
         Some(collection) if of_collection(key) => format!("{key} --collection {collection}"),
         Some(workspace) if of_workspace(key) => format!("{key} --workspace {workspace}"),
+        Some(app) if of_scope(key, Scope::PerApp) => format!("{key} --app {app}"),
         Some(device) => format!("{key} --device {device}"),
         None => key.to_owned(),
     }
@@ -212,9 +216,14 @@ fn of_collection(key: &str) -> bool {
 
 /// Whether the setting `key` is one of a workspace.
 fn of_workspace(key: &str) -> bool {
+    of_scope(key, Scope::PerWorkspace)
+}
+
+/// Whether the setting `key` has the scope `scope`.
+fn of_scope(key: &str, scope: Scope) -> bool {
     Registry::builtin()
         .get(key)
-        .is_some_and(|setting| setting.scope() == Scope::PerWorkspace)
+        .is_some_and(|setting| setting.scope() == scope)
 }
 
 /// A line of a generated file that sway rejected, with the settings it comes from.

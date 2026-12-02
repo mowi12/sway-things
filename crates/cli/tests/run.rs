@@ -840,6 +840,7 @@ fn commands_parse_as_documented() {
             device: None,
             collection: None,
             workspace: None,
+            app: None,
             json: true
         })
     );
@@ -858,11 +859,21 @@ fn commands_parse_as_documented() {
             device: None,
             collection: None,
             workspace: Some("3: mail".to_owned()),
+            app: None,
             json: false
         })
     );
     assert!(
         Cli::try_parse_from(["sway-things", "get", "--workspace", "3", "--device", "x"]).is_err()
+    );
+    let cli =
+        Cli::try_parse_from(["sway-things", "reset", "app_rule.opacity", "--app", "foot"]).unwrap();
+    assert!(matches!(
+        cli.command,
+        Some(Command::Reset { app: Some(app), .. }) if app == "foot"
+    ));
+    assert!(
+        Cli::try_parse_from(["sway-things", "get", "--app", "foot", "--workspace", "3"]).is_err()
     );
     let cli = Cli::try_parse_from(["sway-things"]).unwrap();
     assert_eq!(cli.command, None);
