@@ -54,6 +54,13 @@ precedence = "override"
 SPDX-FileCopyrightText = "2026 Sway Things contributors"
 SPDX-License-Identifier = "GPL-3.0-or-later"
 
+# The logo as PNG, rendered from the SVG next to it, for places that take no SVG (avatars, the social preview).
+[[annotations]]
+path = "data/branding/*.png"
+precedence = "override"
+SPDX-FileCopyrightText = "2026 Sway Things contributors"
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
 # Screenshots of the app for the website, made by scripts/update-website-screenshots.sh.
 [[annotations]]
 path = "website/src/assets/screenshots/**"
