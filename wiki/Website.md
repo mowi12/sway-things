@@ -11,8 +11,9 @@ and a 404 page, in English (the imprint in German), and it serves the install sc
     pages, the command line example, the requirements and the installation commands per distribution (with the short
     lines that lead into them; longer notes stay in the README). The build fails when one of these sections changes
     shape, so a README change can't leave the site silently wrong;
-  - the logo from `data/branding/` (the lockup in the header and footer, the favicon) and the app icon from
-    `data/icons/` (on the 404 page), so a new logo reaches the site on its own;
+  - the logo from `data/branding/` (the lockup in the header and footer, the favicon, the social preview as every page's
+    `og:image` for link previews) and the app icon from `data/icons/` (on the 404 page), so a new logo reaches the site
+    on its own;
   - the released pages from `src/data/released-pages.json`, which the build checks against the README's feature list,
     and the version of the latest release from `Cargo.toml`;
   - the install command at the top, from the README's "One command";
