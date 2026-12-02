@@ -27,6 +27,7 @@ This wiki is for developers, human and AI. The user-facing overview is the [READ
 | ↳ [Website](Website.md) | sway-things.org |
 | [Sway Reference](Sway-Reference.md) | Verified facts about sway, SwayFX, the companion tools and the distributions, with sources |
 | [UX Concept](UX-Concept.md) | Window layout, navigation, search, apply model, indicators, first run, theming |
+| [Branding](Branding.md) | The logo, its files, colors, typeface and rules |
 | [Roadmap](Roadmap.md) | How work continues after v0.1, v1.0 criteria, the v0.1 scope |
 | [Releasing](Releasing.md) | The release steps and the dry run |
 | [Feature Catalog](Feature-Catalog.md) | The complete feature scope, per page, unordered, with the status of every item |
