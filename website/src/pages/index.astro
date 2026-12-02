@@ -225,8 +225,9 @@ const stackSizes = '(max-width: 640px) calc(100vw - 72px), 920px';
 </Base>
 
 <script is:inline>
-// Copy buttons, the distribution tabs, the gallery and the swaying stones. Without JavaScript every command stays
-// selectable, every distribution is shown one below the other, and the gallery scrolls sideways by hand.
+// Copy buttons, the distribution tabs, the switch between the two ways to run the script, the gallery and the swaying
+// stones. Without JavaScript every command stays selectable, every distribution and both ways to run the script are
+// shown one below the other, and the gallery scrolls sideways by hand.
 (() => {
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   const status = document.getElementById('copy-status');
@@ -280,6 +281,38 @@ const stackSizes = '(max-width: 640px) calc(100vw - 72px), 920px';
       pre.replaceWith(wrapper);
       wrapper.append(pre, button);
     }
+  }
+
+  // One command: the two ways to run the script share one block, and a switch on top of it picks the way. The line
+  // that leads into the second goes; the other short lines move below the block.
+  const one = document.getElementById('one-command');
+  const ways = one ? [...one.querySelectorAll('pre')].map((pre) => pre.closest('.code') ?? pre) : [];
+  if (ways.length === 2) {
+    const lead = ways[1].previousElementSibling;
+    if (lead?.tagName === 'P') lead.remove();
+    const notes = [...one.querySelectorAll(':scope > p')];
+    const group = document.createElement('div');
+    group.className = 'ways';
+    group.setAttribute('role', 'group');
+    group.setAttribute('aria-label', 'How to run the script');
+    const buttons = ['Run directly', 'Read it first'].map((label, i) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = label;
+      button.addEventListener('click', () => show(i));
+      group.append(button);
+      return button;
+    });
+    const show = (index) => {
+      buttons.forEach((button, i) => button.setAttribute('aria-pressed', String(i === index)));
+      ways.forEach((way, i) => (way.hidden = i !== index));
+    };
+    const way = document.createElement('div');
+    way.className = 'way';
+    ways[0].before(way);
+    way.append(group, ...ways);
+    way.after(...notes);
+    show(0);
   }
 
   // Tabs: one installation method at a time. A link to a method's anchor opens its tab.
@@ -1140,6 +1173,37 @@ pre {
 .needs-groups h3 {
   margin: 0;
   font-size: 1.05rem;
+}
+
+/* The switch between the two ways to run the script: tabs on top of the block they change. */
+.method :global(.ways) {
+  display: flex;
+  gap: 4px;
+}
+
+.method :global(.ways button) {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 12px 12px 0 0;
+  background: transparent;
+  color: var(--band-ink-muted);
+  font: 600 0.95rem var(--font-text);
+  cursor: pointer;
+  transition: background-color 0.15s ease-out, color 0.15s ease-out;
+}
+
+.method :global(.ways button:hover) {
+  color: var(--band-ink);
+}
+
+.method :global(.ways button[aria-pressed="true"]) {
+  background: var(--code-bg-deep);
+  color: var(--code-ink);
+}
+
+.method :global(.way pre) {
+  border-top-left-radius: 0;
 }
 
 .more {

@@ -47,8 +47,9 @@ and a 404 page, in English (the imprint in German), and it serves the install sc
 - **Performance and privacy.** No cookies, no analytics, no request to another server. The IBM Plex faces come from the
   `@fontsource` packages, Latin only, the heading and body faces preloaded (`src/lib/fonts.mjs`); their SIL Open Font
   License is served at `/fonts/LICENSE.txt`. The only script is a small inline one: copy buttons for the install
-  commands, tabs for the installation methods, the scroll motion and the gallery's drift. Without it the commands stay
-  selectable, the methods are shown one below the other and the gallery scrolls by hand. Astro's telemetry is off
+  commands, tabs for the installation methods, a switch between running the install script directly and reading it
+  first, the scroll motion and the gallery's drift. Without it the commands stay selectable, the methods and both ways
+  to run the script are shown one below the other and the gallery scrolls by hand. Astro's telemetry is off
   (`ASTRO_TELEMETRY_DISABLED`).
 - **Packages.** `website/package.json` pins exact versions, `package-lock.json` is committed, and Dependabot groups
   their updates. `scripts/check-npm-licenses.sh` checks the licenses of the website's and the check tools' packages
