@@ -28,13 +28,14 @@ The open form is only used at 32 px and above; below that, use the contained for
 | `avatar.svg`, `avatar.png` (512 px) | Full-bleed graphite square, the stones scaled into the inscribed circle | GitHub and chat avatars, which are cropped to a circle |
 | `mark.svg`, `mark-dark.svg` | The open form, for light and for dark backgrounds | Next to text set by hand |
 | `lockup.svg`, `lockup-dark.svg` | The open form with the name, the name as outlines | Headers, documents, slides |
-| `social-preview.svg`, `social-preview.png` (1280 × 640) | Icon, name and tagline on paper | The repository's social preview |
+| `social-preview.svg`, `social-preview.png` (1280 × 640) | Icon, name and tagline on paper | The repository's social preview and the website's link previews |
 
 The app icon has no dark variant: the freedesktop icon theme specification has none for app icons, and the graphite
 square reads on light and dark panels alike. The inverted icon is only for places that switch on their own (the README,
 the favicon, a website).
 
-The social preview is uploaded by hand on GitHub under Settings → General → Social preview.
+The social preview is uploaded by hand on GitHub under Settings → General → Social preview; the website reads it from
+`data/branding/` as the `og:image` of every page.
 
 ## Colors
 
