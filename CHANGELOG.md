@@ -2,6 +2,25 @@
 
 All notable changes to Sway Things, written for users. git-cliff drafts each section from the Conventional Commits.
 
+## 0.9.0 (2026-12-02)
+
+A new look without new pages: Sway Things has a new logo and app icon, and the website is redesigned to match.
+
+### App
+
+- A new app icon, in your app menu, the window list and software centers.
+
+### Website
+
+- sway-things.org has a new design. The requirements are grouped by page, and the install command shows both ways to run
+  the install script.
+
+### Packages
+
+- Same distributions as 0.8: openSUSE Tumbleweed, Fedora 43 and 44, Debian 13 and Ubuntu 26.04 from the openSUSE Build
+  Service; Fedora Rawhide and Debian unstable on a best-effort basis. No new requirements.
+- The Fedora package no longer runs out of memory while its tests build on aarch64.
+
 ## 0.8.0 (2026-12-01)
 
 A new Power & Lock page locks the screen, turns it off and suspends after a while, sets the lock screen's look, switches
