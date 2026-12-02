@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-02 12:41+0100\n"
+"POT-Creation-Date: 2026-12-02 13:48+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -5042,7 +5042,7 @@ msgstr ""
 msgid "shape"
 msgstr ""
 
-#: crates/core/src/registry/bar.rs
+#: crates/core/src/registry/bar.rs crates/core/src/registry/windows.rs
 msgid "Opacity"
 msgstr ""
 
@@ -5052,6 +5052,7 @@ msgstr ""
 
 #: crates/core/src/registry/bar.rs crates/core/src/registry/effects.rs
 #: crates/core/src/registry/notifications.rs
+#: crates/core/src/registry/windows.rs
 msgid "transparency"
 msgstr ""
 
@@ -5059,7 +5060,7 @@ msgstr ""
 msgid "transparent"
 msgstr ""
 
-#: crates/core/src/registry/bar.rs
+#: crates/core/src/registry/bar.rs crates/core/src/registry/windows.rs
 msgid "alpha"
 msgstr ""
 
@@ -9881,6 +9882,26 @@ msgstr ""
 
 #: crates/core/src/registry/windows.rs
 #, rust-format
+msgid "a change by an amount: {text}"
+msgstr ""
+
+#: crates/core/src/registry/windows.rs
+#, rust-format
+msgid "not an opacity: {text}"
+msgstr ""
+
+#: crates/core/src/registry/windows.rs
+#, rust-format
+msgid "out of range [0, 1]: {value}"
+msgstr ""
+
+#: crates/core/src/registry/windows.rs
+#, rust-format
+msgid "below {least}: {value}"
+msgstr ""
+
+#: crates/core/src/registry/windows.rs
+#, rust-format
 msgid "negative padding: {px}"
 msgstr ""
 
@@ -10031,6 +10052,26 @@ msgstr ""
 
 #: crates/core/src/registry/windows.rs
 msgid "height"
+msgstr ""
+
+#: crates/core/src/registry/windows.rs crates/gui/src/widgets/app_opacity.rs
+msgid "Opacity per app"
+msgstr ""
+
+#: crates/core/src/registry/windows.rs
+msgid "1 is opaque; the app's windows change at once"
+msgstr ""
+
+#: crates/core/src/registry/windows.rs
+msgid "translucent"
+msgstr ""
+
+#: crates/core/src/registry/windows.rs
+msgid "see-through"
+msgstr ""
+
+#: crates/core/src/registry/windows.rs
+msgid "for_window"
 msgstr ""
 
 #: crates/core/src/registry/words.rs
@@ -10337,6 +10378,16 @@ msgstr ""
 
 #: crates/core/src/state/mod.rs
 #, rust-format
+msgid "app_rule.{app} is not a table for an app"
+msgstr ""
+
+#: crates/core/src/state/mod.rs
+#, rust-format
+msgid "{key} isn't a setting of an app (app {app})"
+msgstr ""
+
+#: crates/core/src/state/mod.rs
+#, rust-format
 msgid "{key} can't be set for a single device or display"
 msgstr ""
 
@@ -10393,6 +10444,21 @@ msgstr ""
 #: crates/core/src/state/mod.rs crates/gui/src/widgets/workspace_gaps.rs
 #, rust-format
 msgid "{workspace} can't be the name of a workspace here"
+msgstr ""
+
+#: crates/core/src/state/mod.rs
+#, rust-format
+msgid "{key} isn't a setting of an app"
+msgstr ""
+
+#: crates/core/src/state/mod.rs
+#, rust-format
+msgid "{key} is a setting of an app; name it with --app"
+msgstr ""
+
+#: crates/core/src/state/mod.rs crates/gui/src/widgets/app_picker.rs
+#, rust-format
+msgid "{app} can't be the app_id or class of an app"
 msgstr ""
 
 #: crates/core/src/state/mod.rs
@@ -11290,6 +11356,65 @@ msgstr ""
 msgid "Sway wasn’t reloaded: {error}."
 msgstr ""
 
+#: crates/gui/src/widgets/app_opacity.rs
+msgid ""
+"The windows of these apps are see-through, matched by their app_id or class"
+msgstr ""
+
+#: crates/gui/src/widgets/app_opacity.rs
+#, rust-format
+msgid "Opacity of {app}"
+msgstr ""
+
+#: crates/gui/src/widgets/app_opacity.rs
+msgid "Make the app's windows opaque again"
+msgstr ""
+
+#: crates/gui/src/widgets/app_opacity.rs
+#, rust-format
+msgid "Remove the opacity of {app}"
+msgstr ""
+
+#: crates/gui/src/widgets/app_picker.rs
+msgid "Apps with open windows"
+msgstr ""
+
+#: crates/gui/src/widgets/app_picker.rs
+msgid "app_id or class, e.g. foot"
+msgstr ""
+
+#: crates/gui/src/widgets/app_picker.rs
+msgid "app_id or class of the app"
+msgstr ""
+
+#: crates/gui/src/widgets/app_picker.rs crates/gui/src/widgets/apps/dialogs.rs
+#: crates/gui/src/widgets/bar/dialog.rs
+#: crates/gui/src/widgets/printers/dialogs.rs
+msgid "Add"
+msgstr ""
+
+#: crates/gui/src/widgets/app_picker.rs
+msgid "Add app…"
+msgstr ""
+
+#: crates/gui/src/widgets/app_picker.rs
+msgid "Without a sway session, type the app's app_id or class."
+msgstr ""
+
+#: crates/gui/src/widgets/app_picker.rs
+msgid "No app has a window open."
+msgstr ""
+
+#: crates/gui/src/widgets/app_picker.rs
+#, rust-format
+msgid "The open windows can't be read: {error}"
+msgstr ""
+
+#: crates/gui/src/widgets/app_picker.rs
+#, rust-format
+msgid "{app} · {count} windows"
+msgstr ""
+
 #: crates/gui/src/widgets/apps/autostart.rs
 msgid "Add App…"
 msgstr ""
@@ -11468,11 +11593,6 @@ msgstr ""
 
 #: crates/gui/src/widgets/apps/dialogs.rs
 msgid "Add a Command"
-msgstr ""
-
-#: crates/gui/src/widgets/apps/dialogs.rs crates/gui/src/widgets/bar/dialog.rs
-#: crates/gui/src/widgets/printers/dialogs.rs
-msgid "Add"
 msgstr ""
 
 #: crates/gui/src/widgets/apps/dialogs.rs

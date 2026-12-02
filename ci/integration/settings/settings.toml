@@ -63,6 +63,12 @@ outer = 24
 [workspace.9.gaps]
 inner = 16
 
+[app_rule.foot]
+opacity = 0.85
+
+[app_rule."org.gnome.Nautilus"]
+opacity = 0.95
+
 [windows.focused]
 text = "#eeeeee"
 child_border = "#3b6e4f"

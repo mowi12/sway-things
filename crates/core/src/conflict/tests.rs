@@ -479,3 +479,51 @@ fn workspace_lines_count_for_their_workspace_only() {
     let pixels = status("workspace 3 gaps inner 4px\n");
     assert!(!report(&pixels, GAPS, Some("3")).lines()[0].is_effective());
 }
+
+#[test]
+fn for_window_lines_count_for_the_one_app_they_name() {
+    const OPACITY: &str = "app_rule.opacity";
+    let config = status(&format!(
+        "for_window [app_id=\"foot\"] opacity 0.8\n\
+         for_window [class=\"^Steam$\"] opacity set 0.9\n\
+         for_window [app_id=\"foot\" title=\"vim\"] opacity 0.5\n\
+         for_window [app_id=\"foot\"] border pixel 2\n\
+         {INCLUDE}\n\
+         for_window [app_id=\"^foot\\\\z\"] OPACITY 0.7\n"
+    ));
+    let foot = report(&config, OPACITY, Some("foot"));
+    assert_eq!(numbers(foot.overridden()), [1]);
+    assert_eq!(foot.overriding().map(UserLine::line), Some(6));
+    assert_eq!(
+        foot.user_value().map(|line| &line.value),
+        Some(&Ok(Value::Decimal(0.7)))
+    );
+    let steam = report(&config, OPACITY, Some("Steam"));
+    assert_eq!(
+        steam.user_value().map(|line| &line.value),
+        Some(&Ok(Value::Decimal(0.9)))
+    );
+    assert_eq!(report(&config, OPACITY, Some("kitty")).lines(), []);
+    let all = report(&config, OPACITY, None);
+    assert_eq!(
+        all.lines()
+            .iter()
+            .map(|line| line.reach.clone())
+            .collect::<Vec<_>>(),
+        [
+            Reach::Device("foot".to_owned()),
+            Reach::Device("Steam".to_owned()),
+            Reach::Device("foot".to_owned()),
+        ]
+    );
+    // sway takes what is below our least opacity, and refuses what is out of range.
+    let faint = status(
+        "for_window [app_id=\"foot\"] opacity 0.05\nfor_window [app_id=\"foot\"] opacity 2\n",
+    );
+    let lines = report(&faint, OPACITY, Some("foot"));
+    assert!(matches!(
+        lines.lines()[0].value,
+        Err(ReadError::Unsupported(_))
+    ));
+    assert!(!lines.lines()[1].is_effective());
+}

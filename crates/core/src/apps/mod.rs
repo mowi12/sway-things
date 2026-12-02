@@ -16,6 +16,7 @@
 //! - [`files`]: the files of other programs Sway Things writes for the page, each only if it is
 //!   its own.
 //! - [`launch`]: starting an app by its desktop file ID, for `sway-things hook launch`.
+//! - [`windows`]: the apps with open windows, for picking one by its windows.
 
 pub mod autostart;
 pub mod entry;
@@ -26,5 +27,6 @@ pub mod launchers;
 pub mod mime;
 #[cfg(test)]
 mod tests;
+pub mod windows;
 
 pub use installed::App;

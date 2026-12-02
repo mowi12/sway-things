@@ -19,7 +19,7 @@ use super::{
 use crate::model::Model;
 use crate::widgets::displays::{self, Arrangement};
 use crate::widgets::{
-    SettingRow, WorkspaceGaps, apps, bar, capture, cursor, environment, keyboard, look,
+    AppOpacity, SettingRow, WorkspaceGaps, apps, bar, capture, cursor, environment, keyboard, look,
     night_light, notifications, shortcuts, workspace_gaps,
 };
 
@@ -147,8 +147,12 @@ pub(super) fn after_rows(
 }
 
 /// The widget of `setting`'s page in place of its row, above the rows of its section: the
-/// Environment page's list of variables.
+/// Environment page's list of variables, the Windows page's list of apps with an opacity of their
+/// own.
 pub(super) fn instead(model: &Model, setting: &'static Setting) -> Option<gtk::Widget> {
+    if setting.scope() == Scope::PerApp {
+        return Some(AppOpacity::new(model).widget().clone().upcast());
+    }
     environment::instead(model, setting)
 }
 
@@ -157,8 +161,8 @@ pub(super) fn instead(model: &Model, setting: &'static Setting) -> Option<gtk::W
 /// themes, the screens, the installed apps), following what they depend on. A setting of Keyboard
 /// Shortcuts or Apps & Autostart may have no row ([`shortcuts::has_row`], [`apps::has_row`]).
 pub(super) fn row(model: &Model, setting: &'static Setting) -> Option<SettingRow> {
-    // A setting of a workspace has a row per workspace, in the list below the outer gaps.
-    if setting.scope() == Scope::PerWorkspace {
+    // A setting of a workspace or an app has a row per workspace or app, in a list of its own.
+    if matches!(setting.scope(), Scope::PerWorkspace | Scope::PerApp) {
         return None;
     }
     if !shortcuts::has_row(model, setting)

@@ -38,6 +38,13 @@ mod controls;
 mod indicators;
 
 pub(super) use self::controls::shows_directives;
+
+/// Whether the reset button of the row of `setting` for `device` sets the default and keeps a
+/// stored value: one app is listed while it has a value, so going back to the default keeps it in
+/// the list, and only its remove button takes it out.
+fn resets_in_place(setting: &Setting, device: Option<&str>) -> bool {
+    setting.scope() == Scope::PerApp && device.is_some()
+}
 use self::controls::{color, control, number, show_value};
 pub(crate) use self::indicators::tilde;
 use self::indicators::{conflict_line, note};
@@ -49,7 +56,7 @@ use gtk::prelude::*;
 use gtk::subclass::prelude::*;
 use sway_things_core::outputs;
 use sway_things_core::paths::Layer;
-use sway_things_core::registry::{Font, Setting, Value};
+use sway_things_core::registry::{Font, Scope, Setting, Value};
 
 use super::RowLayout;
 use crate::i18n::{msg, tr};
@@ -398,14 +405,20 @@ impl SettingRow {
         })
     }
 
-    /// Removes the stored value.
+    /// Removes the stored value, or, in a row that [keeps its value](resets_in_place), sets the
+    /// default.
     pub fn reset(&self) {
         let imp = self.imp();
         let (Some(setting), Some(model)) = (self.setting(), imp.model.get()) else {
             return;
         };
         self.show_error(None);
-        model.reset(setting.key(), imp.device.borrow().as_deref());
+        let device = imp.device.borrow().clone();
+        if resets_in_place(setting, device.as_deref()) {
+            model.set(setting.key(), device.as_deref(), setting.default_value());
+        } else {
+            model.reset(setting.key(), device.as_deref());
+        }
     }
 
     /// Moves the stored value to the host overlay (`host`) or the shared file.
@@ -502,6 +515,15 @@ impl SettingRow {
         self.show_error(None);
         self.refresh();
         self.emit_by_name::<()>("device-changed", &[]);
+    }
+
+    /// Shows `title` and `subtitle` in place of the setting's, for a row of one instance that is
+    /// better named by it (an app by its name and identifier).
+    pub fn set_heading(&self, title: &str, subtitle: &str) {
+        let imp = self.imp();
+        imp.title.set_text(title);
+        imp.subtitle.set_text(subtitle);
+        imp.subtitle.set_visible(!subtitle.is_empty());
     }
 
     /// Adds `widget` after the row's own control, for a page that splits one value over two

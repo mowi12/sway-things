@@ -82,7 +82,7 @@ pub use setting::{
 };
 pub use sway::{
     Block, ConfigFile, Context, Defaults, Directive, RenderError, RenderFn, SwayMapping, Values,
-    workspace_line,
+    app_line, workspace_line,
 };
 pub use value::{Choice, Kind, Value, ValueError};
 
@@ -264,7 +264,7 @@ impl Registry {
     ) -> Result<String, RenderError> {
         let skip = match setting.sway().map(|mapping| mapping.directive().block) {
             Some(Block::Input | Block::Seat | Block::Output) => 2,
-            Some(Block::Top | Block::Workspace) | None => 0,
+            Some(Block::Top | Block::Workspace | Block::App) | None => 0,
         };
         let lines = self
             .render(setting, values, device, Target::Config)?

@@ -223,6 +223,10 @@ the config or the settings files changed on disk.
 - **`workspace <name>` directives** (`workspace 3: mail gaps inner 4`) count for the workspace whose name is every word
   before the keyword, joined with spaces, as sway reads them; names compare exactly (`strcmp`). A line with `output`
   sets the workspace's displays instead. In a report for no workspace, each line is listed with its own.
+- **`for_window <criteria> <command>` directives** count for an app when the criteria name only it: one `app_id` or
+  `class` token whose value is a plain name, optionally anchored (`[app_id="foot"]`, `[class="^Steam$"]`); the name
+  compares exactly, as the anchored regex would. Rules with more criteria or other regex syntax aren't read. In a report
+  for no app, each line is listed with its own.
 - **`input` options** merge per device. For one device the last line wins among those for `*`, for its type and for its
   identifier, in config order: sway's `store_input_config` merges each kind onto the others as it reads them.
   Identifiers and types compare exactly (`strcmp`). In a report for a whole input type, a line for one device is listed

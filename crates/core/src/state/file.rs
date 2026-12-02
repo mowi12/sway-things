@@ -11,7 +11,7 @@ use super::ProblemKind;
 use crate::command::Color;
 use crate::command::input::InputSelector;
 use crate::command::output::OutputSelector;
-use crate::command::window::Workspace;
+use crate::command::window::{App, Workspace};
 use crate::registry::{Kind, Registry, Setting, Value, ValueError};
 use crate::wallpaper::is_collection_name;
 
@@ -30,6 +30,10 @@ const COLLECTION_PREFIX: &str = "collection.";
 /// with.
 const WORKSPACE_TABLE: &str = "workspace";
 const WORKSPACE_PREFIX: &str = "workspace.";
+/// The table of the values for one app; `app` holds the preferences of Sway Things. Its keys
+/// leave out the `app_rule.` they all start with.
+const APP_TABLE: &str = "app_rule";
+const APP_PREFIX: &str = "app_rule.";
 
 /// The values of one file, by key.
 pub(super) type Values = BTreeMap<&'static str, Value>;
@@ -96,7 +100,7 @@ impl SettingsFile {
         for (name, item) in document.iter() {
             match name {
                 VERSION_KEY => {}
-                DEVICE_TABLE | OUTPUT_TABLE | COLLECTION_TABLE | WORKSPACE_TABLE => {
+                DEVICE_TABLE | OUTPUT_TABLE | COLLECTION_TABLE | WORKSPACE_TABLE | APP_TABLE => {
                     file.read_devices(name, item, registry);
                 }
                 _ => file.read(name.to_owned(), item, None, registry),
@@ -106,8 +110,8 @@ impl SettingsFile {
         file
     }
 
-    /// Reads the `device`, `display`, `collection` or `workspace` table: one table of values per
-    /// input device, output, collection or workspace.
+    /// Reads the `device`, `display`, `collection`, `workspace` or `app_rule` table: one table of
+    /// values per input device, output, collection, workspace or app.
     fn read_devices(&mut self, table_name: &str, item: &Item, registry: &'static Registry) {
         let Some(devices) = item.as_table_like() else {
             self.problems.push(ProblemKind::UnknownKey {
@@ -121,6 +125,7 @@ impl SettingsFile {
                 OUTPUT_TABLE => OutputSelector::output(device).is_ok(),
                 COLLECTION_TABLE => is_collection_name(device),
                 WORKSPACE_TABLE => Workspace::new(device).is_ok(),
+                APP_TABLE => App::new(device).is_ok(),
                 _ => InputSelector::device(device).is_ok(),
             };
             let prefix = key_prefix(table_name);
@@ -140,6 +145,9 @@ impl SettingsFile {
                     },
                     WORKSPACE_TABLE => ProblemKind::InvalidWorkspace {
                         workspace: device.to_owned(),
+                    },
+                    APP_TABLE => ProblemKind::InvalidApp {
+                        app: device.to_owned(),
                     },
                     _ => ProblemKind::InvalidDevice {
                         device: device.to_owned(),
@@ -180,6 +188,10 @@ impl SettingsFile {
                         WORKSPACE_TABLE => ProblemKind::NotPerWorkspace {
                             key,
                             workspace: device.to_owned(),
+                        },
+                        APP_TABLE => ProblemKind::NotPerApp {
+                            key,
+                            app: device.to_owned(),
                         },
                         _ => ProblemKind::NotPerDevice {
                             key,
@@ -359,7 +371,8 @@ pub(super) enum FileError {
 /// The path of a setting in the document: the key's segments, for one input device below
 /// `device."<identifier>"`, for one output below `display."<identifier>"`, for one collection
 /// below `collection."<name>"` without the `collection.` of the key, for one workspace below
-/// `workspace."<name>"` without the `workspace.` of the key.
+/// `workspace."<name>"` without the `workspace.` of the key, for one app below `app_rule."<id>"`
+/// without the `app_rule.` of the key.
 fn path<'a>(setting: &'a Setting, device: Option<&'a str>) -> Vec<&'a str> {
     let table = setting.device_table().unwrap_or(DEVICE_TABLE);
     let key = setting.key();
@@ -374,12 +387,13 @@ fn path<'a>(setting: &'a Setting, device: Option<&'a str>) -> Vec<&'a str> {
         .collect()
 }
 
-/// What the keys in the tables of `table` leave out: the part every key of a collection or a
-/// workspace starts with.
+/// What the keys in the tables of `table` leave out: the part every key of a collection, a
+/// workspace or an app starts with.
 fn key_prefix(table: &str) -> &'static str {
     match table {
         COLLECTION_TABLE => COLLECTION_PREFIX,
         WORKSPACE_TABLE => WORKSPACE_PREFIX,
+        APP_TABLE => APP_PREFIX,
         _ => "",
     }
 }

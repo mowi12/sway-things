@@ -13,7 +13,7 @@ use super::setting::Scope;
 use super::value::{Kind, Value, ValueError};
 use crate::command::input::{Input, InputError, InputSelector};
 use crate::command::output::{Output, OutputError, OutputSelector};
-use crate::command::window::{WindowError, Workspace};
+use crate::command::window::{App, WindowError, Workspace};
 use crate::command::{Color, CommandError, OutOfRange, SwayCmd, Target};
 use crate::i18n::Text;
 use crate::msg;
@@ -37,6 +37,10 @@ pub enum Block {
     /// every argument before the directive's name, as sway joins them; which names count follows
     /// from the selected workspace.
     Workspace,
+    /// After `for_window <criteria>` at the top level, where the criteria name one app by its
+    /// `app_id` or `class` ([`single_app`](crate::command::single_app)), e.g.
+    /// `for_window [app_id="foot"] opacity 0.9`. Which apps count follows from the selected app.
+    App,
 }
 
 /// The sway directive a setting maps to. Conflict detection looks for it in the user's config, and
@@ -90,6 +94,16 @@ impl Directive {
     pub const fn workspace(name: &'static str) -> Self {
         Self {
             block: Block::Workspace,
+            name,
+            arguments: &[],
+            except: &[],
+        }
+    }
+
+    /// A command of `for_window` rules for one app, e.g. `opacity`.
+    pub const fn app(name: &'static str) -> Self {
+        Self {
+            block: Block::App,
             name,
             arguments: &[],
             except: &[],
@@ -212,12 +226,16 @@ impl SwayMapping {
             let (_, rest) = workspace_line(directive, self.directive.name)?;
             return self.leading(rest);
         }
+        if self.directive.block == Block::App {
+            let (_, rest) = app_line(directive, self.directive.name)?;
+            return self.leading(rest);
+        }
         let block = match self.directive.block {
             Block::Top => directive.block.is_empty(),
             Block::Input => is_block(directive, "input"),
             Block::Seat => is_block(directive, "seat"),
             Block::Output => is_block(directive, "output"),
-            Block::Workspace => false,
+            Block::Workspace | Block::App => false,
         };
         if !block || !directive.name.eq_ignore_ascii_case(self.directive.name) {
             return None;
@@ -243,6 +261,25 @@ impl SwayMapping {
                 .all(|(expected, arg)| arg.eq_ignore_ascii_case(expected)))
         .then_some(rest)
     }
+}
+
+/// The app and the arguments after `command` of a top-level `for_window <criteria> <command> …`
+/// line whose criteria name one app ([`single_app`](crate::command::single_app)). The command
+/// compares without regard to case, as sway finds its handlers.
+pub fn app_line<'a>(
+    directive: &'a sway_config::Directive,
+    command: &str,
+) -> Option<(String, &'a [String])> {
+    if !directive.block.is_empty() || !directive.name.eq_ignore_ascii_case("for_window") {
+        return None;
+    }
+    let [criteria, name, rest @ ..] = directive.args.as_slice() else {
+        return None;
+    };
+    if !name.eq_ignore_ascii_case(command) {
+        return None;
+    }
+    Some((crate::command::single_app(criteria)?, rest))
 }
 
 /// The workspace name and the arguments after `keyword` of a top-level `workspace <name>
@@ -383,6 +420,19 @@ impl Context<'_> {
     pub fn workspace(&self) -> Result<Workspace, RenderError> {
         match (self.scope, self.device) {
             (Scope::PerWorkspace, Some(name)) => Ok(Workspace::new(name)?),
+            _ => Err(RenderError::NotPerDevice),
+        }
+    }
+
+    /// The builder of the rules for the app the setting is rendered for.
+    ///
+    /// # Errors
+    ///
+    /// [`RenderError::NotPerDevice`] if the setting's scope isn't [`Scope::PerApp`] or no app is
+    /// selected, [`RenderError::Window`] if the identifier can't be used.
+    pub fn app(&self) -> Result<App, RenderError> {
+        match (self.scope, self.device) {
+            (Scope::PerApp, Some(id)) => Ok(App::new(id)?),
             _ => Err(RenderError::NotPerDevice),
         }
     }

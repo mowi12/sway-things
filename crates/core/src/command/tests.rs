@@ -7,6 +7,7 @@ use regex::Regex;
 use super::model::{self, Bytes, Parsed};
 use super::{
     BoolStyle, Color, CommandError, Criteria, CriteriaKey, SwayCmd, SwayText, Target, TextError,
+    single_app,
 };
 use crate::version::SwayFxVersion;
 
@@ -475,6 +476,15 @@ proptest! {
     #![proptest_config(ProptestConfig::with_cases(2000))]
 
     #[test]
+    fn the_rules_of_an_app_name_it_when_read_back(target in target(), id in sway_text()) {
+        let app = crate::command::window::App::new(id.as_str()).unwrap();
+        for cmd in app.opacity(0.5).unwrap() {
+            let argv = argv_for(target, &cmd.render(target).unwrap()).map_err(TestCaseError::fail)?;
+            prop_assert_eq!(single_app(&argv[1]), Some(id.as_str().to_owned()));
+        }
+    }
+
+    #[test]
     fn text_arrives_unchanged(target in target(), first in sway_text(), second in sway_text()) {
         let cmd = SwayCmd::new("workspace")
             .text(first.clone())
@@ -566,4 +576,30 @@ fn con_id_criteria_name_a_container_by_number() {
         both.render(Target::Ipc).unwrap(),
         "[con_id=7 app_id=\"^a\\x{2e}b\\z\"] focus"
     );
+}
+
+#[test]
+fn criteria_written_by_hand_name_one_app_or_none() {
+    for (raw, app) in [
+        (r#"[app_id="foot"]"#, Some("foot")),
+        (r#"[app_id="^foot$"]"#, Some("foot")),
+        (r#"[class = "^Steam\z"]"#, Some("Steam")),
+        ("[app_id=foot]", Some("foot")),
+        (
+            r#"[app_id="org\.gnome\.Nautilus"]"#,
+            Some("org.gnome.Nautilus"),
+        ),
+        (r#"[app_id="say \"hi\""]"#, Some(r#"say "hi""#)),
+        (r#"[app_id="foot" title="vim"]"#, None),
+        ("[app_id=foot title=vim]", None),
+        (r#"[app_id="firefox.*"]"#, None),
+        (r#"[app_id="(foot|kitty)"]"#, None),
+        (r#"[app_id="\d+"]"#, None),
+        (r#"[title="foot"]"#, None),
+        ("[all]", None),
+        (r#"[app_id=""]"#, None),
+        ("app_id=foot", None),
+    ] {
+        assert_eq!(single_app(raw).as_deref(), app, "{raw}");
+    }
 }

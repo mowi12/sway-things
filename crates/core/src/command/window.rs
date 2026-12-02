@@ -419,6 +419,59 @@ pub fn opacity(value: f64) -> Result<SwayCmd, WindowError> {
     Ok(SwayCmd::new("opacity").float(value).runtime_only())
 }
 
+/// Builds the per-app rules of one app. An app is named by one identifier that matches the
+/// `app_id` of its Wayland windows and the `class` of its Xwayland ones, so each rule comes twice.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct App {
+    id: SwayText,
+}
+
+impl App {
+    /// An app by its `app_id` or `class`, e.g. `foot` or `Steam`.
+    ///
+    /// # Errors
+    ///
+    /// [`WindowError::Text`] for empty identifiers, control characters and backslashes.
+    pub fn new(id: &str) -> Result<Self, WindowError> {
+        Ok(Self {
+            id: SwayText::new(id)?,
+        })
+    }
+
+    /// The criteria that match the app's windows: by `app_id`, then by `class`.
+    fn criteria(&self) -> [Criteria; 2] {
+        [CriteriaKey::AppId, CriteriaKey::Class]
+            .map(|key| Criteria::new().exact(key, self.id.as_str()))
+    }
+
+    /// `for_window [app_id="^<id>\z"] opacity <value>`, and the same for `class`: the opacity of
+    /// the app's windows that open from now on.
+    ///
+    /// # Errors
+    ///
+    /// [`WindowError::OutOfRange`] outside 0 … 1 or for NaN.
+    pub fn opacity(&self, value: f64) -> Result<Vec<SwayCmd>, WindowError> {
+        self.criteria()
+            .into_iter()
+            .map(|criteria| Ok(SwayCmd::for_window(criteria, opacity(value)?)?))
+            .collect()
+    }
+
+    /// `[app_id="^<id>\z"] opacity <value>`, and the same for `class`: the opacity of the app's
+    /// open windows. sway reports a failure for each while no window matches. Only works over
+    /// IPC.
+    ///
+    /// # Errors
+    ///
+    /// [`WindowError::OutOfRange`] outside 0 … 1 or for NaN.
+    pub fn open_opacity(&self, value: f64) -> Result<Vec<SwayCmd>, WindowError> {
+        self.criteria()
+            .into_iter()
+            .map(|criteria| Ok(SwayCmd::with_criteria(criteria, opacity(value)?)?))
+            .collect()
+    }
+}
+
 /// Why a window command can't be built.
 #[derive(Debug, Clone, PartialEq)]
 pub enum WindowError {

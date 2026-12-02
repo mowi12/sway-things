@@ -232,7 +232,7 @@ Scanners (scanning is basic, see [Vision and Scope](Vision-and-Scope.md#scope-by
 - [x] 🟢 Title alignment and padding (`title_align`, `titlebar_padding`, `titlebar_border_thickness`)
 - [ ] 🟢 Color presets (e.g. Catppuccin, Nord, Gruvbox) applied in one click
 - [ ] 🟡 Match the accent color to the wallpaper (palette extraction)
-- [ ] 🟢 Per-app window opacity (`for_window [...] opacity` for new windows, `[...] opacity` for open ones)
+- [x] 🟢 Per-app window opacity (`for_window [...] opacity` for new windows, `[...] opacity` for open ones)
 - ~~🟡 Live preview of focused and unfocused windows (colors, borders, gaps, title bars)~~: sway applies these changes
   live, so the real windows already show them
 

@@ -61,7 +61,9 @@ use std::path::Path;
 
 use crate::devices::{Device, Devices};
 use crate::include::IncludeStatus;
-use crate::registry::{Block, ReadError, Registry, Scope, Setting, Value, workspace_line};
+use crate::registry::{
+    Block, ReadError, Registry, Scope, Setting, Value, app_line, workspace_line,
+};
 use crate::sway_config::Directive;
 
 /// Where a user's line runs, relative to the generated file of the setting.
@@ -208,6 +210,7 @@ impl Report {
                 Block::Seat => seat_reach(directive),
                 Block::Output => reach_output(directive, device, known.outputs),
                 Block::Workspace => reach_workspace(directive, mapping.directive().name, device),
+                Block::App => reach_app(directive, mapping.directive().name, device),
             };
             let Some(reach) = reach else { continue };
             lines.push(UserLine {
@@ -313,6 +316,17 @@ fn reach_workspace(directive: &Directive, keyword: &str, workspace: Option<&str>
     let (name, _) = workspace_line(directive, keyword)?;
     match workspace {
         Some(workspace) => (name == workspace).then_some(Reach::All),
+        None => Some(Reach::Device(name)),
+    }
+}
+
+/// Whether a `for_window` line for one app covers the app the report is for. The app's
+/// identifier compares exactly, as sway's anchored regex would. A report for no app covers each
+/// line's own one.
+fn reach_app(directive: &Directive, command: &str, app: Option<&str>) -> Option<Reach> {
+    let (name, _) = app_line(directive, command)?;
+    match app {
+        Some(app) => (name == app).then_some(Reach::All),
         None => Some(Reach::Device(name)),
     }
 }

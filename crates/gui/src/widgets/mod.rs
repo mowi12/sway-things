@@ -3,6 +3,8 @@
 
 //! The building blocks of the app.
 
+pub(crate) mod app_opacity;
+pub(crate) mod app_picker;
 mod apps;
 mod bar;
 mod bluetooth;
@@ -51,6 +53,8 @@ pub(crate) mod workspace_gaps;
 mod workspaces;
 mod xkb_options;
 
+pub use app_opacity::AppOpacity;
+pub use app_picker::AppPicker;
 pub use apps::AutostartList;
 pub use bluetooth::{BluetoothPage, Bus as BluetoothBus};
 pub use brightness::panel_for as brightness_panel;

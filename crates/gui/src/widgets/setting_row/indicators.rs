@@ -140,7 +140,11 @@ impl SettingRow {
             .stored_in(setting, device)
             .filter(|_| !model.kanshi_sets_up(setting));
         let read_only = matches!(view.locked, Some(Locked::ReadOnly(_)));
-        imp.reset.set_child_visible(layer.is_some());
+        imp.reset.set_child_visible(
+            layer.is_some()
+                && !(super::resets_in_place(setting, device)
+                    && view.value == setting.default_value()),
+        );
         imp.reset.set_sensitive(!read_only);
         let to_config = layer.is_some() && model.resets_to_config(setting, device);
         imp.reset

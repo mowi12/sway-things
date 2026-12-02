@@ -1,16 +1,23 @@
 // SPDX-FileCopyrightText: 2026 Sway Things contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! The Windows page: the workspaces with gaps of their own.
+//! The Windows page: the workspaces with gaps of their own, the apps with an opacity of their
+//! own.
 
 use super::*;
 
 /// The checks of the Windows page's own widgets.
 pub(crate) fn check_windows() -> Vec<(String, Outcome)> {
-    vec![(
-        "windows page: workspaces get gaps of their own and lose them".to_owned(),
-        check_workspace_gaps(),
-    )]
+    vec![
+        (
+            "windows page: workspaces get gaps of their own and lose them".to_owned(),
+            check_workspace_gaps(),
+        ),
+        (
+            "windows page: apps get an opacity of their own and lose it".to_owned(),
+            check_app_opacity(),
+        ),
+    ]
 }
 
 const WORKSPACE_GAPS_INNER: &str = "workspace.gaps.inner";
@@ -109,6 +116,144 @@ pub(crate) fn check_workspace_gaps() -> Outcome {
                 (WORKSPACE_GAPS_OUTER, "5: web".to_owned()),
             ],
         &format!("  the list shows {:?} after removing", devices(&list)),
+    )?;
+    window.destroy();
+    Ok(())
+}
+
+const APP_OPACITY: &str = "app_rule.opacity";
+
+/// The apps in the list of apps with an opacity of their own, in order.
+fn apps(list: &gtk::Box) -> Vec<String> {
+    rows(list.upcast_ref())
+        .iter()
+        .map(|row| row.device().unwrap_or_default())
+        .collect()
+}
+
+/// The row of the app `id` in the list.
+fn app_row(list: &gtk::Box, id: &str) -> Result<SettingRow, String> {
+    rows(list.upcast_ref())
+        .into_iter()
+        .find(|row| row.device().as_deref() == Some(id))
+        .ok_or_else(|| format!("  no row of {id}"))
+}
+
+/// An app at the default has no reset button; the reset button of foot, at 0.8, sets it opaque
+/// and keeps it in the list.
+fn check_app_reset(fixture: &Fixture, list: &gtk::Box) -> Outcome {
+    ensure(
+        app_row(list, "org.gnome.Nautilus")?
+            .reset_button()
+            .is_none(),
+        "  an app at the default has a reset button",
+    )?;
+    app_row(list, "foot")?
+        .reset_button()
+        .ok_or("  no reset button of a changed app")?
+        .emit_clicked();
+    wait_for_model(&fixture.model)?;
+    let state = fixture.model.state().ok_or("  no state")?;
+    ensure(
+        state.get(APP_OPACITY, Some("foot")) == Some(&Value::Decimal(1.0)),
+        "  the reset app isn't opaque",
+    )?;
+    ensure(
+        apps(list) == ["foot", "org.gnome.Nautilus"],
+        &format!("  the list shows {:?} after a reset", apps(list)),
+    )?;
+    ensure(
+        app_row(list, "foot")?.reset_button().is_none(),
+        "  the reset app still has a reset button",
+    )
+}
+
+/// A stored app has its row; one typed into the picker starts opaque and reaches its open
+/// windows; the reset button of an app sets it opaque and keeps it listed; a removed one is made
+/// opaque again.
+pub(crate) fn check_app_opacity() -> Outcome {
+    let sway = obedient_with_inputs(SWAY_1_10, "[]");
+    let stored = "version = 1\n\n[app_rule.foot]\nopacity = 0.8\n";
+    let fixture = live_fixture(&sway, stored)?;
+    let window = open(&fixture, Page::Windows)?;
+    let content = window
+        .content()
+        .ok_or_else(|| "  no content pane".to_owned())?;
+    let list = all::<gtk::Box>(&content)
+        .into_iter()
+        .find(|widget| widget.has_css_class("st-app-opacity"))
+        .ok_or_else(|| "  no list of apps with an opacity of their own".to_owned())?;
+    ensure(
+        apps(&list) == ["foot"],
+        &format!("  the list shows {:?}", apps(&list)),
+    )?;
+    let entry = all::<gtk::Entry>(list.upcast_ref())
+        .into_iter()
+        .find(|entry| {
+            entry
+                .placeholder_text()
+                .is_some_and(|text| text.contains("app_id"))
+        })
+        .ok_or_else(|| "  no field for an app_id or class".to_owned())?;
+
+    // A backslash can't be part of a rule's criteria.
+    entry.set_text("a\\b");
+    entry.emit_activate();
+    wait_for_model(&fixture.model)?;
+    ensure(
+        sway.commands().is_empty(),
+        &format!("  an invalid app was added: {:?}", sway.commands()),
+    )?;
+
+    entry.set_text("org.gnome.Nautilus");
+    entry.emit_activate();
+    wait_for_model(&fixture.model)?;
+    let state = fixture.model.state().ok_or("  no state")?;
+    ensure(
+        state.get(APP_OPACITY, Some("org.gnome.Nautilus")) == Some(&Value::Decimal(1.0)),
+        "  the added app doesn't start opaque",
+    )?;
+    ensure(
+        sway.commands()
+            .iter()
+            .any(|command| command == r#"[app_id="^org\x{2e}gnome\x{2e}Nautilus\z"] opacity 1"#),
+        &format!("  sway got {:?}", sway.commands()),
+    )?;
+    ensure(
+        apps(&list) == ["foot", "org.gnome.Nautilus"],
+        &format!("  the list shows {:?} after adding", apps(&list)),
+    )?;
+    check_app_reset(&fixture, &list)?;
+    let before = sway.commands().len();
+
+    let remove = all::<gtk::Button>(list.upcast_ref())
+        .into_iter()
+        .find(|button| {
+            button.icon_name().as_deref() == Some("window-close-symbolic")
+                && button
+                    .tooltip_text()
+                    .is_some_and(|tip| tip.contains("opaque"))
+        })
+        .ok_or_else(|| "  no remove button".to_owned())?;
+    remove.emit_clicked();
+    wait_for_model(&fixture.model)?;
+    let state = fixture.model.state().ok_or("  no state")?;
+    ensure(
+        state.get(APP_OPACITY, Some("foot")).is_none(),
+        "  the removed app keeps its opacity",
+    )?;
+    ensure(
+        sway.commands()[before..]
+            .iter()
+            .any(|command| command == r#"[app_id="^foot\z"] opacity 1"#),
+        &format!(
+            "  the removed app's windows stay see-through: {:?}",
+            sway.commands()
+        ),
+    )?;
+    ensure(
+        apps(&list) == ["org.gnome.Nautilus"],
+        &format!("  the list shows {:?} after removing", apps(&list)),
     )?;
     window.destroy();
     Ok(())
