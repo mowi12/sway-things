@@ -1,0 +1,31 @@
+---
+// SPDX-FileCopyrightText: 2026 Sway Things contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+// The lockup of data/branding: the open mark with the name. On the page it follows the color scheme; on a dark band
+// (`dark`) it is always the version for dark backgrounds.
+import dark from '../../../data/branding/lockup-dark.svg?url';
+import light from '../../../data/branding/lockup.svg?url';
+
+interface Props {
+  height: number;
+  dark?: boolean;
+}
+
+const { height, dark: onDark = false } = Astro.props;
+// The lockup files are 531 × 108.
+const width = Math.round((height * 531) / 108);
+---
+
+{onDark ? <img src={dark} width={width} height={height} alt="Sway Things" /> : (
+   <picture>
+     <source media="(prefers-color-scheme: dark)" srcset={dark} />
+     <img src={light} width={width} height={height} alt="Sway Things" />
+   </picture>
+ )}
+
+<style>
+img {
+  display: block;
+}
+</style>

@@ -4,12 +4,10 @@
 // The SIL Open Font License of the IBM Plex fonts the site serves, which has to travel with the font files.
 
 import mono from '@fontsource/ibm-plex-mono/LICENSE?raw';
-import condensed from '@fontsource/ibm-plex-sans-condensed/LICENSE?raw';
 import sans from '@fontsource/ibm-plex-sans/LICENSE?raw';
 
 const sections = [
   ['IBM Plex Sans', sans],
-  ['IBM Plex Sans Condensed', condensed],
   ['IBM Plex Mono', mono],
 ];
 

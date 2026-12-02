@@ -42,7 +42,7 @@ function slug(text) {
   return text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 }
 
-/** The principles: `- **Title.** Text` items. */
+/** The principles: `- **Title.** Text` items, each with the first sentence of its text. */
 export async function principles() {
   const items = section('Principles').split(/^- /m).slice(1);
   if (items.length === 0) {
@@ -54,7 +54,10 @@ export async function principles() {
       if (!match) {
         throw new Error(`README.md: a principle doesn't start with a bold title: ${item.slice(0, 40)}`);
       }
-      return { title: match[1].replace(/\.$/, ''), html: await html(match[2].replace(/\s+/g, ' ')) };
+      // The site shows the first sentence; the README has the rest.
+      const text = match[2].replace(/\s+/g, ' ').trim();
+      const first = /^.+?[.!?](?=\s|$)/.exec(text)?.[0] ?? text;
+      return { title: match[1].replace(/\.$/, ''), html: await html(first) };
     }),
   );
 }
@@ -89,8 +92,9 @@ export async function requirements() {
 }
 
 /**
- * The installation section: its introduction and one entry per distribution, as HTML. An entry keeps the text before
- * its commands and the commands, up to the end of the last code block; the notes after them stay in the README.
+ * The installation section: its introduction and one entry per distribution, as HTML. An entry keeps its commands and
+ * the short lines before them, up to the end of the last code block; longer text and the notes after them stay in the
+ * README.
  */
 export async function installation() {
   const { intro, parts } = subsections(section('Installation'));
@@ -105,8 +109,27 @@ export async function installation() {
         if (end === -1 || !/^```/m.test(body)) {
           throw new Error(`README.md: the installation method "${title}" has no code block`);
         }
-        return { id: slug(title), title, html: await html(body.slice(0, end + 4)) };
+        // Only the commands and the short lines that lead into them; longer explanations stay in the README.
+        const kept = body
+          .slice(0, end + 4)
+          .split(/(```[\s\S]*?\n```)/)
+          .flatMap((part) => (part.startsWith('```') ? [part] : part.split(/\n{2,}/)))
+          .map((block) => block.trim())
+          .filter((block) => block.startsWith('```') || (block !== '' && block.replace(/\s+/g, ' ').length <= 160))
+          .join('\n\n');
+        return { id: slug(title), title, html: await html(kept) };
       }),
     ),
   };
+}
+
+/** The command of "### One command" in "## Installation": the first line of its first code block. */
+export function oneCommand() {
+  const { parts } = subsections(section('Installation'));
+  const part = parts.find(({ title }) => title === 'One command');
+  const match = part && /```sh\n(.+)\n/.exec(part.body);
+  if (!match) {
+    throw new Error('README.md: "### One command" in "## Installation" has no sh code block');
+  }
+  return match[1].trim();
 }

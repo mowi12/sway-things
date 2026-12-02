@@ -7,12 +7,15 @@ The project site at [sway-things.org](https://sway-things.org) lives in `website
 and a 404 page, in English (the imprint in German), and it serves the install script.
 
 - **No drift from the repository.** The page reads its content at build time instead of repeating it:
-  - from `README.md` (`src/lib/readme.mjs`): the principles, the feature groups and their pages, the command line
-    example, the requirements and the installation instructions per distribution. The build fails when one of these
-    sections changes shape, so a README change can't leave the site silently wrong;
-  - the app icon from `data/icons/` (inline, and as the favicon), so a new icon reaches the site on its own;
+  - from `README.md` (`src/lib/readme.mjs`): the principles (the first sentence of each), the feature groups and their
+    pages, the command line example, the requirements and the installation commands per distribution (with the short
+    lines that lead into them; longer notes stay in the README). The build fails when one of these sections changes
+    shape, so a README change can't leave the site silently wrong;
+  - the logo from `data/branding/` (the lockup in the header and footer, the favicon) and the app icon from
+    `data/icons/` (on the 404 page), so a new logo reaches the site on its own;
   - the released pages from `src/data/released-pages.json`, which the build checks against the README's feature list,
     and the version of the latest release from `Cargo.toml`;
+  - the install command at the top, from the README's "One command";
   - `scripts/install-from-obs.sh`, which `scripts/build-website.sh` copies to `/install` and `/install.sh`.
 - **Imprint and privacy.** The operator's name and address are never in the repository. The imprint page fetches the
   operator's own imprint while building, from the page the repository variable `IMPRINT_URL` names
@@ -26,17 +29,27 @@ and a 404 page, in English (the imprint in German), and it serves the install sc
   of every page.
 - **Screenshots**, in light and dark, are PNG files in `src/assets/screenshots/`, made by
   `scripts/update-website-screenshots.sh`: it runs `scripts/gui-screenshots.sh` (the GUI tests on GTK's Broadway
-  backend, in the C locale) and copies Mouse & Touchpad, shown at the top, and the released pages marked `"gallery"` in
-  `released-pages.json`, a selection of about six below the sidebar. The build turns them into AVIF and WebP in two
-  widths, and a `<picture>` shows the one of the visitor's color scheme.
-- **Design.** The page is drawn after the app icon: its navy frame around a white pane, the split line between "yours"
-  (the user's config) and "ours" (the app and its files), and the teal wave that carries the install section. Colors are
-  custom properties in `src/styles/tokens.css`, light and dark, derived from the icon; the wave is
-  `src/components/Wave.astro`. A new icon means new values there.
+  backend, in the C locale) and copies Mouse & Touchpad and the released pages marked `"gallery"` in
+  `released-pages.json`. They fill the gallery; Sound, Bar and Displays also make the stack at the top, so these three
+  stay marked. The build turns them into AVIF and WebP in two widths, and a `<picture>` shows the one of the visitor's
+  color scheme.
+- **Design.** The start page is the logo's three stones stacked: an orange band with the headline, the install command
+  and a stack of screenshots; a slate band with the tools around sway, the gallery, the one `include` line and the
+  principles; and a graphite band with every page, the command line and the installation, which the footer continues.
+  Each band has a stone's rounded top and is wider and darker than the one above. The colors are the logo's
+  (`src/styles/tokens.css`, light and dark; the top stone stays orange in both), the type is IBM Plex Sans SemiBold for
+  headings, as in the lockup.
+- **Motion.** The screenshots at the top drop into a stack once and fan out on scroll, faint stones sway behind them,
+  and the lower bands settle into place as they arrive. The script sets the scroll progress of each moving part as a CSS
+  variable; without it the page is at rest. The gallery drifts from right to left in an endless loop, moved by
+  transform, and can be dragged, swiped and scrolled; it slows down under the mouse, and it and the stones stop off
+  screen. With reduced motion, nothing moves.
 - **Performance and privacy.** No cookies, no analytics, no request to another server. The IBM Plex faces come from the
   `@fontsource` packages, Latin only, the heading and body faces preloaded (`src/lib/fonts.mjs`); their SIL Open Font
-  License is served at `/fonts/LICENSE.txt`. The only script is a small inline one that adds copy buttons to the install
-  commands; without it the commands stay selectable. Astro's telemetry is off (`ASTRO_TELEMETRY_DISABLED`).
+  License is served at `/fonts/LICENSE.txt`. The only script is a small inline one: copy buttons for the install
+  commands, tabs for the installation methods, the scroll motion and the gallery's drift. Without it the commands stay
+  selectable, the methods are shown one below the other and the gallery scrolls by hand. Astro's telemetry is off
+  (`ASTRO_TELEMETRY_DISABLED`).
 - **Packages.** `website/package.json` pins exact versions, `package-lock.json` is committed, and Dependabot groups
   their updates. `scripts/check-npm-licenses.sh` checks the licenses of the website's and the check tools' packages
   against the allow list of `deny.toml`.

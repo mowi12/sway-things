@@ -2,79 +2,115 @@
 // SPDX-FileCopyrightText: 2026 Sway Things contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+// The footer, on the graphite of the bottom stone: the lockup, the links centered on the page, and the license.
 import { repo } from '../data/links.mjs';
+import Lockup from './Lockup.astro';
 
-const project = [
-  { href: repo, label: 'Source code' },
+interface Props {
+  // Continues a graphite band above it; otherwise it starts with the stone's rounded top.
+  joined?: boolean;
+}
+
+const { joined = false } = Astro.props;
+const links = [
+  { href: repo, label: 'Source' },
+  { href: `${repo}/blob/main/CHANGELOG.md`, label: 'Changelog' },
   { href: `${repo}/wiki`, label: 'Wiki' },
-  { href: `${repo}/issues`, label: 'Issues' },
-  { href: `${repo}/releases`, label: 'Releases' },
-];
-const legal = [
-  { href: '/imprint', label: 'Imprint' },
   { href: '/privacy', label: 'Privacy' },
+  { href: '/imprint', label: 'Imprint' },
 ];
 ---
 
-<footer>
-  <nav aria-label="Project">
-    <ul>{project.map(({ href, label }) => <li><a href={href}>{label}</a></li>)}</ul>
-  </nav>
-  <nav aria-label="Legal">
-    <ul>{legal.map(({ href, label }) => <li><a href={href}>{label}</a></li>)}</ul>
-  </nav>
-  <p>
-    Sway Things is free software under the <a href={`${repo}/blob/main/LICENSE`}>GPL-3.0-or-later</a>. This site sets no
-    cookies and loads nothing from other servers. Set in IBM Plex, under the <a href="/fonts/LICENSE.txt"
-    >SIL Open Font License</a>.
-  </p>
+<footer class:list={{ cap: !joined }}>
+  <div class="inner">
+    <a class="brand" href="/" aria-label="Sway Things, start page"><Lockup height={32} dark /></a>
+    <nav aria-label="Project and legal">
+      <ul>{links.map(({ href, label }) => <li><a href={href}>{label}</a></li>)}</ul>
+    </nav>
+    <p>
+      Free software, <a href={`${repo}/blob/main/LICENSE`}>GPL-3.0-or-later</a>.<br />
+      No tracking, no cookies.
+    </p>
+  </div>
 </footer>
 
 <style>
 footer {
+  background: var(--band-low);
+  color: var(--band-ink);
+  padding: 0 var(--gutter);
+  font-size: 0.9rem;
+}
+
+footer.cap {
+  margin-top: 64px;
+  padding-top: calc(var(--cap) * 0.6);
+  border-top-left-radius: 50% var(--cap);
+  border-top-right-radius: 50% var(--cap);
+}
+
+.inner {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 4px 32px;
-  padding: 32px var(--gutter) 40px;
-  background: var(--accent);
-  color: var(--on-accent);
-  font-size: 0.92rem;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 16px 32px;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 32px 0 40px;
+  border-top: 1px solid var(--line);
+}
+
+.cap .inner {
+  border-top: 0;
+}
+
+.brand {
+  justify-self: start;
 }
 
 ul {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: 8px 24px;
-  margin: 0 0 12px;
+  margin: 0;
   padding: 0;
   list-style: none;
-  font-weight: 600;
 }
 
 a {
-  text-decoration-color: currentColor;
+  color: var(--band-ink);
 }
 
 p {
-  grid-column: 1 / -1;
+  justify-self: end;
   margin: 0;
-  max-width: var(--measure);
+  text-align: right;
+  color: var(--band-ink-muted);
+  line-height: 1.5;
 }
 
-@media (max-width: 720px) {
-  footer {
+p a {
+  color: inherit;
+}
+
+@media (max-width: 820px) {
+  .inner {
     grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
   }
 
-  /* Touch-sized links in two even columns, so none is left alone on a row. */
   ul {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0 24px;
+    justify-content: flex-start;
+  }
+
+  p {
+    justify-self: start;
+    text-align: left;
   }
 
   li a {
-    display: flex;
+    display: inline-flex;
     align-items: center;
     min-height: 44px;
   }
