@@ -67,6 +67,7 @@ mod stalls;
 mod swayosd;
 mod wallpaper;
 mod welcome;
+mod windows;
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -142,6 +143,7 @@ use self::sound::*;
 use self::swayosd::*;
 use self::wallpaper::*;
 use self::welcome::*;
+use self::windows::*;
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().collect();
@@ -282,6 +284,7 @@ fn check_the_rest(settings: &gtk::Settings) -> Vec<(String, Outcome)> {
     results.extend(measured::checked("power", check_power_pages()));
     results.extend(measured::checked("brightness", check_brightness()));
     results.extend(measured::checked("keyboard", check_keyboard()));
+    results.extend(measured::checked("windows", check_windows()));
     results.extend(measured::checked("indicators", check_indicators()));
     results.extend(measured::checked("look", check_look()));
     results.extend(measured::checked("shortcuts", check_shortcuts()));

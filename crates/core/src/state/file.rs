@@ -11,6 +11,7 @@ use super::ProblemKind;
 use crate::command::Color;
 use crate::command::input::InputSelector;
 use crate::command::output::OutputSelector;
+use crate::command::window::Workspace;
 use crate::registry::{Kind, Registry, Setting, Value, ValueError};
 use crate::wallpaper::is_collection_name;
 
@@ -25,6 +26,10 @@ const OUTPUT_TABLE: &str = "display";
 /// they all start with.
 const COLLECTION_TABLE: &str = "collection";
 const COLLECTION_PREFIX: &str = "collection.";
+/// The table of the values for one workspace. Its keys leave out the `workspace.` they all start
+/// with.
+const WORKSPACE_TABLE: &str = "workspace";
+const WORKSPACE_PREFIX: &str = "workspace.";
 
 /// The values of one file, by key.
 pub(super) type Values = BTreeMap<&'static str, Value>;
@@ -91,7 +96,7 @@ impl SettingsFile {
         for (name, item) in document.iter() {
             match name {
                 VERSION_KEY => {}
-                DEVICE_TABLE | OUTPUT_TABLE | COLLECTION_TABLE => {
+                DEVICE_TABLE | OUTPUT_TABLE | COLLECTION_TABLE | WORKSPACE_TABLE => {
                     file.read_devices(name, item, registry);
                 }
                 _ => file.read(name.to_owned(), item, None, registry),
@@ -101,8 +106,8 @@ impl SettingsFile {
         file
     }
 
-    /// Reads the `device`, `display` or `collection` table: one table of values per input device,
-    /// output or collection.
+    /// Reads the `device`, `display`, `collection` or `workspace` table: one table of values per
+    /// input device, output, collection or workspace.
     fn read_devices(&mut self, table_name: &str, item: &Item, registry: &'static Registry) {
         let Some(devices) = item.as_table_like() else {
             self.problems.push(ProblemKind::UnknownKey {
@@ -115,13 +120,10 @@ impl SettingsFile {
             let valid = match table_name {
                 OUTPUT_TABLE => OutputSelector::output(device).is_ok(),
                 COLLECTION_TABLE => is_collection_name(device),
+                WORKSPACE_TABLE => Workspace::new(device).is_ok(),
                 _ => InputSelector::device(device).is_ok(),
             };
-            let prefix = if table_name == COLLECTION_TABLE {
-                COLLECTION_PREFIX
-            } else {
-                ""
-            };
+            let prefix = key_prefix(table_name);
             match item.as_table_like().filter(|_| valid) {
                 Some(table) => {
                     for (name, item) in table.iter() {
@@ -135,6 +137,9 @@ impl SettingsFile {
                     },
                     COLLECTION_TABLE => ProblemKind::InvalidCollection {
                         collection: device.to_owned(),
+                    },
+                    WORKSPACE_TABLE => ProblemKind::InvalidWorkspace {
+                        workspace: device.to_owned(),
                     },
                     _ => ProblemKind::InvalidDevice {
                         device: device.to_owned(),
@@ -171,6 +176,10 @@ impl SettingsFile {
                         COLLECTION_TABLE => ProblemKind::NotPerCollection {
                             key,
                             collection: device.to_owned(),
+                        },
+                        WORKSPACE_TABLE => ProblemKind::NotPerWorkspace {
+                            key,
+                            workspace: device.to_owned(),
                         },
                         _ => ProblemKind::NotPerDevice {
                             key,
@@ -349,19 +358,30 @@ pub(super) enum FileError {
 
 /// The path of a setting in the document: the key's segments, for one input device below
 /// `device."<identifier>"`, for one output below `display."<identifier>"`, for one collection
-/// below `collection."<name>"` without the `collection.` of the key.
+/// below `collection."<name>"` without the `collection.` of the key, for one workspace below
+/// `workspace."<name>"` without the `workspace.` of the key.
 fn path<'a>(setting: &'a Setting, device: Option<&'a str>) -> Vec<&'a str> {
     let table = setting.device_table().unwrap_or(DEVICE_TABLE);
     let key = setting.key();
-    let key = match (table, device) {
-        (COLLECTION_TABLE, Some(_)) => key.strip_prefix(COLLECTION_PREFIX).unwrap_or(key),
-        _ => key,
+    let key = match device {
+        Some(_) => key.strip_prefix(key_prefix(table)).unwrap_or(key),
+        None => key,
     };
     device
         .into_iter()
         .flat_map(|device| [table, device])
         .chain(key.split('.'))
         .collect()
+}
+
+/// What the keys in the tables of `table` leave out: the part every key of a collection or a
+/// workspace starts with.
+fn key_prefix(table: &str) -> &'static str {
+    match table {
+        COLLECTION_TABLE => COLLECTION_PREFIX,
+        WORKSPACE_TABLE => WORKSPACE_PREFIX,
+        _ => "",
+    }
 }
 
 /// Makes room for the version line in a document that had none: it goes above the first table

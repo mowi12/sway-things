@@ -436,3 +436,46 @@ fn output_lines_merge_per_output_like_sway() {
         Ok(Value::Color(Color::rgb(0x28, 0x55, 0x77)))
     );
 }
+
+#[test]
+fn workspace_lines_count_for_their_workspace_only() {
+    const GAPS: &str = "workspace.gaps.inner";
+    let config = status(&format!(
+        "workspace 3 gaps inner 4\n\
+         workspace \"3: mail\" gaps inner 6\n\
+         workspace 3: mail gaps inner 7\n\
+         workspace 3 gaps outer 9\n\
+         workspace 3 output gaps inner 1\n\
+         {INCLUDE}\n\
+         workspace 3 GAPS Inner 5\n"
+    ));
+    let three = report(&config, GAPS, Some("3"));
+    assert_eq!(numbers(three.overridden()), [1]);
+    assert_eq!(three.overriding().map(UserLine::line), Some(7));
+    assert_eq!(
+        three.user_value().map(|line| &line.value),
+        Some(&Ok(Value::Integer(5)))
+    );
+    // Quoted or not, sway joins the words of the name with spaces.
+    let mail = report(&config, GAPS, Some("3: mail"));
+    assert_eq!(numbers(mail.lines()), [2, 3]);
+    assert_eq!(report(&config, GAPS, Some("4")).lines(), []);
+    // A report for no workspace lists each line for its own.
+    let all = report(&config, GAPS, None);
+    assert_eq!(
+        all.lines()
+            .iter()
+            .map(|line| line.reach.clone())
+            .collect::<Vec<_>>(),
+        [
+            Reach::Device("3".to_owned()),
+            Reach::Device("3: mail".to_owned()),
+            Reach::Device("3: mail".to_owned()),
+            Reach::Device("3".to_owned()),
+        ]
+    );
+    assert_eq!(all.user_value(), None);
+    // sway takes `px` after `gaps inner`, but not here.
+    let pixels = status("workspace 3 gaps inner 4px\n");
+    assert!(!report(&pixels, GAPS, Some("3")).lines()[0].is_effective());
+}

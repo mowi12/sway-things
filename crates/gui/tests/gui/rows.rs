@@ -200,7 +200,11 @@ pub(crate) fn check_rows() -> Outcome {
         let window = open(&fixture, page)?;
         let expected: Vec<&str> = Registry::builtin()
             .iter()
-            .filter(|setting| setting.page() == page)
+            // The gaps of one workspace are set in the Windows page's list of workspaces.
+            .filter(|setting| {
+                setting.page() == page
+                    && setting.scope() != sway_things_core::registry::Scope::PerWorkspace
+            })
             .map(sway_things_core::registry::Setting::key)
             // The list of bindings, the lists of autostart entries, the list of environment
             // variables and the Bar page's program and item lists are the pages' own parts, the

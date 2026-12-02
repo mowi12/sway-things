@@ -156,7 +156,7 @@ Every setting is **defined once** in `crates/core/src/registry/`. Everything els
 | Conflict detection | the sway directive and block context the setting maps to; the read function gives the value of a user's line |
 | Version and fork gating | `min_sway(…)`, `swayfx_only(…)` |
 | Dependencies | `depends_on("effects.blur", When::On)`: the row is locked with the reason ("Turn on Blur first") while the other setting's value in effect doesn't meet the condition (on, one of some choices, above a number) |
-| Scope | global / per-host / per-device / per-output (decides the host-overlay default); `host_by_default()` sends a per-device value for a whole type to the host overlay too, for values that name something of the machine (an output) |
+| Scope | global / per-host / per-device / per-output / per-collection / per-workspace (decides the host-overlay default); `host_by_default()` sends a per-device value for a whole type to the host overlay too, for values that name something of the machine (an output) |
 | Unit | `unit(Unit::Seconds)`: shown after the value where it stands alone, as in a group's summary ("3 s", with a space as in the SI) |
 | GSettings copy | `gsettings(INTERFACE, "cursor-theme")`: the value is copied there for the apps that read GSettings; a setting without a sway directive lives there only, see [GSettings](Backends.md#gsettings) |
 | Font | `font(Font::Monospace)`: the text is a Pango font description, picked with GTK's font dialog (only monospace families for `Font::Monospace`) |
@@ -219,6 +219,13 @@ Setting::toggle("input.touchpad.tap", Page::MouseTouchpad, false)
   for the pixel density), the default means "nothing set": an empty mode or position (`""`) and a scale that isn't
   stored render no command. sway has no command that hands such a value back to its own choice, so a reset of one takes
   effect after a reload of sway, live and through the safety net alike.
+- **Per-workspace settings** (the gaps of one workspace on the Windows page) have `Scope::PerWorkspace` and render only
+  for a workspace, by its name (`workspace "3: mail" gaps inner 4`; `Directive::workspace("gaps")` matches the user's
+  `workspace <name> gaps …` lines, the name being every word before `gaps`, as sway joins them). Like a collection's,
+  they have no value for every instance. Such a setting names the setting for every workspace it takes the place of
+  (`SettingBuilder::overrides`) and the commands that bring an open workspace up to date
+  (`SettingBuilder::open_instance`, see [Applying Settings](Applying-Settings.md)). Without a value of its own, a
+  workspace renders the gaps of every workspace, so a reset sends those.
 - **Settings that set a display up** (mode, position, scale, rotation, on or off) are built with `.sets_up_display()`,
   which also gives them `Scope::PerOutput`. Only these are left to kanshi while it runs, remembered per combination of
   displays and bring the display guard; the wallpaper is per output too, but none of that applies to it.
@@ -388,14 +395,19 @@ position = "1920,0"
   their keys start with: `collection.order` of the collection _Nature_ is `order` in `[collection.Nature]`. A collection
   name has 1 to 64 characters, no control characters and no spaces at either end. There is no value for every
   collection; the values go to the shared file.
+- **Per-workspace values** (`Scope::PerWorkspace`) are stored below `workspace."<name>"` the same way, without the
+  `workspace.` their keys start with: `workspace.gaps.inner` of workspace _3: mail_ is `inner` in
+  `[workspace."3: mail".gaps]`. A workspace name is any text the command builders take, except `output` and `gaps`,
+  which sway reads as keywords. The values go to the shared file.
 - **Hand edits allowed:** a file watcher reports when either file may have changed, and the state reloads the files
   whose content differs from what it last loaded or wrote. So its own saves cause no reload. A reload returns the
   settings whose value in effect changed, for the GUI and the generators. The file on disk wins: a change to that file
   that wasn't saved yet is dropped and is among the changed settings. Whatever doesn't fit the registry is reported with
   file and key, never silently dropped, and the rest still loads: unknown keys, values of the wrong type or out of
-  range, entries of `device` that aren't device identifiers, of `display` that can't name an output or of `collection`
-  that aren't collection names, and settings in such a table that can't be set for it. The lines stay in the file. A
-  save only changes the lines of the settings that changed; comments, order, formatting and unknown keys survive.
+  range, entries of `device` that aren't device identifiers, of `display` that can't name an output, of `collection`
+  that aren't collection names or of `workspace` that can't name a workspace, and settings in such a table that can't be
+  set for it. The lines stay in the file. A save only changes the lines of the settings that changed; comments, order,
+  formatting and unknown keys survive.
 - **Schema version:** a top-level `version = 1` key, for migrations. A file without it loads as version 1, and the first
   save adds the line. A file with another version, a syntax error or one that can't be read is reported and left alone:
   nothing in it is in effect, and it is never written. The other file keeps working.

@@ -244,8 +244,14 @@ on numbers taken from sway's and SwayFX's own checks:
 - `command::window` builds colors (`client.*`; sway ignores `client.background` and `client.placeholder`, so they have
   no builder), borders, gaps, the title bar and `opacity`. `gaps <which> <px>` only changes the default for new
   workspaces, and `gaps <which> all|current set <px>` (runtime-only) only open workspaces, including those with gaps of
-  their own from `workspace <name> gaps`; the registry combines them. sway rejects a title bar padding below the border
-  thickness and a thickness above the vertical padding, so the order of those two commands matters.
+  their own from `workspace <name> gaps`; the registry combines them. `workspace <name> gaps` only sets the gaps a
+  workspace gets when it is created, so an open one gets them through its windows
+  (`[workspace="^<name>\z"] gaps <which> current set <px>`, `Workspace::open_gaps`). The applier sends such commands of
+  a setting (`Setting::open_instance`) after its own, at best: sway reports "No matching node" for a workspace that
+  isn't open or has no windows, and the change is live all the same. After a change of the gaps of every workspace,
+  which reach the open workspaces with their own too, it sends those of each workspace with its own again
+  (`Setting::overrides`). sway rejects a title bar padding below the border thickness and a thickness above the vertical
+  padding, so the order of those two commands matters.
 - `command::effects` builds the SwayFX effects with the names and ranges of SwayFX 0.5; `animation_duration_ms` needs
   SwayFX 0.6. `corner_radius` raises the horizontal title bar padding to at least the radius.
 - `SwayCmd::binding` renders a binding line of [Key bindings](Reading-Sway.md#key-bindings): keys and device as plain

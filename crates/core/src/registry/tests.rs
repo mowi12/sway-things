@@ -116,9 +116,20 @@ fn renders_nothing(setting: &Setting, value: &Value, target: Target) -> bool {
     }
 }
 
+/// The instance a setting renders for in the tests that render every setting: a workspace for a
+/// setting of one, which has no value for all of them.
+fn instance(setting: &Setting) -> Option<&'static str> {
+    (setting.scope() == Scope::PerWorkspace).then_some("3: mail")
+}
+
 fn commands(setting: &Setting, value: &Value, target: Target) -> Vec<SwayCmd> {
     registry()
-        .render(setting, &stored(setting, value.clone()), None, target)
+        .render(
+            setting,
+            &stored(setting, value.clone()),
+            instance(setting),
+            target,
+        )
         .unwrap_or_else(|error| panic!("{} = {value:?} for {target:?}: {error}", setting.key()))
 }
 
@@ -336,7 +347,7 @@ fn settings_of_one_directive_agree() {
     for (setting, mapping) in sway_settings() {
         let defaults = |setting: &Setting| {
             registry()
-                .render(setting, &Defaults, None, Target::Config)
+                .render(setting, &Defaults, instance(setting), Target::Config)
                 .unwrap()
                 .iter()
                 .map(|command| command.render(Target::Config).unwrap())
@@ -601,7 +612,7 @@ fn the_editor_command_must_split_into_words() {
 }
 
 #[test]
-fn input_settings_are_per_device_and_output_settings_per_output() {
+fn input_settings_are_per_device_and_output_settings_per_output_and_workspace() {
     const DEVICE: &str = "1267:12377:ELAN1300:00_04F3:3059_Touchpad";
     for (setting, mapping) in sway_settings() {
         let block = mapping.directive().block;
@@ -615,6 +626,10 @@ fn input_settings_are_per_device_and_output_settings_per_output() {
                 ("HDMI-A-1", "output \"HDMI-A-1\" ".to_owned())
             }
             Scope::PerCollection => panic!("{} is a sway setting of a collection", setting.key()),
+            Scope::PerWorkspace => {
+                assert_eq!(block, Block::Workspace, "{}", setting.key());
+                ("3: mail", "workspace \"3: mail\" ".to_owned())
+            }
             Scope::Global | Scope::PerHost => {
                 assert!(
                     matches!(block, Block::Top | Block::Seat),
@@ -1082,7 +1097,7 @@ fn every_sway_setting_reads_back_what_it_renders() {
             )]);
             values.extend(stored(setting, sample.clone()));
             let text = registry()
-                .render(setting, &values, None, Target::Config)
+                .render(setting, &values, instance(setting), Target::Config)
                 .unwrap()
                 .iter()
                 .map(|command| command.render(Target::Config).unwrap())

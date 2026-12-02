@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! A setting changed end to end against a real sway: sent, read back, saved, generated, and
-//! still in effect after sway reloaded its config.
+//! still in effect after sway reloaded its config; the gaps of one workspace, live.
 //!
 //! This test needs a running compositor, so a plain `cargo test` skips it.
 //! `scripts/check-integration.sh` starts a headless sway whose config includes
@@ -28,6 +28,7 @@ use sway_things_core::sway_config::Disk;
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
 
 const GAPS: &str = "windows.gaps.inner";
+const WORKSPACE_GAPS: &str = "workspace.gaps.inner";
 
 /// How far the workspace `name` is inset from its output on the left: its gaps. `None` if there
 /// is no such workspace.
@@ -135,6 +136,27 @@ fn a_changed_setting_survives_a_reload() -> Result<()> {
             let reset = inset(&tree(&mut applier).await?, "sway-things apply 2");
             // sway doesn't let the sum with negative outer gaps go below zero.
             assert_eq!(reset, Some((from_config[1] - 35).max(0)));
+            let persisted = applier.persist(&[], &access).await?;
+            assert!(persisted.saved && persisted.is_complete(), "{persisted:?}");
+
+            // A workspace with gaps of its own gets them when it is created. The open one has no
+            // windows to reach it through: that part fails, the change is still live.
+            let mut own = Vec::new();
+            for (workspace, px) in [("sway-things own 1", 40), ("sway-things own 2", 52)] {
+                let result = applier
+                    .set(WORKSPACE_GAPS, Some(workspace), Value::Integer(px), &access)
+                    .await?;
+                assert!(matches!(result.effect, Effect::Live { .. }), "{result:?}");
+                let sway = applier.client_for_tests().ok_or("no session")?;
+                switch_to(sway, workspace).await?;
+                own.push(inset(&tree(&mut applier).await?, workspace).ok_or("no workspace")?);
+            }
+            assert_eq!(own[1] - own[0], 12, "{own:?}");
+            for workspace in ["sway-things own 1", "sway-things own 2"] {
+                applier
+                    .reset(WORKSPACE_GAPS, Some(workspace), &access)
+                    .await?;
+            }
             let persisted = applier.persist(&[], &access).await?;
             assert!(persisted.saved && persisted.is_complete(), "{persisted:?}");
             let sway = applier.client_for_tests().ok_or("no session")?;

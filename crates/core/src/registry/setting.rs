@@ -12,6 +12,7 @@ use super::value::{Choice, Kind, Value, ValueError};
 use crate::command::Color;
 use crate::command::input::{InputSelector, InputType};
 use crate::command::output::OutputSelector;
+use crate::command::window::Workspace;
 pub use crate::i18n::Msg;
 use crate::msg;
 use crate::version::{SwayFxVersion, SwayVersion};
@@ -66,14 +67,17 @@ pub enum Scope {
     /// One wallpaper collection, by its name. A value is always stored for one collection, in the
     /// shared file by default.
     PerCollection,
+    /// One workspace, by its name. A value is always stored for one workspace, in the shared file
+    /// by default.
+    PerWorkspace,
 }
 
 impl Scope {
-    /// Whether a value can be stored for one input device, output or collection.
+    /// Whether a value can be stored for one input device, output, collection or workspace.
     pub const fn has_instances(self) -> bool {
         matches!(
             self,
-            Self::PerDevice(_) | Self::PerOutput | Self::PerCollection
+            Self::PerDevice(_) | Self::PerOutput | Self::PerCollection | Self::PerWorkspace
         )
     }
 }
@@ -234,6 +238,8 @@ pub struct Setting {
     dependency: Option<Dependency>,
     sway: Option<SwayMapping>,
     clears_first: Option<&'static str>,
+    open_instance: Option<RenderFn>,
+    overrides: Option<&'static str>,
     placeholder: Option<Msg>,
     check_text: Option<TextCheck>,
     host_by_default: bool,
@@ -276,6 +282,8 @@ impl Setting {
             dependency: None,
             sway: None,
             clears_first: None,
+            open_instance: None,
+            overrides: None,
             placeholder: None,
             check_text: None,
             host_by_default: false,
@@ -458,7 +466,7 @@ impl Setting {
     /// Checks that a value of the setting can be stored for `device`: the identifier of an input
     /// device for a setting with [`Scope::PerDevice`], the identifier or name of an output for
     /// one with [`Scope::PerOutput`], the name of a collection for one with
-    /// [`Scope::PerCollection`].
+    /// [`Scope::PerCollection`], the name of a workspace for one with [`Scope::PerWorkspace`].
     ///
     /// # Errors
     ///
@@ -469,6 +477,7 @@ impl Setting {
             Scope::PerDevice(_) => InputSelector::device(device).is_ok(),
             Scope::PerOutput => OutputSelector::output(device).is_ok(),
             Scope::PerCollection => super::wallpaper::is_collection_name(device),
+            Scope::PerWorkspace => Workspace::new(device).is_ok(),
             Scope::Global | Scope::PerHost => return Err(DeviceError::NotPerDevice),
         };
         if fits {
@@ -492,14 +501,16 @@ impl Setting {
         self.sets_up_display
     }
 
-    /// The table of a settings file that holds values for one device, output or collection:
-    /// `device`, `display` (`output` is taken by the values for every output, `output.scale`) or
-    /// `collection`. `None` for a setting that isn't stored per device.
+    /// The table of a settings file that holds values for one device, output, collection or
+    /// workspace: `device`, `display` (`output` is taken by the values for every output,
+    /// `output.scale`), `collection` or `workspace`. `None` for a setting that isn't stored per
+    /// device.
     pub fn device_table(&self) -> Option<&'static str> {
         match self.scope {
             Scope::PerDevice(_) => Some("device"),
             Scope::PerOutput => Some("display"),
             Scope::PerCollection => Some("collection"),
+            Scope::PerWorkspace => Some("workspace"),
             Scope::Global | Scope::PerHost => None,
         }
     }
@@ -518,6 +529,21 @@ impl Setting {
     /// ([`SettingBuilder::clears_first`]).
     pub fn clears_first(&self) -> Option<&'static str> {
         self.clears_first
+    }
+
+    /// The commands that bring an open instance up to date, beyond what the setting renders: an
+    /// open workspace keeps its gaps when `workspace <name> gaps` changes. They are sent over IPC
+    /// after the setting's own and may fail, when the instance isn't open
+    /// ([`SettingBuilder::open_instance`]).
+    pub fn open_instance(&self) -> Option<RenderFn> {
+        self.open_instance
+    }
+
+    /// The setting for every instance that a value of this one takes the place of: a live change
+    /// of that setting reaches the open instances too, so this one's values are sent again after
+    /// it ([`SettingBuilder::overrides`]).
+    pub fn overrides(&self) -> Option<&'static str> {
+        self.overrides
     }
 
     /// The setting this one only matters with, and how that one must be set.
@@ -701,6 +727,20 @@ impl SettingBuilder {
     /// don't fit together.
     pub fn clears_first(mut self, key: &'static str) -> Self {
         self.0.clears_first = Some(key);
+        self
+    }
+
+    /// Sends the commands of `render` over IPC after the setting's own, at best, to bring an open
+    /// instance up to date (see [`Setting::open_instance`]).
+    pub fn open_instance(mut self, render: RenderFn) -> Self {
+        self.0.open_instance = Some(render);
+        self
+    }
+
+    /// Makes a value of the setting take the place of `key` for its instance (see
+    /// [`Setting::overrides`]).
+    pub fn overrides(mut self, key: &'static str) -> Self {
+        self.0.overrides = Some(key);
         self
     }
 

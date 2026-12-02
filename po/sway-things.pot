@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-01 20:38+0100\n"
+"POT-Creation-Date: 2026-12-02 12:46+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -9945,6 +9945,28 @@ msgid "screen edge"
 msgstr ""
 
 #: crates/core/src/registry/windows.rs
+msgid "Inner gaps of a workspace"
+msgstr ""
+
+#: crates/core/src/registry/windows.rs
+msgid "Space between windows on this workspace, in pixels"
+msgstr ""
+
+#: crates/core/src/registry/windows.rs
+msgid "workspace gaps"
+msgstr ""
+
+#: crates/core/src/registry/windows.rs
+msgid "Outer gaps of a workspace"
+msgstr ""
+
+#: crates/core/src/registry/windows.rs
+msgid ""
+"Space around the windows of this workspace, in pixels, added to its inner "
+"gaps"
+msgstr ""
+
+#: crates/core/src/registry/windows.rs
 msgid "Show gaps"
 msgstr ""
 
@@ -10299,6 +10321,16 @@ msgstr ""
 
 #: crates/core/src/state/mod.rs
 #, rust-format
+msgid "workspace.{workspace} is not a table for a workspace name"
+msgstr ""
+
+#: crates/core/src/state/mod.rs
+#, rust-format
+msgid "{key} isn't a setting of a workspace (workspace {workspace})"
+msgstr ""
+
+#: crates/core/src/state/mod.rs
+#, rust-format
 msgid "{key} can't be set for a single device or display"
 msgstr ""
 
@@ -10340,6 +10372,21 @@ msgstr ""
 #: crates/core/src/state/mod.rs
 #, rust-format
 msgid "{collection} can't be the name of a collection"
+msgstr ""
+
+#: crates/core/src/state/mod.rs
+#, rust-format
+msgid "{key} isn't a setting of a workspace"
+msgstr ""
+
+#: crates/core/src/state/mod.rs
+#, rust-format
+msgid "{key} is a setting of a workspace; name it with --workspace"
+msgstr ""
+
+#: crates/core/src/state/mod.rs crates/gui/src/widgets/workspace_gaps.rs
+#, rust-format
+msgid "{workspace} can't be the name of a workspace here"
 msgstr ""
 
 #: crates/core/src/state/mod.rs
@@ -17265,6 +17312,50 @@ msgstr ""
 
 #: crates/gui/src/widgets/welcome.rs
 msgid "Sway Things isn't enabled yet"
+msgstr ""
+
+#: crates/gui/src/widgets/workspace_gaps.rs
+msgid "Workspace name, e.g. 3 or 3: mail"
+msgstr ""
+
+#: crates/gui/src/widgets/workspace_gaps.rs
+msgid "Name of the workspace to give gaps of its own"
+msgstr ""
+
+#: crates/gui/src/widgets/workspace_gaps.rs
+msgid "Add workspace"
+msgstr ""
+
+#: crates/gui/src/widgets/workspace_gaps.rs
+msgid ""
+"Give the workspace gaps of its own, starting from those of every workspace"
+msgstr ""
+
+#: crates/gui/src/widgets/workspace_gaps.rs
+msgid "Gaps per workspace"
+msgstr ""
+
+#: crates/gui/src/widgets/workspace_gaps.rs
+msgid "These workspaces get their own gaps in place of the ones above"
+msgstr ""
+
+#: crates/gui/src/widgets/workspace_gaps.rs
+#, rust-format
+msgid "Workspace {workspace}"
+msgstr ""
+
+#: crates/gui/src/widgets/workspace_gaps.rs
+msgid "Use the gaps of every workspace again"
+msgstr ""
+
+#: crates/gui/src/widgets/workspace_gaps.rs
+#, rust-format
+msgid "Remove the gaps of workspace {workspace}"
+msgstr ""
+
+#: crates/gui/src/widgets/workspace_gaps.rs
+#, rust-format
+msgid "Gaps of workspace {workspace}"
 msgstr ""
 
 #: crates/gui/src/widgets/workspaces.rs

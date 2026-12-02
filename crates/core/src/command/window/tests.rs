@@ -183,6 +183,22 @@ fn workspace_gaps_render() {
 }
 
 #[test]
+fn an_open_workspace_gets_its_gaps_through_its_windows() {
+    let mail = Workspace::new("3: mail").unwrap();
+    let cmd = mail.open_gaps(Gaps::Inner, 12).unwrap();
+    // Every character but letters, digits and `_` is escaped, so a name matches only itself.
+    assert_eq!(
+        cmd.render(Target::Ipc).unwrap(),
+        r#"[workspace="^3\x{3a}\x{20}mail\z"] gaps inner current set 12"#
+    );
+    assert!(cmd.render(Target::Config).is_err());
+    assert!(matches!(
+        mail.open_gaps(Gaps::Inner, -1),
+        Err(WindowError::OutOfRange(_))
+    ));
+}
+
+#[test]
 fn title_bar_renders() {
     let cases = [
         (

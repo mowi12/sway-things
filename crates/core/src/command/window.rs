@@ -24,7 +24,7 @@
 
 use std::fmt;
 
-use super::{Color, OutOfRange, SwayCmd, SwayText, TextError};
+use super::{Color, CommandError, Criteria, CriteriaKey, OutOfRange, SwayCmd, SwayText, TextError};
 use crate::i18n::Text;
 use crate::msg;
 
@@ -333,6 +333,21 @@ impl Workspace {
             .keyword(which.keyword())
             .int(i64::from(px)))
     }
+
+    /// `[workspace="^<name>\z"] gaps <which> current set <px>`: the gaps of the workspace while
+    /// it is open, which [`Workspace::gaps`] doesn't change. It reaches the workspace through its
+    /// windows, so sway reports a failure while it isn't open or has none. Only works over IPC.
+    ///
+    /// # Errors
+    ///
+    /// [`WindowError::OutOfRange`] for negative inner gaps.
+    pub fn open_gaps(&self, which: Gaps, px: i16) -> Result<SwayCmd, WindowError> {
+        let criteria = Criteria::new().exact(CriteriaKey::Workspace, self.name.as_str());
+        Ok(SwayCmd::with_criteria(
+            criteria,
+            gaps_runtime(which, GapsScope::Current, px)?,
+        )?)
+    }
 }
 
 /// `font [pango:]<description>`: the title bar font as a Pango font description, e.g.
@@ -415,6 +430,14 @@ pub enum WindowError {
     PangoPrefix,
     /// A string can't be used as text.
     Text(TextError),
+    /// The command can't be built.
+    Command(CommandError),
+}
+
+impl From<CommandError> for WindowError {
+    fn from(error: CommandError) -> Self {
+        Self::Command(error)
+    }
 }
 
 impl From<OutOfRange> for WindowError {
@@ -439,6 +462,7 @@ impl WindowError {
             }
             Self::PangoPrefix => msg!("the font description must not start with pango:").into(),
             Self::Text(error) => error.text(),
+            Self::Command(error) => error.text(),
         }
     }
 }
@@ -454,6 +478,7 @@ impl std::error::Error for WindowError {
         match self {
             Self::OutOfRange(error) => Some(error),
             Self::Text(error) => Some(error),
+            Self::Command(error) => Some(error),
             _ => None,
         }
     }

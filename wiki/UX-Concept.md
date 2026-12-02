@@ -266,6 +266,17 @@ new mode, a rotation and switching an output off go through the safety net.
   `doctor`); and while the panel is off for the lid, that its settings stay as they are. The picker says _(off while the
   lid is closed)_ for it, and what is stored for it stays on. The canvas shows only the displays that are on.
 
+### Windows
+
+The Windows page sets the borders, colors, gaps and title bars of tiled windows, every change live.
+
+- **Gaps per workspace:** below _Outer gaps_, _Gaps per workspace_ lists the workspaces with gaps of their own: per
+  workspace a heading (_Workspace 3_) with ✕, then its _Inner gaps_ and _Outer gaps_ rows, with the indicators of any
+  row. A field takes the name of a workspace to add (_3_, _3: mail_); _Add workspace_ gives it the gaps in effect for
+  every workspace, so it starts from what it looks like now. A name sway would read as a keyword (`output`, `gaps`) is
+  refused under the field. ✕ removes both values, and the workspace gets the gaps of every workspace again. An open
+  workspace changes at once if it has windows; otherwise it gets its gaps when it is next created.
+
 ### Workspaces
 
 The numbered workspaces you reach with `$mod+1` … `$mod+0`, and where they are.

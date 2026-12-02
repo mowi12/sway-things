@@ -226,7 +226,7 @@ Scanners (scanning is basic, see [Vision and Scope](Vision-and-Scope.md#scope-by
 - [x] 🟢 Border style: normal / pixel / none, plus width (`default_border`, `default_floating_border`)
 - [x] 🟢 Hide edge borders / smart borders (`hide_edge_borders`, `smart_borders`)
 - [x] 🟢 Gaps inner/outer (`gaps`)
-- [ ] 🟢 Gaps per workspace (`workspace <name> gaps`)
+- [x] 🟢 Gaps per workspace (`workspace <name> gaps`)
 - [x] 🟢 Smart gaps (`smart_gaps`)
 - [x] 🟢 Title bar font and size (`font`)
 - [x] 🟢 Title alignment and padding (`title_align`, `titlebar_padding`, `titlebar_border_thickness`)

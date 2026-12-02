@@ -20,6 +20,8 @@ pub enum CriteriaKey {
     WindowRole,
     /// `con_mark`.
     ConMark,
+    /// `workspace`: the name of the workspace the window is on.
+    Workspace,
 }
 
 impl CriteriaKey {
@@ -32,6 +34,7 @@ impl CriteriaKey {
             Self::Shell => "shell",
             Self::WindowRole => "window_role",
             Self::ConMark => "con_mark",
+            Self::Workspace => "workspace",
         }
     }
 }
