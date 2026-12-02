@@ -89,6 +89,9 @@ Two specs, each following its distribution's guidelines, from the same tarball:
 - Both build only the default members (no `crates/cli-docs`). `%check` runs `cargo test --workspace --locked` offline
   (unit, golden-file and binary tests, and the freshness test of the committed man pages and completions; the ones that
   need sway or a display are `#[ignore]`d), then `desktop-file-validate` and `appstreamcli validate`.
+- Fedora's spec calls `%constrain_build -m 4096`: one rustc of the `rpm` profile (`codegen-units=1`, full debug info)
+  needs up to 4 GB for `sway-things-core`, so one job per CPU runs the 10 GB aarch64 OBS workers out of memory.
+  openSUSE's `release` profile needs far less.
 - `Requires: (sway or swayfx)`, a rich dependency both rpm families support; Fedora has no SwayFX package.
 - Fedora `Recommends: webp-pixbuf-loader`, so swaybg and the Wallpaper page read WebP pictures; openSUSE's main
   repository has no such loader.
