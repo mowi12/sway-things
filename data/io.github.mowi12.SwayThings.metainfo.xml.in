@@ -30,6 +30,10 @@
   <url type="vcs-browser">https://github.com/mowi12/sway-things</url>
   <url type="bugtracker">https://github.com/mowi12/sway-things/issues</url>
   <url type="contribute">https://github.com/mowi12/sway-things/blob/main/CONTRIBUTING.md</url>
+  <branding>
+    <color type="primary" scheme_preference="light">#f0f0ee</color>
+    <color type="primary" scheme_preference="dark">#7a8188</color>
+  </branding>
   <releases>
     <release version="0.8.0" date="2026-12-01"/>
     <release version="0.7.0" date="2026-11-30"/>
