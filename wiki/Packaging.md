@@ -46,13 +46,11 @@
   moves the zsh completion to `/usr/share/zsh/vendor-completions/`, as `dh_installzshcompletions` does.
 - No Flatpak. Aim for official distro repositories after 1.0; for Debian,
   [#138](https://github.com/mowi12/sway-things/issues/138) tracks the way into the archive.
-- **App icon:** a window whose lower part is an aqua wave, with a short divider above it: tiling softened by sway, in
-  sway's focus blue (`#285577`) and aqua (`#2fb5a8`). Hand-written SVG on GNOME's app icon grid: a 128 px canvas with
-  the window frame on the 104 px square keyline (12 px margin), whole-number coordinates and one clip path. The symbolic
-  icon draws the same window, divider and wave at 16 px, as filled shapes only (GTK recolors fills, not strokes) on
-  whole pixels. Both are GPL-3.0-or-later, with the SPDX header in an XML comment. The desktop entry and the metainfo
-  name the icon by the app ID; the RPM specs list both files, and the openSUSE spec needs `hicolor-icon-theme` for the
-  directories.
+- **App icon:** the logo's three stacked stones in paper and orange, cut out of a graphite rounded square
+  ([Branding](Branding.md)). Hand-written SVG: a 128 px canvas, plain ellipses, no clip paths or gradients. The symbolic
+  icon draws the three stones at 16 px as filled shapes only (GTK recolors fills, not strokes). Both are
+  GPL-3.0-or-later, with the SPDX header in an XML comment. The desktop entry and the metainfo name the icon by the app
+  ID; the RPM specs list both files, and the openSUSE spec needs `hicolor-icon-theme` for the directories.
 - License: `GPL-3.0-or-later`, the norm for GTK desktop apps and what packagers expect; _or later_ keeps it compatible
   with future GPL versions without asking every contributor to relicense.
 
