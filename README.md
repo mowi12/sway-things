@@ -135,29 +135,43 @@ sway-things doctor                        # system details, setup and conflicts
 
 - sway ≥ 1.10, or SwayFX ≥ 0.5
 - GTK ≥ 4.18
-- The Bluetooth page uses BlueZ and the Network page NetworkManager; blueman and nm-connection-editor are optional, for
-  what these pages hand over to them. OpenConnect VPNs sign in with openconnect.
-- The Sound page uses the PulseAudio API, served by PipeWire (pipewire-pulse) or PulseAudio; pwvucontrol or pavucontrol
-  is optional, for its _Advanced…_ button.
-- The Displays page uses kanshi, when installed, to remember each combination of displays, and wl-mirror to mirror a
-  display; both are optional.
-- The Wallpaper page sets the wallpaper through sway, which draws it with swaybg; webp-pixbuf-loader is optional, for
-  WebP pictures.
-- The Printers & Scanners page uses CUPS, Avahi to find printers and cups-pk-helper for changes without CUPS's
-  administrator group; system-config-printer is optional, for its _Advanced…_ button. Scanning uses SANE's scanimage,
-  with sane-airscan for driverless scanners and ipp-usb for those on USB. The Bluetooth page reads whether a device
-  charges from UPower.
-- Screenshots & Clipboard uses grim and slurp, wl-clipboard, cliphist for the history, swappy or satty to edit and
-  wf-recorder or wl-screenrec to record; Keyboard Shortcuts uses SwayOSD for its on-screen display; Notifications works
-  with mako, swaync or dunst; Apps & Autostart uses dex where nothing else starts the XDG autostart entries. All are
-  optional.
-- The Bar page sets up waybar, or swaybar; its usage templates for Claude Code and Codex need curl and jq. Brightness &
-  Night Light uses systemd-logind, ddcutil for external monitors, and wlsunset or gammastep. Region & Time uses
-  systemd-timedated and systemd-localed, and geoclue for the automatic time zone. Power & Lock uses
-  power-profiles-daemon or tuned-ppd, UPower for the batteries, systemd-logind for the lid and the power button, and
-  swayidle and swaylock to lock and turn off after a while. Environment checks xdg-desktop-portal-wlr and
-  xdg-desktop-portal-gtk. All are optional.
-- Pages for missing tools stay visible and tell you how to install them.
+
+Everything else depends on the page. A page whose tools are missing stays visible and tells you how to install them.
+
+### Devices
+
+- **Bluetooth:** BlueZ, and UPower to read whether a device charges; blueman is optional, for what the page hands over
+  to it.
+- **Network:** NetworkManager; nm-connection-editor is optional, for what the page hands over to it. OpenConnect VPNs
+  sign in with openconnect.
+- **Sound:** the PulseAudio API, served by PipeWire (pipewire-pulse) or PulseAudio; pwvucontrol or pavucontrol is
+  optional, for its _Advanced…_ button.
+- **Printers & Scanners:** CUPS, Avahi to find printers and cups-pk-helper for changes without CUPS's administrator
+  group; system-config-printer is optional, for its _Advanced…_ button. Scanning uses SANE's scanimage, with
+  sane-airscan for driverless scanners and ipp-usb for those on USB.
+
+### Displays and the bar
+
+- **Displays:** kanshi, when installed, remembers each combination of displays, and wl-mirror mirrors a display; both
+  are optional.
+- **Wallpaper:** set through sway, which draws it with swaybg; webp-pixbuf-loader is optional, for WebP pictures.
+- **Brightness & Night Light:** systemd-logind, ddcutil for external monitors, and wlsunset or gammastep; all optional.
+- **Bar:** waybar, or swaybar; its usage templates for Claude Code and Codex need curl and jq. All optional.
+
+### Desktop tools, all optional
+
+- **Screenshots & Clipboard:** grim and slurp, wl-clipboard, cliphist for the history, swappy or satty to edit, and
+  wf-recorder or wl-screenrec to record.
+- **Keyboard Shortcuts:** SwayOSD for its on-screen display.
+- **Notifications:** mako, swaync or dunst.
+- **Apps & Autostart:** dex, where nothing else starts the XDG autostart entries.
+
+### System services, all optional
+
+- **Region & Time:** systemd-timedated and systemd-localed, and geoclue for the automatic time zone.
+- **Power & Lock:** power-profiles-daemon or tuned-ppd, UPower for the batteries, systemd-logind for the lid and the
+  power button, and swayidle and swaylock to lock and turn off after a while.
+- **Environment:** checks xdg-desktop-portal-wlr and xdg-desktop-portal-gtk.
 
 ## Installation
 
@@ -169,8 +183,9 @@ them. The AUR for Arch Linux is planned.
 ### One command
 
 On any of these distributions, one command finds yours, adds the repository with its signing key (after checking the
-key's fingerprint) and installs the package. It asks before it installs sway along with it, and with
-`sh -s -- --dry-run` it only prints what it would do; `sh -s -- --uninstall` removes it all again:
+key's fingerprint) and installs the package. It asks before it installs sway along with it.
+
+With `--dry-run` it only prints what it would do, and `--uninstall` removes it all again (piped: `sh -s -- --dry-run`).
 
 ```sh
 curl -fsSL https://sway-things.org/install | sh
@@ -180,6 +195,7 @@ To read the script before running it:
 
 ```sh
 curl -fsSLO https://sway-things.org/install.sh
+less install.sh
 sh install.sh
 ```
 
@@ -224,6 +240,8 @@ You need Rust 1.85 or newer, the development files of GTK 4.18, gtk4-layer-shell
 [just](https://just.systems/):
 
 ```sh
+git clone https://github.com/mowi12/sway-things.git
+cd sway-things
 just build
 sudo just install      # sudo just uninstall removes it again
 ```
