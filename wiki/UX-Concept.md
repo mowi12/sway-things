@@ -270,6 +270,13 @@ new mode, a rotation and switching an output off go through the safety net.
 
 The Windows page sets the borders, colors, gaps and title bars of tiled windows, every change live.
 
+- **Color presets:** the first section, _Color presets_, shows a button per palette: Catppuccin (Latte, Frappé,
+  Macchiato, Mocha), Nord, Gruvbox dark and light, Dracula, Solarized dark and light. Each shows a small focused and
+  unfocused window in its colors and its name; its tooltip names the palette's home. A click sets every color of the
+  window states and of the focused tab title at once (the app's accent follows the focused border), and a note offers
+  _Undo_, which puts the colors from before it back. The button of the palette whose colors are in effect is checked;
+  once a single color changes, none is, and the colors are the user's own. A reset of a row or of the page works as for
+  any color.
 - **Gaps per workspace:** below _Outer gaps_, _Gaps per workspace_ lists the workspaces with gaps of their own: per
   workspace a heading (_Workspace 3_) with ✕, then its _Inner gaps_ and _Outer gaps_ rows, with the indicators of any
   row. A field takes the name of a workspace to add (_3_, _3: mail_); _Add workspace_ gives it the gaps in effect for

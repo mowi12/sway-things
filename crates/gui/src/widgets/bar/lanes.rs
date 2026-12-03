@@ -32,9 +32,9 @@ use sway_things_core::push;
 use sway_things_core::registry::{Value, bar as keys};
 
 use super::preview::{group_title, item_missing, item_sample, item_title, spoken};
-use super::toast::Toast;
 use super::{Ctx, dialog, follow_present, picker};
 use crate::i18n::{Msg, msg, msg_plural, ntrf, tr, trf};
+use crate::widgets::toast::Toast;
 
 /// How to move a row, for its tooltip and accessible description.
 const HOW_TO_MOVE: Msg = msg!(

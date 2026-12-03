@@ -15,7 +15,7 @@
 //!   the status command: the files Sway Things writes ([`files`]).
 //!
 //! The parts share a [`Ctx`] while the page is built: the model, and the changes Ctrl+Z (or a
-//! note's _Undo_, [`toast`]) takes back.
+//! note's _Undo_, [`Toast`](super::toast::Toast)) takes back.
 
 mod backend;
 mod dialog;
@@ -28,7 +28,6 @@ mod preview;
 mod script;
 mod status;
 mod takeover;
-mod toast;
 
 use std::cell::RefCell;
 use std::rc::Rc;

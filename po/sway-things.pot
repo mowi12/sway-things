@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-03 21:04+0100\n"
+"POT-Creation-Date: 2026-12-03 21:20+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -10080,6 +10080,46 @@ msgstr ""
 msgid "for_window"
 msgstr ""
 
+#: crates/core/src/registry/windows/presets.rs
+msgid "Catppuccin Latte"
+msgstr ""
+
+#: crates/core/src/registry/windows/presets.rs
+msgid "Catppuccin Frappé"
+msgstr ""
+
+#: crates/core/src/registry/windows/presets.rs
+msgid "Catppuccin Macchiato"
+msgstr ""
+
+#: crates/core/src/registry/windows/presets.rs
+msgid "Catppuccin Mocha"
+msgstr ""
+
+#: crates/core/src/registry/windows/presets.rs
+msgid "Nord"
+msgstr ""
+
+#: crates/core/src/registry/windows/presets.rs
+msgid "Gruvbox dark"
+msgstr ""
+
+#: crates/core/src/registry/windows/presets.rs
+msgid "Gruvbox light"
+msgstr ""
+
+#: crates/core/src/registry/windows/presets.rs
+msgid "Dracula"
+msgstr ""
+
+#: crates/core/src/registry/windows/presets.rs
+msgid "Solarized dark"
+msgstr ""
+
+#: crates/core/src/registry/windows/presets.rs
+msgid "Solarized light"
+msgstr ""
+
 #: crates/core/src/registry/words.rs
 msgid "has a quote that isn't closed"
 msgstr ""
@@ -12153,7 +12193,7 @@ msgid ""
 "also show its other items only on hover."
 msgstr ""
 
-#: crates/gui/src/widgets/bar/lanes.rs crates/gui/src/widgets/bar/toast.rs
+#: crates/gui/src/widgets/bar/lanes.rs crates/gui/src/widgets/toast.rs
 #: crates/gui/src/window.rs
 msgid "Dismiss"
 msgstr ""
@@ -13012,10 +13052,6 @@ msgstr ""
 
 #: crates/gui/src/widgets/bar/takeover.rs
 msgid "Install the waybar package first."
-msgstr ""
-
-#: crates/gui/src/widgets/bar/toast.rs
-msgid "Undo"
 msgstr ""
 
 #: crates/gui/src/widgets/bluetooth/actions.rs
@@ -15059,6 +15095,10 @@ msgstr ""
 
 #: crates/gui/src/widgets/page_view.rs
 msgid "Arrangement"
+msgstr ""
+
+#: crates/gui/src/widgets/page_view.rs crates/gui/src/widgets/window_presets.rs
+msgid "Color presets"
 msgstr ""
 
 #: crates/gui/src/widgets/page_view.rs
@@ -17133,6 +17173,10 @@ msgstr ""
 msgid "Button {number} triple-click"
 msgstr ""
 
+#: crates/gui/src/widgets/toast.rs
+msgid "Undo"
+msgstr ""
+
 #: crates/gui/src/widgets/values.rs
 #, rust-format
 msgid "{value} {unit}"
@@ -17448,6 +17492,19 @@ msgstr ""
 
 #: crates/gui/src/widgets/welcome.rs
 msgid "Sway Things isn't enabled yet"
+msgstr ""
+
+#: crates/gui/src/widgets/window_presets.rs
+#, rust-format
+msgid "Applied the colors of “{preset}” to the windows."
+msgstr ""
+
+#: crates/gui/src/widgets/window_presets.rs
+msgid "Set every window color below to a known palette at once"
+msgstr ""
+
+#: crates/gui/src/widgets/window_presets.rs
+msgid "Sets every window color to this palette"
 msgstr ""
 
 #: crates/gui/src/widgets/workspace_gaps.rs

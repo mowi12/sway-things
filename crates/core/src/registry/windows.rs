@@ -18,6 +18,8 @@ use crate::command::{Color, SwayCmd, Target};
 use crate::i18n::{Msg, Text};
 use crate::msg;
 
+pub mod presets;
+
 /// The background of the focused window's title bar.
 pub const FOCUSED_BACKGROUND: &str = "windows.focused.background";
 /// The text of the focused window's title bar.
