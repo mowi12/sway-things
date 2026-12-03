@@ -25,6 +25,7 @@
 
 pub mod catalog;
 pub mod groups;
+pub mod icon_fonts;
 pub mod import;
 pub mod jsonc;
 pub mod modules;

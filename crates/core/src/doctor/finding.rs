@@ -200,6 +200,8 @@ pub enum Code {
     BarFile,
     /// waybar is the bar, but isn't installed.
     BarWaybarMissing,
+    /// The bar shows icons of an icon font that isn't installed.
+    BarIconFontMissing,
     /// Which bar runs: waybar with the files of Sway Things or with others, or none.
     BarRunning,
     /// A bar of the user's own sway config runs next to the one Sway Things sets up.
@@ -304,6 +306,7 @@ impl Code {
             Self::ValidationSkipped => "validation_skipped",
             Self::BarFile => "bar_file",
             Self::BarWaybarMissing => "bar_waybar_missing",
+            Self::BarIconFontMissing => "bar_icon_font_missing",
             Self::BarRunning => "bar_running",
             Self::BarOther => "bar_other",
             Self::NoConflicts => "no_conflicts",
@@ -381,6 +384,7 @@ impl Code {
             | Self::ValidationSkipped
             | Self::BarFile
             | Self::BarWaybarMissing
+            | Self::BarIconFontMissing
             | Self::BarRunning
             | Self::BarOther => Section::Generated,
             Self::NoConflicts | Self::ConfigWins | Self::ConfigLineDead => Section::Conflicts,

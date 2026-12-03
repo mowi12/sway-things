@@ -322,7 +322,7 @@ include.
 - [ ] 🟡 Thresholds with colored zones for CPU, memory, temperature and disk; a state simulator under the preview
 - [ ] 🟡 More items: microphone, media player filter, notifications (swaync, mako), power menu, privacy indicators
 - [ ] 🟢 Lanes named Start / End and mirrored for right-to-left languages
-- [ ] 🟢 Warning when an icon font (Nerd Font, Font Awesome) is missing
+- [x] 🟢 Warning when an icon font (Nerd Font, Font Awesome) is missing
 - **Maybe:** 🟡 multiple bars
 
 ---

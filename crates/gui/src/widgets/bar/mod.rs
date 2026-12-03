@@ -20,6 +20,7 @@
 mod backend;
 mod dialog;
 mod files;
+mod fonts;
 mod lanes;
 mod mimic;
 mod picker;
@@ -340,6 +341,7 @@ pub fn before(model: &Model, body: &gtk::Box) {
     ctx.check_present();
     let preview = preview::Preview::new(&ctx);
     body.append(preview.widget());
+    body.append(&fonts::warnings(&ctx));
     let card = backend::card(&ctx);
     body.append(&card);
     ctx.anchor(keys::BACKEND, &card);

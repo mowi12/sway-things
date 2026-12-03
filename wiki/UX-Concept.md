@@ -537,16 +537,19 @@ PLACEMENT, ADVANCED   displays, reserved space, margins, spacing; your own style
   over it, as in Waybar. A script of the user's never runs here: its item shows its format with its name for the output
   (`♪ media`), or its name. Items that only show while something happens (the binding mode, the privacy dots) aren't
   drawn, nor is an item that can't work here (no battery; its lane row says why). Where an icon font's glyph has no
-  installed font, the caption says the icons need Font Awesome or a Nerd Font. A click on an item, or Enter on it, opens
-  its settings. One caption below: _Sample values; select an item to change it. Your scripts don't run here: their items
-  show a sample or their name. 8 items: 2 left, 1 center, 5 right._, _Your stylesheet … can't be read, so the preview
-  leaves it out._ when it can't, and _Scroll sideways to see all of it._ when the bar is wider than the preview. A wide
-  bar pans sideways with a drag (mouse or touch; a press that moves less than a few pixels stays a click on the item),
-  with the mouse wheel (up and down move it across) and the touchpad, and the item that gets the keyboard focus with Tab
-  scrolls into view; a thin scrollbar of its own sits at the bottom edge of the preview, below the bar, never over the
-  items. The bar in words (_Left: Workspaces, Binding mode (resize). Center: …_) is the preview's accessible
-  description, not shown. With swaybar it shows what swaybar shows: the workspaces and the status command's text, in its
-  look's colors.
+  installed font, the caption says the icons need Font Awesome or a Nerd Font. Below the preview, while Waybar is the
+  bar, a warning names each icon font the bar needs that no installed font covers: the items whose definitions show its
+  icons (or the bar's font that names it), and the package that installs it on this distribution, else the font's home
+  (_The bar shows icons of Symbols Nerd Font, which isn't installed: battery, network show boxes. Install it: sudo
+  pacman -S ttf-nerd-fonts-symbols_). A click on an item, or Enter on it, opens its settings. One caption below: _Sample
+  values; select an item to change it. Your scripts don't run here: their items show a sample or their name. 8 items: 2
+  left, 1 center, 5 right._, _Your stylesheet … can't be read, so the preview leaves it out._ when it can't, and _Scroll
+  sideways to see all of it._ when the bar is wider than the preview. A wide bar pans sideways with a drag (mouse or
+  touch; a press that moves less than a few pixels stays a click on the item), with the mouse wheel (up and down move it
+  across) and the touchpad, and the item that gets the keyboard focus with Tab scrolls into view; a thin scrollbar of
+  its own sits at the bottom edge of the preview, below the bar, never over the items. The bar in words (_Left:
+  Workspaces, Binding mode (resize). Center: …_) is the preview's accessible description, not shown. With swaybar it
+  shows what swaybar shows: the workspaces and the status command's text, in its look's colors.
 - **Bar program:** one card: _Bar program: Waybar_ (or swaybar, or _No bar is set up here_), its state in one line
   (_Runs with these settings._, _Not running; it starts with sway._, _Not installed: install the waybar package._, in
   bold when it needs the user), _Change…_ (_Set Up a Bar…_ while none is), and _Details_ with how the bar runs, which
