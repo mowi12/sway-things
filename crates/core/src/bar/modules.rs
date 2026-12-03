@@ -250,6 +250,18 @@ impl Modules {
             .or_else(|| default_definition(name).cloned())
     }
 
+    /// Every definition waybar can get, by name: the stored ones, and those of waybar's default
+    /// config that none replaces.
+    pub fn all_definitions(&self) -> Vec<(String, Map<String, Value>)> {
+        let mut all = self.definitions.clone();
+        for (name, definition) in DEFAULTS.iter() {
+            if let (false, Value::Object(definition)) = (all.contains_key(name), definition) {
+                all.insert(name.clone(), definition.clone());
+            }
+        }
+        all.into_iter().collect()
+    }
+
     /// Whether a definition of `name` is stored here.
     pub fn is_stored(&self, name: &str) -> bool {
         self.definitions.contains_key(name)

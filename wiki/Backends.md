@@ -790,7 +790,20 @@ there.
 - **`doctor`** reports, while a bar is set up here, each file for waybar (`bar_file`: up to date, missing or out of
   date, which `--fix` writes, or someone else's), waybar missing (`bar_waybar_missing`), which waybar runs
   (`bar_running`: ours, none, or one with another config, with the line to change; a line that may start it; what went
-  wrong when ours was last started) and a swaybar of the user's next to ours (`bar_other`).
+  wrong when ours was last started), a swaybar of the user's next to ours (`bar_other`) and an icon font the bar needs
+  that isn't installed (`bar_icon_font_missing`, below).
+- **Icon fonts** (`bar::icon_fonts`): a glyph in one of Unicode's private use areas is an icon font's: U+F000–U+F8FF
+  Font Awesome's (the Nerd Fonts carry those of Font Awesome 4 too), U+E000–U+EFFF and U+F0001 and up only a Nerd
+  Font's. `missing` collects the glyphs of every module definition, the stored ones and those of Waybar's default
+  config, used or not, and the families of the bar's font that name an icon font (`Symbols Nerd Font`), and asks
+  fontconfig whether an installed font covers each (`fc-list :charset=<hex>`, `fc-list <family>`, as argument arrays):
+  any font that has the glyph counts, so a patched Nerd Font does for Symbols Nerd Font. Without `fc-list` nothing is
+  reported. A missing font names the items that need it, and how to install it: the package where the distribution has
+  one (`ttf-nerd-fonts-symbols` and `otf-font-awesome` on Arch, `nerdfonts-symbolsonly-fonts` and `fontawesome-fonts` on
+  openSUSE, `fontawesome-fonts-all` on Fedora, `fonts-font-awesome` on Debian and Ubuntu, which is Font Awesome 4.7
+  there), else the font's home: Debian 13, Ubuntu 26.04 and Fedora package no Nerd Font of symbols. The Bar page shows
+  the same as a warning below the preview; it asks again only when the definitions or the bar's font change, on the
+  blocking pool.
 
 ## GSettings
 

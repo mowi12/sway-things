@@ -6,6 +6,7 @@
 //! while Sway Things doesn't set up a bar.
 
 use super::{Checkup, Code, Finding, Fix, Severity};
+use crate::bar::icon_fonts::{self, FcList, Missing};
 use crate::bar::process::{self, Starter};
 use crate::bar::{Backend, BarError, Modules, WaybarFiles, waybar};
 use crate::command::Hook;
@@ -13,6 +14,7 @@ use crate::generate::Validate;
 use crate::i18n::Text;
 use crate::include::WriteAccess;
 use crate::msg;
+use crate::packages::Manager;
 
 /// What the checks of the bar read of the user's files: their sway config's bars and the module
 /// definitions, read on the blocking pool ([`Checkup::bar_reads`]).
@@ -23,6 +25,9 @@ struct BarReads {
     swaybars: Vec<(std::path::PathBuf, usize)>,
     /// The module definitions; `None` without a settings directory.
     modules: Option<Result<Modules, crate::bar::ModulesError>>,
+    /// The icon fonts the bar needs that aren't installed; empty unless the checkup looks at
+    /// the machine.
+    icon_fonts: Vec<Missing>,
 }
 
 impl<V: Validate> Checkup<'_, V> {
@@ -31,10 +36,29 @@ impl<V: Validate> Checkup<'_, V> {
         let config = self.status.config().clone();
         let generated = self.locations.directory().to_path_buf();
         let path = Modules::path_of(self.state);
-        blocking::unblock(move || BarReads {
-            bars: crate::bar::takeover::bars(&config, &generated),
-            swaybars: process::swaybars(&config, &generated),
-            modules: path.map(|path| Modules::load(&path)),
+        // Only a checkup that looks at the machine asks for its fonts.
+        let fonts = self.path.as_deref().map(|path| FcList::new(Some(path)));
+        let font = match self.state.get(crate::registry::bar::FONT, None) {
+            Some(crate::registry::Value::Text(font)) => Some(font.clone()),
+            _ => None,
+        };
+        blocking::unblock(move || {
+            let modules = path.map(|path| Modules::load(&path));
+            let icon_fonts = match (&fonts, &modules) {
+                (Some(fonts), Some(Ok(modules))) => {
+                    icon_fonts::missing(modules, font.as_deref(), fonts)
+                }
+                (Some(fonts), None) => {
+                    icon_fonts::missing(&Modules::default(), font.as_deref(), fonts)
+                }
+                _ => Vec::new(),
+            };
+            BarReads {
+                bars: crate::bar::takeover::bars(&config, &generated),
+                swaybars: process::swaybars(&config, &generated),
+                modules,
+                icon_fonts,
+            }
         })
         .await
     }
@@ -83,6 +107,9 @@ impl<V: Validate> Checkup<'_, V> {
                     "Install the waybar package, or choose swaybar on the Bar page."
                 )),
             );
+        }
+        for missing in &reads.icon_fonts {
+            findings.push(icon_font_finding(missing, Manager::detect()));
         }
         let Some(files) = WaybarFiles::of(self.state) else {
             return;
@@ -304,4 +331,10 @@ impl<V: Validate> Checkup<'_, V> {
         )
         .map(|_| ())
     }
+}
+
+/// The finding about an icon font the bar needs that isn't installed.
+fn icon_font_finding(missing: &Missing, manager: Option<Manager>) -> Finding {
+    let (message, hint) = missing.describe(manager);
+    Finding::new(Code::BarIconFontMissing, Severity::Warning, message).with_hint(hint)
 }

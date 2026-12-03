@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-03 21:20+0100\n"
+"POT-Creation-Date: 2026-12-03 21:36+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1247,6 +1247,39 @@ msgstr ""
 msgid "Media"
 msgstr ""
 
+#: crates/core/src/bar/icon_fonts.rs
+#, rust-format
+msgid ""
+"The bar shows icons of {font}, which isn't installed: {items} show boxes."
+msgstr ""
+
+#: crates/core/src/bar/icon_fonts.rs
+#, rust-format
+msgid ""
+"The bar's font names {family}, which isn't installed: its icons show as "
+"boxes."
+msgstr ""
+
+#: crates/core/src/bar/icon_fonts.rs
+#, rust-format
+msgid "The bar needs {font}, which isn't installed."
+msgstr ""
+
+#: crates/core/src/bar/icon_fonts.rs crates/core/src/doctor/environment.rs
+#, rust-format
+msgid "Install it: {command}"
+msgstr ""
+
+#: crates/core/src/bar/icon_fonts.rs
+#, rust-format
+msgid "Install Font Awesome from {home}, or a Nerd Font."
+msgstr ""
+
+#: crates/core/src/bar/icon_fonts.rs
+#, rust-format
+msgid "Install {font} from {home}."
+msgstr ""
+
 #: crates/core/src/bar/import.rs
 #, rust-format
 msgid "Can't read {path}: {error}"
@@ -2291,11 +2324,6 @@ msgstr ""
 
 #: crates/core/src/doctor/environment.rs
 msgid "file pickers of sandboxed apps and the dark style"
-msgstr ""
-
-#: crates/core/src/doctor/environment.rs
-#, rust-format
-msgid "Install it: {command}"
 msgstr ""
 
 #: crates/core/src/doctor/environment.rs
