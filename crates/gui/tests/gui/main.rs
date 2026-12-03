@@ -107,7 +107,7 @@ use sway_things_gui::widgets::{
     Arrangement, BluetoothBus, BluetoothPage, DeviceSelector, FULL_OFFSET, GdkKeymap, GroupRow,
     LayoutList, NetworkBus, NetworkPage, OptionBrowser, OutputPicker, PageView, PowerLockPage,
     PrintService, PrintersPage, RegionTimePage, RowLayout, ScanDialog, ScanService, SettingRow,
-    ShortcutEditor, SoundPage, SoundServer, TestArea,
+    ShortcutEditor, ShortcutSheet, SoundPage, SoundServer, TestArea,
 };
 use sway_things_gui::window::{NARROW_WIDTH, Window};
 

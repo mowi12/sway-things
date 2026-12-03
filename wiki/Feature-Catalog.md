@@ -377,7 +377,7 @@ include.
 - [x] 🟢 Screenshot shortcuts (grim + slurp; the keys of Screenshots & Clipboard, listed here with their clashes)
 - [ ] 🟡 Touchpad gestures (`bindgesture`)
 - [ ] 🟡 Binding modes (resize mode, custom modes)
-- [ ] 🟢 Printable / exportable cheat sheet
+- [x] 🟢 Printable / exportable cheat sheet: the bindings in effect by group, printed or exported as a PDF
 
 ### Notifications
 
