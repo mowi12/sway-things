@@ -39,11 +39,24 @@ mod indicators;
 
 pub(super) use self::controls::shows_directives;
 
-/// Whether the reset button of the row of `setting` for `device` sets the default and keeps a
-/// stored value: one app is listed while it has a value, so going back to the default keeps it in
-/// the list, and only its remove button takes it out.
-fn resets_in_place(setting: &Setting, device: Option<&str>) -> bool {
-    setting.scope() == Scope::PerApp && device.is_some()
+/// The value the reset button of the row of `setting` for `device` stores in place of removing
+/// the stored one: an app or a workspace is listed while it has a value, so its reset keeps it in
+/// the list, and only its remove button takes it out. An app goes back to the default, a
+/// workspace to the value of every workspace.
+fn reset_in_place(model: &Model, setting: &Setting, device: Option<&str>) -> Option<Value> {
+    device?;
+    match setting.scope() {
+        Scope::PerApp => Some(setting.default_value()),
+        Scope::PerWorkspace => every_instance(model, setting),
+        _ => None,
+    }
+}
+
+/// The value in effect of the setting for every instance that `setting` takes the place of (the
+/// gaps of every workspace for those of one).
+pub(super) fn every_instance(model: &Model, setting: &Setting) -> Option<Value> {
+    let every = sway_things_core::registry::Registry::builtin().get(setting.overrides()?)?;
+    model.view(every, None).map(|view| view.value)
 }
 use self::controls::{color, control, number, show_value};
 pub(crate) use self::indicators::tilde;
@@ -82,6 +95,8 @@ pub(in crate::widgets) fn reads(
         sway_things_core::registry::Registry::builtin(),
     );
     reads.insert(DIRECTIVES_KEY);
+    // The reset button of an instance shows while it differs from every instance.
+    reads.extend(setting.overrides());
     reads
 }
 
@@ -405,8 +420,8 @@ impl SettingRow {
         })
     }
 
-    /// Removes the stored value, or, in a row that [keeps its value](resets_in_place), sets the
-    /// default.
+    /// Removes the stored value, or, in a row that [keeps its value](reset_in_place), stores the
+    /// value it goes back to.
     pub fn reset(&self) {
         let imp = self.imp();
         let (Some(setting), Some(model)) = (self.setting(), imp.model.get()) else {
@@ -414,8 +429,8 @@ impl SettingRow {
         };
         self.show_error(None);
         let device = imp.device.borrow().clone();
-        if resets_in_place(setting, device.as_deref()) {
-            model.set(setting.key(), device.as_deref(), setting.default_value());
+        if let Some(value) = reset_in_place(model, setting, device.as_deref()) {
+            model.set(setting.key(), device.as_deref(), value);
         } else {
             model.reset(setting.key(), device.as_deref());
         }

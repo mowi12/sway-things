@@ -23,8 +23,49 @@ pub(crate) fn check_windows() -> Vec<(String, Outcome)> {
 const WORKSPACE_GAPS_INNER: &str = "workspace.gaps.inner";
 const WORKSPACE_GAPS_OUTER: &str = "workspace.gaps.outer";
 
-/// A stored workspace has its rows; one added by name starts from the gaps of every workspace,
-/// and a removed one loses both values.
+/// The row of the setting `key` of the workspace `name` in the list.
+fn workspace_row(list: &gtk::Box, key: &str, name: &str) -> Result<SettingRow, String> {
+    rows(list.upcast_ref())
+        .into_iter()
+        .find(|row| {
+            row.setting().is_some_and(|setting| setting.key() == key)
+                && row.device().as_deref() == Some(name)
+        })
+        .ok_or_else(|| format!("  no row of {key} for {name}"))
+}
+
+/// A workspace at the gaps of every workspace has no reset buttons; the reset buttons of
+/// workspace 3 set its gaps to those of every workspace and keep it in the list.
+fn check_workspace_reset(fixture: &Fixture, list: &gtk::Box) -> Outcome {
+    for key in [WORKSPACE_GAPS_INNER, WORKSPACE_GAPS_OUTER] {
+        ensure(
+            workspace_row(list, key, "5: web")?.reset_button().is_none(),
+            &format!("  {key} of a workspace at the gaps of every workspace has a reset button"),
+        )?;
+        workspace_row(list, key, "3")?
+            .reset_button()
+            .ok_or_else(|| format!("  no reset button of {key} of a changed workspace"))?
+            .emit_clicked();
+        wait_for_model(&fixture.model)?;
+    }
+    let state = fixture.model.state().ok_or("  no state")?;
+    ensure(
+        state.get(WORKSPACE_GAPS_INNER, Some("3")) == Some(&Value::Integer(8))
+            && state.get(WORKSPACE_GAPS_OUTER, Some("3")) == Some(&Value::Integer(2)),
+        "  the reset workspace doesn't have the gaps of every workspace",
+    )?;
+    for key in [WORKSPACE_GAPS_INNER, WORKSPACE_GAPS_OUTER] {
+        ensure(
+            workspace_row(list, key, "3")?.reset_button().is_none(),
+            &format!("  {key} of the reset workspace still has a reset button"),
+        )?;
+    }
+    Ok(())
+}
+
+/// A stored workspace has its rows; one added by name starts from the gaps of every workspace;
+/// the reset buttons of a workspace set the gaps of every workspace and keep it listed; a removed
+/// one loses both values.
 pub(crate) fn check_workspace_gaps() -> Outcome {
     let sway = obedient_with_inputs(SWAY_1_10, "[]");
     let stored = "version = 1\n\n[windows.gaps]\ninner = 8\nouter = 2\n\n\
@@ -90,6 +131,11 @@ pub(crate) fn check_workspace_gaps() -> Outcome {
     ensure(
         devices(&list).len() == 4 && entry.text().is_empty(),
         &format!("  the list shows {:?} after adding", devices(&list)),
+    )?;
+    check_workspace_reset(&fixture, &list)?;
+    ensure(
+        devices(&list).len() == 4,
+        &format!("  the list shows {:?} after a reset", devices(&list)),
     )?;
 
     let remove = all::<gtk::Button>(list.upcast_ref())

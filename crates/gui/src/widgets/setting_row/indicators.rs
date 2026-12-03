@@ -142,8 +142,8 @@ impl SettingRow {
         let read_only = matches!(view.locked, Some(Locked::ReadOnly(_)));
         imp.reset.set_child_visible(
             layer.is_some()
-                && !(super::resets_in_place(setting, device)
-                    && view.value == setting.default_value()),
+                && super::reset_in_place(model, setting, device)
+                    .is_none_or(|value| view.value != value),
         );
         imp.reset.set_sensitive(!read_only);
         let to_config = layer.is_some() && model.resets_to_config(setting, device);
@@ -155,6 +155,9 @@ impl SettingRow {
                     &[("devices", &all_of_type(kind))],
                 ),
                 (Scope::PerOutput, Some(_)) => tr(msg!("Use the value of all displays")).to_owned(),
+                (Scope::PerWorkspace, Some(_)) => {
+                    tr(msg!("Use the value of every workspace")).to_owned()
+                }
                 _ => tr(msg!("Reset to default")).to_owned(),
             }));
         imp.machine.set_child_visible(layer.is_some());
