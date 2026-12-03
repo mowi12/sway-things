@@ -154,7 +154,7 @@ pub(crate) async fn displays(
         }
     }
     // Then, sway having just read its config: kanshi applies its profile again over whatever
-    // the config set for the displays. Best effort; without kanshictl kanshi keeps what it has.
+    // the config set for the displays. Best effort ([`kanshi::reload`]).
     if env.kanshi_runs() {
         kanshi::reload().await;
     }

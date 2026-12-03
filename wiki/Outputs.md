@@ -92,10 +92,10 @@ that switches it on when it is the only one connected (a laptop's panel switched
 dock goes). There is no profile for any displays (`...output *`): kanshi keeps a profile that still matches when
 displays are plugged in, so it would never switch to a remembered combination again (the profiles with exactly one
 display more, which ask about it, are described in [A new display asks once](#a-new-display-asks-once)); a combination
-with every display off is never remembered nor written) and has kanshi read it again (`kanshictl reload`, five seconds)
-if the file changed. If our include starts kanshi and none runs yet (the first time), sway starts it now (`exec kanshi`,
-once per run of the app), not only at the next login. sway reports a scale as a 32-bit float; `Output` rounds it to six
-places, which is the scale that was set.
+with every display off is never remembered nor written) and has kanshi read it again (`kanshictl reload`, five seconds;
+`SIGHUP` to the kanshi of this session where kanshictl is missing or fails) if the file changed. If our include starts
+kanshi and none runs yet (the first time), sway starts it now (`exec kanshi`, once per run of the app), not only at the
+next login. sway reports a scale as a 32-bit float; `Output` rounds it to six places, which is the scale that was set.
 
 ### The files
 

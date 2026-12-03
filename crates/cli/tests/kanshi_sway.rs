@@ -100,7 +100,8 @@ impl Sway {
                 })
         })
         .ok_or("sway didn't start")?;
-        // Its Wayland display, as sway gives it to what it starts: kanshictl finds kanshi by it.
+        // Its Wayland display, as sway gives it to what it starts: kanshictl finds kanshi by it, and
+        // Sway Things the kanshi of this session to send SIGHUP to.
         let display = fs::read_dir(runtime)?
             .flatten()
             .filter_map(|entry| entry.file_name().into_string().ok())
@@ -340,16 +341,15 @@ fn the_workspaces_are_placed_while_the_users_own_kanshi_profile_sets_up_the_disp
         copied.contains("    output HEADLESS-2 enable scale 1.5 position 1920,0\n"),
         "{copied}"
     );
-    if installed("kanshictl") {
-        let rescaled = wait_for(|| (sway.scale("HEADLESS-2") == Some(1.5)).then_some(()));
-        assert!(
-            rescaled.is_some(),
-            "HEADLESS-2 has scale {:?}\n{}",
-            sway.scale("HEADLESS-2"),
-            sway.log()
-        );
-        assert_round_robin(&sway, "after the user's profile changed")?;
-    }
+    // kanshi reads it again: through kanshictl, or where that is missing (Debian), on SIGHUP.
+    let rescaled = wait_for(|| (sway.scale("HEADLESS-2") == Some(1.5)).then_some(()));
+    assert!(
+        rescaled.is_some(),
+        "HEADLESS-2 has scale {:?}\n{}",
+        sway.scale("HEADLESS-2"),
+        sway.log()
+    );
+    assert_round_robin(&sway, "after the user's profile changed")?;
     Ok(())
 }
 

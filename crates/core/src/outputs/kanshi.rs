@@ -452,8 +452,18 @@ pub fn started_by(config: &SwayConfig, ours: &Path) -> bool {
 }
 
 /// Has kanshi read its config again and apply the matching profile: `kanshictl reload`, given
-/// five seconds. Best effort: without kanshictl, or without kanshi running, nothing happens.
+/// five seconds. Where kanshictl is missing (kanshi built without its IPC, as on Debian 13) or
+/// fails, the kanshi of this session gets `SIGHUP`, which has it do the same. Best effort:
+/// without kanshi running, nothing happens.
 pub async fn reload() {
+    if !kanshictl_reload().await {
+        blocking::unblock(hang_up).await;
+    }
+}
+
+/// `kanshictl reload`, given five seconds: whether it said that kanshi read its config. A
+/// kanshictl that hangs counts as done, so kanshi doesn't read it twice.
+async fn kanshictl_reload() -> bool {
     let child = async_process::Command::new("kanshictl")
         .arg("reload")
         .stdin(async_process::Stdio::null())
@@ -461,16 +471,38 @@ pub async fn reload() {
         .stderr(async_process::Stdio::null())
         .spawn();
     let Ok(mut child) = child else {
-        return;
+        return false;
     };
     // A kanshictl that hangs doesn't keep the caller: it gets five seconds.
-    let finished = futures_lite::future::or(async { child.status().await.is_ok() }, async {
+    let status = futures_lite::future::or(async { Some(child.status().await) }, async {
         async_io::Timer::after(Duration::from_secs(5)).await;
-        false
+        None
     })
     .await;
-    if !finished {
+    if let Some(status) = status {
+        status.is_ok_and(|status| status.success())
+    } else {
         crate::child::end_unblocked(&mut child).await;
+        true
+    }
+}
+
+/// Sends `SIGHUP` to the kanshi of this session ([`super::session_processes`]): kanshi reads
+/// its config again on it since 1.3. Reads `/proc`, so it runs in [`blocking::unblock`].
+fn hang_up() {
+    for process in super::session_processes("kanshi") {
+        let pid = process
+            .file_name()
+            .and_then(|name| name.to_str())
+            .and_then(|name| name.parse().ok())
+            .and_then(rustix::process::Pid::from_raw);
+        if let Some(pid) = pid {
+            #[allow(
+                clippy::let_underscore_must_use,
+                reason = "best effort: a kanshi that ended meanwhile has nothing to read"
+            )]
+            let _ = rustix::process::kill_process(pid, rustix::process::Signal::HUP);
+        }
     }
 }
 

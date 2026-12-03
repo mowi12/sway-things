@@ -103,7 +103,7 @@ kanshi, static `output` lines in our include (no profiles).
 - [x] 🟡 Each combination of displays remembered on its own as a kanshi profile, without naming or picking profiles;
       generated into our kanshi include (`~/.config/kanshi/sway-things.conf`)
 - [x] 🟢 A profile that switches on any one display alone, so no combination stays dark
-- [x] 🟢 `kanshictl reload` after saving
+- [x] 🟢 `kanshictl reload` after saving, `SIGHUP` where kanshictl is missing (Debian)
 - [x] 🟢 Our include goes above the user's own kanshi profiles, so the arrangement made here comes first; a warning with
       the command to move it while one of theirs wins for the displays connected
 - [x] 🟢 Generate `exec kanshi` into **our** sway include when the user's config doesn't start kanshi
