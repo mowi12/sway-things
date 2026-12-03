@@ -5,8 +5,9 @@
 //! and command, a click on a row opens its dialog, which takes keys as they are pressed, shows
 //! the keys in use with the modifiers held, says whether the keys are free, adds, changes and
 //! removes bindings through the items of `shortcuts.bindings`, warns of keys in use and refuses
-//! keys it can't take; a binding that can't be changed opens read only. The page and the dialog
-//! are checked for contrast with a realistic config of bindings of every kind.
+//! keys it can't take; a binding that can't be changed opens read only. The cheat sheet of the
+//! bindings in effect is offered in a menu and written as a PDF. The page and the dialog are
+//! checked for contrast with a realistic config of bindings of every kind.
 
 use super::*;
 
@@ -109,6 +110,10 @@ pub(crate) fn check_shortcuts() -> Vec<(String, Outcome)> {
         (
             "shortcuts: a binding that can't be changed here opens read only".to_owned(),
             check_shortcut_read_only(),
+        ),
+        (
+            "shortcuts: the cheat sheet is offered and written as a PDF".to_owned(),
+            check_shortcut_sheet(),
         ),
     ]
 }
@@ -251,6 +256,39 @@ pub(crate) fn check_shortcut_list() -> Outcome {
     ensure(
         row(&window, "shortcuts.bindings").is_err(),
         "  the list of items has a row of its own",
+    )?;
+    window.destroy();
+    Ok(())
+}
+
+pub(crate) fn check_shortcut_sheet() -> Outcome {
+    let fixture = realistic_fixture()?;
+    let window = open(&fixture, Page::KeyboardShortcuts)?;
+    let more = widget::<gtk::MenuButton>(&window)?;
+    ensure(
+        more.is_sensitive() && more.menu_model().is_some_and(|menu| menu.n_items() == 2),
+        "  no menu with Print… and Export as PDF…",
+    )?;
+    let listing = fixture
+        .model
+        .bindings(None)
+        .ok_or_else(|| "  no bindings".to_owned())?;
+    let sheet = ShortcutSheet::of(&listing, None);
+    let lines: usize = sheet.groups.iter().map(|group| group.lines.len()).sum();
+    let in_effect = listing.rows().iter().filter(|row| row.in_effect).count();
+    ensure(
+        lines == in_effect && lines > 10,
+        &format!("  {lines} lines on the sheet for {in_effect} bindings in effect"),
+    )?;
+    let dir = tempfile::tempdir().map_err(|error| error.to_string())?;
+    let path = dir.path().join("Keyboard Shortcuts.pdf");
+    sheet.export_to(window.upcast_ref(), &path);
+    let pdf = std::fs::read(&path).map_err(|error| format!("  no PDF: {error}"))?;
+    ensure(pdf.starts_with(b"%PDF-"), "  the file isn't a PDF")?;
+    let files = std::fs::read_dir(dir.path()).map_or(0, Iterator::count);
+    ensure(
+        files == 1,
+        &format!("  {files} files after the export, not the PDF alone"),
     )?;
     window.destroy();
     Ok(())

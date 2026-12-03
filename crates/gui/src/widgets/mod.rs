@@ -85,7 +85,9 @@ pub use services::{
     gtk_version, open_link, show_generated, show_instructions,
 };
 pub use setting_row::SettingRow;
-pub use shortcuts::{Captured, Editor as ShortcutEditor, GdkKeymap, ShortcutList, capture};
+pub use shortcuts::{
+    Captured, Editor as ShortcutEditor, GdkKeymap, Sheet as ShortcutSheet, ShortcutList, capture,
+};
 pub use sidebar::Sidebar;
 pub use sound::{Server as SoundServer, SoundPage};
 pub use test_area::TestArea;

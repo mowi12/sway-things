@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-03 21:36+0100\n"
+"POT-Creation-Date: 2026-12-03 22:53+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -8860,7 +8860,7 @@ msgstr ""
 msgid "Window Behavior"
 msgstr ""
 
-#: crates/core/src/registry/page.rs
+#: crates/core/src/registry/page.rs crates/gui/src/widgets/shortcuts/sheet.rs
 msgid "Keyboard Shortcuts"
 msgstr ""
 
@@ -15308,6 +15308,7 @@ msgid "Export the Settings"
 msgstr ""
 
 #: crates/gui/src/widgets/page_view/backup.rs
+#: crates/gui/src/widgets/shortcuts/sheet.rs
 msgid "Export"
 msgstr ""
 
@@ -16714,6 +16715,18 @@ msgid "Add Shortcut…"
 msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/mod.rs
+msgid "Print…"
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/mod.rs
+msgid "Export as PDF…"
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/mod.rs
+msgid "Print or export the shortcuts"
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/mod.rs
 msgid "No Shortcuts Yet"
 msgstr ""
 
@@ -16935,6 +16948,22 @@ msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/row.rs
 msgid "Not in effect"
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/sheet.rs
+msgid "PDF documents"
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/sheet.rs
+msgid "Export the Shortcuts"
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/sheet.rs
+msgid "The shortcuts couldn't be printed"
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/sheet.rs
+msgid "That isn't a file name."
 msgstr ""
 
 #: crates/gui/src/widgets/sidebar.rs

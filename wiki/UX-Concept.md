@@ -334,7 +334,7 @@ click away in the binding's dialog.
 
 ```text
  SHORTCUTS                                                             ⌄
- ┌ 🔍 Search by action or keys ──────────────────┐ ┌ + Add Shortcut… ┐
+ ┌ 🔍 Search by action or keys ────────────┐ ┌ + Add Shortcut… ┐ ┌ ⋮ ┐
 
  Windows
  ┌──────────────────────────────────────────────────────────────────┐
@@ -368,6 +368,12 @@ click away in the binding's dialog.
   its command, its mode and its keys, as written and as shown, so _super enter_, _super+shift+q_ and _Super + Shift + Q_
   all find theirs; every word must match. Without a match the list gives way to _No Shortcuts Found_ with a hint (_No
   Shortcuts Yet_ when nothing binds any key).
+- **A cheat sheet to print or keep:** the ⋮ menu next to _Add Shortcut…_ (_Print or export the shortcuts_) has _Print…_,
+  which opens GTK's print dialog, and _Export as PDF…_, which asks where to save it (_Keyboard Shortcuts.pdf_ in
+  _Documents_). The sheet has the bindings in effect, in the groups of the list and with their keys as it names them,
+  whatever the search shows: keys on the left, what they do on the right, the groups flowing over two columns on
+  portrait pages of the print setup's size, a heading never alone at the end of a column, and the columns of a one-page
+  sheet about as long as each other. The menu is off while no binding is in effect.
 - **A click on a row opens its dialog** (Enter and Space too: the rows are activatable). _Add Shortcut…_ opens the same
   dialog empty. It shows, from top to bottom:
   - the **keys** as large keycaps in a field; a click (or, for a new shortcut, opening the dialog) makes it listen:

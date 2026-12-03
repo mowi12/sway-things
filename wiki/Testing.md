@@ -426,15 +426,17 @@ no new patterns for blind spots this watch covers.
   gone after Revert, the last layout can't be removed, the swap switch and an option of the browser try the options
   through the safety net, the model is a drop-down, and _Active layout_ lists sway's layouts and switches them.
 - Keyboard Shortcuts (`shortcuts.rs`): every binding of the config and of Sway Things is listed and found by keys (also
-  typed as _super+shift+q_) and command; a click on a row opens its dialog, a click on the field listens, holding Super
-  lists the keys taken with it, Super+P is free and saved in place of the user's binding, Esc stops listening and then
-  closes the dialog, _Remove_ stores an unbind and the row's ↶ button takes it back, _Add Shortcut…_ listens at once; a
-  line after the include line has a lock with its reason and opens read only, and a key of the volume keys links to
-  their switch. The dialog adds a binding and changes one of the user's through the items of `shortcuts.bindings`,
-  refuses a bare letter and a sway command sway doesn't know, warns of keys in use and refuses keys of a line after the
-  include line or of the volume keys. The page (with a realistic config of over 30 bindings, clashes, a mode, the volume
-  keys, a removed and a changed binding and a line after the include line) and the dialog (keys in use, a clash with its
-  details, listening with Super held, free keys, read only) are checked for contrast in light and dark.
+  typed as _super+shift+q_) and command; the ⋮ menu offers the cheat sheet, which has every binding in effect and is
+  exported as a PDF with no file left beside it; a click on a row opens its dialog, a click on the field listens,
+  holding Super lists the keys taken with it, Super+P is free and saved in place of the user's binding, Esc stops
+  listening and then closes the dialog, _Remove_ stores an unbind and the row's ↶ button takes it back, _Add Shortcut…_
+  listens at once; a line after the include line has a lock with its reason and opens read only, and a key of the volume
+  keys links to their switch. The dialog adds a binding and changes one of the user's through the items of
+  `shortcuts.bindings`, refuses a bare letter and a sway command sway doesn't know, warns of keys in use and refuses
+  keys of a line after the include line or of the volume keys. The page (with a realistic config of over 30 bindings,
+  clashes, a mode, the volume keys, a removed and a changed binding and a line after the include line) and the dialog
+  (keys in use, a clash with its details, listening with Super held, free keys, read only) are checked for contrast in
+  light and dark.
 - Keeping the place (`place.rs`): with the realistic config scrolled down, removing a binding in its dialog, putting it
   back with its ↶ button and changing its keys leave the scroll position as it was and the focus on its row; removing a
   binding of Sway Things moves the focus to the row after it; switching off the volume keys and changing the main

@@ -21,6 +21,7 @@ mod editor;
 mod osd;
 mod parts;
 mod row;
+mod sheet;
 
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -29,6 +30,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use gtk::gdk;
+use gtk::gio;
 use gtk::glib;
 use gtk::prelude::*;
 use sway_things_core::bindings::ours::{BINDINGS, Group};
@@ -44,6 +46,7 @@ use crate::style;
 
 pub(crate) use editor::first_level;
 pub use editor::{Captured, Editor, capture};
+pub use sheet::Sheet;
 
 /// The keymap of the app's keyboard, from GDK: which keycode gives a keysym on its first level
 /// in the first layout, as sway translates `--to-code` bindings.
@@ -103,6 +106,10 @@ pub struct ShortcutList {
     root: gtk::Box,
     search: gtk::SearchEntry,
     add: gtk::Button,
+    /// The menu with _Print…_ and _Export as PDF…_ of the cheat sheet.
+    more: gtk::MenuButton,
+    /// Its actions, on only while a binding is in effect.
+    sheet_actions: gio::SimpleActionGroup,
     lists: gtk::Box,
     empty: gtk::Box,
     empty_icon: gtk::Image,
@@ -172,10 +179,21 @@ impl ShortcutList {
         add_content.append(&gtk::Label::new(Some(tr(msg!("Add Shortcut…")))));
         add.set_child(Some(&add_content));
         add.update_property(&[gtk::accessible::Property::Label(tr(msg!("Add Shortcut…")))]);
+        let menu = gio::Menu::new();
+        menu.append(Some(tr(msg!("Print…"))), Some("shortcuts.print"));
+        menu.append(Some(tr(msg!("Export as PDF…"))), Some("shortcuts.export"));
+        let more = gtk::MenuButton::new();
+        more.set_icon_name("view-more-symbolic");
+        more.set_menu_model(Some(&menu));
+        more.set_tooltip_text(Some(tr(msg!("Print or export the shortcuts"))));
+        more.update_property(&[gtk::accessible::Property::Label(tr(msg!(
+            "Print or export the shortcuts"
+        )))]);
         let bar = gtk::Box::new(gtk::Orientation::Horizontal, 12);
         bar.add_css_class("st-shortcut-bar");
         bar.append(&search);
         bar.append(&add);
+        bar.append(&more);
         let (empty, empty_icon, empty_title, empty_text) = empty_state();
         let lists = gtk::Box::new(gtk::Orientation::Vertical, 0);
         let root = gtk::Box::new(gtk::Orientation::Vertical, 0);
@@ -183,10 +201,14 @@ impl ShortcutList {
         root.append(&bar);
         root.append(&empty);
         root.append(&lists);
+        let sheet_actions = gio::SimpleActionGroup::new();
+        root.insert_action_group("shortcuts", Some(&sheet_actions));
         let list = Self {
             root,
             search,
             add,
+            more,
+            sheet_actions,
             lists,
             empty,
             empty_icon,
@@ -196,6 +218,7 @@ impl ShortcutList {
             shown: Rc::default(),
             built: Rc::default(),
         };
+        list.add_sheet_actions(model);
         list.update(model);
         let weak = list.root.downgrade();
         let shown = list.clone();
@@ -241,6 +264,60 @@ impl ShortcutList {
     /// The button that adds a binding.
     pub fn add_button(&self) -> &gtk::Button {
         &self.add
+    }
+
+    /// The menu button with _Print…_ and _Export as PDF…_.
+    pub fn more_button(&self) -> &gtk::MenuButton {
+        &self.more
+    }
+
+    /// The actions _Print…_ and _Export as PDF…_ of the menu: the cheat sheet of the bindings
+    /// of `model` in effect, over the window of the page.
+    fn add_sheet_actions(&self, model: &Model) {
+        for (name, export) in [("print", false), ("export", true)] {
+            let action = gio::SimpleAction::new(name, None);
+            let list = self.clone();
+            action.connect_activate(glib::clone!(
+                #[weak]
+                model,
+                move |_, _| {
+                    let Some(window) = list.root.root().and_downcast::<gtk::Window>() else {
+                        return;
+                    };
+                    let Some(sheet) = list.sheet(&model) else {
+                        return;
+                    };
+                    if export {
+                        sheet.export(&window);
+                    } else {
+                        sheet.print(&window);
+                    }
+                }
+            ));
+            self.sheet_actions.add_action(&action);
+        }
+    }
+
+    /// The cheat sheet of the bindings of `model` in effect; `None` without any.
+    fn sheet(&self, model: &Model) -> Option<Sheet> {
+        let keymap = (*self.keymap).as_ref().map(|keymap| keymap as &dyn Keymap);
+        let sheet = Sheet::of(&model.bindings(keymap)?, keymap);
+        (!sheet.is_empty()).then_some(sheet)
+    }
+
+    /// Turns _Print…_ and _Export as PDF…_ on while a binding of `listing` is in effect.
+    fn update_sheet_actions(&self, listing: Option<&Listing>) {
+        let any = listing.is_some_and(|listing| listing.rows().iter().any(|row| row.in_effect));
+        for name in ["print", "export"] {
+            if let Some(action) = self
+                .sheet_actions
+                .lookup_action(name)
+                .and_downcast::<gio::SimpleAction>()
+            {
+                action.set_enabled(any);
+            }
+        }
+        self.more.set_sensitive(any);
     }
 
     /// The rows shown, each with the index of its binding in [`Model::bindings`].
@@ -349,6 +426,7 @@ impl ShortcutList {
         self.shown.borrow_mut().clear();
         let writable = built.writable;
         self.add.set_sensitive(writable);
+        self.update_sheet_actions(built.listing.as_ref());
         let keymap = (*self.keymap).as_ref().map(|keymap| keymap as &dyn Keymap);
         let Some(listing) = &built.listing else {
             return;

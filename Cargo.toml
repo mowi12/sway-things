@@ -57,6 +57,8 @@ indicatif = { version = "0.18", default-features = false, features = ["unicode-w
 # Time zones and their offsets from the system's tzdata (`/usr/share/zoneinfo`), no bundled copy.
 jiff = { version = "1.0", default-features = false, features = ["std", "tz-system", "tzdb-zoneinfo"] }
 notify = { version = "8", default-features = false }
+# Text on the printed cheat sheet of the shortcuts (GtkPrintOperation draws with cairo).
+pangocairo = "0.21"
 # Line numbers in the architecture test's messages; only that dev-only crate uses proc-macro2 as a normal dependency.
 proc-macro2 = { version = "1", default-features = false, features = ["span-locations"] }
 proptest = { version = "1", default-features = false, features = ["std"] }
