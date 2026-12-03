@@ -270,8 +270,8 @@ virtual DRM node): apply over IPC, read back, validate generated files (incl. `9
 - The workspaces placed while the user's own kanshi profile sets up the displays (`crates/cli/tests/kanshi_sway.rs`, in
   a headless sway of its own with two displays and a real kanshi): `set workspaces.placement` copies the profile into
   the file of ours without its `exec swaymsg workspace` lines, kanshi applies the user's display setup, the workspaces
-  stand round robin, also after a `reload` and after the user changed their profile (that step needs `kanshictl`); not
-  on SwayFX, which can't apply a display setup without a render node
+  stand round robin, also after a `reload` and after the user changed their profile (through `kanshictl`, or `SIGHUP` on
+  Debian, which has none); not on SwayFX, which can't apply a display setup without a render node
 - The lid's switch (`crates/cli/tests/kanshi_sway.rs`, in a headless sway of its own with two displays, not on SwayFX):
   `set lid.panel_off true` writes the `bindswitch` lines and binds them in sway at once, `hook lid closed` turns no
   headless display off (none is built in), `hook lid open` turns on the display noted as turned off for the lid and

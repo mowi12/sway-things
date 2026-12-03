@@ -162,8 +162,8 @@ is needed, generated config calls the CLI briefly:
 
 - **`hook displays`**: switches an output on if none is on ([Outputs](Outputs.md)); the generated `20-output.conf` runs
   it with `exec_always` while Sway Things stores anything for an output. While kanshi runs, it first has kanshi apply
-  its profile again (`kanshictl reload`, given five seconds), since sway just read its config, then makes sure a display
-  is on and starts the mirrors again.
+  its profile again (`kanshictl reload`, given five seconds, or `SIGHUP` without kanshictl), since sway just read its
+  config, then makes sure a display is on and starts the mirrors again.
 - **`hook workspaces`**: puts the workspaces on the displays by the rule of the Workspaces page
   ([Workspace placement](Outputs.md#workspace-placement)); `20-output.conf` and each kanshi profile run it.
 - **`hook mirror`**: ends the mirrors Sway Things started and starts those of the displays connected now
@@ -273,8 +273,8 @@ with an exhaustive `match` (`Hook::name`, `Quick::switch`), and `every_hook_the_
 `crates/cli/tests/run.rs` parses each name, each switch and mako's click binding as the CLI does, so a renamed hook
 fails the build or that test instead of a line in the user's config that runs nothing.
 
-Our generated `20-output.conf` can also contain the `exec kanshi` line, and `hook displays` runs `kanshictl reload`.
-They're our files, so that needs no edit of the user's config.
+Our generated `20-output.conf` can also contain the `exec kanshi` line, and `hook displays` has kanshi read its config
+again. They're our files, so that needs no edit of the user's config.
 
 **SwayFX switching edge case:** `90-effects.conf` is only regenerated when the app or CLI runs. On most distros the
 `swayfx` and `sway` packages conflict, so switching means reinstalling. After switching to vanilla sway, sway reports
