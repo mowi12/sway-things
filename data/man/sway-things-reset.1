@@ -4,7 +4,7 @@
 .SH NAME
 sway\-things\-reset \- Remove the stored value of a setting and apply the value of your config, else its default
 .SH SYNOPSIS
-\fBsway\-things reset\fR [\fB\-\-device\fR] [\fB\-\-collection\fR] [\fB\-\-yes\fR] [\fB\-\-overwrite\fR] [\fB\-\-color\fR] [\fB\-h\fR|\fB\-\-help\fR] <\fIKEY\fR> 
+\fBsway\-things reset\fR [\fB\-\-device\fR] [\fB\-\-collection\fR] [\fB\-\-workspace\fR] [\fB\-\-yes\fR] [\fB\-\-overwrite\fR] [\fB\-\-color\fR] [\fB\-h\fR|\fB\-\-help\fR] <\fIKEY\fR> 
 .SH DESCRIPTION
 Remove the stored value of a setting and apply the value of your config, else its default
 .SH OPTIONS
@@ -14,6 +14,9 @@ The input device or display: an input device by its identifier as `swaymsg \-t g
 .TP
 \fB\-\-collection\fR \fI<NAME>\fR
 The wallpaper collection, by its name
+.TP
+\fB\-\-workspace\fR \fI<NAME>\fR
+The workspace, by its name, e.g. 3 or "3: mail"
 .TP
 \fB\-\-yes\fR
 Reset a setting that can lock you out without asking to keep it

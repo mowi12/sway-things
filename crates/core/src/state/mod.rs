@@ -198,6 +198,18 @@ pub enum ProblemKind {
         /// The collection.
         collection: String,
     },
+    /// An entry of the `workspace` table isn't a table named after a workspace.
+    InvalidWorkspace {
+        /// The name of the entry.
+        workspace: String,
+    },
+    /// A workspace table holds a setting that isn't one of a workspace.
+    NotPerWorkspace {
+        /// The key.
+        key: &'static str,
+        /// The workspace.
+        workspace: String,
+    },
 }
 
 impl ProblemKind {
@@ -258,6 +270,15 @@ impl ProblemKind {
             ))
             .arg("key", key)
             .arg("collection", collection),
+            Self::InvalidWorkspace { workspace } => Text::new(msg!(
+                "workspace.{workspace} is not a table for a workspace name"
+            ))
+            .arg("workspace", format!("{workspace:?}")),
+            Self::NotPerWorkspace { key, workspace } => Text::new(msg!(
+                "{key} isn't a setting of a workspace (workspace {workspace})"
+            ))
+            .arg("key", key)
+            .arg("workspace", workspace),
         }
     }
 }
@@ -558,6 +579,9 @@ impl State {
         if device.is_none() && setting.scope() == Scope::PerCollection {
             return Err(StateError::NoCollection { key: setting.key() });
         }
+        if device.is_none() && setting.scope() == Scope::PerWorkspace {
+            return Err(StateError::NoWorkspace { key: setting.key() });
+        }
         if let Some(device) = device {
             match setting.check_device(device) {
                 Ok(()) => {}
@@ -567,6 +591,11 @@ impl State {
                 Err(DeviceError::Invalid) if setting.scope() == Scope::PerCollection => {
                     return Err(StateError::InvalidCollection {
                         collection: device.to_owned(),
+                    });
+                }
+                Err(DeviceError::Invalid) if setting.scope() == Scope::PerWorkspace => {
+                    return Err(StateError::InvalidWorkspace {
+                        workspace: device.to_owned(),
                     });
                 }
                 Err(DeviceError::Invalid) => {
@@ -870,6 +899,21 @@ pub enum StateError {
         /// The string.
         collection: String,
     },
+    /// A workspace is named, but the setting isn't one of a workspace.
+    NotPerWorkspace {
+        /// The key.
+        key: &'static str,
+    },
+    /// The setting is one of a workspace, and no workspace is named.
+    NoWorkspace {
+        /// The key.
+        key: &'static str,
+    },
+    /// The string can't be the name of a workspace in a `workspace <name> gaps` line.
+    InvalidWorkspace {
+        /// The string.
+        workspace: String,
+    },
     /// The file couldn't be loaded (see [`State::problems`]), so it isn't changed.
     Unusable {
         /// The file.
@@ -952,6 +996,17 @@ impl StateError {
             Self::InvalidCollection { collection } => {
                 Text::new(msg!("{collection} can't be the name of a collection"))
                     .arg("collection", format!("{collection:?}"))
+            }
+            Self::NotPerWorkspace { key } => {
+                Text::new(msg!("{key} isn't a setting of a workspace")).arg("key", key)
+            }
+            Self::NoWorkspace { key } => Text::new(msg!(
+                "{key} is a setting of a workspace; name it with --workspace"
+            ))
+            .arg("key", key),
+            Self::InvalidWorkspace { workspace } => {
+                Text::new(msg!("{workspace} can't be the name of a workspace here"))
+                    .arg("workspace", format!("{workspace:?}"))
             }
             Self::UnusableSnapshot { id } => {
                 Text::new(msg!("snapshot {id} holds a file that can't be loaded")).arg("id", id)

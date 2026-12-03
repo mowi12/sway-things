@@ -7,7 +7,9 @@
 //! section each. Defaults are sway's own (`config_defaults` in `sway/config.c`).
 
 use super::read::{self, ReadError};
-use super::{Choice, ConfigFile, Context, Directive, Page, RenderError, Setting, Value, When};
+use super::{
+    Choice, ConfigFile, Context, Directive, Page, RenderError, Scope, Setting, Value, When,
+};
 use crate::command::window::{
     self, BorderStyle, ClientClass, Gaps, GapsScope, HideEdgeBorders, SmartBorders, SmartGaps,
     TitleAlign, TitleColors, WindowColors,
@@ -31,9 +33,15 @@ pub const URGENT_BACKGROUND: &str = "windows.urgent.background";
 /// The border of an urgent window's title bar.
 pub const URGENT_BORDER: &str = "windows.urgent.border";
 
-const GAPS_INNER: &str = "windows.gaps.inner";
-const GAPS_OUTER: &str = "windows.gaps.outer";
+/// The inner gaps of every workspace.
+pub const GAPS_INNER: &str = "windows.gaps.inner";
+/// The outer gaps of every workspace.
+pub const GAPS_OUTER: &str = "windows.gaps.outer";
 const SMART_GAPS: &str = "windows.smart_gaps";
+/// The inner gaps of one workspace, in place of [`GAPS_INNER`].
+pub const WORKSPACE_GAPS_INNER: &str = "workspace.gaps.inner";
+/// The outer gaps of one workspace, in place of [`GAPS_OUTER`].
+pub const WORKSPACE_GAPS_OUTER: &str = "workspace.gaps.outer";
 const FONT: &str = "windows.font";
 const TITLE_ALIGN: &str = "windows.title_align";
 const TITLEBAR_BORDER: &str = "windows.titlebar.border_thickness";
@@ -502,6 +510,53 @@ fn gaps(ctx: &Context<'_>, which: Gaps, key: &'static str) -> Result<Vec<SwayCmd
     Ok(commands)
 }
 
+/// `workspace <name> gaps <which>` only sets the gaps the workspace gets when it is created; the
+/// open workspace gets them from [`open_workspace_gaps`]. Without a value of its own, the workspace
+/// gets the gaps of every workspace again.
+fn workspace_gaps(
+    ctx: &Context<'_>,
+    which: Gaps,
+    key: &'static str,
+    every: &'static str,
+) -> Result<Vec<SwayCmd>, RenderError> {
+    let px = if ctx.is_stored(key) {
+        ctx.integer(key)?
+    } else {
+        ctx.integer(every)?
+    };
+    Ok(vec![ctx.workspace()?.gaps(which, px)?])
+}
+
+/// The command that gives the open workspace its gaps of [`workspace_gaps`], through its windows:
+/// best effort, since a workspace that isn't open has none
+/// ([`Setting::open_instance`](super::Setting::open_instance)).
+fn open_workspace_gaps(
+    ctx: &Context<'_>,
+    which: Gaps,
+    key: &'static str,
+    every: &'static str,
+) -> Result<Vec<SwayCmd>, RenderError> {
+    let px = if ctx.is_stored(key) {
+        ctx.integer(key)?
+    } else {
+        ctx.integer(every)?
+    };
+    Ok(vec![ctx.workspace()?.open_gaps(which, px)?])
+}
+
+/// A `workspace <name> gaps inner|outer <px>` line: a whole number, without `px`.
+fn read_workspace_gaps(args: &[String], at_least: i64) -> Result<Value, ReadError> {
+    match read::strtol(read::one(args)?) {
+        Some((px, "")) => Ok(Value::Integer(px.max(at_least))),
+        Some(_) => Err(ReadError::Rejected(
+            Text::new(msg!("not a size in pixels: {text}")).arg("text", args.join(" ")),
+        )),
+        None => Err(ReadError::Unsupported(
+            Text::new(msg!("too large: {text}")).arg("text", args.join(" ")),
+        )),
+    }
+}
+
 /// A `gaps inner|outer <px>` line: a whole number, optionally with `px`.
 fn read_gaps(args: &[String], at_least: i64) -> Result<Value, ReadError> {
     match read::strtol(read::one(args)?) {
@@ -648,6 +703,57 @@ pub(super) fn settings() -> Vec<Setting> {
             |ctx| gaps(ctx, Gaps::Outer, GAPS_OUTER),
             |args| read_gaps(args, i64::from(i16::MIN)),
         )
+        .build(),
+        Setting::integer(
+            WORKSPACE_GAPS_INNER,
+            Page::Windows,
+            0,
+            0,
+            i64::from(i16::MAX),
+        )
+        .section(msg!("Gaps"))
+        .title(msg!("Inner gaps of a workspace"))
+        .slider(0.0, 64.0, 1.0)
+        .subtitle(msg!("Space between windows on this workspace, in pixels"))
+        .keywords(&[msg!("workspace gaps"), msg!("spacing"), msg!("margin")])
+        .scope(Scope::PerWorkspace)
+        .sway(
+            Directive::workspace("gaps").arguments(&["inner"]),
+            ConfigFile::Appearance,
+            |ctx| workspace_gaps(ctx, Gaps::Inner, WORKSPACE_GAPS_INNER, GAPS_INNER),
+            // sway takes a negative inner gap as 0.
+            |args| read_workspace_gaps(args, 0),
+        )
+        .open_instance(|ctx| {
+            open_workspace_gaps(ctx, Gaps::Inner, WORKSPACE_GAPS_INNER, GAPS_INNER)
+        })
+        .overrides(GAPS_INNER)
+        .build(),
+        Setting::integer(
+            WORKSPACE_GAPS_OUTER,
+            Page::Windows,
+            0,
+            i64::from(i16::MIN),
+            i64::from(i16::MAX),
+        )
+        .section(msg!("Gaps"))
+        .title(msg!("Outer gaps of a workspace"))
+        .slider(0.0, 64.0, 1.0)
+        .subtitle(msg!(
+            "Space around the windows of this workspace, in pixels, added to its inner gaps"
+        ))
+        .keywords(&[msg!("workspace gaps"), msg!("spacing"), msg!("margin")])
+        .scope(Scope::PerWorkspace)
+        .sway(
+            Directive::workspace("gaps").arguments(&["outer"]),
+            ConfigFile::Appearance,
+            |ctx| workspace_gaps(ctx, Gaps::Outer, WORKSPACE_GAPS_OUTER, GAPS_OUTER),
+            |args| read_workspace_gaps(args, i64::from(i16::MIN)),
+        )
+        .open_instance(|ctx| {
+            open_workspace_gaps(ctx, Gaps::Outer, WORKSPACE_GAPS_OUTER, GAPS_OUTER)
+        })
+        .overrides(GAPS_OUTER)
         .build(),
         Setting::choice(SMART_GAPS, Page::Windows, "off", SMART_GAP_CHOICES)
             .section(msg!("Gaps"))

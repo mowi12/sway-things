@@ -1064,10 +1064,11 @@ impl<V: Validate> Applier<V> {
         } else {
             Vec::new()
         };
+        let open = self.open_commands(over, setting, device)?;
         let Some(client) = &mut self.client else {
             return Ok(Effect::NoSession);
         };
-        let mut sent = Vec::with_capacity(commands.len() + own.len());
+        let mut sent = Vec::with_capacity(commands.len() + own.len() + open.len());
         for command in &commands {
             if let Err(error) = client.run(command).await {
                 if !sent.is_empty() {
@@ -1084,7 +1085,39 @@ impl<V: Validate> Applier<V> {
                 sent.push(command.render(Target::Ipc).map_err(ApplyError::Command)?);
             }
         }
+        for command in &open {
+            // Best effort: sway reports a failure for a workspace that isn't open.
+            if client.run(command).await.is_ok() {
+                sent.push(command.render(Target::Ipc).map_err(ApplyError::Command)?);
+            }
+        }
         Ok(Effect::Live { commands: sent })
+    }
+
+    /// The commands that bring open instances up to date after a change of `setting`, to send at
+    /// best: an open instance isn't reached by the setting's own commands (`workspace 3 gaps`),
+    /// and a value for every instance (`gaps inner all set`) reaches the open ones that have their
+    /// own, which get those again.
+    fn open_commands(
+        &self,
+        over: &BTreeMap<String, Value>,
+        setting: &Setting,
+        device: Option<&str>,
+    ) -> Result<Vec<SwayCmd>, ApplyError> {
+        let mut open = render_open(&self.state, over, setting, device)?;
+        for overriding in self
+            .state
+            .registry()
+            .iter()
+            .filter(|other| other.overrides() == Some(setting.key()))
+        {
+            for entry in self.state.entries() {
+                if entry.setting.key() == overriding.key() {
+                    open.extend(render_open(&self.state, over, overriding, entry.device)?);
+                }
+            }
+        }
+        Ok(open)
     }
 
     /// Saves the settings files, generates the sway config files and writes them. Files that
@@ -1321,6 +1354,25 @@ fn merged(first: Effect, then: Effect) -> Effect {
 
 /// The commands that set the directive of `setting` to its values in `state`, with those in
 /// `over` in place of the state's.
+/// The commands that bring the open instance `device` of `setting` up to date
+/// ([`Registry::render_open`](crate::registry::Registry::render_open)), with `over` in place of
+/// the stored values.
+fn render_open(
+    state: &State,
+    over: &BTreeMap<String, Value>,
+    setting: &Setting,
+    device: Option<&str>,
+) -> Result<Vec<SwayCmd>, ApplyError> {
+    Ok(state.registry().render_open(
+        setting,
+        &Over {
+            over,
+            under: state.values(device),
+        },
+        device,
+    )?)
+}
+
 fn render(
     state: &State,
     over: &BTreeMap<String, Value>,

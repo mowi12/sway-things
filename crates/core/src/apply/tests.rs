@@ -452,6 +452,78 @@ fn a_value_for_one_device_goes_to_that_device() {
 }
 
 #[test]
+fn a_workspace_gets_its_gaps_now_if_it_is_open_and_keeps_them_after_a_change_for_all() {
+    const WORKSPACE_GAPS: &str = "workspace.gaps.inner";
+    // Workspace 3 is open, with windows; workspace 4 isn't.
+    let sway = FakeSway::with_version(SWAY, |kind, payload| {
+        let reply = if payload.starts_with("[workspace=\"^4") {
+            r#"[{"success": false, "error": "No matching node."}]"#
+        } else {
+            r#"[{"success": true}]"#
+        };
+        message(kind, reply)
+    });
+    let mut setup = Setup::live(&sway, "version = 1\n\n[windows.gaps]\ninner = 8\n");
+    for workspace in ["3", "4"] {
+        block_on(setup.applier.set(
+            WORKSPACE_GAPS,
+            Some(workspace),
+            Value::Integer(20),
+            &setup.access,
+        ))
+        .unwrap();
+    }
+    assert_eq!(
+        sway.commands(),
+        [
+            "workspace \"3\" gaps inner 20",
+            "[workspace=\"^3\\z\"] gaps inner current set 20",
+            "workspace \"4\" gaps inner 20",
+            "[workspace=\"^4\\z\"] gaps inner current set 20",
+        ]
+    );
+    setup.persist(&[]);
+    assert_eq!(
+        fs::read_to_string(setup.settings()).unwrap(),
+        "version = 1\n\n[windows.gaps]\ninner = 8\n\n[workspace.3.gaps]\ninner = 20\n\n\
+         [workspace.4.gaps]\ninner = 20\n"
+    );
+    assert_eq!(
+        setup.generated(ConfigFile::Appearance),
+        format!(
+            "{HEADER}gaps inner 8\nworkspace \"3\" gaps inner 20\nworkspace \"4\" gaps inner 20\n"
+        )
+    );
+
+    // The gaps of every open workspace change, then those with their own get them back.
+    let result = setup.set(GAPS, Value::Integer(4)).unwrap();
+    assert_eq!(
+        result.effect,
+        live(&[
+            "gaps inner 4",
+            "gaps inner all set 4",
+            "[workspace=\"^3\\z\"] gaps inner current set 20",
+        ])
+    );
+
+    // Without gaps of its own, the workspace gets those of every workspace again.
+    let before = sway.commands().len();
+    block_on(
+        setup
+            .applier
+            .reset(WORKSPACE_GAPS, Some("3"), &setup.access),
+    )
+    .unwrap();
+    assert_eq!(
+        sway.commands()[before..],
+        [
+            "workspace \"3\" gaps inner 4",
+            "[workspace=\"^3\\z\"] gaps inner current set 4",
+        ]
+    );
+}
+
+#[test]
 fn a_preference_of_the_app_is_only_saved() {
     let sway = obedient(SWAY);
     let mut setup = Setup::live(&sway, "version = 1\n");

@@ -874,7 +874,7 @@ _sway__things() {
             return 0
             ;;
         sway__subcmd__things__subcmd__get)
-            opts="-h --device --collection --json --color --help"
+            opts="-h --device --collection --workspace --json --color --help"
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 2 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
                 return 0
@@ -885,6 +885,10 @@ _sway__things() {
                     return 0
                     ;;
                 --collection)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                --workspace)
                     COMPREPLY=($(compgen -f "${cur}"))
                     return 0
                     ;;
@@ -2914,7 +2918,7 @@ _sway__things() {
             return 0
             ;;
         sway__subcmd__things__subcmd__reset)
-            opts="-h --device --collection --yes --overwrite --color --help"
+            opts="-h --device --collection --workspace --yes --overwrite --color --help"
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 2 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
                 return 0
@@ -2925,6 +2929,10 @@ _sway__things() {
                     return 0
                     ;;
                 --collection)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                --workspace)
                     COMPREPLY=($(compgen -f "${cur}"))
                     return 0
                     ;;
@@ -2958,7 +2966,7 @@ _sway__things() {
             return 0
             ;;
         sway__subcmd__things__subcmd__set)
-            opts="-h --device --collection --host --shared --yes --overwrite --color --help"
+            opts="-h --device --collection --workspace --host --shared --yes --overwrite --color --help"
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 2 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
                 return 0
@@ -2969,6 +2977,10 @@ _sway__things() {
                     return 0
                     ;;
                 --collection)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                --workspace)
                     COMPREPLY=($(compgen -f "${cur}"))
                     return 0
                     ;;

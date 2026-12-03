@@ -82,6 +82,7 @@ pub use setting::{
 };
 pub use sway::{
     Block, ConfigFile, Context, Defaults, Directive, RenderError, RenderFn, SwayMapping, Values,
+    workspace_line,
 };
 pub use value::{Choice, Kind, Value, ValueError};
 
@@ -218,6 +219,34 @@ impl Registry {
         })
     }
 
+    /// The commands that bring the open instance `device` up to date after [`Registry::render`]
+    /// over IPC ([`Setting::open_instance`]); none for a setting without them. They may fail
+    /// when the instance isn't open.
+    ///
+    /// # Errors
+    ///
+    /// Like [`Registry::render`].
+    pub fn render_open(
+        &self,
+        setting: &Setting,
+        values: &dyn Values,
+        device: Option<&str>,
+    ) -> Result<Vec<SwayCmd>, RenderError> {
+        let Some(render) = setting.open_instance() else {
+            return Ok(Vec::new());
+        };
+        if device.is_some() && !setting.scope().has_instances() {
+            return Err(RenderError::NotPerDevice);
+        }
+        render(&Context {
+            registry: self,
+            values,
+            scope: setting.scope(),
+            device,
+            target: Target::Ipc,
+        })
+    }
+
     /// The line of the generated file that sets `setting` to its value in `values`, for showing
     /// it in the app: what [`Registry::render`] builds for the config, without the
     /// `input <selector>`, `seat <name>` or `output <name>` an option of an `input`, `seat` or
@@ -235,7 +264,7 @@ impl Registry {
     ) -> Result<String, RenderError> {
         let skip = match setting.sway().map(|mapping| mapping.directive().block) {
             Some(Block::Input | Block::Seat | Block::Output) => 2,
-            Some(Block::Top) | None => 0,
+            Some(Block::Top | Block::Workspace) | None => 0,
         };
         let lines = self
             .render(setting, values, device, Target::Config)?

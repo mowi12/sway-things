@@ -163,6 +163,9 @@ pub(crate) fn list(all: &[Shown], paths: &Paths, out: &mut Stream<'_>) {
                     // TRANSLATORS: The heading of a wallpaper collection's settings in
                     // `sway-things get`.
                     trf(msg!("collection {collection}"), &[("collection", device)])
+                } else if of_workspace(shown.key) {
+                    // TRANSLATORS: The heading of a workspace's settings in `sway-things get`.
+                    trf(msg!("workspace {workspace}"), &[("workspace", device)])
                 } else if for_displays(shown.key) {
                     // TRANSLATORS: The heading of a display's settings in `sway-things get`.
                     trf(msg!("display {display}"), &[("display", device)])
@@ -181,10 +184,12 @@ pub(crate) fn list(all: &[Shown], paths: &Paths, out: &mut Stream<'_>) {
     }
 }
 
-/// The setting `key` as the user names it: with `--device` or `--collection`, if it is for one.
+/// The setting `key` as the user names it: with `--device`, `--collection` or `--workspace`, if
+/// it is for one.
 pub(crate) fn name(key: &str, device: Option<&str>) -> String {
     match device {
         Some(collection) if of_collection(key) => format!("{key} --collection {collection}"),
+        Some(workspace) if of_workspace(key) => format!("{key} --workspace {workspace}"),
         Some(device) => format!("{key} --device {device}"),
         None => key.to_owned(),
     }
@@ -203,6 +208,13 @@ fn of_collection(key: &str) -> bool {
     Registry::builtin()
         .get(key)
         .is_some_and(|setting| setting.scope() == Scope::PerCollection)
+}
+
+/// Whether the setting `key` is one of a workspace.
+fn of_workspace(key: &str) -> bool {
+    Registry::builtin()
+        .get(key)
+        .is_some_and(|setting| setting.scope() == Scope::PerWorkspace)
 }
 
 /// A line of a generated file that sway rejected, with the settings it comes from.

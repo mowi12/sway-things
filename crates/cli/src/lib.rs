@@ -35,7 +35,7 @@ use anstream::{AutoStream, ColorChoice};
 use change::{Change, Reset, fail, get, reset, set, show_generated};
 use clap::builder::PossibleValuesParser;
 use clap::{Parser, Subcommand};
-use displays::{Displays, note_kanshi};
+use displays::{Displays, Instance, note_kanshi};
 pub use hook::LidArg;
 use hook::{hook_for_user, run_hook};
 use sway_things_core::apply::{Applier, Opened};
@@ -95,6 +95,9 @@ pub enum Command {
         /// The wallpaper collection, by its name
         #[arg(long, value_name = "NAME", conflicts_with = "device")]
         collection: Option<String>,
+        /// The workspace, by its name, e.g. 3 or "3: mail"
+        #[arg(long, value_name = "NAME", conflicts_with_all = ["device", "collection"])]
+        workspace: Option<String>,
         /// Print JSON for scripts
         #[arg(long)]
         json: bool,
@@ -115,6 +118,9 @@ pub enum Command {
         /// The wallpaper collection, by its name
         #[arg(long, value_name = "NAME", conflicts_with = "device")]
         collection: Option<String>,
+        /// The workspace, by its name, e.g. 3 or "3: mail"
+        #[arg(long, value_name = "NAME", conflicts_with_all = ["device", "collection"])]
+        workspace: Option<String>,
         /// Store the value for this machine only, in settings.d/<hostname>.toml
         #[arg(long, conflicts_with = "shared")]
         host: bool,
@@ -140,6 +146,9 @@ pub enum Command {
         /// The wallpaper collection, by its name
         #[arg(long, value_name = "NAME", conflicts_with = "device")]
         collection: Option<String>,
+        /// The workspace, by its name, e.g. 3 or "3: mail"
+        #[arg(long, value_name = "NAME", conflicts_with_all = ["device", "collection"])]
+        workspace: Option<String>,
         /// Reset a setting that can lock you out without asking to keep it
         #[arg(long)]
         yes: bool,
@@ -783,10 +792,11 @@ async fn run_in<V: Validate>(
             key,
             device,
             collection,
+            workspace,
             json,
         } => {
-            let device = match collection {
-                Some(collection) => Some(collection.clone()),
+            let device = match collection.as_ref().or(workspace.as_ref()) {
+                Some(instance) => Some(instance.clone()),
                 None => resolved(key.as_deref(), device.as_deref()),
             };
             get(
@@ -803,12 +813,18 @@ async fn run_in<V: Validate>(
             value,
             device,
             collection,
+            workspace,
             host,
             shared,
             yes,
             overwrite,
         } => {
-            let device = match displays.stored_for(key, device.as_deref(), collection.as_deref()) {
+            let instance = Instance {
+                device: device.as_deref(),
+                collection: collection.as_deref(),
+                workspace: workspace.as_deref(),
+            };
+            let device = match displays.stored_for(key, instance) {
                 Ok(device) => device,
                 Err(error) => return fail(&mut io, &error.into()),
             };
@@ -827,10 +843,16 @@ async fn run_in<V: Validate>(
             key,
             device,
             collection,
+            workspace,
             yes,
             overwrite,
         } => {
-            let device = match displays.stored_for(key, device.as_deref(), collection.as_deref()) {
+            let instance = Instance {
+                device: device.as_deref(),
+                collection: collection.as_deref(),
+                workspace: workspace.as_deref(),
+            };
+            let device = match displays.stored_for(key, instance) {
                 Ok(device) => device,
                 Err(error) => return fail(&mut io, &error.into()),
             };

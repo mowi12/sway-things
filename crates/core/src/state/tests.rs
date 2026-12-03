@@ -572,6 +572,79 @@ image = "~/a.png"
 }
 
 #[test]
+fn workspace_tables_hold_the_gaps_of_a_workspace() {
+    const INNER: &str = "workspace.gaps.inner";
+    let fixture = Fixture::new(
+        Some(
+            r#"
+[workspace."3: mail".gaps]
+inner = 12
+outer = -4
+
+[workspace.output.gaps]
+inner = 1
+
+[workspace.4.windows.gaps]
+inner = 2
+"#,
+        ),
+        None,
+    );
+    let mut state = fixture.load();
+    assert_eq!(
+        problems(&state),
+        [
+            (
+                Layer::Shared,
+                ProblemKind::InvalidWorkspace {
+                    workspace: "output".to_owned()
+                }
+            ),
+            (
+                Layer::Shared,
+                ProblemKind::UnknownKey {
+                    key: "workspace.windows.gaps.inner".to_owned(),
+                    device: Some("4".to_owned())
+                }
+            ),
+        ]
+    );
+    assert_eq!(
+        state.get(INNER, Some("3: mail")).cloned(),
+        Some(Value::Integer(12))
+    );
+    assert_eq!(
+        state.get("workspace.gaps.outer", Some("3: mail")).cloned(),
+        Some(Value::Integer(-4))
+    );
+
+    // A workspace's gaps are shared, and always for one workspace.
+    let setting = Registry::builtin().get(INNER).unwrap();
+    assert_eq!(Layer::default_for(setting, Some("5")), Layer::Shared);
+    assert!(matches!(
+        state.set(INNER, None, Value::Integer(8), None),
+        Err(StateError::NoWorkspace { .. })
+    ));
+    assert!(matches!(
+        state.set(INNER, Some("gaps"), Value::Integer(8), None),
+        Err(StateError::InvalidWorkspace { .. })
+    ));
+    state
+        .set(INNER, Some("5"), Value::Integer(8), None)
+        .unwrap();
+    state.save(&WriteAccess::for_tests()).unwrap();
+    assert!(
+        fixture
+            .text(Layer::Shared)
+            .contains("\n[workspace.5.gaps]\ninner = 8\n"),
+        "{}",
+        fixture.text(Layer::Shared)
+    );
+    assert!(state.reset(INNER, Some("5")).unwrap());
+    assert_eq!(state.get(INNER, Some("5")), None);
+}
+
+#[test]
 fn values_render_through_the_registry() {
     let fixture = Fixture::new(
         Some("[input.touchpad]\ntap = true\n[windows.focused]\nchild_border = \"#3b6e4f\"\n"),

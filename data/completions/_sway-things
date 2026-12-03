@@ -34,6 +34,7 @@ _sway-things() {
 _arguments "${_arguments_options[@]}" : \
 '--device=[The input device or display\: an input device by its identifier as \`swaymsg -t get_inputs\` shows it, a display by its make, model and serial as \`swaymsg -t get_outputs\` shows them, or in a sway session by its name]:IDENTIFIER:_default' \
 '(--device)--collection=[The wallpaper collection, by its name]:NAME:_default' \
+'(--device --collection)--workspace=[The workspace, by its name, e.g. 3 or "3\: mail"]:NAME:_default' \
 '--color=[Controls when to use color]:WHEN:(auto always never)' \
 '--json[Print JSON for scripts]' \
 '-h[Print help]' \
@@ -45,6 +46,7 @@ _arguments "${_arguments_options[@]}" : \
 _arguments "${_arguments_options[@]}" : \
 '--device=[The input device or display\: an input device by its identifier as \`swaymsg -t get_inputs\` shows it, a display by its make, model and serial as \`swaymsg -t get_outputs\` shows them, or in a sway session by its name]:IDENTIFIER:_default' \
 '(--device)--collection=[The wallpaper collection, by its name]:NAME:_default' \
+'(--device --collection)--workspace=[The workspace, by its name, e.g. 3 or "3\: mail"]:NAME:_default' \
 '--color=[Controls when to use color]:WHEN:(auto always never)' \
 '(--shared)--host[Store the value for this machine only, in settings.d/<hostname>.toml]' \
 '--shared[Store the value in the shared settings.toml]' \
@@ -60,6 +62,7 @@ _arguments "${_arguments_options[@]}" : \
 _arguments "${_arguments_options[@]}" : \
 '--device=[The input device or display\: an input device by its identifier as \`swaymsg -t get_inputs\` shows it, a display by its make, model and serial as \`swaymsg -t get_outputs\` shows them, or in a sway session by its name]:IDENTIFIER:_default' \
 '(--device)--collection=[The wallpaper collection, by its name]:NAME:_default' \
+'(--device --collection)--workspace=[The workspace, by its name, e.g. 3 or "3\: mail"]:NAME:_default' \
 '--color=[Controls when to use color]:WHEN:(auto always never)' \
 '--yes[Reset a setting that can lock you out without asking to keep it]' \
 '--overwrite[Replace generated files that were changed outside Sway Things]' \

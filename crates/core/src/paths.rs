@@ -34,7 +34,7 @@ impl Layer {
             return Self::Host;
         }
         match (setting.scope(), device) {
-            (Scope::Global | Scope::PerCollection, _)
+            (Scope::Global | Scope::PerCollection | Scope::PerWorkspace, _)
             | (Scope::PerDevice(_) | Scope::PerOutput, None) => Self::Shared,
             (Scope::PerHost, _) | (Scope::PerDevice(_) | Scope::PerOutput, Some(_)) => Self::Host,
         }

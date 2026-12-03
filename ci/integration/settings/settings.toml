@@ -56,6 +56,13 @@ smart_gaps = "on"
 inner = 8
 outer = -2
 
+[workspace."3: mail".gaps]
+inner = 0
+outer = 24
+
+[workspace.9.gaps]
+inner = 16
+
 [windows.focused]
 text = "#eeeeee"
 child_border = "#3b6e4f"

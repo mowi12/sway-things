@@ -61,7 +61,7 @@ use std::path::Path;
 
 use crate::devices::{Device, Devices};
 use crate::include::IncludeStatus;
-use crate::registry::{Block, ReadError, Registry, Scope, Setting, Value};
+use crate::registry::{Block, ReadError, Registry, Scope, Setting, Value, workspace_line};
 use crate::sway_config::Directive;
 
 /// Where a user's line runs, relative to the generated file of the setting.
@@ -207,6 +207,7 @@ impl Report {
                 Block::Input => reach(directive, setting.scope(), device, known.devices),
                 Block::Seat => seat_reach(directive),
                 Block::Output => reach_output(directive, device, known.outputs),
+                Block::Workspace => reach_workspace(directive, mapping.directive().name, device),
             };
             let Some(reach) = reach else { continue };
             lines.push(UserLine {
@@ -304,6 +305,16 @@ fn reach(
 fn seat_reach(directive: &Directive) -> Option<Reach> {
     let name = directive.block.get(1)?;
     (name == "*" || name == "seat0").then_some(Reach::All)
+}
+
+/// Whether a `workspace <name>` line covers the workspace the report is for. sway compares
+/// workspace names with `strcmp`. A report for no workspace covers each line's own one.
+fn reach_workspace(directive: &Directive, keyword: &str, workspace: Option<&str>) -> Option<Reach> {
+    let (name, _) = workspace_line(directive, keyword)?;
+    match workspace {
+        Some(workspace) => (name == workspace).then_some(Reach::All),
+        None => Some(Reach::Device(name)),
+    }
 }
 
 /// Which of the outputs the report is for an `output` line covers, or `None` if none of them.

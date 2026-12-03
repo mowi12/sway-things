@@ -13,7 +13,7 @@ use super::setting::Scope;
 use super::value::{Kind, Value, ValueError};
 use crate::command::input::{Input, InputError, InputSelector};
 use crate::command::output::{Output, OutputError, OutputSelector};
-use crate::command::window::WindowError;
+use crate::command::window::{WindowError, Workspace};
 use crate::command::{Color, CommandError, OutOfRange, SwayCmd, Target};
 use crate::i18n::Text;
 use crate::msg;
@@ -33,6 +33,10 @@ pub enum Block {
     /// After `output <name>`, in a block or on one line. sway reads several settings from one
     /// line (`output DP-4 mode 2560x1440 pos 0 0`); each is a directive of its own here.
     Output,
+    /// After `workspace <name>` at the top level, e.g. `workspace 3 gaps inner 4`. The name is
+    /// every argument before the directive's name, as sway joins them; which names count follows
+    /// from the selected workspace.
+    Workspace,
 }
 
 /// The sway directive a setting maps to. Conflict detection looks for it in the user's config, and
@@ -76,6 +80,16 @@ impl Directive {
     pub const fn seat(name: &'static str) -> Self {
         Self {
             block: Block::Seat,
+            name,
+            arguments: &[],
+            except: &[],
+        }
+    }
+
+    /// A setting of `workspace <name>` commands, e.g. `gaps`.
+    pub const fn workspace(name: &'static str) -> Self {
+        Self {
+            block: Block::Workspace,
             name,
             arguments: &[],
             except: &[],
@@ -191,19 +205,31 @@ impl SwayMapping {
     /// arguments its value is read from: those after the leading arguments the directive names.
     /// Like sway, names, the `input`, `seat` and `output` blocks and the leading arguments match
     /// without regard to case.
-    /// Which `input` identifiers, seat names and output names count is up to the caller.
+    /// Which `input` identifiers, seat names, output names and workspace names count is up to
+    /// the caller.
     pub fn matches<'a>(&self, directive: &'a sway_config::Directive) -> Option<&'a [String]> {
+        if self.directive.block == Block::Workspace {
+            let (_, rest) = workspace_line(directive, self.directive.name)?;
+            return self.leading(rest);
+        }
         let block = match self.directive.block {
             Block::Top => directive.block.is_empty(),
             Block::Input => is_block(directive, "input"),
             Block::Seat => is_block(directive, "seat"),
             Block::Output => is_block(directive, "output"),
+            Block::Workspace => false,
         };
         if !block || !directive.name.eq_ignore_ascii_case(self.directive.name) {
             return None;
         }
+        self.leading(&directive.args)
+    }
+
+    /// The arguments after the directive's leading ones, if `args` start with them and the first
+    /// one after isn't excluded.
+    fn leading<'a>(&self, args: &'a [String]) -> Option<&'a [String]> {
         let leading = self.directive.arguments;
-        let rest = directive.args.get(leading.len()..)?;
+        let rest = args.get(leading.len()..)?;
         let excluded = rest.first().is_some_and(|first| {
             self.directive
                 .except
@@ -213,10 +239,36 @@ impl SwayMapping {
         (!excluded
             && leading
                 .iter()
-                .zip(&directive.args)
+                .zip(args)
                 .all(|(expected, arg)| arg.eq_ignore_ascii_case(expected)))
         .then_some(rest)
     }
+}
+
+/// The workspace name and the arguments after `keyword` of a top-level `workspace <name>
+/// <keyword> …` line, as sway reads it: the first argument that is `keyword` (without regard to
+/// case) ends the name, which joins the arguments before it with spaces. A line with an `output`
+/// argument sets the workspace's displays, whatever follows.
+pub fn workspace_line<'a>(
+    directive: &'a sway_config::Directive,
+    keyword: &str,
+) -> Option<(String, &'a [String])> {
+    if !directive.block.is_empty()
+        || !directive.name.eq_ignore_ascii_case("workspace")
+        || directive
+            .args
+            .iter()
+            .any(|arg| arg.eq_ignore_ascii_case("output"))
+    {
+        return None;
+    }
+    let at = directive
+        .args
+        .iter()
+        .position(|arg| arg.eq_ignore_ascii_case(keyword))
+        .filter(|at| *at > 0)?;
+    let name = directive.args.get(..at)?.join(" ");
+    Some((name, directive.args.get(at + 1..)?))
 }
 
 /// Whether `directive` is in an `<kind> <identifier>` block, e.g. `input type:touchpad`.
@@ -320,6 +372,19 @@ impl Context<'_> {
             None => OutputSelector::All,
         };
         Ok(Output::new(selector))
+    }
+
+    /// The `workspace <name>` command builder for the workspace the setting is rendered for.
+    ///
+    /// # Errors
+    ///
+    /// [`RenderError::NotPerDevice`] if the setting's scope isn't [`Scope::PerWorkspace`] or no
+    /// workspace is selected, [`RenderError::Window`] if the name can't be used.
+    pub fn workspace(&self) -> Result<Workspace, RenderError> {
+        match (self.scope, self.device) {
+            (Scope::PerWorkspace, Some(name)) => Ok(Workspace::new(name)?),
+            _ => Err(RenderError::NotPerDevice),
+        }
     }
 
     /// Whether a value is stored for `key`, rather than its default used. A setting whose default
