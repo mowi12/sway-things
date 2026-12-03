@@ -1,14 +1,18 @@
 // SPDX-FileCopyrightText: 2026 Sway Things contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! The Windows page: the workspaces with gaps of their own, the apps with an opacity of their
-//! own.
+//! The Windows page: the color presets, the workspaces with gaps of their own, the apps with an
+//! opacity of their own.
 
 use super::*;
 
 /// The checks of the Windows page's own widgets.
 pub(crate) fn check_windows() -> Vec<(String, Outcome)> {
     vec![
+        (
+            "windows page: a color preset sets every color and is undone".to_owned(),
+            check_color_presets(),
+        ),
         (
             "windows page: workspaces get gaps of their own and lose them".to_owned(),
             check_workspace_gaps(),
@@ -300,6 +304,99 @@ pub(crate) fn check_app_opacity() -> Outcome {
     ensure(
         apps(&list) == ["org.gnome.Nautilus"],
         &format!("  the list shows {:?} after removing", apps(&list)),
+    )?;
+    window.destroy();
+    Ok(())
+}
+
+const FOCUSED_CHILD_BORDER: &str = "windows.focused.child_border";
+const TAB_TITLE_TEXT: &str = "windows.focused_tab_title.text";
+
+/// Whether the preset button whose tooltip names `home` is the one in use.
+fn preset_checked(presets: &gtk::Box, home: &str) -> Result<bool, String> {
+    all::<gtk::Button>(presets.upcast_ref())
+        .into_iter()
+        .find(|button| button.tooltip_text().is_some_and(|tip| tip.contains(home)))
+        .map(|button| button.has_css_class("st-current"))
+        .ok_or_else(|| format!("  no preset of {home}"))
+}
+
+/// A preset sets every color of the windows and is marked in use; a single color changed
+/// afterwards unmarks it; _Undo_ puts the colors from before it back.
+pub(crate) fn check_color_presets() -> Outcome {
+    let sway = obedient_with_inputs(SWAY_1_10, "[]");
+    let fixture = live_fixture(&sway, "version = 1\n")?;
+    let window = open(&fixture, Page::Windows)?;
+    let content = window
+        .content()
+        .ok_or_else(|| "  no content pane".to_owned())?;
+    let presets = all::<gtk::Box>(&content)
+        .into_iter()
+        .find(|widget| widget.has_css_class("st-window-presets"))
+        .ok_or_else(|| "  no color presets".to_owned())?;
+    ensure(
+        !preset_checked(&presets, "nordtheme")?,
+        "  a preset is in use with sway's colors",
+    )?;
+    all::<gtk::Button>(presets.upcast_ref())
+        .into_iter()
+        .find(|button| {
+            button
+                .tooltip_text()
+                .is_some_and(|tip| tip.contains("nordtheme"))
+        })
+        .ok_or("  no Nord preset")?
+        .emit_clicked();
+    wait_for_model(&fixture.model)?;
+    let state = fixture.model.state().ok_or("  no state")?;
+    let nord = sway_things_core::command::Color::rgb(0x88, 0xc0, 0xd0);
+    ensure(
+        state.get(FOCUSED_CHILD_BORDER, None) == Some(&Value::Color(nord)),
+        "  the preset didn't set the focused border",
+    )?;
+    ensure(
+        state.get(TAB_TITLE_TEXT, None).is_some(),
+        "  the preset didn't set the focused tab title",
+    )?;
+    ensure(
+        preset_checked(&presets, "nordtheme")?,
+        "  the applied preset isn't marked in use",
+    )?;
+    ensure(
+        sway.commands()
+            .iter()
+            .any(|command| command.starts_with("client.focused ") && command.contains("#88c0d0")),
+        &format!("  sway got {:?}", sway.commands()),
+    )?;
+
+    fixture.model.set(
+        TAB_TITLE_TEXT,
+        None,
+        Value::Color(sway_things_core::command::Color::rgb(0, 0, 0)),
+    );
+    wait_for_model(&fixture.model)?;
+    ensure(
+        !preset_checked(&presets, "nordtheme")?,
+        "  a preset stays in use after one color changed",
+    )?;
+    fixture.model.set(
+        TAB_TITLE_TEXT,
+        None,
+        Value::Color(sway_things_core::command::Color::rgb(0xec, 0xef, 0xf4)),
+    );
+    wait_for_model(&fixture.model)?;
+
+    all::<gtk::Button>(presets.upcast_ref())
+        .into_iter()
+        .find(|button| button.label().as_deref() == Some("Undo"))
+        .ok_or("  no Undo")?
+        .emit_clicked();
+    wait_for_model(&fixture.model)?;
+    let state = fixture.model.state().ok_or("  no state")?;
+    ensure(
+        state.get(FOCUSED_CHILD_BORDER, None).is_none()
+            && state.get(TAB_TITLE_TEXT, None).is_none(),
+        "  Undo didn't put the colors from before back",
     )?;
     window.destroy();
     Ok(())

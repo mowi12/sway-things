@@ -641,6 +641,19 @@ pub(super) fn brightness_section(model: &Model, body: &gtk::Box, first: bool) ->
     section
 }
 
+/// The "Color presets" section at the top of the Windows page: a palette for every window
+/// color in one click.
+pub(super) fn window_presets_section(model: &Model, body: &gtk::Box, first: bool) -> Section {
+    let title = msg!("Color presets");
+    let section = Section::new(model, Page::Windows, title.msgid(), tr(title), first);
+    section
+        .body
+        .append(super::window_presets::WindowPresets::new(model).widget());
+    body.append(&section.header);
+    body.append(&section.body);
+    section
+}
+
 /// Where the Notifications page's panel says which daemon the page is about.
 pub(super) type ShowDaemon = Rc<RefCell<Option<Box<dyn Fn(Option<Daemon>)>>>>;
 

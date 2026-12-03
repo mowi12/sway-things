@@ -25,10 +25,10 @@ use sway_things_core::bar::Modules;
 use sway_things_core::pushln;
 
 use super::preview::fresh_class;
-use super::toast::Toast;
 use super::{Ctx, follow_present, mimic};
 use crate::i18n::{Msg, msg, tr, trf};
 use crate::model::measure::part;
+use crate::widgets::toast::Toast;
 
 /// Said once a preset is applied.
 const APPLIED: Msg = msg!("Applied the look “{preset}”. Your items stay as they are.");

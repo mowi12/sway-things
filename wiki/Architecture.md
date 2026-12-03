@@ -205,7 +205,11 @@ Setting::toggle("input.touchpad.tap", Page::MouseTouchpad, false)
   writes the whole line with the defaults of the others. An `input` option is a directive of its own per input type
   (`events` of keyboards and of touchpads), so a group also shares the scope. Each member of a group names the same
   `SettingGroup` (`.group("windows.focused", "Focused window")`): an id, unique and no setting's key, and a translatable
-  title the app shows the group's row with. A setting alone in its group names none.
+  title the app shows the group's row with. A setting alone in its group names none. The window color presets
+  (`registry::windows::presets::PRESETS`) are values for these settings, not settings of their own: `Preset::values`
+  gives every color of the window states and of the focused tab title, and `presets::in_use` names the preset whose
+  colors are all in effect. The palettes are MIT-licensed; the file names their holders in its SPDX header and each
+  palette's home in `Source`.
 - **Per-device settings** have `Scope::PerDevice(<input type>)`. Without a selected device they render for the type
   (`input type:touchpad tap enabled`), with one for that device's identifier.
 - **One at a time:** a setting built with `.one_at_a_time()` is only stored for one device or output, never for all of

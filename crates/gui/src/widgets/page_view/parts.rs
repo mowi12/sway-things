@@ -14,7 +14,7 @@ use sway_things_core::registry::{ConfigFile, Page, Scope, Setting};
 use super::{
     Section, ShowDaemon, about_section, add_apps_parts, add_workspace_map, arrangement_section,
     backup_section, brightness_section, checkup_section, dnd_section, follow_daemon,
-    generated_section, shortcuts_section, test_area_section,
+    generated_section, shortcuts_section, test_area_section, window_presets_section,
 };
 use crate::model::Model;
 use crate::widgets::displays::{self, Arrangement};
@@ -36,7 +36,7 @@ pub(super) struct Before {
 /// The parts of `page` above its rows: the system details and the generated files on About &
 /// Maintenance, the list of bindings on Keyboard Shortcuts, the notes of Apps Look & Feel and
 /// Environment, the arrangement of the displays, Do Not Disturb on Notifications, the brightness
-/// on Brightness & Night Light. `first` says whether the next section is the first of the page; a
+/// on Brightness & Night Light, the color presets on Windows. `first` says whether the next section is the first of the page; a
 /// part that is a section takes it.
 pub(super) fn before_rows(
     model: &Model,
@@ -88,6 +88,10 @@ pub(super) fn before_rows(
             bar::before(model, body);
             Before::default()
         }
+        Page::Windows => {
+            sections.push(window_presets_section(model, body, std::mem::take(first)));
+            Before::default()
+        }
         Page::MouseTouchpad
         | Page::Keyboard
         | Page::CursorTablet
@@ -95,7 +99,6 @@ pub(super) fn before_rows(
         | Page::Bluetooth
         | Page::Network
         | Page::PrintersScanners
-        | Page::Windows
         | Page::Wallpaper
         | Page::WindowBehavior
         | Page::Workspaces

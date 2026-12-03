@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Sway Things contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! A short note with _Undo_ below the part of the page it is about: an item was removed, a
-//! preset was applied. It stays ten seconds, is announced to screen readers, and _Undo_ (or
+//! A short note with _Undo_ below the part of the page it is about: an item of the bar was
+//! removed, a preset was applied. It stays ten seconds, is announced to screen readers, and _Undo_ (or
 //! Ctrl+Z anywhere on the page) takes the change back.
 
 use std::cell::RefCell;
@@ -40,7 +40,7 @@ impl Toast {
         close.set_tooltip_text(Some(tr(msg!("Dismiss"))));
         close.update_property(&[gtk::accessible::Property::Label(tr(msg!("Dismiss")))]);
         let content = gtk::Box::new(gtk::Orientation::Horizontal, 12);
-        content.add_css_class("st-bar-toast");
+        content.add_css_class("st-toast");
         content.append(&label);
         content.append(&undo_button);
         content.append(&close);

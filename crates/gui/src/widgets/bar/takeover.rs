@@ -301,7 +301,7 @@ impl Part {
     /// The banner of a switch that waits to be kept.
     fn banner(self: &Rc<Self>, trial: &Trial) {
         let banner = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-        banner.add_css_class("st-bar-toast");
+        banner.add_css_class("st-toast");
         let text = wrapped(&match trial.left() {
             Some(seconds) => trf(
                 msg!("Keep this bar? Switching back in {seconds} s"),
