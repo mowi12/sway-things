@@ -12,7 +12,7 @@ use super::value::{Choice, Kind, Value, ValueError};
 use crate::command::Color;
 use crate::command::input::{InputSelector, InputType};
 use crate::command::output::OutputSelector;
-use crate::command::window::Workspace;
+use crate::command::window::{App, Workspace};
 pub use crate::i18n::Msg;
 use crate::msg;
 use crate::version::{SwayFxVersion, SwayVersion};
@@ -70,14 +70,21 @@ pub enum Scope {
     /// One workspace, by its name. A value is always stored for one workspace, in the shared file
     /// by default.
     PerWorkspace,
+    /// One app, by the `app_id` or `class` of its windows. A value is always stored for one app,
+    /// in the shared file by default.
+    PerApp,
 }
 
 impl Scope {
-    /// Whether a value can be stored for one input device, output, collection or workspace.
+    /// Whether a value can be stored for one input device, output, collection, workspace or app.
     pub const fn has_instances(self) -> bool {
         matches!(
             self,
-            Self::PerDevice(_) | Self::PerOutput | Self::PerCollection | Self::PerWorkspace
+            Self::PerDevice(_)
+                | Self::PerOutput
+                | Self::PerCollection
+                | Self::PerWorkspace
+                | Self::PerApp
         )
     }
 }
@@ -466,7 +473,8 @@ impl Setting {
     /// Checks that a value of the setting can be stored for `device`: the identifier of an input
     /// device for a setting with [`Scope::PerDevice`], the identifier or name of an output for
     /// one with [`Scope::PerOutput`], the name of a collection for one with
-    /// [`Scope::PerCollection`], the name of a workspace for one with [`Scope::PerWorkspace`].
+    /// [`Scope::PerCollection`], the name of a workspace for one with [`Scope::PerWorkspace`], the
+    /// `app_id` or `class` of an app for one with [`Scope::PerApp`].
     ///
     /// # Errors
     ///
@@ -478,6 +486,7 @@ impl Setting {
             Scope::PerOutput => OutputSelector::output(device).is_ok(),
             Scope::PerCollection => super::wallpaper::is_collection_name(device),
             Scope::PerWorkspace => Workspace::new(device).is_ok(),
+            Scope::PerApp => App::new(device).is_ok(),
             Scope::Global | Scope::PerHost => return Err(DeviceError::NotPerDevice),
         };
         if fits {
@@ -501,16 +510,17 @@ impl Setting {
         self.sets_up_display
     }
 
-    /// The table of a settings file that holds values for one device, output, collection or
-    /// workspace: `device`, `display` (`output` is taken by the values for every output,
-    /// `output.scale`), `collection` or `workspace`. `None` for a setting that isn't stored per
-    /// device.
+    /// The table of a settings file that holds values for one device, output, collection,
+    /// workspace or app: `device`, `display` (`output` is taken by the values for every output,
+    /// `output.scale`), `collection`, `workspace` or `app_rule` (`app` holds the preferences of
+    /// Sway Things). `None` for a setting that isn't stored per device.
     pub fn device_table(&self) -> Option<&'static str> {
         match self.scope {
             Scope::PerDevice(_) => Some("device"),
             Scope::PerOutput => Some("display"),
             Scope::PerCollection => Some("collection"),
             Scope::PerWorkspace => Some("workspace"),
+            Scope::PerApp => Some("app_rule"),
             Scope::Global | Scope::PerHost => None,
         }
     }

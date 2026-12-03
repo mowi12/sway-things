@@ -210,6 +210,18 @@ pub enum ProblemKind {
         /// The workspace.
         workspace: String,
     },
+    /// An entry of the `app_rule` table isn't a table named after an app.
+    InvalidApp {
+        /// The name of the entry.
+        app: String,
+    },
+    /// An app table holds a setting that isn't one of an app.
+    NotPerApp {
+        /// The key.
+        key: &'static str,
+        /// The app.
+        app: String,
+    },
 }
 
 impl ProblemKind {
@@ -279,6 +291,13 @@ impl ProblemKind {
             ))
             .arg("key", key)
             .arg("workspace", workspace),
+            Self::InvalidApp { app } => Text::new(msg!("app_rule.{app} is not a table for an app"))
+                .arg("app", format!("{app:?}")),
+            Self::NotPerApp { key, app } => {
+                Text::new(msg!("{key} isn't a setting of an app (app {app})"))
+                    .arg("key", key)
+                    .arg("app", app)
+            }
         }
     }
 }
@@ -582,6 +601,9 @@ impl State {
         if device.is_none() && setting.scope() == Scope::PerWorkspace {
             return Err(StateError::NoWorkspace { key: setting.key() });
         }
+        if device.is_none() && setting.scope() == Scope::PerApp {
+            return Err(StateError::NoApp { key: setting.key() });
+        }
         if let Some(device) = device {
             match setting.check_device(device) {
                 Ok(()) => {}
@@ -596,6 +618,11 @@ impl State {
                 Err(DeviceError::Invalid) if setting.scope() == Scope::PerWorkspace => {
                     return Err(StateError::InvalidWorkspace {
                         workspace: device.to_owned(),
+                    });
+                }
+                Err(DeviceError::Invalid) if setting.scope() == Scope::PerApp => {
+                    return Err(StateError::InvalidApp {
+                        app: device.to_owned(),
                     });
                 }
                 Err(DeviceError::Invalid) => {
@@ -914,6 +941,21 @@ pub enum StateError {
         /// The string.
         workspace: String,
     },
+    /// An app is named, but the setting isn't one of an app.
+    NotPerApp {
+        /// The key.
+        key: &'static str,
+    },
+    /// The setting is one of an app, and no app is named.
+    NoApp {
+        /// The key.
+        key: &'static str,
+    },
+    /// The string can't be the `app_id` or `class` of an app.
+    InvalidApp {
+        /// The string.
+        app: String,
+    },
     /// The file couldn't be loaded (see [`State::problems`]), so it isn't changed.
     Unusable {
         /// The file.
@@ -1007,6 +1049,16 @@ impl StateError {
             Self::InvalidWorkspace { workspace } => {
                 Text::new(msg!("{workspace} can't be the name of a workspace here"))
                     .arg("workspace", format!("{workspace:?}"))
+            }
+            Self::NotPerApp { key } => {
+                Text::new(msg!("{key} isn't a setting of an app")).arg("key", key)
+            }
+            Self::NoApp { key } => {
+                Text::new(msg!("{key} is a setting of an app; name it with --app")).arg("key", key)
+            }
+            Self::InvalidApp { app } => {
+                Text::new(msg!("{app} can't be the app_id or class of an app"))
+                    .arg("app", format!("{app:?}"))
             }
             Self::UnusableSnapshot { id } => {
                 Text::new(msg!("snapshot {id} holds a file that can't be loaded")).arg("id", id)

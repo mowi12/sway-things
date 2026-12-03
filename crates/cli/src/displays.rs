@@ -59,14 +59,16 @@ impl Displays {
     }
 
     /// What a value of `key` is stored for: the collection for a setting of a wallpaper
-    /// collection, the workspace for a setting of a workspace, else the device as
+    /// collection, the workspace for a setting of a workspace, the app for a setting of an app,
+    /// else the device as
     /// [`Displays::resolve`] makes it.
     ///
     /// # Errors
     ///
     /// [`StateError::NotPerCollection`] for a collection with another setting,
     /// [`StateError::NoCollection`] for a setting of a collection without one, and the same for
-    /// workspaces ([`StateError::NotPerWorkspace`], [`StateError::NoWorkspace`]).
+    /// workspaces ([`StateError::NotPerWorkspace`], [`StateError::NoWorkspace`]) and apps
+    /// ([`StateError::NotPerApp`], [`StateError::NoApp`]).
     pub(super) fn stored_for(
         &self,
         key: &str,
@@ -78,23 +80,29 @@ impl Displays {
         };
         let key = setting.key();
         let scope = setting.scope();
-        match (instance.collection, instance.workspace) {
-            (Some(collection), _) if scope == Scope::PerCollection => {
+        match (instance.collection, instance.workspace, instance.app) {
+            (Some(collection), _, _) if scope == Scope::PerCollection => {
                 Ok(Some(collection.to_owned()))
             }
-            (Some(_), _) => Err(StateError::NotPerCollection { key }),
-            (None, Some(workspace)) if scope == Scope::PerWorkspace => {
+            (Some(_), _, _) => Err(StateError::NotPerCollection { key }),
+            (None, Some(workspace), _) if scope == Scope::PerWorkspace => {
                 Ok(Some(workspace.to_owned()))
             }
-            (None, Some(_)) => Err(StateError::NotPerWorkspace { key }),
-            (None, None) if scope == Scope::PerCollection => Err(StateError::NoCollection { key }),
-            (None, None) if scope == Scope::PerWorkspace => Err(StateError::NoWorkspace { key }),
-            (None, None) => Ok(self.resolve(Some(key), instance.device)),
+            (None, Some(_), _) => Err(StateError::NotPerWorkspace { key }),
+            (None, None, Some(app)) if scope == Scope::PerApp => Ok(Some(app.to_owned())),
+            (None, None, Some(_)) => Err(StateError::NotPerApp { key }),
+            (None, None, None) => match scope {
+                Scope::PerCollection => Err(StateError::NoCollection { key }),
+                Scope::PerWorkspace => Err(StateError::NoWorkspace { key }),
+                Scope::PerApp => Err(StateError::NoApp { key }),
+                _ => Ok(self.resolve(Some(key), instance.device)),
+            },
         }
     }
 }
 
-/// What a value is named for on the command line: `--device`, `--collection` or `--workspace`.
+/// What a value is named for on the command line: `--device`, `--collection`, `--workspace` or
+/// `--app`.
 #[derive(Debug, Clone, Copy, Default)]
 pub(super) struct Instance<'a> {
     /// The input device or display.
@@ -103,6 +111,8 @@ pub(super) struct Instance<'a> {
     pub(super) collection: Option<&'a str>,
     /// The workspace.
     pub(super) workspace: Option<&'a str>,
+    /// The app.
+    pub(super) app: Option<&'a str>,
 }
 
 /// `device` as settings are stored for it: for a setting of displays (or without a key), a

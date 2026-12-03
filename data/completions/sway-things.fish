@@ -52,6 +52,7 @@ complete -c sway-things -n "__fish_sway_things_needs_command" -f -a "help" -d 'P
 complete -c sway-things -n "__fish_sway_things_using_subcommand get" -l device -d 'The input device or display: an input device by its identifier as `swaymsg -t get_inputs` shows it, a display by its make, model and serial as `swaymsg -t get_outputs` shows them, or in a sway session by its name' -r
 complete -c sway-things -n "__fish_sway_things_using_subcommand get" -l collection -d 'The wallpaper collection, by its name' -r
 complete -c sway-things -n "__fish_sway_things_using_subcommand get" -l workspace -d 'The workspace, by its name, e.g. 3 or "3: mail"' -r
+complete -c sway-things -n "__fish_sway_things_using_subcommand get" -l app -d 'The app, by the `app_id` or `class` of its windows as `swaymsg -t get_tree` shows it' -r
 complete -c sway-things -n "__fish_sway_things_using_subcommand get" -l color -d 'Controls when to use color' -r -f -a "auto\t''
 always\t''
 never\t''"
@@ -60,6 +61,7 @@ complete -c sway-things -n "__fish_sway_things_using_subcommand get" -s h -l hel
 complete -c sway-things -n "__fish_sway_things_using_subcommand set" -l device -d 'The input device or display: an input device by its identifier as `swaymsg -t get_inputs` shows it, a display by its make, model and serial as `swaymsg -t get_outputs` shows them, or in a sway session by its name' -r
 complete -c sway-things -n "__fish_sway_things_using_subcommand set" -l collection -d 'The wallpaper collection, by its name' -r
 complete -c sway-things -n "__fish_sway_things_using_subcommand set" -l workspace -d 'The workspace, by its name, e.g. 3 or "3: mail"' -r
+complete -c sway-things -n "__fish_sway_things_using_subcommand set" -l app -d 'The app, by the `app_id` or `class` of its windows as `swaymsg -t get_tree` shows it' -r
 complete -c sway-things -n "__fish_sway_things_using_subcommand set" -l color -d 'Controls when to use color' -r -f -a "auto\t''
 always\t''
 never\t''"
@@ -71,6 +73,7 @@ complete -c sway-things -n "__fish_sway_things_using_subcommand set" -s h -l hel
 complete -c sway-things -n "__fish_sway_things_using_subcommand reset" -l device -d 'The input device or display: an input device by its identifier as `swaymsg -t get_inputs` shows it, a display by its make, model and serial as `swaymsg -t get_outputs` shows them, or in a sway session by its name' -r
 complete -c sway-things -n "__fish_sway_things_using_subcommand reset" -l collection -d 'The wallpaper collection, by its name' -r
 complete -c sway-things -n "__fish_sway_things_using_subcommand reset" -l workspace -d 'The workspace, by its name, e.g. 3 or "3: mail"' -r
+complete -c sway-things -n "__fish_sway_things_using_subcommand reset" -l app -d 'The app, by the `app_id` or `class` of its windows as `swaymsg -t get_tree` shows it' -r
 complete -c sway-things -n "__fish_sway_things_using_subcommand reset" -l color -d 'Controls when to use color' -r -f -a "auto\t''
 always\t''
 never\t''"

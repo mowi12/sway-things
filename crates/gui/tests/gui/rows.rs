@@ -200,10 +200,12 @@ pub(crate) fn check_rows() -> Outcome {
         let window = open(&fixture, page)?;
         let expected: Vec<&str> = Registry::builtin()
             .iter()
-            // The gaps of one workspace are set in the Windows page's list of workspaces.
+            // The gaps of one workspace and the opacity of one app are set in the Windows page's
+            // lists of workspaces and apps.
             .filter(|setting| {
+                use sway_things_core::registry::Scope;
                 setting.page() == page
-                    && setting.scope() != sway_things_core::registry::Scope::PerWorkspace
+                    && !matches!(setting.scope(), Scope::PerWorkspace | Scope::PerApp)
             })
             .map(sway_things_core::registry::Setting::key)
             // The list of bindings, the lists of autostart entries, the list of environment

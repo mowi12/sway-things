@@ -771,6 +771,24 @@ const SAMPLE_HOOKS: [&str; 5] = [
     "sway-things hook idle",
 ];
 
+/// The `for_window` rules of the generated files: the rules of an app come first, from
+/// 30-appearance.conf.
+fn check_rules(generated: &[&Directive]) {
+    let rules: Vec<String> = generated
+        .iter()
+        .filter(|directive| directive.is(&[], "for_window"))
+        .map(|directive| directive.args.join(" "))
+        .collect();
+    assert_eq!(
+        rules.first().map(String::as_str),
+        Some(r#"[app_id="^foot\z"] opacity 0.85"#)
+    );
+    assert_eq!(
+        rules.last().map(String::as_str),
+        Some("[all] inhibit_idle fullscreen")
+    );
+}
+
 #[test]
 fn the_sample_and_generated_configs_parse() {
     let integration = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../ci/integration");
@@ -808,7 +826,7 @@ fn the_sample_and_generated_configs_parse() {
             .find(|directive| directive.is(block, name))
             .map(|directive| directive.args.join(" "))
     };
-    assert_eq!(generated.len(), 125);
+    assert_eq!(generated.len(), 129);
     let workspace = find(&[], "workspace");
     assert_eq!(workspace.as_deref(), Some("3: mail gaps inner 0"));
     // The quotes for `wordexp` stay; sway removes them when it expands the path.
@@ -865,10 +883,7 @@ fn the_sample_and_generated_configs_parse() {
         find(&[], "client.focused").as_deref(),
         Some("#4c7899 #285577 #eeeeee #2e9ef4 #3b6e4f")
     );
-    assert_eq!(
-        find(&[], "for_window").as_deref(),
-        Some("[all] inhibit_idle fullscreen")
-    );
+    check_rules(&generated);
     assert_eq!(
         find(&[], "floating_maximum_size").as_deref(),
         Some("1600 x 900")

@@ -95,7 +95,7 @@ Each module starts with a doc comment that says what it is for; this map is wher
 | core | `power` | the power profile through power-profiles-daemon and the computer's batteries with their charge limit through UPower ([Power](Backends.md#power)); `power::idle`: swayidle started by its hook with the idle settings, and what swayidle runs (swaylock, the screens over IPC, logind's suspend on one power source); `power::lock_screen`: swaylock's config of the lock screen's look ([Idle and lock](Backends.md#idle-and-lock)) |
 | core | `bluetooth`, `network`, `sound`, `printers`, `scanners`, `region`, `notifications`, `gsettings`, `delegate`, `dbus` | the services and tools besides sway (the notification daemons: [Notifications](Backends.md#notifications); `bluetooth::battery`: whether Bluetooth devices charge, from UPower or the kernel), `scanners`: SANE's scanimage, what is missing for scanners, and a PDF writer; `region`: systemd-timedated, the time zones from tzdata, geoclue, the installed locales and systemd-localed; and the D-Bus helpers BlueZ, NetworkManager and the printers share ([Backends](Backends.md)) |
 | core | `environment` | Sway Things' environment.d file, collected from the settings that declare variables, and whether the session read it; `syntax` reads and expands environment.d's syntax, `files` every environment.d file in systemd's order ([Environment](Backends.md#environment)); `portals` checks the XDG desktop portals and makes Sway Things' portal configuration ([XDG desktop portals](Backends.md#xdg-desktop-portals)) |
-| core | `apps` | desktop entries, the installed apps, the terminal and launcher, the default apps, the autostart entries and their runners, and the files of other programs they need ([Apps and autostart](Backends.md#apps-and-autostart)) |
+| core | `apps` | desktop entries, the installed apps, the apps with open windows (`apps::windows`, for the app picker), the terminal and launcher, the default apps, the autostart entries and their runners, and the files of other programs they need ([Apps and autostart](Backends.md#apps-and-autostart)) |
 | core | `bar` | the bar: waybar's files, what starts and runs it, the import of the user's config, swaybar's lines ([Bar](Backends.md#bar)) |
 | core | `doctor`, `system` | the checkup and the system details ([Doctor](Command-Line.md#doctor)) |
 | core | `i18n`, `theme` | translations, colors and contrast ([Internationalization](UI-Architecture.md#internationalization)) |
@@ -156,7 +156,7 @@ Every setting is **defined once** in `crates/core/src/registry/`. Everything els
 | Conflict detection | the sway directive and block context the setting maps to; the read function gives the value of a user's line |
 | Version and fork gating | `min_sway(…)`, `swayfx_only(…)` |
 | Dependencies | `depends_on("effects.blur", When::On)`: the row is locked with the reason ("Turn on Blur first") while the other setting's value in effect doesn't meet the condition (on, one of some choices, above a number) |
-| Scope | global / per-host / per-device / per-output / per-collection / per-workspace (decides the host-overlay default); `host_by_default()` sends a per-device value for a whole type to the host overlay too, for values that name something of the machine (an output) |
+| Scope | global / per-host / per-device / per-output / per-collection / per-workspace / per-app (decides the host-overlay default); `host_by_default()` sends a per-device value for a whole type to the host overlay too, for values that name something of the machine (an output) |
 | Unit | `unit(Unit::Seconds)`: shown after the value where it stands alone, as in a group's summary ("3 s", with a space as in the SI) |
 | GSettings copy | `gsettings(INTERFACE, "cursor-theme")`: the value is copied there for the apps that read GSettings; a setting without a sway directive lives there only, see [GSettings](Backends.md#gsettings) |
 | Font | `font(Font::Monospace)`: the text is a Pango font description, picked with GTK's font dialog (only monospace families for `Font::Monospace`) |
@@ -226,6 +226,12 @@ Setting::toggle("input.touchpad.tap", Page::MouseTouchpad, false)
   (`SettingBuilder::overrides`) and the commands that bring an open workspace up to date
   (`SettingBuilder::open_instance`, see [Applying Settings](Applying-Settings.md)). Without a value of its own, a
   workspace renders the gaps of every workspace, so a reset sends those.
+- **Per-app settings** (the opacity of one app's windows on the Windows page) have `Scope::PerApp` and render only for
+  an app, by the `app_id` or `class` of its windows (`App`, see [Applying Settings](Applying-Settings.md)).
+  `Directive::app("opacity")` matches the user's top-level `for_window <criteria> opacity …` lines whose criteria name
+  one app: a single `app_id` or `class` whose value is a plain name, anchored or not (`command::single_app`). Criteria
+  with more tokens or other regex syntax match more or less than one app and count for none. Without a value of its own,
+  an app renders the setting's default, so a reset sends that to its open windows.
 - **Settings that set a display up** (mode, position, scale, rotation, on or off) are built with `.sets_up_display()`,
   which also gives them `Scope::PerOutput`. Only these are left to kanshi while it runs, remembered per combination of
   displays and bring the display guard; the wallpaper is per output too, but none of that applies to it.
@@ -399,15 +405,19 @@ position = "1920,0"
   `workspace.` their keys start with: `workspace.gaps.inner` of workspace _3: mail_ is `inner` in
   `[workspace."3: mail".gaps]`. A workspace name is any text the command builders take, except `output` and `gaps`,
   which sway reads as keywords. The values go to the shared file.
+- **Per-app values** (`Scope::PerApp`) are stored below `app_rule."<id>"` the same way, without the `app_rule.` their
+  keys start with: `app_rule.opacity` of `org.gnome.Nautilus` is `opacity` in `[app_rule."org.gnome.Nautilus"]` (`app`
+  holds the preferences of Sway Things). An identifier is any text the command builders take. The values go to the
+  shared file.
 - **Hand edits allowed:** a file watcher reports when either file may have changed, and the state reloads the files
   whose content differs from what it last loaded or wrote. So its own saves cause no reload. A reload returns the
   settings whose value in effect changed, for the GUI and the generators. The file on disk wins: a change to that file
   that wasn't saved yet is dropped and is among the changed settings. Whatever doesn't fit the registry is reported with
   file and key, never silently dropped, and the rest still loads: unknown keys, values of the wrong type or out of
   range, entries of `device` that aren't device identifiers, of `display` that can't name an output, of `collection`
-  that aren't collection names or of `workspace` that can't name a workspace, and settings in such a table that can't be
-  set for it. The lines stay in the file. A save only changes the lines of the settings that changed; comments, order,
-  formatting and unknown keys survive.
+  that aren't collection names, of `workspace` that can't name a workspace or of `app_rule` that can't name an app, and
+  settings in such a table that can't be set for it. The lines stay in the file. A save only changes the lines of the
+  settings that changed; comments, order, formatting and unknown keys survive.
 - **Schema version:** a top-level `version = 1` key, for migrations. A file without it loads as version 1, and the first
   save adds the line. A file with another version, a syntax error or one that can't be read is reported and left alone:
   nothing in it is in effect, and it is never written. The other file keeps working.

@@ -116,10 +116,14 @@ fn renders_nothing(setting: &Setting, value: &Value, target: Target) -> bool {
     }
 }
 
-/// The instance a setting renders for in the tests that render every setting: a workspace for a
-/// setting of one, which has no value for all of them.
+/// The instance a setting renders for in the tests that render every setting: a workspace or an
+/// app for a setting of one, which has no value for all of them.
 fn instance(setting: &Setting) -> Option<&'static str> {
-    (setting.scope() == Scope::PerWorkspace).then_some("3: mail")
+    match setting.scope() {
+        Scope::PerWorkspace => Some("3: mail"),
+        Scope::PerApp => Some("org.gnome.Nautilus"),
+        _ => None,
+    }
 }
 
 fn commands(setting: &Setting, value: &Value, target: Target) -> Vec<SwayCmd> {
@@ -630,6 +634,10 @@ fn input_settings_are_per_device_and_output_settings_per_output_and_workspace() 
                 assert_eq!(block, Block::Workspace, "{}", setting.key());
                 ("3: mail", "workspace \"3: mail\" ".to_owned())
             }
+            Scope::PerApp => {
+                assert_eq!(block, Block::App, "{}", setting.key());
+                ("foot", "for_window [".to_owned())
+            }
             Scope::Global | Scope::PerHost => {
                 assert!(
                     matches!(block, Block::Top | Block::Seat),
@@ -1107,10 +1115,16 @@ fn every_sway_setting_reads_back_what_it_renders() {
                 .iter()
                 .filter_map(|directive| setting.read(directive))
                 .collect();
+            // The rules of an app come twice: for its `app_id` and its `class`.
+            let lines = if setting.scope() == Scope::PerApp {
+                2
+            } else {
+                1
+            };
             let expected = if renders_nothing(setting, &sample, Target::Config) {
                 Vec::new()
             } else {
-                vec![Ok(sample.clone())]
+                vec![Ok(sample.clone()); lines]
             };
             assert_eq!(read, expected, "{}: {text}", setting.key());
         }

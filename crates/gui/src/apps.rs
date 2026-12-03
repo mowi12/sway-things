@@ -89,3 +89,22 @@ pub fn installed() -> &'static [App] {
 pub fn program_icon(program: &str) -> Option<&'static str> {
     apps().program_icons.get(program).map(String::as_str)
 }
+
+/// The installed app whose windows have the `app_id` or `class` `id`, as far as its desktop file
+/// ID tells: `org.gnome.Nautilus` and `nautilus` both find `org.gnome.Nautilus.desktop`, `foot`
+/// finds `foot.desktop`. Case doesn't count, as apps spell their class as they like.
+pub fn for_windows(id: &str) -> Option<&'static App> {
+    let stem = |app: &'static App| app.id.strip_suffix(".desktop").unwrap_or(&app.id);
+    let installed = installed();
+    installed
+        .iter()
+        .find(|app| stem(app).eq_ignore_ascii_case(id))
+        .or_else(|| {
+            installed.iter().find(|app| {
+                stem(app)
+                    .rsplit('.')
+                    .next()
+                    .is_some_and(|last| last.eq_ignore_ascii_case(id))
+            })
+        })
+}

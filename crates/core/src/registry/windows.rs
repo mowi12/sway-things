@@ -42,6 +42,10 @@ const SMART_GAPS: &str = "windows.smart_gaps";
 pub const WORKSPACE_GAPS_INNER: &str = "workspace.gaps.inner";
 /// The outer gaps of one workspace, in place of [`GAPS_OUTER`].
 pub const WORKSPACE_GAPS_OUTER: &str = "workspace.gaps.outer";
+/// The opacity of one app's windows.
+pub const APP_OPACITY: &str = "app_rule.opacity";
+/// The least opacity an app's windows can get here: a window below it can hardly be found again.
+const LEAST_OPACITY: f64 = 0.1;
 const FONT: &str = "windows.font";
 const TITLE_ALIGN: &str = "windows.title_align";
 const TITLEBAR_BORDER: &str = "windows.titlebar.border_thickness";
@@ -557,6 +561,36 @@ fn read_workspace_gaps(args: &[String], at_least: i64) -> Result<Value, ReadErro
     }
 }
 
+/// The rest of a `for_window <app> opacity` line: `[set] <value>` from 0 to 1. sway reads the
+/// value with `strtof` when a window opens; `plus` and `minus` depend on the window.
+fn read_opacity(args: &[String]) -> Result<Value, ReadError> {
+    let value = match args {
+        [value] => value,
+        [set, value] if set.eq_ignore_ascii_case("set") => value,
+        [other, _] if other.eq_ignore_ascii_case("plus") || other.eq_ignore_ascii_case("minus") => {
+            return Err(ReadError::Unsupported(
+                Text::new(msg!("a change by an amount: {text}")).arg("text", args.join(" ")),
+            ));
+        }
+        _ => {
+            return Err(ReadError::Rejected(
+                Text::new(msg!("not an opacity: {text}")).arg("text", args.join(" ")),
+            ));
+        }
+    };
+    match read::float(value)? {
+        opacity if !(0.0..=1.0).contains(&opacity) => Err(ReadError::Rejected(
+            Text::new(msg!("out of range [0, 1]: {value}")).arg("value", opacity),
+        )),
+        opacity if opacity < LEAST_OPACITY => Err(ReadError::Unsupported(
+            Text::new(msg!("below {least}: {value}"))
+                .arg("least", LEAST_OPACITY)
+                .arg("value", opacity),
+        )),
+        opacity => Ok(Value::Decimal(opacity)),
+    }
+}
+
 /// A `gaps inner|outer <px>` line: a whole number, optionally with `px`.
 fn read_gaps(args: &[String], at_least: i64) -> Result<Value, ReadError> {
     match read::strtol(read::one(args)?) {
@@ -875,5 +909,31 @@ pub(super) fn settings() -> Vec<Setting> {
             )
             .build(),
     ]);
+    settings.push(app_opacity());
     settings
+}
+
+/// The opacity of one app's windows, in a section of its own after the title bars.
+fn app_opacity() -> Setting {
+    Setting::decimal(APP_OPACITY, Page::Windows, 1.0, LEAST_OPACITY, 1.0)
+        .section(msg!("Opacity per app"))
+        .title(msg!("Opacity"))
+        .slider(LEAST_OPACITY, 1.0, 0.05)
+        .subtitle(msg!("1 is opaque; the app's windows change at once"))
+        .keywords(&[
+            msg!("transparency"),
+            msg!("translucent"),
+            msg!("see-through"),
+            msg!("alpha"),
+            msg!("for_window"),
+        ])
+        .scope(Scope::PerApp)
+        .sway(
+            Directive::app("opacity"),
+            ConfigFile::Appearance,
+            |ctx| Ok(ctx.app()?.opacity(ctx.decimal(APP_OPACITY)?)?),
+            read_opacity,
+        )
+        .open_instance(|ctx| Ok(ctx.app()?.open_opacity(ctx.decimal(APP_OPACITY)?)?))
+        .build()
 }

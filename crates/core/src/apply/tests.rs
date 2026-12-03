@@ -524,6 +524,55 @@ fn a_workspace_gets_its_gaps_now_if_it_is_open_and_keeps_them_after_a_change_for
 }
 
 #[test]
+fn an_apps_opacity_reaches_its_open_windows_at_best_and_its_new_ones() {
+    const OPACITY: &str = "app_rule.opacity";
+    // foot has a Wayland window open; nothing matches by class.
+    let sway = FakeSway::with_version(SWAY, |kind, payload| {
+        let reply = if payload.starts_with("[class=") {
+            r#"[{"success": false, "error": "No matching node."}]"#
+        } else {
+            r#"[{"success": true}]"#
+        };
+        message(kind, reply)
+    });
+    let mut setup = Setup::live(&sway, "version = 1\n");
+    let result = block_on(setup.applier.set(
+        OPACITY,
+        Some("foot"),
+        Value::Decimal(0.8),
+        &setup.access,
+    ))
+    .unwrap();
+    assert_eq!(
+        result.effect,
+        live(&[
+            r#"for_window [app_id="^foot\z"] opacity 0.8"#,
+            r#"for_window [class="^foot\z"] opacity 0.8"#,
+            r#"[app_id="^foot\z"] opacity 0.8"#,
+        ])
+    );
+    setup.persist(&[]);
+    assert_eq!(
+        setup.generated(ConfigFile::Appearance),
+        format!(
+            "{HEADER}for_window [app_id=\"^foot\\\\z\"] opacity 0.8\n\
+             for_window [class=\"^foot\\\\z\"] opacity 0.8\n"
+        )
+    );
+
+    // Without a value of its own, the app's windows are opaque again.
+    let result = block_on(setup.applier.reset(OPACITY, Some("foot"), &setup.access)).unwrap();
+    assert_eq!(
+        result.effect,
+        live(&[
+            r#"for_window [app_id="^foot\z"] opacity 1"#,
+            r#"for_window [class="^foot\z"] opacity 1"#,
+            r#"[app_id="^foot\z"] opacity 1"#,
+        ])
+    );
+}
+
+#[test]
 fn a_preference_of_the_app_is_only_saved() {
     let sway = obedient(SWAY);
     let mut setup = Setup::live(&sway, "version = 1\n");

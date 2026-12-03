@@ -263,3 +263,37 @@ fn opacity_is_checked_and_wrapped() {
         );
     }
 }
+
+#[test]
+fn the_opacity_of_an_app_reaches_wayland_and_xwayland_windows() {
+    let app = super::App::new("org.gnome.Nautilus").unwrap();
+    let rendered = |cmds: Vec<crate::command::SwayCmd>, target| {
+        cmds.iter()
+            .map(|cmd| cmd.render(target).unwrap())
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(
+        rendered(app.opacity(0.85).unwrap(), Target::Config),
+        [
+            r#"for_window [app_id="^org\\x{2e}gnome\\x{2e}Nautilus\\z"] opacity 0.85"#,
+            r#"for_window [class="^org\\x{2e}gnome\\x{2e}Nautilus\\z"] opacity 0.85"#,
+        ]
+    );
+    assert_eq!(
+        rendered(app.open_opacity(1.0).unwrap(), Target::Ipc),
+        [
+            r#"[app_id="^org\x{2e}gnome\x{2e}Nautilus\z"] opacity 1"#,
+            r#"[class="^org\x{2e}gnome\x{2e}Nautilus\z"] opacity 1"#,
+        ]
+    );
+    assert!(
+        app.open_opacity(1.0).unwrap()[0]
+            .render(Target::Config)
+            .is_err()
+    );
+    assert!(matches!(app.opacity(1.5), Err(WindowError::OutOfRange(_))));
+    assert_eq!(
+        super::App::new(""),
+        Err(WindowError::Text(TextError::Empty))
+    );
+}

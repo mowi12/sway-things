@@ -645,6 +645,66 @@ inner = 2
 }
 
 #[test]
+fn app_tables_hold_the_rules_of_an_app() {
+    const OPACITY: &str = "app_rule.opacity";
+    let fixture = Fixture::new(
+        Some(
+            r#"
+[app]
+safety_net_timeout = 20
+
+[app_rule.foot]
+opacity = 0.85
+
+[app_rule."org.gnome.Nautilus"]
+opacity = 0.05
+"#,
+        ),
+        None,
+    );
+    let mut state = fixture.load();
+    assert_eq!(
+        problems(&state),
+        [(
+            Layer::Shared,
+            ProblemKind::InvalidValue {
+                key: OPACITY,
+                device: Some("org.gnome.Nautilus".to_owned()),
+                error: ValueError::DecimalOutOfRange { min: 0.1, max: 1.0 },
+            }
+        )]
+    );
+    assert_eq!(
+        state.get(OPACITY, Some("foot")).cloned(),
+        Some(Value::Decimal(0.85))
+    );
+    // The preferences of Sway Things stay in `app`.
+    assert_eq!(
+        state.get("app.safety_net_timeout", None).cloned(),
+        Some(Value::Integer(20))
+    );
+    assert!(matches!(
+        state.set(OPACITY, None, Value::Decimal(0.9), None),
+        Err(StateError::NoApp { .. })
+    ));
+    assert!(matches!(
+        state.set(OPACITY, Some(""), Value::Decimal(0.9), None),
+        Err(StateError::InvalidApp { .. })
+    ));
+    state
+        .set(OPACITY, Some("kitty"), Value::Decimal(0.9), None)
+        .unwrap();
+    state.save(&WriteAccess::for_tests()).unwrap();
+    assert!(
+        fixture
+            .text(Layer::Shared)
+            .contains("\n[app_rule.kitty]\nopacity = 0.9\n"),
+        "{}",
+        fixture.text(Layer::Shared)
+    );
+}
+
+#[test]
 fn values_render_through_the_registry() {
     let fixture = Fixture::new(
         Some("[input.touchpad]\ntap = true\n[windows.focused]\nchild_border = \"#3b6e4f\"\n"),

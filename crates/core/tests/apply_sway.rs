@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! A setting changed end to end against a real sway: sent, read back, saved, generated, and
-//! still in effect after sway reloaded its config; the gaps of one workspace, live.
+//! still in effect after sway reloaded its config; the gaps of one workspace and the opacity of
+//! one app, live.
 //!
 //! This test needs a running compositor, so a plain `cargo test` skips it.
 //! `scripts/check-integration.sh` starts a headless sway whose config includes
@@ -29,6 +30,7 @@ type Result<T> = std::result::Result<T, Box<dyn Error>>;
 
 const GAPS: &str = "windows.gaps.inner";
 const WORKSPACE_GAPS: &str = "workspace.gaps.inner";
+const APP_OPACITY: &str = "app_rule.opacity";
 
 /// How far the workspace `name` is inset from its output on the left: its gaps. `None` if there
 /// is no such workspace.
@@ -157,6 +159,22 @@ fn a_changed_setting_survives_a_reload() -> Result<()> {
                     .reset(WORKSPACE_GAPS, Some(workspace), &access)
                     .await?;
             }
+
+            // An app's opacity: its rules are added, its open windows (there are none) at best.
+            let result = applier
+                .set(
+                    APP_OPACITY,
+                    Some("sway-things test"),
+                    Value::Decimal(0.8),
+                    &access,
+                )
+                .await?;
+            assert!(matches!(result.effect, Effect::Live { .. }), "{result:?}");
+            let persisted = applier.persist(&[], &access).await?;
+            assert!(persisted.saved && persisted.is_complete(), "{persisted:?}");
+            applier
+                .reset(APP_OPACITY, Some("sway-things test"), &access)
+                .await?;
             let persisted = applier.persist(&[], &access).await?;
             assert!(persisted.saved && persisted.is_complete(), "{persisted:?}");
             let sway = applier.client_for_tests().ok_or("no session")?;

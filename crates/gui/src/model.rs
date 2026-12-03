@@ -177,6 +177,8 @@ enum SessionOp {
 struct Core {
     /// `None` while a task uses it.
     applier: Option<Applier>,
+    /// The socket of the sway session, if there is one.
+    socket: Option<std::path::PathBuf>,
     /// The displays remembered per combination, as of the last change.
     profiles: Option<Profiles>,
     /// The state as of the last change, for the rows to read.
@@ -417,6 +419,7 @@ impl Model {
             daemon_files: applier.sessions().daemon().files().cloned(),
             daemon_bus: applier.sessions().daemon().bus().cloned(),
             applier: Some(applier),
+            socket: socket.clone(),
             status,
             devices,
             devices_known: false,
@@ -919,6 +922,15 @@ impl Model {
             .borrow()
             .as_ref()
             .map(|core| core.compositor)
+    }
+
+    /// The socket of the sway session, for a connection of its own; `None` without a session.
+    pub fn socket(&self) -> Option<std::path::PathBuf> {
+        self.imp()
+            .core
+            .borrow()
+            .as_ref()
+            .and_then(|core| core.socket.clone())
     }
 
     /// Where programs are looked for, a list like `$PATH`: `$PATH` unless

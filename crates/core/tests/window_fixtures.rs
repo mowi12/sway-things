@@ -17,7 +17,7 @@ mod common;
 
 use common::{Result, push_line};
 use sway_things_core::command::window::{
-    self, BorderStyle, ClientClass, Gaps, GapsScope, HideEdgeBorders, SmartBorders, SmartGaps,
+    self, App, BorderStyle, ClientClass, Gaps, GapsScope, HideEdgeBorders, SmartBorders, SmartGaps,
     TitleAlign, TitleColors, WindowColors, Workspace,
 };
 use sway_things_core::command::{
@@ -124,6 +124,8 @@ fn window_commands() -> Result<Vec<SwayCmd>> {
     commands.extend(title_bar_commands()?);
     let criteria = Criteria::new().exact(CriteriaKey::AppId, "org.gnome.Nautilus");
     commands.push(SwayCmd::for_window(criteria, window::opacity(0.9)?)?);
+    // An app with characters a regex or sway's quoting would take otherwise.
+    commands.extend(App::new(r#"Steam [beta] "x" $mod"#)?.opacity(0.85)?);
     Ok(commands)
 }
 

@@ -252,6 +252,13 @@ on numbers taken from sway's and SwayFX's own checks:
   which reach the open workspaces with their own too, it sends those of each workspace with its own again
   (`Setting::overrides`). sway rejects a title bar padding below the border thickness and a thickness above the vertical
   padding, so the order of those two commands matters.
+- `command::window::App` builds the rules of one app, by an identifier that is its windows' `app_id` (Wayland) or
+  `class` (Xwayland): each rule comes twice, `for_window [app_id="^<id>\z"] opacity <v>` and the same with `class`. The
+  open windows get the value through `[app_id="^<id>\z"] opacity <v>` and `[class=…]` (`App::open_opacity`, sent at best
+  as `open_instance`: one of the two finds no window). A reset renders 1, so the open windows are opaque again. sway has
+  no command that removes a `for_window` rule and skips one equal to a rule it has, so after changing an app's opacity
+  from A to B and back to A in one session, new windows get B until sway reloads its config; open windows and the
+  generated file are right.
 - `command::effects` builds the SwayFX effects with the names and ranges of SwayFX 0.5; `animation_duration_ms` needs
   SwayFX 0.6. `corner_radius` raises the horizontal title bar padding to at least the radius.
 - `SwayCmd::binding` renders a binding line of [Key bindings](Reading-Sway.md#key-bindings): keys and device as plain

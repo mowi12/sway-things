@@ -276,6 +276,13 @@ The Windows page sets the borders, colors, gaps and title bars of tiled windows,
   every workspace, so it starts from what it looks like now. A name sway would read as a keyword (`output`, `gaps`) is
   refused under the field. ✕ removes both values, and the workspace gets the gaps of every workspace again. An open
   workspace changes at once if it has windows; otherwise it gets its gaps when it is next created.
+- **Opacity per app:** its own section lists the apps whose windows are see-through: per app a row with the app's name
+  (from its desktop entry, else the identifier), the identifier under it, an _Opacity_ slider from 0.1 to 1 and ✕. _Add
+  app…_ opens the app picker: the apps with open windows, each with icon, name, identifier and window count, read from
+  sway each time it opens, and a field for an `app_id` or `class` typed by hand (an app with no window open). A picked
+  app starts at the default, opaque, and stays listed until ✕: its reset button sets it opaque again and shows only
+  while it isn't. Its open windows follow every change at once; ✕ removes it and makes them opaque again. The picker is
+  reusable for later per-app rules.
 
 ### Workspaces
 
