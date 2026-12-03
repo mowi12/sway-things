@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-02 13:48+0100\n"
+"POT-Creation-Date: 2026-12-03 21:04+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -16450,6 +16450,10 @@ msgstr ""
 
 #: crates/gui/src/widgets/setting_row/indicators.rs
 msgid "Use the value of all displays"
+msgstr ""
+
+#: crates/gui/src/widgets/setting_row/indicators.rs
+msgid "Use the value of every workspace"
 msgstr ""
 
 #: crates/gui/src/widgets/setting_row/indicators.rs

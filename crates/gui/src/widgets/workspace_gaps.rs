@@ -14,7 +14,7 @@ use std::rc::Rc;
 use gtk::glib;
 use gtk::prelude::*;
 use sway_things_core::registry::windows::{WORKSPACE_GAPS_INNER, WORKSPACE_GAPS_OUTER};
-use sway_things_core::registry::{Registry, Scope, Setting, Value};
+use sway_things_core::registry::{Registry, Scope};
 use sway_things_core::state::State;
 
 use super::SettingRow;
@@ -172,7 +172,9 @@ impl WorkspaceGaps {
         }
         if !self.shown.borrow().contains(&name) {
             for (key, setting) in KEYS.into_iter().zip(settings) {
-                if let Some(value) = setting.and_then(|setting| every(model, setting)) {
+                if let Some(value) =
+                    setting.and_then(|setting| super::setting_row::every_instance(model, setting))
+                {
                     model.set(key, Some(&name), value);
                 }
             }
@@ -192,12 +194,6 @@ fn names(state: &State) -> Vec<String> {
     names.sort();
     names.dedup();
     names
-}
-
-/// The value in effect for every workspace of the setting `setting` takes the place of.
-fn every(model: &Model, setting: &'static Setting) -> Option<Value> {
-    let every = Registry::builtin().get(setting.overrides()?)?;
-    model.view(every, None).map(|view| view.value)
 }
 
 /// The heading of the workspace `name` with its remove button, and the rows of its gaps.

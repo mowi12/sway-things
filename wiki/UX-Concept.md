@@ -274,8 +274,10 @@ The Windows page sets the borders, colors, gaps and title bars of tiled windows,
   workspace a heading (_Workspace 3_) with ✕, then its _Inner gaps_ and _Outer gaps_ rows, with the indicators of any
   row. A field takes the name of a workspace to add (_3_, _3: mail_); _Add workspace_ gives it the gaps in effect for
   every workspace, so it starts from what it looks like now. A name sway would read as a keyword (`output`, `gaps`) is
-  refused under the field. ✕ removes both values, and the workspace gets the gaps of every workspace again. An open
-  workspace changes at once if it has windows; otherwise it gets its gaps when it is next created.
+  refused under the field. The workspace stays listed until ✕: the reset button of a row sets that gap to the one of
+  every workspace and shows only while it differs. ✕ removes both values, and the workspace gets the gaps of every
+  workspace again, also when those change later. An open workspace changes at once if it has windows; otherwise it gets
+  its gaps when it is next created.
 - **Opacity per app:** its own section lists the apps whose windows are see-through: per app a row with the app's name
   (from its desktop entry, else the identifier), the identifier under it, an _Opacity_ slider from 0.1 to 1 and ✕. _Add
   app…_ opens the app picker: the apps with open windows, each with icon, name, identifier and window count, read from
