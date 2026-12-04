@@ -9,7 +9,7 @@ Screenshots, the clipboard history and recording need no `Backend` either: nothi
 keys run the command line (`crates/core/src/capture/`, `crates/cli/src/capture.rs`, `hook clipboard` in
 `crates/cli/src/hook.rs`), which runs the tools and ends. It loads only the settings files and asks sway only what it
 needs, so a key press is quick. The facts behind it are in the
-[Sway Reference](Sway-Reference.md#screenshots-clipboard-and-recording).
+[Sway Reference](Sway-Reference-Session-Tools.md#screenshots-clipboard-and-recording).
 
 - **Screenshots** (`capture::shot`): a region is selected with slurp, which gets the windows on screen (`GET_TREE`,
   `visible`) as boxes to click; the focused window is its `rect`, the focused display its name (`GET_OUTPUTS`). grim
@@ -73,7 +73,7 @@ needs, so a key press is quick. The facts behind it are in the
 ## Idle and lock
 
 `crates/core/src/power/idle/` needs no `Backend` either: swayidle is started with an argument list, like the night
-light's tool. The facts behind it are in the [Sway Reference](Sway-Reference.md#idle-and-lock-screen).
+light's tool. The facts behind it are in the [Sway Reference](Sway-Reference-Session-Tools.md#idle-and-lock-screen).
 
 - **Settings** (`idle.*`, `registry::idle`): the switch (off by default: nothing runs until it is on), and a switch and
   minutes for each step: lock (on, 5), screens off (on, 10), suspend on battery (off, 15) and when plugged in (off, 60),
@@ -134,7 +134,8 @@ light's tool. The facts behind it are in the [Sway Reference](Sway-Reference.md#
 ## Brightness and night light
 
 Neither needs a `Backend`: the brightness is live state nothing stores, and the night light is a tool started with an
-argument list. The facts behind it are in the [Sway Reference](Sway-Reference.md#brightness-and-night-light).
+argument list. The facts behind it are in the
+[Sway Reference](Sway-Reference-Session-Tools.md#brightness-and-night-light).
 
 - **Backlights** (`brightness`): `devices` reads `/sys/class/backlight` and the keyboard lights of `/sys/class/leds`
   (`*::kbd_backlight`), the screens first by preference (firmware, platform, raw), as systemd and GNOME prefer them.

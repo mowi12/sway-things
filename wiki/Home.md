@@ -29,7 +29,10 @@ This wiki is for developers, human and AI. The user-facing overview is the [READ
 | ↳ [Testing](Testing.md) | Which tests exist and where they run |
 | ↳ [Packaging](Packaging.md) | Tarball, packages, OBS, install script, AUR |
 | ↳ [Website](Website.md) | sway-things.org |
-| [Sway Reference](Sway-Reference.md) | Verified facts about sway, SwayFX, the companion tools and the distributions, with sources |
+| [Sway Reference](Sway-Reference.md) | Verified facts about sway, SwayFX and the distributions, with sources |
+| ↳ [Session tools](Sway-Reference-Session-Tools.md) | kanshi, waybar, mako and the other companion tools, screenshots, idle and lock, brightness |
+| ↳ [Services](Sway-Reference-Services.md) | BlueZ, NetworkManager, CUPS, SANE, power, logind, timedated, localed |
+| ↳ [Desktop integration](Sway-Reference-Desktop-Integration.md) | Apps and autostart, environment, portals |
 | [UX Concept](UX-Concept.md) | Window layout, rows, navigation, search, apply model, indicators, first run, theming |
 | ↳ [Devices](UX-Devices.md) | Input devices, Displays, Sound, Bluetooth, Network, Printers & Scanners |
 | ↳ [Appearance](UX-Appearance.md) | Windows, Bar |

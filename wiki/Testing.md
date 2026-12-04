@@ -358,8 +358,8 @@ virtual DRM node): apply over IPC, read back, validate generated files (incl. `9
   the glass in one PDF, a canceled scan, a fake scanimage that hangs after `Batch terminated` (after a page, and after a
   jam) and is ended, and Avahi's driverless scanners. Each scan of the feeder test has a limit of its own (30 s), so a
   hang says which scan it was; scanimage can stall between two pages of the test backend's feeder
-  ([Sway Reference](Sway-Reference.md#sane-scanimage-and-the-driverless-scanners)), so a scan that stalls is killed and
-  tried once more, and a second stall fails
+  ([Sway Reference](Sway-Reference-Services.md#sane-scanimage-and-the-driverless-scanners)), so a scan that stalls is
+  killed and tried once more, and a second stall fails
 
 ## GUI
 

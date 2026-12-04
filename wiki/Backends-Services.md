@@ -206,12 +206,12 @@ USB devices plugged in (`/sys/bus/usb/devices`), those with an interface of clas
 USB), and those libsane's udev hwdb or rules mark (`usb:vXXXXpYYYY*`, `ATTRS{idVendor}`/`ATTRS{idProduct}`), whose
 device file in `/dev/bus/usb` the user must be able to read and write (`access(2)`), with its group from `/etc/group`;
 and the distribution's family from `os-release`, for the package names. The hints and `sway-things doctor`'s _Scanners_
-section come from that ([Sway Reference](Sway-Reference.md#sane-scanimage-and-the-driverless-scanners)). **Options:**
-`scanimage --device-name=NAME --all-options` is read by `scanners::options`: the sources (glass, feeder, both sides),
-the modes (color, gray, black and white, by the names the backend gives them: `Lineart`, `Binary`, …), the resolutions
-(a list as it is, a range as the common values within it) and the area from `-x` and `-y` in mm, which gives the paper
-sizes that fit (A4, Letter, Legal, A5, A6, 1.5 mm forgiven; Letter first in the Americas' locales). Only what the
-scanner offers is offered, with its own values. **Scanning:**
+section come from that ([Sway Reference](Sway-Reference-Services.md#sane-scanimage-and-the-driverless-scanners)).
+**Options:** `scanimage --device-name=NAME --all-options` is read by `scanners::options`: the sources (glass, feeder,
+both sides), the modes (color, gray, black and white, by the names the backend gives them: `Lineart`, `Binary`, …), the
+resolutions (a list as it is, a range as the common values within it) and the area from `-x` and `-y` in mm, which gives
+the paper sizes that fit (A4, Letter, Legal, A5, A6, 1.5 mm forgiven; Letter first in the Americas' locales). Only what
+the scanner offers is offered, with its own values. **Scanning:**
 `scanimage --device-name=NAME --format=F --progress --batch=DIR/page-%04d.EXT` with `--batch-count=1` for one page, or
 without for every sheet of the feeder, then the device's options as separate arguments (`--source`, `--mode`,
 `--resolution`, `-l 0 -t 0 -x -y`). The pages go into a directory of ours,
@@ -272,7 +272,7 @@ formats. As with timedated, a refusal gives the `localectl set-locale` command t
 `crates/core/src/power/` has no `Backend` either: the profile and the charge limit are live state the daemons keep, and
 nothing is stored. Both talk to the system bus (`power::Bus`, a `dbus::Endpoint`); every change is a call polkit guards
 with `allow_active`, so the session at the computer needs no password, and `AllowInteractiveAuth` is set for other
-setups. The facts behind it are in the [Sway Reference](Sway-Reference.md#power-profiles-and-batteries).
+setups. The facts behind it are in the [Sway Reference](Sway-Reference-Services.md#power-profiles-and-batteries).
 
 - **The profile** (`power::PowerProfiles`): `GetAll` on `org.freedesktop.UPower.PowerProfiles` (power-profiles-daemon
   0.20 and later, tuned-ppd), else on `net.hadess.PowerProfiles`; the name that answered is kept for the next calls.
@@ -316,4 +316,4 @@ setups. The facts behind it are in the [Sway Reference](Sway-Reference.md#power-
   event's value under `[Login]`, and has logind read it with `systemctl reload systemd-logind`, which keeps the
   sessions; an `Other` value is refused. `remove_command` removes the file the same way. Both only where systemd runs
   the computer (`takes_drop_in`, `/run/systemd/system`); elogind is only read. The facts are in the
-  [Sway Reference](Sway-Reference.md#loginds-lid-and-power-button).
+  [Sway Reference](Sway-Reference-Services.md#loginds-lid-and-power-button).

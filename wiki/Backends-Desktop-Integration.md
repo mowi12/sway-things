@@ -83,7 +83,7 @@ names it.
 ## Apps and autostart
 
 `crates/core/src/apps/` serves the Apps & Autostart page. The facts behind it are in the
-[Sway Reference](Sway-Reference.md#apps-and-autostart).
+[Sway Reference](Sway-Reference-Desktop-Integration.md#apps-and-autostart).
 
 - **Desktop entries** (`entry`): the `[Desktop Entry]` group of a `.desktop` file, read no larger than 256 KiB; strings
   with their escapes (`\s`, `\n`, `\t`, `\r`, `\\`), lists split at `;` (`\;` is part of an item), booleans, localized
@@ -182,7 +182,7 @@ names it.
 
 `crates/core/src/environment/` writes Sway Things' environment.d file for the Environment page and every other page
 whose settings are environment variables. The facts behind it are in the
-[Sway Reference](Sway-Reference.md#environment-and-portals).
+[Sway Reference](Sway-Reference-Desktop-Integration.md#environment-and-portals).
 
 - **Variables from the registry:** a setting declares the names it owns and a function that makes its variables from its
   value (`SettingBuilder::environment`; a name ending in `*` owns every name it starts, for `LC_*`).
@@ -231,7 +231,7 @@ whose settings are environment variables. The facts behind it are in the
 
 `crates/core/src/environment/portals/` checks what screen sharing, screenshots of other apps, the file pickers of
 sandboxed apps and the dark style need on sway, for the Environment page and `sway-things doctor`. The facts are in the
-[Sway Reference](Sway-Reference.md#environment-and-portals).
+[Sway Reference](Sway-Reference-Desktop-Integration.md#environment-and-portals).
 
 - **Installed:** xdg-desktop-portal by its D-Bus service file (`$XDG_DATA_HOME`, `$XDG_DATA_DIRS`) whose `Exec` program
   exists, and xdg-desktop-portal-wlr and -gtk by their `.portal` file and their service. A missing one is shown with its

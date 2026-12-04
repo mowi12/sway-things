@@ -20,7 +20,8 @@ restating them. Keep it that way: a fact belongs in one place.
 - `wiki/Architecture.md`: overview, crates and module map, settings registry, state, generated files, security model;
   links to the topic pages `Applying-Settings`, `Reading-Sway`, `Outputs`, `Backends`, `Command-Line`,
   `UI-Architecture`, `Testing`, `Packaging` and `Website`
-- `wiki/Sway-Reference.md`: verified facts about sway, SwayFX, the companion tools and the distributions, with sources
+- `wiki/Sway-Reference.md`: verified facts about sway, SwayFX and the distributions, with sources; links to the pages of
+  the other tools `Sway-Reference-Session-Tools`, `-Services` and `-Desktop-Integration`
 - `wiki/UX-Concept.md`: how the app behaves: window layout, rows, navigation, apply model, indicators, first run,
   theming; links to the pages of each sidebar group `UX-Devices`, `UX-Appearance`, `UX-Desktop` and `UX-System`
 - `wiki/Branding.md`: the logo, its files, colors and typeface
