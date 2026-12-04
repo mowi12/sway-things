@@ -102,6 +102,10 @@ looks like the user's other GTK4 apps and takes its accent color from sway.
   or `Space` expands it to the members' rows, indented below it, which don't repeat the directive. A link to a member
   expands its group first.
 
+## Pages
+
+How each page behaves beyond the rows of its settings, and which group of the sidebar it is in.
+
 ### Input devices
 
 Settings of input devices (Mouse & Touchpad, Keyboard) apply to all devices of a type or to one device:

@@ -26,18 +26,14 @@ This wiki is for developers, human and AI. The user-facing overview is the [READ
 | ↳ [Packaging](Packaging.md) | Tarball, packages, OBS, install script, AUR |
 | ↳ [Website](Website.md) | sway-things.org |
 | [Sway Reference](Sway-Reference.md) | Verified facts about sway, SwayFX, the companion tools and the distributions, with sources |
-| [UX Concept](UX-Concept.md) | Window layout, navigation, search, apply model, indicators, first run, theming |
+| [UX Concept](UX-Concept.md) | Window layout, each page, navigation, search, apply model, indicators, first run, theming |
 | [Branding](Branding.md) | The logo, its files, colors, typeface and rules |
-| [Roadmap](Roadmap.md) | How work continues after v0.1, v1.0 criteria, the v0.1 scope |
+| [Roadmap](Roadmap.md) | How work continues, v1.0 criteria |
 | [Releasing](Releasing.md) | The release steps and the dry run |
 | [Feature Catalog](Feature-Catalog.md) | The complete feature scope, per page, unordered, with the status of every item |
 
 ## Status
 
-Version 0.9.0 is released: the core, the CLI and the app with the four pages of the v0.1 scope, the Bluetooth and
-Network pages, the Cursor & Tablet, Displays, Sound, Apps Look & Feel, Workspaces and Wallpaper pages, the Keyboard
-Shortcuts, Screenshots & Clipboard, Apps & Autostart and Notifications pages, the Printers & Scanners, Bar, Brightness &
-Night Light, Region & Time, Environment and Power & Lock pages and About & Maintenance with the checkup, the system
-details and backup and restore, packaged on the openSUSE Build Service. 0.9.0 brought the new logo and app icon and the
-redesigned website. What v0.1 contained and how work continues is in the [Roadmap](Roadmap.md); the changes per release
-are in the [changelog](../CHANGELOG.md).
+Sway Things is released and packaged on the openSUSE Build Service. The pages it contains are listed under
+[Features](../README.md#features) in the README, the current version and the changes per release in the
+[changelog](../CHANGELOG.md), and how work continues in the [Roadmap](Roadmap.md).
