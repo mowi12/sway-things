@@ -42,6 +42,50 @@ fn every_top_level_module_of_the_core_has_a_layer() {
 }
 
 #[test]
+fn the_layer_table_of_the_wiki_matches_the_layers() {
+    let page = fs::read_to_string(root().join("wiki/Architecture.md")).unwrap();
+    let table: Vec<(String, Vec<String>)> = page
+        .split("### Layers of the core")
+        .nth(1)
+        .expect("wiki/Architecture.md has no section \"### Layers of the core\"")
+        .lines()
+        .take_while(|line| !line.starts_with('#'))
+        .filter_map(|line| {
+            let mut cells = line.strip_prefix("| ")?.split(" | ");
+            let (number, name) = cells.next()?.split_once(' ')?;
+            let number = number.parse::<usize>().ok()?;
+            let modules = cells
+                .next()?
+                .trim_end_matches(" |")
+                .split(", ")
+                .map(|module| module.trim_matches('`').to_owned())
+                .collect();
+            Some((format!("{number} {name}"), modules))
+        })
+        .collect();
+    let layers: Vec<(String, Vec<String>)> = rules::CORE_LAYERS
+        .iter()
+        .enumerate()
+        .map(|(number, layer)| {
+            let modules = layer.modules.iter().map(|module| (*module).to_owned());
+            (format!("{number} {}", layer.name), modules.collect())
+        })
+        .collect();
+    let sorted = |table: &[(String, Vec<String>)]| -> Vec<(String, BTreeSet<String>)> {
+        table
+            .iter()
+            .map(|(name, modules)| (name.clone(), modules.iter().cloned().collect()))
+            .collect()
+    };
+    assert_eq!(
+        sorted(&table),
+        sorted(&layers),
+        "the layer table of wiki/Architecture.md (left) differs from CORE_LAYERS in \
+         crates/architecture/src/rules.rs (right): make them list the same modules in the same layers"
+    );
+}
+
+#[test]
 fn every_function_that_may_not_block_exists() {
     let graph = graph().unwrap();
     let analysis = Analysis::build(&graph, &[]);

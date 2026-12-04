@@ -143,7 +143,8 @@ and without sway, in a few seconds.
 The rules, in `crates/architecture/src/rules.rs`:
 
 - **R1, layers** (`R1-layers`): a core module may use only its own and lower
-  [layers](Architecture.md#layers-of-the-core); a top-level module without a layer fails its own test.
+  [layers](Architecture.md#layers-of-the-core); a top-level module without a layer fails its own test, and so does a
+  layer table in that page that lists other modules than `CORE_LAYERS`.
 - **R2, cycles**: no cycle between the top-level modules of the core (`R2-module-cycles`), and in every crate no cycle
   between modules of different units (`R2-file-cycles`). A unit is a top-level module, except in the GUI, where each
   `widgets::<x>` is one, so two pages or building blocks may not depend on each other (`cycle_unit` in `rules.rs`). A
