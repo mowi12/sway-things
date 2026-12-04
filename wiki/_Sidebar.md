@@ -15,6 +15,8 @@
   - [Command Line](Command-Line.md)
   - [UI Architecture](UI-Architecture.md)
   - [Testing](Testing.md)
+    - [Integration Tests](Integration-Tests.md)
+    - [GUI Tests](GUI-Tests.md)
   - [Packaging](Packaging.md)
   - [Website](Website.md)
 - [Sway Reference](Sway-Reference.md)

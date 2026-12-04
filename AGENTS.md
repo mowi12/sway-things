@@ -19,7 +19,7 @@ restating them. Keep it that way: a fact belongs in one place.
 - `wiki/Vision-and-Scope.md`: goals, target users, non-goals, prior art
 - `wiki/Architecture.md`: overview, crates and module map, layers, security model; links to the topic pages
   `Settings-Registry`, `State-and-Generated-Files`, `Applying-Settings`, `Reading-Sway`, `Outputs`, `Backends`,
-  `Command-Line`, `UI-Architecture`, `Testing`, `Packaging` and `Website`
+  `Command-Line`, `UI-Architecture`, `Testing` (with `Integration-Tests` and `GUI-Tests`), `Packaging` and `Website`
 - `wiki/Sway-Reference.md`: verified facts about sway, SwayFX and the distributions, with sources; links to the pages of
   the other tools `Sway-Reference-Session-Tools`, `-Services` and `-Desktop-Integration`
 - `wiki/UX-Concept.md`: how the app behaves: window layout, rows, navigation, apply model, indicators, first run,
