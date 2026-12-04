@@ -26,7 +26,11 @@ This wiki is for developers, human and AI. The user-facing overview is the [READ
 | ↳ [Packaging](Packaging.md) | Tarball, packages, OBS, install script, AUR |
 | ↳ [Website](Website.md) | sway-things.org |
 | [Sway Reference](Sway-Reference.md) | Verified facts about sway, SwayFX, the companion tools and the distributions, with sources |
-| [UX Concept](UX-Concept.md) | Window layout, each page, navigation, search, apply model, indicators, first run, theming |
+| [UX Concept](UX-Concept.md) | Window layout, rows, navigation, search, apply model, indicators, first run, theming |
+| ↳ [Devices](UX-Devices.md) | Input devices, Displays, Sound, Bluetooth, Network, Printers & Scanners |
+| ↳ [Appearance](UX-Appearance.md) | Windows, Bar |
+| ↳ [Desktop](UX-Desktop.md) | Workspaces, Keyboard Shortcuts, Apps & Autostart, Screenshots & Clipboard, Notifications |
+| ↳ [System](UX-System.md) | Brightness & Night Light, Power & Lock, Region & Time, Environment |
 | [Branding](Branding.md) | The logo, its files, colors, typeface and rules |
 | [Roadmap](Roadmap.md) | How work continues, v1.0 criteria |
 | [Releasing](Releasing.md) | The release steps and the dry run |
