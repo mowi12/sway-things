@@ -227,7 +227,7 @@ a line per item. What is rare or technical is in a dialog or a tooltip, not on e
 
 The Notifications page sets up the notification daemon that runs: mako, SwayNotificationCenter (swaync) or dunst. Its
 settings go into files of Sway Things in the daemon's own format (see
-[Backends → Notifications](Backends.md#notifications)); the daemon reads them again after each change.
+[Backends → Notifications](Backends-Session-Tools.md#notifications)); the daemon reads them again after each change.
 
 - **Do Not Disturb** comes first: the switch, which follows the daemon (also when it is switched with `makoctl`,
   `swaync-client` or a bar module), then _Notification daemon_ with the daemon that shows notifications and what started

@@ -151,7 +151,7 @@ The workflow is in [CONTRIBUTING.md](CONTRIBUTING.md); the parts agents get wron
 | How does a change flow from UI to sway? | [Applying Settings](wiki/Applying-Settings.md) |
 | How is the user's config read? | [Reading Sway](wiki/Reading-Sway.md) |
 | Displays, kanshi, workspaces | [Outputs](wiki/Outputs.md) |
-| Bluetooth, network, sound, GSettings | [Backends](wiki/Backends.md) |
+| Bluetooth, network, sound, GSettings, the bar | [Backends](wiki/Backends.md), which links its four pages |
 | Which tests exist, how to run them without sway | [Testing](wiki/Testing.md), `just test`, `just checks` |
 | How must a page behave? | [UX Concept](wiki/UX-Concept.md) for every page, then the page of its group ([Pages](wiki/UX-Concept.md#pages)) |
 | Packages, OBS, the install script | [Packaging](wiki/Packaging.md) |

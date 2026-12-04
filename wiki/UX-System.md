@@ -7,7 +7,7 @@
 
 The page has a live part and a part of settings: the brightness is set at once and nothing of it is stored, like the
 Sound page; the night light is settings whose tool Sway Things starts (see
-[Backends → Brightness and night light](Backends.md#brightness-and-night-light)).
+[Backends → Brightness and night light](Backends-Session-Tools.md#brightness-and-night-light)).
 
 ```text
 BRIGHTNESS
@@ -64,9 +64,9 @@ Day temperature      ─────────────────●  [ 6
 ## Power & Lock
 
 The page has the idle handling first, settings Sway Things stores (with indicators and the page's reset, see
-[Backends → Idle and lock](Backends.md#idle-and-lock)), then what logind does with the lid and the power button, read
-only, and the live state of power-profiles-daemon and UPower, which Sway Things doesn't store either (see
-[Backends → Power](Backends.md#power)).
+[Backends → Idle and lock](Backends-Session-Tools.md#idle-and-lock)), then what logind does with the lid and the power
+button, read only, and the live state of power-profiles-daemon and UPower, which Sway Things doesn't store either (see
+[Backends → Power](Backends-Services.md#power)).
 
 ```text
 LOCK AND TURN OFF
@@ -244,7 +244,7 @@ format, currency, paper size and units.
 ## Environment
 
 The Environment page sets environment variables for the whole session. They go into Sway Things' own environment.d file
-(see [Backends → Environment](Backends.md#environment)); its rows say "Applies after re-login".
+(see [Backends → Environment](Backends-Desktop-Integration.md#environment)); its rows say "Applies after re-login".
 
 - **Notice** at the top, only after a login where the session didn't get a variable of ours although the file is older
   than sway: the session doesn't read environment.d. It gives the line to run before sway starts, with _Copy Line_, and

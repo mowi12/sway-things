@@ -90,15 +90,15 @@ Each module starts with a doc comment that says what it is for; this map is wher
 | core | `ipc`, `devices`, `sway_config`, `include`, `conflict`, `xkb`, `cursor`, `look`, `editor` | reading sway and the user's config ([Reading Sway](Reading-Sway.md)) |
 | core | `sway_outputs`, `outputs` | the outputs as sway reports them; displays, kanshi, workspace placement, mirroring ([Outputs](Outputs.md)) |
 | core | `bindings`, `swayosd` | every key binding of the config and of Sway Things, the bindings the Keyboard Shortcuts page writes, and how a change of them is sent; whether SwayOSD, which the media keys can show, is installed and its server runs ([Key bindings](Reading-Sway.md#key-bindings)) |
-| core | `brightness`, `night_light`, `packages` | the backlights through logind, the external monitors through ddcutil, the night light's tools and their location from the time zone, and the install command of the distribution for a missing program ([Backends](Backends.md#brightness-and-night-light)) |
-| core | `capture` | screenshots, the clipboard history and screen recording: the keys of Screenshots & Clipboard, the tools they run, notifications ([Backends](Backends.md#screenshots-clipboard-and-recording)) |
-| core | `session` | what the commands, hooks and the app share in a sway session: `process` finds the processes Sway Things started in `/proc` again, `lock` keeps two of them from doing one thing at once ([Backends](Backends.md#screenshots-clipboard-and-recording)) |
-| core | `power` | the power profile through power-profiles-daemon and the computer's batteries with their charge limit through UPower ([Power](Backends.md#power)); `power::idle`: swayidle started by its hook with the idle settings, and what swayidle runs (swaylock, the screens over IPC, logind's suspend on one power source); `power::lock_screen`: swaylock's config of the lock screen's look ([Idle and lock](Backends.md#idle-and-lock)) |
-| core | `bluetooth`, `network`, `sound`, `printers`, `scanners`, `region`, `notifications`, `gsettings`, `delegate`, `dbus` | the services and tools besides sway (the notification daemons: [Notifications](Backends.md#notifications); `bluetooth::battery`: whether Bluetooth devices charge, from UPower or the kernel), `scanners`: SANE's scanimage, what is missing for scanners, and a PDF writer; `region`: systemd-timedated, the time zones from tzdata, geoclue, the installed locales and systemd-localed; and the D-Bus helpers BlueZ, NetworkManager and the printers share ([Backends](Backends.md)) |
-| core | `environment` | Sway Things' environment.d file, collected from the settings that declare variables, and whether the session read it; `syntax` reads and expands environment.d's syntax, `files` every environment.d file in systemd's order ([Environment](Backends.md#environment)); `portals` checks the XDG desktop portals and makes Sway Things' portal configuration ([XDG desktop portals](Backends.md#xdg-desktop-portals)) |
-| core | `apps` | desktop entries, the installed apps, the apps with open windows (`apps::windows`, for the app picker), the terminal and launcher, the default apps, the autostart entries and their runners, and the files of other programs they need ([Apps and autostart](Backends.md#apps-and-autostart)) |
+| core | `brightness`, `night_light`, `packages` | the backlights through logind, the external monitors through ddcutil, the night light's tools and their location from the time zone, and the install command of the distribution for a missing program ([Backends](Backends-Session-Tools.md#brightness-and-night-light)) |
+| core | `capture` | screenshots, the clipboard history and screen recording: the keys of Screenshots & Clipboard, the tools they run, notifications ([Backends](Backends-Session-Tools.md#screenshots-clipboard-and-recording)) |
+| core | `session` | what the commands, hooks and the app share in a sway session: `process` finds the processes Sway Things started in `/proc` again, `lock` keeps two of them from doing one thing at once ([Backends](Backends-Session-Tools.md#screenshots-clipboard-and-recording)) |
+| core | `power` | the power profile through power-profiles-daemon and the computer's batteries with their charge limit through UPower ([Power](Backends-Services.md#power)); `power::idle`: swayidle started by its hook with the idle settings, and what swayidle runs (swaylock, the screens over IPC, logind's suspend on one power source); `power::lock_screen`: swaylock's config of the lock screen's look ([Idle and lock](Backends-Session-Tools.md#idle-and-lock)) |
+| core | `bluetooth`, `network`, `sound`, `printers`, `scanners`, `region`, `notifications`, `gsettings`, `delegate`, `dbus` | the services and tools besides sway (the notification daemons: [Notifications](Backends-Session-Tools.md#notifications); `bluetooth::battery`: whether Bluetooth devices charge, from UPower or the kernel), `scanners`: SANE's scanimage, what is missing for scanners, and a PDF writer; `region`: systemd-timedated, the time zones from tzdata, geoclue, the installed locales and systemd-localed; and the D-Bus helpers BlueZ, NetworkManager and the printers share ([Backends](Backends.md)) |
+| core | `environment` | Sway Things' environment.d file, collected from the settings that declare variables, and whether the session read it; `syntax` reads and expands environment.d's syntax, `files` every environment.d file in systemd's order ([Environment](Backends-Desktop-Integration.md#environment)); `portals` checks the XDG desktop portals and makes Sway Things' portal configuration ([XDG desktop portals](Backends-Desktop-Integration.md#xdg-desktop-portals)) |
+| core | `apps` | desktop entries, the installed apps, the apps with open windows (`apps::windows`, for the app picker), the terminal and launcher, the default apps, the autostart entries and their runners, and the files of other programs they need ([Apps and autostart](Backends-Desktop-Integration.md#apps-and-autostart)) |
 | core | `wallpaper` | wallpapers set outside sway's `output … bg`, by an `exec` line of the user's config; the wallpaper keys are `registry::wallpaper` |
-| core | `bar` | the bar: waybar's files, what starts and runs it, the import of the user's config, swaybar's lines ([Bar](Backends.md#bar)) |
+| core | `bar` | the bar: waybar's files, what starts and runs it, the import of the user's config, swaybar's lines ([Bar](Backends-Bar.md#bar)) |
 | core | `doctor`, `system`, `os_release`, `systemd` | the checkup and the system details ([Doctor](Command-Line.md#doctor)), the distribution's os-release(5), asking the systemd user manager |
 | core | `i18n`, `theme` | translations, colors and contrast ([Internationalization](UI-Architecture.md#internationalization)) |
 | cli | `lib`, `main`, `change`, `hook`, `capture`, `notify`, `light`, `idle`, `power`, `wallpaper`, `backup`, `displays`, `doctor`, `output`, `stream`, `prompt`, `spinner` | the arguments and `run`; get, set, reset and show-generated; the hooks; screenshot, record and clipboard; `notifications` and the hooks of the notification daemon; `brightness`, `night-light` and its hook; `hook idle` and what swayidle runs; `power-profile`; `hook wallpaper` and `wallpaper next`; `history`, `export` and `import`; the displays a command names; the doctor's report, `get`'s output, stdout and stderr that keep their first write error, the safety-net prompt, the spinner ([Command Line](Command-Line.md)) |
@@ -160,7 +160,7 @@ Every setting is **defined once** in `crates/core/src/registry/`. Everything els
 | Dependencies | `depends_on("effects.blur", When::On)`: the row is locked with the reason ("Turn on Blur first") while the other setting's value in effect doesn't meet the condition (on, one of some choices, above a number) |
 | Scope | global / per-host / per-device / per-output / per-collection / per-workspace / per-app (decides the host-overlay default); `host_by_default()` sends a per-device value for a whole type to the host overlay too, for values that name something of the machine (an output) |
 | Unit | `unit(Unit::Seconds)`: shown after the value where it stands alone, as in a group's summary ("3 s", with a space as in the SI) |
-| GSettings copy | `gsettings(INTERFACE, "cursor-theme")`: the value is copied there for the apps that read GSettings; a setting without a sway directive lives there only, see [GSettings](Backends.md#gsettings) |
+| GSettings copy | `gsettings(INTERFACE, "cursor-theme")`: the value is copied there for the apps that read GSettings; a setting without a sway directive lives there only, see [GSettings](Backends-Desktop-Integration.md#gsettings) |
 | Font | `font(Font::Monospace)`: the text is a Pango font description, picked with GTK's font dialog (only monospace families for `Font::Monospace`) |
 | Apply mode | live, reload, tool-reload, re-login, risky (safety net) |
 | Requirements | `requires_tools(&["swayidle"])` → "Requires swayidle" indicator plus install hints (no setting needs a tool yet) |
@@ -435,7 +435,8 @@ position = "1920,0"
   the process id; a file of that name left by a crashed process is removed first, so it never blocks a save. File access
   is synchronous (`std::fs`): the files are small, and only loading and saving touch the disk. `atomic::create_new`
   stages the same way but links the file into place, which fails if something appeared there meanwhile, for the files of
-  other programs that may only be created, never replaced ([Apps and autostart](Backends.md#apps-and-autostart)).
+  other programs that may only be created, never replaced
+  ([Apps and autostart](Backends-Desktop-Integration.md#apps-and-autostart)).
 - **App preferences** (accent source, safety-net timeout, editor command, …) live under `[app]` and are ordinary
   registry entries.
 - **Export / import (planned):** `settings.toml` (plus overlays) _is_ the export format.
@@ -562,11 +563,11 @@ input "1267:12377:ELAN1300:00_04F3:3059_Touchpad" tap disabled
 
 `crates/core/src/generate/` makes these files. So far there are `10-input.conf`, `20-output.conf`, `30-appearance.conf`,
 `40-behavior.conf`, `50-bindings.conf` (see [Key bindings](Reading-Sway.md#key-bindings)), `70-autostart.conf` (see
-[Apps and autostart](Backends.md#apps-and-autostart)), `75-bar.conf` (see [Bar](Backends.md#bar)), `80-hooks.conf` and
-`90-effects.conf`. `seat` options (`seat * xcursor_theme`) go to `10-input.conf`; `80-hooks.conf` holds the lines that
-run hooks of the command line (also the one that starts the notification daemon chosen on the Notifications page, and
-the one that starts the night light) (`20-output.conf` ends with the one that keeps a display on), see
-[No daemon](Command-Line.md#no-daemon-the-cli-as-a-hook).
+[Apps and autostart](Backends-Desktop-Integration.md#apps-and-autostart)), `75-bar.conf` (see
+[Bar](Backends-Bar.md#bar)), `80-hooks.conf` and `90-effects.conf`. `seat` options (`seat * xcursor_theme`) go to
+`10-input.conf`; `80-hooks.conf` holds the lines that run hooks of the command line (also the one that starts the
+notification daemon chosen on the Notifications page, and the one that starts the night light) (`20-output.conf` ends
+with the one that keeps a display on), see [No daemon](Command-Line.md#no-daemon-the-cli-as-a-hook).
 
 - **Content:** `generate` turns the stored settings into file contents without writing anything, which is also what
   _Generated config_ and `sway-things show-generated` display; `on_disk` reads the files as they are, with their
@@ -614,26 +615,28 @@ The app never adds this line itself. It shows the line with a copy button and de
 
 ### Other tools
 
-kanshi ([Outputs](Outputs.md)), mako and swaync ([Notifications](Backends.md#notifications)), waybar
-([Bar](Backends.md#bar)), wlsunset and gammastep ([Brightness and night light](Backends.md#brightness-and-night-light)),
-swayidle and swaylock ([Idle and lock](Backends.md#idle-and-lock)) and the environment.d file
-([Environment](Backends.md#environment)) are built; the other rows are the plan for the pages still to come.
+kanshi ([Outputs](Outputs.md)), mako and swaync ([Notifications](Backends-Session-Tools.md#notifications)), waybar
+([Bar](Backends-Bar.md#bar)), wlsunset and gammastep
+([Brightness and night light](Backends-Session-Tools.md#brightness-and-night-light)), swayidle and swaylock
+([Idle and lock](Backends-Session-Tools.md#idle-and-lock)) and the environment.d file
+([Environment](Backends-Desktop-Integration.md#environment)) are built; the other rows are the plan for the pages still
+to come.
 
 | Tool | Include support | Strategy |
 | --- | --- | --- |
 | kanshi | yes (`include`, wordexp) | Our file `~/.config/kanshi/sway-things.conf`; the user adds `include` to their kanshi config. With no kanshi config at all, we create `~/.config/kanshi/config` ourselves |
-| waybar | `include` exists, but **the first definition wins**, so included files can only add, never override | **Handover:** our complete config + CSS in `~/.config/sway-things/waybar/`; the user's `exec waybar` line gets `-c`/`-s` (a line to copy), a `bar { swaybar_command waybar }` block goes (sway can't give that command options), a systemd unit gets a drop-in, and without either our `75-bar.conf` starts it. "Import as starting point" reads their file into our state. See [Bar](Backends.md#bar) |
-| swaylock | no (`-C` names the file) | Our config `~/.config/sway-things/swaylock/config`, written by `sway-things hook idle lock` before it starts `swaylock -f -C <path>`; nothing locks without swaylock. See [Idle and lock](Backends.md#idle-and-lock) |
-| swayidle | a config file (`-C`), besides arguments | Started by `sway-things hook idle` from `80-hooks.conf` with arguments and `-C /dev/null`, detached and marked, so a change applies without a reload; it runs only fixed lines of ours. A line of the user's config that starts swayidle, or one that runs without our marker, keeps Sway Things from starting one. See [Idle and lock](Backends.md#idle-and-lock) |
-| mako | yes (`include=`, absolute or `~/` path, only among the global options; later definitions win) | Our file `~/.config/mako/sway-things`; the user adds `include=` after their own global options and before their first `[section]`. With no mako config at all, we create one that only includes ours. See [Notifications](Backends.md#notifications) |
-| swaync | no, but `-c` / `-s` flags | Handover: our `config.json` + `style.css` in `~/.config/sway-things/swaync/`; the user starts swaync with `-c`/`-s`, or the page starts it. See [Notifications](Backends.md#notifications) |
+| waybar | `include` exists, but **the first definition wins**, so included files can only add, never override | **Handover:** our complete config + CSS in `~/.config/sway-things/waybar/`; the user's `exec waybar` line gets `-c`/`-s` (a line to copy), a `bar { swaybar_command waybar }` block goes (sway can't give that command options), a systemd unit gets a drop-in, and without either our `75-bar.conf` starts it. "Import as starting point" reads their file into our state. See [Bar](Backends-Bar.md#bar) |
+| swaylock | no (`-C` names the file) | Our config `~/.config/sway-things/swaylock/config`, written by `sway-things hook idle lock` before it starts `swaylock -f -C <path>`; nothing locks without swaylock. See [Idle and lock](Backends-Session-Tools.md#idle-and-lock) |
+| swayidle | a config file (`-C`), besides arguments | Started by `sway-things hook idle` from `80-hooks.conf` with arguments and `-C /dev/null`, detached and marked, so a change applies without a reload; it runs only fixed lines of ours. A line of the user's config that starts swayidle, or one that runs without our marker, keeps Sway Things from starting one. See [Idle and lock](Backends-Session-Tools.md#idle-and-lock) |
+| mako | yes (`include=`, absolute or `~/` path, only among the global options; later definitions win) | Our file `~/.config/mako/sway-things`; the user adds `include=` after their own global options and before their first `[section]`. With no mako config at all, we create one that only includes ours. See [Notifications](Backends-Session-Tools.md#notifications) |
+| swaync | no, but `-c` / `-s` flags | Handover: our `config.json` + `style.css` in `~/.config/sway-things/swaync/`; the user starts swaync with `-c`/`-s`, or the page starts it. See [Notifications](Backends-Session-Tools.md#notifications) |
 | dunst | drop-ins in `dunstrc.d/` next to the `dunstrc` dunst found | Not written yet: Do Not Disturb only. A drop-in in `~/.config/dunst/dunstrc.d/` is only read when `~/.config/dunst/dunstrc` exists |
-| wlsunset / gammastep | gammastep has a config file and `-c`; wlsunset uses arguments | Started by `sway-things hook night-light` from `80-hooks.conf`: wlsunset with arguments, gammastep with `-c` and our `~/.config/sway-things/gammastep/config.ini`. See [Brightness and night light](Backends.md#brightness-and-night-light) |
-| environment | `environment.d` is a directory | Our own file `~/.config/environment.d/50-sway-things.conf`, then `systemctl --user daemon-reload`. See [Environment](Backends.md#environment) |
-| xdg-desktop-portal-wlr | the first of `<desktop>` and `config`, the user's directory before `/etc/xdg` | Our own `~/.config/xdg-desktop-portal-wlr/sway`, only where the user has no such file there; then `systemctl --user try-restart xdg-desktop-portal-wlr`. See [XDG desktop portals](Backends.md#xdg-desktop-portals) |
-| xdg-desktop-portal | `<desktop>-portals.conf` before `portals.conf`, the first directory that has one wins | Our own `~/.config/xdg-desktop-portal/sway-portals.conf`, only where the user has no configuration there it would hide; then `systemctl --user try-restart` of the portals. See [XDG desktop portals](Backends.md#xdg-desktop-portals) |
+| wlsunset / gammastep | gammastep has a config file and `-c`; wlsunset uses arguments | Started by `sway-things hook night-light` from `80-hooks.conf`: wlsunset with arguments, gammastep with `-c` and our `~/.config/sway-things/gammastep/config.ini`. See [Brightness and night light](Backends-Session-Tools.md#brightness-and-night-light) |
+| environment | `environment.d` is a directory | Our own file `~/.config/environment.d/50-sway-things.conf`, then `systemctl --user daemon-reload`. See [Environment](Backends-Desktop-Integration.md#environment) |
+| xdg-desktop-portal-wlr | the first of `<desktop>` and `config`, the user's directory before `/etc/xdg` | Our own `~/.config/xdg-desktop-portal-wlr/sway`, only where the user has no such file there; then `systemctl --user try-restart xdg-desktop-portal-wlr`. See [XDG desktop portals](Backends-Desktop-Integration.md#xdg-desktop-portals) |
+| xdg-desktop-portal | `<desktop>-portals.conf` before `portals.conf`, the first directory that has one wins | Our own `~/.config/xdg-desktop-portal/sway-portals.conf`, only where the user has no configuration there it would hide; then `systemctl --user try-restart` of the portals. See [XDG desktop portals](Backends-Desktop-Integration.md#xdg-desktop-portals) |
 | default apps | XDG spec: desktop-specific list | Our own `~/.config/sway-mimeapps.list`, read before `mimeapps.list` under `XDG_CURRENT_DESKTOP=sway`, and `~/.config/sway-xdg-terminals.list` for `xdg-terminal-exec`; the user's `mimeapps.list` is never touched |
-| GTK look, fonts, dark mode, cursor | dconf database | Written via GIO (official API, allowed); see [GSettings](Backends.md#gsettings) |
+| GTK look, fonts, dark mode, cursor | dconf database | Written via GIO (official API, allowed); see [GSettings](Backends-Desktop-Integration.md#gsettings) |
 | XDG autostart | directory of `.desktop` files | Our entries are `exec` lines in `70-autostart.conf`. To disable a system entry we create **our own** override `~/.config/autostart/<name>.desktop` with `Hidden=true` (only if no user file of that name exists). The runner (`xdg-desktop-autostart.target` through our own user unit `~/.config/systemd/user/sway-things-autostart.target`, or `dex -a`) is started from our include |
 
 **Handover** means we generate our own complete file and the user switches the tool to it once (an instruction with a
@@ -655,7 +658,7 @@ copy button). Alternatively the user deletes or renames their own file, and we c
 **Runs as the user. No privileged code, no daemon, no network**. These rules are the app's: the CLI, the GUI and what
 they generate. A bar template that reaches the network is the user's script once added, run by Waybar, never by Sway
 Things, and added only after a dialog says what it sends where
-([rule 7](../CONTRIBUTING.md#engineering-rules-non-negotiable), [Templates](Backends.md#bar)). The install script
+([rule 7](../CONTRIBUTING.md#engineering-rules-non-negotiable), [Templates](Backends-Bar.md#bar)). The install script
 (`scripts/install-from-obs.sh`, served at sway-things.org/install) is distribution tooling outside them, as a package
 manager is: run once by the user, it becomes root (directly, through `sudo` or `doas`) to add the repository and install
 the package, and it downloads from the openSUSE Build Service. Its own row in the table says what protects it.

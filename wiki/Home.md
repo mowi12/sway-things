@@ -19,7 +19,11 @@ This wiki is for developers, human and AI. The user-facing overview is the [READ
 | ↳ [Applying Settings](Applying-Settings.md) | Data flow of a change, safety net, apply modes, typed sway command builders |
 | ↳ [Reading Sway](Reading-Sway.md) | IPC, input devices, themes, XKB rules, config parser, include and conflict detection, key bindings |
 | ↳ [Outputs](Outputs.md) | Displays, kanshi profiles, workspace placement, mirroring |
-| ↳ [Backends](Backends.md) | BlueZ, NetworkManager, the sound server, GSettings |
+| ↳ [Backends](Backends.md) | The services and tools besides sway, the planned backend trait |
+| ↳↳ [Services](Backends-Services.md) | BlueZ, NetworkManager, the sound server, CUPS, SANE, timedated and localed, power |
+| ↳↳ [Session tools](Backends-Session-Tools.md) | Screenshots, clipboard and recording, idle and lock, brightness and night light, notifications |
+| ↳↳ [Bar](Backends-Bar.md) | waybar and swaybar |
+| ↳↳ [Desktop integration](Backends-Desktop-Integration.md) | GSettings, wallpaper collections, apps and autostart, environment, portals |
 | ↳ [Command Line](Command-Line.md) | Commands, doctor, hooks |
 | ↳ [UI Architecture](UI-Architecture.md) | The GTK app and translations |
 | ↳ [Testing](Testing.md) | Which tests exist and where they run |
