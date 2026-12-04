@@ -176,6 +176,7 @@ tools of `tools/binaries.txt` from their GitHub releases (into `target/tools`, u
 | Rust lints | `clippy` with `-D warnings`, pedantic + safety picks; every `#[allow]` needs a `reason` |
 | Other lints | `markdownlint-cli2`, `actionlint`, `shellcheck`; `desktop-file-validate` and `appstreamcli validate` on the desktop entry and metainfo after `msgfmt` merged the translations |
 | Spelling | `typos`, locale en-US |
+| Markdown size | no Markdown file but `CHANGELOG.md` over 40 KB (`scripts/check-doc-size.sh`, see [Documentation](#documentation)) |
 | Translation template | `xgettext` ≥ 0.24 (GNU gettext): `po/sway-things.pot` holds exactly the strings marked with `msg!` and those of `data/*.in` |
 | Links | `lychee --offline` (relative links + anchors); external links weekly, dead ones open a Docs issue |
 | Licensing | `reuse lint` |
@@ -298,6 +299,14 @@ doesn't fit. See [wiki/Website.md](wiki/Website.md).
   publish workflow rewrites them for the wiki.
 - Write in **American English**.
 - Update the wiki in the same change as the code it describes.
+- **No Markdown file is larger than 40 KB** (40960 bytes, about 10,000 tokens; `scripts/check-doc-size.sh`, CHANGELOG.md
+  excepted). That fits in one read of an agent (Claude Code reads up to 25,000 tokens a call, its desktop app about
+  10,000), and the longer the input, the less reliably a model uses it. When your change takes a page past the limit,
+  split it in the same pull request along a structure its readers already know (a sidebar group, a topic), never in the
+  middle of a section. The page keeps what all its parts share and links to the new ones, as
+  [Architecture](wiki/Architecture.md) does to its topic pages. Put the split in a `docs(wiki)` commit of its own,
+  without other changes, and update every link to a moved section, [Home](wiki/Home.md), `wiki/_Sidebar.md` and the list
+  in `AGENTS.md`.
 
 ## Releases
 

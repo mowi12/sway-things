@@ -72,6 +72,8 @@ jobs:
         run: npm ci --prefix tools --no-audit --no-fund
       - name: Lint Markdown
         run: scripts/check-markdown.sh
+      - name: Check Markdown Size
+        run: scripts/check-doc-size.sh
 
   workflows:
     name: Lint Workflows
