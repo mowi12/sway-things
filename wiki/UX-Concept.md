@@ -515,14 +515,14 @@ _Advanced_ and in an item's _Advanced_ expander.
 │ [1 2 3] resize          Sway Things             64% · Home · 76% · 14:32 ● ● ● │
 └────────────────────────────────────────────────────────────────────────┘
 Preview, close to the real bar: same colors, sizes and fonts, sample values. Select an item to change it.
-Left: Workspaces, Binding mode. Center: Window title (Sway Things). Right: …, Clock (14:32), Tray.
+Start: Workspaces, Binding mode. Center: Window title (Sway Things). End: …, Clock (14:32), Tray.
 
 ┌ ▣ Bar program: Waybar                                        [Change…] ┐
 │   Sway Things writes Waybar's config and starts it; yours stays as it is.│
 │   (how the bar runs: what starts it, whether ours runs, the import)      │
 └──────────────────────────────────────────────────────────────────────────┘
 BAR      Position · Show the bar (Always / While a key is held) · Key · Size [S|M|L|Huge] · Height · Layer
-ITEMS    ┌ Left ─────────┐ ┌ Center ───────┐ ┌ Right ────────┐
+ITEMS    ┌ Start ────────┐ ┌ Center ───────┐ ┌ End ──────────┐
          │ ▦ Workspaces  ⋯ │ │ ▢ Window…    ⋯ │ │ ◷ Clock      ⋯ │
          │ + Add Item…   │ │ + Add Item…   │ │ + Add Item…   │
 LOOK     cards: Simple · GNOME-like · Floating islands · Minimal · Large & high contrast · Like your windows ·
@@ -549,13 +549,13 @@ PLACEMENT, ADVANCED   displays, reserved space, margins, spacing; your own style
   (_The bar shows icons of Symbols Nerd Font, which isn't installed: battery, network show boxes. Install it: sudo
   pacman -S ttf-nerd-fonts-symbols_). A click on an item, or Enter on it, opens its settings. One caption below: _Sample
   values; select an item to change it. Your scripts don't run here: their items show a sample or their name. 8 items: 2
-  left, 1 center, 5 right._, _Your stylesheet … can't be read, so the preview leaves it out._ when it can't, and _Scroll
-  sideways to see all of it._ when the bar is wider than the preview. A wide bar pans sideways with a drag (mouse or
-  touch; a press that moves less than a few pixels stays a click on the item), with the mouse wheel (up and down move it
-  across) and the touchpad, and the item that gets the keyboard focus with Tab scrolls into view; a thin scrollbar of
-  its own sits at the bottom edge of the preview, below the bar, never over the items. The bar in words (_Left:
-  Workspaces, Binding mode (resize). Center: …_) is the preview's accessible description, not shown. With swaybar it
-  shows what swaybar shows: the workspaces and the status command's text, in its look's colors.
+  at the start, 1 in the center, 5 at the end._, _Your stylesheet … can't be read, so the preview leaves it out._ when
+  it can't, and _Scroll sideways to see all of it._ when the bar is wider than the preview. A wide bar pans sideways
+  with a drag (mouse or touch; a press that moves less than a few pixels stays a click on the item), with the mouse
+  wheel (up and down move it across) and the touchpad, and the item that gets the keyboard focus with Tab scrolls into
+  view; a thin scrollbar of its own sits at the bottom edge of the preview, below the bar, never over the items. The bar
+  in words (_Left: Workspaces, Binding mode (resize). Center: …_) is the preview's accessible description, not shown.
+  With swaybar it shows what swaybar shows: the workspaces and the status command's text, in its look's colors.
 - **Bar program:** one card: _Bar program: Waybar_ (or swaybar, or _No bar is set up here_), its state in one line
   (_Runs with these settings._, _Not running; it starts with sway._, _Not installed: install the waybar package._, in
   bold when it needs the user), _Change…_ (_Set Up a Bar…_ while none is), and _Details_ with how the bar runs, which
@@ -605,14 +605,17 @@ PLACEMENT, ADVANCED   displays, reserved space, margins, spacing; your own style
   _Size_, four linked buttons (_Small_, _Medium_, _Large_, _Huge_) that set the height and the text size together; the
   height (0 fits the items) and the layer. With Waybar a key-held bar needs a bar config of sway's that only a reload
   reads, so the change counts in the reload banner until sway reloads.
-- **Items:** three lanes, _Left_, _Center_ and _Right_, side by side as on the bar. A row has the item's icon and name,
-  what it shows (or why it can't work here, with a warning icon) and a ⋯ menu: _Settings…_, _Move Up_, _Move Down_,
-  _Move to Left/Center/Right_, _Remove_. Every move has three ways: drag a row within or between lanes (a line shows
-  where it lands); Alt+↑/↓ within its lane and Alt+←/→ to the lane beside it; or the menu. The focus follows the moved
-  row, and a screen reader hears _Clock moved to Right, position 2 of 4_. Delete or _Remove_ take an item out with a
-  note (_Removed Clock from the bar._ _Undo_) for ten seconds; Ctrl+Z anywhere on the page takes back the last move,
-  removal, size or look, one at a time. Enter or a double click opens an item's settings. With swaybar the lanes stay,
-  greyed, with a sentence that swaybar shows other things and the items stay saved for Waybar.
+- **Items:** three lanes, _Start_, _Center_ and _End_, side by side as on the bar: Start on the left, on the right in a
+  right-to-left language, where Waybar mirrors the bar too (GTK does it for both), and at the top of a vertical bar. A
+  row has the item's icon and name, what it shows (or why it can't work here, with a warning icon) and a ⋯ menu:
+  _Settings…_, _Move Up_, _Move Down_, _Move to Start/Center/End_, _Remove_. Every move has three ways: drag a row
+  within or between lanes (a line shows where it lands); Alt+↑/↓ within its lane and Alt+←/→ to the lane beside it on
+  that side of the screen; or the menu. The focus follows the moved row, and a screen reader hears _Clock moved to End,
+  position 2 of 4_. The preview of Waybar mirrors with the page; swaybar's doesn't, as swaybar draws the workspaces on
+  the left and the status on the right in any language. Delete or _Remove_ take an item out with a note (_Removed Clock
+  from the bar._ _Undo_) for ten seconds; Ctrl+Z anywhere on the page takes back the last move, removal, size or look,
+  one at a time. Enter or a double click opens an item's settings. With swaybar the lanes stay, greyed, with a sentence
+  that swaybar shows other things and the items stay saved for Waybar.
 - **Groups:** several items as one pill. Until there is one, a tip above the lanes says _Tip: drag an item onto another
   to combine them into one pill._ (dismissible). Dragging an item over the middle of another frames it and shows _Drop
   to group_; dropping makes a group of both at that place, named from them (_Network & Audio_ for two of that category,

@@ -277,7 +277,7 @@ Waybar via **handover** (waybar's include lets the main file win, see [Bar](Back
 include.
 
 - [x] 🟡 Position, height, output(s), layer, margins, reserved space (exclusive zone)
-- [x] 🟡 Module layout: drag modules between left / center / right, or move them with Alt and the arrow keys
+- [x] 🟡 Module layout: drag modules between start / center / end, or move them with Alt and the arrow keys
 - [x] 🟡 Module catalog: clock, battery, network, pulseaudio, tray, cpu, memory, …, with what each needs here
 - [x] 🟡 Per-module settings form, driven by a schema per module; unknown options kept as JSON
 - [x] 🟡 Custom script modules (`custom/<name>`), and templates (pomodoro, camera, updates, battery warning, VPN, system
@@ -300,7 +300,7 @@ include.
 - [x] 🟡 Preview of the bar in its colors, sizes and fonts with sample values, clickable items, and the bar in words
 - [x] 🟡 Preview drawn with Waybar's own stylesheet and the user's (confined to the preview), Waybar's widget names,
       groups and drawers as Waybar shows them, over the wallpaper
-- [x] 🟡 Items in Left / Center / Right lanes: drag, Alt and the arrow keys, or a menu; Undo for removals, moves and
+- [x] 🟡 Items in Start / Center / End lanes: drag, Alt and the arrow keys, or a menu; Undo for removals, moves and
       looks (Ctrl+Z)
 - [x] 🟡 Item picker with search, categories, a sample per item and badges (not available here, needs a program, uses
       the network)
@@ -321,7 +321,7 @@ include.
 - [ ] 🟡 Export and import of the bar as one file, also from the command line
 - [ ] 🟡 Thresholds with colored zones for CPU, memory, temperature and disk; a state simulator under the preview
 - [ ] 🟡 More items: microphone, media player filter, notifications (swaync, mako), power menu, privacy indicators
-- [ ] 🟢 Lanes named Start / End and mirrored for right-to-left languages
+- [x] 🟢 Lanes named Start / End and mirrored for right-to-left languages
 - [x] 🟢 Warning when an icon font (Nerd Font, Font Awesome) is missing
 - **Maybe:** 🟡 multiple bars
 

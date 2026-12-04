@@ -277,6 +277,9 @@ fn modules(key: &'static str, default: &'static [&'static str], title: super::Ms
             msg!("module"),
             msg!("item"),
             msg!("layout"),
+            msg!("lane"),
+            msg!("left"),
+            msg!("right"),
             msg!("clock"),
             msg!("battery"),
             msg!("network"),
@@ -383,9 +386,10 @@ pub(super) fn settings() -> Vec<Setting> {
         .title(msg!("Layer"))
         .keywords(&[msg!("overlay"), msg!("above"), msg!("on top")])
         .build(),
-        modules(MODULES_LEFT, DEFAULT_LEFT, msg!("Left")),
+        // Start and End, not Left and Right: Waybar mirrors the bar in a right-to-left language.
+        modules(MODULES_LEFT, DEFAULT_LEFT, msg!("Start")),
         modules(MODULES_CENTER, DEFAULT_CENTER, msg!("Center")),
-        modules(MODULES_RIGHT, DEFAULT_RIGHT, msg!("Right")),
+        modules(MODULES_RIGHT, DEFAULT_RIGHT, msg!("End")),
         Setting::choice(THEME, Page::Bar, "waybar", THEMES)
             .section(msg!("Look"))
             .title(msg!("Colors"))

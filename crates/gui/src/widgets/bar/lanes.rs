@@ -67,12 +67,24 @@ const DROP_TO_GROUP: Msg = msg!("Drop to group");
 /// The name of the hint "Drop to group" in a row, to find it again.
 const HINT: &str = "st-drop-hint";
 
-/// The lanes, left to right, with their names.
+/// The lanes, from the start of the bar to its end, with their names. Waybar's `modules-left`
+/// starts the bar: on the left, but on the right in a right-to-left language, where GTK mirrors
+/// Waybar's boxes as it mirrors the page's; on a vertical bar, at the top.
 pub(crate) const LANES: [(&str, Msg); 3] = [
-    (keys::MODULES_LEFT, msg!("Left")),
+    (keys::MODULES_LEFT, msg!("Start")),
     (keys::MODULES_CENTER, msg!("Center")),
-    (keys::MODULES_RIGHT, msg!("Right")),
+    (keys::MODULES_RIGHT, msg!("End")),
 ];
+
+/// The lane next to `lane` toward the right (`rightward`) or the left of the screen; the
+/// lanes run from right to left when `rtl`.
+pub(crate) fn lane_toward(lane: usize, rightward: bool, rtl: bool) -> Option<usize> {
+    if rightward == rtl {
+        lane.checked_sub(1)
+    } else {
+        Some(lane + 1).filter(|next| *next < LANES.len())
+    }
+}
 
 thread_local! {
     /// The row that gets the focus once its lane is shown again, after a move.
@@ -1155,15 +1167,14 @@ fn add_keys(ctx: &Rc<Ctx>, row: &gtk::ListBoxRow, place: Place, toast: &Toast) {
                 step(&ctx, place, 1);
                 glib::Propagation::Stop
             }
-            gdk::Key::Left | gdk::Key::KP_Left if alt => {
-                if let Some(to) = lane.checked_sub(1) {
+            // Toward the lane on that side of the screen, which mirrors in right-to-left.
+            gdk::Key::Left | gdk::Key::KP_Left | gdk::Key::Right | gdk::Key::KP_Right if alt => {
+                let rightward = matches!(pressed, gdk::Key::Right | gdk::Key::KP_Right);
+                let rtl = controller
+                    .widget()
+                    .is_some_and(|row| row.direction() == gtk::TextDirection::Rtl);
+                if let Some(to) = lane_toward(lane, rightward, rtl) {
                     move_to(&ctx, place, Place::Lane(to, usize::MAX));
-                }
-                glib::Propagation::Stop
-            }
-            gdk::Key::Right | gdk::Key::KP_Right if alt => {
-                if lane + 1 < LANES.len() {
-                    move_to(&ctx, place, Place::Lane(lane + 1, usize::MAX));
                 }
                 glib::Propagation::Stop
             }
@@ -1714,6 +1725,20 @@ pub(crate) fn taken(ctx: &Ctx, name: &str) -> bool {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn alt_and_an_arrow_go_to_the_lane_on_that_side_of_the_screen() {
+        // Left to right: Start, Center, End.
+        assert_eq!(lane_toward(0, true, false), Some(1));
+        assert_eq!(lane_toward(2, true, false), None);
+        assert_eq!(lane_toward(1, false, false), Some(0));
+        assert_eq!(lane_toward(0, false, false), None);
+        // Right to left: End, Center, Start.
+        assert_eq!(lane_toward(0, true, true), None);
+        assert_eq!(lane_toward(0, false, true), Some(1));
+        assert_eq!(lane_toward(1, true, true), Some(0));
+        assert_eq!(lane_toward(2, false, true), None);
+    }
 
     #[test]
     fn a_step_goes_into_and_out_of_groups() {

@@ -134,7 +134,110 @@ pub(crate) fn check_bar_pages() -> Vec<(String, Outcome)> {
             "bar: the user's own style is a look, and other looks turn it off".to_owned(),
             check_bar_own_style(),
         ),
+        (
+            "bar: the lanes run from the right in a right-to-left language".to_owned(),
+            check_bar_rtl(),
+        ),
     ]
+}
+
+/// In a right-to-left language the lanes run from the right: Start is on the right of the page
+/// and of Waybar's preview (GTK mirrors Waybar's boxes too), and Alt with an arrow goes to the
+/// lane on that side of the screen. swaybar's preview keeps the workspaces on the left, as
+/// swaybar draws them in any language.
+fn check_bar_rtl() -> Outcome {
+    let before = gtk::Widget::default_direction();
+    gtk::Widget::set_default_direction(gtk::TextDirection::Rtl);
+    let result = check_bar_rtl_parts();
+    gtk::Widget::set_default_direction(before);
+    result
+}
+
+/// The parts of [`check_bar_rtl`], with the default direction right-to-left.
+fn check_bar_rtl_parts() -> Outcome {
+    use gtk::gdk::{Key, ModifierType};
+    use sway_things_core::registry::bar as keys;
+    let waybar = fixture(
+        SWAY,
+        "version = 1\n\n[bar]\nbackend = \"waybar\"\n",
+        USERS,
+        true,
+    )?;
+    let model = &waybar.model;
+    let window = open(&waybar, Page::Bar)?;
+    settle(&window)?;
+    let x = |widget: &gtk::Widget| {
+        widget
+            .compute_bounds(&window)
+            .map(|bounds| bounds.x())
+            .ok_or_else(|| format!("  {} isn't placed", widget.type_().name()))
+    };
+    let lane = lanes(&window)?;
+    let (start, end) = (x(&lane_box(&lane[0])?)?, x(&lane_box(&lane[2])?)?);
+    ensure(
+        start > end,
+        &format!("  Start is at {start}, End at {end}: not mirrored"),
+    )?;
+    let content = window
+        .content()
+        .ok_or_else(|| "  no content pane".to_owned())?;
+    let lane_of = |class: &str| {
+        all::<gtk::Box>(&content)
+            .into_iter()
+            .find(|widget| widget.has_css_class(class))
+            .ok_or_else(|| format!("  no .{class} in the preview"))
+    };
+    let (start, end) = (
+        x(lane_of("modules-left")?.upcast_ref())?,
+        x(lane_of("modules-right")?.upcast_ref())?,
+    );
+    ensure(
+        start > end,
+        &format!("  Waybar's preview has modules-left at {start}, modules-right at {end}"),
+    )?;
+    // Alt+Left goes left on the screen: from Start, on the right, to Center.
+    let first = rows_of(&lane[0])
+        .into_iter()
+        .next()
+        .ok_or_else(|| "  the start lane is empty".to_owned())?;
+    let name = first.widget_name().to_string();
+    press(&first, Key::Left, ModifierType::ALT_MASK)?;
+    wait_for_model(model)?;
+    let center = list_value(model, keys::MODULES_CENTER)?;
+    ensure(
+        center.last() == Some(&name),
+        &format!("  Alt+Left moved {name} to give a center of {center:?}"),
+    )?;
+    window.destroy();
+
+    let swaybar = fixture(
+        SWAY,
+        "version = 1\n\n[bar]\nbackend = \"swaybar\"\n",
+        USERS,
+        true,
+    )?;
+    let window = open(&swaybar, Page::Bar)?;
+    settle(&window)?;
+    let content = window
+        .content()
+        .ok_or_else(|| "  no content pane".to_owned())?;
+    let strip = all::<gtk::CenterBox>(&content)
+        .into_iter()
+        .find(|widget| widget.has_css_class("st-bar-strip"))
+        .ok_or_else(|| "  no swaybar preview".to_owned())?;
+    let side = |widget: Option<gtk::Widget>| {
+        let widget = widget.ok_or_else(|| "  swaybar's preview lacks a lane".to_owned())?;
+        widget
+            .compute_bounds(&window)
+            .map(|bounds| bounds.x())
+            .ok_or_else(|| "  a lane of swaybar's preview isn't placed".to_owned())
+    };
+    let (start, end) = (side(strip.start_widget())?, side(strip.end_widget())?);
+    window.destroy();
+    ensure(
+        start < end,
+        &format!("  swaybar's preview has its workspaces at {start}, its status at {end}"),
+    )
 }
 
 /// The Bar page with Waybar: every part, used as a user would, and its screenshots.
@@ -178,7 +281,7 @@ fn check_bar_parts() -> Outcome {
     ensure(
         summary
             .text()
-            .starts_with("Left: Workspaces, Binding mode (resize)")
+            .starts_with("Start: Workspaces, Binding mode (resize)")
             && summary
                 .text()
                 .contains("Center: Window title (Sway Things).")
@@ -265,14 +368,14 @@ fn check_bar_parts() -> Outcome {
     let popover = menu
         .popover()
         .ok_or_else(|| "  the menu has no popover".to_owned())?;
-    button_with(popover.upcast_ref(), "Move to Left")?.emit_clicked();
+    button_with(popover.upcast_ref(), "Move to Start")?.emit_clicked();
     wait_for_model(model)?;
     ensure(
         list_value(model, keys::MODULES_LEFT)?
             .last()
             .map(String::as_str)
             == Some("sway/window"),
-        "  the menu didn't move the window title to the left",
+        "  the menu didn't move the window title to the start",
     )?;
     settle(&window)?;
     // A drop puts an item where it lands; the center lane is empty, so at its end.
@@ -404,7 +507,7 @@ fn check_command(fixture: &Fixture, window: &Window) -> Outcome {
     use sway_things_core::registry::bar as keys;
     let lane = lanes(window)?;
     button_with(&lane_box(&lane[2])?, "Add Item…")?.emit_clicked();
-    let picker = window_titled("Add an Item to the Right")?;
+    let picker = window_titled("Add an Item to the End")?;
     let search = all::<gtk::SearchEntry>(picker.upcast_ref())
         .into_iter()
         .next()

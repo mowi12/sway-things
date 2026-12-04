@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-03 22:53+0100\n"
+"POT-Creation-Date: 2026-12-04 11:17+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -4713,7 +4713,6 @@ msgstr ""
 #: crates/core/src/registry/bar.rs crates/core/src/registry/input.rs
 #: crates/core/src/registry/windows.rs
 #: crates/core/src/sway_config/bindings/keys.rs
-#: crates/gui/src/widgets/bar/lanes.rs crates/gui/src/widgets/bar/preview.rs
 #: crates/gui/src/widgets/shortcuts/editor.rs
 msgid "Left"
 msgstr ""
@@ -4721,7 +4720,6 @@ msgstr ""
 #: crates/core/src/registry/bar.rs crates/core/src/registry/input.rs
 #: crates/core/src/registry/windows.rs
 #: crates/core/src/sway_config/bindings/keys.rs
-#: crates/gui/src/widgets/bar/lanes.rs crates/gui/src/widgets/bar/preview.rs
 #: crates/gui/src/widgets/shortcuts/editor.rs
 msgid "Right"
 msgstr ""
@@ -4808,6 +4806,18 @@ msgstr ""
 
 #: crates/core/src/registry/bar.rs crates/core/src/registry/output.rs
 msgid "layout"
+msgstr ""
+
+#: crates/core/src/registry/bar.rs
+msgid "lane"
+msgstr ""
+
+#: crates/core/src/registry/bar.rs crates/core/src/registry/output.rs
+msgid "left"
+msgstr ""
+
+#: crates/core/src/registry/bar.rs crates/core/src/registry/output.rs
+msgid "right"
 msgstr ""
 
 #: crates/core/src/registry/bar.rs crates/core/src/registry/lock_screen.rs
@@ -5021,11 +5031,19 @@ msgstr ""
 msgid "on top"
 msgstr ""
 
+#: crates/core/src/registry/bar.rs crates/gui/src/widgets/bar/lanes.rs
+msgid "Start"
+msgstr ""
+
 #: crates/core/src/registry/bar.rs crates/core/src/registry/notifications.rs
 #: crates/core/src/registry/windows.rs crates/gui/src/widgets/bar/lanes.rs
-#: crates/gui/src/widgets/bar/preview.rs
 #: crates/gui/src/widgets/wallpaper/mod.rs
 msgid "Center"
+msgstr ""
+
+#: crates/core/src/registry/bar.rs crates/core/src/sway_config/bindings/keys.rs
+#: crates/gui/src/widgets/bar/lanes.rs
+msgid "End"
 msgstr ""
 
 #: crates/core/src/registry/bar.rs
@@ -8756,14 +8774,6 @@ msgid "arrange"
 msgstr ""
 
 #: crates/core/src/registry/output.rs
-msgid "left"
-msgstr ""
-
-#: crates/core/src/registry/output.rs
-msgid "right"
-msgstr ""
-
-#: crates/core/src/registry/output.rs
 #, rust-format
 msgid "{word} depends on whether the display is on at the time"
 msgstr ""
@@ -10955,10 +10965,6 @@ msgid "Home"
 msgstr ""
 
 #: crates/core/src/sway_config/bindings/keys.rs
-msgid "End"
-msgstr ""
-
-#: crates/core/src/sway_config/bindings/keys.rs
 msgid "Page Up"
 msgstr ""
 
@@ -12577,7 +12583,9 @@ msgstr ""
 
 #: crates/gui/src/widgets/bar/preview.rs
 #, rust-format
-msgid "{count} items: {left} left, {center} center, {right} right."
+msgid ""
+"{count} items: {start} at the start, {center} in the center, {end} at the "
+"end."
 msgstr ""
 
 #: crates/gui/src/widgets/bar/preview.rs
