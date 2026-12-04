@@ -247,8 +247,9 @@ the config or the settings files changed on disk.
   wins. The **user's value** is that of the last line that decides the setting: pages show it while Sway Things stores
   nothing ("from ~/.config/sway/config:120").
 - **`exec`** accumulates: every line runs, so there is nothing to win or lose. The Apps & Autostart page lists the
-  user's `exec` lines next to Sway Things' own, see [Apps and autostart](Backends.md#apps-and-autostart). Bindings have
-  their own conflict detection, see [Key bindings](#key-bindings).
+  user's `exec` lines next to Sway Things' own, see
+  [Apps and autostart](Backends-Desktop-Integration.md#apps-and-autostart). Bindings have their own conflict detection,
+  see [Key bindings](#key-bindings).
 
 Actions on a conflict: **Open in editor at line** (see [Editor](#editor)), **Copy line**, **Let my config win**.
 `Applier::let_config_win` removes the stored values of the setting's directive (every setting of a group, since the

@@ -17,11 +17,14 @@ restating them. Keep it that way: a fact belongs in one place.
 - `.conventional-commit-types.json`: the allowed commit types, source of truth
 - `wiki/Home.md`: developer documentation index
 - `wiki/Vision-and-Scope.md`: goals, target users, non-goals, prior art
-- `wiki/Architecture.md`: overview, crates and module map, settings registry, state, generated files, security model;
-  links to the topic pages `Applying-Settings`, `Reading-Sway`, `Outputs`, `Backends`, `Command-Line`,
-  `UI-Architecture`, `Testing`, `Packaging` and `Website`
-- `wiki/Sway-Reference.md`: verified facts about sway, SwayFX, the companion tools and the distributions, with sources
-- `wiki/UX-Concept.md`: how the app behaves: window layout, navigation, apply model, indicators, first run, theming
+- `wiki/Architecture.md`: overview, crates and module map, layers, security model; links to the topic pages
+  `Settings-Registry`, `State-and-Generated-Files`, `Applying-Settings`, `Reading-Sway`, `Outputs`, `Backends`,
+  `Command-Line`, `UI-Architecture` (with `UI-Custom-Pages`), `Testing` (with `Integration-Tests` and `GUI-Tests`),
+  `Packaging` and `Website`
+- `wiki/Sway-Reference.md`: verified facts about sway, SwayFX and the distributions, with sources; links to the pages of
+  the other tools `Sway-Reference-Session-Tools`, `-Services` and `-Desktop-Integration`
+- `wiki/UX-Concept.md`: how the app behaves: window layout, rows, navigation, apply model, indicators, first run,
+  theming; links to the pages of each sidebar group `UX-Devices`, `UX-Appearance`, `UX-Desktop` and `UX-System`
 - `wiki/Branding.md`: the logo, its files, colors and typeface
 - `wiki/Feature-Catalog.md`: the full feature scope per page (unordered), with the status of every item
 - `wiki/Roadmap.md`: how work continues, v1.0 criteria
@@ -66,6 +69,20 @@ restating them. Keep it that way: a fact belongs in one place.
 └── clippy.toml, REUSE.toml, dprint.json, .markdownlint-cli2.yaml, _typos.toml, lychee.toml, deny.toml, cliff.toml
 ```
 
+## Commands
+
+All of these are safe on the host: none starts sway.
+
+| What | Command |
+| --- | --- |
+| Run the app, run the CLI | `just gui`, `just cli ARGS` (`just cli doctor`) |
+| Tests that need no sway | `just test`; one crate or test: `cargo test -p sway-things-core NAME` (`-cli`, `-gui`, `-architecture`) |
+| Offline checks | `just lint` (fast, no tests), `just check` (everything safe here); one check: `scripts/check-<name>.sh` |
+| List every check and where it may run | `just checks` |
+| Format everything | `just fmt` |
+| Refresh the golden fixtures | `SWAY_THINGS_UPDATE_FIXTURES=1 cargo test -p sway-things-core` |
+| Regenerate the committed files | `scripts/update-pot.sh` (translation template), `scripts/update-cli-docs.sh` (man pages, completions) |
+
 ## Hard rules
 
 Never break these, even if a task seems to ask for it. Ask instead. They are the
@@ -109,7 +126,8 @@ Never break these, even if a task seems to ask for it. Ask instead. They are the
 - **Blocking work never runs on the GUI's main context or in a core `async fn`:** run it in `gio::spawn_blocking`, and
   give a core function that blocks a `# Blocking` section; the architecture test checks both.
 - **Docs in the same change:** update `wiki/` so it describes the new state, and tick or strike through the item in
-  `wiki/Feature-Catalog.md`.
+  `wiki/Feature-Catalog.md`. A Markdown file past 40 KB fails `check-doc-size.sh`: split it in the same PR, in a commit
+  of its own ([Documentation](CONTRIBUTING.md#documentation)).
 - **MSRV 1.85:** no language features or crates that need a newer rustc. `check-packaging.sh` checks that the MSRV and
   the version agree everywhere.
 - Before finishing, run `just fmt` and `just check` (or the relevant `scripts/check-*.sh`).
@@ -131,13 +149,13 @@ The workflow is in [CONTRIBUTING.md](CONTRIBUTING.md); the parts agents get wron
 | --- | --- |
 | What is in scope, what is built? | `wiki/Vision-and-Scope.md`, `wiki/Feature-Catalog.md` |
 | Entry points of the code | `crates/core/src/lib.rs` (module list), `crates/cli/src/lib.rs` (`run`, `run_for_user`), `crates/gui/src/main.rs` → `app.rs` → `window.rs`; the module map in `wiki/Architecture.md` |
-| Add a setting | define it in `crates/core/src/registry/<area>.rs` ([Settings registry](wiki/Architecture.md#settings-registry)); the row, search, CLI key and generated line follow. Then: fixtures, `update-pot.sh`, the Feature Catalog (see Traps) |
-| Add a page or a custom part of one | `Page` in `crates/core/src/registry/page.rs`; widgets in `crates/gui/src/widgets/` ([UI Architecture](wiki/UI-Architecture.md)) |
+| Add a setting | define it in `crates/core/src/registry/<area>.rs` ([Settings Registry](wiki/Settings-Registry.md)); the row, search, CLI key and generated line follow. Then: fixtures, `update-pot.sh`, the Feature Catalog (see Traps) |
+| Add a page or a custom part of one | `Page` in `crates/core/src/registry/page.rs`; widgets in `crates/gui/src/widgets/` ([UI Architecture](wiki/UI-Architecture.md), [Custom Pages](wiki/UI-Custom-Pages.md)) |
 | How does a change flow from UI to sway? | [Applying Settings](wiki/Applying-Settings.md) |
 | How is the user's config read? | [Reading Sway](wiki/Reading-Sway.md) |
 | Displays, kanshi, workspaces | [Outputs](wiki/Outputs.md) |
-| Bluetooth, network, sound, GSettings | [Backends](wiki/Backends.md) |
+| Bluetooth, network, sound, GSettings, the bar | [Backends](wiki/Backends.md), which links its four pages |
 | Which tests exist, how to run them without sway | [Testing](wiki/Testing.md), `just test`, `just checks` |
-| How must a page behave? | `wiki/UX-Concept.md` |
+| How must a page behave? | [UX Concept](wiki/UX-Concept.md) for every page, then the page of its group ([Pages](wiki/UX-Concept.md#pages)) |
 | Packages, OBS, the install script | [Packaging](wiki/Packaging.md) |
 | What's next? How do I release? | `wiki/Roadmap.md`, `wiki/Releasing.md` |

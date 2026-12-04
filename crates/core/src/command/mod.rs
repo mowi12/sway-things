@@ -7,7 +7,7 @@
 //! [`SwayCmd`]. External strings only enter as [`SwayText`] or as [`Criteria`] values, never as raw
 //! strings, and [`SwayCmd::render`] quotes and escapes them for the [`Target`]. sway parses IPC
 //! commands and config lines differently, so the two targets render the same value differently. The
-//! rules are described in the wiki (Architecture → Sway command builders).
+//! rules are described in the wiki (Applying Settings → Sway command builders).
 
 pub mod bar;
 pub mod behavior;

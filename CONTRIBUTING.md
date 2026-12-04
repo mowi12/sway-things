@@ -103,7 +103,7 @@ reasons are in [wiki/Architecture.md](wiki/Architecture.md#security-model).
    `push!`/`pushln!` (building a `String`), `child` (ending or reaping a child process), `channel` (a receiver that may
    be gone), `atomic::remove_leftover` (a temporary file or a lock), `best_effort::repeated_later` (a live step that
    kanshi's hook or sway's next reload repeats). A one-off gets an `#[allow]` with its `reason`
-   ([Results that may fail](wiki/Architecture.md#results-that-may-fail)).
+   ([Results that may fail](wiki/State-and-Generated-Files.md#results-that-may-fail)).
 6. **No privileged code, no daemon.** System changes only go through existing polkit-guarded D-Bus services. Nothing
    keeps running: what has to happen without the window runs as a short CLI hook from generated config
    ([No daemon](wiki/Command-Line.md#no-daemon-the-cli-as-a-hook)).
@@ -137,7 +137,7 @@ reasons are in [wiki/Architecture.md](wiki/Architecture.md#security-model).
     (`Install cargo-deny`).
 11. **New settings start in the registry** (`crates/core/src/registry/`). The rows, search, CLI keys, defaults,
     generated lines and conflict detection all derive from that one definition
-    ([Settings registry](wiki/Architecture.md#settings-registry)).
+    ([Settings registry](wiki/Settings-Registry.md#settings-registry)).
 12. **Check commands live only in `scripts/`.** Workflows and the `justfile` call the scripts, never repeat a command
     (see [Checks](#checks)).
 
@@ -176,6 +176,7 @@ tools of `tools/binaries.txt` from their GitHub releases (into `target/tools`, u
 | Rust lints | `clippy` with `-D warnings`, pedantic + safety picks; every `#[allow]` needs a `reason` |
 | Other lints | `markdownlint-cli2`, `actionlint`, `shellcheck`; `desktop-file-validate` and `appstreamcli validate` on the desktop entry and metainfo after `msgfmt` merged the translations |
 | Spelling | `typos`, locale en-US |
+| Markdown size | no Markdown file but `CHANGELOG.md` over 40 KB (`scripts/check-doc-size.sh`, see [Documentation](#documentation)) |
 | Translation template | `xgettext` ≥ 0.24 (GNU gettext): `po/sway-things.pot` holds exactly the strings marked with `msg!` and those of `data/*.in` |
 | Links | `lychee --offline` (relative links + anchors); external links weekly, dead ones open a Docs issue |
 | Licensing | `reuse lint` |
@@ -298,6 +299,14 @@ doesn't fit. See [wiki/Website.md](wiki/Website.md).
   publish workflow rewrites them for the wiki.
 - Write in **American English**.
 - Update the wiki in the same change as the code it describes.
+- **No Markdown file is larger than 40 KB** (40960 bytes, about 10,000 tokens; `scripts/check-doc-size.sh`, CHANGELOG.md
+  excepted). That fits in one read of an agent (Claude Code reads up to 25,000 tokens a call, its desktop app about
+  10,000), and the longer the input, the less reliably a model uses it. When your change takes a page past the limit,
+  split it in the same pull request along a structure its readers already know (a sidebar group, a topic), never in the
+  middle of a section. The page keeps what all its parts share and links to the new ones, as
+  [Architecture](wiki/Architecture.md) does to its topic pages. Put the split in a `docs(wiki)` commit of its own,
+  without other changes, and update every link to a moved section, [Home](wiki/Home.md), `wiki/_Sidebar.md` and the list
+  in `AGENTS.md`.
 
 ## Releases
 

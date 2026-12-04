@@ -273,7 +273,7 @@ Scanners (scanning is basic, see [Vision and Scope](Vision-and-Scope.md#scope-by
 
 ### Bar
 
-Waybar via **handover** (waybar's include lets the main file win, see [Bar](Backends.md#bar)); swaybar via our sway
+Waybar via **handover** (waybar's include lets the main file win, see [Bar](Backends-Bar.md#bar)); swaybar via our sway
 include.
 
 - [x] 🟡 Position, height, output(s), layer, margins, reserved space (exclusive zone)
