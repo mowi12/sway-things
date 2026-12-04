@@ -50,6 +50,12 @@ pub enum FollowUp {
         /// The timers the collections ask for.
         timers: Vec<wallpaper::Timer>,
     },
+    /// The open workspaces get the names stored now, and lose those that are gone
+    /// ([`crate::outputs::names::name_open`]).
+    NameWorkspaces {
+        /// The names, by workspace number.
+        names: std::collections::BTreeMap<u32, String>,
+    },
     /// The systemd user manager reads environment.d again.
     ReloadUserManager,
     /// The XDG desktop portals that run start again with their configuration (and
@@ -80,6 +86,8 @@ pub enum Done {
     },
     /// The lid's switch in sway, and the panels.
     Lid(Result<(), IpcError>),
+    /// The names of the open workspaces.
+    Workspaces(Result<(), IpcError>),
     /// The timers of the wallpaper collections.
     Wallpaper(Result<(), wallpaper::CycleError>),
     /// A service; the error `systemctl` reported.
@@ -120,6 +128,13 @@ impl FollowUp {
                 }
                 Done::Wallpaper(wallpaper::reschedule(&timers, &wallpaper::program()).await)
             }
+            Self::NameWorkspaces { names } => {
+                let named = async {
+                    let mut client = crate::ipc::Client::connect().await?;
+                    crate::outputs::names::name_open_with(&mut client, &names).await
+                };
+                Done::Workspaces(named.await.map(drop))
+            }
             Self::ReloadUserManager => {
                 Done::Service(crate::environment::reload_user_manager().await)
             }
@@ -134,11 +149,14 @@ impl FollowUp {
 impl FollowUp {
     /// Whether the session has what it does from its start, for the stored settings: the hook
     /// at login started the timers of the collections, and every change since started them
-    /// again. Starting them once more would put the next picture off. The night light's tool,
-    /// swayidle and the clipboard history's watcher follow once more instead, since the hook may
-    /// have found their lock held.
+    /// again. Starting them once more would put the next picture off. The hook gave the open
+    /// workspaces their names too. The night light's tool, swayidle and the clipboard history's
+    /// watcher follow once more instead, since the hook may have found their lock held.
     pub(crate) fn in_place_at_start(&self) -> bool {
-        matches!(self, Self::RescheduleWallpaper { .. })
+        matches!(
+            self,
+            Self::RescheduleWallpaper { .. } | Self::NameWorkspaces { .. }
+        )
     }
 }
 

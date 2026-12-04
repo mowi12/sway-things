@@ -9,6 +9,7 @@
 //! the next display; dragging it onto another card puts it there. Either makes the placement
 //! fixed for this combination of displays ([`DisplaysController::fix_placement`]), starting from
 //! what the rule gave.
+//! A named workspace shows its name under its number.
 //! While sway places the workspaces itself, the map is hidden.
 //!
 //! [`DisplaysController::placement`]: crate::model::DisplaysController::placement
@@ -19,6 +20,7 @@ use std::collections::BTreeMap;
 use gtk::gdk;
 use gtk::glib;
 use gtk::prelude::*;
+use sway_things_core::outputs::names;
 use sway_things_core::outputs::workspaces::targets;
 
 use super::Place;
@@ -82,7 +84,7 @@ impl WorkspaceMap {
             .as_ref()
             .and_then(Place::focus)
             .filter(|focus| focus.is_ancestor(&self.cards))
-            .and_then(|focus| focus.downcast_ref::<gtk::Button>()?.label());
+            .and_then(|focus| Some(focus.downcast_ref::<gtk::Button>()?.widget_name()));
         if let Some(place) = &place {
             place.release(&self.cards);
         }
@@ -93,7 +95,7 @@ impl WorkspaceMap {
                 buttons_in(self.cards.upcast_ref(), &mut buttons);
                 buttons
                     .into_iter()
-                    .find(|button| button.label().as_deref() == Some(name.as_str()))
+                    .find(|button| button.widget_name() == name)
             });
             place.restore(focus.map(Cast::upcast));
         }
@@ -112,6 +114,10 @@ impl WorkspaceMap {
             .unwrap_or_default()
             .into_keys()
             .collect();
+        let named = model
+            .state()
+            .map(|state| names::names(&state))
+            .unwrap_or_default();
         let shown = targets(&outputs, &mirrors);
         let labels: Vec<String> = shown.iter().map(|output| short_label(output)).collect();
         // Two displays of a brand are told apart by their connectors.
@@ -153,9 +159,37 @@ impl WorkspaceMap {
                 .map(|(id, _)| id.clone())
                 .unwrap_or_default();
             self.cards
-                .append(&card(model, display, shown, &next, &placement));
+                .append(&card(model, display, shown, &next, &placement, &named));
         }
     }
+}
+
+/// The button of workspace `name` (its number), named after it: the number, and its name of
+/// `named` under it in small print.
+fn number_button(name: &str, named: &BTreeMap<u32, String>) -> gtk::Button {
+    let label = name
+        .parse::<u32>()
+        .ok()
+        .and_then(|number| named.get(&number));
+    let button = match label {
+        Some(label) => {
+            let number = gtk::Label::new(Some(name));
+            let under = gtk::Label::new(Some(label));
+            under.add_css_class("caption");
+            under.add_css_class(style::DIM);
+            under.set_ellipsize(gtk::pango::EllipsizeMode::End);
+            under.set_max_width_chars(10);
+            let child = gtk::Box::new(gtk::Orientation::Vertical, 0);
+            child.append(&number);
+            child.append(&under);
+            let button = gtk::Button::new();
+            button.set_child(Some(&child));
+            button
+        }
+        None => gtk::Button::with_label(name),
+    };
+    button.set_widget_name(name);
+    button
 }
 
 /// The buttons in `widget` and below it, into `found`.
@@ -177,14 +211,15 @@ fn in_order(placement: &BTreeMap<String, String>) -> Vec<&String> {
     names
 }
 
-/// The card of `display`, titled `shown`, with the numbers of its workspaces in `placement`. A
-/// click on a number sends it to `next`.
+/// The card of `display`, titled `shown`, with the numbers of its workspaces in `placement`,
+/// each with its name of `named` under it. A click on a number sends it to `next`.
 fn card(
     model: &Model,
     display: &str,
     shown: &str,
     next: &str,
     placement: &BTreeMap<String, String>,
+    named: &BTreeMap<u32, String>,
 ) -> gtk::Box {
     let title = gtk::Label::new(Some(shown));
     title.set_ellipsize(gtk::pango::EllipsizeMode::End);
@@ -197,13 +232,18 @@ fn card(
         .into_iter()
         .filter(|name| placement.get(*name).map(String::as_str) == Some(display))
     {
-        let button = gtk::Button::with_label(name);
+        let button = number_button(name, named);
         button.set_tooltip_text(Some(tr(msg!(
             "Click to send it to the next display, or drag it"
         ))));
+        let full = name
+            .parse::<u32>()
+            .ok()
+            .and_then(|number| Some(names::full_name(number, named.get(&number)?)))
+            .unwrap_or_else(|| name.clone());
         button.update_property(&[gtk::accessible::Property::Label(&trf(
             msg!("Workspace {name}, on {display}"),
-            &[("name", name), ("display", &shown)],
+            &[("name", &full), ("display", &shown)],
         ))]);
         let (workspace, to) = (name.clone(), next.to_owned());
         button.connect_clicked(glib::clone!(

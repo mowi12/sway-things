@@ -15,6 +15,7 @@ pub mod layout;
 pub mod lid;
 pub mod mirror;
 pub mod modes;
+pub mod names;
 pub mod new_display;
 pub mod profiles;
 mod session;

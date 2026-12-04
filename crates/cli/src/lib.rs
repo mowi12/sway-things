@@ -642,7 +642,7 @@ fn report_follow_up(done: Done, io: &mut Io<'_, '_, '_>) {
             io.error(error.text().translated());
         }
         Done::Wallpaper(Err(error)) => io.warn(error.text().translated()),
-        Done::Lid(Err(error)) => {
+        Done::Lid(Err(error)) | Done::Workspaces(Err(error)) => {
             io.error(error.text().translated());
         }
         Done::Service(Err(error)) => {
@@ -650,6 +650,7 @@ fn report_follow_up(done: Done, io: &mut Io<'_, '_, '_>) {
         }
         Done::Clipboard(Ok(_))
         | Done::Lid(Ok(()))
+        | Done::Workspaces(Ok(()))
         | Done::Wallpaper(Ok(()))
         | Done::Service(Ok(())) => {}
     }

@@ -188,6 +188,28 @@ once. Both settings apply after a reload (`Apply::Reload`, which a setting witho
 `Effect::AfterReload`, and so does a move on the map): sway keeps a session's declarations in order, so open workspaces
 move at once, but one closed and opened again goes to its old display until sway reloads.
 
+## Workspace names
+
+`workspace.name` gives a workspace number a name, per workspace (`[workspace."1"] name = "web"`); `outputs::names` makes
+sway's name of it `1:web`, the number first, so `workspace number 1` still reaches it and the bars sort by number. sway
+creates a workspace from the command that opens it, and `workspace number 1` creates a plain `1` (it looks no name up by
+number), so a name sticks only through the commands: `50-bindings.conf` binds sway's default keys of each named
+workspace (`$mod+1`…`$mod+0` for 1–10) to `workspace number "1:web"` and `$mod+Shift+…` to
+`move container to workspace number "1:web"`, with `--no-warn` like the terminal's keys, so they take the place of the
+default config's lines. The generator reads only the settings; the Names section of the page warns about keys of the
+user's that reach a named workspace by its number alone (`names::unnamed_keys`). Open workspaces get their names by
+`rename workspace` (`names::name_open`): from the applier when a name changes (a follow-up) and from
+`sway-things hook workspaces`, which `80-hooks.conf` runs at every start and reload while a workspace is named or a rule
+places. A name that is gone goes only from a workspace that has it from Sway Things: the names given are noted in
+`$XDG_RUNTIME_DIR`. The placement declares a named workspace by its whole name (`workspaces::by_full_name`), and
+`workspace "1:web" gaps` takes the gaps of workspace 1 (`Context::workspace`), since sway matches both by the whole
+name. The bars show the name only: swaybar with `strip_workspace_numbers yes`, waybar's `sway/workspaces` with
+`"format": "{name}"` unless the item has a format of its own. The user's own waybar is never written: while Sway Things
+doesn't run the bar, the Names section reads its config (read only, `bar::import::numbers_only`, with its includes) and
+notes a `sway/workspaces` format that shows the numbers only (no `{name}`, `{value}` or `{icon}`, e.g. `{index}`), with
+the file and line. A name the user's config gives through its keys (`workspace number 1:web`) shows on the page as
+theirs; nothing is stored until it is changed there.
+
 ## Mirroring
 
 `outputs::mirror` keeps, per display of a combination, which display it shows instead of its own content and how it fits

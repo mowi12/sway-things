@@ -77,6 +77,11 @@ pub fn lines(state: &State, sway: Option<&SwayConfig>) -> Vec<Line> {
         }
     }
     colors(state, sway, &mut lines);
+    // The named workspaces show their names only; `no` takes that back in the running bar.
+    lines.push(Line::Command(
+        crate::registry::workspaces::NAME,
+        bar::strip_workspace_numbers(!crate::outputs::names::names(state).is_empty()),
+    ));
     // `-` is none, so a command taken away stops in the running bar too.
     let command = match value(state, keys::STATUS_COMMAND) {
         Value::Text(command) if !command.is_empty() => command,
@@ -214,9 +219,27 @@ mod tests {
                 "bar sway-things colors inactive_workspace #333333 #222222 #888888",
                 "bar sway-things colors urgent_workspace #2f343a #900000 #ffffff",
                 "bar sway-things colors binding_mode #2f343a #900000 #ffffff",
+                "bar sway-things strip_workspace_numbers no",
                 "bar sway-things status_command \"i3status\"",
             ]
         );
+        // A named workspace shows its name only.
+        state
+            .set(
+                crate::registry::workspaces::NAME,
+                Some("1"),
+                Value::Text("web".into()),
+                None,
+            )
+            .unwrap();
+        assert!(lines(&state, None).iter().any(|line| matches!(
+            line,
+            Line::Command(_, command) if command.render(Target::Config).unwrap()
+                == "bar sway-things strip_workspace_numbers yes"
+        )));
+        state
+            .reset(crate::registry::workspaces::NAME, Some("1"))
+            .unwrap();
         // Taken away, the status command is none in the running bar too.
         state.reset(keys::STATUS_COMMAND, None).unwrap();
         let last = lines(&state, None).pop().unwrap();

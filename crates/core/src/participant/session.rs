@@ -150,18 +150,32 @@ impl Participant for Lid {
 }
 
 /// `sway-things hook workspaces` while the workspaces are placed, since sway forgets their
-/// displays at a reload.
+/// displays at a reload, or named, so the open ones get their names at a start or reload; and
+/// the names given at once when one changes.
 pub(super) struct Workspaces;
 
 impl Participant for Workspaces {
     fn lines(&self, ctx: &Context<'_>) -> Vec<(ConfigFile, Line)> {
-        if !crate::outputs::workspaces::Rule::of(ctx.state).places() {
+        let places = crate::outputs::workspaces::Rule::of(ctx.state).places();
+        if !places && crate::outputs::names::names(ctx.state).is_empty() {
             return Vec::new();
         }
         vec![hook_line(
             Hook::Workspaces,
-            vec![crate::registry::workspaces::PLACEMENT],
+            vec![
+                crate::registry::workspaces::PLACEMENT,
+                crate::registry::workspaces::NAME,
+            ],
         )]
+    }
+
+    fn follow_ups(&self, change: &Change<'_>) -> Vec<FollowUp> {
+        if !change.touches(&[crate::registry::workspaces::NAME]) {
+            return Vec::new();
+        }
+        vec![FollowUp::NameWorkspaces {
+            names: crate::outputs::names::names(change.state),
+        }]
     }
 }
 

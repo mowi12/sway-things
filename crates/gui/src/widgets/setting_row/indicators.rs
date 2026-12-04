@@ -155,7 +155,7 @@ impl SettingRow {
                     &[("devices", &all_of_type(kind))],
                 ),
                 (Scope::PerOutput, Some(_)) => tr(msg!("Use the value of all displays")).to_owned(),
-                (Scope::PerWorkspace, Some(_)) => {
+                (Scope::PerWorkspace, Some(_)) if setting.overrides().is_some() => {
                     tr(msg!("Use the value of every workspace")).to_owned()
                 }
                 _ => tr(msg!("Reset to default")).to_owned(),

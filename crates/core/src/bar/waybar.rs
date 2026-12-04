@@ -104,7 +104,30 @@ pub fn config(state: &State, modules: &Modules) -> Value {
             bar.entry(name).or_insert(Value::Object(definition));
         }
     }
+    if !crate::outputs::names::names(state).is_empty() {
+        show_names(&mut bar, &lists);
+    }
     Value::Object(bar)
+}
+
+/// Has every `sway/workspaces` item of `lists` show a named workspace by its name (`web` for
+/// `1:web`, waybar's `{name}`), unless the item has a format of its own; its default shows the
+/// whole name.
+fn show_names(bar: &mut Map<String, Value>, lists: &[Vec<String>; 3]) {
+    let items = lists
+        .iter()
+        .flatten()
+        .filter(|name| name.split('#').next() == Some("sway/workspaces"));
+    for name in items {
+        let entry = bar
+            .entry(name.clone())
+            .or_insert_with(|| Value::Object(Map::new()));
+        if let Value::Object(definition) = entry {
+            definition
+                .entry("format".to_owned())
+                .or_insert_with(|| Value::from("{name}"));
+        }
+    }
 }
 
 /// The text of `config.jsonc`.
@@ -238,6 +261,32 @@ mod tests {
         let config = config(&state, &Modules::default());
         assert_eq!(config["ipc"], json!(true));
         assert_eq!(config["id"], json!("sway-things-waybar"));
+    }
+
+    #[test]
+    fn named_workspaces_show_their_names_unless_the_item_has_a_format() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut state = state(dir.path());
+        let modules = Modules::default();
+        let config = jsonc::parse(&config_text(&state, &modules)).unwrap();
+        assert!(config["sway/workspaces"].get("format").is_none());
+        state
+            .set(
+                crate::registry::workspaces::NAME,
+                Some("1"),
+                Setting::Text("web".into()),
+                None,
+            )
+            .unwrap();
+        let config = jsonc::parse(&config_text(&state, &modules)).unwrap();
+        assert_eq!(config["sway/workspaces"]["format"], json!("{name}"));
+        let mut own = Modules::default();
+        let Value::Object(workspaces) = json!({"format": "{icon}"}) else {
+            unreachable!()
+        };
+        own.set("sway/workspaces", workspaces);
+        let config = jsonc::parse(&config_text(&state, &own)).unwrap();
+        assert_eq!(config["sway/workspaces"]["format"], json!("{icon}"));
     }
 
     #[test]

@@ -306,6 +306,9 @@ pub enum ValueError {
     /// The text isn't the name of a theme's directory: empty, too long, or with a slash or a
     /// control character.
     NotAThemeName,
+    /// The text can't be a workspace's name: too long, with spaces around it, a control
+    /// character or a backslash.
+    NotAWorkspaceName,
     /// The text isn't a font description: empty, too long, or with a control character.
     NotAFont,
     /// The text can't be the name of a wallpaper collection.
@@ -401,6 +404,11 @@ impl ValueError {
             Self::NotAThemeName => {
                 msg!("must be the name of a theme's folder, without slashes or line breaks").into()
             }
+            Self::NotAWorkspaceName => msg!(
+                "must be a name of at most 40 characters, without spaces around it, backslashes or \
+                 line breaks, or empty"
+            )
+            .into(),
             Self::NotAFont => {
                 msg!("must be a font and size like \"Adwaita Sans 11\", without line breaks").into()
             }

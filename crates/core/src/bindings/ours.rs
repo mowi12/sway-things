@@ -215,7 +215,8 @@ pub fn items(state: &State) -> Vec<String> {
 
 /// The lines of `50-bindings.conf` for `state`, in order: the unbinds of the user's bindings
 /// (each after its placeholder), the media keys switched on, the keys of other pages
-/// ([`crate::capture::shortcuts`]), the terminal's and the launcher's keys of the Apps & Autostart
+/// ([`crate::capture::shortcuts`]) and of the named workspaces ([`crate::outputs::names`]), the
+/// terminal's and the launcher's keys of the Apps & Autostart
 /// page, then the bindings of the items.
 pub fn file_lines(state: &State) -> Vec<FileLine> {
     let modifier = modifier(state);
@@ -262,8 +263,9 @@ pub fn file_lines(state: &State) -> Vec<FileLine> {
             }));
         }
     }
-    // The keys of other pages, such as those of screenshots.
+    // The keys of other pages, such as those of screenshots, and of the named workspaces.
     lines.extend(crate::capture::shortcuts::file_lines(state));
+    lines.extend(crate::outputs::names::file_lines(state));
     // Choosing a terminal or launcher means taking its keys, as for the media keys.
     for app in crate::apps::launchers::BINDINGS {
         if let Some(line) = app.line(state) {

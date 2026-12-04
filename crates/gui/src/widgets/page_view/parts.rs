@@ -151,10 +151,18 @@ pub(super) fn after_rows(
 
 /// The widget of `setting`'s page in place of its row, above the rows of its section: the
 /// Environment page's list of variables, the Windows page's list of apps with an opacity of their
-/// own.
+/// own, the Workspaces page's names.
 pub(super) fn instead(model: &Model, setting: &'static Setting) -> Option<gtk::Widget> {
     if setting.scope() == Scope::PerApp {
         return Some(AppOpacity::new(model).widget().clone().upcast());
+    }
+    if setting.key() == sway_things_core::outputs::names::NAME {
+        return Some(
+            super::super::WorkspaceNames::new(model)
+                .widget()
+                .clone()
+                .upcast(),
+        );
     }
     environment::instead(model, setting)
 }
