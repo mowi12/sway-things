@@ -479,6 +479,59 @@ fn margins(bar: &Map<String, Json>) -> [i64; 4] {
     }
 }
 
+/// The item of the user's own waybar config that shows the workspaces by their number only: its
+/// format, and where it is.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NumbersOnly {
+    /// The format, e.g. `{index}`.
+    pub format: String,
+    /// The file that sets it: the one of the files read whose `sway/workspaces` has a `format`,
+    /// else the config.
+    pub file: PathBuf,
+    /// The line of the format in `file`, from 1, if it was found.
+    pub line: Option<usize>,
+}
+
+/// Whether the `sway/workspaces` item of the user's own waybar config at `found` hides the
+/// names of the workspaces: its format has neither `{name}` nor `{value}` (nor `{icon}`, whose
+/// icons may stand for names). Without a format waybar shows the whole name. `None` also when
+/// the config can't be read.
+pub fn numbers_only(found: &Found, files: &dyn Files) -> Option<NumbersOnly> {
+    let imported = read(found, files).ok()?;
+    let definition = imported.modules.definition("sway/workspaces")?;
+    let format = definition.get("format")?.as_str()?.to_owned();
+    if ["{name}", "{value}", "{icon}"]
+        .iter()
+        .any(|shown| format.contains(shown))
+    {
+        return None;
+    }
+    let place = imported.read.iter().find_map(|path| {
+        let bytes = files.read_bounded(path, jsonc::MAX_SIZE).ok()?;
+        let text = String::from_utf8_lossy(&bytes);
+        let mut lines = text.lines().enumerate();
+        lines.find(|(_, line)| line.contains("\"sway/workspaces\""))?;
+        let (index, _) = lines
+            .take_while(|(_, line)| !line.trim_start().starts_with('}'))
+            .find(|(_, line)| line.trim_start().starts_with("\"format\""))?;
+        Some((path.clone(), index + 1))
+    });
+    let (file, line) = match place {
+        Some((file, line)) => (file, Some(line)),
+        None => (found.config.clone(), None),
+    };
+    Some(NumbersOnly { format, file, line })
+}
+
+/// [`numbers_only`] on disk, for the user's config outside `ours`.
+///
+/// # Blocking
+///
+/// Looks for and reads the waybar config.
+pub fn numbers_only_on_disk(ours: &Path) -> Option<NumbersOnly> {
+    numbers_only(&find_on_disk(ours)?, &Disk)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -618,6 +671,48 @@ mod tests {
                 .iter()
                 .any(|(key, _)| *key == keys::EXTRA_CSS)
         );
+    }
+
+    #[test]
+    fn a_format_without_the_name_is_found_where_an_include_sets_it() {
+        let config = |format: &str| {
+            MemoryFiles::new()
+                .var("HOME", "/home/u")
+                .file(
+                    "/home/u/.config/waybar/config.jsonc",
+                    r#"{"include": ["modules.jsonc"], "modules-left": ["sway/workspaces"]}"#,
+                )
+                .file(
+                    "/home/u/.config/waybar/modules.jsonc",
+                    format!(
+                        "{{\n    \"clock\": {{\n        \"format\": \"{{:%H}}\"\n    }},\n    \
+                         \"sway/workspaces\": {{\n        \"all-outputs\": false,\n        \
+                         \"format\": \"{format}\"\n    }}\n}}\n"
+                    ),
+                )
+        };
+        let files = config("{index}");
+        let found = find(&files, Path::new("/nowhere")).unwrap();
+        assert_eq!(
+            numbers_only(&found, &files),
+            Some(NumbersOnly {
+                format: "{index}".to_owned(),
+                file: PathBuf::from("/home/u/.config/waybar/modules.jsonc"),
+                line: Some(7),
+            })
+        );
+        for shows in ["{name}", "{index} {name}", "{value}", "{icon}"] {
+            let files = config(shows);
+            let found = find(&files, Path::new("/nowhere")).unwrap();
+            assert_eq!(numbers_only(&found, &files), None, "{shows}");
+        }
+        // Without a format waybar shows the whole name.
+        let files = MemoryFiles::new().var("HOME", "/home/u").file(
+            "/home/u/.config/waybar/config",
+            r#"{"sway/workspaces": {}}"#,
+        );
+        let found = find(&files, Path::new("/nowhere")).unwrap();
+        assert_eq!(numbers_only(&found, &files), None);
     }
 
     #[test]

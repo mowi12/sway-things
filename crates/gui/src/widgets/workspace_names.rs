@@ -7,7 +7,9 @@
 //!
 //! The numbers are 1 to 10, or as many as the placement places. A number the user's config names
 //! through its keys (`workspace number 1:web`) shows that name until a name is given here. Keys
-//! of the user's that reach a named workspace without its name are listed above the rows.
+//! of the user's that reach a named workspace without its name are listed above the rows, and so
+//! is the format of the user's own waybar when it shows the numbers only (read once, off the main
+//! context, while Sway Things doesn't run the bar).
 
 use std::cell::RefCell;
 use std::collections::BTreeMap;
@@ -15,6 +17,8 @@ use std::rc::Rc;
 
 use gtk::glib;
 use gtk::prelude::*;
+use sway_things_core::bar::Backend;
+use sway_things_core::bar::import::NumbersOnly;
 use sway_things_core::outputs::names;
 use sway_things_core::registry::{Registry, Value};
 use sway_things_core::sway_config::bindings::Origin;
@@ -39,6 +43,8 @@ pub struct WorkspaceNames {
     root: gtk::Box,
     rows: gtk::ListBox,
     warning: gtk::Label,
+    bar_note: gtk::Label,
+    numbers_only: Rc<RefCell<Option<NumbersOnly>>>,
     shown: Rc<RefCell<Option<Shown>>>,
 }
 
@@ -59,18 +65,28 @@ impl WorkspaceNames {
         warning.set_wrap(true);
         warning.add_css_class("warning");
         warning.set_visible(false);
+        let bar_note = gtk::Label::new(None);
+        bar_note.set_xalign(0.0);
+        bar_note.set_wrap(true);
+        bar_note.set_selectable(true);
+        bar_note.add_css_class("warning");
+        bar_note.set_visible(false);
         let root = gtk::Box::new(gtk::Orientation::Vertical, 8);
         root.add_css_class("st-workspace-names");
         root.append(&hint);
         root.append(&warning);
+        root.append(&bar_note);
         root.append(&rows);
         let list = Self {
             root,
             rows,
             warning,
+            bar_note,
+            numbers_only: Rc::default(),
             shown: Rc::default(),
         };
         list.update(model);
+        list.read_waybar(model);
         let weak = list.root.downgrade();
         let shown = list.clone();
         let handler = RefCell::new(Some(model.connect_changed(move |model| {
@@ -100,6 +116,38 @@ impl WorkspaceNames {
         &self.rows
     }
 
+    /// The note about the user's own waybar showing the numbers only; empty without one.
+    pub fn bar_note(&self) -> String {
+        if self.bar_note.is_visible() {
+            self.bar_note.text().to_string()
+        } else {
+            String::new()
+        }
+    }
+
+    /// Reads the user's own waybar config off the main context, then shows the note if it
+    /// applies.
+    fn read_waybar(&self, model: &Model) {
+        let ours = model
+            .bar()
+            .waybar_files()
+            .map(|files| files.dir)
+            .unwrap_or_default();
+        let list = self.clone();
+        let weak = model.downgrade();
+        glib::spawn_future_local(async move {
+            let found = gtk::gio::spawn_blocking(move || {
+                sway_things_core::bar::import::numbers_only_on_disk(&ours)
+            })
+            .await
+            .unwrap_or_default();
+            list.numbers_only.replace(found);
+            if let Some(model) = weak.upgrade() {
+                list.update(&model);
+            }
+        });
+    }
+
     /// The warning about keys that reach a named workspace without its name; empty without one.
     pub fn warning(&self) -> String {
         if self.warning.is_visible() {
@@ -121,7 +169,9 @@ impl WorkspaceNames {
             offered: names::offered(&state),
             in_config: names::in_config(commands),
         };
-        self.warn(&names::names(&state), &user);
+        let named = names::names(&state);
+        self.warn(&named, &user);
+        self.note_bar(!named.is_empty() && Backend::of(&state) == Backend::None);
         if self.shown.borrow().as_ref() == Some(&shown) {
             return;
         }
@@ -161,6 +211,31 @@ impl WorkspaceNames {
             &[("keys", &keys.join(", ")), ("name", &full)],
         ));
         self.warning.set_visible(true);
+    }
+}
+
+impl WorkspaceNames {
+    /// Shows the note about the user's own waybar if `applies` (a workspace is named, and the
+    /// bar is the user's own) and its format shows the numbers only.
+    fn note_bar(&self, applies: bool) {
+        let found = self.numbers_only.borrow();
+        let Some(found) = found.as_ref().filter(|_| applies) else {
+            self.bar_note.set_visible(false);
+            return;
+        };
+        let place = match found.line {
+            Some(line) => format!("{}:{line}", found.file.display()),
+            None => found.file.display().to_string(),
+        };
+        self.bar_note.set_text(&trf(
+            msg!(
+                "Your waybar shows the numbers only: its workspaces item has the format \
+                 {format} ({place}). Use {{name}} there, or {{index}} {{name}} for both, to see \
+                 the names"
+            ),
+            &[("format", &found.format), ("place", &place)],
+        ));
+        self.bar_note.set_visible(true);
     }
 }
 

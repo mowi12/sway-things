@@ -204,8 +204,11 @@ places. A name that is gone goes only from a workspace that has it from Sway Thi
 `$XDG_RUNTIME_DIR`. The placement declares a named workspace by its whole name (`workspaces::by_full_name`), and
 `workspace "1:web" gaps` takes the gaps of workspace 1 (`Context::workspace`), since sway matches both by the whole
 name. The bars show the name only: swaybar with `strip_workspace_numbers yes`, waybar's `sway/workspaces` with
-`"format": "{name}"` unless the item has a format of its own. A name the user's config gives through its keys
-(`workspace number 1:web`) shows on the page as theirs; nothing is stored until it is changed there.
+`"format": "{name}"` unless the item has a format of its own. The user's own waybar is never written: while Sway Things
+doesn't run the bar, the Names section reads its config (read only, `bar::import::numbers_only`, with its includes) and
+notes a `sway/workspaces` format that shows the numbers only (no `{name}`, `{value}` or `{icon}`, e.g. `{index}`), with
+the file and line. A name the user's config gives through its keys (`workspace number 1:web`) shows on the page as
+theirs; nothing is stored until it is changed there.
 
 ## Mirroring
 

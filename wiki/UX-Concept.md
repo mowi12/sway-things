@@ -332,7 +332,9 @@ The numbered workspaces you reach with `$mod+1` … `$mod+0`, and where they are
   number. A named workspace keeps its name through `$mod+N` and `$mod+Shift+N`, which Sway Things then binds itself; a
   key of the user's own that reaches it by number only (`$mod+F1` to `workspace 1`) is named in a warning above the
   rows, since it would open the workspace without its name. A name the user's config gives through its keys shows as
-  _Named “web” in your config_ until it is changed here. Applied at once: open workspaces are renamed.
+  _Named “web” in your config_ until it is changed here. Applied at once: open workspaces are renamed. With the user's
+  own waybar, whose files Sway Things never changes, a format that shows the numbers only (`{index}`) gets a note with
+  its file and line and what to put there (`{name}`, or `{index} {name}`).
 
 ### Keyboard Shortcuts
 

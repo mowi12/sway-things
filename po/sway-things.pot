@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-04 12:26+0100\n"
+"POT-Creation-Date: 2026-12-04 12:56+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -17666,6 +17666,14 @@ msgid ""
 "Your config's {keys} reach a named workspace by its number only: they open "
 "it without its name while it isn't open. Bind them to workspace number "
 "\"{name}\" to keep the name"
+msgstr ""
+
+#: crates/gui/src/widgets/workspace_names.rs
+#, rust-format
+msgid ""
+"Your waybar shows the numbers only: its workspaces item has the format "
+"{format} ({place}). Use {{name}} there, or {{index}} {{name}} for both, to "
+"see the names"
 msgstr ""
 
 #: crates/gui/src/widgets/workspace_names.rs
