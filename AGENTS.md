@@ -21,7 +21,8 @@ restating them. Keep it that way: a fact belongs in one place.
   links to the topic pages `Applying-Settings`, `Reading-Sway`, `Outputs`, `Backends`, `Command-Line`,
   `UI-Architecture`, `Testing`, `Packaging` and `Website`
 - `wiki/Sway-Reference.md`: verified facts about sway, SwayFX, the companion tools and the distributions, with sources
-- `wiki/UX-Concept.md`: how the app behaves: window layout, navigation, apply model, indicators, first run, theming
+- `wiki/UX-Concept.md`: how the app behaves: window layout, each page, navigation, apply model, indicators, first run,
+  theming
 - `wiki/Branding.md`: the logo, its files, colors and typeface
 - `wiki/Feature-Catalog.md`: the full feature scope per page (unordered), with the status of every item
 - `wiki/Roadmap.md`: how work continues, v1.0 criteria
@@ -65,6 +66,20 @@ restating them. Keep it that way: a fact belongs in one place.
 ├── CHANGELOG.md, SECURITY.md, CODE_OF_CONDUCT.md, LICENSE, LICENSES/ (REUSE)
 └── clippy.toml, REUSE.toml, dprint.json, .markdownlint-cli2.yaml, _typos.toml, lychee.toml, deny.toml, cliff.toml
 ```
+
+## Commands
+
+All of these are safe on the host: none starts sway.
+
+| What | Command |
+| --- | --- |
+| Run the app, run the CLI | `just gui`, `just cli ARGS` (`just cli doctor`) |
+| Tests that need no sway | `just test`; one crate or test: `cargo test -p sway-things-core NAME` (`-cli`, `-gui`, `-architecture`) |
+| Offline checks | `just lint` (fast, no tests), `just check` (everything safe here); one check: `scripts/check-<name>.sh` |
+| List every check and where it may run | `just checks` |
+| Format everything | `just fmt` |
+| Refresh the golden fixtures | `SWAY_THINGS_UPDATE_FIXTURES=1 cargo test -p sway-things-core` |
+| Regenerate the committed files | `scripts/update-pot.sh` (translation template), `scripts/update-cli-docs.sh` (man pages, completions) |
 
 ## Hard rules
 
@@ -138,6 +153,6 @@ The workflow is in [CONTRIBUTING.md](CONTRIBUTING.md); the parts agents get wron
 | Displays, kanshi, workspaces | [Outputs](wiki/Outputs.md) |
 | Bluetooth, network, sound, GSettings | [Backends](wiki/Backends.md) |
 | Which tests exist, how to run them without sway | [Testing](wiki/Testing.md), `just test`, `just checks` |
-| How must a page behave? | `wiki/UX-Concept.md` |
+| How must a page behave? | its section under [Pages](wiki/UX-Concept.md#pages); rows and layout in [Window layout](wiki/UX-Concept.md#window-layout) |
 | Packages, OBS, the install script | [Packaging](wiki/Packaging.md) |
 | What's next? How do I release? | `wiki/Roadmap.md`, `wiki/Releasing.md` |
