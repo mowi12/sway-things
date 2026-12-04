@@ -348,7 +348,9 @@ virtual DRM node): apply over IPC, read back, validate generated files (incl. `9
   default, renaming, moving and sharing it, a test page waiting in a paused queue and canceled, one reaching the printer
   after resuming, removing it, a printer that isn't there failing without leaving a queue, a user canceling their own
   job but not resuming a printer, cups-pk-helper making the changes CUPS refuses (and polkit's refusal, and its
-  absence), CUPS not running, and Avahi's printers found, made secure and gone
+  absence), CUPS not running, the event subscription (`Watch`: a new job and a resumed printer reach it, nothing is read
+  again without an event, and a CUPS at `MaxSubscriptions 1` refusing it, so every poll reads), and Avahi's printers
+  found, made secure and gone
 - The scanners backend against the distribution's scanimage with SANE's `test` backend (a `dll.conf` of its own through
   `SANE_CONFIG_DIR`) and a stand-in for Avahi on a private bus (`crates/core/tests/scanners_sane.rs`, `test-support`):
   the two test devices and their options, scanimage missing, a page as PNG, the ten sheets of the feeder and a page of

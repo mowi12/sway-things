@@ -17,7 +17,7 @@ use futures_lite::future;
 use sway_things_core::printers::stand_in::{self, FakePrinter, Services, StandIn};
 use sway_things_core::printers::{
     Bus, Cups, Discovered, Discovery, Endpoint, Error as PrintError, JobState, Level, NewPrinter,
-    PrinterState, ReasonKind, Severity, Snapshot, queue_name,
+    PrinterState, ReasonKind, Severity, Snapshot, Watch, queue_name,
 };
 
 type Result<T> = std::result::Result<T, Box<dyn Error + Send + Sync>>;
@@ -356,6 +356,65 @@ fn cups_pk_helper_makes_the_changes_cups_refuses() -> Result<()> {
             ),
             "a missing cups-pk-helper isn't reported"
         );
+        Ok(())
+    })
+}
+
+/// Polls `watch` until it reports a snapshot that satisfies `done`.
+async fn watched(watch: &mut Watch, done: impl Fn(&Snapshot) -> bool) -> Result<Snapshot> {
+    for _ in 0..100 {
+        if let Some(snapshot) = watch.poll().await? {
+            if done(&snapshot) {
+                return Ok(snapshot);
+            }
+        }
+        Timer::after(Duration::from_millis(100)).await;
+    }
+    Err("the watch reported no such change".into())
+}
+
+#[test]
+#[ignore = "needs cupsd; run scripts/check-integration.sh"]
+fn a_watch_reads_again_only_after_an_event() -> Result<()> {
+    run(async {
+        let stand_in = StandIn::start_with(true, SEEDED)?;
+        let cups = stand_in.cups();
+        let mut watch = Watch::new(cups.clone());
+        let first = watch.poll().await?.ok_or("the first poll read nothing")?;
+        assert!(watch.subscribed(), "CUPS refused the subscription");
+        assert!(first.printer("Seeded").ok_or("no printer")?.paused());
+        assert_eq!(watch.poll().await?, None, "read again without an event");
+
+        let id = cups.print_test_page("Seeded").await?;
+        watched(&mut watch, |s| s.jobs.iter().any(|job| job.id == id)).await?;
+
+        cups.resume("Seeded").await?;
+        watched(&mut watch, |s| {
+            s.printer("Seeded").is_some_and(|printer| !printer.paused())
+        })
+        .await?;
+        watch.stop().await;
+        Ok(())
+    })
+}
+
+#[test]
+#[ignore = "needs cupsd; run scripts/check-integration.sh"]
+fn a_watch_reads_every_time_when_cups_refuses_the_subscription() -> Result<()> {
+    run(async {
+        let stand_in = StandIn::start_configured(true, SEEDED, "MaxSubscriptions 1")?;
+        let mut taken = Watch::new(stand_in.cups());
+        taken.poll().await?;
+        assert!(taken.subscribed());
+        let mut watch = Watch::new(stand_in.cups());
+        assert!(watch.poll().await?.is_some());
+        assert!(!watch.subscribed());
+        assert!(watch.poll().await?.is_some(), "didn't read without events");
+        // Cancelling frees the subscription for others.
+        taken.stop().await;
+        let mut again = Watch::new(stand_in.cups());
+        again.poll().await?;
+        assert!(again.subscribed());
         Ok(())
     })
 }

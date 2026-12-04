@@ -36,6 +36,10 @@ mod op {
     pub const GET_JOBS: u16 = 0x000A;
     pub const PAUSE_PRINTER: u16 = 0x0010;
     pub const RESUME_PRINTER: u16 = 0x0011;
+    pub const CREATE_PRINTER_SUBSCRIPTIONS: u16 = 0x0016;
+    pub const RENEW_SUBSCRIPTION: u16 = 0x001A;
+    pub const CANCEL_SUBSCRIPTION: u16 = 0x001B;
+    pub const GET_NOTIFICATIONS: u16 = 0x001C;
     pub const CUPS_GET_DEFAULT: u16 = 0x4001;
     pub const CUPS_GET_PRINTERS: u16 = 0x4002;
     pub const CUPS_ADD_MODIFY_PRINTER: u16 = 0x4003;
@@ -91,7 +95,7 @@ const JOB_ATTRIBUTES: [&str; 6] = [
 const CUPS_PRINTER_CLASS: i32 = 0x0001;
 
 /// Why a request failed, before it becomes an [`Error`].
-enum CallError {
+pub(super) enum CallError {
     /// CUPS can't be reached where it was looked for.
     Unreachable(Endpoint, std::io::Error),
     /// CUPS wants an administrator, or the owner.
@@ -616,8 +620,93 @@ impl Cups {
         }
     }
 
+    /// Subscribes to `events` of every printer and job, for `lease`, with pull delivery: CUPS
+    /// keeps them until [`notifications`](Self::notifications) asks for them.
+    pub(super) async fn subscribe(
+        &self,
+        events: &[&str],
+        lease: Duration,
+    ) -> Result<Subscription, CallError> {
+        let mut request = self.target_request(op::CREATE_PRINTER_SUBSCRIPTIONS, SERVER);
+        request.add(
+            tag::SUBSCRIPTION,
+            "notify-pull-method",
+            keywords(&["ippget"]),
+        );
+        request.add(tag::SUBSCRIPTION, "notify-events", keywords(events));
+        request.add(
+            tag::SUBSCRIPTION,
+            "notify-lease-duration",
+            vec![Value::Integer(seconds(lease))],
+        );
+        let response = self.call("/", request, READ_TIMEOUT).await?;
+        let id = subscription_id(&response).ok_or_else(|| {
+            CallError::Failed(0, "CUPS gave the subscription no number".to_owned())
+        })?;
+        Ok(Subscription { id, next: 1 })
+    }
+
+    /// Whether an event of `subscription` came since the last call, which CUPS answers at once
+    /// (it doesn't wait for one).
+    ///
+    /// # Errors
+    ///
+    /// [`CallError::NotFound`] once CUPS no longer has the subscription: it expired, or CUPS
+    /// restarted.
+    pub(super) async fn notifications(
+        &self,
+        subscription: &mut Subscription,
+    ) -> Result<bool, CallError> {
+        let mut request = self.target_request(op::GET_NOTIFICATIONS, SERVER);
+        request.add(
+            tag::OPERATION,
+            "notify-subscription-ids",
+            vec![Value::Integer(subscription.id)],
+        );
+        request.add(
+            tag::OPERATION,
+            "notify-sequence-numbers",
+            vec![Value::Integer(subscription.next)],
+        );
+        let response = self.call("/", request, READ_TIMEOUT).await?;
+        Ok(match last_sequence(&response, subscription.id) {
+            Some(last) => {
+                subscription.next = last.saturating_add(1).max(subscription.next);
+                true
+            }
+            None => false,
+        })
+    }
+
+    /// Extends the subscription `id` by `lease` from now.
+    pub(super) async fn renew(&self, id: i32, lease: Duration) -> Result<(), CallError> {
+        let mut request = self.target_request(op::RENEW_SUBSCRIPTION, SERVER);
+        request.add(
+            tag::OPERATION,
+            "notify-subscription-id",
+            vec![Value::Integer(id)],
+        );
+        request.add(
+            tag::SUBSCRIPTION,
+            "notify-lease-duration",
+            vec![Value::Integer(seconds(lease))],
+        );
+        self.call("/", request, READ_TIMEOUT).await.map(drop)
+    }
+
+    /// Cancels the subscription `id`.
+    pub(super) async fn unsubscribe(&self, id: i32) -> Result<(), CallError> {
+        let mut request = self.target_request(op::CANCEL_SUBSCRIPTION, SERVER);
+        request.add(
+            tag::OPERATION,
+            "notify-subscription-id",
+            vec![Value::Integer(id)],
+        );
+        self.call("/", request, READ_TIMEOUT).await.map(drop)
+    }
+
     /// The [`Error`] of a failed request.
-    fn error(error: CallError) -> Error {
+    pub(super) fn error(error: CallError) -> Error {
         match error {
             CallError::Unreachable(endpoint, error) => unreachable(&endpoint, &error),
             CallError::NotAuthorized => Error::NotAllowed(admin::authorization()),
@@ -627,6 +716,45 @@ impl Cups {
             CallError::Failed(_, message) => Error::Failed(Text::data(message)),
         }
     }
+}
+
+/// A pull subscription to CUPS's events.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) struct Subscription {
+    /// Its number (`notify-subscription-id`).
+    pub id: i32,
+    /// The sequence number of the first event not seen yet.
+    pub next: i32,
+}
+
+/// The URI of CUPS itself: a subscription to it covers every printer and job.
+const SERVER: &str = "ipp://localhost/";
+
+/// `duration` in whole seconds, as IPP has them.
+fn seconds(duration: Duration) -> i32 {
+    i32::try_from(duration.as_secs()).unwrap_or(i32::MAX)
+}
+
+/// The `notify-subscription-id` of the answer to `Create-Printer-Subscriptions`.
+fn subscription_id(response: &Message) -> Option<i32> {
+    response
+        .get(tag::SUBSCRIPTION, "notify-subscription-id")
+        .and_then(Attribute::int)
+}
+
+/// The highest `notify-sequence-number` of the events of the subscription `id` in the answer to
+/// `Get-Notifications`; `None` without any.
+fn last_sequence(response: &Message, id: i32) -> Option<i32> {
+    response
+        .groups(tag::EVENT_NOTIFICATION)
+        .filter(|event| {
+            event
+                .get("notify-subscription-id")
+                .and_then(Attribute::int)
+                .is_none_or(|of| of == id)
+        })
+        .filter_map(|event| event.get("notify-sequence-number").and_then(Attribute::int))
+        .max()
 }
 
 /// `name` without control characters and spaces, so it can go into a header line; empty if
@@ -946,6 +1074,57 @@ mod tests {
         assert_eq!(printer.markers[1].level, Level::SomeLeft);
         assert_eq!(printer.markers[1].kind, "");
         assert!(parse_printer(&attributes[1..]).is_none());
+    }
+
+    #[test]
+    fn a_subscription_asks_for_pull_delivery_of_every_printer() {
+        let cups = Cups::at(Endpoint::Default);
+        let mut request = cups.target_request(op::CREATE_PRINTER_SUBSCRIPTIONS, SERVER);
+        request.add(
+            tag::SUBSCRIPTION,
+            "notify-pull-method",
+            keywords(&["ippget"]),
+        );
+        let decoded = Message::decode(&request.encode()).unwrap();
+        assert_eq!(
+            decoded.get(tag::OPERATION, "printer-uri").unwrap().str(),
+            Some("ipp://localhost/")
+        );
+        assert_eq!(
+            decoded
+                .get(tag::SUBSCRIPTION, "notify-pull-method")
+                .unwrap()
+                .str(),
+            Some("ippget")
+        );
+        assert_eq!(seconds(Duration::from_secs(90)), 90);
+        assert_eq!(seconds(Duration::MAX), i32::MAX);
+    }
+
+    #[test]
+    fn events_are_counted_by_their_sequence_numbers() {
+        let mut response = Message::request(0, 1);
+        assert_eq!(last_sequence(&response, 7), None);
+        for (id, sequence) in [(7, 3), (7, 5), (8, 9), (7, 4)] {
+            response.groups.push(super::super::ipp::Group {
+                tag: tag::EVENT_NOTIFICATION,
+                attributes: vec![
+                    attr("notify-subscription-id", vec![Value::Integer(id)]),
+                    attr("notify-sequence-number", vec![Value::Integer(sequence)]),
+                ],
+            });
+        }
+        assert_eq!(last_sequence(&response, 7), Some(5));
+        assert_eq!(last_sequence(&response, 8), Some(9));
+        assert_eq!(last_sequence(&response, 1), None);
+        let mut created = Message::request(0, 2);
+        created.add(
+            tag::SUBSCRIPTION,
+            "notify-subscription-id",
+            vec![Value::Integer(42)],
+        );
+        assert_eq!(subscription_id(&created), Some(42));
+        assert_eq!(subscription_id(&response), None);
     }
 
     #[test]

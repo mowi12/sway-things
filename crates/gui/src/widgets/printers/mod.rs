@@ -5,8 +5,11 @@
 //! and its ink or toner, live from CUPS; a click opens its details ([`details`]) with its jobs and
 //! everything that can be done with it; _Add Printer…_ picks a driverless printer.
 //!
-//! The page reads a new snapshot every [`POLL`] while it is on screen, at once when it comes on
-//! screen, and after each action, and updates its rows (and the open details) in place. Changes
+//! While the page is on screen it asks CUPS every [`POLL`] whether anything changed, through a
+//! subscription to CUPS's events ([`Watch`]), and reads a new snapshot only when something did;
+//! where CUPS refuses the subscription, it reads one every time. It reads one at once when it
+//! comes on screen and after each action, and updates its rows (and the open details) in place.
+//! The subscription is cancelled when the page goes off screen. Changes
 //! that need an administrator go to CUPS as the user, then to cups-pk-helper (polkit); when
 //! neither may, the error says what to install or which group to join.
 //!
@@ -32,14 +35,14 @@ use gtk::glib;
 use gtk::prelude::*;
 use gtk::subclass::prelude::*;
 use sway_things_core::delegate;
-use sway_things_core::printers::{Bus, Cups, Endpoint, Error, Snapshot};
+use sway_things_core::printers::{Bus, Cups, Endpoint, Error, Snapshot, Watch};
 
 use super::list::{heading, hint, labels_in, remove_row, section};
 use super::{Placeholder, search_button};
 use crate::i18n::{msg, tr};
 use crate::style;
 
-/// How often the page reads CUPS's state while it is on screen.
+/// How often the page asks CUPS whether its state changed while it is on screen.
 const POLL: Duration = Duration::from_secs(2);
 
 /// Where the page finds CUPS.
@@ -119,7 +122,7 @@ mod imp {
     use gtk::glib;
     use gtk::prelude::*;
     use gtk::subclass::prelude::*;
-    use sway_things_core::printers::{Cups, Snapshot};
+    use sway_things_core::printers::{Cups, Snapshot, Watch};
 
     use super::{PrinterRow, Service};
 
@@ -153,8 +156,11 @@ mod imp {
         pub(super) running: RefCell<HashMap<String, &'static str>>,
         /// Whether a snapshot is being read.
         pub reading: Cell<bool>,
-        /// Reads a snapshot every few seconds while the page is on screen.
+        /// Asks CUPS for changes every few seconds while the page is on screen.
         pub poll: RefCell<Option<glib::SourceId>>,
+        /// The subscription to CUPS's events while the page is on screen; taken out while a poll
+        /// runs.
+        pub watch: RefCell<Option<Watch>>,
         /// The window the page is in, and our handler of its `suspended`, while mapped.
         pub window: RefCell<Option<(gtk::Window, glib::SignalHandlerId)>>,
         /// The user's own default printer from `~/.cups/lpoptions`, read when the page comes on
@@ -192,6 +198,9 @@ mod imp {
         fn dispose(&self) {
             if let Some(poll) = self.poll.take() {
                 poll.remove();
+            }
+            if let Some(watch) = self.watch.take() {
+                glib::spawn_future_local(watch.stop());
             }
             if let Some(details) = self.details.take() {
                 details.window.destroy();
@@ -414,6 +423,39 @@ impl PrintersPage {
         });
     }
 
+    /// Asks CUPS whether its state changed, and shows it if it did.
+    fn poll(&self) {
+        let imp = self.imp();
+        let Some(cups) = imp.cups.borrow().clone() else {
+            return;
+        };
+        if imp.reading.replace(true) {
+            return;
+        }
+        let mut watch = imp.watch.take().unwrap_or_else(|| Watch::new(cups));
+        let weak = self.downgrade();
+        glib::spawn_future_local(async move {
+            let changed = watch.poll().await;
+            let Some(page) = weak.upgrade() else {
+                watch.stop().await;
+                return;
+            };
+            let imp = page.imp();
+            imp.reading.set(false);
+            // The page went off screen meanwhile.
+            if imp.poll.borrow().is_none() {
+                watch.stop().await;
+            } else {
+                imp.watch.replace(Some(watch));
+            }
+            match changed {
+                Ok(Some(snapshot)) => page.show(Ok(snapshot)),
+                Ok(None) => {}
+                Err(error) => page.show(Err(error)),
+            }
+        });
+    }
+
     /// Lays out the widgets.
     fn build(&self) {
         let imp = self.imp();
@@ -492,8 +534,8 @@ impl PrintersPage {
         }
     }
 
-    /// Reads CUPS's state every [`POLL`] while the page is on screen: mapped, in a window that
-    /// isn't suspended on a hidden workspace.
+    /// Asks CUPS for changes every [`POLL`] while the page is on screen: mapped, in a window
+    /// that isn't suspended on a hidden workspace. Off screen, the subscription is cancelled.
     fn update_poll(&self) {
         let imp = self.imp();
         let shown = self.is_mapped()
@@ -507,19 +549,23 @@ impl PrintersPage {
         }
         if let Some(poll) = imp.poll.take() {
             poll.remove();
+            if let Some(watch) = imp.watch.take() {
+                glib::spawn_future_local(watch.stop());
+            }
             return;
         }
-        self.refresh();
         let weak = self.downgrade();
         let source = glib::timeout_add_local(POLL, move || {
             if let Some(page) = weak.upgrade() {
-                page.refresh();
+                page.poll();
                 glib::ControlFlow::Continue
             } else {
                 glib::ControlFlow::Break
             }
         });
         imp.poll.replace(Some(source));
+        // The first poll subscribes and reads the state.
+        self.poll();
     }
 
     /// Shows `snapshot`, or why there is none.

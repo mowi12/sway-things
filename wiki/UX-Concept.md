@@ -830,9 +830,9 @@ The Network page shows NetworkManager's live state; like Bluetooth it has no res
 
 The Printers & Scanners page shows CUPS's and SANE's live state; like Network it has no reset, no indicators and no
 generated file. Its id is `printers-scanners`; `printers` (its id before) and `scanners` open it too. Search finds it by
-printer, print, toner, ink, paper, print queue, CUPS, scanner, scan, scanning, document and SANE. It reads CUPS's state
-every 2 s while it is on screen (not while the window is on a hidden workspace), at once when it comes on screen and
-after every action.
+printer, print, toner, ink, paper, print queue, CUPS, scanner, scan, scanning, document and SANE. It asks CUPS every 2 s
+whether anything changed while it is on screen (not while the window is on a hidden workspace) and reads its state again
+when something did, at once when it comes on screen and after every action.
 
 - **Printers:** one line per print queue, sorted by title, in the manner of GNOME Settings: a printer icon on a tile,
   the description (else the queue's name) with a _Default_ badge on the default printer, below it the state in words
