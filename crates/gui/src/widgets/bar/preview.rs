@@ -26,6 +26,7 @@ use sway_things_core::command::Color;
 use sway_things_core::push;
 use sway_things_core::registry::{Value, bar as keys};
 
+use super::lanes::lane_name;
 use super::{Ctx, dialog, follow_present, mimic};
 use crate::i18n::{Msg, msg, tr, trf};
 use crate::model::measure::part;
@@ -526,7 +527,8 @@ fn set_caption(caption: &gtk::Label, text: &str, wider: bool) {
 /// Said when the bar is wider than the preview.
 const WIDER: Msg = msg!("Scroll sideways to see all of it.");
 /// The items of the bar, counted.
-const COUNTED: Msg = msg!("{count} items: {left} left, {center} center, {right} right.");
+const COUNTED: Msg =
+    msg!("{count} items: {start} at the start, {center} in the center, {end} at the end.");
 /// Commands of the user's, which the preview doesn't run.
 const COMMANDS: Msg = msg!("Your scripts don't run here: their items show a sample or their name.");
 /// The user's own stylesheet couldn't be read.
@@ -712,10 +714,30 @@ fn refresh(ctx: &Rc<Ctx>, class: &str, provider: &gtk::CssProvider, parts: &Part
     scroller.set_halign(halign);
     scroller.set_valign(valign);
     let lanes = [
-        (keys::MODULES_LEFT, tr(msg!("Left")), "modules-left"),
-        (keys::MODULES_CENTER, tr(msg!("Center")), "modules-center"),
-        (keys::MODULES_RIGHT, tr(msg!("Right")), "modules-right"),
+        (
+            keys::MODULES_LEFT,
+            lane_name(keys::MODULES_LEFT),
+            "modules-left",
+        ),
+        (
+            keys::MODULES_CENTER,
+            lane_name(keys::MODULES_CENTER),
+            "modules-center",
+        ),
+        (
+            keys::MODULES_RIGHT,
+            lane_name(keys::MODULES_RIGHT),
+            "modules-right",
+        ),
     ];
+    // Waybar's boxes mirror in a right-to-left language, as the page's do; swaybar draws the
+    // workspaces from the left and the status from the right in any language.
+    let direction = if waybar {
+        gtk::TextDirection::None
+    } else {
+        gtk::TextDirection::Ltr
+    };
+    strip.set_direction(direction);
     let spacing = i32::try_from(integer(keys::SPACING).clamp(0, 100)).unwrap_or(0);
     let names = lanes.map(|(key, _, _)| {
         if waybar {
@@ -747,6 +769,7 @@ fn refresh(ctx: &Rc<Ctx>, class: &str, provider: &gtk::CssProvider, parts: &Part
     part("bar preview items", || {
         for ((_, lane, lane_class), names) in lanes.into_iter().zip(names) {
             let items = gtk::Box::new(orientation, if waybar { spacing } else { 0 });
+            items.set_direction(direction);
             if waybar {
                 items.add_css_class(lane_class);
             }
@@ -808,16 +831,16 @@ fn refresh(ctx: &Rc<Ctx>, class: &str, provider: &gtk::CssProvider, parts: &Part
         caption = format!("{caption} {}", tr(COMMANDS));
     }
     if waybar {
-        let [left, center, right] = [0, 1, 2].map(|at| counts.get(at).copied().unwrap_or(0));
+        let [start, center, end] = [0, 1, 2].map(|at| counts.get(at).copied().unwrap_or(0));
         caption = format!(
             "{caption} {}",
             trf(
                 COUNTED,
                 &[
-                    ("count", &(left + center + right)),
-                    ("left", &left),
+                    ("count", &(start + center + end)),
+                    ("start", &start),
                     ("center", &center),
-                    ("right", &right),
+                    ("end", &end),
                 ],
             )
         );
