@@ -210,11 +210,17 @@ computer with `printer-type`, or from this computer without an answer), which wo
 of at most 200 printers, and leaves out services whose domain isn't a host name (`[A-Za-z0-9.-]`). A printer found
 becomes a device URI of its service name (`ipps://Name._ipps._tcp.local/`), which CUPS resolves through Avahi itself
 when it adds the printer; Sway Things never contacts a printer. Dropping the `Discovery` closes its connection, and
-Avahi frees its browsers. **Live:** the page reads a snapshot every 2 s while it is on screen, not while its window is
-suspended on a hidden workspace (three small reads over the socket, which CUPS doesn't log at its default
-`AccessLogLevel`), at once when it comes on screen, and after every action; a CUPS subscription would save the reads
-(Feature Catalog). `delegate` starts system-config-printer for printers that need a driver; without it, the page opens
-CUPS's web interface at the port it reaches CUPS on.
+Avahi frees its browsers. **Live:** `printers::Watch` holds a pull subscription (`Create-Printer-Subscriptions` on
+`ipp://localhost/`, `notify-pull-method=ippget`) to the printer and job events, except `job-progress`, with a lease of
+120 s that it renews every 60 s, so one left behind by a closed app ends by itself. CUPS doesn't wait for events
+(`Get-Notifications` answers at once), so the page still asks every 2 s while it is on screen, not while its window is
+suspended on a hidden workspace, but with one `Get-Notifications` instead of the three reads of a snapshot, and reads
+the snapshot only after an event, and every 30 s in any case (the ink levels, or a default printer changed by another
+tool, may change without one). A subscription CUPS no longer has (it expired, or CUPS restarted) is made again; where
+CUPS refuses one (`MaxSubscriptions`), every poll reads a snapshot, and it tries again after 60 s. The page reads at
+once when it comes on screen and after every action, and cancels the subscription when it goes off screen. `delegate`
+starts system-config-printer for printers that need a driver; without it, the page opens CUPS's web interface at the
+port it reaches CUPS on.
 
 Scanners aren't a `Backend` either: SANE owns them. `crates/core/src/scanners/` runs SANE's `scanimage` (sane-utils,
 sane-backends), always as an argument array, never through a shell, with the device name as one argument

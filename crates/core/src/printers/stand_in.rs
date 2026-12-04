@@ -126,6 +126,20 @@ impl StandIn {
     ///
     /// As [`start`](Self::start).
     pub fn start_with(admin: bool, printers_conf: &str) -> Result<Self, Error> {
+        Self::start_configured(admin, printers_conf, "")
+    }
+
+    /// Starts a CUPS as [`start_with`](Self::start_with), with the lines `cupsd_conf` added to
+    /// its `cupsd.conf` (`MaxSubscriptions 1`).
+    ///
+    /// # Errors
+    ///
+    /// As [`start`](Self::start).
+    pub fn start_configured(
+        admin: bool,
+        printers_conf: &str,
+        cupsd_conf: &str,
+    ) -> Result<Self, Error> {
         let cupsd = CUPSD
             .iter()
             .map(Path::new)
@@ -160,7 +174,7 @@ impl StandIn {
         } else {
             "root".to_owned()
         };
-        write_config(root, &socket, &group, data_dir)?;
+        write_config(root, &socket, &group, data_dir, cupsd_conf)?;
         if !printers_conf.is_empty() {
             std::fs::write(root.join("printers.conf"), printers_conf)?;
         }
@@ -249,13 +263,19 @@ fn server_dir(server_bin: &Path, bin: &Path) -> Result<(), Error> {
 }
 
 /// Writes `cupsd.conf` and `cups-files.conf` into `root`: listening on `socket` only, with
-/// `group` as the `SystemGroup`.
-fn write_config(root: &Path, socket: &Path, group: &str, data_dir: &Path) -> Result<(), Error> {
+/// `group` as the `SystemGroup`, and the lines `extra`.
+fn write_config(
+    root: &Path,
+    socket: &Path,
+    group: &str,
+    data_dir: &Path,
+    extra: &str,
+) -> Result<(), Error> {
     std::fs::write(
         root.join("cupsd.conf"),
         format!(
             "Listen {}\nLogLevel debug\nWebInterface No\nBrowsing No\n\
-             DefaultShared Yes\nMaxLogSize 0\n{POLICY}",
+             DefaultShared Yes\nMaxLogSize 0\n{extra}\n{POLICY}",
             socket.display()
         ),
     )?;

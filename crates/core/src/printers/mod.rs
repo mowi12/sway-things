@@ -10,7 +10,9 @@
 //! credentials); for anyone else, changes go to cups-pk-helper on the system bus, where polkit
 //! asks for an administrator's password. Sway Things never asks for or keeps a password itself.
 //! [`Discovery`] finds driverless printers (IPP Everywhere, `AirPrint`, IPP over USB) through Avahi
-//! on the system bus; Sway Things never contacts a printer itself, CUPS does.
+//! on the system bus; Sway Things never contacts a printer itself, CUPS does. [`Watch`] follows
+//! CUPS's state through a subscription to its events, so the state is read again only when it
+//! changed.
 //!
 //! Nothing here is stored by Sway Things: the queues, the default printer and the jobs are
 //! CUPS's own. Names, models, locations, job titles and messages come from printers and other
@@ -24,6 +26,7 @@ pub mod ipp;
 #[cfg(any(test, feature = "test-support"))]
 pub mod stand_in;
 mod test_page;
+mod watch;
 
 use std::fmt;
 
@@ -38,6 +41,7 @@ pub use admin::Bus;
 pub use cups::Cups;
 pub use discovery::{Discovered, Discovery, Found};
 pub use http::{Endpoint, Loopback};
+pub use watch::Watch;
 
 /// What CUPS reports: the print queues, the jobs that aren't done, and the default printer.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
