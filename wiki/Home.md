@@ -15,7 +15,9 @@ This wiki is for developers, human and AI. The user-facing overview is the [READ
 | Page | What it covers |
 | --- | --- |
 | [Vision & Scope](Vision-and-Scope.md) | Problem, target users, goals, non-goals, prior art |
-| [Architecture](Architecture.md) | Overview: crates and modules, settings registry, state files, generated files, version gating, security model; links to the topic pages below |
+| [Architecture](Architecture.md) | Overview: crates and modules, layers, participants, version gating, security model; links to the topic pages below |
+| ↳ [Settings Registry](Settings-Registry.md) | Every setting defined once, and what derives from it |
+| ↳ [State and Generated Files](State-and-Generated-Files.md) | Settings files, history, file watcher, results that may fail, generated files |
 | ↳ [Applying Settings](Applying-Settings.md) | Data flow of a change, safety net, apply modes, typed sway command builders |
 | ↳ [Reading Sway](Reading-Sway.md) | IPC, input devices, themes, XKB rules, config parser, include and conflict detection, key bindings |
 | ↳ [Outputs](Outputs.md) | Displays, kanshi profiles, workspace placement, mirroring |

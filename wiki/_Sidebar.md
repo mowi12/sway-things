@@ -2,6 +2,8 @@
 
 - [Vision & Scope](Vision-and-Scope.md)
 - [Architecture](Architecture.md)
+  - [Settings Registry](Settings-Registry.md)
+  - [State and Generated Files](State-and-Generated-Files.md)
   - [Applying Settings](Applying-Settings.md)
   - [Reading Sway](Reading-Sway.md)
   - [Outputs](Outputs.md)

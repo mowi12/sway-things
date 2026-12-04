@@ -7,7 +7,7 @@
   generated from the registry anyway, and custom widgets need plain gtk-rs.
 - `GtkApplication` with app_id **`io.github.mowi12.SwayThings`**, unique on the session bus: starting
   `sway-things-gui [<link>]` again hands the command line to the running instance (`HANDLES_COMMAND_LINE`), which opens
-  the [deep link](Architecture.md#settings-registry) and presents its window. An unknown link goes to the caller's
+  the [deep link](Settings-Registry.md#settings-registry) and presents its window. An unknown link goes to the caller's
   stderr with exit status 2 and changes nothing. The action `app.open` (a string, empty to only present the window)
   opens a link too, also through `gapplication action io.github.mowi12.SwayThings open "'keyboard'"`. A link that comes
   while the window loads is opened once it is there. `Window::open_link` opens the page and, for a setting, points to

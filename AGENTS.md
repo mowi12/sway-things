@@ -17,9 +17,9 @@ restating them. Keep it that way: a fact belongs in one place.
 - `.conventional-commit-types.json`: the allowed commit types, source of truth
 - `wiki/Home.md`: developer documentation index
 - `wiki/Vision-and-Scope.md`: goals, target users, non-goals, prior art
-- `wiki/Architecture.md`: overview, crates and module map, settings registry, state, generated files, security model;
-  links to the topic pages `Applying-Settings`, `Reading-Sway`, `Outputs`, `Backends`, `Command-Line`,
-  `UI-Architecture`, `Testing`, `Packaging` and `Website`
+- `wiki/Architecture.md`: overview, crates and module map, layers, security model; links to the topic pages
+  `Settings-Registry`, `State-and-Generated-Files`, `Applying-Settings`, `Reading-Sway`, `Outputs`, `Backends`,
+  `Command-Line`, `UI-Architecture`, `Testing`, `Packaging` and `Website`
 - `wiki/Sway-Reference.md`: verified facts about sway, SwayFX and the distributions, with sources; links to the pages of
   the other tools `Sway-Reference-Session-Tools`, `-Services` and `-Desktop-Integration`
 - `wiki/UX-Concept.md`: how the app behaves: window layout, rows, navigation, apply model, indicators, first run,
@@ -147,7 +147,7 @@ The workflow is in [CONTRIBUTING.md](CONTRIBUTING.md); the parts agents get wron
 | --- | --- |
 | What is in scope, what is built? | `wiki/Vision-and-Scope.md`, `wiki/Feature-Catalog.md` |
 | Entry points of the code | `crates/core/src/lib.rs` (module list), `crates/cli/src/lib.rs` (`run`, `run_for_user`), `crates/gui/src/main.rs` → `app.rs` → `window.rs`; the module map in `wiki/Architecture.md` |
-| Add a setting | define it in `crates/core/src/registry/<area>.rs` ([Settings registry](wiki/Architecture.md#settings-registry)); the row, search, CLI key and generated line follow. Then: fixtures, `update-pot.sh`, the Feature Catalog (see Traps) |
+| Add a setting | define it in `crates/core/src/registry/<area>.rs` ([Settings Registry](wiki/Settings-Registry.md)); the row, search, CLI key and generated line follow. Then: fixtures, `update-pot.sh`, the Feature Catalog (see Traps) |
 | Add a page or a custom part of one | `Page` in `crates/core/src/registry/page.rs`; widgets in `crates/gui/src/widgets/` ([UI Architecture](wiki/UI-Architecture.md)) |
 | How does a change flow from UI to sway? | [Applying Settings](wiki/Applying-Settings.md) |
 | How is the user's config read? | [Reading Sway](wiki/Reading-Sway.md) |

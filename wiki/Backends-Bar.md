@@ -5,26 +5,26 @@
 
 ## Bar
 
-`crates/core/src/bar/` sets up the bar: waybar through a [handover](Architecture.md#other-tools), or swaybar through our
-sway include. The settings are the registry's `bar.*` (page Bar): the program (`bar.backend`: not set up here, waybar or
-swaybar), where the bar stands (position, height, displays, layer, margins, whether it reserves its space, the space
-between modules), its three module lists, its style, swaybar's status command, and SwayFX's blur behind waybar. Only the
-blur has a sway directive (`layer_effects waybar blur enable` and `… blur_ignore_transparent enable`, in
-`90-effects.conf`; switched off, only `… blur disable`, since `blur_ignore_transparent disable` crashes SwayFX 0.6, see
-[Sway Reference](Sway-Reference.md#swayfx); it depends on the layer above floating windows, since SwayFX doesn't blur
-behind the bottom layer); the others have none and apply as a tool reload (`Apply::ToolReload`,
-`Effect::AfterToolReload`). A fresh bar has the common items (workspaces and binding mode, window title, volume,
-network, battery, clock, tray) with the module definitions of the `config.jsonc` waybar 0.16 ships, its look, and
-waybar's built-in values where that file sets nothing (layer bottom, exclusive, no margins). That file and waybar's
-`style.css` are embedded (`bar/waybar-default/`, MIT); a module of it without a stored definition uses its definition
-there.
+`crates/core/src/bar/` sets up the bar: waybar through a [handover](State-and-Generated-Files.md#other-tools), or
+swaybar through our sway include. The settings are the registry's `bar.*` (page Bar): the program (`bar.backend`: not
+set up here, waybar or swaybar), where the bar stands (position, height, displays, layer, margins, whether it reserves
+its space, the space between modules), its three module lists, its style, swaybar's status command, and SwayFX's blur
+behind waybar. Only the blur has a sway directive (`layer_effects waybar blur enable` and
+`… blur_ignore_transparent enable`, in `90-effects.conf`; switched off, only `… blur disable`, since
+`blur_ignore_transparent disable` crashes SwayFX 0.6, see [Sway Reference](Sway-Reference.md#swayfx); it depends on the
+layer above floating windows, since SwayFX doesn't blur behind the bottom layer); the others have none and apply as a
+tool reload (`Apply::ToolReload`, `Effect::AfterToolReload`). A fresh bar has the common items (workspaces and binding
+mode, window title, volume, network, battery, clock, tray) with the module definitions of the `config.jsonc` waybar 0.16
+ships, its look, and waybar's built-in values where that file sets nothing (layer bottom, exclusive, no margins). That
+file and waybar's `style.css` are embedded (`bar/waybar-default/`, MIT); a module of it without a stored definition uses
+its definition there.
 
 - **Module definitions** (`bar::Modules`) live in `bar.jsonc` next to the settings files: version 1, `modules` with each
   definition changed here as a whole (the object waybar reads under the module's name), and `bar` with the options of
   the bar that have no setting (`fixed-center`, `name`, `mode`, …). Options are kept as JSON as they are, so what the
   page doesn't know passes through. A module without a stored definition uses the one of waybar's default config, or
   none. The file starts with our header; one without it is reported and neither used nor written. Hand edits are kept:
-  the app reads the file again before it changes it. It isn't in the [history](Architecture.md#state).
+  the app reads the file again before it changes it. It isn't in the [history](State-and-Generated-Files.md#state).
 - **The catalog** (`bar::catalog`) lists the common modules (clock, battery, network, pulseaudio, wireplumber, tray,
   cpu, memory, disk, temperature, backlight, bluetooth, idle_inhibitor, power-profiles-daemon, privacy, mpris, mpd,
   keyboard-state, the sway modules, custom, group, image) with a title, a description, what each needs to work here (a

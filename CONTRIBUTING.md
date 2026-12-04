@@ -103,7 +103,7 @@ reasons are in [wiki/Architecture.md](wiki/Architecture.md#security-model).
    `push!`/`pushln!` (building a `String`), `child` (ending or reaping a child process), `channel` (a receiver that may
    be gone), `atomic::remove_leftover` (a temporary file or a lock), `best_effort::repeated_later` (a live step that
    kanshi's hook or sway's next reload repeats). A one-off gets an `#[allow]` with its `reason`
-   ([Results that may fail](wiki/Architecture.md#results-that-may-fail)).
+   ([Results that may fail](wiki/State-and-Generated-Files.md#results-that-may-fail)).
 6. **No privileged code, no daemon.** System changes only go through existing polkit-guarded D-Bus services. Nothing
    keeps running: what has to happen without the window runs as a short CLI hook from generated config
    ([No daemon](wiki/Command-Line.md#no-daemon-the-cli-as-a-hook)).
@@ -137,7 +137,7 @@ reasons are in [wiki/Architecture.md](wiki/Architecture.md#security-model).
     (`Install cargo-deny`).
 11. **New settings start in the registry** (`crates/core/src/registry/`). The rows, search, CLI keys, defaults,
     generated lines and conflict detection all derive from that one definition
-    ([Settings registry](wiki/Architecture.md#settings-registry)).
+    ([Settings registry](wiki/Settings-Registry.md#settings-registry)).
 12. **Check commands live only in `scripts/`.** Workflows and the `justfile` call the scripts, never repeat a command
     (see [Checks](#checks)).
 
