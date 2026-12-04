@@ -15,6 +15,9 @@
 //! workspace to an output higher on its list once that is there). sway's `workspace N output`
 //! only adds to a list that is never cleared over IPC, so a workspace that is open already is
 //! moved too; the focus goes back to where it was at the end.
+//!
+//! A named workspace is placed by its full name (`1:web`, [`super::names`]): sway matches
+//! `workspace <name> output` by the whole name. [`apply`] renames the open workspaces first.
 
 use std::collections::BTreeMap;
 
@@ -358,9 +361,10 @@ pub(crate) async fn apply(
     state: &State,
     profiles: Option<&super::profiles::Profiles>,
 ) -> Result<usize, crate::ipc::IpcError> {
+    let named = super::names::name_open(client, state).await?;
     let rule = Rule::of(state);
     if !rule.places() {
-        return Ok(0);
+        return Ok(named);
     }
     let outputs = Outputs::new(&client.outputs().await?);
     let mirrors = mirrored(profiles, &outputs);
@@ -371,7 +375,10 @@ pub(crate) async fn apply(
         count(state),
         &fixed(profiles, &outputs),
     );
-    let lists = with_fallbacks(&placement, &outputs, &mirrors);
+    let lists = by_full_name(
+        with_fallbacks(&placement, &outputs, &mirrors),
+        &super::names::names(state),
+    );
     let open = client.workspaces().await?;
     let Ok(commands) = placing(&lists, &outputs, &open) else {
         return Ok(0);
@@ -384,7 +391,24 @@ pub(crate) async fn apply(
     let shown = targets(&outputs, &mirrors);
     let own = showing_own(&lists, &shown, &outputs, &open, count(state)).unwrap_or_default();
     client.run_together(&own).await?;
-    Ok(commands.len() + own.len())
+    Ok(named + commands.len() + own.len())
+}
+
+/// `lists` with each workspace named by `names` under its full name (`1:web`).
+pub(crate) fn by_full_name(
+    lists: BTreeMap<String, Vec<String>>,
+    names: &BTreeMap<u32, String>,
+) -> BTreeMap<String, Vec<String>> {
+    lists
+        .into_iter()
+        .map(|(workspace, displays)| {
+            let full = workspace
+                .parse::<u32>()
+                .ok()
+                .and_then(|number| Some(super::names::full_name(number, names.get(&number)?)));
+            (full.unwrap_or(workspace), displays)
+        })
+        .collect()
 }
 
 /// Waits until the displays stand as they will: after a start or reload of sway, kanshi puts
@@ -483,7 +507,7 @@ pub(crate) fn showing_own(
             .map(Output::name)
     };
     let mut numbered: Vec<&String> = placement.keys().collect();
-    numbered.sort_by_key(|name| name.parse::<u32>().unwrap_or(u32::MAX));
+    numbered.sort_by_key(|name| super::names::number_of(name).unwrap_or(u32::MAX));
     let mut commands = Vec::new();
     let mut focused_display = None;
     // With the number after the placed ones, for a display that has none of its own.
@@ -675,6 +699,27 @@ mod tests {
                 r#"workspace --no-auto-back-and-forth "1""#,
                 r#"move workspace to output "DP-1""#,
                 r#"workspace --no-auto-back-and-forth "1""#,
+            ]
+        );
+    }
+
+    #[test]
+    fn a_named_workspace_is_placed_by_its_full_name() {
+        let three = outputs(THREE, 3);
+        let placement: BTreeMap<String, String> = [
+            ("1".to_owned(), WIDE.to_owned()),
+            ("2".to_owned(), LAPTOP.to_owned()),
+        ]
+        .into_iter()
+        .collect();
+        let names = [(1, "web".to_owned())].into_iter().collect();
+        let lists = super::by_full_name(with_fallbacks(&placement, &three, &[]), &names);
+        let sent = rendered(&placing(&lists, &three, &[]).unwrap());
+        assert_eq!(
+            sent,
+            [
+                r#"workspace "1:web" output "DP-1" "eDP-1" "HDMI-A-1""#,
+                r#"workspace "2" output "eDP-1" "DP-1" "HDMI-A-1""#,
             ]
         );
     }

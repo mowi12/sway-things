@@ -492,6 +492,9 @@ fn app_preferences_and_collections_have_no_sway_mapping() {
         let is_app = setting.key().starts_with("app.");
         // The placement of the workspaces depends on the displays connected: a hook sends it.
         let is_placement = setting.key().starts_with("workspaces.");
+        // A workspace's name: its keys, the placement, the gaps and the bars use it, and a hook
+        // renames the open workspaces.
+        let is_name = setting.key() == super::workspaces::NAME;
         // The settings of Apps Look & Feel live in GSettings only.
         let is_gsettings_only = setting.page() == Page::AppsLookFeel;
         // The settings of a wallpaper collection reach sway through the output that shows it.
@@ -533,6 +536,7 @@ fn app_preferences_and_collections_have_no_sway_mapping() {
             setting.sway().is_none(),
             is_app
                 || is_placement
+                || is_name
                 || is_gsettings_only
                 || is_collection
                 || is_binding

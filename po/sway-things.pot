@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-04 11:17+0100\n"
+"POT-Creation-Date: 2026-12-04 12:26+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -9446,6 +9446,12 @@ msgid "must be the name of a theme's folder, without slashes or line breaks"
 msgstr ""
 
 #: crates/core/src/registry/value.rs
+msgid ""
+"must be a name of at most 40 characters, without spaces around it, "
+"backslashes or line breaks, or empty"
+msgstr ""
+
+#: crates/core/src/registry/value.rs
 msgid "must be a font and size like \"Adwaita Sans 11\", without line breaks"
 msgstr ""
 
@@ -10229,6 +10235,43 @@ msgstr ""
 
 #: crates/core/src/registry/workspaces.rs
 msgid "how many"
+msgstr ""
+
+#: crates/core/src/registry/workspaces.rs
+#: crates/gui/src/widgets/workspace_names.rs
+msgid "Names"
+msgstr ""
+
+#: crates/core/src/registry/workspaces.rs
+#: crates/gui/src/widgets/bluetooth/mod.rs
+#: crates/gui/src/widgets/environment/variables.rs
+msgid "Name"
+msgstr ""
+
+#: crates/core/src/registry/workspaces.rs
+msgid ""
+"What the bar shows for this workspace; its keys and its display stay as they "
+"are"
+msgstr ""
+
+#: crates/core/src/registry/workspaces.rs
+msgid "workspace name"
+msgstr ""
+
+#: crates/core/src/registry/workspaces.rs
+msgid "label"
+msgstr ""
+
+#: crates/core/src/registry/workspaces.rs
+msgid "icon"
+msgstr ""
+
+#: crates/core/src/registry/workspaces.rs
+msgid "emoji"
+msgstr ""
+
+#: crates/core/src/registry/workspaces.rs
+msgid "rename"
 msgstr ""
 
 #: crates/core/src/scanners/list.rs
@@ -13362,11 +13405,6 @@ msgstr ""
 #: crates/gui/src/widgets/bluetooth/mod.rs
 #, rust-format
 msgid "Rename “{device}”"
-msgstr ""
-
-#: crates/gui/src/widgets/bluetooth/mod.rs
-#: crates/gui/src/widgets/environment/variables.rs
-msgid "Name"
 msgstr ""
 
 #: crates/gui/src/widgets/bluetooth/mod.rs
@@ -17614,6 +17652,48 @@ msgstr ""
 #: crates/gui/src/widgets/workspace_gaps.rs
 #, rust-format
 msgid "Gaps of workspace {workspace}"
+msgstr ""
+
+#: crates/gui/src/widgets/workspace_names.rs
+msgid ""
+"The bar shows the name in place of the number. With a name, $mod+number and "
+"$mod+Shift+number go to the named workspace; the order stays by number"
+msgstr ""
+
+#: crates/gui/src/widgets/workspace_names.rs
+#, rust-format
+msgid ""
+"Your config's {keys} reach a named workspace by its number only: they open "
+"it without its name while it isn't open. Bind them to workspace number "
+"\"{name}\" to keep the name"
+msgstr ""
+
+#: crates/gui/src/widgets/workspace_names.rs
+#, rust-format
+msgid "Workspace {number}"
+msgstr ""
+
+#: crates/gui/src/widgets/workspace_names.rs
+#, rust-format
+msgid "Named “{name}” in your config"
+msgstr ""
+
+#: crates/gui/src/widgets/workspace_names.rs
+#, rust-format
+msgid "Name of workspace {number}"
+msgstr ""
+
+#: crates/gui/src/widgets/workspace_names.rs
+msgid "No name"
+msgstr ""
+
+#: crates/gui/src/widgets/workspace_names.rs
+msgid "Put an emoji in front of the name"
+msgstr ""
+
+#: crates/gui/src/widgets/workspace_names.rs
+#, rust-format
+msgid "Choose an emoji for workspace {number}"
 msgstr ""
 
 #: crates/gui/src/widgets/workspaces.rs

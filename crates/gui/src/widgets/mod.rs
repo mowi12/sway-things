@@ -52,6 +52,7 @@ mod wallpaper;
 mod welcome;
 mod window_presets;
 pub(crate) mod workspace_gaps;
+mod workspace_names;
 mod workspaces;
 mod xkb_options;
 
@@ -94,5 +95,6 @@ pub use test_area::TestArea;
 pub use wallpaper::page as wallpaper_page;
 pub use welcome::Welcome;
 pub use workspace_gaps::WorkspaceGaps;
+pub use workspace_names::WorkspaceNames;
 pub use workspaces::WorkspaceMap;
 pub use xkb_options::OptionBrowser;

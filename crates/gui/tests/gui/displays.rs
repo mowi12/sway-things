@@ -53,6 +53,10 @@ pub(crate) fn check_displays() -> Vec<(String, Outcome)> {
             check_workspace_map(),
         ),
         (
+            "workspaces: a row per number, an emoji goes in front, names on the map".to_owned(),
+            check_workspace_names(),
+        ),
+        (
             "displays: the outputs, the one with the focus picked".to_owned(),
             check_display_outputs(),
         ),
@@ -574,6 +578,59 @@ pub(crate) fn check_workspace_map() -> Outcome {
         workspace_cards(&window)?.is_empty(),
         "  a map shows while sway places the workspaces",
     )?;
+    window.destroy();
+    Ok(())
+}
+
+/// The Names section has a row per number up to the number placed, the emoji button puts the
+/// emoji in front of the name, and the map shows the name under its number.
+pub(crate) fn check_workspace_names() -> Outcome {
+    let sway = with_outputs(&[DESK_OUTPUTS]);
+    let fixture = displays_fixture(
+        &sway,
+        "version = 1\n\n[workspaces]\nplacement = \"round_robin\"\ncount = 12\n\n\
+         [workspace.1]\nname = \"web\"\n",
+    )?;
+    let window = open(&fixture, Page::Workspaces)?;
+    let content = window
+        .content()
+        .ok_or_else(|| "  no content pane".to_owned())?;
+    let names = all::<gtk::Box>(&content)
+        .into_iter()
+        .find(|widget| widget.has_css_class("st-workspace-names"))
+        .ok_or_else(|| "  no list of names".to_owned())?;
+    let rows = all::<SettingRow>(names.upcast_ref());
+    ensure(rows.len() == 12, &format!("  {} rows, not 12", rows.len()))?;
+    let devices: Vec<Option<String>> = rows.iter().take(2).map(SettingRow::device).collect();
+    ensure(
+        devices == [Some("1".to_owned()), Some("2".to_owned())],
+        &format!("  the rows are for {devices:?}"),
+    )?;
+    let chooser = all::<gtk::EmojiChooser>(names.upcast_ref())
+        .into_iter()
+        .next()
+        .ok_or_else(|| "  no emoji chooser".to_owned())?;
+    chooser.emit_by_name::<()>("emoji-picked", &[&"\u{1f310}"]);
+    wait_for_model(&fixture.model)?;
+    let name = Registry::builtin()
+        .get("workspace.name")
+        .and_then(|setting| fixture.model.view(setting, Some("1")))
+        .map(|view| view.value);
+    ensure(
+        name == Some(Value::Text("\u{1f310} web".to_owned())),
+        &format!("  the name is {name:?}"),
+    )?;
+    let shown = run_until(Duration::from_secs(5), || {
+        all::<gtk::Button>(content.upcast_ref())
+            .into_iter()
+            .filter(|button| button.widget_name() == "1")
+            .any(|button| {
+                all::<gtk::Label>(button.upcast_ref())
+                    .iter()
+                    .any(|label| label.text() == "\u{1f310} web")
+            })
+    });
+    ensure(shown, "  the map doesn't show the name under 1")?;
     window.destroy();
     Ok(())
 }

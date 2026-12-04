@@ -419,8 +419,22 @@ impl Context<'_> {
     /// workspace is selected, [`RenderError::Window`] if the name can't be used.
     pub fn workspace(&self) -> Result<Workspace, RenderError> {
         match (self.scope, self.device) {
-            (Scope::PerWorkspace, Some(name)) => Ok(Workspace::new(name)?),
+            (Scope::PerWorkspace, Some(name)) => Ok(Workspace::new(&self.full_name(name))?),
             _ => Err(RenderError::NotPerDevice),
+        }
+    }
+
+    /// sway's name of the workspace `name` (by its number): `1:web` with a name of its own
+    /// (`workspace.name`), since sway matches a workspace's lines by the whole name.
+    fn full_name(&self, name: &str) -> String {
+        match (
+            name.parse::<u32>(),
+            self.values.get(super::workspaces::NAME),
+        ) {
+            (Ok(number), Some(Value::Text(label))) if !label.is_empty() => {
+                format!("{number}:{label}")
+            }
+            _ => name.to_owned(),
         }
     }
 

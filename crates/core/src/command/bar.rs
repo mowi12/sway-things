@@ -147,6 +147,12 @@ pub fn mode(visible: bool) -> SwayCmd {
     bar("mode").keyword(if visible { "dock" } else { "invisible" })
 }
 
+/// `bar sway-things strip_workspace_numbers yes|no`: whether swaybar shows `web` for the
+/// workspace `1:web` (and `1` for `1`).
+pub fn strip_workspace_numbers(strip: bool) -> SwayCmd {
+    bar("strip_workspace_numbers").keyword(if strip { "yes" } else { "no" })
+}
+
 /// `bar sway-things height <px>`; 0 fits the bar to its font. sway reads it with `atoi`.
 pub fn height(px: u16) -> SwayCmd {
     bar("height").int(i64::from(px))

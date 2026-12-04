@@ -60,6 +60,12 @@ outer = -2
 inner = 0
 outer = 24
 
+[workspace.2]
+name = "code"
+
+[workspace.9]
+name = "🎵 music"
+
 [workspace.9.gaps]
 inner = 16
 

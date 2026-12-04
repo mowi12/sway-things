@@ -763,12 +763,13 @@ fn the_default_config_is_found_in_sways_order() {
 }
 
 /// The hooks the generated files of the sample settings run.
-const SAMPLE_HOOKS: [&str; 5] = [
+const SAMPLE_HOOKS: [&str; 6] = [
     "sway-things hook displays",
     "sway-things hook gsettings",
     "sway-things hook clipboard",
     "sway-things hook night-light",
     "sway-things hook idle",
+    "sway-things hook workspaces",
 ];
 
 /// The `for_window` rules of the generated files: the rules of an app come first, from
@@ -826,7 +827,7 @@ fn the_sample_and_generated_configs_parse() {
             .find(|directive| directive.is(block, name))
             .map(|directive| directive.args.join(" "))
     };
-    assert_eq!(generated.len(), 129);
+    assert_eq!(generated.len(), 135);
     let workspace = find(&[], "workspace");
     assert_eq!(workspace.as_deref(), Some("3: mail gaps inner 0"));
     // The quotes for `wordexp` stay; sway removes them when it expands the path.
@@ -1031,6 +1032,16 @@ fn the_generated_bindings_parse_back() {
             ),
             ("Mod1+Shift+v", Some("exec \"sway-things clipboard pick\"")),
             ("Ctrl+Alt+Shift+r", Some("exec \"sway-things record\"")),
+            ("Mod1+2", Some("workspace number \"2:code\"")),
+            (
+                "Mod1+Shift+2",
+                Some("move container to workspace number \"2:code\"")
+            ),
+            ("Mod1+9", Some("workspace number \"9:\u{1f3b5} music\"")),
+            (
+                "Mod1+Shift+9",
+                Some("move container to workspace number \"9:\u{1f3b5} music\"")
+            ),
             (
                 "Mod1+Shift+Return",
                 Some(r#"exec "alacritty -e 'tmux new -A -s "'"main"'"'""#)

@@ -188,7 +188,9 @@ fn names(state: &State) -> Vec<String> {
     let mut names: Vec<String> = state
         .entries()
         .into_iter()
-        .filter(|entry| entry.setting.scope() == Scope::PerWorkspace)
+        .filter(|entry| {
+            entry.setting.scope() == Scope::PerWorkspace && KEYS.contains(&entry.setting.key())
+        })
         .filter_map(|entry| entry.device.map(ToOwned::to_owned))
         .collect();
     names.sort();

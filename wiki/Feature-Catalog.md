@@ -361,7 +361,8 @@ include.
 - [x] 🟢 Layout, split and back-and-forth of new workspaces (moved from Window Behavior)
 - [ ] 🟡 Keys for workspaces 11–20 and to move a workspace to another display, with conflict detection for the user's
       own bindings (→ shares the binding parser with Keyboard Shortcuts)
-- [ ] 🟢 Workspace names / icons
+- [x] 🟢 Workspace names / icons: a name per number (`1:web`), an emoji in front from GTK's emoji chooser, kept by
+      sway's default keys bound with the name, shown by the bars without the number and on the map
 
 ### Keyboard Shortcuts
 

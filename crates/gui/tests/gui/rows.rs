@@ -236,9 +236,15 @@ pub(crate) fn check_rows() -> Outcome {
         let content = window
             .content()
             .ok_or_else(|| "  no content pane".to_owned())?;
+        // The rows of one workspace or app are in those lists (the names of the workspaces too).
         let shown: Vec<&str> = rows(&content)
             .iter()
-            .filter_map(|row| row.setting().map(sway_things_core::registry::Setting::key))
+            .filter_map(SettingRow::setting)
+            .filter(|setting| {
+                use sway_things_core::registry::Scope;
+                !matches!(setting.scope(), Scope::PerWorkspace | Scope::PerApp)
+            })
+            .map(sway_things_core::registry::Setting::key)
             .collect();
         ensure(
             shown == expected,

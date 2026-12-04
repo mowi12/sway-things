@@ -257,7 +257,7 @@ impl BindCommand {
 
     /// The commands of the binding, each as its words without quotes, leading criteria left
     /// out: sway splits the command at `;` and `,` outside quotes.
-    fn parts(&self) -> Vec<Vec<String>> {
+    pub(crate) fn parts(&self) -> Vec<Vec<String>> {
         split_commands(&self.0)
             .into_iter()
             .map(|command| {
