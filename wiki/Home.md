@@ -28,6 +28,7 @@ This wiki is for developers, human and AI. The user-facing overview is the [READ
 | ↳↳ [Desktop integration](Backends-Desktop-Integration.md) | GSettings, wallpaper collections, apps and autostart, environment, portals |
 | ↳ [Command Line](Command-Line.md) | Commands, doctor, hooks |
 | ↳ [UI Architecture](UI-Architecture.md) | The GTK app and translations |
+| ↳↳ [Custom Pages](UI-Custom-Pages.md) | The pages with more than rows: their widgets and what they read |
 | ↳ [Testing](Testing.md) | Which tests exist and where they run; unit, golden files, architecture, fuzzing, install |
 | ↳↳ [Integration Tests](Integration-Tests.md) | Against a real sway and SwayFX and the stand-ins, in containers |
 | ↳↳ [GUI Tests](GUI-Tests.md) | The window on a display: contrast, keyboard, rows, stalls |

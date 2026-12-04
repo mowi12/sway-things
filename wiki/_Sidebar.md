@@ -14,6 +14,7 @@
     - [Desktop integration](Backends-Desktop-Integration.md)
   - [Command Line](Command-Line.md)
   - [UI Architecture](UI-Architecture.md)
+    - [Custom Pages](UI-Custom-Pages.md)
   - [Testing](Testing.md)
     - [Integration Tests](Integration-Tests.md)
     - [GUI Tests](GUI-Tests.md)
