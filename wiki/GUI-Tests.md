@@ -11,6 +11,14 @@ own theme in light and dark and scrolled through a window height at a time, must
 text 3:1). The check reads what GTK draws: the render nodes say where each text is and which colors are painted under it
 (after opacity; the worst stop of a gradient), and the rendered pixels give the text color as the user sees it.
 
+GTK runs on one thread, so the tests are a plain program (`harness = false`) that runs its checks group by group
+(`links`, `bluetooth`, `contrast (dark)`, …) and reports every check at the end. A check that panics fails its group
+with the panic's message, and the next group still runs; a panic inside a callback GTK calls still ends the program,
+since it can't unwind through GTK. `-- --list` prints the groups, one test each; a name after `--ignored` runs only the
+groups whose name contains it (`--exact` for the group of exactly that name, `--skip NAME` leaves some out), so one
+group can be rerun in a container: `cargo test -p sway-things-gui --test gui -- --ignored bluetooth`. A single check
+can't be selected: a group's checks share its windows and stand-ins, and their names are known only once it runs.
+
 GTK only prints a warning when a layout measures a widget below its minimum
 (`Trying to measure … but it needs at least …`), so `measured.rs` collects these warnings with a GLib log writer, and
 each group of checks gets one more check that fails on the ones it caused.

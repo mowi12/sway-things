@@ -25,8 +25,10 @@
 //! without a session or in the session of the stand-in for sway. It never saves by itself, and
 //! the files of a reload are validated with `true`, so nothing runs sway.
 //!
-//! GTK runs on one thread, so this is a plain program (`harness = false`), not `#[test]`s. With
-//! `SWAY_THINGS_SCREENSHOTS=<dir>` it also saves the window with each page as a PNG there.
+//! GTK runs on one thread, so this is a plain program (`harness = false`), not `#[test]`s: it runs
+//! the groups of checks the arguments select ([`Filter`]), each under `catch_unwind`, and reports
+//! every check at the end. With `SWAY_THINGS_SCREENSHOTS=<dir>` it also saves the window with each
+//! page as a PNG there.
 
 #![allow(
     clippy::wildcard_imports,
@@ -145,9 +147,65 @@ use self::wallpaper::*;
 use self::welcome::*;
 use self::windows::*;
 
+/// The tests are run by the name of their group: an argument that isn't a flag selects the
+/// groups whose name contains it (all of them without one), `--exact` the group of exactly that
+/// name, `--skip NAME` leaves out the groups that contain it. `--list` prints the groups as the
+/// test harness prints tests, each as one test, and without a display all are ignored.
+struct Filter {
+    names: Vec<String>,
+    skip: Vec<String>,
+    exact: bool,
+}
+
+/// The flags of the test harness that take a value, which isn't a name then.
+const FLAGS_WITH_VALUES: [&str; 5] = ["--format", "--color", "--test-threads", "--logfile", "-Z"];
+
+impl Filter {
+    fn parse(args: &[String]) -> Self {
+        let mut filter = Self {
+            names: Vec::new(),
+            skip: Vec::new(),
+            exact: false,
+        };
+        let mut args = args.iter().skip(1);
+        while let Some(arg) = args.next() {
+            if arg == "--skip" {
+                filter.skip.extend(args.next().cloned());
+            } else if arg == "--exact" {
+                filter.exact = true;
+            } else if FLAGS_WITH_VALUES.contains(&arg.as_str()) {
+                args.next();
+            } else if !arg.starts_with('-') {
+                filter.names.push(arg.clone());
+            }
+        }
+        filter
+    }
+
+    fn selects(&self, group: &str) -> bool {
+        let matches = |name: &String| {
+            if self.exact {
+                group == name
+            } else {
+                group.contains(name.as_str())
+            }
+        };
+        (self.names.is_empty() || self.names.iter().any(matches)) && !self.skip.iter().any(matches)
+    }
+}
+
+/// The checks of one group, run only when the filter selects it.
+type Group<'a> = (String, Box<dyn FnOnce() -> Vec<(String, Outcome)> + 'a>);
+
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().collect();
+    let filter = Filter::parse(&args);
     if args.iter().any(|arg| arg == "--list") {
+        for group in group_names() {
+            if filter.selects(&group) {
+                println!("{group}: test");
+            }
+        }
         return ExitCode::SUCCESS;
     }
     if !args
@@ -177,7 +235,63 @@ fn main() -> ExitCode {
     settings.set_gtk_enable_animations(false);
     let screenshots = std::env::var_os("SWAY_THINGS_SCREENSHOTS").map(PathBuf::from);
 
-    let mut results: Vec<(String, Outcome)> = Vec::new();
+    let mut results = check_schemes(&settings, &filter, screenshots.as_deref());
+    set_dark(&settings, false);
+    for (group, checks) in groups(&settings) {
+        if filter.selects(&group) {
+            results.extend(run(&group, checks));
+        }
+    }
+    if results.is_empty() {
+        println!("no group of GUI checks matches; `-- --list` lists them");
+    }
+    report(&results)
+}
+
+/// The groups of the contrast and the screens, light and dark, which come first.
+fn scheme_groups() -> Vec<(bool, String, String)> {
+    [false, true]
+        .into_iter()
+        .map(|dark| {
+            let scheme = if dark { "dark" } else { "light" };
+            (
+                dark,
+                format!("contrast ({scheme})"),
+                format!("screens ({scheme})"),
+            )
+        })
+        .collect()
+}
+
+/// The names of all groups, in the order they run.
+fn group_names() -> Vec<String> {
+    let mut names = Vec::new();
+    for (_, contrast, screens) in scheme_groups() {
+        names.push(contrast);
+        names.push(screens);
+    }
+    // Building the groups runs no check: only their names are taken.
+    names.extend(groups_without_settings().into_iter().map(|(name, _)| name));
+    names.push(WELCOME.to_owned());
+    names
+}
+
+const WELCOME: &str = "welcome";
+
+/// The contrast of every page and the screens, light and dark, of the groups `filter` selects.
+/// Their stand-ins and settings are set up once, and only if one of them runs.
+fn check_schemes(
+    settings: &gtk::Settings,
+    filter: &Filter,
+    screenshots: Option<&Path>,
+) -> Vec<(String, Outcome)> {
+    let schemes: Vec<_> = scheme_groups()
+        .into_iter()
+        .filter(|(_, contrast, screens)| filter.selects(contrast) || filter.selects(screens))
+        .collect();
+    if schemes.is_empty() {
+        return Vec::new();
+    }
     // The Bluetooth page shows the stand-in's devices; without python-dbusmock (screenshots on
     // a desktop) it shows Bluetooth as unavailable, never the machine's own.
     let bluetooth = bluetooth_stand_in();
@@ -190,112 +304,156 @@ fn main() -> ExitCode {
     let fixture = match fixture(SWAYFX, &format!("{STORED}{DIRECTIVES}"), USERS, true) {
         Ok(fixture) => fixture,
         Err(error) => {
-            eprintln!("error: can't set up the settings: {error}");
-            return ExitCode::FAILURE;
+            return vec![(
+                "contrast: the settings".to_owned(),
+                Err(format!("  can't set up the settings: {error}")),
+            )];
         }
     };
-    for dark in [false, true] {
-        set_dark(&settings, dark);
+    let mut results = Vec::new();
+    for (dark, contrast, screens) in schemes {
+        set_dark(settings, dark);
         let scheme = if dark { "dark" } else { "light" };
-        let window = Window::with_model(&fixture.model);
-        use_stand_in(&window, bluetooth.as_ref().ok());
-        if let Ok(network) = &network {
-            window.use_network_bus(NetworkBus::Address(network.address().to_owned()));
+        if filter.selects(&contrast) {
+            let checks = || {
+                let window = Window::with_model(&fixture.model);
+                use_stand_in(&window, bluetooth.as_ref().ok());
+                if let Ok(network) = &network {
+                    window.use_network_bus(NetworkBus::Address(network.address().to_owned()));
+                }
+                if let Ok(sound) = &sound {
+                    window.use_sound_server(SoundServer::Address(sound.server()));
+                }
+                if let Ok(printers) = &printers {
+                    window.use_print_service(print_service(printers));
+                }
+                use_sane(&window, sane.as_ref().ok());
+                window.present();
+                let mut pages = Vec::new();
+                for page in Page::ALL {
+                    let outcome = check_page(&window, page, screenshots, scheme);
+                    pages.push((format!("contrast: {} ({scheme})", page.id()), outcome));
+                }
+                window.destroy();
+                pages
+            };
+            results.extend(run(&contrast, Box::new(checks)));
         }
-        if let Ok(sound) = &sound {
-            window.use_sound_server(SoundServer::Address(sound.server()));
+        if filter.selects(&screens) {
+            results.extend(run(
+                &screens,
+                Box::new(|| check_screens(screenshots, scheme)),
+            ));
         }
-        if let Ok(printers) = &printers {
-            window.use_print_service(print_service(printers));
-        }
-        use_sane(&window, sane.as_ref().ok());
-        window.present();
-        let mut pages = Vec::new();
-        for page in Page::ALL {
-            let outcome = check_page(&window, page, screenshots.as_deref(), scheme);
-            pages.push((format!("contrast: {} ({scheme})", page.id()), outcome));
-        }
-        window.destroy();
-        results.extend(measured::checked(&format!("contrast ({scheme})"), pages));
-        results.extend(measured::checked(
-            &format!("screens ({scheme})"),
-            check_screens(screenshots.as_deref(), scheme),
-        ));
     }
-    set_dark(&settings, false);
-    results.extend(check_the_rest(&settings));
-    report(&results)
+    results
 }
 
-/// The checks after the contrast of every page, group by group.
-fn check_the_rest(settings: &gtk::Settings) -> Vec<(String, Outcome)> {
-    let mut results: Vec<(String, Outcome)> = Vec::new();
-    results.extend(measured::checked(
-        "keyboard navigation",
-        vec![
-            ("keyboard: sidebar".to_owned(), check_sidebar_keyboard()),
-            ("keyboard: Esc goes back".to_owned(), check_escape()),
-        ],
+/// Runs the checks of `group` and adds the checks of what they caused ([`measured::checked`]). A
+/// check that panics fails the group with the panic's message, and the next group still runs. A
+/// panic in a callback GTK calls still ends the program: it can't unwind through GTK.
+fn run(
+    group: &str,
+    checks: Box<dyn FnOnce() -> Vec<(String, Outcome)> + '_>,
+) -> Vec<(String, Outcome)> {
+    let results =
+        std::panic::catch_unwind(std::panic::AssertUnwindSafe(checks)).unwrap_or_else(|payload| {
+            let message = payload
+                .downcast_ref::<&str>()
+                .map(|message| (*message).to_owned())
+                .or_else(|| payload.downcast_ref::<String>().cloned())
+                .unwrap_or_else(|| "a panic without a message".to_owned());
+            vec![(
+                format!("{group}: its checks run to the end"),
+                Err(format!(
+                    "  a check panicked, so the group's later checks didn't run: {message}"
+                )),
+            )]
+        });
+    measured::checked(group, results)
+}
+
+/// Every group after the contrast and the screens, in the order they run.
+fn groups(settings: &gtk::Settings) -> Vec<Group<'_>> {
+    let mut groups = groups_without_settings();
+    groups.push((
+        WELCOME.to_owned(),
+        Box::new(move || check_welcomes(settings)),
     ));
-    results.extend(measured::checked("links", check_links()));
-    results.extend(measured::checked("searches", check_searches()));
-    results.extend(measured::checked("narrow", check_narrow()));
-    results.extend(measured::checked("setting rows", check_setting_rows()));
-    results.extend(measured::checked("safety net", check_safety_net()));
-    results.extend(measured::checked("reload", check_reload()));
-    results.extend(measured::checked("generated", check_generated()));
-    results.extend(measured::checked(
-        "about",
-        vec![
-            (
-                "about: the key rows and the project's links".to_owned(),
-                check_about(),
-            ),
-            (
-                "about: the System Details dialog and its copy".to_owned(),
-                check_system_details(),
-            ),
-            (
-                "about: the checkup, its fixes and its report".to_owned(),
-                check_checkup(),
-            ),
-            (
-                "about: the history, a restore behind the safety net, the export".to_owned(),
-                check_backup(),
-            ),
-        ],
-    ));
-    results.extend(measured::checked("sections", check_sections()));
-    results.extend(measured::checked(
-        "theme",
-        vec![(
-            "theme: the accent follows sway's focus color".to_owned(),
-            check_accent(),
-        )],
-    ));
-    results.extend(measured::checked("devices", check_devices()));
-    results.extend(measured::checked("displays", check_displays()));
-    results.extend(measured::checked("wallpaper", check_wallpaper()));
-    results.extend(measured::checked("bluetooth", check_bluetooth_pages()));
-    results.extend(measured::checked("sound", check_sound_pages()));
-    results.extend(measured::checked("network", check_network_pages()));
-    results.extend(measured::checked("printers", check_printers_pages()));
-    results.extend(measured::checked("region", check_region_pages()));
-    results.extend(measured::checked("power", check_power_pages()));
-    results.extend(measured::checked("brightness", check_brightness()));
-    results.extend(measured::checked("keyboard", check_keyboard()));
-    results.extend(measured::checked("windows", check_windows()));
-    results.extend(measured::checked("indicators", check_indicators()));
-    results.extend(measured::checked("look", check_look()));
-    results.extend(measured::checked("shortcuts", check_shortcuts()));
-    results.extend(measured::checked("places", check_places()));
-    results.extend(measured::checked("swayosd", check_swayosd()));
-    results.extend(measured::checked("apps", check_apps()));
-    results.extend(measured::checked("environment", check_environment()));
-    results.extend(measured::checked("notifications", check_notifications()));
-    results.extend(measured::checked("bar", check_bar_pages()));
-    results.extend(measured::checked("welcome", check_welcomes(settings)));
-    results
+    groups
+}
+
+/// The groups of [`groups`] but the last, which needs GTK's settings.
+fn groups_without_settings() -> Vec<Group<'static>> {
+    fn group(
+        name: &str,
+        checks: impl FnOnce() -> Vec<(String, Outcome)> + 'static,
+    ) -> Group<'static> {
+        (name.to_owned(), Box::new(checks))
+    }
+    vec![
+        group("keyboard navigation", || {
+            vec![
+                ("keyboard: sidebar".to_owned(), check_sidebar_keyboard()),
+                ("keyboard: Esc goes back".to_owned(), check_escape()),
+            ]
+        }),
+        group("links", check_links),
+        group("searches", check_searches),
+        group("narrow", check_narrow),
+        group("setting rows", check_setting_rows),
+        group("safety net", check_safety_net),
+        group("reload", check_reload),
+        group("generated", check_generated),
+        group("about", || {
+            vec![
+                (
+                    "about: the key rows and the project's links".to_owned(),
+                    check_about(),
+                ),
+                (
+                    "about: the System Details dialog and its copy".to_owned(),
+                    check_system_details(),
+                ),
+                (
+                    "about: the checkup, its fixes and its report".to_owned(),
+                    check_checkup(),
+                ),
+                (
+                    "about: the history, a restore behind the safety net, the export".to_owned(),
+                    check_backup(),
+                ),
+            ]
+        }),
+        group("sections", check_sections),
+        group("theme", || {
+            vec![(
+                "theme: the accent follows sway's focus color".to_owned(),
+                check_accent(),
+            )]
+        }),
+        group("devices", check_devices),
+        group("displays", check_displays),
+        group("wallpaper", check_wallpaper),
+        group("bluetooth", check_bluetooth_pages),
+        group("sound", check_sound_pages),
+        group("network", check_network_pages),
+        group("printers", check_printers_pages),
+        group("region", check_region_pages),
+        group("power", check_power_pages),
+        group("brightness", check_brightness),
+        group("keyboard", check_keyboard),
+        group("windows", check_windows),
+        group("indicators", check_indicators),
+        group("look", check_look),
+        group("shortcuts", check_shortcuts),
+        group("places", check_places),
+        group("swayosd", check_swayosd),
+        group("apps", check_apps),
+        group("environment", check_environment),
+        group("notifications", check_notifications),
+        group("bar", check_bar_pages),
+    ]
 }
 
 /// Prints each result as the test harness does and the summary; fails if one failed.
