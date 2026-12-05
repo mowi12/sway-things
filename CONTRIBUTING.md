@@ -194,6 +194,12 @@ tools of `tools/binaries.txt` from their GitHub releases (into `target/tools`, u
 | Fuzzing | sway config parser with `cargo-fuzz` (`scripts/fuzz.sh`, see [Fuzzing](#fuzzing)): lint and 60 s on every change, 15 min daily |
 | Code scanning | CodeQL default setup for Rust and GitHub Actions, on every PR and weekly |
 
+Each job of `.github/workflows/ci.yml` has a `timeout-minutes` a bit above its usual run time, so a hung test fails in
+minutes instead of at GitHub's six hours; raise it when a job gets slower for a reason. The jobs that build the
+workspace with cargo (Rust lints, tests, install) cache cargo's registry and `target/` with GitHub's `actions/cache`
+(the repository allows only GitHub's own actions), per job and rustc version, written only by runs on `main` and read by
+pull requests.
+
 Editors pick up indentation and line endings from `.editorconfig`.
 
 ### Package builds

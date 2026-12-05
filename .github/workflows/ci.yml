@@ -15,6 +15,7 @@ jobs:
   fmt:
     name: Check Formatting
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     permissions:
       contents: read
     steps:
@@ -34,6 +35,7 @@ jobs:
   clippy:
     name: Lint Rust
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     # Debian 13 has GTK 4.18, the oldest the app supports; Ubuntu 24.04 has 4.14.
     container: debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
     permissions:
@@ -48,15 +50,41 @@ jobs:
           apt-get update -qq
           apt-get install -qq -y --no-install-recommends ca-certificates rustup gcc libc6-dev pkgconf libgtk-4-dev libgtk4-layer-shell-dev libpulse-dev
       - name: Install Rust
+        id: rust
         run: |
           rustup toolchain install stable --profile minimal --component clippy --no-self-update
           rustup default stable
+          echo "version=$(rustc --version | cut -d ' ' -f 2)" >>"$GITHUB_OUTPUT"
+      - name: Restore Cargo Cache
+        id: cargo-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index/
+            ~/.cargo/registry/cache/
+            ~/.cargo/git/db/
+            target/
+          key: cargo-${{ github.job }}-${{ steps.rust.outputs.version }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: cargo-${{ github.job }}-${{ steps.rust.outputs.version }}-
       - name: Lint Rust
         run: scripts/check-clippy.sh
+      # Only main writes the cache, which pull requests read: their own caches would push main's out of the
+      # repository's storage.
+      - name: Save Cargo Cache
+        if: github.ref == 'refs/heads/main' && steps.cargo-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index/
+            ~/.cargo/registry/cache/
+            ~/.cargo/git/db/
+            target/
+          key: cargo-${{ github.job }}-${{ steps.rust.outputs.version }}-${{ hashFiles('Cargo.lock') }}
 
   markdown:
     name: Lint Markdown
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     permissions:
       contents: read
     steps:
@@ -78,6 +106,7 @@ jobs:
   workflows:
     name: Lint Workflows
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     permissions:
       contents: read
     steps:
@@ -97,6 +126,7 @@ jobs:
   shell:
     name: Lint Shell Scripts
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     permissions:
       contents: read
     steps:
@@ -110,6 +140,7 @@ jobs:
   install-script:
     name: Check Install Script
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     permissions:
       contents: read
     steps:
@@ -123,6 +154,7 @@ jobs:
   metadata:
     name: Validate Metadata
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     permissions:
       contents: read
     steps:
@@ -140,6 +172,7 @@ jobs:
   pot:
     name: Check Translation Template
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     # xgettext reads Rust from gettext 0.24 on; Debian 13 and Ubuntu 24.04 have older versions.
     container: archlinux:base@sha256:d4594bb2300cba11f41c2f27923eb56f63d9988909c402f9c95517d1e362c899
     permissions:
@@ -157,6 +190,7 @@ jobs:
   spelling:
     name: Check Spelling
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     permissions:
       contents: read
     steps:
@@ -174,6 +208,7 @@ jobs:
   licenses:
     name: Check Licenses
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     permissions:
       contents: read
     steps:
@@ -192,6 +227,7 @@ jobs:
   links:
     name: Check Links
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     permissions:
       contents: read
     steps:
@@ -209,6 +245,7 @@ jobs:
   website:
     name: Check Website
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     permissions:
       contents: read
     steps:
@@ -241,6 +278,7 @@ jobs:
   deps:
     name: Check Dependencies
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     permissions:
       contents: read
     steps:
@@ -258,6 +296,7 @@ jobs:
   tests:
     name: Run Tests (${{ matrix.toolchain }})
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     # Debian 13 has GTK 4.18, the oldest the app supports; Ubuntu 24.04 has 4.14.
     container: debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
     permissions:
@@ -276,17 +315,43 @@ jobs:
           apt-get update -qq
           apt-get install -qq -y --no-install-recommends ca-certificates rustup gcc libc6-dev pkgconf libgtk-4-dev libgtk4-layer-shell-dev libpulse-dev
       - name: Install Rust
+        id: rust
         env:
           TOOLCHAIN: ${{ matrix.toolchain }}
         run: |
           rustup toolchain install "$TOOLCHAIN" --profile minimal --no-self-update
           rustup default "$TOOLCHAIN"
+          echo "version=$(rustc --version | cut -d ' ' -f 2)" >>"$GITHUB_OUTPUT"
+      - name: Restore Cargo Cache
+        id: cargo-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index/
+            ~/.cargo/registry/cache/
+            ~/.cargo/git/db/
+            target/
+          key: cargo-${{ github.job }}-${{ steps.rust.outputs.version }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: cargo-${{ github.job }}-${{ steps.rust.outputs.version }}-
       - name: Run Tests
         run: scripts/check-tests.sh
+      # Only main writes the cache, which pull requests read: their own caches would push main's out of the
+      # repository's storage.
+      - name: Save Cargo Cache
+        if: github.ref == 'refs/heads/main' && steps.cargo-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index/
+            ~/.cargo/registry/cache/
+            ~/.cargo/git/db/
+            target/
+          key: cargo-${{ github.job }}-${{ steps.rust.outputs.version }}-${{ hashFiles('Cargo.lock') }}
 
   install:
     name: Check Install
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     # The distribution the tests build on: Debian 13 has GTK 4.18, the oldest the app supports.
     container: debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
     permissions:
@@ -302,15 +367,41 @@ jobs:
           apt-get install -qq -y --no-install-recommends ca-certificates rustup gcc libc6-dev pkgconf libgtk-4-dev libgtk4-layer-shell-dev libpulse-dev \
             gettext desktop-file-utils appstream groff-base zsh fish
       - name: Install Rust
+        id: rust
         run: |
           rustup toolchain install stable --profile minimal --no-self-update
           rustup default stable
+          echo "version=$(rustc --version | cut -d ' ' -f 2)" >>"$GITHUB_OUTPUT"
+      - name: Restore Cargo Cache
+        id: cargo-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index/
+            ~/.cargo/registry/cache/
+            ~/.cargo/git/db/
+            target/
+          key: cargo-${{ github.job }}-${{ steps.rust.outputs.version }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: cargo-${{ github.job }}-${{ steps.rust.outputs.version }}-
       - name: Check Install
         run: scripts/check-install.sh
+      # Only main writes the cache, which pull requests read: their own caches would push main's out of the
+      # repository's storage.
+      - name: Save Cargo Cache
+        if: github.ref == 'refs/heads/main' && steps.cargo-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index/
+            ~/.cargo/registry/cache/
+            ~/.cargo/git/db/
+            target/
+          key: cargo-${{ github.job }}-${{ steps.rust.outputs.version }}-${{ hashFiles('Cargo.lock') }}
 
   fuzz:
     name: Fuzz Config Parser
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     permissions:
       contents: read
     steps:
@@ -350,6 +441,7 @@ jobs:
   packaging:
     name: Check Packaging
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     permissions:
       contents: read
     steps:
@@ -364,6 +456,7 @@ jobs:
     name: Check Commits
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     permissions:
       contents: read
     steps:
@@ -380,6 +473,7 @@ jobs:
   integration:
     name: Run Integration Tests (${{ matrix.compositor }})
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     permissions:
       contents: read
     strategy:
