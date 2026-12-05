@@ -2,14 +2,16 @@
 
 > Part of the [architecture](Architecture.md). Which tests exist and where they run.
 
-`just test` (`cargo test --workspace`) runs the unit, golden-file and in-process tests on any machine; it skips the
-tests that need a running sway, a display or the stand-ins for D-Bus services, the sound server and CUPS. Those run with
-`scripts/check-integration.sh`, in the containers of `ci/containers/`, never on the host. `just check` and
-`just check-all` run every check ([CONTRIBUTING](../CONTRIBUTING.md#checks)).
+`just test` (`cargo test --workspace --locked`) runs the unit, golden-file, command-line, translation, architecture, man
+page and doc tests on any machine; it skips the tests that need a running sway, a display or the stand-ins for D-Bus
+services, the sound server and CUPS. Those run with `scripts/check-integration.sh`, in the containers of
+`ci/containers/`, never on the host. `just check` and `just check-all` run every check
+([CONTRIBUTING](../CONTRIBUTING.md#checks)).
 
-This page has the tests that run anywhere: unit, golden files, architecture, fuzzing and install. The tests that need
-sway have pages of their own: [Integration Tests](Integration-Tests.md), against a real sway and the stand-ins, and
-[GUI Tests](GUI-Tests.md), of the window on a display.
+This page has the tests that run anywhere: unit, command line, golden files, translations, architecture, fuzzing,
+install, and man pages and completions. The tests that need sway have pages of their own:
+[Integration Tests](Integration-Tests.md), against a real sway and the stand-ins, and [GUI Tests](GUI-Tests.md), of the
+window on a display.
 
 ## Unit tests
 
@@ -50,11 +52,6 @@ sway have pages of their own: [Integration Tests](Integration-Tests.md), against
   lines after it, conflicts per setting and device, problems of the settings files, files missing, out of date after a
   switch from SwayFX to sway, changed outside, foreign or rejected, no sway to validate with, compositors it can't use,
   a stored value GSettings can't take) and its fixes
-- The command line in-process against the stand-in for sway and a fake validator (`crates/cli/tests/run.rs`; the
-  stand-in comes from the core's `test-support` feature), and the binary in a temporary home with the stand-in in
-  `$SWAYSOCK` for the commands that write nothing (`crates/cli/tests/binary.rs`), among them `hook mirror` in a session
-  of its own with stand-ins for `wl-mirror` and `setsid`, so it neither sees nor ends the mirrors of whoever runs the
-  tests: workspaces it moves but can't note in `displays.toml` are reported on stderr
 - Bluetooth: the snapshot from BlueZ's objects (adapters, devices, battery, names cleaned of control characters), the
   batteries of UPower and the kernel's power supplies (sample directories) tied to devices by object path or address,
   never by a serial that isn't an address, to the computer's own battery or to a device that isn't connected (the same
@@ -102,6 +99,15 @@ sway have pages of their own: [Integration Tests](Integration-Tests.md), against
   user's config, a waybar command line's config, swaybar's lines, the templates' scripts and that they never replace a
   file of the user's
 
+## Command line
+
+`crates/cli/tests/run.rs` runs the command line in-process against the stand-in for sway and a fake validator (the
+stand-in comes from the core's `test-support` feature). `crates/cli/tests/binary.rs` runs the binary in a temporary home
+with the stand-in in `$SWAYSOCK` for the commands that write nothing, among them `open` with a stand-in for the app, and
+`hook mirror` in a session of its own with stand-ins for `wl-mirror` and `setsid`, so it neither sees nor ends the
+mirrors of whoever runs the tests: workspaces it moves but can't note in `displays.toml` are reported on stderr. The
+command line against a real sway is in [Integration Tests](Integration-Tests.md).
+
 ## Golden files
 
 Every generator: state in → exact file out (`ci/integration/settings/` → `ci/integration/generated/`), for the oldest
@@ -112,6 +118,13 @@ fails with a line diff of the committed and the generated file, and `SWAY_THINGS
 Every generated file in `ci/integration/` (one with the `DO NOT EDIT.` note) is listed there under the test that writes
 it; a test writing other files than its own, and a generated file no test writes any more, fail, so a fixture no longer
 generated can't stay behind and keep being validated. A new fixture file goes into that list.
+
+The command builders' fixtures: `input_fixtures.rs`, `output_fixtures.rs`, `window_fixtures.rs` (with SwayFX's effects),
+`behavior_fixtures.rs`, `bindings_fixtures.rs` and `escaping_fixtures.rs` (hostile bar IDs, seat names and strings)
+write each builder's commands as a config file (`ci/integration/<name>.conf`) and as IPC commands (`<name>-ipc.txt`);
+[Integration Tests](Integration-Tests.md) gives them to a real sway. `generate_fixtures.rs` writes the generators' files
+of the sample settings into `ci/integration/generated/`, with the environment.d file, the portal configuration and
+xdg-desktop-portal-wlr's output chooser.
 
 The file for kanshi: a user's own kanshi config in (`ci/integration/kanshi/config`, modeled on a real one with a profile
 per combination and its own `exec swaymsg workspace` lines) → `ci/integration/generated/kanshi/sway-things.conf` with
@@ -136,6 +149,15 @@ bindings of the lid found but ours, the panel turned off only while another disp
 panel's picture), and the note of one sway session; kanshi's profiles of ours and the copies of the user's ending with
 `hook lid` while the switch is on (`outputs::profiles`); `doctor`'s `lid_bound_twice` and `lid_docked`. The sample
 settings switch it on, so `generated/*/80-hooks.conf` has the two lines and passes `sway --validate`.
+
+## Translations
+
+`crates/core/tests/pot.rs`: every string of the registry and of the doctor's report, and every string marked with `msg!`
+in the sources, is in `po/sway-things.pot`, also the ones xgettext skips (in the attributes of `glib::clone!`);
+`scripts/check-pot.sh` checks the other direction, that the template holds nothing no longer marked.
+`crates/core/tests/translated.rs`: the core's messages in a pseudo-locale made from the template are translated in every
+part, nested ones too, and only the values filled in stay as they are. The window in that locale is a GUI test
+(`gui_pseudo.rs`, [GUI Tests](GUI-Tests.md)).
 
 ## Architecture tests
 
@@ -214,6 +236,9 @@ The rules, in `crates/architecture/src/rules.rs`:
 ([Integration Tests](Integration-Tests.md)); otherwise it would run nowhere. Not a rule of the graph and not in the
 baseline: `every_ignored_test_runs_in_the_integration_script` reads the script and the test files.
 
+**Resolver.** `crates/architecture/tests/resolver.rs` runs the module graph on small fixture crates: which paths become
+which edges.
+
 **Baseline.** The violations accepted until they are repaired are in `crates/architecture/baseline.toml`, one entry per
 rule and edge (`rule`, `from`, `to`) with `why`: the reason and the planned repair. The test fails on a violation that
 isn't listed (with the rule, file and line, the edge and what to do), on an entry that no longer occurs (remove it) and
@@ -261,5 +286,11 @@ issues, and the input reaches the issue only as base64 and hex.
 use it, builds and installs into a temporary `DESTDIR`, compares the installed files with the expected list, validates
 desktop entry and metainfo together (`appstreamcli validate-tree`), the man pages (`groff` without warnings) and the
 completions (`bash -n`, `zsh -n`, `fish --no-execute`), then uninstalls and finds no file left, and checks that an
-install for another `PREFIX` than the build's is refused. The man pages and completions themselves are compared with the
-generator's output by `crates/cli-docs/tests/fresh.rs`.
+install for another `PREFIX` than the build's is refused.
+
+## Man pages and completions
+
+`crates/cli-docs` generates them (`scripts/update-cli-docs.sh`), and its tests run with `just test`: the committed files
+in `data/man/` and `data/completions/` are exactly what it writes (`tests/fresh.rs`); it writes a man page per command,
+the extra sections of `sway-things.1` and the completions of each shell (`tests/generate.rs`); and the man page of
+`sway-things-gui` describes the arguments the app reads, its links and `--version` (`tests/gui.rs`).

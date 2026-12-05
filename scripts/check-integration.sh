@@ -15,7 +15,9 @@
 # in a headless sway of its own with two displays and kanshi, not on SwayFX (crates/cli/tests/kanshi_sway.rs). The BlueZ
 # and NetworkManager backends run against python-dbusmock on a private bus (crates/core/tests/bluetooth_bluez.rs,
 # crates/core/tests/network_nm.rs), the notification daemons against stand-ins on a private bus
-# (crates/core/tests/notifications_bus.rs), systemd-timedated and geoclue against stand-ins on a private bus
+# (crates/core/tests/notifications_bus.rs), the question about a new display against a stand-in notification server
+# (crates/core/tests/notifications_dbus.rs), a backlight through logind's session against a stand-in
+# (crates/core/tests/brightness_logind.rs), systemd-timedated and geoclue against stand-ins on a private bus
 # (crates/core/tests/region_timedate.rs, crates/core/tests/region_geoclue.rs), systemd-localed against one
 # (crates/core/tests/region_localed.rs), power-profiles-daemon and UPower against python-dbusmock
 # (crates/core/tests/power_dbus.rs), the idle hook's suspend against stand-ins for logind and UPower
