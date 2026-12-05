@@ -555,13 +555,14 @@ fn doctor_colors_only_when_asked() {
 }
 
 /// A stand-in for `sway-things-gui` in `dir`: it writes its arguments, one per line, to the file
-/// it returns.
+/// it returns, and appends them as one line to `gui.log` next to it, a line per start.
 fn stand_in_gui(dir: &Path) -> (PathBuf, PathBuf) {
     let gui = dir.join("gui");
     let args = dir.join("gui.args");
     fs::write(
         &gui,
-        "#!/bin/sh\nprintf '%s\\n' \"$@\" > \"$0.tmp\"\n/bin/mv \"$0.tmp\" \"$0.args\"\n",
+        "#!/bin/sh\nprintf '%s\\n' \"$*\" >> \"$0.log\"\n\
+         printf '%s\\n' \"$@\" > \"$0.tmp\"\n/bin/mv \"$0.tmp\" \"$0.args\"\n",
     )
     .unwrap();
     fs::set_permissions(&gui, fs::Permissions::from_mode(0o755)).unwrap();
@@ -612,7 +613,7 @@ fn open_starts_the_app_at_a_link() {
 #[test]
 fn open_names_the_valid_links_and_starts_nothing() {
     let home = Home::new("version = 1\n", INCLUDE);
-    let (gui, args) = stand_in_gui(home.dir.path());
+    let (gui, _) = stand_in_gui(home.dir.path());
     let env = [("SWAY_THINGS_GUI", gui.to_str().unwrap())];
 
     let output = home.run_with(&["open", "keyboards"], &env);
@@ -630,8 +631,22 @@ fn open_names_the_valid_links_and_starts_nothing() {
     assert!(err.contains("unknown setting"), "{err}");
     assert!(err.contains("input.keyboard.repeat_rate"), "{err}");
 
-    std::thread::sleep(Duration::from_millis(200));
-    assert!(!args.exists(), "the app was started");
+    // The app is started detached, so a wrong start may still be on its way when `open` exits.
+    // A valid `open` last starts it once more: once its start is in the log, an earlier one would
+    // be there too.
+    let output = home.run_with(&["open", "keyboard"], &env);
+    assert_eq!(output.status.code(), Some(0), "{output:?}");
+    let log = gui.with_extension("log");
+    let start = Instant::now();
+    let mut starts = String::new();
+    while !starts.contains("keyboard\n") && start.elapsed() < Duration::from_secs(10) {
+        std::thread::sleep(Duration::from_millis(20));
+        starts = fs::read_to_string(&log).unwrap_or_default();
+    }
+    assert_eq!(
+        starts, "keyboard\n",
+        "the app was started for an unknown link"
+    );
 }
 
 #[test]
