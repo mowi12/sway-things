@@ -94,6 +94,12 @@ virtual DRM node): apply over IPC, read back, validate generated files (incl. `9
 - Backlights through logind's session against a stand-in on a private bus (`crates/core/tests/brightness_logind.rs`,
   stand-in in `brightness::stand_in`, `test-support`): `SetBrightness` asked with the subsystem, the device and the raw
   value, a screen's raised to its lowest value, a keyboard's light down to 0
+- The question about a new display against a stand-in notification server on a private bus
+  (`crates/core/tests/notifications_dbus.rs`): the answer is the action chosen; dismissed, timed out or without actions
+  there is no answer
+- The Settings portal's `color-scheme` against a stand-in on a private bus (`crates/core/tests/portal_appearance.rs`,
+  stand-in in `environment::portals::stand_in`, `test-support`): read from a new portal and from an old one, a backend
+  without the setting, and a change followed
 - The sound backend against a private PipeWire with WirePlumber (its monitors of ALSA, Bluetooth and cameras off, so it
   never opens the machine's sound cards) and pipewire-pulse, with null sinks and sources and `pacat` as apps
   (`crates/core/tests/sound_pulse.rs`, stand-in in `sound::stand_in`, `test-support`): the devices and defaults,
