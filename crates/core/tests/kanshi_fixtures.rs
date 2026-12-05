@@ -63,10 +63,13 @@ fn ours(theirs: &[UserProfile], placing: Option<Placing>) -> String {
 #[test]
 fn fixtures_are_up_to_date() -> Result<()> {
     let theirs = after_ours(&user_config()?);
-    common::check(&[(
-        "generated/kanshi/sway-things.conf",
-        ours(&theirs, Some(ROUND_ROBIN)),
-    )])
+    common::check(
+        "kanshi_fixtures.rs",
+        &[(
+            "generated/kanshi/sway-things.conf",
+            ours(&theirs, Some(ROUND_ROBIN)),
+        )],
+    )
 }
 
 #[test]

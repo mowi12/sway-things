@@ -165,8 +165,11 @@ fn fixture(commands: &[SwayCmd], target: Target) -> Result<String> {
 #[test]
 fn fixtures_are_up_to_date() -> Result<()> {
     let commands = all_commands()?;
-    common::check(&[
-        ("input.conf", fixture(&commands, Target::Config)?),
-        ("input-ipc.txt", fixture(&commands, Target::Ipc)?),
-    ])
+    common::check(
+        "input_fixtures.rs",
+        &[
+            ("input.conf", fixture(&commands, Target::Config)?),
+            ("input-ipc.txt", fixture(&commands, Target::Ipc)?),
+        ],
+    )
 }
