@@ -40,8 +40,11 @@ fn swayidle_arguments_and_swaylock_s_config_are_up_to_date() -> Result<()> {
         focused: true,
     };
     let look = Look::of(&state, None, &[display], false).config();
-    common::check(&[
-        ("generated/idle/swayidle.args", out),
-        ("generated/idle/swaylock.config", look),
-    ])
+    common::check(
+        "idle_fixtures.rs",
+        &[
+            ("generated/idle/swayidle.args", out),
+            ("generated/idle/swaylock.config", look),
+        ],
+    )
 }

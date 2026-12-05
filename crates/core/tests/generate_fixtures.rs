@@ -84,5 +84,5 @@ fn fixtures_are_up_to_date() -> Result<()> {
         .iter()
         .map(|(name, text)| (name.as_str(), text.clone()))
         .collect();
-    common::check(&fixtures)
+    common::check("generate_fixtures.rs", &fixtures)
 }

@@ -177,10 +177,13 @@ fn fixtures_are_up_to_date() -> Result<()> {
     let effects = effect_commands()?;
     assert!(window.iter().all(|cmd| cmd.min_swayfx().is_none()));
     assert!(effects.iter().all(|cmd| cmd.min_swayfx().is_some()));
-    common::check(&[
-        ("window.conf", fixture(&window, Target::Config, false)?),
-        ("window-ipc.txt", fixture(&window, Target::Ipc, false)?),
-        ("effects.conf", fixture(&effects, Target::Config, true)?),
-        ("effects-ipc.txt", fixture(&effects, Target::Ipc, true)?),
-    ])
+    common::check(
+        "window_fixtures.rs",
+        &[
+            ("window.conf", fixture(&window, Target::Config, false)?),
+            ("window-ipc.txt", fixture(&window, Target::Ipc, false)?),
+            ("effects.conf", fixture(&effects, Target::Config, true)?),
+            ("effects-ipc.txt", fixture(&effects, Target::Ipc, true)?),
+        ],
+    )
 }

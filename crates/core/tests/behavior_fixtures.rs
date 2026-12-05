@@ -162,8 +162,11 @@ fn fixtures_are_up_to_date() -> Result<()> {
     let mut commands = focus_commands();
     commands.extend(layout_and_floating_commands()?);
     commands.extend(other_commands()?);
-    common::check(&[
-        ("behavior.conf", fixture(&commands, Target::Config)?),
-        ("behavior-ipc.txt", fixture(&commands, Target::Ipc)?),
-    ])
+    common::check(
+        "behavior_fixtures.rs",
+        &[
+            ("behavior.conf", fixture(&commands, Target::Config)?),
+            ("behavior-ipc.txt", fixture(&commands, Target::Ipc)?),
+        ],
+    )
 }

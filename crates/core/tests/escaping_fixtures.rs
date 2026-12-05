@@ -133,5 +133,5 @@ fn fixtures_are_up_to_date() -> Result<()> {
         ("escaping-ipc.txt", ipc_fixture()?),
         ("escaping-seats.txt", list_fixture(seats)),
     ];
-    common::check(&fixtures)
+    common::check("escaping_fixtures.rs", &fixtures)
 }

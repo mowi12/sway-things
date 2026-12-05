@@ -107,6 +107,12 @@ sway have pages of their own: [Integration Tests](Integration-Tests.md), against
 Every generator: state in → exact file out (`ci/integration/settings/` → `ci/integration/generated/`), for the oldest
 supported sway and SwayFX.
 
+The `*_fixtures.rs` tests share `crates/core/tests/common/`: a fixture that is missing fails, one that is out of date
+fails with a line diff of the committed and the generated file, and `SWAY_THINGS_UPDATE_FIXTURES=1` writes them instead.
+Every generated file in `ci/integration/` (one with the `DO NOT EDIT.` note) is listed there under the test that writes
+it; a test writing other files than its own, and a generated file no test writes any more, fail, so a fixture no longer
+generated can't stay behind and keep being validated. A new fixture file goes into that list.
+
 The file for kanshi: a user's own kanshi config in (`ci/integration/kanshi/config`, modeled on a real one with a profile
 per combination and its own `exec swaymsg workspace` lines) → `ci/integration/generated/kanshi/sway-things.conf` with
 nothing set up on the Displays page and the workspaces placed round robin (`kanshi_fixtures.rs`).
