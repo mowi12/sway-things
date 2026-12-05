@@ -3,6 +3,11 @@
 > Part of [Testing](Testing.md). The tests against a real sway, SwayFX and the stand-ins for D-Bus services, the sound
 > server and CUPS, which run only in the containers of `ci/containers/`.
 
+These tests are `#[ignore]`, so `cargo test` skips them, and `scripts/check-integration.sh` runs them by file, with
+`--test NAME` in the test array of its container (`sway_tests`, `cli_tests`, `dbus_tests`, `gui_tests`). A test file
+with an ignored test that no array names would run nowhere; the architecture crate's
+`every_ignored_test_runs_in_the_integration_script` fails on one ([Architecture tests](Testing.md#architecture-tests)).
+
 ## Integration
 
 Headless compositor (`WLR_BACKENDS=headless`, `WLR_LIBINPUT_NO_DEVICES=1`) in CI on **sway 1.10, sway latest and SwayFX
