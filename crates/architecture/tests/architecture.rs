@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! The architecture test: the rules of the module graph of `core`, `cli` and `gui` (layers, front ends,
-//! cycles, literals, stand-ins, blocking calls) match the baseline in `baseline.toml`.
+//! cycles, literals, stand-ins, blocking calls) match the baseline in `baseline.toml`. Also: every
+//! test file with ignored tests is run by `scripts/check-integration.sh`.
 //!
 //! Rewrite the baseline with `SWAY_THINGS_UPDATE_BASELINE=1 cargo test -p sway-things-architecture`,
 //! then give every new entry its reason; see `wiki/Testing.md`, "Architecture tests".
@@ -216,4 +217,80 @@ fn the_rules_match_the_baseline() {
         );
     }
     panic!("the code doesn't match the baseline:\n\n{report}");
+}
+
+#[test]
+fn every_ignored_test_runs_in_the_integration_script() {
+    // The test files of each package the script runs: the `--test` names of every `cargo test`
+    // array in it, by its `--package`.
+    let script = fs::read_to_string(root().join("scripts/check-integration.sh")).unwrap();
+    let mut run = BTreeSet::new();
+    for array in script.split("_tests=(cargo test ").skip(1) {
+        let words: Vec<&str> = array
+            .split(')')
+            .next()
+            .unwrap_or_default()
+            .split_whitespace()
+            .collect();
+        let package = words
+            .windows(2)
+            .find(|pair| pair[0] == "--package")
+            .map(|pair| pair[1])
+            .expect("a cargo test array of scripts/check-integration.sh names no --package");
+        for pair in words.windows(2).filter(|pair| pair[0] == "--test") {
+            run.insert((package.to_owned(), pair[1].to_owned()));
+        }
+    }
+    assert!(
+        !run.is_empty(),
+        "found no `cargo test` arrays (`…_tests=(cargo test …)`) in scripts/check-integration.sh"
+    );
+    let mut missing = Vec::new();
+    for crate_dir in fs::read_dir(root().join("crates")).unwrap() {
+        let crate_dir = crate_dir.unwrap().path();
+        let Ok(manifest) = fs::read_to_string(crate_dir.join("Cargo.toml")) else {
+            continue;
+        };
+        let package = manifest
+            .lines()
+            .find_map(|line| line.strip_prefix("name = \""))
+            .and_then(|rest| rest.strip_suffix('"'))
+            .expect("a crate's Cargo.toml has no package name");
+        let Ok(entries) = fs::read_dir(crate_dir.join("tests")) else {
+            continue;
+        };
+        for entry in entries {
+            let path = entry.unwrap().path();
+            // A test is a file of `tests/`, or a directory of it with a `main.rs`.
+            let (name, source) = if path.is_dir() {
+                (path.file_name(), path.join("main.rs"))
+            } else if path.extension().is_some_and(|extension| extension == "rs") {
+                (path.file_stem(), path.clone())
+            } else {
+                continue;
+            };
+            let Ok(text) = fs::read_to_string(&source) else {
+                continue;
+            };
+            let name = name.unwrap().to_string_lossy().into_owned();
+            let ignored = text
+                .lines()
+                .any(|line| line.trim_start().starts_with("#[ignore"));
+            if ignored && !run.contains(&(package.to_owned(), name.clone())) {
+                let source = source
+                    .strip_prefix(root())
+                    .unwrap_or(&source)
+                    .display()
+                    .to_string();
+                missing.push(source);
+            }
+        }
+    }
+    assert!(
+        missing.is_empty(),
+        "these test files have ignored tests, which run only in scripts/check-integration.sh, but the \
+         script doesn't run them: {}. Add each as `--test NAME` to the test array of its package and \
+         container there (sway_tests, cli_tests, dbus_tests or gui_tests)",
+        missing.join(", ")
+    );
 }

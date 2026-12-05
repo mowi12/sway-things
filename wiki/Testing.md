@@ -209,6 +209,11 @@ The rules, in `crates/architecture/src/rules.rs`:
   logic that moved into the core (`system::Details::for_user`). What the analysis can't see is left to the GUI tests'
   watch of the main context ([GUI](GUI-Tests.md#gui)).
 
+**Ignored tests.** A test file under `crates/*/tests/` with an `#[ignore]` test must be named in a test array of
+`scripts/check-integration.sh`, which runs the ignored tests in the containers
+([Integration Tests](Integration-Tests.md)); otherwise it would run nowhere. Not a rule of the graph and not in the
+baseline: `every_ignored_test_runs_in_the_integration_script` reads the script and the test files.
+
 **Baseline.** The violations accepted until they are repaired are in `crates/architecture/baseline.toml`, one entry per
 rule and edge (`rule`, `from`, `to`) with `why`: the reason and the planned repair. The test fails on a violation that
 isn't listed (with the rule, file and line, the edge and what to do), on an entry that no longer occurs (remove it) and
