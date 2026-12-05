@@ -194,6 +194,7 @@ tools of `tools/binaries.txt` from their GitHub releases (into `target/tools`, u
 | Integration | headless sway 1.10 (oldest supported) and latest, plus SwayFX latest, in containers (`ci/containers/`), which also build and run the IPC client's tests and, on sway, the GUI tests (contrast in light and dark, keyboard navigation); locally `scripts/check-integration.sh --container all` |
 | Commits | every PR commit against `.conventional-commit-types.json` |
 | Fuzzing | sway config parser with `cargo-fuzz` (`scripts/fuzz.sh`, see [Fuzzing](#fuzzing)): lint and 60 s on every change, 15 min daily |
+| Test quality | not a pull request check: weekly, mutation testing of the core with `cargo-mutants` and coverage with `cargo-llvm-cov` (`scripts/quality.sh`), reported in one issue ([Test quality](wiki/Testing.md#test-quality)) |
 | Code scanning | CodeQL default setup for Rust and GitHub Actions, on every PR and weekly |
 
 Each job of `.github/workflows/ci.yml` has a `timeout-minutes` a bit above its usual run time, so a hung test fails in

@@ -280,6 +280,27 @@ uploads what it finds, and opens a Bug issue per crash signature (where it panic
 the minimized input as base64 and hex, or comments on the open issue with that title. The report job alone may write
 issues, and the input reaches the issue only as base64 and hex.
 
+## Test quality
+
+How good the tests are, measured weekly by `.github/workflows/quality.yml` with `scripts/quality.sh`; never on a pull
+request and never a gate on a number, since both measures point to gaps rather than set targets:
+
+- **Mutation testing** (`cargo-mutants`) changes the core's code one small mutation at a time (a return value, an
+  operator, a deleted statement) and runs its tests; a mutant the tests still pass on is code whose result no test
+  checks. The core has about 12,600 mutants (the stand-ins left out), too many for one week, so they are split into 12
+  slices tested in turn, each in 4 parallel jobs: the whole core every 12 weeks. Each week also tests the mutants in the
+  lines of the core changed on `main` in the last 7 days, in a random order, so a week of many changes is sampled across
+  its files when the job reaches its limit. A job stops after 5 hours and keeps what it tested.
+- **Coverage** (`cargo-llvm-cov`) of the workspace's tests that run anywhere (`cargo test --workspace`), without the
+  stand-ins: an HTML report and a summary. The tests that need sway, a display or the stand-ins' services run only in
+  the containers, so the code they test shows as uncovered here.
+
+The report job comments the missed and timed-out mutants and the files with the least coverage on the open issue _Weekly
+test quality report_, or opens one; the full results are the run's artifacts. Turn the findings worth a test into issues
+of their own and close the report, and the next one opens a new issue. Locally, run a slice or the changed lines with
+`scripts/quality.sh mutants …` (it needs the temporary directory outside `$HOME`, which a doctor test expects, and
+several GB in it) or the coverage with `scripts/quality.sh coverage DIR`.
+
 ## Install
 
 `scripts/check-install.sh`, in the Debian 13 container: for the default `PREFIX=/usr/local` and for `/usr` as packages
