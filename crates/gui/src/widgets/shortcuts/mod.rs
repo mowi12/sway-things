@@ -36,7 +36,7 @@ use gtk::prelude::*;
 use sway_things_core::bindings::ours::{BINDINGS, Group};
 use sway_things_core::bindings::{Clash, ClashKind, DEFAULT_MODE, Listing, Row, RowKind, Source};
 use sway_things_core::registry::{Page, Registry, Value};
-use sway_things_core::sway_config::bindings::{Category, Flags, Keymap, Origin};
+use sway_things_core::sway_config::bindings::{Category, Flags, Keymap, Origin, is_mode_name};
 
 use super::setting_row::tilde;
 use super::{Place, SettingRow};
@@ -748,10 +748,6 @@ fn status_lines(row: &Row, listing: &Listing, keymap: Option<&dyn Keymap>) -> Ve
             msg!("{place}, read after Sway Things' file: change it there"),
             &[("place", &place)],
         ),
-        RowKind::Hand if row.mode() != DEFAULT_MODE => trf(
-            msg!("{place}; bindings of modes are changed in your config for now"),
-            &[("place", &place)],
-        ),
         RowKind::Hand => place,
         RowKind::Added { .. } => tr(msg!("Added here")).to_owned(),
         RowKind::Changed { original, .. } => {
@@ -812,8 +808,8 @@ fn locked_reason(row: &Row) -> Option<String> {
             "Read after Sway Things' file, so it can only be changed in your config."
         ))
         .to_owned(),
-        RowKind::Hand if row.mode() != DEFAULT_MODE => tr(msg!(
-            "Bindings of modes can only be changed in your config for now."
+        RowKind::Hand if !is_mode_name(row.mode()) => tr(msg!(
+            "The name of its mode can't be written here, so it can only be changed in your config."
         ))
         .to_owned(),
         RowKind::Hand => tr(msg!(

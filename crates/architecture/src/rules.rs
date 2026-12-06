@@ -109,6 +109,7 @@ pub const FRONT_END_VALUES: &[&str] = &[
     "core::sway_config::bindings::line::Line",
     "core::sway_config::bindings::line::Flags",
     "core::sway_config::bindings::line::DEFAULT_MODE",
+    "core::sway_config::bindings::line::is_mode_name",
     "core::sway_config::bindings::origin::Origin",
     "core::sway_config::bindings::command::BindCommand",
     "core::sway_config::bindings::command::Category",

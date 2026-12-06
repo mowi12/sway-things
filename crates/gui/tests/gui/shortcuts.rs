@@ -115,6 +115,10 @@ pub(crate) fn check_shortcuts() -> Vec<(String, Outcome)> {
             "shortcuts: the cheat sheet is offered and written as a PDF".to_owned(),
             check_shortcut_sheet(),
         ),
+        (
+            "shortcuts: bindings go into modes and move between them".to_owned(),
+            check_shortcut_modes(),
+        ),
     ]
 }
 
@@ -547,6 +551,45 @@ pub(crate) fn check_shortcut_removal() -> Outcome {
         "  a new shortcut doesn't listen for its keys at once",
     )?;
     new.window().close();
+    window.destroy();
+    Ok(())
+}
+
+pub(crate) fn check_shortcut_modes() -> Outcome {
+    let page = shortcut_fixture()?;
+    let window = open(&page, Page::KeyboardShortcuts)?;
+    let mut expected = page.model.binding_items();
+    // The user's binding of the resize mode can be changed here; its dialog shows the mode.
+    let index = binding_row(&page.model, "Escape")?;
+    let escape = editor(&page, &window, Some(index));
+    ensure(
+        !escape.is_read_only()
+            && escape.mode_dropdown().is_visible()
+            && escape.mode_dropdown().selected() == 1,
+        "  the binding of the resize mode isn't offered in its mode",
+    )?;
+    escape.window().close();
+    // A key alone binds in a mode, not in the default one.
+    let new = editor(&page, &window, None);
+    new.set_keys("h");
+    new.set_sway("resize shrink width 10px");
+    ensure(
+        !new.save_button().is_sensitive(),
+        "  a bare letter can be saved in the default mode",
+    )?;
+    new.mode_dropdown().set_selected(1);
+    ensure(
+        new.save_button().is_sensitive(),
+        &format!(
+            "  a key of the resize mode can't be saved: {:?}",
+            new.error()
+        ),
+    )?;
+    new.save_button().emit_clicked();
+    wait_for_model(&page.model)?;
+    expected.push("mode \"resize\" bindsym h resize shrink width 10px".to_owned());
+    let items = page.model.binding_items();
+    ensure(items == expected, &format!("  stored {items:?}"))?;
     window.destroy();
     Ok(())
 }

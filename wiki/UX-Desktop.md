@@ -78,8 +78,8 @@ click away in the binding's dialog.
   - a **warning sign** when the binding isn't in effect, or only on the lock screen: a later line on the same keys takes
     its place, an unbind of the user's removes it, a keycode binding of the same key wins (the keyboard's keymap tells),
     or a `--locked` binding runs only on the lock screen next to one without it;
-  - a **lock** when it can't be changed here: a line read after Sway Things' file, a binding of a mode, keys that need
-    quotes, a key of a media key group (_Part of the volume keys, switched on below._);
+  - a **lock** when it can't be changed here: a line read after Sway Things' file, a mode whose name can't be written
+    back, keys that need quotes, a key of a media key group (_Part of the volume keys, switched on below._);
   - _Removed_ and the keys struck through for a binding of the user's that Sway Things removes;
   - a round **↶ button** (_Back to Your Config's Binding_) on a binding of the user's that Sway Things changed or
     removes, which puts it back at once, like GNOME's reset of a changed shortcut.
@@ -104,6 +104,9 @@ click away in the binding's dialog.
     warning sign, _In use by “Close the window” (file:line). Saving puts this in its place._) or **taken** by a binding
     that can't be replaced here (an error sign; Save stays off). The binding's own keys say nothing;
   - the binding's **clashes** in words, each with a warning sign (_Takes the place of fullscreen at file:line_);
+  - _Mode_, shown only while there is a mode besides the default one: _Default_ or the name of a mode. It selects the
+    mode of the row, and changing it moves the binding to that mode. In a mode, a key alone is fine (what a mode is
+    for), and without a modifier held the box of the keys taken lists the keys of that mode;
   - _Action_: what the binding does (open an app, run a command, focus or move a window, go to or move to a workspace,
     close, fullscreen, floating, or a sway command, which must start with a command sway knows), _Also on the lock
     screen_ and _The same key in every keyboard layout_. A key that types (a letter, Enter) needs Super, Ctrl or Alt;
@@ -139,7 +142,7 @@ click away in the binding's dialog.
   the search build the list again without moving the page: the row that had the focus keeps it (the same binding, or the
   row after a removed one) and stays where it was on screen (a removal keeps the scroll position, so the rows after it
   move up). The Workspaces map does the same for the number clicked.
-- **Later:** editing bindings of modes, touchpad gestures (`bindgesture`), a cheat sheet to print.
+- **Later:** touchpad gestures (`bindgesture`).
 
 ## Apps & Autostart
 

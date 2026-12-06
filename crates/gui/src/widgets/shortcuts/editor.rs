@@ -5,7 +5,8 @@
 //! keys as large keycaps in a field that takes new ones as they are pressed; while it listens,
 //! the keys already in use with the modifiers held show below it, and once keys are pressed, a
 //! line says whether they are free, in use (saving puts the new binding in their place) or taken
-//! by a binding that can't be replaced. Then what the binding does (an app, a command, focus or
+//! by a binding that can't be replaced. Then the binding mode it is in (while there is a mode
+//! other than the default one), what the binding does (an app, a command, focus or
 //! move a window, a workspace, or a sway command) and its options, the clashes of the binding,
 //! and the details: its command, its options in words, where it is (with _Open in Editor_) and
 //! what Sway Things made of it. _Remove_ and _Back to Your Config's Binding_ sit at the start
@@ -24,7 +25,7 @@ use gtk::gdk;
 use gtk::glib;
 use gtk::prelude::*;
 use sway_things_core::bindings::ours::{self, BINDINGS, MODIFIER};
-use sway_things_core::bindings::{Listing, Row, RowKind, edit};
+use sway_things_core::bindings::{DEFAULT_MODE, Listing, Row, RowKind, edit};
 use sway_things_core::registry::{Registry, Value};
 use sway_things_core::sway_config::bindings::{
     Action, BindCommand, Direction, Keymap, Line, MAX_WORKSPACE, Modifiers,
@@ -143,6 +144,8 @@ pub struct Editor {
     locked: gtk::Box,
     locked_text: gtk::Label,
     edit_part: gtk::Box,
+    mode_caption: gtk::Label,
+    mode: gtk::DropDown,
     action: gtk::DropDown,
     stack: gtk::Stack,
     command: gtk::Entry,
@@ -183,6 +186,8 @@ struct Editing {
     owner: Option<&'static str>,
     /// The command lines of the apps of the drop-down.
     apps: Vec<String>,
+    /// The modes of the mode drop-down, the default one first.
+    modes: Vec<String>,
     model: Option<Model>,
     keymap: Rc<Option<GdkKeymap>>,
 }
@@ -279,6 +284,11 @@ impl Editor {
         self.state.borrow().read_only
     }
 
+    /// The drop-down of the binding's mode.
+    pub fn mode_dropdown(&self) -> &gtk::DropDown {
+        &self.mode
+    }
+
     /// The button that saves.
     pub fn save_button(&self) -> &gtk::Button {
         &self.save
@@ -366,6 +376,8 @@ impl Editor {
             locked,
             locked_text,
             edit_part: gtk::Box::new(gtk::Orientation::Vertical, 8),
+            mode_caption: caption(msg!("Mode")),
+            mode: gtk::DropDown::from_strings(&[]),
             action,
             stack: gtk::Stack::new(),
             command: gtk::Entry::new(),
@@ -447,6 +459,9 @@ impl Editor {
         options.set_margin_top(4);
         options.append(&self.locked_screen);
         options.append(&self.to_code);
+        self.mode_caption.set_mnemonic_widget(Some(&self.mode));
+        self.edit_part.append(&self.mode_caption);
+        self.edit_part.append(&self.mode);
         self.edit_part.append(&caption(msg!("Action")));
         self.edit_part.append(&self.action);
         self.edit_part.append(&self.stack);
@@ -498,7 +513,7 @@ impl Editor {
             move || editor.refresh()
         };
         let refresh = Rc::new(refresh);
-        for dropdown in [&self.action, &self.direction, &self.app] {
+        for dropdown in [&self.mode, &self.action, &self.direction, &self.app] {
             let refresh = refresh.clone();
             dropdown.connect_selected_notify(move |_| refresh());
         }
@@ -656,6 +671,10 @@ impl Editor {
         let keymap = (*keymap).as_ref().map(|keymap| keymap as &dyn Keymap);
         let listing = model.bindings(keymap);
         let row = index.and_then(|index| listing.as_ref()?.rows().get(index).cloned());
+        let mut mode_names = vec![DEFAULT_MODE.to_owned()];
+        mode_names.extend(listing.as_ref().map(Listing::modes).unwrap_or_default());
+        self.show_modes(&mode_names, row.as_ref().map_or(DEFAULT_MODE, Row::mode));
+        self.state.borrow_mut().modes = mode_names;
         let (Some(row), Some(listing)) = (row, listing) else {
             self.window.set_title(Some(tr(msg!("Add Shortcut"))));
             self.heading.set_text(tr(msg!("Add Shortcut")));
@@ -735,6 +754,39 @@ impl Editor {
         editing.read_only = read_only;
         editing.owner = owner;
         editing.row = Some(row);
+    }
+
+    /// Fills the mode drop-down with `modes` (the default one first) and selects `selected`. It
+    /// shows only while there is a mode other than the default one.
+    fn show_modes(&self, modes: &[String], selected: &str) {
+        let names: Vec<String> = modes
+            .iter()
+            .map(|mode| {
+                if mode == DEFAULT_MODE {
+                    tr(msg!("Default")).to_owned()
+                } else {
+                    mode.clone()
+                }
+            })
+            .collect();
+        let names: Vec<&str> = names.iter().map(String::as_str).collect();
+        self.mode.set_model(Some(&gtk::StringList::new(&names)));
+        let index = modes.iter().position(|mode| mode == selected).unwrap_or(0);
+        self.mode.set_selected(u32::try_from(index).unwrap_or(0));
+        let shown = modes.len() > 1;
+        self.mode.set_visible(shown);
+        self.mode_caption.set_visible(shown);
+    }
+
+    /// The mode chosen in the drop-down.
+    fn chosen_mode(&self) -> String {
+        let index = usize::try_from(self.mode.selected()).unwrap_or(0);
+        self.state
+            .borrow()
+            .modes
+            .get(index)
+            .cloned()
+            .unwrap_or_else(|| DEFAULT_MODE.to_owned())
     }
 
     /// Sets the action of the drop-downs to what `command` does.
@@ -819,6 +871,7 @@ impl Editor {
 
     /// The binding the dialog makes, or why it can't make one.
     fn line(&self) -> Result<Line, String> {
+        let mode = self.chosen_mode();
         let editing = self.state.borrow();
         let Some(keys) = editing.keys.clone() else {
             return Err(tr(msg!("Press the keys of the shortcut.")).to_owned());
@@ -843,7 +896,11 @@ impl Editor {
         let code = base
             .as_ref()
             .is_some_and(|base| base.code && base.keys == keys);
-        let mut words = vec![if code { "bindcode" } else { "bindsym" }.to_owned()];
+        let mut words = Vec::new();
+        if mode != DEFAULT_MODE {
+            words.push(format!("mode \"{mode}\""));
+        }
+        words.push(if code { "bindcode" } else { "bindsym" }.to_owned());
         let mut flags = base.as_ref().map(|base| base.flags).unwrap_or_default();
         flags.locked = self.locked_screen.is_active();
         flags.to_code = self.to_code.is_active() && !code;
@@ -855,8 +912,11 @@ impl Editor {
         words.push(keys);
         words.push(command.as_str().to_owned());
         let line = ours::parse_item(&words.join(" ")).map_err(|error| error.text().translated())?;
-        // A key that types something, bound alone, would no longer reach any app.
-        if !sway_things_core::sway_config::bindings::keys::leaves_typing(&line.combo) {
+        // A key that types something, bound alone, would no longer reach any app. In another
+        // mode, keys alone are what it is for: sway leaves it at a key that leaves the mode.
+        if mode == DEFAULT_MODE
+            && !sway_things_core::sway_config::bindings::keys::leaves_typing(&line.combo)
+        {
             return Err(tr(msg!(
                 "Add a modifier like Super or Ctrl: bound alone, this key would no longer type \
                  in any app. Only keys like F1, Print or the media keys work alone."
@@ -1034,7 +1094,8 @@ impl Editor {
         if !capturing {
             return;
         }
-        if held.is_empty() {
+        let mode = self.chosen_mode();
+        if held.is_empty() && mode == DEFAULT_MODE {
             self.taken_title.set_text(tr(msg!(
                 "Hold Super, Ctrl, Alt or Shift to see which keys are taken with them."
             )));
@@ -1054,10 +1115,16 @@ impl Editor {
                 let keymap = (*editing.keymap)
                     .as_ref()
                     .map(|keymap| keymap as &dyn Keymap);
-                parts::taken(&listing, held, keymap)
+                parts::taken(&listing, &mode, held, keymap)
             })
             .unwrap_or_default();
-        self.taken_title.set_text(&if keys.is_empty() {
+        self.taken_title.set_text(&if held.is_empty() {
+            if keys.is_empty() {
+                tr(msg!("No key of this mode is taken yet.")).to_owned()
+            } else {
+                tr(msg!("Taken in this mode without a modifier:")).to_owned()
+            }
+        } else if keys.is_empty() {
             trf(
                 msg!("No shortcut uses {modifiers} yet: every key is free."),
                 &[("modifiers", &modifiers)],

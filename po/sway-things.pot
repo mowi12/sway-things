@@ -13742,7 +13742,8 @@ msgid "All screens"
 msgstr ""
 
 #: crates/gui/src/widgets/cursor.rs crates/gui/src/widgets/printers/details.rs
-#: crates/gui/src/widgets/printers/rows.rs crates/gui/src/widgets/values.rs
+#: crates/gui/src/widgets/printers/rows.rs
+#: crates/gui/src/widgets/shortcuts/editor.rs crates/gui/src/widgets/values.rs
 #: crates/gui/src/widgets/wallpaper/pictures.rs
 msgid "Default"
 msgstr ""
@@ -16675,6 +16676,10 @@ msgid "Shortcut"
 msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/editor.rs
+msgid "Mode"
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/editor.rs
 msgid "Also on the lock screen"
 msgstr ""
 
@@ -16744,6 +16749,14 @@ msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/editor.rs
 msgid "Hold Super, Ctrl, Alt or Shift to see which keys are taken with them."
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/editor.rs
+msgid "No key of this mode is taken yet."
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/editor.rs
+msgid "Taken in this mode without a modifier:"
 msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/editor.rs
@@ -16863,11 +16876,6 @@ msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/mod.rs
 #, rust-format
-msgid "{place}; bindings of modes are changed in your config for now"
-msgstr ""
-
-#: crates/gui/src/widgets/shortcuts/mod.rs
-#, rust-format
 msgid "Changed here; your config binds {was} to {command} at {place}"
 msgstr ""
 
@@ -16900,7 +16908,9 @@ msgid "Read after Sway Things' file, so it can only be changed in your config."
 msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/mod.rs
-msgid "Bindings of modes can only be changed in your config for now."
+msgid ""
+"The name of its mode can't be written here, so it can only be changed in "
+"your config."
 msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/mod.rs

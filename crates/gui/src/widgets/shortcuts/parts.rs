@@ -8,7 +8,7 @@
 use gtk::gdk;
 use gtk::glib;
 use gtk::prelude::*;
-use sway_things_core::bindings::{DEFAULT_MODE, Listing, Row, RowKind};
+use sway_things_core::bindings::{Listing, Row, RowKind};
 use sway_things_core::sway_config::bindings::{BindCommand, Device, Keymap, Modifiers, Origin};
 
 use crate::i18n::{Msg, msg, tr, trf};
@@ -39,10 +39,11 @@ pub(super) fn modifier_key(keyval: gdk::Key) -> Modifiers {
     }
 }
 
-/// The keys in use with exactly the modifiers `held` in the default mode, each with what it
+/// The keys in use with exactly the modifiers `held` in the mode `mode`, each with what it
 /// does, sorted by key.
 pub(super) fn taken(
     listing: &Listing,
+    mode: &str,
     held: Modifiers,
     keymap: Option<&dyn Keymap>,
 ) -> Vec<(String, String)> {
@@ -50,7 +51,7 @@ pub(super) fn taken(
         .rows()
         .iter()
         .filter(|row| {
-            row.mode() == DEFAULT_MODE
+            row.mode() == mode
                 && row.in_effect
                 && row.line.combo.device == Device::Keyboard
                 && row.line.combo.modifiers == held
