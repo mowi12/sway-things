@@ -2,6 +2,50 @@
 
 All notable changes to Sway Things, written for users. git-cliff drafts each section from the Conventional Commits.
 
+## 0.10.0 (2026-12-06)
+
+Keyboard Shortcuts shows, adds and edits binding modes such as the resize mode and prints a cheat sheet; workspaces get
+names and icons and gaps of their own; the Windows page sets an opacity per app and applies a color preset in one click;
+and the Bar page names its lanes Start and End and warns about a missing icon font.
+
+### Pages
+
+- **Keyboard Shortcuts:**
+  - Binding modes: the bindings of each mode, such as the resize mode, are listed in a group of their own. A binding's
+    dialog has a _Mode_ field, _Add Mode…_ in the ⋮ menu makes a mode (starting from the resize mode if you like) with
+    the keys that enter it, and _Remove Mode…_ on its group removes it with those keys. Changes take effect at once.
+  - _Print…_ and _Export as PDF…_ in the ⋮ menu make a cheat sheet of every binding in effect, in the groups of the
+    page.
+- **Workspaces:** a name per workspace number, with an emoji as its icon. The number stays first, so the keys and the
+  placement by number keep working; the bars show the name only. A waybar config of your own that shows numbers only is
+  pointed out, with its file and line.
+- **Windows:**
+  - _Color presets_: Catppuccin (Latte, Frappé, Macchiato, Mocha), Nord, Gruvbox, Dracula and Solarized set every window
+    color in one click, with Undo.
+  - _Opacity per app_: pick an app with open windows, or type its app_id or class, and set its opacity.
+  - Gaps per workspace: inner and outer gaps of their own for the workspaces you add.
+- **Bar:** the lanes are named Start, Center and End and mirror in right-to-left languages, as Waybar's do. A warning
+  below the preview names an icon font the bar needs that isn't installed, and how to install it.
+- **Printers & Scanners:** the printers and jobs follow CUPS's events instead of being read every 2 seconds.
+
+### Command line
+
+- `get`, `set` and `reset` take `--workspace <name>` for the settings of one workspace and `--app <id>` for those of one
+  app.
+- `sway-things doctor` reports an icon font the bar needs that isn't installed.
+
+### Bug reports
+
+- A saved layout or a changed profile reaches kanshi again where kanshictl is missing (Debian 13).
+- Resetting a workspace's gaps no longer removes it from the list.
+- New windows get the app opacity set last, also after it was set back to an earlier value.
+- Links to sway-things.org show the preview image.
+
+### Packages
+
+- Same distributions as 0.9: openSUSE Tumbleweed, Fedora 43 and 44, Debian 13 and Ubuntu 26.04 from the openSUSE Build
+  Service; Fedora Rawhide and Debian unstable on a best-effort basis. No new requirements.
+
 ## 0.9.0 (2026-12-02)
 
 A new look without new pages: Sway Things has a new logo and app icon, and the website is redesigned to match.
