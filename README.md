@@ -42,7 +42,7 @@ Sway Things gives sway the familiar shape of a desktop settings app: a searchabl
 instantly, and a safety net for risky changes. It doesn't pull in a desktop environment, and it doesn't take over your
 hand-written config.
 
-> **Status: 0.9.0.** It covers the pages listed under [Features](#features); packages are in
+> **Status: 0.10.0.** It covers the pages listed under [Features](#features); packages are in
 > [Installation](#installation), and the [changes](CHANGELOG.md) per release are in the changelog.
 
 ## Why
@@ -92,7 +92,8 @@ reports, the view of the generated config and the app's own preferences. The oth
 
 ### Appearance
 
-- **Windows:** focus colors, borders, gaps, title bars, color themes, SwayFX effects (blur, shadows, rounded corners)
+- **Windows:** focus colors, color presets such as Catppuccin or Nord, borders, gaps (also per workspace), title bars,
+  an opacity per app, SwayFX effects (blur, shadows, rounded corners)
 - **Wallpaper:** an image, a collection whose pictures take turns (at login, daily or every few minutes), or a color,
   for all displays or one, with a preview of the displays and a picture browser
 - **Apps Look & Feel:** light or dark style, GTK theme, icons, fonts, text size and font rendering (Qt themes planned)
@@ -101,9 +102,10 @@ reports, the view of the generated config and the app's own preferences. The oth
 
 ### Desktop
 
-- **Window Behavior** · **Workspaces**
+- **Window Behavior**
+- **Workspaces:** names and icons, placement on displays, a map of the workspaces
 - **Keyboard Shortcuts:** every binding in one searchable list, editing without touching your files, conflicts, binding
-  modes such as the resize mode, media keys with an on-screen display
+  modes such as the resize mode, media keys with an on-screen display, a cheat sheet to print or export as PDF
 - **Notifications:** Do Not Disturb, the daemon that runs, look and behavior of mako and swaync
 - **Apps & Autostart:** terminal and launcher, default apps, one list of what starts at login
 - **Screenshots & Clipboard:** screenshot keys, clipboard history, screen recording
