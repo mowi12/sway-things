@@ -7,6 +7,7 @@
 //! this distribution, with a button that copies it; Sway Things never runs it.
 
 use std::cell::RefCell;
+use std::path::PathBuf;
 use std::rc::Rc;
 
 use gtk::glib;
@@ -20,10 +21,12 @@ use crate::style;
 use crate::widgets::Services;
 use crate::widgets::list::list_row;
 
-/// Opens the dialog over the window of `from`, for the running or installed `compositor`.
+/// Opens the dialog over the window of `from`, for the running or installed `compositor` and the
+/// sway that listens on `sway`.
 pub(super) fn show(
     from: &impl IsA<gtk::Widget>,
     compositor: Option<Compositor>,
+    sway: Option<PathBuf>,
     services: &Services,
 ) {
     let title = tr(msg!("System Details"));
@@ -85,7 +88,7 @@ pub(super) fn show(
         #[weak]
         copy,
         async move {
-            let read = read_details(compositor, endpoints).await;
+            let read = read_details(compositor, sway, endpoints).await;
             content.remove(&spinner);
             for group in read.groups() {
                 append_group(&content, &group, read.manager.is_some());

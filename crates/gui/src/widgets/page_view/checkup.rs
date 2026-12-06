@@ -224,6 +224,7 @@ impl Ui {
         };
         self.running.set(true);
         let compositor = model.compositor();
+        let sway = model.socket();
         let endpoints = self.services.endpoints();
         let weak = Rc::downgrade(self);
         glib::spawn_future_local(async move {
@@ -237,7 +238,7 @@ impl Ui {
                     }
                 })
                 .await;
-            let details = read_details(compositor, endpoints).await;
+            let details = read_details(compositor, sway, endpoints).await;
             if let Some(ui) = weak.upgrade() {
                 let done = Done {
                     diagnosis: &diagnosis,

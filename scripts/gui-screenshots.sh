@@ -38,6 +38,9 @@ cleanup() {
 }
 trap cleanup EXIT
 
+# Nothing from a running desktop: the tests see only their stand-ins, never the session this runs in.
+unset WAYLAND_DISPLAY DISPLAY SWAYSOCK I3SOCK
+
 # The daemon and the tests get their own XDG_RUNTIME_DIR, so the daemon's socket lives in $runtime (removed on exit)
 # and never meets the socket of another run. Broadway also listens on TCP port 8080 + the display number; that bind is
 # what tells whether a display is free, so try the next number while the daemon exits right away.

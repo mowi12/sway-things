@@ -16,7 +16,7 @@
 pub mod hardware;
 
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use crate::bluetooth::Bluez;
 use crate::dbus::clean;
@@ -266,8 +266,9 @@ impl Details {
     }
 
     /// The details for the user who runs Sway Things, with `compositor`: the version of GTK the
-    /// app at `gui` reports (`--version`), NetworkManager and UPower on the system bus, the sound
-    /// server on its own connection and CUPS on its socket, each left out if it isn't there.
+    /// app at `gui` reports (`--version`), the displays and input devices of the sway session
+    /// (`$SWAYSOCK`), NetworkManager and UPower on the system bus, the sound server on its own
+    /// connection and CUPS on its socket, each left out if it isn't there.
     pub async fn for_user(compositor: Option<Compositor>, gui: Option<&Path>) -> Self {
         let gtk = match gui {
             Some(gui) => app_gtk(gui).await,
@@ -277,8 +278,12 @@ impl Details {
         let sound = Sound::connect().ok();
         let bluez = Bluez::connect().await.ok();
         let cups = Cups::local().ok();
+        let sway = std::env::var_os("SWAYSOCK")
+            .filter(|socket| !socket.is_empty())
+            .map(PathBuf::from);
         Self::read(
             compositor,
+            sway.as_deref(),
             gtk,
             network_manager.as_ref(),
             sound.as_ref(),
@@ -288,11 +293,13 @@ impl Details {
         .await
     }
 
-    /// Reads the details. `compositor` and `gtk` come from the caller, which knows them;
+    /// Reads the details. `compositor` and `gtk` come from the caller, which knows them; the
+    /// displays and input devices from the sway that listens on `sway`, none without one;
     /// NetworkManager is asked on `network_manager`'s bus, the sound server on the `sound`
     /// connection, UPower on `bluez`'s bus and CUPS through `cups`, if there are those.
     pub async fn read(
         compositor: Option<Compositor>,
+        sway: Option<&Path>,
         gtk: Option<String>,
         network_manager: Option<&NetworkManager>,
         sound: Option<&Sound>,
@@ -317,8 +324,12 @@ impl Details {
         };
         // Files, sysfs and `PATH`: on the blocking pool.
         let local = blocking::unblock(Local::read).await;
-        let (displays, inputs) = match crate::ipc::Client::connect().await {
-            Ok(mut client) => (
+        let client = match sway {
+            Some(socket) => crate::ipc::Client::connect_to(socket).await.ok(),
+            None => None,
+        };
+        let (displays, inputs) = match client {
+            Some(mut client) => (
                 client
                     .outputs()
                     .await
@@ -330,7 +341,7 @@ impl Details {
                     .ok()
                     .map(|found| hardware::input_devices(&found)),
             ),
-            Err(_) => (None, None),
+            None => (None, None),
         };
         Self {
             compositor,

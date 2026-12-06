@@ -5,6 +5,7 @@
 //! and the project's links, and the generated files.
 use crate::widgets::{Endpoints, Services};
 use std::cell::{Cell, RefCell};
+use std::path::PathBuf;
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -74,17 +75,20 @@ pub(super) fn about_section(model: &Model, body: &gtk::Box, services: &Services)
     more.set_halign(gtk::Align::Center);
     more.add_css_class("st-about-copy");
     let compositor = model.compositor();
+    let sway = model.socket();
     let opened = services.clone();
-    more.connect_clicked(move |button| {
-        super::system_details::show(button, compositor, &opened);
+    more.connect_clicked({
+        let sway = sway.clone();
+        move |button| super::system_details::show(button, compositor, sway.clone(), &opened)
     });
     section.body.append(&more);
     let services = services.clone();
     list.connect_map(move |_| {
         let endpoints = services.endpoints();
         let values = values.clone();
+        let sway = sway.clone();
         glib::spawn_future_local(async move {
-            let read = read_details(compositor, endpoints).await;
+            let read = read_details(compositor, sway, endpoints).await;
             for (label, line) in values.iter().zip(read.key_lines()) {
                 label.set_label(&shown(&line.value));
             }
@@ -100,8 +104,13 @@ pub(super) fn about_section(model: &Model, body: &gtk::Box, services: &Services)
     section
 }
 
-/// Reads the system details, asking the services at `services`.
-pub(super) async fn read_details(compositor: Option<Compositor>, services: Endpoints) -> Details {
+/// Reads the system details, asking the sway that listens on `sway` and the services at
+/// `services`.
+pub(super) async fn read_details(
+    compositor: Option<Compositor>,
+    sway: Option<PathBuf>,
+    services: Endpoints,
+) -> Details {
     let nm = NetworkManager::at(&services.network).await.ok();
     let sound = match services.sound {
         SoundServer::Session => Sound::connect().ok(),
@@ -116,6 +125,7 @@ pub(super) async fn read_details(compositor: Option<Compositor>, services: Endpo
     };
     Details::read(
         compositor,
+        sway.as_deref(),
         Some(crate::widgets::gtk_version()),
         nm.as_ref(),
         sound.as_ref(),
