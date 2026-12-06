@@ -78,8 +78,8 @@ click away in the binding's dialog.
   - a **warning sign** when the binding isn't in effect, or only on the lock screen: a later line on the same keys takes
     its place, an unbind of the user's removes it, a keycode binding of the same key wins (the keyboard's keymap tells),
     or a `--locked` binding runs only on the lock screen next to one without it;
-  - a **lock** when it can't be changed here: a line read after Sway Things' file, a binding of a mode, keys that need
-    quotes, a key of a media key group (_Part of the volume keys, switched on below._);
+  - a **lock** when it can't be changed here: a line read after Sway Things' file, a mode whose name can't be written
+    back, keys that need quotes, a key of a media key group (_Part of the volume keys, switched on below._);
   - _Removed_ and the keys struck through for a binding of the user's that Sway Things removes;
   - a round **↶ button** (_Back to Your Config's Binding_) on a binding of the user's that Sway Things changed or
     removes, which puts it back at once, like GNOME's reset of a changed shortcut.
@@ -87,12 +87,13 @@ click away in the binding's dialog.
   its command, its mode and its keys, as written and as shown, so _super enter_, _super+shift+q_ and _Super + Shift + Q_
   all find theirs; every word must match. Without a match the list gives way to _No Shortcuts Found_ with a hint (_No
   Shortcuts Yet_ when nothing binds any key).
-- **A cheat sheet to print or keep:** the ⋮ menu next to _Add Shortcut…_ (_Print or export the shortcuts_) has _Print…_,
-  which opens GTK's print dialog, and _Export as PDF…_, which asks where to save it (_Keyboard Shortcuts.pdf_ in
-  _Documents_). The sheet has the bindings in effect, in the groups of the list and with their keys as it names them,
-  whatever the search shows: keys on the left, what they do on the right, the groups flowing over two columns on
-  portrait pages of the print setup's size, a heading never alone at the end of a column, and the columns of a one-page
-  sheet about as long as each other. The menu is off while no binding is in effect.
+- **A cheat sheet to print or keep:** the ⋮ menu next to _Add Shortcut…_ (_Add a mode, print or export the shortcuts_)
+  has _Add Mode…_ (see below) and, in a section of their own, _Print…_, which opens GTK's print dialog, and _Export as
+  PDF…_, which asks where to save it (_Keyboard Shortcuts.pdf_ in _Documents_). The sheet has the bindings in effect, in
+  the groups of the list and with their keys as it names them, whatever the search shows: keys on the left, what they do
+  on the right, the groups flowing over two columns on portrait pages of the print setup's size, a heading never alone
+  at the end of a column, and the columns of a one-page sheet about as long as each other. _Print…_ and _Export as PDF…_
+  are off while no binding is in effect.
 - **A click on a row opens its dialog** (Enter and Space too: the rows are activatable). _Add Shortcut…_ opens the same
   dialog empty. It shows, from top to bottom:
   - the **keys** as large keycaps in a field; a click (or, for a new shortcut, opening the dialog) makes it listen:
@@ -104,6 +105,9 @@ click away in the binding's dialog.
     warning sign, _In use by “Close the window” (file:line). Saving puts this in its place._) or **taken** by a binding
     that can't be replaced here (an error sign; Save stays off). The binding's own keys say nothing;
   - the binding's **clashes** in words, each with a warning sign (_Takes the place of fullscreen at file:line_);
+  - _Mode_, shown only while there is a mode besides the default one: _Default_ or the name of a mode. It selects the
+    mode of the row, and changing it moves the binding to that mode. In a mode, a key alone is fine (what a mode is
+    for), and without a modifier held the box of the keys taken lists the keys of that mode;
   - _Action_: what the binding does (open an app, run a command, focus or move a window, go to or move to a workspace,
     close, fullscreen, floating, or a sway command, which must start with a command sway knows), _Also on the lock
     screen_ and _The same key in every keyboard layout_. A key that types (a letter, Enter) needs Super, Ctrl or Alt;
@@ -120,6 +124,18 @@ click away in the binding's dialog.
   details are expanded with _Open in Editor_ as the main button, and _Close_. A binding of another setting links to it:
   a key of a media key group has _Show Switch_, which closes the dialog and points to its switch; a key that a setting
   of another page owns gets _Open_ and the name of that page, which opens it at the setting.
+- **Add Mode…** opens a small dialog: _Name_, _Enter with_ (a field that takes keys like the binding dialog's, with the
+  same line about keys in use), _Leave with Escape and Enter_ (on), and _Start with_: _Nothing_ or _Resize keys: H, J,
+  K, L and the arrows_. While there is no mode called `resize`, it opens as sway's sample config has it: `resize`,
+  Super+R, the resize keys, so one click on _Add_ gives the usual mode. A name that is `default`, that a mode has
+  already, or that has a quote, backslash or `$` is refused with the reason below the keys. _Add_ stores the binding
+  that enters the mode and those of the mode at once, applied without a reload; more bindings go into the mode with _Add
+  Shortcut…_ and _Mode_.
+- **Remove Mode…** sits at the end of the heading of each mode's group, while something of it can be removed. It asks
+  first (_Remove the mode “resize”?_) and says what goes: the mode's shortcuts and the keys of the default mode that
+  enter it (_Super + R_), which would otherwise switch into a mode with no way out, and which keys stay because they
+  can't be changed here. Bindings of Sway Things go; the user's are removed with unbinds, so their config stays as it is
+  and each row can be put back. sway has no command that deletes a mode: one is gone with its bindings.
 - **Never in the user's file:** a binding of the config is removed with `unbindsym` in Sway Things' file and, for a
   change, bound again there; _Back to Your Config's Binding_ undoes it.
 - **Main modifier:** _Super_ or _Alt_ for what `$mod` means in the bindings Sway Things writes. The user's own lines
@@ -139,7 +155,7 @@ click away in the binding's dialog.
   the search build the list again without moving the page: the row that had the focus keeps it (the same binding, or the
   row after a removed one) and stays where it was on screen (a removal keeps the scroll position, so the rows after it
   move up). The Workspaces map does the same for the number clicked.
-- **Later:** editing bindings of modes, touchpad gestures (`bindgesture`), a cheat sheet to print.
+- **Later:** touchpad gestures (`bindgesture`).
 
 ## Apps & Autostart
 

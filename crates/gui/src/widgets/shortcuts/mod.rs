@@ -18,6 +18,7 @@
 //! on screen.
 
 mod editor;
+mod mode_dialog;
 mod osd;
 mod parts;
 mod row;
@@ -33,19 +34,21 @@ use gtk::gdk;
 use gtk::gio;
 use gtk::glib;
 use gtk::prelude::*;
+use sway_things_core::bindings::modes;
 use sway_things_core::bindings::ours::{BINDINGS, Group};
 use sway_things_core::bindings::{Clash, ClashKind, DEFAULT_MODE, Listing, Row, RowKind, Source};
 use sway_things_core::registry::{Page, Registry, Value};
-use sway_things_core::sway_config::bindings::{Category, Flags, Keymap, Origin};
+use sway_things_core::sway_config::bindings::{Category, Flags, Keymap, Origin, is_mode_name};
 
 use super::setting_row::tilde;
 use super::{Place, SettingRow};
-use crate::i18n::{Msg, msg, tr, trf};
+use crate::i18n::{Msg, msg, msg_plural, ntrf, tr, trf};
 use crate::model::Model;
 use crate::style;
 
 pub(crate) use editor::first_level;
 pub use editor::{Captured, Editor, capture};
+pub use mode_dialog::ModeDialog;
 pub use sheet::Sheet;
 
 /// The keymap of the app's keyboard, from GDK: which keycode gives a keysym on its first level
@@ -106,9 +109,9 @@ pub struct ShortcutList {
     root: gtk::Box,
     search: gtk::SearchEntry,
     add: gtk::Button,
-    /// The menu with _Print…_ and _Export as PDF…_ of the cheat sheet.
+    /// The menu with _Add Mode…_, and _Print…_ and _Export as PDF…_ of the cheat sheet.
     more: gtk::MenuButton,
-    /// Its actions, on only while a binding is in effect.
+    /// Its actions; those of the cheat sheet on only while a binding is in effect.
     sheet_actions: gio::SimpleActionGroup,
     lists: gtk::Box,
     empty: gtk::Box,
@@ -158,7 +161,7 @@ impl BindingId {
         if row.source.origin == Origin::User {
             Self::User(row.source.file.clone(), row.source.line)
         } else {
-            Self::Ours(row.mode.clone(), row.source.text.clone())
+            Self::Ours(row.mode().to_owned(), row.source.text.clone())
         }
     }
 }
@@ -180,14 +183,19 @@ impl ShortcutList {
         add.set_child(Some(&add_content));
         add.update_property(&[gtk::accessible::Property::Label(tr(msg!("Add Shortcut…")))]);
         let menu = gio::Menu::new();
-        menu.append(Some(tr(msg!("Print…"))), Some("shortcuts.print"));
-        menu.append(Some(tr(msg!("Export as PDF…"))), Some("shortcuts.export"));
+        let mode_section = gio::Menu::new();
+        mode_section.append(Some(tr(msg!("Add Mode…"))), Some("shortcuts.add-mode"));
+        menu.append_section(None, &mode_section);
+        let sheet = gio::Menu::new();
+        sheet.append(Some(tr(msg!("Print…"))), Some("shortcuts.print"));
+        sheet.append(Some(tr(msg!("Export as PDF…"))), Some("shortcuts.export"));
+        menu.append_section(None, &sheet);
         let more = gtk::MenuButton::new();
         more.set_icon_name("view-more-symbolic");
         more.set_menu_model(Some(&menu));
-        more.set_tooltip_text(Some(tr(msg!("Print or export the shortcuts"))));
+        more.set_tooltip_text(Some(tr(msg!("Add a mode, print or export the shortcuts"))));
         more.update_property(&[gtk::accessible::Property::Label(tr(msg!(
-            "Print or export the shortcuts"
+            "Add a mode, print or export the shortcuts"
         )))]);
         let bar = gtk::Box::new(gtk::Orientation::Horizontal, 12);
         bar.add_css_class("st-shortcut-bar");
@@ -266,14 +274,24 @@ impl ShortcutList {
         &self.add
     }
 
-    /// The menu button with _Print…_ and _Export as PDF…_.
+    /// The menu button with _Add Mode…_, _Print…_ and _Export as PDF…_.
     pub fn more_button(&self) -> &gtk::MenuButton {
         &self.more
     }
 
-    /// The actions _Print…_ and _Export as PDF…_ of the menu: the cheat sheet of the bindings
-    /// of `model` in effect, over the window of the page.
+    /// The actions of the menu: _Add Mode…_, which opens its dialog, and _Print…_ and _Export as
+    /// PDF…_, the cheat sheet of the bindings of `model` in effect, over the window of the page.
     fn add_sheet_actions(&self, model: &Model) {
+        let add_mode = gio::SimpleAction::new("add-mode", None);
+        let list = self.clone();
+        add_mode.connect_activate(glib::clone!(
+            #[weak]
+            model,
+            move |_, _| {
+                ModeDialog::open(&list.root, &model, list.keymap.clone());
+            }
+        ));
+        self.sheet_actions.add_action(&add_mode);
         for (name, export) in [("print", false), ("export", true)] {
             let action = gio::SimpleAction::new(name, None);
             let list = self.clone();
@@ -317,7 +335,6 @@ impl ShortcutList {
                 action.set_enabled(any);
             }
         }
-        self.more.set_sensitive(any);
     }
 
     /// The rows shown, each with the index of its binding in [`Model::bindings`].
@@ -446,8 +463,9 @@ impl ShortcutList {
             .collect();
         self.show_empty(listing.rows().is_empty(), matching.is_empty());
         let mut first = true;
-        for (title, rows) in groups(listing, &matching) {
-            self.add_list(model, listing, &title, &rows, writable, first);
+        for (title, mode, rows) in groups(listing, &matching) {
+            let heading = self.heading(model, listing, &title, mode.as_deref(), writable, first);
+            self.add_list(model, listing, &heading, &title, &rows, writable);
             first = false;
         }
     }
@@ -472,24 +490,66 @@ impl ShortcutList {
         }
     }
 
-    /// Adds a heading `title` and a list of `rows`; `first` is the first list of the page.
-    fn add_list(
+    /// The heading `title` of a group; `first` is the first of the page. The group of a binding
+    /// mode has _Remove Mode…_ at its end while it can be removed.
+    fn heading(
         &self,
         model: &Model,
         listing: &Listing,
         title: &str,
-        rows: &[(usize, &Row)],
+        mode: Option<&str>,
         writable: bool,
         first: bool,
-    ) {
-        let heading = gtk::Label::new(Some(title));
-        heading.set_xalign(0.0);
+    ) -> gtk::Box {
+        let label = gtk::Label::new(Some(title));
+        label.set_xalign(0.0);
+        label.set_hexpand(true);
+        label.add_css_class("heading");
+        label.set_accessible_role(gtk::AccessibleRole::Heading);
+        let heading = gtk::Box::new(gtk::Orientation::Horizontal, 8);
         heading.add_css_class("st-shortcut-heading");
-        heading.add_css_class("heading");
         if first {
             heading.add_css_class("st-first");
         }
-        heading.set_accessible_role(gtk::AccessibleRole::Heading);
+        heading.append(&label);
+        let Some(mode) = mode else {
+            return heading;
+        };
+        if !writable || modes::removal(listing, mode).is_empty() {
+            return heading;
+        }
+        let button = gtk::Button::new();
+        let content = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+        content.append(&gtk::Image::from_icon_name("user-trash-symbolic"));
+        content.append(&gtk::Label::new(Some(tr(msg!("Remove Mode…")))));
+        button.set_child(Some(&content));
+        button.add_css_class("flat");
+        button.add_css_class("st-remove-mode");
+        button.update_property(&[gtk::accessible::Property::Label(&trf(
+            msg!("Remove the mode \u{201c}{mode}\u{201d}…"),
+            &[("mode", &mode)],
+        ))]);
+        let mode = mode.to_owned();
+        let keymap = self.keymap.clone();
+        button.connect_clicked(glib::clone!(
+            #[weak]
+            model,
+            move |button| confirm_mode_removal(button, &model, &mode, &keymap)
+        ));
+        heading.append(&button);
+        heading
+    }
+
+    /// Adds the `heading` of a group titled `title` and a list of its `rows`.
+    fn add_list(
+        &self,
+        model: &Model,
+        listing: &Listing,
+        heading: &gtk::Box,
+        title: &str,
+        rows: &[(usize, &Row)],
+        writable: bool,
+    ) {
         let list = gtk::ListBox::new();
         list.set_selection_mode(gtk::SelectionMode::None);
         list.add_css_class("st-section");
@@ -522,18 +582,106 @@ impl ShortcutList {
                 }
             }
         ));
-        self.lists.append(&heading);
+        self.lists.append(heading);
         self.lists.append(&list);
     }
+}
+
+/// Asks whether to remove the binding mode `mode` of `model`, naming what goes and what stays,
+/// and removes it on yes ([`modes::remove`]).
+fn confirm_mode_removal(
+    button: &gtk::Button,
+    model: &Model,
+    mode: &str,
+    keymap: &Rc<Option<GdkKeymap>>,
+) {
+    let keymap = (**keymap).as_ref().map(|keymap| keymap as &dyn Keymap);
+    let Some(listing) = model.bindings(keymap) else {
+        return;
+    };
+    let removal = modes::removal(&listing, mode);
+    if removal.is_empty() {
+        return;
+    }
+    let keys_of = |indexes: &[usize]| -> String {
+        indexes
+            .iter()
+            .filter_map(|index| listing.rows().get(*index))
+            .map(|row| labels(row, &listing, keymap).join(" + "))
+            .collect::<Vec<_>>()
+            .join(", ")
+    };
+    let count = removal.bindings.len();
+    let mut detail = if removal.entries.is_empty() {
+        ntrf(
+            msg_plural!(
+                "Its {count} shortcut is removed.",
+                "Its {count} shortcuts are removed."
+            ),
+            count,
+            &[("count", &count)],
+        )
+    } else {
+        ntrf(
+            msg_plural!(
+                "Its {count} shortcut is removed, and the keys that enter it: {keys}.",
+                "Its {count} shortcuts are removed, and the keys that enter it: {keys}."
+            ),
+            count,
+            &[("count", &count), ("keys", &keys_of(&removal.entries))],
+        )
+    };
+    detail.push(' ');
+    detail.push_str(tr(msg!(
+        "Your config stays as it is: each of your shortcuts can be put back from its row."
+    )));
+    if !removal.kept.is_empty() {
+        detail.push_str("\n\n");
+        detail.push_str(&trf(
+            msg!("These keys can't be changed here and stay: {keys}."),
+            &[("keys", &keys_of(&removal.kept))],
+        ));
+    }
+    let dialog = gtk::AlertDialog::builder()
+        .message(trf(
+            msg!("Remove the mode \u{201c}{mode}\u{201d}?"),
+            &[("mode", &mode)],
+        ))
+        .detail(detail)
+        .buttons([tr(msg!("Cancel")), tr(msg!("Remove"))])
+        .cancel_button(0)
+        .default_button(0)
+        .modal(true)
+        .build();
+    let window = button.root().and_downcast::<gtk::Window>();
+    let mode = mode.to_owned();
+    dialog.choose(
+        window.as_ref(),
+        gio::Cancellable::NONE,
+        glib::clone!(
+            #[weak]
+            model,
+            move |answer| {
+                if answer == Ok(1) {
+                    store(&model, |listing, items| {
+                        modes::remove(listing, items, &mode)
+                    });
+                }
+            }
+        ),
+    );
 }
 
 /// The rows of one group of the list, by their index in the listing.
 type GroupRows<'a> = Vec<(usize, &'a Row)>;
 
-/// The groups of the list with the rows of `matching` in them, each with its title: the
-/// categories of the default mode (with "other" under "system", so the list has few groups),
-/// then one per mode. Empty groups are left out.
-fn groups<'a>(listing: &Listing, matching: &[(usize, &'a Row)]) -> Vec<(String, GroupRows<'a>)> {
+/// The groups of the list with the rows of `matching` in them, each with its title and, for a
+/// binding mode, its name: the categories of the default mode (with "other" under "system", so
+/// the list has few groups), then one per mode. Empty groups are left out.
+fn groups<'a>(
+    listing: &Listing,
+    matching: &[(usize, &'a Row)],
+) -> Vec<(String, Option<String>, GroupRows<'a>)> {
     let mut groups = Vec::new();
     for category in Category::ALL {
         if category == Category::Other {
@@ -542,7 +690,7 @@ fn groups<'a>(listing: &Listing, matching: &[(usize, &'a Row)]) -> Vec<(String, 
         let rows: GroupRows<'a> = matching
             .iter()
             .filter(|(_, row)| {
-                row.mode == DEFAULT_MODE
+                row.mode() == DEFAULT_MODE
                     && (row.category() == category
                         || (category == Category::System && row.category() == Category::Other))
             })
@@ -553,20 +701,21 @@ fn groups<'a>(listing: &Listing, matching: &[(usize, &'a Row)]) -> Vec<(String, 
         } else {
             tr(category.title())
         };
-        groups.push((title.to_owned(), rows));
+        groups.push((title.to_owned(), None, rows));
     }
     for mode in listing.modes() {
         let rows: GroupRows<'a> = matching
             .iter()
-            .filter(|(_, row)| row.mode == mode)
+            .filter(|(_, row)| row.mode() == mode)
             .copied()
             .collect();
         groups.push((
             trf(msg!("Mode \u{201c}{mode}\u{201d}"), &[("mode", &mode)]),
+            Some(mode),
             rows,
         ));
     }
-    groups.retain(|(_, rows)| !rows.is_empty());
+    groups.retain(|(_, _, rows)| !rows.is_empty());
     groups
 }
 
@@ -748,10 +897,6 @@ fn status_lines(row: &Row, listing: &Listing, keymap: Option<&dyn Keymap>) -> Ve
             msg!("{place}, read after Sway Things' file: change it there"),
             &[("place", &place)],
         ),
-        RowKind::Hand if row.mode != DEFAULT_MODE => trf(
-            msg!("{place}; bindings of modes are changed in your config for now"),
-            &[("place", &place)],
-        ),
         RowKind::Hand => place,
         RowKind::Added { .. } => tr(msg!("Added here")).to_owned(),
         RowKind::Changed { original, .. } => {
@@ -812,8 +957,8 @@ fn locked_reason(row: &Row) -> Option<String> {
             "Read after Sway Things' file, so it can only be changed in your config."
         ))
         .to_owned(),
-        RowKind::Hand if row.mode != DEFAULT_MODE => tr(msg!(
-            "Bindings of modes can only be changed in your config for now."
+        RowKind::Hand if !is_mode_name(row.mode()) => tr(msg!(
+            "The name of its mode can't be written here, so it can only be changed in your config."
         ))
         .to_owned(),
         RowKind::Hand => tr(msg!(

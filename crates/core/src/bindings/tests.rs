@@ -30,7 +30,7 @@ fn line(text: &str) -> Line {
 }
 
 fn id(text: &str) -> Identity {
-    line(text).identity(DEFAULT_MODE, None)
+    line(text).identity(None)
 }
 
 #[test]
@@ -91,8 +91,8 @@ fn mouse_bindings_are_read_like_sway() {
     assert_eq!(button.combo.device, Device::Mouse);
     assert_eq!(button.combo.keys, [Key::Button(0x111)]);
     assert_eq!(
-        line("bindsym Mod4+BTN_RIGHT kill").identity(DEFAULT_MODE, None),
-        line("bindsym Mod4+button3 kill").identity(DEFAULT_MODE, None),
+        line("bindsym Mod4+BTN_RIGHT kill").identity(None),
+        line("bindsym Mod4+button3 kill").identity(None),
     );
     // A button on the title bar is another binding than over the whole window.
     assert_ne!(
@@ -177,8 +177,8 @@ fn a_keymap_names_keycodes_and_translates_to_code() {
         .collect();
     assert_eq!(labels, ["Super", "A"]);
     assert_eq!(
-        line("bindsym --to-code Mod4+a x").identity(DEFAULT_MODE, Some(&Us)),
-        line("bindcode Mod4+38 y").identity(DEFAULT_MODE, Some(&Us)),
+        line("bindsym --to-code Mod4+a x").identity(Some(&Us)),
+        line("bindcode Mod4+38 y").identity(Some(&Us)),
     );
 }
 
@@ -405,7 +405,12 @@ fn the_table_follows_sway_through_a_config() {
     let keys: Vec<(&str, &str)> = table
         .entries
         .iter()
-        .map(|entry| (entry.bound.mode.as_str(), entry.bound.line.keys.as_str()))
+        .map(|entry| {
+            (
+                entry.bound.line.mode.as_str(),
+                entry.bound.line.keys.as_str(),
+            )
+        })
         .collect();
     assert_eq!(
         keys,
@@ -455,17 +460,28 @@ fn items_are_checked_and_written_back() {
         "unbindsym Mod4+d",
         "unbindcode --locked 121",
         "bindsym --input-device=1:1:AT_Translated_Set_2_keyboard Mod4+x kill",
+        "mode \"resize\" bindsym h resize shrink width 10px",
+        "mode \"two words\" unbindsym Escape",
+        "mode \"resize\" unbindsym x => mode \"launch\" bindsym f exec firefox",
     ] {
-        let line = ours::parse_item(item).unwrap();
-        assert_eq!(ours::item_text(&line), item);
+        let parsed = ours::parse(item).unwrap();
+        assert_eq!(parsed.text(), item);
         assert_eq!(ours::check_item(item), Ok(()));
     }
+    // The mode's name may come without quotes; it is written with them.
+    let line = ours::parse_item("mode resize bindsym x kill").unwrap();
+    assert_eq!(line.mode, "resize");
+    assert_eq!(ours::item_text(&line), "mode \"resize\" bindsym x kill");
     for item in [
         "exec foot",
         "bindsym $mod+Return",
         "bindsym \"$mod+Return\" exec foot",
         "bindsym $mod+Return exec a\\b",
-        "mode resize bindsym x kill",
+        "mode --pango_markup \"x\" bindsym x kill",
+        "mode \"\" bindsym x kill",
+        "mode \"$m\" bindsym x kill",
+        "mode resize",
+        "mode resize mode default",
         "bindsym --input-device=\"a b\" x kill",
         "",
     ] {
@@ -790,7 +806,7 @@ fn the_listing_shows_changes_removals_and_clashes() {
     assert!(rows[4].editable());
     // What a new binding of Mod4+x would clash with.
     let new = ours::parse_item("bindsym $mod+x exec foot").unwrap();
-    let users = listing.users_of(&new, DEFAULT_MODE, None, None);
+    let users = listing.users_of(&new, None, None);
     assert_eq!(users.len(), 1);
     assert_eq!(users[0].kind, RowKind::Added { item: 1 });
 }
@@ -1124,4 +1140,304 @@ fn only_keys_nobody_types_with_stand_alone() {
         assert!(!alone(keys), "{keys}");
     }
     assert!(alone("Shift+F5"));
+}
+
+#[test]
+fn bindings_of_modes_are_sent_live_like_config_lines() {
+    let dir = tempfile::tempdir().unwrap();
+    let before = state(&dir);
+    let locations = locations();
+    let status = status(USER_MODES, &locations);
+    let directives = &status.config().directives;
+    let position = status.position(crate::registry::ConfigFile::Bindings);
+    let sent = |from: &State, to: &State| -> Vec<String> {
+        live::commands(directives, position, from, to)
+            .unwrap()
+            .iter()
+            .map(|command| command.render(Target::Ipc).unwrap())
+            .collect()
+    };
+
+    // After `mode`, sway keeps the quotes of an IPC message, so the command goes unquoted,
+    // read like a config line; one that sway would split at a comma waits for a reload.
+    let mut leave = before.clone();
+    set_items(
+        &mut leave,
+        &["mode \"launch\" bindsym Escape mode \"default\""],
+    );
+    assert_eq!(
+        sent(&before, &leave),
+        ["mode \"launch\" bindsym --no-warn Escape mode \"default\""]
+    );
+    let mut variable = before.clone();
+    set_items(
+        &mut variable,
+        &["mode \"launch\" bindsym r exec \"echo $HOME; true\""],
+    );
+    assert_eq!(
+        sent(&before, &variable),
+        ["mode \"launch\" bindsym --no-warn r exec \"echo $$HOME; true\""]
+    );
+    let mut split = before.clone();
+    set_items(
+        &mut split,
+        &["mode \"launch\" bindsym r resize grow width 10px, mode default"],
+    );
+    assert_eq!(
+        live::commands(directives, position, &before, &split),
+        Err(LineError::NotLive)
+    );
+    let lines: Vec<String> = ours::file_lines(&split)
+        .iter()
+        .map(|line| line.command().unwrap().render(Target::Config).unwrap())
+        .collect();
+    assert_eq!(
+        lines,
+        ["mode \"launch\" bindsym r resize grow width 10px, mode default"]
+    );
+}
+
+const USER_MODES: &str = "set $mod Mod4\n\
+    bindsym $mod+r mode resize\n\
+    bindsym h focus left\n\
+    mode \"resize\" {\n\
+        bindsym h resize shrink width 10px\n\
+        bindsym Escape mode default\n\
+    }\n\
+    include ~/.config/sway/sway-things/*.conf\n";
+
+#[test]
+fn bindings_of_modes_are_listed_changed_moved_and_sent_live() {
+    let dir = tempfile::tempdir().unwrap();
+    let before = state(&dir);
+    let locations = locations();
+    let status = status(USER_MODES, &locations);
+    let path = locations.path(crate::registry::ConfigFile::Bindings);
+    let listing = |state: &State| Listing::new(&status, state, &path, None);
+    let row_of = |listing: &Listing, mode: &str, keys: &str| {
+        listing
+            .rows()
+            .iter()
+            .position(|row| row.mode() == mode && row.line.keys == keys && row.in_effect)
+            .unwrap()
+    };
+
+    // The user's binding of a mode can be changed here, in its mode.
+    let now = listing(&before);
+    let h = row_of(&now, "resize", "h");
+    assert!(now.rows()[h].editable());
+    assert_eq!(now.modes(), ["resize"]);
+    let wider = ours::parse_item("mode resize bindsym h resize shrink width 20px").unwrap();
+    let items = edit::change(&now, &ours::items(&before), h, &wider, None);
+    let change =
+        "mode \"resize\" unbindsym h => mode \"resize\" bindsym h resize shrink width 20px";
+    assert_eq!(items, [change]);
+
+    // The same keys in another mode are another binding: nothing of the user's goes.
+    let in_default = ours::parse_item("bindsym Escape exec \"swaylock\"").unwrap();
+    assert_eq!(
+        edit::add(&now, &[], &in_default, None),
+        ["bindsym Escape exec \"swaylock\""]
+    );
+    assert_eq!(now.users_of(&in_default, None, None).len(), 0);
+    assert_eq!(now.users_of(&wider, None, Some(h)).len(), 0);
+    assert_eq!(now.users_of(&wider, None, None).len(), 1);
+
+    // The generated file and a running sway get the lines in the mode.
+    let mut changed = before.clone();
+    set_items(&mut changed, &[change]);
+    let lines: Vec<String> = ours::file_lines(&changed)
+        .iter()
+        .map(|line| line.command().unwrap().render(Target::Config).unwrap())
+        .collect();
+    assert_eq!(
+        lines,
+        [
+            "mode \"resize\" bindsym --no-warn h nop",
+            "mode \"resize\" unbindsym h",
+            "mode \"resize\" bindsym h resize shrink width 20px",
+        ]
+    );
+    let directives = &status.config().directives;
+    let position = status.position(crate::registry::ConfigFile::Bindings);
+    let sent = |from: &State, to: &State| -> Vec<String> {
+        live::commands(directives, position, from, to)
+            .unwrap()
+            .iter()
+            .map(|command| command.render(Target::Ipc).unwrap())
+            .collect()
+    };
+    // Only the difference: the same keys bound again with the new command.
+    assert_eq!(
+        sent(&before, &changed),
+        ["mode \"resize\" bindsym --no-warn h resize shrink width 20px"]
+    );
+    let now = listing(&changed);
+    let h = row_of(&now, "resize", "h");
+    assert!(matches!(now.rows()[h].kind, RowKind::Changed { .. }));
+    assert!(edit::can_restore(&now.rows()[h]));
+
+    // A binding of Sway Things moves to a mode of its own, which then is listed and sent.
+    let mut ours_state = before.clone();
+    set_items(&mut ours_state, &["bindsym $mod+x kill"]);
+    let now = listing(&ours_state);
+    let x = row_of(&now, DEFAULT_MODE, "Mod4+x");
+    let moved = ours::parse_item("mode launch bindsym x kill").unwrap();
+    let items = edit::change(&now, &ours::items(&ours_state), x, &moved, None);
+    assert_eq!(items, ["mode \"launch\" bindsym x kill"]);
+    let mut moved_state = before.clone();
+    set_items(&mut moved_state, &["mode \"launch\" bindsym x kill"]);
+    assert_eq!(listing(&moved_state).modes(), ["resize", "launch"]);
+    assert_eq!(
+        sent(&ours_state, &moved_state),
+        [
+            "bindsym --no-warn Mod4+x \"nop\"",
+            "unbindsym Mod4+x",
+            "mode \"launch\" bindsym --no-warn x kill",
+        ]
+    );
+}
+
+#[test]
+fn a_new_mode_is_its_bindings_and_the_keys_that_enter_it() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut state = state(&dir);
+    let locations = locations();
+    let status = status(USER_MODES, &locations);
+    let path = locations.path(crate::registry::ConfigFile::Bindings);
+    let listing = Listing::new(&status, &state, &path, None);
+    let enter = ours::parse_item("bindsym $mod+l nop").unwrap();
+
+    let items = modes::add(
+        &listing,
+        &[],
+        "launch",
+        &enter,
+        true,
+        modes::Start::Nothing,
+        None,
+    )
+    .unwrap();
+    assert_eq!(
+        items,
+        [
+            "bindsym $mod+l mode \"launch\"",
+            "mode \"launch\" bindsym Return mode \"default\"",
+            "mode \"launch\" bindsym Escape mode \"default\"",
+        ]
+    );
+    for item in &items {
+        assert_eq!(ours::check_item(item), Ok(()), "{item}");
+    }
+
+    // The resize keys of sway's sample config; keys the user binds are changed, not edited.
+    let on_r = ours::parse_item(&format!("bindsym {} nop", modes::RESIZE_KEYS)).unwrap();
+    let items = modes::add(
+        &listing,
+        &[],
+        "grow",
+        &on_r,
+        false,
+        modes::Start::Resize,
+        None,
+    )
+    .unwrap();
+    assert_eq!(items[0], "unbindsym Mod4+r => bindsym $mod+r mode \"grow\"");
+    assert_eq!(items[1], "mode \"grow\" bindsym h resize shrink width 10px");
+    assert_eq!(items.len(), 9);
+    set_items(
+        &mut state,
+        &items.iter().map(String::as_str).collect::<Vec<_>>(),
+    );
+    let now = Listing::new(&status, &state, &path, None);
+    assert_eq!(now.modes(), ["resize", "grow"]);
+    assert!(
+        now.rows()
+            .iter()
+            .filter(|row| row.mode() == "grow")
+            .all(|row| row.in_effect)
+    );
+
+    // A name sway's mode can't take, the default mode, a mode there is.
+    for name in ["", "--pango_markup", "a\"b", "$mode", "default", "resize"] {
+        assert!(
+            modes::add(
+                &listing,
+                &[],
+                name,
+                &enter,
+                true,
+                modes::Start::Nothing,
+                None
+            )
+            .is_err(),
+            "{name}"
+        );
+    }
+}
+
+#[test]
+fn removing_a_mode_removes_its_bindings_and_the_keys_that_enter_it() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut state = state(&dir);
+    let locations = locations();
+    let status = status(USER_MODES, &locations);
+    let path = locations.path(crate::registry::ConfigFile::Bindings);
+
+    // The user's mode: its bindings and the keys that enter it get unbinds.
+    let listing = Listing::new(&status, &state, &path, None);
+    let removal = modes::removal(&listing, "resize");
+    assert_eq!((removal.bindings.len(), removal.entries.len()), (2, 1));
+    assert!(removal.kept.is_empty() && !removal.is_empty());
+    let items = modes::remove(&listing, &[], "resize");
+    assert_eq!(
+        items,
+        [
+            "mode \"resize\" unbindsym h",
+            "mode \"resize\" unbindsym Escape",
+            "unbindsym Mod4+r",
+        ]
+    );
+    set_items(
+        &mut state,
+        &items.iter().map(String::as_str).collect::<Vec<_>>(),
+    );
+    let now = Listing::new(&status, &state, &path, None);
+    assert!(modes::removal(&now, "resize").is_empty());
+    assert!(
+        now.rows()
+            .iter()
+            .filter(|row| row.mode() == "resize")
+            .all(|row| matches!(row.kind, RowKind::Removed { .. }))
+    );
+
+    // A mode of Sway Things goes with its items; the others stay.
+    let enter = ours::parse_item("bindsym $mod+l nop").unwrap();
+    let mut items = modes::add(
+        &now,
+        &items,
+        "launch",
+        &enter,
+        true,
+        modes::Start::Nothing,
+        None,
+    )
+    .unwrap();
+    items.push("bindsym $mod+x kill".to_owned());
+    set_items(
+        &mut state,
+        &items.iter().map(String::as_str).collect::<Vec<_>>(),
+    );
+    let with_launch = Listing::new(&status, &state, &path, None);
+    let removal = modes::removal(&with_launch, "launch");
+    assert_eq!((removal.bindings.len(), removal.entries.len()), (2, 1));
+    assert_eq!(
+        modes::remove(&with_launch, &items, "launch"),
+        [
+            "mode \"resize\" unbindsym h",
+            "mode \"resize\" unbindsym Escape",
+            "unbindsym Mod4+r",
+            "bindsym $mod+x kill",
+        ]
+    );
 }

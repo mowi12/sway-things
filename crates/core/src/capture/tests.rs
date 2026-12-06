@@ -7,7 +7,7 @@ use gio::glib;
 
 use super::shortcuts::{self, Shortcut};
 use super::*;
-use crate::bindings::{ClashKind, DEFAULT_MODE, Listing, RowKind};
+use crate::bindings::{ClashKind, Listing, RowKind};
 use crate::command::Target as Render;
 use crate::generate::{self, Locations};
 use crate::include::IncludeStatus;
@@ -239,7 +239,7 @@ fn the_keyboard_shortcuts_page_lists_the_keys_with_what_they_replace() {
     assert!(!user.in_effect);
     // The Keyboard Shortcuts page's dialog sees the key as taken.
     let new = crate::bindings::ours::parse_item("bindsym Print exec foot").unwrap();
-    let users = listing.users_of(&new, DEFAULT_MODE, None, None);
+    let users = listing.users_of(&new, None, None);
     assert_eq!(users.len(), 1);
     assert_eq!(users[0].kind, RowKind::Feature { key: KEY_REGION });
 }

@@ -115,6 +115,11 @@ pub(crate) fn check_shortcuts() -> Vec<(String, Outcome)> {
             "shortcuts: the cheat sheet is offered and written as a PDF".to_owned(),
             check_shortcut_sheet(),
         ),
+        (
+            "shortcuts: bindings go into modes, Add Mode makes one, its group removes it"
+                .to_owned(),
+            check_shortcut_modes(),
+        ),
     ]
 }
 
@@ -547,6 +552,112 @@ pub(crate) fn check_shortcut_removal() -> Outcome {
         "  a new shortcut doesn't listen for its keys at once",
     )?;
     new.window().close();
+    window.destroy();
+    Ok(())
+}
+
+pub(crate) fn check_shortcut_modes() -> Outcome {
+    let page = shortcut_fixture()?;
+    let window = open(&page, Page::KeyboardShortcuts)?;
+    let mut expected = page.model.binding_items();
+    // The user's binding of the resize mode can be changed here; its dialog shows the mode.
+    let index = binding_row(&page.model, "Escape")?;
+    let escape = editor(&page, &window, Some(index));
+    ensure(
+        !escape.is_read_only()
+            && escape.mode_dropdown().is_visible()
+            && escape.mode_dropdown().selected() == 1,
+        "  the binding of the resize mode isn't offered in its mode",
+    )?;
+    escape.window().close();
+    // A key alone binds in a mode, not in the default one.
+    let new = editor(&page, &window, None);
+    new.set_keys("h");
+    new.set_sway("resize shrink width 10px");
+    ensure(
+        !new.save_button().is_sensitive(),
+        "  a bare letter can be saved in the default mode",
+    )?;
+    new.mode_dropdown().set_selected(1);
+    ensure(
+        new.save_button().is_sensitive(),
+        &format!(
+            "  a key of the resize mode can't be saved: {:?}",
+            new.error()
+        ),
+    )?;
+    new.save_button().emit_clicked();
+    wait_for_model(&page.model)?;
+    expected.push("mode \"resize\" bindsym h resize shrink width 10px".to_owned());
+    let items = page.model.binding_items();
+    ensure(items == expected, &format!("  stored {items:?}"))?;
+
+    // Only the group of the mode offers to remove it.
+    let removers = window
+        .content()
+        .map(|content| all::<gtk::Button>(&content))
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|button| button.has_css_class("st-remove-mode"))
+        .count();
+    ensure(
+        removers == 1,
+        &format!("  {removers} buttons remove a mode"),
+    )?;
+
+    // Add Mode: with a resize mode there already, it opens empty.
+    let keymap = std::rc::Rc::new(GdkKeymap::of_default());
+    let dialog = ModeDialog::open(&window, &page.model, keymap.clone());
+    ensure(
+        dialog.name_entry().text().is_empty() && !dialog.resize_choice().is_active(),
+        "  Add Mode offers a second resize mode",
+    )?;
+    dialog.name_entry().set_text("resize");
+    dialog.set_keys("$mod+l");
+    ensure(
+        !dialog.add_button().is_sensitive() && dialog.status().is_some(),
+        "  a mode of a name there is can be added",
+    )?;
+    dialog.name_entry().set_text("launch");
+    ensure(
+        dialog.add_button().is_sensitive(),
+        &format!("  the new mode can't be added: {:?}", dialog.status()),
+    )?;
+    dialog.add_button().emit_clicked();
+    wait_for_model(&page.model)?;
+    expected.extend([
+        "bindsym $mod+l mode \"launch\"".to_owned(),
+        "mode \"launch\" bindsym Return mode \"default\"".to_owned(),
+        "mode \"launch\" bindsym Escape mode \"default\"".to_owned(),
+    ]);
+    let items = page.model.binding_items();
+    ensure(items == expected, &format!("  stored {items:?}"))?;
+    window.destroy();
+
+    // Without a resize mode, Add Mode opens as sway's: resize, Super+R, the resize keys.
+    let plain = fixture(
+        SWAY,
+        "version = 1\n",
+        "set $mod Mod4\nbindsym $mod+Return exec foot\n",
+        true,
+    )?;
+    let window = open(&plain, Page::KeyboardShortcuts)?;
+    let dialog = ModeDialog::open(&window, &plain.model, keymap);
+    ensure(
+        dialog.name_entry().text() == "resize"
+            && dialog.resize_choice().is_active()
+            && dialog.leave_choice().is_active()
+            && dialog.add_button().is_sensitive(),
+        "  Add Mode doesn't offer the resize mode",
+    )?;
+    dialog.add_button().emit_clicked();
+    wait_for_model(&plain.model)?;
+    let items = plain.model.binding_items();
+    ensure(
+        items.len() == 11
+            && items.first().map(String::as_str) == Some("bindsym $mod+r mode \"resize\""),
+        &format!("  stored {items:?}"),
+    )?;
     window.destroy();
     Ok(())
 }

@@ -99,8 +99,6 @@ pub struct Clash {
 /// A row of the list of bindings.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Row {
-    /// The mode the binding is in.
-    pub mode: String,
     /// The binding as it is now: for a changed one, the new keys and command.
     pub line: Line,
     /// Where it is: the user's line, or the line of the generated file.
@@ -114,6 +112,11 @@ pub struct Row {
 }
 
 impl Row {
+    /// The mode the binding is in.
+    pub fn mode(&self) -> &str {
+        &self.line.mode
+    }
+
     /// What kind of thing it does.
     pub fn category(&self) -> Category {
         self.line
@@ -127,13 +130,12 @@ impl Row {
         self.line.command.as_deref().and_then(describe)
     }
 
-    /// Whether Sway Things can change or remove it: a binding of the user's in the default
-    /// mode, read before the generated files, whose keys can be written without quotes.
+    /// Whether Sway Things can change or remove it: a binding of the user's read before the
+    /// generated files, whose mode and keys can be written without quotes.
     pub fn editable(&self) -> bool {
         match self.kind {
             RowKind::Hand => {
-                self.mode == DEFAULT_MODE
-                    && !self.source.after_ours
+                !self.source.after_ours
                     && crate::sway_config::bindings::keys::is_plain(&self.line.keys)
                     && self
                         .line
@@ -154,7 +156,7 @@ impl Row {
         let mut haystack = vec![
             self.line.keys.to_lowercase(),
             self.line.command.clone().unwrap_or_default().to_lowercase(),
-            self.mode.to_lowercase(),
+            self.line.mode.to_lowercase(),
         ];
         haystack.extend(labels.iter().map(|label| label.to_lowercase()));
         if let Some(description) = self.description() {
@@ -189,7 +191,6 @@ fn our_bound(lines: &[FileLine], path: &Arc<Path>) -> Vec<Bound> {
                 .render(crate::command::Target::Config)
                 .ok()?;
             Some(Bound {
-                mode: DEFAULT_MODE.to_owned(),
                 line: line.clone(),
                 source: Source {
                     file: Arc::clone(path),
@@ -276,8 +277,8 @@ impl Listing {
     pub fn modes(&self) -> Vec<String> {
         let mut modes: Vec<String> = Vec::new();
         for row in &self.rows {
-            if row.mode != DEFAULT_MODE && !modes.contains(&row.mode) {
-                modes.push(row.mode.clone());
+            if row.mode() != DEFAULT_MODE && !modes.iter().any(|mode| mode == row.mode()) {
+                modes.push(row.mode().to_owned());
             }
         }
         modes
@@ -366,7 +367,6 @@ impl Listing {
                 entry_of(Origin::Placeholder(item)).and_then(|index| self.table.entries.get(index))
             {
                 rows.push(Row {
-                    mode: DEFAULT_MODE.to_owned(),
                     line: placeholder.bound.line.unbinding(),
                     source: Source {
                         origin: Origin::Item(item),
@@ -405,7 +405,6 @@ impl Listing {
             }
         }
         Some(Row {
-            mode: entry.bound.mode.clone(),
             line: entry.bound.line.clone(),
             source: entry.bound.source.clone(),
             kind,
@@ -426,7 +425,7 @@ impl Listing {
             .map(|(index, row)| {
                 (
                     index,
-                    row.line.identity(&row.mode, keymap),
+                    row.line.identity(keymap),
                     row.source.clone(),
                     row.line.command.clone(),
                 )
@@ -467,24 +466,23 @@ impl Listing {
         }
     }
 
-    /// The rows in effect that `line` (in `mode`) would clash with: the same binding for sway,
+    /// The rows in effect that `line` (in its mode) would clash with: the same binding for sway,
     /// a keysym and a keycode binding of the same key, or one that differs only in `--locked`.
     /// `skip` is the row being edited, which the new binding replaces.
     pub fn users_of(
         &self,
         line: &Line,
-        mode: &str,
         keymap: Option<&dyn Keymap>,
         skip: Option<usize>,
     ) -> Vec<&Row> {
         let line = ours::resolve(line, self.modifier);
-        let identity = line.identity(mode, keymap);
+        let identity = line.identity(keymap);
         self.rows
             .iter()
             .enumerate()
             .filter(|(index, row)| row.in_effect && Some(*index) != skip)
             .filter(|(_, row)| {
-                let other = row.line.identity(&row.mode, keymap);
+                let other = row.line.identity(keymap);
                 other == identity
                     || identity.differs_in_lock_only(&other)
                     || (identity.kind != other.kind && same_key(&identity, &other, keymap))

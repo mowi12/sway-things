@@ -22,7 +22,7 @@ use crate::ipc::types::Workspace;
 use crate::registry::Value;
 use crate::state::State;
 use crate::sway_config::bindings::keys::{self, Modifiers};
-use crate::sway_config::bindings::{BindCommand, FileLine, Flags, Line, Origin};
+use crate::sway_config::bindings::{BindCommand, DEFAULT_MODE, FileLine, Flags, Line, Origin};
 
 pub use crate::registry::workspaces::{MAX_COUNT, MAX_NAME, NAME, check_name};
 
@@ -160,6 +160,7 @@ fn line(keys_text: &str, command: &str, modifier: Modifiers) -> Option<Line> {
     let combo = keys::parse(&resolved, false, false).ok()?;
     let command = BindCommand::new(command).ok()?;
     Some(Line {
+        mode: DEFAULT_MODE.to_owned(),
         unbind: false,
         code: false,
         flags: Flags::default(),

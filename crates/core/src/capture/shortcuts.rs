@@ -16,7 +16,7 @@ use super::{
 };
 use crate::registry::shortcuts::{MODIFIER, modifier};
 use crate::state::State;
-use crate::sway_config::bindings::{Action, FileLine, Flags, Line, Origin, keys};
+use crate::sway_config::bindings::{Action, DEFAULT_MODE, FileLine, Flags, Line, Origin, keys};
 
 pub use crate::registry::capture::check_keys;
 
@@ -95,6 +95,7 @@ impl Shortcut {
         let combo = keys::parse(&resolved, false, false).ok()?;
         let command = Action::Run(self.run.to_owned()).command().ok()?;
         Some(Line {
+            mode: DEFAULT_MODE.to_owned(),
             unbind: false,
             code: false,
             // Held down, a key would run its command again and again: screenshots in a row, a

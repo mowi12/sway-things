@@ -11,10 +11,12 @@
 //! - [`ours`]: the bindings Sway Things writes to `50-bindings.conf` from `shortcuts.*`.
 //! - [`live`]: the IPC commands that apply a change without a reload.
 //! - [`edit`]: the changes the page makes to the items of Sway Things.
+//! - [`modes`]: new binding modes, with the resize keys of sway's sample config to start from.
 
 pub mod edit;
 mod listing;
 pub mod live;
+pub mod modes;
 pub mod ours;
 mod table;
 #[cfg(test)]

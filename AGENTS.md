@@ -136,8 +136,11 @@ Never break these, even if a task seems to ask for it. Ask instead. They are the
 
 The workflow is in [CONTRIBUTING.md](CONTRIBUTING.md); the parts agents get wrong most:
 
-- Conventional Commits with the types from `.conventional-commit-types.json`, scope = page id or area. PRs land as merge
-  commits, so every commit must be meaningful on its own. Rebase, never merge `main` in.
+- Conventional Commits with the types from `.conventional-commit-types.json`, scope = page id or area. Rebase, never
+  merge `main` in.
+- One logical change per commit, each building on its own ([Commit size](CONTRIBUTING.md#commit-size)): the refactor
+  before the feature, the core before the GUI. Past ~500 changed lines (generated files not counted), look for a seam.
+  PRs land as merge commits, so every commit stays in `main`.
 - Branches: `<type>/<issue>-<slug of the issue's full title>`. PR title = issue title, `Closes #N`; labels, issue type
   and Effort belong on the issue, not the PR.
 - Don't hard-wrap PR descriptions, issue bodies or comments: GitHub renders every line break there.

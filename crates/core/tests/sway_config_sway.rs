@@ -26,19 +26,32 @@ fn the_parser_finds_the_modes_sway_has() -> Result<(), Box<dyn Error>> {
         let loaded = sway.version().await?.loaded_config_file_name;
         let config = parse(Path::new(&loaded), &Disk);
 
-        // The modes in the order they are first defined. sway removes the quotes around a name.
+        // The modes in the order they are first defined, by a `mode` block or a one-line
+        // `mode <name> bindsym …` (the binding fixtures). sway removes the quotes around a name.
         let mut parsed: Vec<String> = vec!["default".to_owned()];
+        let mut of_parser_conf = Vec::new();
         for directive in &config.directives {
-            if let [block, name] = directive.block.as_slice() {
-                let name = name.trim_matches('"').to_owned();
-                if block == "mode" && !parsed.contains(&name) {
-                    parsed.push(name);
-                }
+            let name = match (directive.block.as_slice(), directive.args.as_slice()) {
+                ([block, name], _) if block == "mode" => name,
+                ([], [name, _, ..]) if directive.name == "mode" => name,
+                _ => continue,
+            };
+            let name = name.trim_matches('"').to_owned();
+            let file = directive
+                .file
+                .file_name()
+                .unwrap_or_default()
+                .to_string_lossy();
+            if !file.starts_with("bindings") && !of_parser_conf.contains(&name) {
+                of_parser_conf.push(name.clone());
+            }
+            if !parsed.contains(&name) {
+                parsed.push(name);
             }
         }
         assert_eq!(parsed, sway.binding_modes().await?);
         assert_eq!(
-            parsed[1..],
+            of_parser_conf,
             [
                 "one",
                 "two words",

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-04 12:56+0100\n"
+"POT-Creation-Date: 2026-12-06 12:36+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -5931,6 +5931,7 @@ msgid "Open the editor"
 msgstr ""
 
 #: crates/core/src/registry/capture.rs crates/gui/src/widgets/apps/mod.rs
+#: crates/gui/src/widgets/shortcuts/mode_dialog.rs
 msgid "Nothing"
 msgstr ""
 
@@ -10245,6 +10246,7 @@ msgstr ""
 #: crates/core/src/registry/workspaces.rs
 #: crates/gui/src/widgets/bluetooth/mod.rs
 #: crates/gui/src/widgets/environment/variables.rs
+#: crates/gui/src/widgets/shortcuts/mode_dialog.rs
 msgid "Name"
 msgstr ""
 
@@ -11099,6 +11101,18 @@ msgid ""
 "keys and devices can only have letters, digits, _ and the + between keys"
 msgstr ""
 
+#: crates/core/src/sway_config/bindings/line.rs
+msgid ""
+"a binding of a mode whose command has a comma or semicolon outside quotes "
+"takes effect after a reload of sway"
+msgstr ""
+
+#: crates/core/src/sway_config/bindings/line.rs
+msgid ""
+"a mode's name can't be empty, start with -- or contain a quote, backslash, $ "
+"or line break"
+msgstr ""
+
 #: crates/core/src/sway_config/expand.rs
 msgid "the path needs a command to be run"
 msgstr ""
@@ -11513,6 +11527,7 @@ msgstr ""
 #: crates/gui/src/widgets/app_picker.rs crates/gui/src/widgets/apps/dialogs.rs
 #: crates/gui/src/widgets/bar/dialog.rs
 #: crates/gui/src/widgets/printers/dialogs.rs
+#: crates/gui/src/widgets/shortcuts/mode_dialog.rs
 msgid "Add"
 msgstr ""
 
@@ -11726,6 +11741,7 @@ msgstr ""
 #: crates/gui/src/widgets/environment/variables.rs
 #: crates/gui/src/widgets/printers/dialogs.rs
 #: crates/gui/src/widgets/shortcuts/editor.rs
+#: crates/gui/src/widgets/shortcuts/mod.rs
 msgid "Remove"
 msgstr ""
 
@@ -11975,6 +11991,8 @@ msgstr ""
 #: crates/gui/src/widgets/printers/dialogs.rs
 #: crates/gui/src/widgets/printers/scan.rs crates/gui/src/widgets/region/mod.rs
 #: crates/gui/src/widgets/shortcuts/editor.rs
+#: crates/gui/src/widgets/shortcuts/mod.rs
+#: crates/gui/src/widgets/shortcuts/mode_dialog.rs
 #: crates/gui/src/widgets/wallpaper/collections.rs
 #: crates/gui/src/widgets/wallpaper/preview.rs crates/gui/src/window.rs
 msgid "Cancel"
@@ -13592,6 +13610,7 @@ msgid "Keyboard backlight"
 msgstr ""
 
 #: crates/gui/src/widgets/capture.rs
+#: crates/gui/src/widgets/shortcuts/mode_dialog.rs
 msgid "Press the keys…"
 msgstr ""
 
@@ -13730,7 +13749,8 @@ msgid "All screens"
 msgstr ""
 
 #: crates/gui/src/widgets/cursor.rs crates/gui/src/widgets/printers/details.rs
-#: crates/gui/src/widgets/printers/rows.rs crates/gui/src/widgets/values.rs
+#: crates/gui/src/widgets/printers/rows.rs
+#: crates/gui/src/widgets/shortcuts/editor.rs crates/gui/src/widgets/values.rs
 #: crates/gui/src/widgets/wallpaper/pictures.rs
 msgid "Default"
 msgstr ""
@@ -16663,6 +16683,10 @@ msgid "Shortcut"
 msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/editor.rs
+msgid "Mode"
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/editor.rs
 msgid "Also on the lock screen"
 msgstr ""
 
@@ -16735,6 +16759,14 @@ msgid "Hold Super, Ctrl, Alt or Shift to see which keys are taken with them."
 msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/editor.rs
+msgid "No key of this mode is taken yet."
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/editor.rs
+msgid "Taken in this mode without a modifier:"
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/editor.rs
 #, rust-format
 msgid "No shortcut uses {modifiers} yet: every key is free."
 msgstr ""
@@ -16761,6 +16793,10 @@ msgid "Add Shortcut…"
 msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/mod.rs
+msgid "Add Mode…"
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/mod.rs
 msgid "Print…"
 msgstr ""
 
@@ -16769,7 +16805,7 @@ msgid "Export as PDF…"
 msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/mod.rs
-msgid "Print or export the shortcuts"
+msgid "Add a mode, print or export the shortcuts"
 msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/mod.rs
@@ -16786,6 +16822,46 @@ msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/mod.rs
 msgid "Try other words, or keys like “super enter”."
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/mod.rs
+msgid "Remove Mode…"
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/mod.rs
+#, rust-format
+msgid "Remove the mode “{mode}”…"
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/mod.rs
+#, rust-format
+msgid "Its {count} shortcut is removed."
+msgid_plural "Its {count} shortcuts are removed."
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/gui/src/widgets/shortcuts/mod.rs
+#, rust-format
+msgid "Its {count} shortcut is removed, and the keys that enter it: {keys}."
+msgid_plural ""
+"Its {count} shortcuts are removed, and the keys that enter it: {keys}."
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/gui/src/widgets/shortcuts/mod.rs
+msgid ""
+"Your config stays as it is: each of your shortcuts can be put back from its "
+"row."
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/mod.rs
+#, rust-format
+msgid "These keys can't be changed here and stay: {keys}."
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/mod.rs
+#, rust-format
+msgid "Remove the mode “{mode}”?"
 msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/mod.rs
@@ -16851,11 +16927,6 @@ msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/mod.rs
 #, rust-format
-msgid "{place}; bindings of modes are changed in your config for now"
-msgstr ""
-
-#: crates/gui/src/widgets/shortcuts/mod.rs
-#, rust-format
 msgid "Changed here; your config binds {was} to {command} at {place}"
 msgstr ""
 
@@ -16888,7 +16959,9 @@ msgid "Read after Sway Things' file, so it can only be changed in your config."
 msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/mod.rs
-msgid "Bindings of modes can only be changed in your config for now."
+msgid ""
+"The name of its mode can't be written here, so it can only be changed in "
+"your config."
 msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/mod.rs
@@ -16935,6 +17008,47 @@ msgstr ""
 #, rust-format
 msgid ""
 "Only on the lock screen: {place} binds the same keys otherwise, to {command}"
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/mode_dialog.rs
+msgid "Add Mode"
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/mode_dialog.rs
+msgid "Resize keys: H, J, K, L and the arrows"
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/mode_dialog.rs
+msgid "Leave with Escape and Enter"
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/mode_dialog.rs
+msgid "Enter with"
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/mode_dialog.rs
+msgid "Start with"
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/mode_dialog.rs
+msgid "Press the keys that enter the mode."
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/mode_dialog.rs
+msgid "Give the mode a name: not “default”, without quotes, backslashes or $."
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/mode_dialog.rs
+msgid "There is a mode of this name already."
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/mode_dialog.rs
+msgid "Click to set the keys"
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/mode_dialog.rs
+#, rust-format
+msgid "Keys that enter the mode: {keys}"
 msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/osd.rs

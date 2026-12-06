@@ -17,7 +17,9 @@ use sway_things_core::command::{SwayCmd, Target};
 use sway_things_core::sway_config::bindings::{Action, Line, Modifiers};
 
 /// Items as `shortcuts.bindings` stores them: every option, quotes, `;`, `$` and criteria in
-/// commands, keycodes, mouse buttons, a device and a layout group.
+/// commands, keycodes, mouse buttons, a device and a layout group, and lines of modes: an unbind
+/// (after its placeholder), names with a space and with letters beyond ASCII, and the bindings
+/// that enter and leave a mode.
 const ITEMS: &[&str] = &[
     "unbindsym --to-code Mod4+d",
     "unbindcode --locked 121",
@@ -30,6 +32,11 @@ const ITEMS: &[&str] = &[
     "bindsym --input-device=1:1:AT_Translated_Set_2_keyboard $mod+F1 workspace number 1",
     "bindsym $mod+Group2+a exec 'echo $$$x'",
     "bindsym --to-code $mod+Prior move container to workspace number 11",
+    "mode \"resize\" unbindsym --to-code x",
+    "mode \"two words\" bindsym --locked h resize shrink width 10px",
+    "mode \"two words\" bindsym Escape mode \"default\"",
+    "mode \"ünï cödé ✓\" bindsym Return mode \"default\"",
+    "bindsym $mod+r mode \"two words\"",
 ];
 
 fn lines() -> Result<Vec<SwayCmd>> {
