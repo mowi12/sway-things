@@ -125,11 +125,12 @@ enum Part {
     ExecLine(SwayText),
 }
 
-/// A binding line as a config file and an IPC message take it.
+/// A binding line as a config file and an IPC message take it; `None` for one that can't be
+/// sent over IPC.
 #[derive(Debug, Clone, PartialEq)]
 struct BindingPart {
     config: String,
-    ipc: String,
+    ipc: Option<String>,
 }
 
 /// A sway command built from typed parts.
@@ -212,10 +213,15 @@ impl SwayCmd {
     /// file (`config`) and an IPC message (`ipc`) take it. Made only by
     /// [`crate::sway_config::bindings::Line::sway_cmd`], which renders the line's keys and
     /// command for both targets.
-    pub(crate) fn rendered_binding(config: String, ipc: String) -> Self {
+    pub(crate) fn rendered_binding(config: String, ipc: Option<String>) -> Self {
+        let availability = if ipc.is_some() {
+            Availability::Anywhere
+        } else {
+            Availability::ConfigOnly
+        };
         Self {
             parts: vec![Part::Binding(Box::new(BindingPart { config, ipc }))],
-            availability: Availability::Anywhere,
+            availability,
             min_sway: SwayVersion::OLDEST_SUPPORTED,
             min_swayfx: None,
             criteria: None,
@@ -524,7 +530,9 @@ impl SwayCmd {
                     Rendering::NestedIpc => return Err(CommandError::NestedCriteria),
                 },
                 Part::Binding(binding) => match rendering {
-                    Rendering::Ipc => binding.ipc.clone(),
+                    Rendering::Ipc => binding.ipc.clone().ok_or(CommandError::Unavailable {
+                        target: Target::Ipc,
+                    })?,
                     Rendering::Config => binding.config.clone(),
                     Rendering::NestedIpc => return Err(CommandError::NestedCriteria),
                 },

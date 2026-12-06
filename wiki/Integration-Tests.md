@@ -40,6 +40,9 @@ virtual DRM node): apply over IPC, read back, validate generated files (incl. `9
   compositor detection, a command read back, sway's message for a rejected command, version gating, every typed reply,
   tick and workspace events, the device watch on a session without devices, and a `for_window` rule sent again winning
   for new windows (foot windows, whose border the rules set, since the tree doesn't report opacity)
+- Bindings of a mode sent live (`crates/core/tests/bindings_sway.rs`): their keys, pressed with `wtype` (run by sway),
+  enter the mode and leave it again. A test binary of its own, since it switches the mode the other tests expect to be
+  the default one
 - Fixtures generated from the command builders: each generated config file passes `sway --validate` on its own, every
   IPC command succeeds, and hostile strings set as bar IDs from a config and as seat names over IPC come back unchanged
 - The BlueZ backend against python-dbusmock's `bluez5` template on a private bus

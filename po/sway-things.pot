@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-04 12:56+0100\n"
+"POT-Creation-Date: 2026-12-06 12:27+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -11097,6 +11097,18 @@ msgstr ""
 #: crates/core/src/sway_config/bindings/line.rs
 msgid ""
 "keys and devices can only have letters, digits, _ and the + between keys"
+msgstr ""
+
+#: crates/core/src/sway_config/bindings/line.rs
+msgid ""
+"a binding of a mode whose command has a comma or semicolon outside quotes "
+"takes effect after a reload of sway"
+msgstr ""
+
+#: crates/core/src/sway_config/bindings/line.rs
+msgid ""
+"a mode's name can't be empty, start with -- or contain a quote, backslash, $ "
+"or line break"
 msgstr ""
 
 #: crates/core/src/sway_config/expand.rs

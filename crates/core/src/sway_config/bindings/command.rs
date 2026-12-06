@@ -242,6 +242,24 @@ impl BindCommand {
         &self.0
     }
 
+    /// Whether the command has a `,` or `;` outside quotes, where sway splits an IPC message
+    /// into commands when the command isn't quoted as one argument.
+    pub(crate) fn splits_unquoted(&self) -> bool {
+        let mut quote = None;
+        self.0.chars().any(|c| match (quote, c) {
+            (None, '"' | '\'') => {
+                quote = Some(c);
+                false
+            }
+            (Some(open), _) if c == open => {
+                quote = None;
+                false
+            }
+            (None, ',' | ';') => true,
+            _ => false,
+        })
+    }
+
     /// The command in a config line: sway replaces the variables of the line before it keeps
     /// the command, so every `$` is doubled.
     pub(crate) fn config_text(&self) -> String {

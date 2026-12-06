@@ -2,15 +2,19 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! The items of `shortcuts.bindings` as text: one binding line in sway's syntax, or a change of a
-//! binding of the user's (`unbindsym … => bindsym …`), read and written back.
+//! binding of the user's (`unbindsym … => bindsym …`), read and written back. A line of a
+//! binding mode other than the default one starts with `mode "<name>"`, as in sway
+//! (`mode "resize" bindsym h resize shrink width 10px`).
 //!
 //! It lives next to the setting, so the registry's check of the items
 //! ([`super::check_item`]) reads them without depending on the features built on it, and it uses
 //! only the binding lines of the sway layer. [`crate::bindings::ours`] re-exports everything.
 
 use crate::sway_config::bindings::keys::{self, Modifiers};
-use crate::sway_config::bindings::{BindCommand, CommandError, Line, LineError, keys_index};
-use crate::sway_config::line::split_args;
+use crate::sway_config::bindings::{
+    BindCommand, CommandError, DEFAULT_MODE, Line, LineError, is_mode_name, keys_index,
+};
+use crate::sway_config::line::{split_args, strip_quotes};
 
 /// What separates the unbind of a change item from the binding that takes its place.
 pub const CHANGE: &str = "=>";
@@ -100,8 +104,9 @@ fn parse_as(text: &str, strict: bool) -> Result<Item, LineError> {
 ///
 /// # Errors
 ///
-/// A [`LineError`] if it isn't a binding line Sway Things can write: another command, a `mode`
-/// prefix, keys or a device that need quotes, or a command it can't write back exactly.
+/// A [`LineError`] if it isn't a binding line Sway Things can write: another command, a mode
+/// whose name can't be written (or `--pango_markup`), keys or a device that need quotes, or a
+/// command it can't write back exactly.
 pub fn parse_item(text: &str) -> Result<Line, LineError> {
     parse_line(text, false)
 }
@@ -118,6 +123,19 @@ fn parse_line(text: &str, strict: bool) -> Result<Line, LineError> {
         .iter()
         .map(|word| String::from_utf8_lossy(word).into_owned())
         .collect();
+    let (mode, words) = match words.split_first() {
+        Some((first, rest)) if first.eq_ignore_ascii_case("mode") => {
+            let Some((name, rest)) = rest.split_first() else {
+                return Err(LineError::NotABinding);
+            };
+            let name = String::from_utf8_lossy(&strip_quotes(name.as_bytes())).into_owned();
+            if !is_mode_name(&name) {
+                return Err(LineError::ModeName);
+            }
+            (name, rest)
+        }
+        _ => (DEFAULT_MODE.to_owned(), words.as_slice()),
+    };
     let Some((name, args)) = words.split_first() else {
         return Err(LineError::NotABinding);
     };
@@ -133,7 +151,10 @@ fn parse_line(text: &str, strict: bool) -> Result<Line, LineError> {
             }
         })
         .collect();
-    let mut line = Line::read(name, &resolved)?;
+    let mut line = Line {
+        mode,
+        ..Line::read(name, &resolved)?
+    };
     if let Some(keys) = args.get(keys_index(args)) {
         line.keys.clone_from(keys);
     }
@@ -152,7 +173,11 @@ fn parse_line(text: &str, strict: bool) -> Result<Line, LineError> {
 
 /// The text of a line of an item, as [`parse_item`] reads it.
 pub fn item_text(line: &Line) -> String {
-    let mut words = vec![line.verb().to_owned()];
+    let mut words = Vec::new();
+    if line.mode != DEFAULT_MODE {
+        words.push(format!("mode \"{}\"", line.mode));
+    }
+    words.push(line.verb().to_owned());
     words.extend(line.flags.words().into_iter().map(str::to_owned));
     if let Some(device) = &line.input {
         words.push(format!("--input-device={device}"));

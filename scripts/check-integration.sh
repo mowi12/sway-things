@@ -9,7 +9,8 @@
 # config and over IPC. Then the tests that need a real sway run against it: the IPC client (crates/core/tests/ipc.rs),
 # the write path of the generators (crates/core/tests/generate_sway.rs), the config parser, which must find the modes of
 # ci/integration/parser.conf that sway reports (crates/core/tests/sway_config_sway.rs), and a setting that is changed
-# end to end and must survive a reload (crates/core/tests/apply_sway.rs), and the `sway-things` binary changing settings
+# end to end and must survive a reload (crates/core/tests/apply_sway.rs), bindings of a mode sent live and pressed
+# with wtype (crates/core/tests/bindings_sway.rs), and the `sway-things` binary changing settings
 # (crates/cli/tests/cli_sway.rs), starting swayidle with the idle settings and having it run our hook (the screens not
 # on SwayFX), and placing the workspaces while the user's own kanshi profile sets up the displays and the lid's hook,
 # in a headless sway of its own with two displays and kanshi, not on SwayFX (crates/cli/tests/kanshi_sway.rs). The BlueZ
@@ -45,9 +46,10 @@
 # The images are tagged sway-things-ci:NAME; SWAY_THINGS_CI_IMAGE names another repository than sway-things-ci, so
 # runs from several checkouts don't replace each other's images.
 #
-# Needs sway, swaymsg, swayidle, foot (the windows that window rules act on), cargo, dbus-daemon, python-dbusmock,
-# pipewire, wireplumber, pipewire-pulse, pactl, pacat, cupsd with its ipp backend and filters, and scanimage with SANE's
-# test backend; for --container, docker or podman (CONTAINER_ENGINE overrides the choice).
+# Needs sway, swaymsg, swayidle, foot (the windows that window rules act on), wtype (keys that run bindings), cargo,
+# dbus-daemon, python-dbusmock, pipewire, wireplumber, pipewire-pulse, pactl, pacat, cupsd with its ipp backend and
+# filters, and scanimage with SANE's test backend; for --container, docker or podman (CONTAINER_ENGINE overrides the
+# choice).
 
 set -euo pipefail
 
@@ -62,7 +64,7 @@ usage() {
 
 # The tests that need a running sway, so a plain `cargo test` skips them.
 sway_tests=(cargo test --locked --package sway-things-core --features test-support --test ipc --test generate_sway
-  --test sway_config_sway --test apply_sway)
+  --test sway_config_sway --test apply_sway --test bindings_sway)
 cli_tests=(cargo test --locked --package sway-things-cli --test cli_sway --test kanshi_sway)
 # The tests that need stand-ins for services, but no sway: dbus-daemon and python-dbusmock (BlueZ, NetworkManager,
 # Avahi, cups-pk-helper, power-profiles-daemon and UPower), dbus-daemon (the notification daemons), PipeWire, WirePlumber and pipewire-pulse with pactl
@@ -132,7 +134,7 @@ if [[ -n $container ]]; then
   exit
 fi
 
-require sway swaymsg swayidle foot cargo
+require sway swaymsg swayidle foot wtype cargo
 
 sway --version
 # An absolute path: sway 1.10 resolves a relative include against the directory of a relative config path twice and

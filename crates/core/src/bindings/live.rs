@@ -13,31 +13,31 @@ use std::collections::HashMap;
 use std::path::Path;
 
 use super::listing::sequence_of;
-use super::table::{DEFAULT_MODE, Table};
+use super::table::Table;
 use crate::command::SwayCmd;
 use crate::state::State;
 use crate::sway_config::Directive;
 use crate::sway_config::bindings::keys::Modifiers;
 use crate::sway_config::bindings::{Identity, Line, LineError};
 
-/// The bindings in effect in the default mode, in the order sway read them.
+/// The bindings in effect in every mode, in the order sway read them.
 fn in_effect(table: &Table) -> Vec<(Identity, &Line)> {
     table
         .in_effect()
-        .filter(|(_, entry)| entry.bound.line.mode == DEFAULT_MODE)
         .map(|(_, entry)| (entry.bound.line.identity(None), &entry.bound.line))
         .collect()
 }
 
 /// The IPC commands that change the bindings of a running sway from those of `before` to those
 /// of `now`, with the user's `directives`, of which sway reads those from `position` on after
-/// the generated files. Bindings in other modes are left alone: Sway Things only binds in the
-/// default mode.
+/// the generated files. A binding of a mode is sent as `mode "<name>" bindsym …`, which also
+/// makes a mode sway doesn't have yet.
 ///
 /// # Errors
 ///
 /// A [`LineError`] if a binding that changes can't be sent exactly (a binding of the user's
-/// with a backslash in its command, keys that need quotes): then a reload of sway is the way.
+/// with a backslash in its command, keys that need quotes, a binding of a mode with a `,` or `;`
+/// outside quotes in its command): then a reload of sway is the way.
 pub fn commands(
     directives: &[Directive],
     position: Option<usize>,
@@ -74,7 +74,7 @@ pub fn commands(
             old.command == line.command && flags(old) == flags(line) && old.input == line.input
         });
         if !same {
-            commands.push(line.sway_cmd(Modifiers::NONE, true)?);
+            commands.push(line.live_cmd(Modifiers::NONE, true)?);
         }
     }
     Ok(commands)
@@ -88,7 +88,7 @@ fn unbind(commands: &mut Vec<SwayCmd>, line: &Line) -> Result<(), LineError> {
         command: Some("nop".to_owned()),
         ..unbind.clone()
     };
-    commands.push(placeholder.sway_cmd(Modifiers::NONE, true)?);
-    commands.push(unbind.sway_cmd(Modifiers::NONE, false)?);
+    commands.push(placeholder.live_cmd(Modifiers::NONE, true)?);
+    commands.push(unbind.live_cmd(Modifiers::NONE, false)?);
     Ok(())
 }

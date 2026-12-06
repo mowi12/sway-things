@@ -130,13 +130,12 @@ impl Row {
         self.line.command.as_deref().and_then(describe)
     }
 
-    /// Whether Sway Things can change or remove it: a binding of the user's in the default
-    /// mode, read before the generated files, whose keys can be written without quotes.
+    /// Whether Sway Things can change or remove it: a binding of the user's read before the
+    /// generated files, whose mode and keys can be written without quotes.
     pub fn editable(&self) -> bool {
         match self.kind {
             RowKind::Hand => {
-                self.mode() == DEFAULT_MODE
-                    && !self.source.after_ours
+                !self.source.after_ours
                     && crate::sway_config::bindings::keys::is_plain(&self.line.keys)
                     && self
                         .line

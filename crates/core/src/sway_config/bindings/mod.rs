@@ -42,7 +42,9 @@ pub use command::{
 };
 pub use file_line::FileLine;
 pub use keys::{Combo, Device, Key, KeyError, Modifiers};
-pub use line::{DEFAULT_MODE, Flags, Identity, Keymap, Kind, Line, LineError, LineErrorKind};
+pub use line::{
+    DEFAULT_MODE, Flags, Identity, Keymap, Kind, Line, LineError, LineErrorKind, is_mode_name,
+};
 pub use origin::Origin;
 
 pub(crate) use line::keys_index;
