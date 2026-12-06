@@ -217,7 +217,8 @@ no new patterns for blind spots this watch covers.
 The window works on settings files in a temporary directory and a sway config in memory, without a session or in the
 session of the stand-in for sway (the safety net, the devices, the reload). It never saves by itself, and the files of a
 reload are validated with `true`, so nothing runs sway. `scripts/gui-screenshots.sh` runs the same tests on a private
-Broadway display and keeps a PNG of the window with each page, light and dark.
+Broadway display and keeps a PNG of the window with each page, light and dark. Like `scripts/check-integration.sh`, it
+clears `SWAYSOCK`, `I3SOCK`, `WAYLAND_DISPLAY` and `DISPLAY`, so nothing of a running desktop reaches the tests.
 
 `crates/gui/tests/gui_pseudo.rs` opens every page, the welcome screen and the live pages against their stand-ins in a
 pseudo-translation and fails on an English word that isn't data, so a string that misses the catalog shows; it needs a
