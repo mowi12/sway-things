@@ -81,6 +81,20 @@ Commit messages are the draft of each `CHANGELOG.md` section ([git-cliff](https:
 users, in American English. American English is the language of the whole project (code, UI strings, docs), as sway
 (`colors`) and GTK (`color-scheme`) use it, and it gives the spell checker one locale.
 
+## Commit size
+
+**One logical change per commit.** A commit does one thing its subject can say without "and". A feature becomes a
+series: a refactor that prepares it (no behavior change), then its building blocks in the order they build on each other
+(the core, then the GUI part that uses it). Each commit carries its unit tests and the docs it changes; tests against a
+real sway may follow in a `test` commit. Moves and renames are commits of their own, with no other changes to the moved
+code.
+
+**Every commit builds and passes clippy and its tests**, so `git bisect` can stop at any of them and a reviewer can read
+each on its own: PRs land as merge commits, so every commit stays in `main`.
+
+As a guide, a commit is read in one sitting: a few hundred changed lines. Past about 500 (generated files, fixtures and
+lock files not counted), look for a seam. This is not a limit: a change that only makes sense whole stays whole.
+
 ## Engineering rules (non-negotiable)
 
 Rules 1–7 protect users' systems; rules 8–12 keep the code base consistent and the supply chain safe. Details and
