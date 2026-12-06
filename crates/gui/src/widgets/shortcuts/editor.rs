@@ -24,9 +24,9 @@ use std::rc::Rc;
 use gtk::gdk;
 use gtk::glib;
 use gtk::prelude::*;
-use sway_things_core::bindings::ours::{self, BINDINGS, MODIFIER};
+use sway_things_core::bindings::ours::{self, BINDINGS};
 use sway_things_core::bindings::{DEFAULT_MODE, Listing, Row, RowKind, edit};
-use sway_things_core::registry::{Registry, Value};
+use sway_things_core::registry::Value;
 use sway_things_core::sway_config::bindings::{
     Action, BindCommand, Direction, Keymap, Line, MAX_WORKSPACE, Modifiers,
 };
@@ -646,14 +646,7 @@ impl Editor {
     /// The main modifier of the bindings of Sway Things.
     fn main_modifier(&self) -> Modifiers {
         let model = self.state.borrow().model.clone();
-        Registry::builtin()
-            .get(MODIFIER)
-            .zip(model)
-            .and_then(|(setting, model)| model.view(setting, None))
-            .map_or(Modifiers::SUPER, |view| match view.value {
-                Value::Choice(id) => ours::modifier_of(&id),
-                _ => Modifiers::SUPER,
-            })
+        model.map_or(Modifiers::SUPER, |model| parts::main_modifier(&model))
     }
 
     /// The listing of the model, with the keymap.
@@ -1256,7 +1249,7 @@ pub(crate) fn first_level(display: &gdk::Display, keycode: u32, layout: u32) -> 
 }
 
 /// A caption above a part of the dialog.
-fn caption(text: Msg) -> gtk::Label {
+pub(super) fn caption(text: Msg) -> gtk::Label {
     let label = gtk::Label::new(Some(tr(text)));
     label.set_xalign(0.0);
     label.add_css_class("heading");

@@ -87,7 +87,8 @@ pub use services::{
 };
 pub use setting_row::SettingRow;
 pub use shortcuts::{
-    Captured, Editor as ShortcutEditor, GdkKeymap, Sheet as ShortcutSheet, ShortcutList, capture,
+    Captured, Editor as ShortcutEditor, GdkKeymap, ModeDialog, Sheet as ShortcutSheet,
+    ShortcutList, capture,
 };
 pub use sidebar::Sidebar;
 pub use sound::{Server as SoundServer, SoundPage};

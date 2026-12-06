@@ -87,12 +87,13 @@ click away in the binding's dialog.
   its command, its mode and its keys, as written and as shown, so _super enter_, _super+shift+q_ and _Super + Shift + Q_
   all find theirs; every word must match. Without a match the list gives way to _No Shortcuts Found_ with a hint (_No
   Shortcuts Yet_ when nothing binds any key).
-- **A cheat sheet to print or keep:** the ⋮ menu next to _Add Shortcut…_ (_Print or export the shortcuts_) has _Print…_,
-  which opens GTK's print dialog, and _Export as PDF…_, which asks where to save it (_Keyboard Shortcuts.pdf_ in
-  _Documents_). The sheet has the bindings in effect, in the groups of the list and with their keys as it names them,
-  whatever the search shows: keys on the left, what they do on the right, the groups flowing over two columns on
-  portrait pages of the print setup's size, a heading never alone at the end of a column, and the columns of a one-page
-  sheet about as long as each other. The menu is off while no binding is in effect.
+- **A cheat sheet to print or keep:** the ⋮ menu next to _Add Shortcut…_ (_Add a mode, print or export the shortcuts_)
+  has _Add Mode…_ (see below) and, in a section of their own, _Print…_, which opens GTK's print dialog, and _Export as
+  PDF…_, which asks where to save it (_Keyboard Shortcuts.pdf_ in _Documents_). The sheet has the bindings in effect, in
+  the groups of the list and with their keys as it names them, whatever the search shows: keys on the left, what they do
+  on the right, the groups flowing over two columns on portrait pages of the print setup's size, a heading never alone
+  at the end of a column, and the columns of a one-page sheet about as long as each other. _Print…_ and _Export as PDF…_
+  are off while no binding is in effect.
 - **A click on a row opens its dialog** (Enter and Space too: the rows are activatable). _Add Shortcut…_ opens the same
   dialog empty. It shows, from top to bottom:
   - the **keys** as large keycaps in a field; a click (or, for a new shortcut, opening the dialog) makes it listen:
@@ -123,6 +124,13 @@ click away in the binding's dialog.
   details are expanded with _Open in Editor_ as the main button, and _Close_. A binding of another setting links to it:
   a key of a media key group has _Show Switch_, which closes the dialog and points to its switch; a key that a setting
   of another page owns gets _Open_ and the name of that page, which opens it at the setting.
+- **Add Mode…** opens a small dialog: _Name_, _Enter with_ (a field that takes keys like the binding dialog's, with the
+  same line about keys in use), _Leave with Escape and Enter_ (on), and _Start with_: _Nothing_ or _Resize keys: H, J,
+  K, L and the arrows_. While there is no mode called `resize`, it opens as sway's sample config has it: `resize`,
+  Super+R, the resize keys, so one click on _Add_ gives the usual mode. A name that is `default`, that a mode has
+  already, or that has a quote, backslash or `$` is refused with the reason below the keys. _Add_ stores the binding
+  that enters the mode and those of the mode at once, applied without a reload; more bindings go into the mode with _Add
+  Shortcut…_ and _Mode_.
 - **Never in the user's file:** a binding of the config is removed with `unbindsym` in Sway Things' file and, for a
   change, bound again there; _Back to Your Config's Binding_ undoes it.
 - **Main modifier:** _Super_ or _Alt_ for what `$mod` means in the bindings Sway Things writes. The user's own lines

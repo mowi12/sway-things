@@ -8,12 +8,25 @@
 use gtk::gdk;
 use gtk::glib;
 use gtk::prelude::*;
+use sway_things_core::bindings::ours::{self, MODIFIER};
 use sway_things_core::bindings::{Listing, Row, RowKind};
+use sway_things_core::registry::{Registry, Value};
 use sway_things_core::sway_config::bindings::{BindCommand, Device, Keymap, Modifiers, Origin};
 
 use crate::i18n::{Msg, msg, tr, trf};
 use crate::model::Model;
 use crate::style;
+
+/// The main modifier of the bindings of Sway Things in `model`, which `$mod` stands for.
+pub(super) fn main_modifier(model: &Model) -> Modifiers {
+    Registry::builtin()
+        .get(MODIFIER)
+        .and_then(|setting| model.view(setting, None))
+        .map_or(Modifiers::SUPER, |view| match view.value {
+            Value::Choice(id) => ours::modifier_of(&id),
+            _ => Modifiers::SUPER,
+        })
+}
 
 /// The modifiers of `state`, as sway names them.
 pub(super) fn held_in(state: gdk::ModifierType) -> Modifiers {

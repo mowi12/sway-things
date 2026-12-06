@@ -18,6 +18,7 @@
 //! on screen.
 
 mod editor;
+mod mode_dialog;
 mod osd;
 mod parts;
 mod row;
@@ -46,6 +47,7 @@ use crate::style;
 
 pub(crate) use editor::first_level;
 pub use editor::{Captured, Editor, capture};
+pub use mode_dialog::ModeDialog;
 pub use sheet::Sheet;
 
 /// The keymap of the app's keyboard, from GDK: which keycode gives a keysym on its first level
@@ -106,9 +108,9 @@ pub struct ShortcutList {
     root: gtk::Box,
     search: gtk::SearchEntry,
     add: gtk::Button,
-    /// The menu with _Print…_ and _Export as PDF…_ of the cheat sheet.
+    /// The menu with _Add Mode…_, and _Print…_ and _Export as PDF…_ of the cheat sheet.
     more: gtk::MenuButton,
-    /// Its actions, on only while a binding is in effect.
+    /// Its actions; those of the cheat sheet on only while a binding is in effect.
     sheet_actions: gio::SimpleActionGroup,
     lists: gtk::Box,
     empty: gtk::Box,
@@ -180,14 +182,19 @@ impl ShortcutList {
         add.set_child(Some(&add_content));
         add.update_property(&[gtk::accessible::Property::Label(tr(msg!("Add Shortcut…")))]);
         let menu = gio::Menu::new();
-        menu.append(Some(tr(msg!("Print…"))), Some("shortcuts.print"));
-        menu.append(Some(tr(msg!("Export as PDF…"))), Some("shortcuts.export"));
+        let mode_section = gio::Menu::new();
+        mode_section.append(Some(tr(msg!("Add Mode…"))), Some("shortcuts.add-mode"));
+        menu.append_section(None, &mode_section);
+        let sheet = gio::Menu::new();
+        sheet.append(Some(tr(msg!("Print…"))), Some("shortcuts.print"));
+        sheet.append(Some(tr(msg!("Export as PDF…"))), Some("shortcuts.export"));
+        menu.append_section(None, &sheet);
         let more = gtk::MenuButton::new();
         more.set_icon_name("view-more-symbolic");
         more.set_menu_model(Some(&menu));
-        more.set_tooltip_text(Some(tr(msg!("Print or export the shortcuts"))));
+        more.set_tooltip_text(Some(tr(msg!("Add a mode, print or export the shortcuts"))));
         more.update_property(&[gtk::accessible::Property::Label(tr(msg!(
-            "Print or export the shortcuts"
+            "Add a mode, print or export the shortcuts"
         )))]);
         let bar = gtk::Box::new(gtk::Orientation::Horizontal, 12);
         bar.add_css_class("st-shortcut-bar");
@@ -266,14 +273,24 @@ impl ShortcutList {
         &self.add
     }
 
-    /// The menu button with _Print…_ and _Export as PDF…_.
+    /// The menu button with _Add Mode…_, _Print…_ and _Export as PDF…_.
     pub fn more_button(&self) -> &gtk::MenuButton {
         &self.more
     }
 
-    /// The actions _Print…_ and _Export as PDF…_ of the menu: the cheat sheet of the bindings
-    /// of `model` in effect, over the window of the page.
+    /// The actions of the menu: _Add Mode…_, which opens its dialog, and _Print…_ and _Export as
+    /// PDF…_, the cheat sheet of the bindings of `model` in effect, over the window of the page.
     fn add_sheet_actions(&self, model: &Model) {
+        let add_mode = gio::SimpleAction::new("add-mode", None);
+        let list = self.clone();
+        add_mode.connect_activate(glib::clone!(
+            #[weak]
+            model,
+            move |_, _| {
+                ModeDialog::open(&list.root, &model, list.keymap.clone());
+            }
+        ));
+        self.sheet_actions.add_action(&add_mode);
         for (name, export) in [("print", false), ("export", true)] {
             let action = gio::SimpleAction::new(name, None);
             let list = self.clone();
@@ -317,7 +334,6 @@ impl ShortcutList {
                 action.set_enabled(any);
             }
         }
-        self.more.set_sensitive(any);
     }
 
     /// The rows shown, each with the index of its binding in [`Model::bindings`].

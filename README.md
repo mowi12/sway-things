@@ -102,8 +102,8 @@ reports, the view of the generated config and the app's own preferences. The oth
 ### Desktop
 
 - **Window Behavior** · **Workspaces**
-- **Keyboard Shortcuts:** every binding in one searchable list, editing without touching your files, conflicts, media
-  keys with an on-screen display
+- **Keyboard Shortcuts:** every binding in one searchable list, editing without touching your files, conflicts, binding
+  modes such as the resize mode, media keys with an on-screen display
 - **Notifications:** Do Not Disturb, the daemon that runs, look and behavior of mako and swaync
 - **Apps & Autostart:** terminal and launcher, default apps, one list of what starts at login
 - **Screenshots & Clipboard:** screenshot keys, clipboard history, screen recording

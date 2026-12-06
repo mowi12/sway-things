@@ -5931,6 +5931,7 @@ msgid "Open the editor"
 msgstr ""
 
 #: crates/core/src/registry/capture.rs crates/gui/src/widgets/apps/mod.rs
+#: crates/gui/src/widgets/shortcuts/mode_dialog.rs
 msgid "Nothing"
 msgstr ""
 
@@ -10245,6 +10246,7 @@ msgstr ""
 #: crates/core/src/registry/workspaces.rs
 #: crates/gui/src/widgets/bluetooth/mod.rs
 #: crates/gui/src/widgets/environment/variables.rs
+#: crates/gui/src/widgets/shortcuts/mode_dialog.rs
 msgid "Name"
 msgstr ""
 
@@ -11525,6 +11527,7 @@ msgstr ""
 #: crates/gui/src/widgets/app_picker.rs crates/gui/src/widgets/apps/dialogs.rs
 #: crates/gui/src/widgets/bar/dialog.rs
 #: crates/gui/src/widgets/printers/dialogs.rs
+#: crates/gui/src/widgets/shortcuts/mode_dialog.rs
 msgid "Add"
 msgstr ""
 
@@ -11987,6 +11990,7 @@ msgstr ""
 #: crates/gui/src/widgets/printers/dialogs.rs
 #: crates/gui/src/widgets/printers/scan.rs crates/gui/src/widgets/region/mod.rs
 #: crates/gui/src/widgets/shortcuts/editor.rs
+#: crates/gui/src/widgets/shortcuts/mode_dialog.rs
 #: crates/gui/src/widgets/wallpaper/collections.rs
 #: crates/gui/src/widgets/wallpaper/preview.rs crates/gui/src/window.rs
 msgid "Cancel"
@@ -13604,6 +13608,7 @@ msgid "Keyboard backlight"
 msgstr ""
 
 #: crates/gui/src/widgets/capture.rs
+#: crates/gui/src/widgets/shortcuts/mode_dialog.rs
 msgid "Press the keys…"
 msgstr ""
 
@@ -16786,6 +16791,10 @@ msgid "Add Shortcut…"
 msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/mod.rs
+msgid "Add Mode…"
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/mod.rs
 msgid "Print…"
 msgstr ""
 
@@ -16794,7 +16803,7 @@ msgid "Export as PDF…"
 msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/mod.rs
-msgid "Print or export the shortcuts"
+msgid "Add a mode, print or export the shortcuts"
 msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/mod.rs
@@ -16957,6 +16966,47 @@ msgstr ""
 #, rust-format
 msgid ""
 "Only on the lock screen: {place} binds the same keys otherwise, to {command}"
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/mode_dialog.rs
+msgid "Add Mode"
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/mode_dialog.rs
+msgid "Resize keys: H, J, K, L and the arrows"
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/mode_dialog.rs
+msgid "Leave with Escape and Enter"
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/mode_dialog.rs
+msgid "Enter with"
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/mode_dialog.rs
+msgid "Start with"
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/mode_dialog.rs
+msgid "Press the keys that enter the mode."
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/mode_dialog.rs
+msgid "Give the mode a name: not “default”, without quotes, backslashes or $."
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/mode_dialog.rs
+msgid "There is a mode of this name already."
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/mode_dialog.rs
+msgid "Click to set the keys"
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/mode_dialog.rs
+#, rust-format
+msgid "Keys that enter the mode: {keys}"
 msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/osd.rs

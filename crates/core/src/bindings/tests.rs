@@ -1297,3 +1297,81 @@ fn bindings_of_modes_are_listed_changed_moved_and_sent_live() {
         ]
     );
 }
+
+#[test]
+fn a_new_mode_is_its_bindings_and_the_keys_that_enter_it() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut state = state(&dir);
+    let locations = locations();
+    let status = status(USER_MODES, &locations);
+    let path = locations.path(crate::registry::ConfigFile::Bindings);
+    let listing = Listing::new(&status, &state, &path, None);
+    let enter = ours::parse_item("bindsym $mod+l nop").unwrap();
+
+    let items = modes::add(
+        &listing,
+        &[],
+        "launch",
+        &enter,
+        true,
+        modes::Start::Nothing,
+        None,
+    )
+    .unwrap();
+    assert_eq!(
+        items,
+        [
+            "bindsym $mod+l mode \"launch\"",
+            "mode \"launch\" bindsym Return mode \"default\"",
+            "mode \"launch\" bindsym Escape mode \"default\"",
+        ]
+    );
+    for item in &items {
+        assert_eq!(ours::check_item(item), Ok(()), "{item}");
+    }
+
+    // The resize keys of sway's sample config; keys the user binds are changed, not edited.
+    let on_r = ours::parse_item(&format!("bindsym {} nop", modes::RESIZE_KEYS)).unwrap();
+    let items = modes::add(
+        &listing,
+        &[],
+        "grow",
+        &on_r,
+        false,
+        modes::Start::Resize,
+        None,
+    )
+    .unwrap();
+    assert_eq!(items[0], "unbindsym Mod4+r => bindsym $mod+r mode \"grow\"");
+    assert_eq!(items[1], "mode \"grow\" bindsym h resize shrink width 10px");
+    assert_eq!(items.len(), 9);
+    set_items(
+        &mut state,
+        &items.iter().map(String::as_str).collect::<Vec<_>>(),
+    );
+    let now = Listing::new(&status, &state, &path, None);
+    assert_eq!(now.modes(), ["resize", "grow"]);
+    assert!(
+        now.rows()
+            .iter()
+            .filter(|row| row.mode() == "grow")
+            .all(|row| row.in_effect)
+    );
+
+    // A name sway's mode can't take, the default mode, a mode there is.
+    for name in ["", "--pango_markup", "a\"b", "$mode", "default", "resize"] {
+        assert!(
+            modes::add(
+                &listing,
+                &[],
+                name,
+                &enter,
+                true,
+                modes::Start::Nothing,
+                None
+            )
+            .is_err(),
+            "{name}"
+        );
+    }
+}
