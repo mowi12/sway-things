@@ -24,7 +24,7 @@ use gtk::gdk;
 use gtk::glib;
 use gtk::prelude::*;
 use sway_things_core::bindings::ours::{self, BINDINGS, MODIFIER};
-use sway_things_core::bindings::{DEFAULT_MODE, Listing, Row, RowKind, edit};
+use sway_things_core::bindings::{Listing, Row, RowKind, edit};
 use sway_things_core::registry::{Registry, Value};
 use sway_things_core::sway_config::bindings::{
     Action, BindCommand, Direction, Keymap, Line, MAX_WORKSPACE, Modifiers,
@@ -1094,11 +1094,11 @@ impl Editor {
             .row
             .as_ref()
             .and_then(|row| listing.rows().iter().position(|other| other == row));
-        let identity = ours::resolve(line, listing.modifier()).identity(DEFAULT_MODE, keymap);
+        let identity = ours::resolve(line, listing.modifier()).identity(keymap);
         let mut texts = Vec::new();
         let mut blocked = false;
-        for other in listing.users_of(line, DEFAULT_MODE, keymap, skip) {
-            let same = other.line.identity(&other.mode, keymap) == identity;
+        for other in listing.users_of(line, keymap, skip) {
+            let same = other.line.identity(keymap) == identity;
             let fixed = !matches!(
                 other.kind,
                 RowKind::Hand | RowKind::Added { .. } | RowKind::Changed { .. }

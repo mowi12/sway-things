@@ -12,7 +12,6 @@
 
 use super::listing::{Listing, Row, RowKind};
 use super::ours::{Item, item_text, resolve};
-use super::table::DEFAULT_MODE;
 use crate::sway_config::bindings::{Keymap, Line};
 
 /// `items` without the items at `indexes`.
@@ -43,13 +42,10 @@ impl Displaced {
         keymap: Option<&dyn Keymap>,
         skip: Option<usize>,
     ) -> Self {
-        let identity = resolve(line, listing.modifier()).identity(DEFAULT_MODE, keymap);
+        let identity = resolve(line, listing.modifier()).identity(keymap);
         let mut displaced = Self::default();
         for (index, row) in listing.rows().iter().enumerate() {
-            if !row.in_effect
-                || Some(index) == skip
-                || row.line.identity(&row.mode, keymap) != identity
-            {
+            if !row.in_effect || Some(index) == skip || row.line.identity(keymap) != identity {
                 continue;
             }
             match &row.kind {
@@ -169,9 +165,7 @@ pub fn change(
 
 /// Whether `a` and `b` bind the same keys with the same options to the same command.
 fn same_binding(a: &Line, b: &Line) -> bool {
-    a.identity(DEFAULT_MODE, None) == b.identity(DEFAULT_MODE, None)
-        && a.command == b.command
-        && a.flags == b.flags
+    a.identity(None) == b.identity(None) && a.command == b.command && a.flags == b.flags
 }
 
 /// The items with the binding of the row at `index` removed: one of the user's gets an unbind

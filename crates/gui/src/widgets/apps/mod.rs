@@ -34,7 +34,7 @@ use sway_things_core::apps::App;
 use sway_things_core::apps::autostart::{self as core_autostart, RUNNER, Runner, Runners, Systemd};
 use sway_things_core::apps::launchers::{self, Binding};
 use sway_things_core::apps::mime::{self, Kind, Source};
-use sway_things_core::bindings::{ClashKind, DEFAULT_MODE, Listing, RowKind};
+use sway_things_core::bindings::{ClashKind, Listing, RowKind};
 use sway_things_core::paths::Dirs;
 use sway_things_core::registry::{Registry, Setting, Value};
 use sway_things_core::sway_config::bindings::{Keymap, Origin};
@@ -239,7 +239,7 @@ fn configured(model: &Model, listing: &Listing, binding: Binding) -> Option<(Str
         let keymap = GdkKeymap::of_default();
         let keymap = keymap.as_ref().map(|keymap| keymap as &dyn Keymap);
         listing
-            .users_of(&line, DEFAULT_MODE, keymap, None)
+            .users_of(&line, keymap, None)
             .into_iter()
             .find(|other| other.source.origin == Origin::User)
             .map(|other| {

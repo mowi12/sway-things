@@ -50,7 +50,7 @@ pub(super) fn taken(
         .rows()
         .iter()
         .filter(|row| {
-            row.mode == DEFAULT_MODE
+            row.mode() == DEFAULT_MODE
                 && row.in_effect
                 && row.line.combo.device == Device::Keyboard
                 && row.line.combo.modifiers == held

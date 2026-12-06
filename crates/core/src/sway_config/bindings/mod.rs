@@ -26,7 +26,7 @@
 //! // `Super` and `Mod4`, the order and the case of the keys don't matter to sway.
 //! let a = Line::read("bindsym", &["Super+Shift+E", "kill"].map(String::from))?;
 //! let b = Line::read("bindsym", &["shift+mod4+e", "exit"].map(String::from))?;
-//! assert_eq!(a.identity("default", None), b.identity("default", None));
+//! assert_eq!(a.identity(None), b.identity(None));
 //! assert_eq!(a.combo.modifiers, Modifiers::SUPER.union(Modifiers::SHIFT));
 //! # Ok::<(), sway_things_core::sway_config::bindings::LineError>(())
 //! ```
@@ -42,7 +42,7 @@ pub use command::{
 };
 pub use file_line::FileLine;
 pub use keys::{Combo, Device, Key, KeyError, Modifiers};
-pub use line::{Flags, Identity, Keymap, Kind, Line, LineError, LineErrorKind};
+pub use line::{DEFAULT_MODE, Flags, Identity, Keymap, Kind, Line, LineError, LineErrorKind};
 pub use origin::Origin;
 
 pub(crate) use line::keys_index;

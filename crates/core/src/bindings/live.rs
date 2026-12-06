@@ -24,13 +24,8 @@ use crate::sway_config::bindings::{Identity, Line, LineError};
 fn in_effect(table: &Table) -> Vec<(Identity, &Line)> {
     table
         .in_effect()
-        .filter(|(_, entry)| entry.bound.mode == DEFAULT_MODE)
-        .map(|(_, entry)| {
-            (
-                entry.bound.line.identity(DEFAULT_MODE, None),
-                &entry.bound.line,
-            )
-        })
+        .filter(|(_, entry)| entry.bound.line.mode == DEFAULT_MODE)
+        .map(|(_, entry)| (entry.bound.line.identity(None), &entry.bound.line))
         .collect()
 }
 

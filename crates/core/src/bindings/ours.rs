@@ -24,8 +24,8 @@ use crate::msg;
 use crate::registry::Value;
 use crate::state::State;
 use crate::sway_config::bindings::keys::{self, Modifiers};
+use crate::sway_config::bindings::{DEFAULT_MODE, Flags, Line, LineError};
 use crate::sway_config::bindings::{FileLine, Origin};
-use crate::sway_config::bindings::{Flags, Line, LineError};
 
 pub use crate::registry::shortcuts::item::{
     CHANGE, Item, item_text, parse, parse_item, parse_strict,
@@ -173,6 +173,7 @@ impl Group {
                     .command()
                     .ok()?;
                 Some(Line {
+                    mode: DEFAULT_MODE.to_owned(),
                     unbind: false,
                     code: false,
                     flags: Flags {

@@ -158,7 +158,7 @@ impl BindingId {
         if row.source.origin == Origin::User {
             Self::User(row.source.file.clone(), row.source.line)
         } else {
-            Self::Ours(row.mode.clone(), row.source.text.clone())
+            Self::Ours(row.mode().to_owned(), row.source.text.clone())
         }
     }
 }
@@ -542,7 +542,7 @@ fn groups<'a>(listing: &Listing, matching: &[(usize, &'a Row)]) -> Vec<(String, 
         let rows: GroupRows<'a> = matching
             .iter()
             .filter(|(_, row)| {
-                row.mode == DEFAULT_MODE
+                row.mode() == DEFAULT_MODE
                     && (row.category() == category
                         || (category == Category::System && row.category() == Category::Other))
             })
@@ -558,7 +558,7 @@ fn groups<'a>(listing: &Listing, matching: &[(usize, &'a Row)]) -> Vec<(String, 
     for mode in listing.modes() {
         let rows: GroupRows<'a> = matching
             .iter()
-            .filter(|(_, row)| row.mode == mode)
+            .filter(|(_, row)| row.mode() == mode)
             .copied()
             .collect();
         groups.push((
@@ -748,7 +748,7 @@ fn status_lines(row: &Row, listing: &Listing, keymap: Option<&dyn Keymap>) -> Ve
             msg!("{place}, read after Sway Things' file: change it there"),
             &[("place", &place)],
         ),
-        RowKind::Hand if row.mode != DEFAULT_MODE => trf(
+        RowKind::Hand if row.mode() != DEFAULT_MODE => trf(
             msg!("{place}; bindings of modes are changed in your config for now"),
             &[("place", &place)],
         ),
@@ -812,7 +812,7 @@ fn locked_reason(row: &Row) -> Option<String> {
             "Read after Sway Things' file, so it can only be changed in your config."
         ))
         .to_owned(),
-        RowKind::Hand if row.mode != DEFAULT_MODE => tr(msg!(
+        RowKind::Hand if row.mode() != DEFAULT_MODE => tr(msg!(
             "Bindings of modes can only be changed in your config for now."
         ))
         .to_owned(),

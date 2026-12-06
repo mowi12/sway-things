@@ -30,7 +30,7 @@ fn line(text: &str) -> Line {
 }
 
 fn id(text: &str) -> Identity {
-    line(text).identity(DEFAULT_MODE, None)
+    line(text).identity(None)
 }
 
 #[test]
@@ -91,8 +91,8 @@ fn mouse_bindings_are_read_like_sway() {
     assert_eq!(button.combo.device, Device::Mouse);
     assert_eq!(button.combo.keys, [Key::Button(0x111)]);
     assert_eq!(
-        line("bindsym Mod4+BTN_RIGHT kill").identity(DEFAULT_MODE, None),
-        line("bindsym Mod4+button3 kill").identity(DEFAULT_MODE, None),
+        line("bindsym Mod4+BTN_RIGHT kill").identity(None),
+        line("bindsym Mod4+button3 kill").identity(None),
     );
     // A button on the title bar is another binding than over the whole window.
     assert_ne!(
@@ -177,8 +177,8 @@ fn a_keymap_names_keycodes_and_translates_to_code() {
         .collect();
     assert_eq!(labels, ["Super", "A"]);
     assert_eq!(
-        line("bindsym --to-code Mod4+a x").identity(DEFAULT_MODE, Some(&Us)),
-        line("bindcode Mod4+38 y").identity(DEFAULT_MODE, Some(&Us)),
+        line("bindsym --to-code Mod4+a x").identity(Some(&Us)),
+        line("bindcode Mod4+38 y").identity(Some(&Us)),
     );
 }
 
@@ -405,7 +405,12 @@ fn the_table_follows_sway_through_a_config() {
     let keys: Vec<(&str, &str)> = table
         .entries
         .iter()
-        .map(|entry| (entry.bound.mode.as_str(), entry.bound.line.keys.as_str()))
+        .map(|entry| {
+            (
+                entry.bound.line.mode.as_str(),
+                entry.bound.line.keys.as_str(),
+            )
+        })
         .collect();
     assert_eq!(
         keys,
@@ -790,7 +795,7 @@ fn the_listing_shows_changes_removals_and_clashes() {
     assert!(rows[4].editable());
     // What a new binding of Mod4+x would clash with.
     let new = ours::parse_item("bindsym $mod+x exec foot").unwrap();
-    let users = listing.users_of(&new, DEFAULT_MODE, None, None);
+    let users = listing.users_of(&new, None, None);
     assert_eq!(users.len(), 1);
     assert_eq!(users[0].kind, RowKind::Added { item: 1 });
 }

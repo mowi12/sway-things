@@ -66,9 +66,14 @@ impl Flags {
     }
 }
 
+/// The mode outside `mode` blocks.
+pub const DEFAULT_MODE: &str = "default";
+
 /// A binding line: what to bind or unbind, and for a binding the command.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Line {
+    /// The binding mode it binds in, [`DEFAULT_MODE`] outside `mode` blocks.
+    pub mode: String,
     /// `unbindsym` or `unbindcode`.
     pub unbind: bool,
     /// `bindcode` or `unbindcode`: the keys are keycodes.
@@ -183,7 +188,8 @@ impl From<CommandError> for LineError {
 
 impl Line {
     /// Reads the binding command `name` (any case) with the arguments `args` as sway's handler
-    /// gets them: options, keys, and the words of the command.
+    /// gets them: options, keys, and the words of the command. The line binds in the default
+    /// mode; set [`Line::mode`] for one in a `mode` block.
     ///
     /// # Errors
     ///
@@ -228,6 +234,7 @@ impl Line {
         }
         let combo = keys::parse(keys, code, flags.mouse())?;
         Ok(Self {
+            mode: DEFAULT_MODE.to_owned(),
             unbind,
             code,
             flags,
@@ -249,9 +256,9 @@ impl Line {
     }
 
     /// What makes this binding the same as another one in sway's eyes (`binding_key_compare`),
-    /// in the mode `mode`. `keymap` translates the keysyms of a `--to-code` binding into
+    /// its mode included. `keymap` translates the keysyms of a `--to-code` binding into
     /// keycodes, as sway does with the first layout; without it they stay keysyms.
-    pub fn identity(&self, mode: &str, keymap: Option<&dyn Keymap>) -> Identity {
+    pub fn identity(&self, keymap: Option<&dyn Keymap>) -> Identity {
         let mut combo = self.combo.clone();
         let mut code = self.code;
         if self.flags.to_code && !self.code && combo.device == Device::Keyboard {
@@ -291,7 +298,7 @@ impl Line {
             region |= 0b100;
         }
         Identity {
-            mode: mode.to_owned(),
+            mode: self.mode.clone(),
             input: self.input.clone().unwrap_or_else(|| "*".to_owned()),
             kind,
             release: self.flags.release,

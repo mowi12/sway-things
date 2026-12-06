@@ -16,8 +16,7 @@ use crate::sway_config::Directive;
 use crate::sway_config::bindings::{Identity, Keymap, Line, Origin};
 use crate::sway_config::line::strip_quotes;
 
-/// The mode outside `mode` blocks.
-pub const DEFAULT_MODE: &str = "default";
+pub use crate::sway_config::bindings::DEFAULT_MODE;
 
 /// Where a binding line is.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -34,11 +33,9 @@ pub struct Source {
     pub after_ours: bool,
 }
 
-/// A binding line with its mode and where it is.
+/// A binding line (with its mode) and where it is.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Bound {
-    /// The mode it is in, [`DEFAULT_MODE`] outside `mode` blocks.
-    pub mode: String,
     /// The binding.
     pub line: Line,
     /// Where it is.
@@ -117,7 +114,7 @@ impl Table {
         let mut table = Self::default();
         let mut active: HashMap<Identity, usize> = HashMap::new();
         for bound in bound {
-            let identity = bound.line.identity(&bound.mode, keymap);
+            let identity = bound.line.identity(keymap);
             if bound.line.unbind {
                 match active.remove(&identity) {
                     Some(index) => {
@@ -163,9 +160,11 @@ pub fn user_lines(directives: &[Directive], after: Option<usize>) -> Vec<Bound> 
         .enumerate()
         .filter_map(|(index, directive)| {
             let (mode, name, args) = binding_parts(directive)?;
-            let line = Line::read(name, args).ok()?;
-            Some(Bound {
+            let line = Line {
                 mode,
+                ..Line::read(name, args).ok()?
+            };
+            Some(Bound {
                 line,
                 source: Source {
                     file: Arc::clone(&directive.file),

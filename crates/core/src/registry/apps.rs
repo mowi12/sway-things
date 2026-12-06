@@ -17,7 +17,7 @@ use super::{Choice, Msg, Page, Setting, ValueError};
 use crate::command::{SwayCmd, SwayText};
 use crate::msg;
 use crate::sway_config::bindings::keys::{self, Modifiers};
-use crate::sway_config::bindings::{Action, Line, LineError};
+use crate::sway_config::bindings::{Action, DEFAULT_MODE, Line, LineError};
 
 /// The key of the terminal's command.
 pub const TERMINAL: &str = "apps.terminal";
@@ -178,6 +178,7 @@ pub fn line(keys_text: &str, command: &str) -> Result<Line, LineError> {
         .command()
         .map_err(LineError::Command)?;
     let line = Line {
+        mode: DEFAULT_MODE.to_owned(),
         unbind: false,
         code: false,
         flags: crate::sway_config::bindings::Flags::default(),
