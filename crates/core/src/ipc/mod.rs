@@ -47,7 +47,7 @@ use std::path::{Path, PathBuf};
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
 
-use crate::command::{CommandError, SwayCmd, Target};
+use crate::command::{CommandError, RuleToken, SwayCmd};
 use crate::i18n::Text;
 use crate::msg;
 use compositor::VersionReply;
@@ -147,7 +147,8 @@ impl Client {
         &self.socket
     }
 
-    /// Runs `command`.
+    /// Runs `command`. A `for_window` rule gets a token that makes it new to sway, so it is
+    /// appended even if sway has the same rule already ([`SwayCmd::render_live`]).
     ///
     /// # Errors
     ///
@@ -157,7 +158,9 @@ impl Client {
     /// [`IpcError::CommandFailed`] with sway's message if sway rejects it, and the errors of a
     /// request.
     pub async fn run(&mut self, command: &SwayCmd) -> Result<(), IpcError> {
-        let rendered = command.render(Target::Ipc).map_err(IpcError::Render)?;
+        let rendered = command
+            .render_live(&RuleToken::fresh())
+            .map_err(IpcError::Render)?;
         if let Err(unmet) = self.compositor.supports(command) {
             return Err(IpcError::CommandUnsupported {
                 command: rendered,
@@ -196,7 +199,9 @@ impl Client {
         }
         let mut rendered = Vec::with_capacity(commands.len());
         for command in commands {
-            let text = command.render(Target::Ipc).map_err(IpcError::Render)?;
+            let text = command
+                .render_live(&RuleToken::fresh())
+                .map_err(IpcError::Render)?;
             if let Err(unmet) = self.compositor.supports(command) {
                 return Err(IpcError::CommandUnsupported {
                     command: text,

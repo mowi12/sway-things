@@ -16,7 +16,8 @@ window on a display.
 ## Unit tests
 
 - The sway config parser (sample configs, the generated files, arbitrary bytes)
-- The IPC client against a stand-in for sway (protocol errors, events)
+- The IPC client against a stand-in for sway (protocol errors, events). The stand-in also keeps sway's list of
+  `for_window` rules (`FakeSway::window_rules`: an equal rule skipped, the last one winning)
 - The device list (replies to `GET_INPUTS` as sway sends them, hotplug event sequences against the stand-in, stored
   devices, what switching devices off would leave)
 - The XKB rules registry (a sample registry and extras file, missing, broken, oversized and entity-declaring files,
@@ -35,7 +36,8 @@ window on a display.
 - The include detection (every spelling of the line, each status, symbolic links) and its watcher
 - Applying a change against the stand-in for sway and a fake validator (each apply mode, failures, changes on disk, the
   changes that wait for a reload or a re-login and the reload of sway, letting the user's config win, the safety net:
-  keep, revert, one change at a time, no session, the lockout cases, for a change and for a reset)
+  keep, revert, one change at a time, no session, the lockout cases, for a change and for a reset, an app's opacity set
+  again winning for its new windows)
 - Command builders and escaping (property tests against a port of sway's parser)
 - The GTK and icon themes in sample directories (the stylesheet a GTK theme needs, the built-in ones, icon directories,
   hicolor, unreadable files)
