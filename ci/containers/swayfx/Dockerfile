@@ -9,7 +9,7 @@
 FROM ghcr.io/void-linux/void-glibc@sha256:29553a65c00385e351b6cf4991a59f5197294f5729b87395ac122614626828b0
 
 RUN xbps-install -Syu xbps \
-  && xbps-install -Syu bash shadow swayfx kanshi swayidle util-linux mesa-dri libcap-progs rust cargo gcc gtk4-devel gtk4-layer-shell-devel pulseaudio-devel pkg-config dejavu-fonts-ttf dbus python3-dbusmock \
+  && xbps-install -Syu bash shadow swayfx kanshi swayidle foot util-linux mesa-dri libcap-progs rust cargo gcc gtk4-devel gtk4-layer-shell-devel pulseaudio-devel pkg-config dejavu-fonts-ttf dbus python3-dbusmock \
     pipewire wireplumber pulseaudio-utils cups cups-filters sane tzdata \
   && xbps-remove -O \
   && setcap -r /usr/bin/sway \

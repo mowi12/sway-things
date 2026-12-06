@@ -45,9 +45,9 @@
 # The images are tagged sway-things-ci:NAME; SWAY_THINGS_CI_IMAGE names another repository than sway-things-ci, so
 # runs from several checkouts don't replace each other's images.
 #
-# Needs sway, swaymsg, swayidle, cargo, dbus-daemon, python-dbusmock, pipewire, wireplumber, pipewire-pulse, pactl,
-# pacat, cupsd with its ipp backend and filters, and scanimage with SANE's test backend; for --container, docker or
-# podman (CONTAINER_ENGINE overrides the choice).
+# Needs sway, swaymsg, swayidle, foot (the windows that window rules act on), cargo, dbus-daemon, python-dbusmock,
+# pipewire, wireplumber, pipewire-pulse, pactl, pacat, cupsd with its ipp backend and filters, and scanimage with SANE's
+# test backend; for --container, docker or podman (CONTAINER_ENGINE overrides the choice).
 
 set -euo pipefail
 
@@ -132,7 +132,7 @@ if [[ -n $container ]]; then
   exit
 fi
 
-require sway swaymsg swayidle cargo
+require sway swaymsg swayidle foot cargo
 
 sway --version
 # An absolute path: sway 1.10 resolves a relative include against the directory of a relative config path twice and
