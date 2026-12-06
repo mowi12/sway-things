@@ -572,6 +572,60 @@ fn an_apps_opacity_reaches_its_open_windows_at_best_and_its_new_ones() {
     );
 }
 
+/// sway skips a runtime `for_window` rule equal to one it has, so a value sent again in the same
+/// session has to be a new rule to win for the app's new windows (issue #459).
+#[test]
+fn an_apps_new_windows_get_the_opacity_set_last_also_when_it_was_set_before() {
+    const OPACITY: &str = "app_rule.opacity";
+    let sway = obedient(SWAY);
+    let mut setup = Setup::live(&sway, "version = 1\n");
+    let last_rule = |sway: &FakeSway| {
+        sway.window_rules()
+            .into_iter()
+            .rfind(|rule| rule.starts_with(r#"for_window [app_id="^foot\z"] "#))
+            .unwrap()
+    };
+    for value in [Some(0.9), None, Some(0.8), Some(0.9), None] {
+        match value {
+            Some(value) => block_on(setup.applier.set(
+                OPACITY,
+                Some("foot"),
+                Value::Decimal(value),
+                &setup.access,
+            ))
+            .map(drop)
+            .unwrap(),
+            None => block_on(setup.applier.reset(OPACITY, Some("foot"), &setup.access))
+                .map(drop)
+                .unwrap(),
+        }
+    }
+    let rule = last_rule(&sway);
+    assert!(
+        rule.starts_with(r#"for_window [app_id="^foot\z"] opacity 1 "," nop st-"#),
+        "{rule}"
+    );
+    block_on(
+        setup
+            .applier
+            .set(OPACITY, Some("foot"), Value::Decimal(0.8), &setup.access),
+    )
+    .unwrap();
+    let rule = last_rule(&sway);
+    assert!(
+        rule.starts_with(r#"for_window [app_id="^foot\z"] opacity 0.8 "," nop st-"#),
+        "{rule}"
+    );
+    // Every rule sent was appended, by app_id and by class.
+    let sent = sway
+        .commands()
+        .into_iter()
+        .filter(|command| command.starts_with("for_window "))
+        .count();
+    assert_eq!(sent, 12);
+    assert_eq!(sway.window_rules().len(), sent);
+}
+
 #[test]
 fn a_preference_of_the_app_is_only_saved() {
     let sway = obedient(SWAY);

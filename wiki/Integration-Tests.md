@@ -38,7 +38,8 @@ virtual DRM node): apply over IPC, read back, validate generated files (incl. `9
   removes the note, and a display switched off without a note stays off
 - The IPC client's tests (`crates/core/tests/ipc.rs`; all built in the containers, skipped by a plain `cargo test`):
   compositor detection, a command read back, sway's message for a rejected command, version gating, every typed reply,
-  tick and workspace events, the device watch on a session without devices
+  tick and workspace events, the device watch on a session without devices, and a `for_window` rule sent again winning
+  for new windows (foot windows, whose border the rules set, since the tree doesn't report opacity)
 - Fixtures generated from the command builders: each generated config file passes `sway --validate` on its own, every
   IPC command succeeds, and hostile strings set as bar IDs from a config and as seat names over IPC come back unchanged
 - The BlueZ backend against python-dbusmock's `bluez5` template on a private bus

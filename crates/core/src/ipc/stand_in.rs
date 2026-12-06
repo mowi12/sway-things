@@ -99,6 +99,21 @@ impl FakeSway {
             .collect()
     }
 
+    /// sway's list of `for_window` rules as the commands received so far leave it: a rule is
+    /// appended unless the list has it already, and a new window runs the matching rules in
+    /// order. sway compares the rule's criteria and command after unquoting them; the stand-in
+    /// compares the message as sent, which comes to the same for rules rendered by the command
+    /// builders. Only rules sent one per message are seen.
+    pub fn window_rules(&self) -> Vec<String> {
+        let mut rules: Vec<String> = Vec::new();
+        for command in self.commands() {
+            if command.starts_with("for_window ") && !rules.contains(&command) {
+                rules.push(command);
+            }
+        }
+        rules
+    }
+
     /// The requests received so far, without `GET_VERSION`.
     pub fn requests(&self) -> Vec<(u32, String)> {
         let mut requests = self.requests.lock().unwrap().clone();

@@ -19,6 +19,7 @@ pub mod input;
 #[cfg(test)]
 pub(crate) mod model;
 pub mod output;
+mod rule_token;
 pub mod seat;
 #[cfg(test)]
 mod tests;
@@ -37,6 +38,7 @@ pub use hook::{
     Hook, IdleAction, LidAction, Needs, PowerSource, QUICK_STATE, QuickSwitch, SUSPEND_ON,
     runs_hook,
 };
+pub use rule_token::RuleToken;
 pub use text::{SwayText, TextError};
 
 /// Where a rendered command goes.
@@ -409,6 +411,29 @@ impl SwayCmd {
             Some(criteria) if criteria.is_empty() => Err(CommandError::EmptyCriteria),
             Some(criteria) => Ok(format!("{} {command}", criteria.render(target))),
             None => Ok(command),
+        }
+    }
+
+    /// Renders the command as it is sent to the running sway: like [`SwayCmd::render`] for
+    /// [`Target::Ipc`], and a `for_window` rule then ends with `"," nop <token>`.
+    ///
+    /// sway appends a `for_window` rule sent at runtime unless one with the same criteria and
+    /// command text exists, and a new window runs the matching rules in order. The `nop` makes
+    /// the rule's text new each time, so the rule sent last is the one that wins. The separator
+    /// is quoted so that the IPC parser keeps it in the rule's command instead of running `nop`
+    /// on its own; sway unquotes it and splits the rule's command there when a window appears.
+    ///
+    /// # Errors
+    ///
+    /// Like [`SwayCmd::render`].
+    pub fn render_live(&self, token: &RuleToken) -> Result<String, CommandError> {
+        let rendered = self.render(Target::Ipc)?;
+        if self.criteria.is_none()
+            && matches!(self.parts.first(), Some(Part::Keyword("for_window")))
+        {
+            Ok(format!("{rendered} \",\" nop {token}"))
+        } else {
+            Ok(rendered)
         }
     }
 

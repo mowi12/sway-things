@@ -15,9 +15,11 @@ use async_io::{Timer, block_on};
 use futures_lite::future;
 use sway_things_core::command::input::{DragLock, Input, InputSelector, InputType};
 use sway_things_core::command::output::{Fill, Output, OutputSelector};
-use sway_things_core::command::{Color, SwayCmd, SwayText, behavior, effects, window};
+use sway_things_core::command::{
+    Color, Criteria, CriteriaKey, SwayCmd, SwayText, behavior, effects, window,
+};
 use sway_things_core::devices::{Device, DeviceWatch};
-use sway_things_core::ipc::types::{Event, EventType, NodeType};
+use sway_things_core::ipc::types::{Event, EventType, Node, NodeType};
 use sway_things_core::ipc::{Client, Compositor, IpcError, Unmet};
 use sway_things_core::version::SwayVersion;
 
@@ -116,6 +118,72 @@ fn a_command_takes_effect_and_can_be_read_back() -> Result<()> {
         for result in results {
             result?;
         }
+        Ok(())
+    })
+}
+
+/// The window of `app_id` in `tree`.
+fn window_of<'a>(tree: &'a Node, app_id: &str) -> Option<&'a Node> {
+    tree.find_as_ref(|node| node.app_id.as_deref() == Some(app_id))
+}
+
+/// Opens a foot window of `app_id`, returns the width of the border sway's rules gave it, and
+/// closes it again.
+async fn new_window_border(sway: &mut Client, app_id: &str) -> Result<i32> {
+    sway.run(&SwayCmd::exec(
+        SwayText::new(format!("foot --app-id={app_id} sleep 60"))?,
+        false,
+    ))
+    .await?;
+    let (id, width) = loop {
+        if let Some(window) = window_of(&sway.tree().await?, app_id) {
+            break (window.id, window.current_border_width);
+        }
+        Timer::after(Duration::from_millis(50)).await;
+    };
+    sway.run(&SwayCmd::with_criteria(
+        Criteria::con_id(id),
+        SwayCmd::new("kill"),
+    )?)
+    .await?;
+    while window_of(&sway.tree().await?, app_id).is_some() {
+        Timer::after(Duration::from_millis(50)).await;
+    }
+    Ok(width)
+}
+
+/// sway skips a runtime `for_window` rule whose text equals one it has and can't remove one, so
+/// a value sent again must still become the last rule. sway's tree doesn't report opacity, so the
+/// rules set the border, which it does; sway compares rules as text whatever their command.
+#[test]
+#[ignore = "needs a running sway; run scripts/check-integration.sh"]
+fn the_rule_sent_last_wins_for_new_windows_also_when_sent_before() -> Result<()> {
+    run(async {
+        let mut sway = Client::connect().await?;
+        let app_id = "sway-things-rules";
+        let rule = |px| {
+            SwayCmd::for_window(
+                Criteria::new().exact(CriteriaKey::AppId, app_id),
+                SwayCmd::new("border").keyword("pixel").int(px),
+            )
+        };
+        for px in [9, 1, 8, 9, 1] {
+            sway.run(&rule(px)?).await?;
+        }
+        assert_eq!(new_window_border(&mut sway, app_id).await?, 1);
+        for px in [6, 1] {
+            sway.run(&rule(px)?).await?;
+            assert_eq!(i64::from(new_window_border(&mut sway, app_id).await?), px);
+        }
+
+        // The rules of an app's opacity are accepted as they are sent, the same value again too.
+        let app = window::App::new(app_id)?;
+        for value in [0.8, 1.0, 0.8] {
+            for command in app.opacity(value)? {
+                sway.run(&command).await?;
+            }
+        }
+        assert_eq!(new_window_border(&mut sway, app_id).await?, 1);
         Ok(())
     })
 }

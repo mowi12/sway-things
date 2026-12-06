@@ -6,8 +6,8 @@ use regex::Regex;
 
 use super::model::{self, Bytes, Parsed};
 use super::{
-    BoolStyle, Color, CommandError, Criteria, CriteriaKey, SwayCmd, SwayText, Target, TextError,
-    single_app,
+    BoolStyle, Color, CommandError, Criteria, CriteriaKey, RuleToken, SwayCmd, SwayText, Target,
+    TextError, single_app,
 };
 use crate::version::SwayFxVersion;
 
@@ -403,6 +403,63 @@ fn for_window_rejects_what_sway_would_parse_again() {
     assert_eq!(empty.render(Target::Ipc), Err(CommandError::EmptyCriteria));
 }
 
+/// The commands of a `for_window` rule as sway runs them on a new window, from the rule as the
+/// running sway gets it.
+fn live_rule_commands(rendered: &str) -> Vec<Vec<String>> {
+    let argv = ipc_argv(rendered).unwrap();
+    assert_eq!(argv[0], "for_window");
+    model::execute_command(argv[2..].join(" ").as_bytes())
+        .unwrap()
+        .iter()
+        .map(|command| strings(&command.argv))
+        .collect()
+}
+
+#[test]
+fn a_live_rule_ends_with_a_nop_that_stays_in_it() {
+    let criteria = Criteria::new().exact(CriteriaKey::AppId, "foot");
+    let cmd = SwayCmd::for_window(criteria, SwayCmd::new("opacity").float(0.9)).unwrap();
+    let rendered = cmd.render_live(&RuleToken::fixed("st-1")).unwrap();
+    assert_eq!(
+        rendered,
+        r#"for_window [app_id="^foot\z"] opacity 0.9 "," nop st-1"#
+    );
+    // One command for the IPC parser; the rule's own command splits at the separator.
+    assert_eq!(
+        live_rule_commands(&rendered),
+        [vec!["opacity", "0.9"], vec!["nop", "st-1"]]
+    );
+    // The generated file and every other command stay as they are.
+    assert_eq!(
+        cmd.render(Target::Config).unwrap(),
+        r#"for_window [app_id="^foot\\z"] opacity 0.9"#
+    );
+    let open = SwayCmd::with_criteria(
+        Criteria::new().exact(CriteriaKey::AppId, "foot"),
+        SwayCmd::new("opacity").float(0.9),
+    )
+    .unwrap();
+    for other in [open, SwayCmd::new("opacity").float(0.9), super::reload()] {
+        assert_eq!(
+            other.render_live(&RuleToken::fixed("st-1")),
+            other.render(Target::Ipc)
+        );
+    }
+}
+
+#[test]
+fn fresh_rule_tokens_differ_and_are_plain_words() {
+    let tokens: Vec<String> = (0..100).map(|_| RuleToken::fresh().to_string()).collect();
+    for token in &tokens {
+        assert!(token.starts_with("st-"), "{token}");
+        assert!(super::is_keyword(token), "{token}");
+    }
+    let mut unique = tokens.clone();
+    unique.sort();
+    unique.dedup();
+    assert_eq!(unique.len(), tokens.len());
+}
+
 #[test]
 fn leading_criteria_render_over_ipc_only() {
     let criteria = Criteria::new().exact(CriteriaKey::AppId, "org.gnome.Nautilus");
@@ -546,6 +603,24 @@ proptest! {
         let cmd = SwayCmd::for_window(criteria, inner).unwrap();
         let (_, inner) = for_window_parts(target, &cmd.render(target).unwrap());
         prop_assert_eq!(inner, ["mark", first.as_str(), "--add", second.as_str()]);
+    }
+
+    #[test]
+    fn a_live_rule_keeps_its_text_and_runs_its_nop_after_it(
+        first in sway_text(),
+        second in sway_text(),
+    ) {
+        let criteria = Criteria::new().exact(CriteriaKey::AppId, "x");
+        let inner = SwayCmd::new("mark")
+            .text(first.clone())
+            .keyword("--add")
+            .text(second.clone());
+        let cmd = SwayCmd::for_window(criteria, inner).unwrap();
+        let rendered = cmd.render_live(&RuleToken::fresh()).unwrap();
+        let commands = live_rule_commands(&rendered);
+        prop_assert_eq!(commands.len(), 2);
+        prop_assert_eq!(&commands[0], &["mark", first.as_str(), "--add", second.as_str()]);
+        prop_assert_eq!(&commands[1][0], "nop");
     }
 }
 

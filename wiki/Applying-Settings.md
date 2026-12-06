@@ -255,10 +255,14 @@ on numbers taken from sway's and SwayFX's own checks:
 - `command::window::App` builds the rules of one app, by an identifier that is its windows' `app_id` (Wayland) or
   `class` (Xwayland): each rule comes twice, `for_window [app_id="^<id>\z"] opacity <v>` and the same with `class`. The
   open windows get the value through `[app_id="^<id>\z"] opacity <v>` and `[class=…]` (`App::open_opacity`, sent at best
-  as `open_instance`: one of the two finds no window). A reset renders 1, so the open windows are opaque again. sway has
-  no command that removes a `for_window` rule and skips one equal to a rule it has, so after changing an app's opacity
-  from A to B and back to A in one session, new windows get B until sway reloads its config; open windows and the
-  generated file are right.
+  as `open_instance`: one of the two finds no window). A reset renders 1, so the open windows are opaque again.
+- **Live `for_window` rules:** sway can't remove a rule and skips one equal to a rule it has, and a new window runs the
+  matching rules in order. So the IPC client sends every `for_window` through `SwayCmd::render_live`, which ends it with
+  `"," nop <token>` (a `RuleToken`: the time, the process id and a counter): each rule is new to sway and the one sent
+  last wins, also for a value set before in the session (A → B → A). The quoted separator keeps the `nop` inside the
+  rule ([Sway Reference](Sway-Reference.md)). The rules pile up until sway reloads, two per change of an app's opacity
+  (by `app_id` and by `class`); they cost nothing measurable. `render` stays without the token, so the generated files,
+  the fixtures and the commands an `Effect::Live` lists don't change.
 - `command::effects` builds the SwayFX effects with the names and ranges of SwayFX 0.5; `animation_duration_ms` needs
   SwayFX 0.6. `corner_radius` raises the horizontal title bar padding to at least the radius.
 - `SwayCmd::binding` renders a binding line of [Key bindings](Reading-Sway.md#key-bindings): keys and device as plain
