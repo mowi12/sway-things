@@ -1,21 +1,24 @@
 // SPDX-FileCopyrightText: 2026 Sway Things contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! New binding modes, as the Keyboard Shortcuts page adds them: a name, the keys that enter the
-//! mode from the default one, Escape and Enter to leave it, and what it starts with (nothing, or
-//! the resize keys of sway's sample config).
+//! Binding modes as the Keyboard Shortcuts page adds and removes them. A new one has a name, the
+//! keys that enter it from the default mode, Escape and Enter to leave it, and what it starts
+//! with (nothing, or the resize keys of sway's sample config).
 //!
 //! A mode is nothing but its bindings: the items `mode "<name>" bindsym …` of
 //! `shortcuts.bindings` and the binding of the default mode that enters it
 //! (`bindsym <keys> mode "<name>"`). Each is added like any new binding ([`edit::add`]), so a
-//! binding of the user's on the same keys is changed, never edited in their file.
+//! binding of the user's on the same keys is changed, never edited in their file. Removing a mode
+//! removes its bindings and those that enter it the same way ([`edit::remove`]): sway has no
+//! command that deletes a mode, and one without bindings is left with no way out.
 
 use super::edit;
-use super::listing::Listing;
-use super::ours;
+use super::listing::{Listing, Row, RowKind};
+use super::ours::{self, item_text};
 use crate::sway_config::bindings::{
     BindCommand, DEFAULT_MODE, Keymap, Line, LineError, is_mode_name,
 };
+use crate::sway_config::line::{split_args, strip_quotes};
 
 /// What a new mode starts with, besides the keys that leave it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -117,4 +120,101 @@ pub fn add(
     // The mode's own bindings can't clash with anything: the mode is new.
     items.extend(lines.iter().map(ours::item_text));
     Ok(items)
+}
+
+/// The bindings in effect that removing the mode `name` concerns, by their index in the listing.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Removal {
+    /// The bindings of the mode that Sway Things can remove.
+    pub bindings: Vec<usize>,
+    /// The bindings of the default mode that enter it (`mode "<name>"`) and can be removed.
+    pub entries: Vec<usize>,
+    /// Those of both kinds that can't be removed here: read after the generated files, or
+    /// bound by another setting.
+    pub kept: Vec<usize>,
+}
+
+impl Removal {
+    /// Whether there is anything to remove.
+    pub fn is_empty(&self) -> bool {
+        self.bindings.is_empty() && self.entries.is_empty()
+    }
+}
+
+/// Whether `command` is exactly `mode <name>`, quoted or not.
+fn enters(command: &str, name: &str) -> bool {
+    let words = split_args(command.as_bytes());
+    match words.as_slice() {
+        [verb, mode] => {
+            verb.eq_ignore_ascii_case(b"mode") && strip_quotes(mode).as_slice() == name.as_bytes()
+        }
+        _ => false,
+    }
+}
+
+/// Whether Sway Things can remove the binding of `row`.
+fn removable(row: &Row) -> bool {
+    match row.kind {
+        RowKind::Hand => row.editable(),
+        RowKind::Added { .. } | RowKind::Changed { .. } => true,
+        RowKind::Removed { .. }
+        | RowKind::Group { .. }
+        | RowKind::Feature { .. }
+        | RowKind::App { .. } => false,
+    }
+}
+
+/// What removing the mode `name` of `listing` removes and what stays.
+pub fn removal(listing: &Listing, name: &str) -> Removal {
+    let mut removal = Removal::default();
+    for (index, row) in listing.rows().iter().enumerate() {
+        if !row.in_effect {
+            continue;
+        }
+        let entry = row.mode() == DEFAULT_MODE
+            && row
+                .line
+                .command
+                .as_deref()
+                .is_some_and(|command| enters(command, name));
+        if row.mode() != name && !entry {
+            continue;
+        }
+        match (removable(row), entry) {
+            (false, _) => removal.kept.push(index),
+            (true, true) => removal.entries.push(index),
+            (true, false) => removal.bindings.push(index),
+        }
+    }
+    removal
+}
+
+/// The items without the mode `name`: what [`removal`] says goes is removed like a single
+/// binding by [`edit::remove`], all at once.
+pub fn remove(listing: &Listing, items: &[String], name: &str) -> Vec<String> {
+    let removal = removal(listing, name);
+    let mut items = items.to_vec();
+    let mut gone = Vec::new();
+    let mut unbinds = Vec::new();
+    for index in removal.bindings.iter().chain(&removal.entries) {
+        let Some(row) = listing.rows().get(*index) else {
+            continue;
+        };
+        match &row.kind {
+            RowKind::Hand => unbinds.push(item_text(&row.line.unbinding())),
+            RowKind::Added { item } => gone.push(*item),
+            RowKind::Changed { item, original } => {
+                if let Some(slot) = items.get_mut(*item) {
+                    *slot = item_text(&original.unbinding());
+                }
+            }
+            RowKind::Removed { .. }
+            | RowKind::Group { .. }
+            | RowKind::Feature { .. }
+            | RowKind::App { .. } => {}
+        }
+    }
+    let mut items = edit::without(&items, &gone);
+    items.extend(unbinds);
+    items
 }

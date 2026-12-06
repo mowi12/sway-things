@@ -131,6 +131,11 @@ click away in the binding's dialog.
   already, or that has a quote, backslash or `$` is refused with the reason below the keys. _Add_ stores the binding
   that enters the mode and those of the mode at once, applied without a reload; more bindings go into the mode with _Add
   Shortcut…_ and _Mode_.
+- **Remove Mode…** sits at the end of the heading of each mode's group, while something of it can be removed. It asks
+  first (_Remove the mode “resize”?_) and says what goes: the mode's shortcuts and the keys of the default mode that
+  enter it (_Super + R_), which would otherwise switch into a mode with no way out, and which keys stay because they
+  can't be changed here. Bindings of Sway Things go; the user's are removed with unbinds, so their config stays as it is
+  and each row can be put back. sway has no command that deletes a mode: one is gone with its bindings.
 - **Never in the user's file:** a binding of the config is removed with `unbindsym` in Sway Things' file and, for a
   change, bound again there; _Back to Your Config's Binding_ undoes it.
 - **Main modifier:** _Super_ or _Alt_ for what `$mod` means in the bindings Sway Things writes. The user's own lines

@@ -1375,3 +1375,69 @@ fn a_new_mode_is_its_bindings_and_the_keys_that_enter_it() {
         );
     }
 }
+
+#[test]
+fn removing_a_mode_removes_its_bindings_and_the_keys_that_enter_it() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut state = state(&dir);
+    let locations = locations();
+    let status = status(USER_MODES, &locations);
+    let path = locations.path(crate::registry::ConfigFile::Bindings);
+
+    // The user's mode: its bindings and the keys that enter it get unbinds.
+    let listing = Listing::new(&status, &state, &path, None);
+    let removal = modes::removal(&listing, "resize");
+    assert_eq!((removal.bindings.len(), removal.entries.len()), (2, 1));
+    assert!(removal.kept.is_empty() && !removal.is_empty());
+    let items = modes::remove(&listing, &[], "resize");
+    assert_eq!(
+        items,
+        [
+            "mode \"resize\" unbindsym h",
+            "mode \"resize\" unbindsym Escape",
+            "unbindsym Mod4+r",
+        ]
+    );
+    set_items(
+        &mut state,
+        &items.iter().map(String::as_str).collect::<Vec<_>>(),
+    );
+    let now = Listing::new(&status, &state, &path, None);
+    assert!(modes::removal(&now, "resize").is_empty());
+    assert!(
+        now.rows()
+            .iter()
+            .filter(|row| row.mode() == "resize")
+            .all(|row| matches!(row.kind, RowKind::Removed { .. }))
+    );
+
+    // A mode of Sway Things goes with its items; the others stay.
+    let enter = ours::parse_item("bindsym $mod+l nop").unwrap();
+    let mut items = modes::add(
+        &now,
+        &items,
+        "launch",
+        &enter,
+        true,
+        modes::Start::Nothing,
+        None,
+    )
+    .unwrap();
+    items.push("bindsym $mod+x kill".to_owned());
+    set_items(
+        &mut state,
+        &items.iter().map(String::as_str).collect::<Vec<_>>(),
+    );
+    let with_launch = Listing::new(&status, &state, &path, None);
+    let removal = modes::removal(&with_launch, "launch");
+    assert_eq!((removal.bindings.len(), removal.entries.len()), (2, 1));
+    assert_eq!(
+        modes::remove(&with_launch, &items, "launch"),
+        [
+            "mode \"resize\" unbindsym h",
+            "mode \"resize\" unbindsym Escape",
+            "unbindsym Mod4+r",
+            "bindsym $mod+x kill",
+        ]
+    );
+}

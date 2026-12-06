@@ -34,6 +34,7 @@ use gtk::gdk;
 use gtk::gio;
 use gtk::glib;
 use gtk::prelude::*;
+use sway_things_core::bindings::modes;
 use sway_things_core::bindings::ours::{BINDINGS, Group};
 use sway_things_core::bindings::{Clash, ClashKind, DEFAULT_MODE, Listing, Row, RowKind, Source};
 use sway_things_core::registry::{Page, Registry, Value};
@@ -41,7 +42,7 @@ use sway_things_core::sway_config::bindings::{Category, Flags, Keymap, Origin, i
 
 use super::setting_row::tilde;
 use super::{Place, SettingRow};
-use crate::i18n::{Msg, msg, tr, trf};
+use crate::i18n::{Msg, msg, msg_plural, ntrf, tr, trf};
 use crate::model::Model;
 use crate::style;
 
@@ -462,8 +463,9 @@ impl ShortcutList {
             .collect();
         self.show_empty(listing.rows().is_empty(), matching.is_empty());
         let mut first = true;
-        for (title, rows) in groups(listing, &matching) {
-            self.add_list(model, listing, &title, &rows, writable, first);
+        for (title, mode, rows) in groups(listing, &matching) {
+            let heading = self.heading(model, listing, &title, mode.as_deref(), writable, first);
+            self.add_list(model, listing, &heading, &title, &rows, writable);
             first = false;
         }
     }
@@ -488,24 +490,66 @@ impl ShortcutList {
         }
     }
 
-    /// Adds a heading `title` and a list of `rows`; `first` is the first list of the page.
-    fn add_list(
+    /// The heading `title` of a group; `first` is the first of the page. The group of a binding
+    /// mode has _Remove Mode…_ at its end while it can be removed.
+    fn heading(
         &self,
         model: &Model,
         listing: &Listing,
         title: &str,
-        rows: &[(usize, &Row)],
+        mode: Option<&str>,
         writable: bool,
         first: bool,
-    ) {
-        let heading = gtk::Label::new(Some(title));
-        heading.set_xalign(0.0);
+    ) -> gtk::Box {
+        let label = gtk::Label::new(Some(title));
+        label.set_xalign(0.0);
+        label.set_hexpand(true);
+        label.add_css_class("heading");
+        label.set_accessible_role(gtk::AccessibleRole::Heading);
+        let heading = gtk::Box::new(gtk::Orientation::Horizontal, 8);
         heading.add_css_class("st-shortcut-heading");
-        heading.add_css_class("heading");
         if first {
             heading.add_css_class("st-first");
         }
-        heading.set_accessible_role(gtk::AccessibleRole::Heading);
+        heading.append(&label);
+        let Some(mode) = mode else {
+            return heading;
+        };
+        if !writable || modes::removal(listing, mode).is_empty() {
+            return heading;
+        }
+        let button = gtk::Button::new();
+        let content = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+        content.append(&gtk::Image::from_icon_name("user-trash-symbolic"));
+        content.append(&gtk::Label::new(Some(tr(msg!("Remove Mode…")))));
+        button.set_child(Some(&content));
+        button.add_css_class("flat");
+        button.add_css_class("st-remove-mode");
+        button.update_property(&[gtk::accessible::Property::Label(&trf(
+            msg!("Remove the mode \u{201c}{mode}\u{201d}…"),
+            &[("mode", &mode)],
+        ))]);
+        let mode = mode.to_owned();
+        let keymap = self.keymap.clone();
+        button.connect_clicked(glib::clone!(
+            #[weak]
+            model,
+            move |button| confirm_mode_removal(button, &model, &mode, &keymap)
+        ));
+        heading.append(&button);
+        heading
+    }
+
+    /// Adds the `heading` of a group titled `title` and a list of its `rows`.
+    fn add_list(
+        &self,
+        model: &Model,
+        listing: &Listing,
+        heading: &gtk::Box,
+        title: &str,
+        rows: &[(usize, &Row)],
+        writable: bool,
+    ) {
         let list = gtk::ListBox::new();
         list.set_selection_mode(gtk::SelectionMode::None);
         list.add_css_class("st-section");
@@ -538,18 +582,106 @@ impl ShortcutList {
                 }
             }
         ));
-        self.lists.append(&heading);
+        self.lists.append(heading);
         self.lists.append(&list);
     }
+}
+
+/// Asks whether to remove the binding mode `mode` of `model`, naming what goes and what stays,
+/// and removes it on yes ([`modes::remove`]).
+fn confirm_mode_removal(
+    button: &gtk::Button,
+    model: &Model,
+    mode: &str,
+    keymap: &Rc<Option<GdkKeymap>>,
+) {
+    let keymap = (**keymap).as_ref().map(|keymap| keymap as &dyn Keymap);
+    let Some(listing) = model.bindings(keymap) else {
+        return;
+    };
+    let removal = modes::removal(&listing, mode);
+    if removal.is_empty() {
+        return;
+    }
+    let keys_of = |indexes: &[usize]| -> String {
+        indexes
+            .iter()
+            .filter_map(|index| listing.rows().get(*index))
+            .map(|row| labels(row, &listing, keymap).join(" + "))
+            .collect::<Vec<_>>()
+            .join(", ")
+    };
+    let count = removal.bindings.len();
+    let mut detail = if removal.entries.is_empty() {
+        ntrf(
+            msg_plural!(
+                "Its {count} shortcut is removed.",
+                "Its {count} shortcuts are removed."
+            ),
+            count,
+            &[("count", &count)],
+        )
+    } else {
+        ntrf(
+            msg_plural!(
+                "Its {count} shortcut is removed, and the keys that enter it: {keys}.",
+                "Its {count} shortcuts are removed, and the keys that enter it: {keys}."
+            ),
+            count,
+            &[("count", &count), ("keys", &keys_of(&removal.entries))],
+        )
+    };
+    detail.push(' ');
+    detail.push_str(tr(msg!(
+        "Your config stays as it is: each of your shortcuts can be put back from its row."
+    )));
+    if !removal.kept.is_empty() {
+        detail.push_str("\n\n");
+        detail.push_str(&trf(
+            msg!("These keys can't be changed here and stay: {keys}."),
+            &[("keys", &keys_of(&removal.kept))],
+        ));
+    }
+    let dialog = gtk::AlertDialog::builder()
+        .message(trf(
+            msg!("Remove the mode \u{201c}{mode}\u{201d}?"),
+            &[("mode", &mode)],
+        ))
+        .detail(detail)
+        .buttons([tr(msg!("Cancel")), tr(msg!("Remove"))])
+        .cancel_button(0)
+        .default_button(0)
+        .modal(true)
+        .build();
+    let window = button.root().and_downcast::<gtk::Window>();
+    let mode = mode.to_owned();
+    dialog.choose(
+        window.as_ref(),
+        gio::Cancellable::NONE,
+        glib::clone!(
+            #[weak]
+            model,
+            move |answer| {
+                if answer == Ok(1) {
+                    store(&model, |listing, items| {
+                        modes::remove(listing, items, &mode)
+                    });
+                }
+            }
+        ),
+    );
 }
 
 /// The rows of one group of the list, by their index in the listing.
 type GroupRows<'a> = Vec<(usize, &'a Row)>;
 
-/// The groups of the list with the rows of `matching` in them, each with its title: the
-/// categories of the default mode (with "other" under "system", so the list has few groups),
-/// then one per mode. Empty groups are left out.
-fn groups<'a>(listing: &Listing, matching: &[(usize, &'a Row)]) -> Vec<(String, GroupRows<'a>)> {
+/// The groups of the list with the rows of `matching` in them, each with its title and, for a
+/// binding mode, its name: the categories of the default mode (with "other" under "system", so
+/// the list has few groups), then one per mode. Empty groups are left out.
+fn groups<'a>(
+    listing: &Listing,
+    matching: &[(usize, &'a Row)],
+) -> Vec<(String, Option<String>, GroupRows<'a>)> {
     let mut groups = Vec::new();
     for category in Category::ALL {
         if category == Category::Other {
@@ -569,7 +701,7 @@ fn groups<'a>(listing: &Listing, matching: &[(usize, &'a Row)]) -> Vec<(String, 
         } else {
             tr(category.title())
         };
-        groups.push((title.to_owned(), rows));
+        groups.push((title.to_owned(), None, rows));
     }
     for mode in listing.modes() {
         let rows: GroupRows<'a> = matching
@@ -579,10 +711,11 @@ fn groups<'a>(listing: &Listing, matching: &[(usize, &'a Row)]) -> Vec<(String, 
             .collect();
         groups.push((
             trf(msg!("Mode \u{201c}{mode}\u{201d}"), &[("mode", &mode)]),
+            Some(mode),
             rows,
         ));
     }
-    groups.retain(|(_, rows)| !rows.is_empty());
+    groups.retain(|(_, _, rows)| !rows.is_empty());
     groups
 }
 

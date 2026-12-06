@@ -316,26 +316,28 @@ single line, its keys and its command are read in `crates/core/src/sway_config/b
   a quote, backslash, `$` or line break, and is written with double quotes, so a name with spaces works.
   `bindings::modes` makes a new mode from items alone: the binding of the default mode that enters it
   (`bindsym $mod+r mode "resize"`, added like any binding, so it changes a binding of the user's on those keys), Escape
-  and Enter that leave it, and the resize keys of sway's sample config if asked. Live, a binding of a mode is sent as
-  `mode "<name>" bindsym …`, which makes the mode in a running sway too. After `mode`, sway keeps the quotes of an IPC
-  message, so the command goes unquoted with its `$` doubled, as in a config line; one with a `,` or `;` outside quotes
-  would be split by sway and waits for a reload. A command whose first word sway (or SwayFX) doesn't know passes that
-  check, so one typo in `settings.toml` doesn't drop every binding, but `parse_strict` refuses it for the generated file
-  (its item becomes a comment that names it, which `doctor` reports), for `sway-things set` and in the app. `$mod`
-  stands for `shortcuts.modifier` (`super` → `Mod4`, `alt` → `Mod1`); it is never written as a variable, since the
-  user's `$mod` may mean something else. A binding of the user's is removed with an `unbindsym` item, and changed with a
-  change item: the unbind, `=>` and the binding that takes its place (`unbindsym Mod4+d => bindsym $mod+p exec menu`; an
-  unbind has no command, so the separator can't be part of one). Only a change item makes a row _Changed here_; an
-  unbind next to an unrelated binding stays a removal and an addition. `shortcuts.media.volume`, `….brightness` and
-  `….player` bind fixed keys with `--locked` (`wpctl`, `brightnessctl`, `playerctl`; each switch needs its program).
-  `….volume_osd`, `….brightness_osd` and `….player_osd` bind the same keys to `swayosd-client` instead
-  (`Group::osd_keys`: `--output-volume raise`, `--brightness lower`, `--playerctl play-pause`, …), which changes the
-  value and shows it in SwayOSD's on-screen display; they only matter while their group is on (`depends_on`).
-  `crate::swayosd` tells whether `swayosd-client` is installed and whether `swayosd-server` runs in this session (a
-  process of that name in `/proc`, as for kanshi) or what starts it (an `exec` of the user's config, an enabled systemd
-  user unit `swayosd…`); Sway Things never starts it. None of these settings has a sway directive. The keys and the
-  check of the items are defined in the registry and re-exported by `bindings::ours`; the check reads an item with
-  `registry::shortcuts::item`, next to the setting, which uses only the binding lines of the sway layer.
+  and Enter that leave it, and the resize keys of sway's sample config if asked; `modes::remove` removes a mode's
+  bindings and those of the default mode that are exactly `mode <name>` (`modes::removal` says which, and which can't be
+  removed), each like a single binding. Live, a binding of a mode is sent as `mode "<name>" bindsym …`, which makes the
+  mode in a running sway too. After `mode`, sway keeps the quotes of an IPC message, so the command goes unquoted with
+  its `$` doubled, as in a config line; one with a `,` or `;` outside quotes would be split by sway and waits for a
+  reload. A command whose first word sway (or SwayFX) doesn't know passes that check, so one typo in `settings.toml`
+  doesn't drop every binding, but `parse_strict` refuses it for the generated file (its item becomes a comment that
+  names it, which `doctor` reports), for `sway-things set` and in the app. `$mod` stands for `shortcuts.modifier`
+  (`super` → `Mod4`, `alt` → `Mod1`); it is never written as a variable, since the user's `$mod` may mean something
+  else. A binding of the user's is removed with an `unbindsym` item, and changed with a change item: the unbind, `=>`
+  and the binding that takes its place (`unbindsym Mod4+d => bindsym $mod+p exec menu`; an unbind has no command, so the
+  separator can't be part of one). Only a change item makes a row _Changed here_; an unbind next to an unrelated binding
+  stays a removal and an addition. `shortcuts.media.volume`, `….brightness` and `….player` bind fixed keys with
+  `--locked` (`wpctl`, `brightnessctl`, `playerctl`; each switch needs its program). `….volume_osd`, `….brightness_osd`
+  and `….player_osd` bind the same keys to `swayosd-client` instead (`Group::osd_keys`: `--output-volume raise`,
+  `--brightness lower`, `--playerctl play-pause`, …), which changes the value and shows it in SwayOSD's on-screen
+  display; they only matter while their group is on (`depends_on`). `crate::swayosd` tells whether `swayosd-client` is
+  installed and whether `swayosd-server` runs in this session (a process of that name in `/proc`, as for kanshi) or what
+  starts it (an `exec` of the user's config, an enabled systemd user unit `swayosd…`); Sway Things never starts it. None
+  of these settings has a sway directive. The keys and the check of the items are defined in the registry and
+  re-exported by `bindings::ours`; the check reads an item with `registry::shortcuts::item`, next to the setting, which
+  uses only the binding lines of the sway layer.
 - **`50-bindings.conf`** (`ours::file_lines`): first every unbind, each after a placeholder of the same identity
   (`bindsym --no-warn Mod4+d nop`, then `unbindsym Mod4+d`). sway rejects an unbind of a binding it doesn't have, and
   the file is validated on its own (with nothing bound), so a bare unbind would never pass `sway --validate`, and would

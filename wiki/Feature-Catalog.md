@@ -378,7 +378,7 @@ include.
 - [x] 🟢 Screenshot shortcuts (grim + slurp; the keys of Screenshots & Clipboard, listed here with their clashes)
 - [ ] 🟡 Touchpad gestures (`bindgesture`)
 - [x] 🟡 Binding modes (resize mode, custom modes): bindings edited and moved between modes, _Add Mode…_ with the resize
-      keys of sway's sample config
+      keys of sway's sample config, _Remove Mode…_ with the keys that enter it
 - [x] 🟢 Printable / exportable cheat sheet: the bindings in effect by group, printed or exported as a PDF
 
 ### Notifications

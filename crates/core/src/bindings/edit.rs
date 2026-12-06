@@ -15,7 +15,7 @@ use super::ours::{Item, item_text, resolve};
 use crate::sway_config::bindings::{Keymap, Line};
 
 /// `items` without the items at `indexes`.
-fn without(items: &[String], indexes: &[usize]) -> Vec<String> {
+pub(super) fn without(items: &[String], indexes: &[usize]) -> Vec<String> {
     items
         .iter()
         .enumerate()

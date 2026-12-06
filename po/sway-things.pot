@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-06 12:27+0100\n"
+"POT-Creation-Date: 2026-12-06 12:36+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -11741,6 +11741,7 @@ msgstr ""
 #: crates/gui/src/widgets/environment/variables.rs
 #: crates/gui/src/widgets/printers/dialogs.rs
 #: crates/gui/src/widgets/shortcuts/editor.rs
+#: crates/gui/src/widgets/shortcuts/mod.rs
 msgid "Remove"
 msgstr ""
 
@@ -11990,6 +11991,7 @@ msgstr ""
 #: crates/gui/src/widgets/printers/dialogs.rs
 #: crates/gui/src/widgets/printers/scan.rs crates/gui/src/widgets/region/mod.rs
 #: crates/gui/src/widgets/shortcuts/editor.rs
+#: crates/gui/src/widgets/shortcuts/mod.rs
 #: crates/gui/src/widgets/shortcuts/mode_dialog.rs
 #: crates/gui/src/widgets/wallpaper/collections.rs
 #: crates/gui/src/widgets/wallpaper/preview.rs crates/gui/src/window.rs
@@ -16820,6 +16822,46 @@ msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/mod.rs
 msgid "Try other words, or keys like “super enter”."
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/mod.rs
+msgid "Remove Mode…"
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/mod.rs
+#, rust-format
+msgid "Remove the mode “{mode}”…"
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/mod.rs
+#, rust-format
+msgid "Its {count} shortcut is removed."
+msgid_plural "Its {count} shortcuts are removed."
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/gui/src/widgets/shortcuts/mod.rs
+#, rust-format
+msgid "Its {count} shortcut is removed, and the keys that enter it: {keys}."
+msgid_plural ""
+"Its {count} shortcuts are removed, and the keys that enter it: {keys}."
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/gui/src/widgets/shortcuts/mod.rs
+msgid ""
+"Your config stays as it is: each of your shortcuts can be put back from its "
+"row."
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/mod.rs
+#, rust-format
+msgid "These keys can't be changed here and stay: {keys}."
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/mod.rs
+#, rust-format
+msgid "Remove the mode “{mode}”?"
 msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/mod.rs

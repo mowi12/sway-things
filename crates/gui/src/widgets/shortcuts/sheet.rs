@@ -76,7 +76,7 @@ impl Sheet {
             .collect();
         let groups = groups(listing, &in_effect)
             .into_iter()
-            .map(|(title, rows)| Group {
+            .map(|(title, _, rows)| Group {
                 title,
                 lines: rows
                     .iter()

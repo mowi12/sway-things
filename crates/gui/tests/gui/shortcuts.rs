@@ -116,7 +116,8 @@ pub(crate) fn check_shortcuts() -> Vec<(String, Outcome)> {
             check_shortcut_sheet(),
         ),
         (
-            "shortcuts: bindings go into modes, and Add Mode makes one".to_owned(),
+            "shortcuts: bindings go into modes, Add Mode makes one, its group removes it"
+                .to_owned(),
             check_shortcut_modes(),
         ),
     ]
@@ -590,6 +591,19 @@ pub(crate) fn check_shortcut_modes() -> Outcome {
     expected.push("mode \"resize\" bindsym h resize shrink width 10px".to_owned());
     let items = page.model.binding_items();
     ensure(items == expected, &format!("  stored {items:?}"))?;
+
+    // Only the group of the mode offers to remove it.
+    let removers = window
+        .content()
+        .map(|content| all::<gtk::Button>(&content))
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|button| button.has_css_class("st-remove-mode"))
+        .count();
+    ensure(
+        removers == 1,
+        &format!("  {removers} buttons remove a mode"),
+    )?;
 
     // Add Mode: with a resize mode there already, it opens empty.
     let keymap = std::rc::Rc::new(GdkKeymap::of_default());
