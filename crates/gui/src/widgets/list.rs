@@ -52,6 +52,11 @@ pub fn section(list: &gtk::ListBox, title: &str) {
     list.update_property(&[gtk::accessible::Property::Label(title)]);
 }
 
+/// Makes `list`, a section list, compact: smaller rows, for a picker in a dialog.
+pub fn compact(list: &gtk::ListBox) {
+    list.add_css_class("st-compact");
+}
+
 /// Styles `label` as the hint shown in place of an empty list, hidden until it has a text.
 pub fn hint(label: &gtk::Label) {
     label.set_xalign(0.0);

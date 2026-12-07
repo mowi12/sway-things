@@ -80,6 +80,7 @@ impl AddDialog {
         found.set_activate_on_single_click(true);
         found.add_css_class("st-section");
         found.add_css_class("st-printer-picker");
+        crate::widgets::list::compact(&found);
         found.update_property(&[gtk::accessible::Property::Label(tr(msg!("Printers found")))]);
         found.set_visible(false);
         let scroller = gtk::ScrolledWindow::builder()

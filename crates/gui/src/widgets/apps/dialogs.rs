@@ -317,6 +317,7 @@ fn app_list(apps: &[App], added: &[String]) -> (gtk::ListBox, Rc<Vec<String>>) {
     let list = gtk::ListBox::new();
     list.add_css_class("st-section");
     list.add_css_class("st-autostart-picker");
+    crate::widgets::list::compact(&list);
     list.set_selection_mode(gtk::SelectionMode::None);
     list.set_activate_on_single_click(true);
     let command = gtk::ListBoxRow::new();

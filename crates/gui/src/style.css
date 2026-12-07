@@ -80,16 +80,21 @@ st-page button.st-section-header.st-first {
   margin-top: 0;
 }
 
-st-page list.st-section {
+/* A framed list, on a page or in a dialog: regular rows, or compact ones for pickers */
+list.st-section {
   border: 1px solid @borders;
   border-radius: 10px;
 }
 
-st-page list.st-section > row {
+list.st-section > row {
   padding: 12px 16px;
 }
 
-st-page list.st-section > row:not(:last-child) {
+list.st-section.st-compact > row {
+  padding: 6px 12px;
+}
+
+list.st-section > row:not(:last-child) {
   border-bottom: 1px solid @borders;
 }
 
@@ -98,8 +103,6 @@ st-page .st-about-copy {
   margin-top: 12px;
 }
 
-/* The Checkup on About & Maintenance: the heading of a part of the findings, and the icons of a
-   warning and a problem in the theme's colors. */
 /* An inline message and a status icon: the icon of its kind in the theme's color, the text in
    the normal color */
 .st-message.st-warning > image,
@@ -526,8 +529,7 @@ st-page list.st-shortcut-list > row.st-shortcut-item {
 }
 
 .st-shortcut-row {
-  min-height: 30px;
-  padding: 8px 12px 8px 16px;
+  padding: 12px 16px;
 }
 
 /* The ↶ button keeps the row as high as the others. */
@@ -641,9 +643,15 @@ st-page list.st-autostart-list > row {
   padding: 0;
 }
 
-.st-autostart-row {
-  min-height: 36px;
-  padding: 8px 16px 8px 14px;
+.st-autostart-row,
+.st-environment-row,
+.st-portals-row,
+.st-device-row {
+  padding: 12px 16px;
+}
+
+list.st-compact .st-device-row {
+  padding: 6px 12px;
 }
 
 /* The tile an item row starts with */
@@ -658,14 +666,6 @@ expander-widget.st-expander > box > title > expander {
   min-height: 0;
   margin: 0;
   -gtk-icon-source: none;
-}
-
-.st-autostart-picker > row {
-  padding: 6px 12px;
-}
-
-.st-autostart-picker > row:not(:last-child) {
-  border-bottom: 1px solid @borders;
 }
 
 .st-autostart-note {
@@ -690,22 +690,12 @@ st-page list.st-environment-list > row {
   padding: 0;
 }
 
-.st-environment-row {
-  min-height: 36px;
-  padding: 8px 16px 8px 14px;
-}
-
 .st-environment-note {
   padding: 0 12px 10px 12px;
 }
 
 /* The Portals row like a line of the list of variables; the steps of its dialog apart, the lines
    to copy in a frame. */
-.st-portals-row {
-  min-height: 36px;
-  padding: 8px 16px 8px 14px;
-}
-
 .st-screencast-notes {
   padding: 0 12px 10px 12px;
 }
@@ -714,18 +704,11 @@ st-page list.st-environment-list > row {
   margin-bottom: 4px;
 }
 
-/* Why a variable can't be saved: in the text color, bold, as the error color is too faint in
-   some themes */
 /* Printers & Scanners: a line per device, its icon on a tile, its name with a badge, its state in
    words below, and a chevron to its details; the details and the pickers as dialogs. */
 st-page list.st-device-list > row,
 window.st-dialog list.st-printer-picker > row {
   padding: 0;
-}
-
-.st-device-row {
-  min-height: 40px;
-  padding: 10px 14px 10px 12px;
 }
 
 .st-printer-levels {
@@ -954,20 +937,6 @@ st-page .st-bar-thumb {
 
 .st-bar-dialog-buttons {
   padding: 10px 16px;
-}
-
-/* The lists of the dialogs, framed like the sections of a page */
-window.st-dialog list.st-section {
-  border: 1px solid @borders;
-  border-radius: 10px;
-}
-
-window.st-dialog list.st-section > row {
-  padding: 12px 16px;
-}
-
-window.st-dialog list.st-section > row:not(:last-child) {
-  border-bottom: 1px solid @borders;
 }
 
 .st-bar-advanced {
