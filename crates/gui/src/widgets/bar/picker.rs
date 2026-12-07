@@ -315,16 +315,12 @@ fn pick_row(ctx: &Ctx, modules: &Modules, pick: Pick) -> (gtk::ListBoxRow, Strin
         line.set_halign(gtk::Align::Start);
         line.set_margin_top(4);
         for (text, attention) in &badges {
-            let badge = gtk::Box::new(gtk::Orientation::Horizontal, 4);
-            badge.add_css_class("st-bar-badge");
-            if *attention {
-                badge.add_css_class("st-attention");
-                let warning = gtk::Image::from_icon_name("dialog-warning-symbolic");
-                warning.set_accessible_role(gtk::AccessibleRole::Presentation);
-                badge.append(&warning);
-            }
-            badge.append(&gtk::Label::new(Some(text)));
-            line.append(&badge);
+            line.append(&crate::widgets::badge::badge(
+                text,
+                None,
+                crate::widgets::badge::Look::Outline,
+                *attention,
+            ));
         }
         texts.append(&line);
     }

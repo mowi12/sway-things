@@ -80,7 +80,7 @@ impl std::fmt::Debug for DetailsDialog {
 /// The parts of the dialog that change.
 struct Parts {
     heading: gtk::Label,
-    badge: gtk::Label,
+    badge: gtk::Box,
     status: gtk::Label,
     problem: gtk::Image,
     error: gtk::Label,
@@ -158,9 +158,12 @@ impl DetailsDialog {
         let status = gtk::Label::new(None);
         status.set_wrap(true);
         status.set_justify(gtk::Justification::Center);
-        let badge = gtk::Label::new(Some(tr(msg!("Default"))));
-        badge.add_css_class("st-device-badge");
-        badge.set_valign(gtk::Align::Center);
+        let badge = crate::widgets::badge::badge(
+            tr(msg!("Default")),
+            None,
+            crate::widgets::badge::Look::Outline,
+            false,
+        );
         let status_line = gtk::Box::new(gtk::Orientation::Horizontal, 6);
         status_line.set_halign(gtk::Align::Center);
         status_line.append(&problem);

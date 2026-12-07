@@ -103,7 +103,7 @@ struct PrinterRow {
     row: gtk::ListBoxRow,
     title: gtk::Label,
     /// _Default_, shown on the default printer.
-    badge: gtk::Label,
+    badge: gtk::Box,
     /// The state in words.
     status: gtk::Label,
     /// The jobs waiting (_2 jobs_), shown while there are some: opens the print queue.

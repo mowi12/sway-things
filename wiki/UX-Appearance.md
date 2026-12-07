@@ -206,7 +206,7 @@ PLACEMENT, ADVANCED   displays, reserved space, margins, spacing; your own style
   style (and the space around the bar it needs) at once, never the items, with a note and _Undo_ (Ctrl+Z too). Since the
   user's own stylesheet is read last and overrides every look, any other look turns it off (its path stays) so the look
   really shows, in the preview and the bar, and says so: _Applied the look “Simple”. Your own stylesheet is off now, so
-  this look shows._; _Your style_ turns it on again. The look in use has the selection ring and an _In use_ pill; the
+  this look shows._; _Your style_ turns it on again. The look in use has the selection ring and an _In use_ badge; the
   others answer the pointer, and screen readers hear which one is selected. While the user's own stylesheet is on, _Your
   style_ is the look in use. Below: _Colors_ (_Waybar's own look_, the default; _Same as your windows_, following the
   Windows page and the user's config; _Your own colors_; _None: only your own stylesheet_), _Style_ (_Connected bar_ or

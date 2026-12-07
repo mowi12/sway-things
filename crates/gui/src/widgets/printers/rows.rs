@@ -90,9 +90,12 @@ impl PrintersPage {
         title.set_xalign(0.0);
         title.set_ellipsize(gtk::pango::EllipsizeMode::End);
         title.add_css_class("st-row-title");
-        let badge = gtk::Label::new(Some(tr(msg!("Default"))));
-        badge.add_css_class("st-device-badge");
-        badge.set_valign(gtk::Align::Center);
+        let badge = crate::widgets::badge::badge(
+            tr(msg!("Default")),
+            None,
+            crate::widgets::badge::Look::Outline,
+            false,
+        );
         let title_line = gtk::Box::new(gtk::Orientation::Horizontal, 8);
         title_line.append(&title);
         title_line.append(&badge);

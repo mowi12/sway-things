@@ -6,6 +6,7 @@
 pub(crate) mod app_opacity;
 pub(crate) mod app_picker;
 mod apps;
+pub(crate) mod badge;
 mod banner;
 mod bar;
 mod bluetooth;

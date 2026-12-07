@@ -497,11 +497,14 @@ impl Lane {
             texts.append(&label);
         }
         // Shown below the name while an item is dragged over the middle of this one.
-        let hint = gtk::Label::new(Some(tr(DROP_TO_GROUP)));
-        hint.add_css_class("st-bar-drop-hint");
+        let hint = crate::widgets::badge::badge(
+            tr(DROP_TO_GROUP),
+            None,
+            crate::widgets::badge::Look::Accent,
+            false,
+        );
         hint.set_widget_name(HINT);
         hint.set_visible(false);
-        hint.set_halign(gtk::Align::Start);
         texts.append(&hint);
         content.append(&texts);
         if missing.is_some() {

@@ -96,20 +96,13 @@ pub(super) fn conflict_line(report: &Report) -> Option<(Conflict, &UserLine)> {
 
 /// A badge under the line: an icon and a text. One that needs attention is marked as such.
 pub(super) fn badge(icon: &str, text: &str, attention: bool) -> gtk::Box {
-    let badge = gtk::Box::new(gtk::Orientation::Horizontal, 5);
-    badge.add_css_class("st-badge");
-    if attention {
-        badge.add_css_class("st-attention");
-    }
-    // The icon at the size of the text; a symbolic icon is drawn sharp at whole pixels.
-    let image = gtk::Image::builder()
-        .icon_name(icon)
-        .pixel_size(12)
-        .valign(gtk::Align::Center)
-        .accessible_role(gtk::AccessibleRole::Presentation)
-        .build();
-    badge.append(&image);
-    badge.append(&gtk::Label::new(Some(text)));
+    let badge = crate::widgets::badge::badge(
+        text,
+        Some(icon),
+        crate::widgets::badge::Look::Outline,
+        attention,
+    );
+    badge.set_margin_top(2);
     badge
 }
 

@@ -364,10 +364,12 @@ fn card(ctx: &Rc<Ctx>, preset: &'static Preset, toast: &Toast, swayfx: bool) -> 
     title.add_css_class("heading");
     title.set_hexpand(true);
     title.set_ellipsize(gtk::pango::EllipsizeMode::End);
-    let pill = gtk::Box::new(gtk::Orientation::Horizontal, 4);
-    pill.add_css_class("st-bar-in-use");
-    pill.set_valign(gtk::Align::Center);
-    pill.append(&gtk::Label::new(Some(tr(IN_USE))));
+    let pill = crate::widgets::badge::badge(
+        tr(IN_USE),
+        None,
+        crate::widgets::badge::Look::Outline,
+        false,
+    );
     pill.set_visible(false);
     let heading = gtk::Box::new(gtk::Orientation::Horizontal, 6);
     heading.append(&title);
