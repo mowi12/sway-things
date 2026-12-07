@@ -418,7 +418,6 @@ fn pick_factory(picks: &Rc<RefCell<Vec<Pick>>>, listed: bool) -> gtk::SignalList
         detail.set_wrap_mode(gtk::pango::WrapMode::WordChar);
         detail.set_natural_wrap_mode(gtk::NaturalWrapMode::Word);
         detail.add_css_class(style::DIM);
-        detail.add_css_class("st-app-pick-detail");
         texts.append(&detail);
         content.append(&texts);
         item.set_child(Some(&content));

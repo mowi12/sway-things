@@ -297,7 +297,6 @@ fn app_line(icon: Option<&str>, command: bool, name: &str, line: Option<&str>) -
         label.set_xalign(0.0);
         label.set_ellipsize(gtk::pango::EllipsizeMode::End);
         label.add_css_class(style::DIM);
-        label.add_css_class("st-autostart-subtitle");
         texts.append(&label);
     }
     content.append(&texts);

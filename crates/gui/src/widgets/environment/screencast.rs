@@ -104,7 +104,6 @@ fn mark_unavailable(setting: &Setting, row: &SettingRow) {
         let reason = gtk::Label::new(None);
         reason.set_xalign(0.0);
         reason.add_css_class(style::DIM);
-        reason.add_css_class("caption");
         let content = gtk::Box::new(gtk::Orientation::Vertical, 2);
         content.append(&label);
         content.append(&reason);

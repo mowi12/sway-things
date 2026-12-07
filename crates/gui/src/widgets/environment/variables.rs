@@ -243,7 +243,6 @@ fn line_row(
         label.set_wrap(true);
         label.set_wrap_mode(gtk::pango::WrapMode::WordChar);
         label.add_css_class(style::DIM);
-        label.add_css_class("st-environment-subtitle");
         texts.append(&label);
     }
     content.append(&texts);

@@ -276,7 +276,6 @@ impl AddDialog {
         );
         let subtitle = gtk::Label::new(Some(&details.join(" · ")));
         subtitle.add_css_class(style::DIM);
-        subtitle.add_css_class("st-device-subtitle");
         let text = gtk::Box::new(gtk::Orientation::Vertical, 2);
         text.set_hexpand(true);
         text.set_valign(gtk::Align::Center);

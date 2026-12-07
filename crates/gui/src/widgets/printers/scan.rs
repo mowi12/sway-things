@@ -215,7 +215,6 @@ impl ScanDialog {
         note.set_wrap(true);
         note.set_max_width_chars(36);
         note.add_css_class(style::DIM);
-        note.add_css_class("st-scan-note");
         grid.attach(&note, 0, 5, 2, 1);
 
         let status = gtk::Label::new(None);

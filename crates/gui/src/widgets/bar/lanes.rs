@@ -509,6 +509,7 @@ impl Lane {
             let label = gtk::Label::new(Some(badge));
             label.set_xalign(0.0);
             label.add_css_class("st-bar-member-badge");
+            label.add_css_class(crate::style::DIM);
             if member == Some(0) {
                 label.add_css_class("st-bar-always");
             }

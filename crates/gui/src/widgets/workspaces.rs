@@ -175,7 +175,6 @@ fn number_button(name: &str, named: &BTreeMap<u32, String>) -> gtk::Button {
         Some(label) => {
             let number = gtk::Label::new(Some(name));
             let under = gtk::Label::new(Some(label));
-            under.add_css_class("caption");
             under.add_css_class(style::DIM);
             under.set_ellipsize(gtk::pango::EllipsizeMode::End);
             under.set_max_width_chars(10);

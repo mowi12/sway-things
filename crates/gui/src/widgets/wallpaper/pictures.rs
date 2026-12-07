@@ -226,7 +226,6 @@ impl Ui {
         frame.update_property(&[gtk::accessible::Property::Label(&origin)]);
         let caption = gtk::Label::new(Some(tr(msg!("Default"))));
         caption.add_css_class(style::DIM);
-        caption.add_css_class("st-wallpaper-caption");
         caption.set_xalign(0.0);
         tile.append(&frame);
         tile.append(&caption);
@@ -333,7 +332,6 @@ pub(super) fn picture_tile(picture: &Path) -> gtk::Box {
     frame.update_property(&[gtk::accessible::Property::Label(&name)]);
     let caption = gtk::Label::new(Some(&name));
     caption.add_css_class(style::DIM);
-    caption.add_css_class("st-wallpaper-caption");
     caption.set_ellipsize(gtk::pango::EllipsizeMode::Middle);
     caption.set_max_width_chars(1);
     caption.set_xalign(0.0);

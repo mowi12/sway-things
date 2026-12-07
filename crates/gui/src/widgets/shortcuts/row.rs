@@ -50,7 +50,6 @@ pub(super) fn build(
     let mut said = Vec::new();
     if removed {
         let tag = gtk::Label::new(Some(tr(msg!("Removed"))));
-        tag.add_css_class("st-shortcut-tag");
         tag.add_css_class(style::DIM);
         content.append(&tag);
     } else if let Some(sign) = clash_sign(row) {

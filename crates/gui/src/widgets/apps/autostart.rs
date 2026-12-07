@@ -325,7 +325,6 @@ fn build(line: Line, model: &Model) -> (gtk::ListBoxRow, Open) {
     subtitle.set_xalign(0.0);
     subtitle.set_ellipsize(gtk::pango::EllipsizeMode::End);
     subtitle.add_css_class(style::DIM);
-    subtitle.add_css_class("st-autostart-subtitle");
     texts.append(&subtitle);
     content.append(&texts);
     let mut said = vec![line.subtitle.clone()];

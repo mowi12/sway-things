@@ -363,7 +363,6 @@ fn slider_row(title: &str, subtitle: &str, scale: &gtk::Scale, percent: &gtk::La
     let title = gtk::Label::new(Some(title));
     let subtitle = gtk::Label::new(Some(subtitle));
     subtitle.add_css_class(style::DIM);
-    subtitle.add_css_class("caption");
     subtitle.set_visible(!subtitle.text().is_empty());
     let icon = gtk::Image::from_icon_name("display-brightness-symbolic");
     icon.set_accessible_role(gtk::AccessibleRole::Presentation);

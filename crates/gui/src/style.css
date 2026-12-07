@@ -133,7 +133,8 @@ st-page list.st-section > row.st-highlight {
   transition: none;
 }
 
-st-setting-row .st-row-detail {
+/* The sway directive under a row's title, in monospace */
+.st-row-detail.monospace {
   font-size: 0.85em;
 }
 
@@ -154,7 +155,7 @@ st-page .st-section-hint {
 st-page .st-wallpaper-card,
 st-page .st-wallpaper-editor {
   border: 1px solid @borders;
-  border-radius: 12px;
+  border-radius: 10px;
 }
 
 st-page .st-wallpaper-card {
@@ -208,10 +209,6 @@ st-page .st-wallpaper-badge {
   color: @theme_fg_color;
 }
 
-st-page .st-wallpaper-caption {
-  font-size: 0.85em;
-}
-
 st-page .st-wallpaper-title {
   font-weight: bold;
   font-size: 1.1em;
@@ -251,7 +248,7 @@ st-page .st-wallpaper-unreadable {
 
 st-page .st-wallpaper-grid > flowboxchild {
   padding: 4px;
-  border-radius: 11px;
+  border-radius: 10px;
 }
 
 st-page .st-wallpaper-grid > flowboxchild:selected {
@@ -565,10 +562,6 @@ st-page list.st-shortcut-list > row.st-shortcut-item {
   font-size: 0.95em;
 }
 
-.st-shortcut-tag {
-  font-size: 0.9em;
-}
-
 .st-shortcut-warning,
 .st-shortcut-status.st-in-use > image {
   color: @warning_color;
@@ -636,7 +629,7 @@ st-page list.st-shortcut-list > row.st-shortcut-item {
 button.st-shortcut-capture {
   min-height: 96px;
   padding: 16px;
-  border-radius: 12px;
+  border-radius: 10px;
 }
 
 button.st-shortcut-capture.st-capturing {
@@ -681,10 +674,6 @@ button.st-capture-keys {
 
 /* Apps & Autostart: the apps in the drop-downs, the notes below a row (only when something goes
    wrong), the list of what starts with the session and its dialogs. */
-.st-app-pick-detail {
-  font-size: 0.85em;
-}
-
 /* The drop-downs of apps line up in a column. */
 dropdown.st-app-dropdown > button {
   min-width: 180px;
@@ -719,15 +708,11 @@ st-page list.st-autostart-list > row {
   padding: 8px 16px 8px 14px;
 }
 
-.st-autostart-subtitle {
-  font-size: 0.9em;
-}
-
 .st-autostart-command-icon {
   min-width: 32px;
   min-height: 32px;
   border-radius: 8px;
-  background-color: alpha(currentColor, 0.08);
+  background-color: alpha(currentColor, 0.06);
 }
 
 .st-autostart-warning {
@@ -781,10 +766,6 @@ st-page list.st-environment-list > row {
   padding: 8px 16px 8px 14px;
 }
 
-.st-environment-subtitle {
-  font-size: 0.9em;
-}
-
 .st-environment-warning {
   color: @warning_color;
 }
@@ -829,12 +810,8 @@ window.st-dialog list.st-printer-picker > row {
 .st-device-tile {
   min-width: 36px;
   min-height: 36px;
-  border-radius: 9px;
-  background-color: alpha(currentColor, 0.08);
-}
-
-.st-device-subtitle {
-  font-size: 0.9em;
+  border-radius: 8px;
+  background-color: alpha(currentColor, 0.06);
 }
 
 .st-device-badge {
@@ -893,10 +870,6 @@ window.st-dialog list.st-printer-picker > row {
   font-weight: bold;
 }
 
-.st-scan-note {
-  font-size: 0.9em;
-}
-
 /* The Bar page */
 /* The preview: the bar on a stand-in for the desktop, a caption and the bar in words */
 st-page .st-bar-preview {
@@ -907,7 +880,7 @@ st-page .st-bar-preview {
    of the app: a dark one, the common case, in both color schemes, so the bar's own colors show
    as they will. */
 st-page .st-bar-backdrop {
-  border-radius: 12px;
+  border-radius: 10px;
   border: 1px solid @borders;
   background-color: #1d2430;
   background-image: linear-gradient(160deg, #3a4b63, #1d2430 65%);
@@ -927,7 +900,7 @@ st-page .st-bar-slice {
 st-page .st-bar-program {
   padding: 14px 16px;
   border: 1px solid @borders;
-  border-radius: 12px;
+  border-radius: 10px;
   margin-bottom: 6px;
 }
 
@@ -988,7 +961,7 @@ st-page list.st-bar-lane-list > row.st-bar-group-row {
 
 st-page .st-bar-group-card {
   border: 1px solid alpha(currentColor, 0.18);
-  border-radius: 12px;
+  border-radius: 10px;
   background: alpha(currentColor, 0.04);
   padding: 2px 4px 4px;
 }
@@ -1010,14 +983,8 @@ st-page list.st-bar-group-list > row {
   padding: 3px 4px 3px 2px;
 }
 
-st-page .st-bar-member-badge {
-  font-size: 0.8em;
-  opacity: 0.7;
-}
-
 st-page .st-bar-member-badge.st-bar-always {
   font-weight: bold;
-  opacity: 0.9;
 }
 
 /* A drop into a group frames it; a drop onto an item makes a group of both */
@@ -1060,7 +1027,7 @@ st-page .st-bar-tip {
   margin-top: 8px;
   padding: 8px 8px 8px 14px;
   border-radius: 10px;
-  background-color: alpha(currentColor, 0.08);
+  background-color: alpha(currentColor, 0.06);
 }
 
 .st-bar-menu {

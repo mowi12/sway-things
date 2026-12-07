@@ -99,7 +99,6 @@ impl PrintersPage {
         let status = gtk::Label::new(None);
         status.set_xalign(0.0);
         status.set_ellipsize(gtk::pango::EllipsizeMode::End);
-        status.add_css_class("st-device-subtitle");
         let problem = gtk::Image::from_icon_name("dialog-warning-symbolic");
         problem.set_accessible_role(gtk::AccessibleRole::Presentation);
         problem.add_css_class("st-device-warning");

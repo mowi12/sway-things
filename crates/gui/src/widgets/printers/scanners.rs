@@ -482,7 +482,6 @@ fn device_line(icon: &str, title: &str, subtitle: &str, problem: Option<&str>) -
     title.add_css_class("st-row-title");
     let subtitle = gtk::Label::new(Some(subtitle));
     subtitle.add_css_class(style::DIM);
-    subtitle.add_css_class("st-device-subtitle");
     let texts = gtk::Box::new(gtk::Orientation::Vertical, 2);
     texts.set_hexpand(true);
     texts.set_valign(gtk::Align::Center);

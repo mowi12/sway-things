@@ -617,7 +617,6 @@ pub(super) fn collection_card(collection: &Collection) -> gtk::Box {
         when(collection.change)
     )));
     details.add_css_class(style::DIM);
-    details.add_css_class("st-wallpaper-caption");
     details.set_xalign(0.0);
     details.set_ellipsize(gtk::pango::EllipsizeMode::End);
     card.append(&cover);
@@ -645,7 +644,6 @@ pub(super) fn member_tile(entry: &str) -> gtk::Box {
     tile.append(&frame);
     let caption = gtk::Label::new(Some(&name));
     caption.add_css_class(style::DIM);
-    caption.add_css_class("st-wallpaper-caption");
     caption.set_ellipsize(gtk::pango::EllipsizeMode::Middle);
     caption.set_max_width_chars(1);
     tile.append(&caption);
