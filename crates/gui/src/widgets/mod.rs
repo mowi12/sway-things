@@ -18,6 +18,7 @@ mod collapse;
 mod copy_block;
 mod cursor;
 mod device_selector;
+pub(crate) mod dialog;
 mod displays;
 mod environment;
 mod generated;

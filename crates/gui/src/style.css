@@ -942,11 +942,11 @@ st-page .st-bar-thumb {
 }
 
 .st-bar-dialog-content {
-  padding: 20px;
+  padding: 24px 20px 16px;
 }
 
 .st-bar-dialog-buttons {
-  padding: 10px 16px;
+  padding: 0 20px 16px;
 }
 
 .st-bar-advanced {

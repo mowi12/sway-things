@@ -480,7 +480,7 @@ fn dialog_window(parent: Option<&gtk::Window>, title: &str) -> gtk::Window {
         .modal(true)
         .resizable(false)
         .destroy_with_parent(true)
-        .default_width(440)
+        .default_width(crate::widgets::dialog::Width::Medium.pixels())
         .title(title)
         .build();
     window.set_transient_for(parent);
@@ -490,19 +490,8 @@ fn dialog_window(parent: Option<&gtk::Window>, title: &str) -> gtk::Window {
 
 /// The content box of `window`, with the heading `title`.
 fn content(window: &gtk::Window, title: &str) -> gtk::Box {
-    let content = gtk::Box::new(gtk::Orientation::Vertical, 12);
-    content.set_margin_top(24);
-    content.set_margin_bottom(16);
-    content.set_margin_start(20);
-    content.set_margin_end(20);
-    let heading = gtk::Label::new(Some(title));
-    heading.set_wrap(true);
-    heading.set_wrap_mode(gtk::pango::WrapMode::WordChar);
-    heading.set_justify(gtk::Justification::Center);
-    heading.set_max_width_chars(40);
-    heading.add_css_class("title-2");
-    heading.set_accessible_role(gtk::AccessibleRole::Heading);
-    content.append(&heading);
+    let content = crate::widgets::dialog::content();
+    content.append(&crate::widgets::dialog::heading(title));
     window.set_child(Some(&content));
     content
 }

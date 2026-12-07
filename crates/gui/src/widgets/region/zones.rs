@@ -27,7 +27,7 @@ pub fn open(
 ) -> gtk::Window {
     let title = tr(msg!("Time zone"));
     let (window, content) = super::dialog(parent, title, true);
-    window.set_default_size(460, 520);
+    window.set_default_size(crate::widgets::dialog::Width::Small.pixels(), 520);
 
     let search = gtk::SearchEntry::new();
     search.set_placeholder_text(Some(tr(msg!("Search for a city or region"))));

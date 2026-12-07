@@ -135,7 +135,7 @@ impl ModeDialog {
     fn build(model: &Model, keymap: Rc<Option<GdkKeymap>>) -> Self {
         let window = gtk::Window::builder()
             .modal(true)
-            .default_width(440)
+            .default_width(crate::widgets::dialog::Width::Medium.pixels())
             .resizable(false)
             .destroy_with_parent(true)
             .title(tr(msg!("Add Mode")))
@@ -194,9 +194,9 @@ impl ModeDialog {
         buttons.append(&self.add);
         let content = gtk::Box::new(gtk::Orientation::Vertical, 8);
         content.set_margin_top(24);
-        content.set_margin_bottom(18);
-        content.set_margin_start(24);
-        content.set_margin_end(24);
+        content.set_margin_bottom(16);
+        content.set_margin_start(20);
+        content.set_margin_end(20);
         content.append(&heading);
         content.append(&name_caption);
         content.append(&self.name);

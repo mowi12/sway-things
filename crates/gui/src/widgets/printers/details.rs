@@ -128,17 +128,13 @@ impl DetailsDialog {
             .modal(true)
             .resizable(true)
             .destroy_with_parent(true)
-            .default_width(500)
+            .default_width(crate::widgets::dialog::Width::Large.pixels())
             .title(printer.title())
             .build();
         window.set_transient_for(parent);
         window.add_css_class("st-dialog");
         window.add_css_class("st-device-dialog");
-        let content = gtk::Box::new(gtk::Orientation::Vertical, 12);
-        content.set_margin_top(24);
-        content.set_margin_bottom(16);
-        content.set_margin_start(20);
-        content.set_margin_end(20);
+        let content = crate::widgets::dialog::content();
 
         let icon = gtk::Image::from_icon_name("printer-symbolic");
         icon.set_pixel_size(48);

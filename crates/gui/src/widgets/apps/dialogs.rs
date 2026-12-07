@@ -77,25 +77,15 @@ fn dialog_window(parent: Option<&gtk::Window>, title: &str) -> (gtk::Window, gtk
         .modal(true)
         .resizable(true)
         .destroy_with_parent(true)
-        .default_width(460)
+        .default_width(crate::widgets::dialog::Width::Medium.pixels())
         .title(title)
         .build();
     window.set_transient_for(parent);
     window.add_css_class("st-dialog");
     window.add_css_class("st-autostart-dialog");
-    let content = gtk::Box::new(gtk::Orientation::Vertical, 12);
-    content.set_margin_top(24);
-    content.set_margin_bottom(16);
-    content.set_margin_start(20);
-    content.set_margin_end(20);
-    let heading = gtk::Label::new(Some(title));
-    heading.set_wrap(true);
-    heading.set_wrap_mode(gtk::pango::WrapMode::WordChar);
-    heading.set_natural_wrap_mode(gtk::NaturalWrapMode::Word);
-    heading.set_justify(gtk::Justification::Center);
+    let content = crate::widgets::dialog::content();
+    let heading = crate::widgets::dialog::heading(title);
     heading.set_max_width_chars(36);
-    heading.add_css_class("title-2");
-    heading.set_accessible_role(gtk::AccessibleRole::Heading);
     content.append(&heading);
     // As tall as the content, scrolling where the window is lower: without a scroller, the
     // window's minimum height would be that of every wrapped label at its narrowest, a letter

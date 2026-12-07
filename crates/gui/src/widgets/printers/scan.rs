@@ -163,7 +163,7 @@ impl ScanDialog {
             .modal(true)
             .resizable(true)
             .destroy_with_parent(true)
-            .default_width(760)
+            .default_width(crate::widgets::dialog::Width::ExtraLarge.pixels())
             .title(trf(msg!("Scan with {scanner}"), &[("scanner", &title)]))
             .build();
         window.set_transient_for(parent);
@@ -306,7 +306,7 @@ impl ScanDialog {
         buttons.append(&primary);
 
         let content = gtk::Box::new(gtk::Orientation::Vertical, 12);
-        content.set_margin_top(20);
+        content.set_margin_top(24);
         content.set_margin_bottom(16);
         content.set_margin_start(20);
         content.set_margin_end(20);
