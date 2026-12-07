@@ -128,6 +128,25 @@ pub fn icon_tile(icon: &gtk::Image) -> gtk::Box {
     tile
 }
 
+/// How a card is drawn.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Card {
+    /// A card on a page: 16 px inside.
+    Regular,
+    /// A small card in a grid or a lane: 10 px inside, tinted, as it holds things that are
+    /// dragged or arranged.
+    Compact,
+}
+
+/// Makes `widget` a card: framed with the theme's border and 10 px corners, its title (if any)
+/// in GTK's heading style.
+pub fn card(widget: &impl IsA<gtk::Widget>, look: Card) {
+    widget.add_css_class("st-card");
+    if look == Card::Compact {
+        widget.add_css_class("st-compact");
+    }
+}
+
 /// Puts `rows` into `list` in this order, moving only what is out of place, so a row with the
 /// focus keeps it unless it moves.
 pub fn arrange(list: &gtk::ListBox, rows: &[gtk::ListBoxRow]) {

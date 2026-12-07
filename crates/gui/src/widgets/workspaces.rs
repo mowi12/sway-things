@@ -261,6 +261,7 @@ fn card(
     }
     let card = gtk::Box::new(gtk::Orientation::Vertical, 6);
     card.add_css_class("st-workspace-card");
+    crate::widgets::list::card(&card, crate::widgets::list::Card::Compact);
     card.append(&title);
     card.append(&numbers);
     let target = gtk::DropTarget::new(glib::Type::STRING, gdk::DragAction::MOVE);

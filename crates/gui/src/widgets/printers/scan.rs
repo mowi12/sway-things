@@ -186,6 +186,7 @@ impl ScanDialog {
         frame.set_child(Some(&picture));
         frame.add_overlay(&empty);
         frame.add_css_class("st-scan-preview");
+        crate::widgets::list::card(&frame, crate::widgets::list::Card::Compact);
         frame.set_valign(gtk::Align::Start);
 
         let grid = gtk::Grid::builder()

@@ -30,6 +30,7 @@ impl Ui {
     pub(super) fn current_card(self: &Rc<Self>) -> gtk::Box {
         let card = gtk::Box::new(gtk::Orientation::Vertical, 14);
         card.add_css_class("st-wallpaper-card");
+        crate::widgets::list::card(&card, crate::widgets::list::Card::Regular);
 
         let header = gtk::Box::new(gtk::Orientation::Horizontal, 10);
         let heading = crate::widgets::list::heading_label(tr(msg!("Displays")));

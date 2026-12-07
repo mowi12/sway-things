@@ -157,16 +157,24 @@ st-page .st-section-hint {
   border-radius: 10px;
 }
 
+/* A card: framed, 16 px inside; a compact card in a grid or a lane, 10 px inside and tinted */
+.st-card {
+  border: 1px solid @borders;
+  border-radius: 10px;
+  padding: 16px;
+}
+
+.st-card.st-compact {
+  padding: 10px;
+  background-color: alpha(currentColor, 0.04);
+}
+
 /* Wallpaper page */
-/* The card with the displays, what the edited one shows, the fit and the color */
-st-page .st-wallpaper-card,
+
+/* The editor of a collection: framed like a list, its parts apart by lines */
 st-page .st-wallpaper-editor {
   border: 1px solid @borders;
   border-radius: 10px;
-}
-
-st-page .st-wallpaper-card {
-  padding: 18px;
 }
 
 /* The space the display tiles stand in, as the Displays canvas */
@@ -475,13 +483,6 @@ st-display-canvas > .st-display-grip:hover {
 }
 
 /* A display's card on the Workspaces page, with the numbers of its workspaces */
-.st-workspace-card {
-  padding: 10px;
-  border: 1px solid @borders;
-  border-radius: 8px;
-  background-color: alpha(currentColor, 0.04);
-}
-
 .st-workspace-card > flowbox > flowboxchild > button {
   min-width: 32px;
 }
@@ -750,14 +751,6 @@ window.st-dialog list.st-printer-picker > row {
   margin-bottom: 8px;
 }
 
-/* The scan dialog: the preview in a frame on the left, the options and what goes on on the right */
-.st-scan-preview {
-  border: 1px solid @borders;
-  border-radius: 8px;
-  background-color: alpha(currentColor, 0.04);
-  padding: 6px;
-}
-
 /* The Bar page */
 /* The preview: the bar on a stand-in for the desktop, a caption and the bar in words */
 st-page .st-bar-preview {
@@ -786,9 +779,6 @@ st-page .st-bar-slice {
 
 /* The card of the bar program, framed like a notice */
 st-page .st-bar-program {
-  padding: 14px 16px;
-  border: 1px solid @borders;
-  border-radius: 10px;
   margin-bottom: 6px;
 }
 
@@ -845,13 +835,6 @@ st-page .st-bar-lane-add {
 /* A group: a card in its lane, one pill on the bar, its items inside */
 st-page list.st-bar-lane-list > row.st-bar-group-row {
   padding: 2px 0;
-}
-
-st-page .st-bar-group-card {
-  border: 1px solid alpha(currentColor, 0.18);
-  border-radius: 10px;
-  background: alpha(currentColor, 0.04);
-  padding: 2px 4px 4px;
 }
 
 st-page .st-bar-group-header {

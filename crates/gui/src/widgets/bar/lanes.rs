@@ -586,6 +586,7 @@ impl Lane {
         let title = group_title(name);
         let card = gtk::Box::new(gtk::Orientation::Vertical, 0);
         card.add_css_class("st-bar-group-card");
+        crate::widgets::list::card(&card, crate::widgets::list::Card::Compact);
         let header = gtk::Box::new(gtk::Orientation::Horizontal, 8);
         header.add_css_class("st-bar-group-header");
         let about = tr(if drawer.is_some() {

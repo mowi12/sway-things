@@ -80,6 +80,7 @@ fn current(ctx: &Ctx) -> &'static str {
 pub fn card(ctx: &Rc<Ctx>) -> gtk::Box {
     let card = gtk::Box::new(gtk::Orientation::Vertical, 10);
     card.add_css_class("st-bar-program");
+    crate::widgets::list::card(&card, crate::widgets::list::Card::Regular);
     let head = gtk::Box::new(gtk::Orientation::Horizontal, 12);
     let icon = gtk::Image::from_icon_name("preferences-desktop-display-symbolic");
     icon.set_icon_size(gtk::IconSize::Large);
