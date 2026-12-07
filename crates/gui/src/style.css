@@ -140,6 +140,21 @@ st-page list.st-section > row.st-highlight {
   transition: none;
 }
 
+/* The title of a setting row and the small buttons beside it (reset, this machine only, ⋮),
+   as tall as they are, so the row keeps its height when they appear; their icons at the size of
+   the text */
+.st-row-title-line {
+  min-height: 28px;
+}
+
+button.st-row-action,
+menubutton.st-row-action > button {
+  min-width: 0;
+  min-height: 0;
+  padding: 6px;
+  -gtk-icon-size: 12px;
+}
+
 /* The sway directive under a row's title, in monospace */
 .st-row-detail.monospace {
   font-size: 0.85em;

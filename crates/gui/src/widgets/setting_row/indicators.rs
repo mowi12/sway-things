@@ -133,7 +133,7 @@ impl SettingRow {
             .stored_in(setting, device)
             .filter(|_| !model.kanshi_sets_up(setting));
         let read_only = matches!(view.locked, Some(Locked::ReadOnly(_)));
-        imp.reset.set_child_visible(
+        imp.reset.set_visible(
             layer.is_some()
                 && super::reset_in_place(model, setting, device)
                     .is_none_or(|value| view.value != value),
@@ -153,7 +153,7 @@ impl SettingRow {
                 }
                 _ => tr(msg!("Reset to default")).to_owned(),
             }));
-        imp.machine.set_child_visible(layer.is_some());
+        imp.machine.set_visible(layer.is_some());
         imp.machine.set_sensitive(!read_only);
         imp.updating.set(true);
         imp.machine.set_active(layer == Some(Layer::Host));
@@ -216,7 +216,7 @@ impl SettingRow {
             )),
             Apply::Live | Apply::ToolReload | Apply::Risky => {}
         }
-        imp.conflict.set_child_visible(found.is_some());
+        imp.conflict.set_visible(found.is_some());
         imp.conflict.set_sensitive(!read_only);
         // The user's config can't win over a setting that can lock the user out: the safety
         // net only resets it.
@@ -236,15 +236,13 @@ impl SettingRow {
 }
 
 impl SettingRow {
-    /// The reset button, the "This machine only" toggle and the ⋮ menu of a conflict, after the
-    /// control.
+    /// The reset button, the "This machine only" toggle and the ⋮ menu of a conflict, small and
+    /// flat on `line`, after the title.
     ///
-    /// They keep their room in the row while they are hidden (shown or hidden with
-    /// `set_child_visible`), so the control never moves when they appear: a slider being dragged
-    /// would otherwise shrink under the pointer once the first change stores a value. The ⋮ menu
-    /// keeps its room only in rows whose setting the user's config sets too, the only rows where
-    /// it can appear.
-    pub(super) fn build_indicators(&self, title: &str) {
+    /// Beside the title, not the control, they appear without moving the control: a slider being
+    /// dragged would otherwise shrink under the pointer once the first change stores a value. The
+    /// title's line is as tall as they are, so the row keeps its height too.
+    pub(super) fn build_indicators(&self, title: &str, line: &gtk::Box) {
         let imp = self.imp();
         imp.reset.set_icon_name("edit-undo-symbolic");
         imp.reset
@@ -276,14 +274,17 @@ impl SettingRow {
                 &[("title", &title)],
             ))]);
         imp.conflict.set_popover(Some(&self.conflict_popover()));
+        imp.conflict.set_has_frame(false);
         for button in [
             imp.reset.upcast_ref::<gtk::Widget>(),
             imp.machine.upcast_ref(),
             imp.conflict.upcast_ref(),
         ] {
             button.set_valign(gtk::Align::Center);
-            button.set_child_visible(false);
-            imp.controls.append(button);
+            button.add_css_class("flat");
+            button.add_css_class("st-row-action");
+            button.set_visible(false);
+            line.append(button);
         }
     }
 

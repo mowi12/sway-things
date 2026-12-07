@@ -39,6 +39,10 @@ All of it lives in `crates/gui/src/style.css` (structure only, colors from the G
 | Text to copy | `CopyBlock` | command or line; the welcome screen keeps its labeled _Copy_ |
 | Code view | `code_view::frame`, `code_view::text_view` | framed monospace text; the copy button in the corner where there is something to copy |
 
+A setting row's reset, _This machine only_ and ⋮ are small flat buttons (square, 12 px icons) on the title's line, shown
+only when they apply; the line is 28 px tall without them, so nothing moves when they appear and the control ends at the
+row's edge.
+
 The sidebar, page header and footer, back bar, setting row, grouped row, slider with its default mark and the toast are
 widgets of their own.
 
