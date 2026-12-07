@@ -39,7 +39,6 @@ use sway_things_core::registry::{Registry, Value};
 use sway_things_core::sway_outputs::Output;
 use sway_things_core::wallpaper::{self, CHANGE, COLLECTION, INTERVAL, ORDER, PICTURES};
 
-use super::RowLayout;
 use crate::i18n::{Msg, msg, tr, trf};
 use crate::model::Model;
 use crate::model::measure::part;
@@ -354,43 +353,31 @@ impl Ui {
     }
 
     /// The tabs: pictures, collections and colors.
-    fn tabs(self: &Rc<Self>) -> gtk::Box {
-        let tabs = gtk::Box::new(gtk::Orientation::Vertical, 12);
-        let stack = gtk::Stack::new();
-        stack.set_vhomogeneous(false);
-        stack.set_transition_type(gtk::StackTransitionType::Crossfade);
-        stack.add_titled(&self.pictures_tab(), Some("pictures"), tr(msg!("Pictures")));
-        stack.add_titled(
-            &self.collections_tab(),
-            Some("collections"),
-            tr(msg!("Collections")),
-        );
-        stack.add_titled(&self.colors_tab(), Some("colors"), tr(msg!("Colors")));
-        let switcher = gtk::StackSwitcher::new();
-        switcher.set_stack(Some(&stack));
-        switcher.set_halign(gtk::Align::Start);
+    fn tabs(self: &Rc<Self>) -> gtk::Notebook {
+        let tabs = crate::widgets::tabs::notebook();
+        tabs.add_css_class("st-wallpaper-tabs");
+        let pages = [
+            (self.pictures_tab(), tr(msg!("Pictures"))),
+            (self.collections_tab(), tr(msg!("Collections"))),
+            (self.colors_tab(), tr(msg!("Colors"))),
+        ];
+        for (page, title) in &pages {
+            page.add_css_class("st-wallpaper-tab");
+            tabs.append_page(page, Some(&gtk::Label::new(Some(title))));
+        }
 
+        // The buttons of the tab shown, at the end of the row of the tabs.
         let actions = gtk::Stack::new();
         actions.set_hhomogeneous(false);
-        actions.add_named(&self.picture_actions(), Some("pictures"));
-        actions.add_named(&self.collection_actions(), Some("collections"));
-        actions.add_named(
-            &gtk::Box::new(gtk::Orientation::Horizontal, 0),
-            Some("colors"),
-        );
-        stack
-            .bind_property("visible-child-name", &actions, "visible-child-name")
-            .sync_create()
-            .build();
-
-        // The tab's buttons at the end of the row of the tabs, below them when the window is
-        // narrow, as the controls of a row.
-        let bar = gtk::Box::new(gtk::Orientation::Horizontal, 0);
-        bar.set_layout_manager(Some(RowLayout::default()));
-        bar.append(&switcher);
-        bar.append(&actions);
-        tabs.append(&bar);
-        tabs.append(&stack);
+        actions.set_valign(gtk::Align::Center);
+        actions.add_css_class("st-wallpaper-actions");
+        actions.add_named(&self.picture_actions(), Some("0"));
+        actions.add_named(&self.collection_actions(), Some("1"));
+        actions.add_named(&gtk::Box::new(gtk::Orientation::Horizontal, 0), Some("2"));
+        tabs.set_action_widget(&actions, gtk::PackType::End);
+        tabs.connect_switch_page(move |_, _, index| {
+            actions.set_visible_child_name(&index.to_string());
+        });
         tabs
     }
 

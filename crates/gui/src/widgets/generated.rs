@@ -57,7 +57,7 @@ mod imp {
     #[derive(Debug, Default)]
     pub struct GeneratedWindow {
         pub(super) model: OnceCell<Model>,
-        pub(super) stack: gtk::Stack,
+        pub(super) tabs: gtk::Notebook,
         pub(super) files: RefCell<Vec<super::FileView>>,
     }
 
@@ -95,19 +95,10 @@ impl GeneratedWindow {
         self.set_title(Some(tr(msg!("Generated config"))));
         self.set_default_size(760, 560);
 
-        let switcher = gtk::StackSwitcher::new();
-        switcher.set_stack(Some(&imp.stack));
-        switcher.set_halign(gtk::Align::Center);
-        switcher.add_css_class("st-generated-tabs");
-        imp.stack.set_vexpand(true);
-        imp.stack
-            .set_transition_type(gtk::StackTransitionType::None);
-
-        let content = gtk::Box::new(gtk::Orientation::Vertical, 0);
-        content.add_css_class("view");
-        content.append(&switcher);
-        content.append(&imp.stack);
-        self.set_child(Some(&content));
+        imp.tabs.set_vexpand(true);
+        imp.tabs.add_css_class("st-generated-tabs");
+        crate::widgets::tabs::style(&imp.tabs);
+        self.set_child(Some(&imp.tabs));
 
         let files = model.generated_files().unwrap_or_default();
         let views: Vec<FileView> = files
@@ -213,9 +204,10 @@ impl GeneratedWindow {
         page.append(&view.note);
         page.append(&view.banner);
         page.append(&code);
+        page.set_widget_name(file.file_name());
         self.imp()
-            .stack
-            .add_titled(&page, Some(file.file_name()), file.file_name());
+            .tabs
+            .append_page(&page, Some(&gtk::Label::new(Some(file.file_name()))));
 
         view.copy.connect_clicked(glib::clone!(
             #[weak(rename_to = window)]
@@ -237,12 +229,20 @@ impl GeneratedWindow {
 
     /// Shows the tab of `file`.
     pub fn show_file(&self, file: ConfigFile) {
-        self.imp().stack.set_visible_child_name(file.file_name());
+        let tabs = &self.imp().tabs;
+        let index = (0..tabs.n_pages()).find(|&index| {
+            tabs.nth_page(Some(index))
+                .is_some_and(|page| page.widget_name() == file.file_name())
+        });
+        if let Some(index) = index {
+            tabs.set_current_page(Some(index));
+        }
     }
 
     /// The file whose tab is shown.
     pub fn shown_file(&self) -> Option<ConfigFile> {
-        let name = self.imp().stack.visible_child_name()?;
+        let tabs = &self.imp().tabs;
+        let name = tabs.nth_page(tabs.current_page())?.widget_name();
         ConfigFile::ALL
             .into_iter()
             .find(|file| file.file_name() == name.as_str())

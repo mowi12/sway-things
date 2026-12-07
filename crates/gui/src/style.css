@@ -216,6 +216,20 @@ st-page .st-wallpaper-badge {
   color: @theme_fg_color;
 }
 
+/* Tabs: a notebook framed with the corners of every other box */
+notebook.st-tabs {
+  border-radius: 10px;
+}
+
+/* The tabs of pictures, collections and colors, with the shown tab's buttons beside them */
+st-page .st-wallpaper-tab {
+  margin: 12px;
+}
+
+st-page .st-wallpaper-actions {
+  margin: 4px;
+}
+
 /* Thumbnails of pictures and collections */
 /* The 16:10 frame of a picture in the grids; the color behind it follows the display's
    (images.rs) */
@@ -341,11 +355,11 @@ st-page .st-page-footer > box > label {
 
 /* Show generated config */
 .st-generated-tabs {
-  margin: 12px 16px 4px;
+  margin: 12px 16px 16px;
 }
 
 .st-generated-page {
-  margin: 8px 16px 16px;
+  margin: 12px;
 }
 
 .st-generated-code {

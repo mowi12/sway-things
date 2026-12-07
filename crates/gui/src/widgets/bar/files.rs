@@ -64,7 +64,7 @@ pub fn row(ctx: &Rc<Ctx>) -> gtk::Widget {
 /// Opens Waybar's files, read-only, over the window of `anchor`.
 fn open(ctx: &Ctx, anchor: &gtk::Widget) {
     let window = super::dialog::window(anchor, tr(msg!("Waybar's Files")), 760, 620);
-    let notebook = gtk::Notebook::new();
+    let notebook = crate::widgets::tabs::notebook();
     notebook.set_vexpand(true);
     for (path, text) in ctx.model().bar().texts() {
         let name = path

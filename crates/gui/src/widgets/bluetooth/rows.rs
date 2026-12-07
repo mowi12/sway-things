@@ -3,9 +3,9 @@
 
 //! The rows of the Bluetooth page, made once per device and updated in place from each snapshot,
 //! and the placeholders while the radio is off, BlueZ is missing or fails.
+use gtk::gdk;
 use gtk::prelude::*;
 use gtk::subclass::prelude::*;
-use gtk::gdk;
 use sway_things_core::bluetooth::{Adapter, Battery, Charge, Coarse, Device, Error, Level};
 use sway_things_core::i18n::Text;
 

@@ -50,6 +50,7 @@ mod setting_row;
 mod shortcuts;
 mod sidebar;
 mod sound;
+pub(crate) mod tabs;
 mod test_area;
 mod toast;
 mod values;
