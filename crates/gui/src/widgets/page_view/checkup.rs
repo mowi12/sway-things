@@ -290,10 +290,7 @@ impl Ui {
             if shown.is_empty() {
                 continue;
             }
-            let heading = gtk::Label::new(Some(tr(part.title())));
-            heading.set_xalign(0.0);
-            heading.add_css_class("st-checkup-part");
-            heading.add_css_class(style::DIM);
+            let heading = crate::widgets::list::heading_label(tr(part.title()));
             rows.push(list_row(&heading));
             for finding in shown {
                 rows.push(list_row(&self.finding_row(finding, done)));

@@ -957,7 +957,6 @@ impl Section {
             .hexpand(true)
             .build();
         label.add_css_class("st-section-heading");
-        label.add_css_class(style::DIM);
         let chevron = gtk::Image::from_icon_name("pan-down-symbolic");
         chevron.add_css_class(style::DIM);
         let content = gtk::Box::new(gtk::Orientation::Horizontal, 6);

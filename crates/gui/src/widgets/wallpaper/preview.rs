@@ -32,9 +32,7 @@ impl Ui {
         card.add_css_class("st-wallpaper-card");
 
         let header = gtk::Box::new(gtk::Orientation::Horizontal, 10);
-        let heading = gtk::Label::new(Some(tr(msg!("Displays"))));
-        heading.add_css_class("st-section-heading");
-        heading.set_xalign(0.0);
+        let heading = crate::widgets::list::heading_label(tr(msg!("Displays")));
         heading.set_hexpand(true);
         let same_label = gtk::Label::new(Some(tr(msg!("Same wallpaper on all displays"))));
         same_label.set_wrap(true);

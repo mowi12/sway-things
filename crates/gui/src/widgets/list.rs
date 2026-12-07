@@ -12,8 +12,19 @@ use crate::style;
 
 /// A section heading as on the pages built from the registry; `first` has no space above it.
 pub fn heading(title: &str, first: bool) -> gtk::Label {
-    let label = gtk::Label::new(Some(&title.to_uppercase()));
+    let label = heading_label(title);
     style_heading(&label, first);
+    label
+}
+
+/// The heading above a list or a group of rows, without the space around it: small, bold,
+/// tracked capitals. Screen readers get `title` in normal case, not spelled out.
+pub fn heading_label(title: &str) -> gtk::Label {
+    let label = gtk::Label::new(Some(&title.to_uppercase()));
+    label.set_xalign(0.0);
+    label.set_accessible_role(gtk::AccessibleRole::Heading);
+    label.add_css_class("st-section-heading");
+    label.update_property(&[gtk::accessible::Property::Label(title)]);
     label
 }
 
@@ -25,7 +36,6 @@ pub fn style_heading(label: &gtk::Label, first: bool) {
     label.set_margin_top(if first { 0 } else { 24 });
     label.set_accessible_role(gtk::AccessibleRole::Heading);
     label.add_css_class("st-section-heading");
-    label.add_css_class(style::DIM);
 }
 
 /// A bordered list for the rows of a section named `title`.

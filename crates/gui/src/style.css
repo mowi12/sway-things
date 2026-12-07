@@ -63,7 +63,7 @@ st-page-header > .title-1 {
 }
 
 /* Sections of setting rows */
-st-page .st-section-heading {
+.st-section-heading {
   font-size: 0.8em;
   font-weight: bold;
   letter-spacing: 0.06em;
@@ -100,11 +100,6 @@ st-page .st-about-copy {
 
 /* The Checkup on About & Maintenance: the heading of a part of the findings, and the icons of a
    warning and a problem in the theme's colors. */
-st-page .st-checkup-part {
-  font-size: 0.85em;
-  font-weight: bold;
-}
-
 /* An inline message and a status icon: the icon of its kind in the theme's color, the text in
    the normal color */
 .st-message.st-warning > image,
@@ -216,15 +211,6 @@ st-page .st-wallpaper-badge {
   font-size: 0.8em;
   background-color: alpha(@theme_bg_color, 0.9);
   color: @theme_fg_color;
-}
-
-st-page .st-wallpaper-title {
-  font-weight: bold;
-  font-size: 1.1em;
-}
-
-st-page .st-wallpaper-subtitle {
-  font-weight: bold;
 }
 
 /* Thumbnails of pictures and collections */
@@ -627,11 +613,6 @@ button.st-shortcut-capture.st-capturing {
   background-color: alpha(@theme_selected_bg_color, 0.08);
 }
 
-.st-shortcut-prompt {
-  font-size: 1.15em;
-  font-weight: bold;
-}
-
 .st-shortcut-capture-hint {
   font-size: 0.9em;
 }
@@ -930,10 +911,6 @@ st-page .st-bar-group-header {
   padding: 4px 2px 4px 8px;
 }
 
-st-page .st-bar-group-name {
-  font-weight: bold;
-}
-
 st-page list.st-bar-group-list {
   background: none;
 }
@@ -1072,12 +1049,6 @@ window.st-dialog list.st-section > row {
 
 window.st-dialog list.st-section > row:not(:last-child) {
   border-bottom: 1px solid @borders;
-}
-
-window.st-dialog .st-section-heading {
-  font-size: 0.8em;
-  font-weight: bold;
-  letter-spacing: 0.06em;
 }
 
 .st-bar-advanced {

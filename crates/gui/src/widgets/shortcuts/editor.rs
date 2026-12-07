@@ -1038,7 +1038,7 @@ impl Editor {
         });
         let (name, hint) = if editing.capturing {
             let prompt = gtk::Label::new(Some(tr(msg!("Press the new shortcut…"))));
-            prompt.add_css_class("st-shortcut-prompt");
+            prompt.add_css_class("heading");
             self.capture_keys.append(&prompt);
             self.capture.add_css_class("st-capturing");
             (
@@ -1056,7 +1056,7 @@ impl Editor {
             )
         } else {
             let prompt = gtk::Label::new(Some(tr(msg!("Click to set the shortcut"))));
-            prompt.add_css_class("st-shortcut-prompt");
+            prompt.add_css_class("heading");
             self.capture_keys.append(&prompt);
             self.capture.remove_css_class("st-capturing");
             (tr(msg!("No keys yet")).to_owned(), None)

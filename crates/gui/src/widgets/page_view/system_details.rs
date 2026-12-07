@@ -103,12 +103,8 @@ pub(super) fn show(
 /// whether the distribution's package manager is known, so a tool without an install command
 /// isn't packaged for it.
 fn append_group(content: &gtk::Box, group: &Group, manager_known: bool) {
-    let heading = gtk::Label::new(Some(&tr(group.title).to_uppercase()));
-    heading.set_xalign(0.0);
+    let heading = crate::widgets::list::heading_label(tr(group.title));
     heading.set_margin_top(12);
-    heading.add_css_class("st-section-heading");
-    heading.add_css_class(style::DIM);
-    heading.set_accessible_role(gtk::AccessibleRole::Heading);
     content.append(&heading);
     let list = gtk::ListBox::new();
     list.set_selection_mode(gtk::SelectionMode::None);

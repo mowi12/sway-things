@@ -261,6 +261,7 @@ impl Ui {
         kind.set_accessible_role(gtk::AccessibleRole::Presentation);
         kind.add_css_class("st-wallpaper-kind");
         let title = label("st-wallpaper-title");
+        title.add_css_class("heading");
         let detail = label(style::DIM);
         let more = label(style::DIM);
         let origin = label(style::DIM);
@@ -703,7 +704,7 @@ fn text_block(title: &str, subtitle: &str) -> gtk::Box {
     let block = gtk::Box::new(gtk::Orientation::Vertical, 2);
     block.set_hexpand(true);
     block.set_valign(gtk::Align::Center);
-    let heading = label("st-wallpaper-subtitle");
+    let heading = label("heading");
     heading.set_text(title);
     block.append(&heading);
     if !subtitle.is_empty() {

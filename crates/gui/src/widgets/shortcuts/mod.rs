@@ -502,11 +502,8 @@ impl ShortcutList {
         writable: bool,
         first: bool,
     ) -> gtk::Box {
-        let label = gtk::Label::new(Some(title));
-        label.set_xalign(0.0);
+        let label = crate::widgets::list::heading_label(title);
         label.set_hexpand(true);
-        label.add_css_class("heading");
-        label.set_accessible_role(gtk::AccessibleRole::Heading);
         let heading = gtk::Box::new(gtk::Orientation::Horizontal, 8);
         heading.add_css_class("st-shortcut-heading");
         if first {

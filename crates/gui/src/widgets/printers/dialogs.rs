@@ -520,11 +520,7 @@ fn searching_line() -> (gtk::Box, gtk::Spinner, gtk::Label) {
 }
 
 fn small_heading(text: &str) -> gtk::Label {
-    let label = gtk::Label::new(Some(text));
-    label.set_xalign(0.0);
-    label.add_css_class("heading");
-    label.set_accessible_role(gtk::AccessibleRole::Heading);
-    label
+    crate::widgets::list::heading_label(text)
 }
 
 fn dim(text: &str) -> gtk::Label {

@@ -621,6 +621,7 @@ impl Lane {
         let editable = gtk::EditableLabel::new(&title);
         editable.set_hexpand(true);
         editable.add_css_class("st-bar-group-name");
+        editable.add_css_class("heading");
         editable.set_tooltip_text(Some(tr(msg!("The group's name; click to change it"))));
         editable.update_property(&[gtk::accessible::Property::Label(&trf(
             msg!("Name of group {group}"),
