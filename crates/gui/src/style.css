@@ -362,16 +362,18 @@ st-page .st-page-footer > box > label {
   margin: 12px;
 }
 
-.st-generated-code {
+/* A code view: framed monospace text, the copy button in its corner */
+.st-code {
   border: 1px solid @borders;
   border-radius: 10px;
 }
 
-.st-generated-copy {
+.st-code-copy {
   margin: 6px;
 }
 
-.st-generated-text {
+.st-code-text,
+.st-bar-test-result {
   padding: 10px 12px;
 }
 
@@ -939,7 +941,6 @@ st-page .st-bar-thumb {
   padding: 4px 20px 20px;
 }
 
-
 .st-bar-dialog-content {
   padding: 20px;
 }
@@ -950,10 +951,4 @@ st-page .st-bar-thumb {
 
 .st-bar-advanced {
   margin-top: 8px;
-}
-
-.st-bar-test-result {
-  padding: 8px 10px;
-  border-radius: 8px;
-  background-color: alpha(currentColor, 0.06);
 }

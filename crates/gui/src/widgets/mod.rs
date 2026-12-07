@@ -13,6 +13,7 @@ mod bluetooth;
 mod brightness;
 mod capture;
 mod clamp;
+pub(crate) mod code_view;
 mod collapse;
 mod copy_block;
 mod cursor;

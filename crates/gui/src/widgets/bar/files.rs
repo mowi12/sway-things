@@ -88,17 +88,13 @@ fn open(ctx: &Ctx, anchor: &gtk::Widget) {
         head.append(&location);
         head.append(&copy);
         page.append(&head);
-        let buffer = gtk::TextBuffer::new(None);
-        buffer.set_text(&text);
-        let view = gtk::TextView::with_buffer(&buffer);
-        view.set_editable(false);
-        view.set_monospace(true);
-        view.add_css_class("st-generated-text");
-        view.update_property(&[gtk::accessible::Property::Label(&name)]);
+        let view = crate::widgets::code_view::text_view(&text, &name);
         let scrolled = gtk::ScrolledWindow::new();
         scrolled.set_vexpand(true);
         scrolled.set_child(Some(&view));
-        page.append(&scrolled);
+        let contents = text.clone();
+        let copy = crate::widgets::code_view::copy_button(move || contents.clone());
+        page.append(&crate::widgets::code_view::frame(&scrolled, Some(&copy)));
         notebook.append_page(&page, Some(&gtk::Label::new(Some(&name))));
     }
     let note = gtk::Label::new(Some(tr(msg!(

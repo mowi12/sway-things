@@ -314,6 +314,7 @@ pub fn basic(content: &gtk::Box, form: &Rc<Form>) {
     result.add_css_class("monospace");
     result.add_css_class("st-bar-test-result");
     result.set_visible(false);
+    let result_frame = crate::widgets::code_view::frame(&result, None);
     let test_line = gtk::Box::new(gtk::Orientation::Horizontal, 12);
     let test_note = gtk::Label::new(Some(tr(msg!(
         "Waybar runs this command, never Sway Things: only Test does, once."
@@ -328,7 +329,7 @@ pub fn basic(content: &gtk::Box, form: &Rc<Form>) {
     let test_box = gtk::Box::new(gtk::Orientation::Vertical, 8);
     test_box.add_css_class("st-bar-basic-row");
     test_box.append(&test_line);
-    test_box.append(&result);
+    test_box.append(&result_frame);
     list.append(&crate::widgets::list::list_row(&test_box));
     let (program, arguments) = (program.downgrade(), arguments.downgrade());
     let (mode, seconds, output) = (mode.downgrade(), seconds.downgrade(), output.downgrade());

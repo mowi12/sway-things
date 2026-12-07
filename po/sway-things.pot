@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-07 14:59+0100\n"
+"POT-Creation-Date: 2026-12-07 15:09+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -13709,6 +13709,17 @@ msgstr ""
 msgid "Press the keys; Backspace for no key, Escape to keep them"
 msgstr ""
 
+#: crates/gui/src/widgets/code_view.rs
+msgid "Copy contents"
+msgstr ""
+
+#: crates/gui/src/widgets/code_view.rs crates/gui/src/widgets/copy_block.rs
+#: crates/gui/src/widgets/page_view/about.rs
+#: crates/gui/src/widgets/page_view/checkup.rs
+#: crates/gui/src/widgets/welcome.rs
+msgid "Copied"
+msgstr ""
+
 #: crates/gui/src/widgets/copy_block.rs
 msgid "Copy Command"
 msgstr ""
@@ -13716,13 +13727,6 @@ msgstr ""
 #: crates/gui/src/widgets/copy_block.rs
 #: crates/gui/src/widgets/page_view/checkup.rs
 msgid "Copy Line"
-msgstr ""
-
-#: crates/gui/src/widgets/copy_block.rs crates/gui/src/widgets/generated.rs
-#: crates/gui/src/widgets/page_view/about.rs
-#: crates/gui/src/widgets/page_view/checkup.rs
-#: crates/gui/src/widgets/welcome.rs
-msgid "Copied"
 msgstr ""
 
 #: crates/gui/src/widgets/cursor.rs
@@ -14360,10 +14364,6 @@ msgstr ""
 msgid ""
 "$NAME and ${NAME} expand, ${NAME:-default} where it is unset, ${NAME:"
 "+alternate} where it is set; $$ is a $. Quotes keep spaces."
-msgstr ""
-
-#: crates/gui/src/widgets/generated.rs
-msgid "Copy contents"
 msgstr ""
 
 #: crates/gui/src/widgets/generated.rs
