@@ -23,6 +23,7 @@ use sway_things_core::power::lock_screen::{self, Look};
 use crate::i18n::{msg, tr};
 use crate::style;
 use crate::widgets::list::row;
+use crate::widgets::message;
 
 /// The size of the screen the preview stands for: swaylock's sizes are pixels of it.
 const SCREEN_WIDTH: f64 = 1920.0;
@@ -80,9 +81,8 @@ impl Preview {
         let error = gtk::Label::new(None);
         error.set_xalign(0.0);
         error.set_wrap(true);
-        error.add_css_class("error");
         error.set_visible(false);
-        action.append(&error);
+        action.append(&message::wrap(message::Kind::Error, &error));
         let preview = Self {
             picture_row: frame,
             action_row: action,

@@ -30,7 +30,7 @@ use super::setting_row::tilde;
 use super::{CopyBlock, SettingRow};
 use crate::i18n::{Msg, msg, tr, trf};
 use crate::model::Model;
-use crate::style;
+use crate::widgets::message;
 
 pub use screencast::{choices, follow};
 pub use variables::VariableList;
@@ -220,15 +220,10 @@ pub fn below(model: &Model, row: &SettingRow) -> Vec<gtk::Widget> {
     if setting.key() == VARIABLES {
         return Vec::new();
     }
-    let label = notice::text("");
-    label.add_css_class(style::DIM);
-    let sign = gtk::Image::from_icon_name("dialog-warning-symbolic");
-    sign.add_css_class("st-environment-warning");
-    sign.set_valign(gtk::Align::Start);
-    let note = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+    let label = gtk::Label::new(None);
+    let note = gtk::Box::new(gtk::Orientation::Horizontal, 0);
     note.add_css_class("st-environment-note");
-    note.append(&sign);
-    note.append(&label);
+    note.append(&message::wrap(message::Kind::Warning, &label));
     let sync = |note: &gtk::Box| {
         if let Some(parent) = note.parent() {
             parent.set_visible(note.is_visible());

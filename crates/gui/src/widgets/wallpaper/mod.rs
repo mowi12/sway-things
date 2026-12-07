@@ -56,6 +56,7 @@ mod preview;
 mod stage;
 
 use self::preview::own_outputs;
+use crate::widgets::message;
 
 /// The fits, by their choice ids, with their short names.
 const FITS: [(&str, Msg); 5] = [
@@ -249,7 +250,6 @@ impl Ui {
         let error = gtk::Label::new(None);
         error.set_xalign(0.0);
         error.set_wrap(true);
-        error.add_css_class("error");
         error.set_visible(false);
         let notices = gtk::Box::new(gtk::Orientation::Vertical, 6);
 
@@ -264,7 +264,7 @@ impl Ui {
         let detail = label(style::DIM);
         let more = label(style::DIM);
         let origin = label(style::DIM);
-        let warning = label("warning");
+        let warning = label("st-wallpaper-warning");
         warning.set_visible(false);
         let next = gtk::Button::with_label(tr(msg!("Next Picture")));
         next.set_valign(gtk::Align::Center);
@@ -346,7 +346,8 @@ impl Ui {
 
     /// Puts the parts together and connects their signals.
     fn build(self: &Rc<Self>) {
-        self.body.append(&self.error);
+        self.body
+            .append(&message::wrap(message::Kind::Error, &self.error));
         self.body.append(&self.notices);
         self.body.append(&self.current_card());
         self.editor_card();

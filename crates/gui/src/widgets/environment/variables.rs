@@ -30,6 +30,7 @@ use crate::i18n::{Msg, msg, tr, trf};
 use crate::model::Model;
 use crate::style;
 use crate::widgets::list;
+use crate::widgets::message;
 
 // Messages used inside `glib::clone!` blocks, which xgettext can't look into: they are marked
 // out here.
@@ -482,7 +483,8 @@ fn open_dialog(from: &gtk::Widget, model: &Model, editing: Option<usize>) {
     feedback.set_wrap_mode(gtk::pango::WrapMode::WordChar);
     feedback.set_selectable(true);
     feedback.add_css_class("st-environment-feedback");
-    content.append(&feedback);
+    content.append(&message::wrap(message::Kind::Error, &feedback));
+    message::show_as(&feedback, None);
     let save = buttons(&window, &content);
     window.set_default_widget(Some(&save));
     value_entry.set_activates_default(true);
@@ -503,11 +505,11 @@ fn open_dialog(from: &gtk::Widget, model: &Model, editing: Option<usize>) {
             save.set_sensitive(judged.is_ok());
             match judged {
                 Ok(said) => {
-                    feedback.remove_css_class("st-environment-error");
+                    message::show_as(&feedback, None);
                     feedback.set_text(&said.join("\n"));
                 }
                 Err(error) => {
-                    feedback.add_css_class("st-environment-error");
+                    message::show_as(&feedback, Some(message::Kind::Error));
                     feedback.set_text(&error);
                 }
             }

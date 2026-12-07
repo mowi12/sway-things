@@ -30,6 +30,7 @@ use crate::i18n::{msg, tr, trf};
 use crate::style;
 use crate::widgets::list::{heading, hint, list_row, plain_row, row, section};
 use crate::widgets::live::follow_changes;
+use crate::widgets::message;
 
 /// How long to collect a burst of changes before reading the snapshot again.
 const THROTTLE: Duration = Duration::from_millis(100);
@@ -350,13 +351,10 @@ impl SoundPage {
         imp.cards_box.set_visible(false);
         imp.controls.append(&imp.cards_box);
 
-        imp.error.set_xalign(0.0);
-        imp.error.set_wrap(true);
-        imp.error.set_wrap_mode(gtk::pango::WrapMode::WordChar);
-        imp.error.set_margin_top(8);
-        imp.error.add_css_class("error");
         imp.error.set_visible(false);
-        imp.controls.append(&imp.error);
+        let error = message::wrap(message::Kind::Error, &imp.error);
+        error.set_margin_top(8);
+        imp.controls.append(&error);
     }
 
     /// The section of the outputs (`output`) or the inputs.

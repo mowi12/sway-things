@@ -23,6 +23,7 @@ mod layout_list;
 mod list;
 mod live;
 mod look;
+mod message;
 mod network;
 mod night_light;
 mod notice;

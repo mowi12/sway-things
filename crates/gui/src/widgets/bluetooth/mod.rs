@@ -40,6 +40,7 @@ use crate::i18n::{msg, msg_plural, ntrf, tr, trf};
 use crate::style;
 use crate::widgets::list::{heading, hint, list_row, plain_row, row, section_list};
 use crate::widgets::live::follow_changes;
+use crate::widgets::message;
 
 /// How long to collect a burst of changes before reading the snapshot again.
 const THROTTLE: Duration = Duration::from_millis(200);
@@ -451,13 +452,10 @@ impl BluetoothPage {
         self.build_unblock_help();
         imp.controls.append(&imp.unblock_help);
 
-        imp.error.set_xalign(0.0);
-        imp.error.set_wrap(true);
-        imp.error.set_wrap_mode(gtk::pango::WrapMode::WordChar);
-        imp.error.set_margin_top(8);
-        imp.error.add_css_class("error");
         imp.error.set_visible(false);
-        imp.controls.append(&imp.error);
+        let error = message::wrap(message::Kind::Error, &imp.error);
+        error.set_margin_top(8);
+        imp.controls.append(&error);
 
         imp.off.set_orientation(gtk::Orientation::Vertical);
         imp.off.set_margin_top(24);
@@ -576,10 +574,7 @@ impl BluetoothPage {
             "Bluetooth is blocked, and Sway Things has no access to /dev/rfkill to lift the \
              block. Run this in a terminal:",
         ));
-        text.set_xalign(0.0);
-        text.set_wrap(true);
-        text.add_css_class("error");
-        help.append(&text);
+        help.append(&message::wrap(message::Kind::Error, &text));
         help.append(crate::widgets::CopyBlock::command(UNBLOCK_COMMAND).widget());
     }
 

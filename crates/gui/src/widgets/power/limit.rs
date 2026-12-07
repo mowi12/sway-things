@@ -16,6 +16,7 @@ use sway_things_core::power::{ChargeLimit, LIMIT_FILE, limit};
 
 use crate::i18n::{msg, tr, trf};
 use crate::widgets::CopyBlock;
+use crate::widgets::message;
 
 /// Where charging stops by default, when the kernel has no limit.
 const DEFAULT_END: u8 = 80;
@@ -149,7 +150,7 @@ fn fields(end: &gtk::SpinButton, start: &gtk::SpinButton) -> gtk::Grid {
 }
 
 /// The warning about the other files that set the limit; `None` without any.
-fn others_warning(limit: &ChargeLimit) -> Option<gtk::Label> {
+fn others_warning(limit: &ChargeLimit) -> Option<gtk::Box> {
     let others: Vec<String> = limit
         .others()
         .map(|file| file.display().to_string())
@@ -164,8 +165,7 @@ fn others_warning(limit: &ChargeLimit) -> Option<gtk::Label> {
         ),
         &[("files", &others.join(", "))],
     ));
-    warning.add_css_class("warning");
-    Some(warning)
+    Some(message::wrap(message::Kind::Warning, &warning))
 }
 
 /// A wrapped label for the text of the dialog.
@@ -208,10 +208,9 @@ impl Command {
         let error = gtk::Label::new(None);
         error.set_xalign(0.0);
         error.set_wrap(true);
-        error.add_css_class("error");
         error.set_visible(false);
         root.append(block.widget());
-        root.append(&error);
+        root.append(&message::wrap(message::Kind::Error, &error));
         Self { root, block, error }
     }
 

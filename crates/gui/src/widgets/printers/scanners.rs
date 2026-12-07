@@ -29,6 +29,7 @@ use super::scan::ScanDialog;
 use crate::i18n::{msg, tr, trf};
 use crate::style;
 use crate::widgets::list::{heading, section, set_hint};
+use crate::widgets::message;
 use crate::widgets::search_button;
 
 /// The style class of the line of a scanner SANE doesn't list.
@@ -507,18 +508,9 @@ fn device_line(icon: &str, title: &str, subtitle: &str, problem: Option<&str>) -
 
 /// A hint: a warning sign and its text.
 fn hint_line(text: &str) -> gtk::Box {
-    let sign = gtk::Image::from_icon_name("dialog-warning-symbolic");
-    sign.set_valign(gtk::Align::Start);
-    sign.set_accessible_role(gtk::AccessibleRole::Presentation);
     let label = gtk::Label::new(Some(text));
-    label.set_xalign(0.0);
-    label.set_wrap(true);
-    label.set_wrap_mode(gtk::pango::WrapMode::WordChar);
-    label.set_hexpand(true);
     label.set_selectable(true);
-    let line = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+    let line = message::wrap(message::Kind::Warning, &label);
     line.add_css_class("st-device-hint");
-    line.append(&sign);
-    line.append(&label);
     line
 }

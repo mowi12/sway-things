@@ -31,6 +31,7 @@ use crate::model::Model;
 use crate::style;
 use crate::widgets::list::{heading, hint, list_row, row, section, set_hint};
 use crate::widgets::live::follow_changes;
+use crate::widgets::message;
 
 /// How long to collect a burst of changes before reading a daemon again.
 const THROTTLE: Duration = Duration::from_millis(100);
@@ -192,8 +193,10 @@ fn note(error: bool) -> gtk::Label {
     label.set_wrap(true);
     label.set_wrap_mode(gtk::pango::WrapMode::WordChar);
     label.set_margin_top(8);
-    label.add_css_class(if error { "error" } else { style::DIM });
     label.set_visible(false);
+    if !error {
+        label.add_css_class(style::DIM);
+    }
     label
 }
 
@@ -323,7 +326,7 @@ impl ProfileSection {
         content.append(&inner.missing);
         content.append(&inner.list);
         content.append(&inner.notes);
-        content.append(&inner.error);
+        content.append(&message::wrap(message::Kind::Error, &inner.error));
         let weak = Rc::downgrade(&inner);
         inner.scale.connect_value_changed(move |scale| {
             let Some(inner) = weak.upgrade() else {
@@ -779,7 +782,7 @@ impl BatterySection {
         let limit_note = note(false);
         root.append(&limit_note);
         let error = note(true);
-        root.append(&error);
+        root.append(&message::wrap(message::Kind::Error, &error));
 
         let updating = Rc::new(Cell::new(false));
         let weak = Rc::downgrade(&self.inner);

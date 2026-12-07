@@ -75,6 +75,7 @@ use super::RowLayout;
 use crate::i18n::{msg, tr};
 use crate::model::Model;
 use crate::style;
+use crate::widgets::message;
 
 /// The width of a slider when there is room, in pixels.
 const SLIDER_WIDTH: i32 = 200;
@@ -306,16 +307,16 @@ impl SettingRow {
         imp.subtitle.add_css_class(style::DIM);
         imp.line.add_css_class(style::DIM);
         imp.note.add_css_class(style::DIM);
-        imp.error.add_css_class("error");
         let texts = gtk::Box::new(gtk::Orientation::Vertical, 3);
         texts.set_hexpand(true);
         texts.set_valign(gtk::Align::Center);
-        for label in [&imp.title, &imp.subtitle, &imp.line, &imp.note, &imp.error] {
+        for label in [&imp.title, &imp.subtitle, &imp.line, &imp.note] {
             label.set_xalign(0.0);
             label.set_wrap(true);
             label.set_wrap_mode(gtk::pango::WrapMode::WordChar);
             texts.append(label);
         }
+        texts.append(&message::wrap(message::Kind::Error, &imp.error));
         imp.badges.set_spacing(6);
         imp.badges.set_halign(gtk::Align::Start);
         imp.badges.set_visible(false);
@@ -325,7 +326,6 @@ impl SettingRow {
             label.add_css_class("st-row-detail");
         }
         imp.error.set_visible(false);
-
         imp.controls.set_spacing(12);
         imp.controls.set_valign(gtk::Align::Center);
         for widget in control.widgets() {

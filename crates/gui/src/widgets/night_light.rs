@@ -35,6 +35,7 @@ use super::setting_row::tilde;
 use crate::i18n::{Msg, msg, tr, trf};
 use crate::model::Model;
 use crate::style;
+use crate::widgets::message;
 
 /// The name of the note below the location, to find its row.
 const ZONE_NOTE: &str = "st-night-light-zone";
@@ -364,11 +365,7 @@ fn note_for(model: &Model, shown: &Shown) -> Option<gtk::Widget> {
             notice::notice(Tone::Warning, &text, None).upcast()
         }
         Shown::Runs(tool) => dim(&trf(RUNS, &[("tool", &tool.name())])),
-        Shown::Problem(problem) => {
-            let label = dim(problem);
-            label.add_css_class("error");
-            label
-        }
+        Shown::Problem(problem) => message::new(message::Kind::Error, problem).upcast(),
         Shown::Starts => dim(tr(STARTS)),
         Shown::Nothing => return None,
     })

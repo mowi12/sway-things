@@ -19,6 +19,7 @@ use sway_things_core::printers::{
 
 use crate::i18n::{Msg, msg, tr, trf};
 use crate::style;
+use crate::widgets::message;
 
 /// What the dialog says while it looks for printers.
 const SEARCHING: Msg = msg!("Looking for driverless printers on the network and on USB…");
@@ -116,7 +117,7 @@ impl AddDialog {
         status.set_wrap(true);
         status.set_wrap_mode(gtk::pango::WrapMode::WordChar);
         status.set_visible(false);
-        content.append(&status);
+        content.append(&message::wrap(message::Kind::Error, &status));
 
         let close = gtk::Button::with_label(tr(msg!("Close")));
         close.set_halign(gtk::Align::End);
@@ -379,8 +380,7 @@ impl AddDialog {
         let taken: Vec<&str> = self.state.taken.iter().map(String::as_str).collect();
         let name = queue_name(&info, &taken);
         self.set_busy(true);
-        self.status.remove_css_class("error");
-        self.status.add_css_class(style::DIM);
+        message::show_as(&self.status, None);
         self.status.set_text(&trf(
             msg!(
                 "Adding “{printer}”… CUPS asks the printer what it can do, which can take a minute."
@@ -400,8 +400,7 @@ impl AddDialog {
                 Ok(_) => dialog.finish(true),
                 Err(error) => {
                     dialog.set_busy(false);
-                    dialog.status.remove_css_class(style::DIM);
-                    dialog.status.add_css_class("error");
+                    message::show_as(&dialog.status, Some(message::Kind::Error));
                     dialog.status.set_text(&trf(
                         msg!("Couldn't add “{printer}”: {error}"),
                         &[("printer", &info), ("error", &error.text().translated())],

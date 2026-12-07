@@ -23,6 +23,7 @@ use crate::i18n::{msg, tr, trf};
 use crate::widgets::CopyBlock;
 use crate::widgets::group_row::MEMBER;
 use crate::widgets::list::{heading, list_row, row, section};
+use crate::widgets::message;
 
 /// What the section last read.
 #[derive(Clone)]
@@ -114,8 +115,8 @@ impl LogindSection {
         root.append(&list);
 
         let docked = note(false);
-        docked.add_css_class("warning");
-        root.append(&docked);
+        root.append(&message::wrap(message::Kind::Warning, &docked));
+        message::show_as(&docked, Some(message::Kind::Warning));
         let explanation = note(false);
         explanation.set_visible(true);
         root.append(&explanation);
@@ -289,16 +290,14 @@ fn open(parent: Option<&gtk::Window>, read: &Read, locks: bool, closed: impl Fn(
         "Lock the screen only locks while Lock and Turn Off is on: logind asks the session to \
          lock, and swayidle does it."
     )));
-    lock_note.add_css_class("warning");
     lock_note.set_visible(false);
-    content.append(&lock_note);
+    content.append(&message::wrap(message::Kind::Warning, &lock_note));
 
     let block = CopyBlock::command("");
     content.append(block.widget());
     let error = text("");
-    error.add_css_class("error");
     error.set_visible(false);
-    content.append(&error);
+    content.append(&message::wrap(message::Kind::Error, &error));
 
     let buttons = gtk::Box::new(gtk::Orientation::Horizontal, 8);
     buttons.set_margin_top(8);

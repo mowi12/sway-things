@@ -39,6 +39,7 @@ use crate::widgets::list::{
     heading, hint, labels_in, list_row, plain_row, row, section, style_heading,
 };
 use crate::widgets::live::follow_changes;
+use crate::widgets::message;
 use crate::widgets::notice::{self, Tone};
 
 /// How long to collect a burst of changes before reading the snapshot again.
@@ -440,13 +441,10 @@ impl NetworkPage {
 
         self.build_portal();
         imp.controls.append(&imp.portal);
-        imp.error.set_xalign(0.0);
-        imp.error.set_wrap(true);
-        imp.error.set_wrap_mode(gtk::pango::WrapMode::WordChar);
-        imp.error.set_margin_bottom(12);
-        imp.error.add_css_class("error");
         imp.error.set_visible(false);
-        imp.controls.append(&imp.error);
+        let error = message::wrap(message::Kind::Error, &imp.error);
+        error.set_margin_bottom(12);
+        imp.controls.append(&error);
 
         imp.controls.append(&heading(tr(msg!("Wi-Fi")), true));
         self.build_wifi();

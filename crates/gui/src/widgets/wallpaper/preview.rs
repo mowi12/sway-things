@@ -63,7 +63,10 @@ impl Ui {
         info.append(&self.next);
         info.append(&self.use_default);
         card.append(&info);
-        card.append(&self.warning);
+        card.append(&crate::widgets::message::wrap(
+            crate::widgets::message::Kind::Warning,
+            &self.warning,
+        ));
 
         let controls = gtk::Box::new(gtk::Orientation::Horizontal, 12);
         let fits = gtk::Box::new(gtk::Orientation::Horizontal, 0);

@@ -32,6 +32,7 @@ use crate::style;
 use crate::widgets::SettingRow;
 use crate::widgets::brightness::{command_notice, install_line};
 use crate::widgets::list::{heading, list_row, section};
+use crate::widgets::message;
 use crate::widgets::notice::{self, Tone};
 use crate::widgets::setting_row::tilde;
 
@@ -370,11 +371,7 @@ fn note_for(model: &Model, shown: &Shown) -> Option<gtk::Widget> {
             notice::notice(Tone::Warning, &content, None).upcast()
         }
         Shown::Runs => dim(tr(RUNS)),
-        Shown::Problem(problem) => {
-            let label = dim(problem);
-            label.add_css_class("error");
-            label
-        }
+        Shown::Problem(problem) => message::new(message::Kind::Error, problem).upcast(),
         Shown::Starts => dim(tr(STARTS)),
         Shown::Nothing => return None,
     })

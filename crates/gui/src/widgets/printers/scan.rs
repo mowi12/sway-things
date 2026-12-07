@@ -30,6 +30,7 @@ use sway_things_core::scanners::{
 
 use crate::i18n::{Msg, msg, msg_plural, ntrf, tr, trf};
 use crate::style;
+use crate::widgets::message;
 
 // Messages used inside `glib::clone!` blocks, which xgettext can't look into: they are marked
 // out here.
@@ -228,7 +229,6 @@ impl ScanDialog {
         error.set_wrap(true);
         error.set_wrap_mode(gtk::pango::WrapMode::WordChar);
         error.set_max_width_chars(36);
-        error.add_css_class("st-scan-error");
         error.set_visible(false);
         let details_text = gtk::Label::new(None);
         details_text.set_xalign(0.0);
@@ -260,7 +260,7 @@ impl ScanDialog {
         side.append(&grid);
         side.append(&status);
         side.append(&progress);
-        side.append(&error);
+        side.append(&message::wrap(message::Kind::Error, &error));
         side.append(&details);
         side.append(&saved);
 

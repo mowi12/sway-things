@@ -28,6 +28,7 @@ use super::{PrintersPage, set_class, supplies};
 use crate::i18n::{Msg, msg, tr, trf};
 use crate::style;
 use crate::widgets::list::{arrange, heading, list_row, remove_row, row, section_list, set_hint};
+use crate::widgets::message;
 
 /// What the details change of a printer: `None` for what stays.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -173,9 +174,8 @@ impl DetailsDialog {
         error.set_wrap(true);
         error.set_wrap_mode(gtk::pango::WrapMode::WordChar);
         error.set_xalign(0.0);
-        error.add_css_class("error");
         error.set_visible(false);
-        content.append(&error);
+        content.append(&message::wrap(message::Kind::Error, &error));
 
         let actions = gtk::Box::new(gtk::Orientation::Horizontal, 8);
         actions.set_halign(gtk::Align::Center);

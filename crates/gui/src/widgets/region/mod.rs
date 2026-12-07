@@ -29,6 +29,7 @@ use self::time::TimeSection;
 use crate::i18n::{msg, tr};
 use crate::model::Model;
 use crate::style;
+use crate::widgets::message;
 use crate::widgets::{CopyBlock, SettingRow};
 
 mod imp {
@@ -199,11 +200,7 @@ impl Help {
         root.set_margin_top(8);
         root.set_visible(false);
         let text = gtk::Label::new(None);
-        text.set_xalign(0.0);
-        text.set_wrap(true);
-        text.set_wrap_mode(gtk::pango::WrapMode::WordChar);
-        text.add_css_class("error");
-        root.append(&text);
+        root.append(&message::wrap(message::Kind::Error, &text));
         let command = CopyBlock::command("");
         root.append(command.widget());
         Self {

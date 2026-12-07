@@ -105,6 +105,15 @@ st-page .st-checkup-part {
   font-weight: bold;
 }
 
+/* An inline message: the icon of its kind in the theme's color, the text in the normal color */
+.st-message.st-warning > image {
+  color: @warning_color;
+}
+
+.st-message.st-error > image {
+  color: @error_color;
+}
+
 st-page .st-checkup-warning {
   color: @warning_color;
 }
@@ -679,11 +688,6 @@ dropdown.st-app-dropdown > button {
   min-width: 180px;
 }
 
-.st-apps-warning > image {
-  margin-top: 2px;
-  color: @warning_color;
-}
-
 .st-apps-desktop {
   margin: 0 0 10px 0;
   padding: 10px 12px;
@@ -791,10 +795,6 @@ st-page list.st-environment-list > row {
 
 /* Why a variable can't be saved: in the text color, bold, as the error color is too faint in
    some themes */
-.st-environment-error {
-  font-weight: bold;
-}
-
 /* Printers & Scanners: a line per device, its icon on a tile, its name with a badge, its state in
    words below, and a chevron to its details; the details and the pickers as dialogs. */
 st-page list.st-device-list > row,
@@ -849,10 +849,6 @@ window.st-dialog list.st-printer-picker > row {
   margin: 8px 4px 0;
 }
 
-.st-device-hint > image {
-  color: @warning_color;
-}
-
 .st-section-bar {
   margin-bottom: 8px;
 }
@@ -863,11 +859,6 @@ window.st-dialog list.st-printer-picker > row {
   border-radius: 8px;
   background-color: alpha(currentColor, 0.04);
   padding: 6px;
-}
-
-/* An error in the text color, bold, as the error color is too faint in some themes */
-.st-scan-error {
-  font-weight: bold;
 }
 
 /* The Bar page */

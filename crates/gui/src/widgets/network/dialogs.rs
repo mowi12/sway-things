@@ -17,6 +17,7 @@ use sway_things_core::network::{Security, VpnField, check_password, check_ssid};
 
 use crate::i18n::{Msg, msg, tr, trf};
 use crate::style;
+use crate::widgets::message;
 
 /// The securities the hidden network dialog offers, with their labels.
 const HIDDEN_SECURITY: [(Security, Msg); 3] = [
@@ -571,8 +572,8 @@ fn password_field(content: &gtk::Box, security: Security) -> (gtk::PasswordEntry
     labeled(content, tr(msg!("Password")), &entry);
     let hint = gtk::Label::new(Some(password_hint(security)));
     hint.set_xalign(0.0);
-    hint.add_css_class(style::DIM);
-    content.append(&hint);
+    content.append(&message::wrap(message::Kind::Error, &hint));
+    message::show_as(&hint, None);
     (entry, hint)
 }
 
@@ -586,13 +587,7 @@ fn password_hint(security: Security) -> &'static str {
 
 /// Shows `hint` as an error while the password isn't `valid`.
 fn show_validity(hint: &gtk::Label, valid: bool) {
-    if valid {
-        hint.remove_css_class("error");
-        hint.add_css_class(style::DIM);
-    } else {
-        hint.remove_css_class(style::DIM);
-        hint.add_css_class("error");
-    }
+    message::show_as(hint, (!valid).then_some(message::Kind::Error));
 }
 
 /// Puts `label` above `field` in `content`, labeling it for screen readers.

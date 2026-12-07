@@ -18,6 +18,7 @@ use super::Clamp;
 use super::page_view::MARGINS;
 use crate::i18n::{msg, tr};
 use crate::style;
+use crate::widgets::message;
 
 /// The widest the welcome screen gets, in pixels, with its margins.
 const WIDTH: i32 = 560;
@@ -163,9 +164,8 @@ impl Welcome {
         actions.append(&waiting);
         content.append(&actions);
 
-        imp.error.add_css_class("error");
         imp.error.set_visible(false);
-        content.append(&imp.error);
+        content.append(&message::wrap(message::Kind::Error, &imp.error));
 
         let note = gtk::Label::new(Some(tr(msg!(
             "This screen closes by itself once the line is in your config. Until then you can \

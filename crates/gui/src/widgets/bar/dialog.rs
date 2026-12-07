@@ -31,6 +31,7 @@ use super::preview::{item_title, now};
 use super::{Ctx, lanes, script};
 use crate::i18n::{Msg, msg, tr, trf};
 use crate::style;
+use crate::widgets::message;
 
 /// A field whose value isn't a number.
 const NOT_A_NUMBER: Msg = msg!("{option}: must be a number from {min} to {max}");
@@ -264,7 +265,7 @@ fn build(ctx: &Rc<Ctx>, anchor: &gtk::Widget, name: &str, add_to: Option<&'stati
     expander.set_child(Some(&advanced));
     expander.set_expanded(!basic);
     content.append(&expander);
-    content.append(&form.error);
+    content.append(&message::wrap(message::Kind::Error, &form.error));
     let scrolled = gtk::ScrolledWindow::new();
     scrolled.set_hscrollbar_policy(gtk::PolicyType::Never);
     scrolled.set_vexpand(true);
@@ -830,7 +831,6 @@ fn form(
     let error = gtk::Label::new(None);
     error.set_xalign(0.0);
     error.set_wrap(true);
-    error.add_css_class("error");
     error.set_visible(false);
     Form {
         fields,

@@ -47,6 +47,7 @@ use super::shortcuts::{GdkKeymap, clash_line, place};
 use crate::i18n::{Msg, msg, tr, trf};
 use crate::model::{Model, Start};
 use crate::style;
+use crate::widgets::message;
 
 // Messages used inside `glib::clone!` blocks, which xgettext can't look into: they are marked
 // out here.
@@ -557,15 +558,7 @@ fn note_label(text: &str) -> gtk::Label {
 
 /// A line with a warning sign.
 fn warning(text: &str) -> gtk::Box {
-    let icon = gtk::Image::from_icon_name("dialog-warning-symbolic");
-    icon.set_valign(gtk::Align::Start);
-    let line = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-    line.add_css_class("st-apps-warning");
-    line.append(&icon);
-    let label = note_label(text);
-    label.set_hexpand(true);
-    line.append(&label);
-    line
+    message::new(message::Kind::Warning, text)
 }
 
 /// A button that opens `file` (at `line`) in the editor.

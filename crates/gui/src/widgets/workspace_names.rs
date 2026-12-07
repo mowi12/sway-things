@@ -27,6 +27,7 @@ use super::SettingRow;
 use crate::i18n::{msg, tr, trf};
 use crate::model::Model;
 use crate::style;
+use crate::widgets::message;
 
 /// What the list shows, to build it again only when that changed.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -63,19 +64,17 @@ impl WorkspaceNames {
         let warning = gtk::Label::new(None);
         warning.set_xalign(0.0);
         warning.set_wrap(true);
-        warning.add_css_class("warning");
         warning.set_visible(false);
         let bar_note = gtk::Label::new(None);
         bar_note.set_xalign(0.0);
         bar_note.set_wrap(true);
         bar_note.set_selectable(true);
-        bar_note.add_css_class("warning");
         bar_note.set_visible(false);
         let root = gtk::Box::new(gtk::Orientation::Vertical, 8);
         root.add_css_class("st-workspace-names");
         root.append(&hint);
-        root.append(&warning);
-        root.append(&bar_note);
+        root.append(&message::wrap(message::Kind::Warning, &warning));
+        root.append(&message::wrap(message::Kind::Warning, &bar_note));
         root.append(&rows);
         let list = Self {
             root,
