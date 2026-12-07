@@ -297,8 +297,6 @@ impl Ui {
         let pictures = grid(tr(msg!("Pictures")), 6);
         let pictures_empty = label(style::DIM);
         let collections = grid(tr(msg!("Collections")), 4);
-        // A selected collection is outlined, not filled.
-        collections.add_css_class("st-wallpaper-outlined");
         let collections_empty = label(style::DIM);
         collections_empty.set_text(tr(msg!(
             "No collections yet. A collection is a set of pictures and folders whose pictures \
