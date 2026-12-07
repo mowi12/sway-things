@@ -585,7 +585,6 @@ fn footer(model: &Model, files: BTreeSet<ConfigFile>) -> Option<gtk::Box> {
             &[("path", &path)],
         ))]);
         let show = gtk::Button::with_label(tr(msg!("Show")));
-        show.add_css_class("flat");
         show.set_valign(gtk::Align::Center);
         show.set_tooltip_text(Some(&trf(
             msg!("Show what Sway Things writes to {file}"),

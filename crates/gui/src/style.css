@@ -525,11 +525,6 @@ st-display-canvas.st-identifying > button.st-display-tile.st-off:not(:checked) {
   margin-bottom: 6px;
 }
 
-.st-shortcut-bar > entry,
-.st-shortcut-bar > button {
-  min-height: 34px;
-}
-
 .st-shortcuts .st-shortcut-heading {
   margin: 22px 0 8px 4px;
 }

@@ -91,7 +91,6 @@ impl LanguageSection {
         label.set_valign(gtk::Align::Center);
         line.append(&label);
         let system_button = gtk::Button::with_label(tr(msg!("System Default…")));
-        system_button.add_css_class("flat");
         system_button.set_valign(gtk::Align::Center);
         system_button.set_tooltip_text(Some(tr(msg!(
             "The language and formats of every user, the login screen and the console"

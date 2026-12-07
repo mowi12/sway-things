@@ -203,7 +203,6 @@ impl DetailsDialog {
         jobs_heading.set_margin_top(8);
         jobs_heading.set_margin_bottom(0);
         let cancel_all = gtk::Button::with_label(tr(msg!("Cancel All")));
-        cancel_all.add_css_class("flat");
         cancel_all.set_halign(gtk::Align::End);
         cancel_all.set_hexpand(true);
         let jobs_line = gtk::Box::new(gtk::Orientation::Horizontal, 8);

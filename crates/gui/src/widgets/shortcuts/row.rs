@@ -125,7 +125,6 @@ fn clash_sign(row: &Row) -> Option<gtk::Image> {
 fn restore_button(model: &Model, index: usize, writable: bool) -> gtk::Button {
     let button = gtk::Button::from_icon_name("edit-undo-symbolic");
     button.add_css_class("flat");
-    button.add_css_class("circular");
     button.set_valign(gtk::Align::Center);
     button.set_sensitive(writable);
     let title = tr(msg!("Back to Your Config's Binding"));
