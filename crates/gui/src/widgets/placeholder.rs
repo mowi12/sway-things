@@ -83,25 +83,52 @@ glib::wrapper! {
         @implements gtk::Accessible, gtk::Buildable, gtk::ConstraintTarget;
 }
 
+/// How large a placeholder is drawn.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Size {
+    /// In place of a page's content: a 64 px icon and a large title.
+    Page,
+    /// In place of a list on a page: a 48 px icon and a smaller title.
+    List,
+}
+
 impl Placeholder {
-    /// A placeholder with an icon, `title` and an explanation.
+    /// A placeholder in place of a page's content with an icon, `title` and an explanation.
     pub fn new(icon_name: &str, title: &str, text: &str) -> Self {
+        Self::sized(Size::Page, icon_name, title, text)
+    }
+
+    /// A placeholder of `size` with an icon, `title` and an explanation.
+    pub fn sized(size: Size, icon_name: &str, title: &str, text: &str) -> Self {
         let placeholder: Self = glib::Object::new();
         placeholder.set_valign(gtk::Align::Start);
         let imp = placeholder.imp();
-        imp.icon.set_icon_name(Some(icon_name));
-        imp.icon.set_pixel_size(64);
+        let (pixels, title_class) = match size {
+            Size::Page => (64, "title-2"),
+            Size::List => (48, "title-3"),
+        };
+        if size == Size::List {
+            placeholder.add_css_class("st-list");
+        }
+        imp.icon.set_pixel_size(pixels);
         imp.icon.add_css_class(style::DIM);
-        imp.title.set_text(title);
-        imp.title.add_css_class("title-2");
-        imp.text.set_text(text);
+        imp.title.add_css_class(title_class);
         imp.text.add_css_class(style::DIM);
         for label in [&imp.title, &imp.text] {
             label.set_justify(gtk::Justification::Center);
             label.set_wrap(true);
             label.set_wrap_mode(gtk::pango::WrapMode::WordChar);
         }
+        placeholder.set(icon_name, title, text);
         placeholder
+    }
+
+    /// Shows the icon `icon_name`, `title` and `text`.
+    pub fn set(&self, icon_name: &str, title: &str, text: &str) {
+        let imp = self.imp();
+        imp.icon.set_icon_name(Some(icon_name));
+        imp.title.set_text(title);
+        imp.text.set_text(text);
     }
 
     /// The placeholder for a page that isn't built yet.

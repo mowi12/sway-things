@@ -393,6 +393,10 @@ st-placeholder {
   margin-top: 48px;
 }
 
+st-placeholder.st-list {
+  margin: 36px 0 24px;
+}
+
 st-placeholder > image {
   margin-bottom: 12px;
 }
@@ -577,10 +581,6 @@ st-page list.st-shortcut-list > row.st-shortcut-item {
 
 .st-shortcut-group-clashes {
   padding: 0 12px 10px 12px;
-}
-
-.st-shortcut-empty {
-  margin: 36px 0 24px;
 }
 
 /* The dialog: the keys in a large field, outlined and tinted in the accent while it listens. */

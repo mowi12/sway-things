@@ -36,7 +36,7 @@ mod page_view;
 mod pages;
 mod panes;
 mod place;
-mod placeholder;
+pub(crate) mod placeholder;
 mod power;
 mod printers;
 mod region;
