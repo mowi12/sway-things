@@ -539,10 +539,7 @@ impl BluetoothPage {
         let imp = self.imp();
         let popover = gtk::Popover::new();
         imp.adapter_rename.set_label(tr(msg!("Rename…")));
-        imp.adapter_rename.add_css_class("flat");
-        if let Some(child) = imp.adapter_rename.child().and_downcast::<gtk::Label>() {
-            child.set_xalign(0.0);
-        }
+        crate::widgets::menu::style_item(&imp.adapter_rename);
         popover.set_child(Some(&imp.adapter_rename));
         let weak = self.downgrade();
         imp.adapter_rename.connect_clicked(glib::clone!(

@@ -458,10 +458,7 @@ impl Ui {
             buttons.push(button);
         }
         for button in &buttons {
-            button.add_css_class("flat");
-            if let Some(label) = button.child().and_downcast::<gtk::Label>() {
-                label.set_xalign(0.0);
-            }
+            crate::widgets::menu::style_item(button);
             content.append(button);
         }
         popover.set_child(Some(&content));

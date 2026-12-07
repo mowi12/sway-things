@@ -872,7 +872,7 @@ fn popover(ctx: &Rc<Ctx>, entries: Vec<Option<Entry>>) -> gtk::Popover {
         line.append(&label);
         button.set_child(Some(&line));
         button.update_property(&[gtk::accessible::Property::Label(&entry.label)]);
-        button.add_css_class("flat");
+        crate::widgets::menu::style_item(&button);
         button.set_sensitive(entry.sensitive);
         let weak = Rc::downgrade(ctx);
         let weak_popover = popover.downgrade();

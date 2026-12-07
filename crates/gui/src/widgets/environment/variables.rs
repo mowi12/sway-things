@@ -295,50 +295,31 @@ fn our_line(
 
 /// The ⋮ menu of the user's variable at `index`: _Edit…_ and _Remove_.
 fn menu(model: &Model, index: usize, name: &str, writable: bool) -> gtk::MenuButton {
-    let menu_box = gtk::Box::new(gtk::Orientation::Vertical, 0);
-    let popover = gtk::Popover::new();
-    popover.set_child(Some(&menu_box));
-    let edit = gtk::Button::with_label(tr(msg!("Edit…")));
-    let remove = gtk::Button::with_label(tr(msg!("Remove")));
-    for item in [&edit, &remove] {
-        item.add_css_class("flat");
-        if let Some(child) = item.child().and_downcast::<gtk::Label>() {
-            child.set_xalign(0.0);
-        }
-        menu_box.append(item);
-    }
-    edit.connect_clicked(glib::clone!(
-        #[weak]
-        model,
-        #[weak]
-        popover,
-        move |button| {
-            popover.popdown();
-            open_dialog(button.upcast_ref(), &model, Some(index));
-        }
-    ));
-    remove.connect_clicked(glib::clone!(
-        #[weak]
-        model,
-        #[weak]
-        popover,
-        move |_| {
-            popover.popdown();
-            change(&model, |items| {
-                if index < items.len() {
-                    items.remove(index);
-                }
-            });
-        }
-    ));
-    let button = gtk::MenuButton::builder()
-        .icon_name("view-more-symbolic")
-        .popover(&popover)
-        .valign(gtk::Align::Center)
-        .tooltip_text(tr(msg!("More actions")))
-        .sensitive(writable)
-        .build();
-    button.add_css_class("flat");
+    let more = crate::widgets::menu::Menu::new(tr(msg!("More actions")));
+    more.item(
+        tr(msg!("Edit…")),
+        glib::clone!(
+            #[weak]
+            model,
+            move |button| open_dialog(button.upcast_ref(), &model, Some(index))
+        ),
+    );
+    more.item(
+        tr(msg!("Remove")),
+        glib::clone!(
+            #[weak]
+            model,
+            move |_| {
+                change(&model, |items| {
+                    if index < items.len() {
+                        items.remove(index);
+                    }
+                });
+            }
+        ),
+    );
+    let button = more.button;
+    button.set_sensitive(writable);
     button.update_property(&[gtk::accessible::Property::Label(&trf(
         msg!("Actions for {name}"),
         &[("name", &name)],

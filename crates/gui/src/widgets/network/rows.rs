@@ -280,40 +280,20 @@ impl NetworkPage {
                 .map_or(glib::Propagation::Proceed, |page| page.switched(&id, on))
         });
 
-        let menu_box = gtk::Box::new(gtk::Orientation::Vertical, 0);
-        let popover = gtk::Popover::new();
-        popover.set_child(Some(&menu_box));
+        let more = crate::widgets::menu::Menu::new(tr(msg!("More actions")));
         let item = |label: &str, action: fn(&Self, &str)| {
-            let item = gtk::Button::with_label(label);
-            item.add_css_class("flat");
-            if let Some(child) = item.child().and_downcast::<gtk::Label>() {
-                child.set_xalign(0.0);
-            }
             let weak = self.downgrade();
             let id = key.to_owned();
-            item.connect_clicked(glib::clone!(
-                #[weak]
-                popover,
-                move |_| {
-                    popover.popdown();
-                    if let Some(page) = weak.upgrade() {
-                        action(&page, &id);
-                    }
+            more.item(label, move |_| {
+                if let Some(page) = weak.upgrade() {
+                    action(&page, &id);
                 }
-            ));
-            menu_box.append(&item);
-            item
+            })
         };
         let details = item(tr(msg!("Details…")), Self::show_details);
         let edit = item(tr(msg!("Edit…")), Self::edit);
         let forget = item(tr(msg!("Forget…")), Self::forget);
-        let menu = gtk::MenuButton::builder()
-            .icon_name("view-more-symbolic")
-            .popover(&popover)
-            .valign(gtk::Align::Center)
-            .tooltip_text(tr(msg!("More actions")))
-            .build();
-        menu.add_css_class("flat");
+        let menu = more.button.clone();
 
         let line = row(
             &name,

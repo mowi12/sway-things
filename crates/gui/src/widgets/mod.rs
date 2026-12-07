@@ -26,6 +26,7 @@ mod layout_list;
 mod list;
 mod live;
 mod look;
+pub(crate) mod menu;
 pub(crate) mod message;
 mod network;
 mod night_light;

@@ -5,7 +5,7 @@
 //! and the placeholders while the radio is off, BlueZ is missing or fails.
 use gtk::prelude::*;
 use gtk::subclass::prelude::*;
-use gtk::{gdk, glib};
+use gtk::gdk;
 use sway_things_core::bluetooth::{Adapter, Battery, Charge, Coarse, Device, Error, Level};
 use sway_things_core::i18n::Text;
 
@@ -246,39 +246,20 @@ impl BluetoothPage {
             }
         });
 
-        let menu_box = gtk::Box::new(gtk::Orientation::Vertical, 0);
-        let popover = gtk::Popover::new();
-        popover.set_child(Some(&menu_box));
+        let more = crate::widgets::menu::Menu::new(tr(msg!("More actions")));
         for (label, action) in [
             (msg!("Rename…"), Action::Rename),
             (msg!("Forget…"), Action::Forget),
         ] {
-            let item = gtk::Button::with_label(tr(label));
-            item.add_css_class("flat");
-            if let Some(child) = item.child().and_downcast::<gtk::Label>() {
-                child.set_xalign(0.0);
-            }
             let weak = self.downgrade();
             let device = path.to_owned();
-            item.connect_clicked(glib::clone!(
-                #[weak]
-                popover,
-                move |_| {
-                    popover.popdown();
-                    if let Some(page) = weak.upgrade() {
-                        page.run(action, &device);
-                    }
+            more.item(tr(label), move |_| {
+                if let Some(page) = weak.upgrade() {
+                    page.run(action, &device);
                 }
-            ));
-            menu_box.append(&item);
+            });
         }
-        let menu = gtk::MenuButton::builder()
-            .icon_name("view-more-symbolic")
-            .popover(&popover)
-            .valign(gtk::Align::Center)
-            .tooltip_text(tr(msg!("More actions")))
-            .build();
-        menu.add_css_class("flat");
+        let menu = more.button;
 
         let line = row(
             &name,
