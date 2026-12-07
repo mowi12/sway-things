@@ -391,7 +391,7 @@ impl Editor {
                 "The same key in every keyboard layout"
             ))),
             clashes: gtk::Box::new(gtk::Orientation::Vertical, 6),
-            details: gtk::Expander::new(Some(tr(msg!("Details")))),
+            details: crate::widgets::collapse::expander(tr(msg!("Details"))),
             remove: gtk::Button::with_label(tr(msg!("Remove"))),
             restore: gtk::Button::with_label(tr(msg!("Back to Your Config's Binding"))),
             owner: gtk::Button::new(),

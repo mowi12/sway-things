@@ -237,7 +237,7 @@ impl ScanDialog {
         details_text.set_selectable(true);
         details_text.set_max_width_chars(36);
         details_text.add_css_class("monospace");
-        let details = gtk::Expander::new(Some(tr(msg!("Details"))));
+        let details = crate::widgets::collapse::expander(tr(msg!("Details")));
         details.set_child(Some(&details_text));
         details.set_visible(false);
         let saved_label = gtk::Label::new(None);

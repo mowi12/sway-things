@@ -11,6 +11,7 @@ mod bluetooth;
 mod brightness;
 mod capture;
 mod clamp;
+mod collapse;
 mod copy_block;
 mod cursor;
 mod device_selector;

@@ -266,7 +266,7 @@ fn entry_row(
     for line in &lines {
         details.append(&wrapped(line, &[style::DIM]));
     }
-    let expander = gtk::Expander::new(Some(&entry.time));
+    let expander = crate::widgets::collapse::expander(&entry.time);
     expander.set_child(Some(&details));
     expander.set_hexpand(true);
     let restore = gtk::Button::with_label(tr(msg!("Restore…")));

@@ -681,16 +681,12 @@ st-page list.st-autostart-list > row {
   background-color: alpha(currentColor, 0.06);
 }
 
-expander.st-autostart-more {
-  margin-top: 4px;
-}
-
-expander.st-autostart-more > title {
-  padding: 4px 4px;
-}
-
-expander.st-autostart-more > box > list {
-  margin-top: 6px;
+/* A part that folds: the chevron at the end of its title instead of GTK's arrow in front */
+expander-widget.st-expander > box > title > expander {
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  -gtk-icon-source: none;
 }
 
 .st-autostart-picker > row {

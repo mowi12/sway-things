@@ -112,7 +112,7 @@ pub fn card(ctx: &Rc<Ctx>) -> gtk::Box {
     card.append(&head);
     card.append(&takeover::section(ctx));
     let status = status::Status::new(ctx.model());
-    let details = gtk::Expander::new(Some(tr(msg!("Details"))));
+    let details = crate::widgets::collapse::expander(tr(msg!("Details")));
     details.add_css_class("st-bar-details");
     details.set_child(Some(status.widget()));
     card.append(&details);

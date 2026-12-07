@@ -560,10 +560,10 @@ fn all_checks(ok: &[&Finding]) -> gtk::Expander {
         row.append(&text);
         list.append(&row);
     }
-    let expander = gtk::Expander::new(Some(&trf(
+    let expander = crate::widgets::collapse::expander(&trf(
         msg!("Show all checks ({count})"),
         &[("count", &ok.len())],
-    )));
+    ));
     expander.set_child(Some(&list));
     expander
 }

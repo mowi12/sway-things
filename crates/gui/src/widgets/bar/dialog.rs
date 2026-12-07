@@ -261,7 +261,7 @@ fn build(ctx: &Rc<Ctx>, anchor: &gtk::Widget, name: &str, add_to: Option<&'stati
     advanced.add_css_class("st-bar-advanced");
     let form = Rc::new(form(&advanced, &definition, name, name_entry));
     let basic = basic(&content, &form, name);
-    let expander = gtk::Expander::new(Some(tr(msg!("Advanced: every option"))));
+    let expander = crate::widgets::collapse::expander(tr(msg!("Advanced: every option")));
     expander.set_child(Some(&advanced));
     expander.set_expanded(!basic);
     content.append(&expander);

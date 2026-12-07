@@ -218,7 +218,7 @@ impl Part {
                 lines.add_css_class("monospace");
                 lines.add_css_class(crate::style::DIM);
                 lines.set_selectable(true);
-                let details = gtk::Expander::new(Some(tr(msg!("What Waybar said"))));
+                let details = crate::widgets::collapse::expander(tr(msg!("What Waybar said")));
                 details.set_child(Some(&lines));
                 self.root.append(&details);
             }

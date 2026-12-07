@@ -94,7 +94,7 @@ impl AutostartList {
         list::hint(&empty);
         let more_list = list::section_list(tr(msg!("Not started in this session")));
         more_list.add_css_class("st-autostart-list");
-        let more = gtk::Expander::new(None);
+        let more = crate::widgets::collapse::expander("");
         more.add_css_class("st-autostart-more");
         more.set_child(Some(&more_list));
         let root = gtk::Box::new(gtk::Orientation::Vertical, 10);
@@ -235,10 +235,13 @@ impl AutostartList {
                 .then(|| tr(msg!("Nothing starts with your session yet"))),
         );
         self.more.set_visible(!opens.1.is_empty());
-        self.more.set_label(Some(&trf(
-            msg!("Not started in this session ({count})"),
-            &[("count", &opens.1.len())],
-        )));
+        crate::widgets::collapse::set_title(
+            &self.more,
+            &trf(
+                msg!("Not started in this session ({count})"),
+                &[("count", &opens.1.len())],
+            ),
+        );
     }
 }
 
