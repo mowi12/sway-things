@@ -230,7 +230,7 @@ being dragged stays under the pointer when its first change stores a value.
 - **Notices** say something about a page as a whole rather than one row: the captive portal (Network), kanshi and
   displays that overlap (Displays), apps that can't read the settings (Apps Look & Feel). Every page draws them alike,
   as a framed box like a section with an icon (information, or a warning when something keeps the page from working),
-  the text and, where there is something to do, one button.
+  the text and, where there is something to do, a button (two at most); a tip has a close button.
 - **Commands and lines to copy** (a command for a terminal, a line for a config file) are always a block of their own,
   set off from the text around them, in monospace: a command starts with a dim `$`, a line has none. The block wraps
   only between words, never with a hyphen, and puts each part of a long command (`&&`, `||`, `|`) on a line of its own
@@ -335,7 +335,10 @@ preference:
   sections, volume above 100 % on the Sound page, and whether Bluetooth and Wi-Fi search automatically or only with
   _Search_) are a "Sway Things" section at the bottom of About & Maintenance. There search, the CLI and reset work for
   them like for any setting, without a separate preferences window in a tiling window manager.
-- Our own CSS only for structure (sidebar, rows, cards, banners).
+- Our own CSS only for structure (sidebar, rows, cards, banners). Every part is drawn from one set of foundations,
+  components and construction kits: [UI Components](UI-Components.md).
+- **Warnings and errors** are never colored text, which is too faint in some themes: the icon of the kind is in the
+  theme's color, aligned with the first line, the text in the normal color.
 
 ## SwayFX
 
