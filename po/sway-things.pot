@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-06 12:36+0100\n"
+"POT-Creation-Date: 2026-12-07 14:59+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -12288,15 +12288,6 @@ msgid ""
 "also show its other items only on hover."
 msgstr ""
 
-#: crates/gui/src/widgets/bar/lanes.rs crates/gui/src/widgets/toast.rs
-#: crates/gui/src/window.rs
-msgid "Dismiss"
-msgstr ""
-
-#: crates/gui/src/widgets/bar/lanes.rs
-msgid "Dismiss the tip"
-msgstr ""
-
 #: crates/gui/src/widgets/bar/lanes.rs
 #, rust-format
 msgid "Items on the {lane}"
@@ -15020,6 +15011,15 @@ msgstr ""
 #: crates/gui/src/widgets/wallpaper/notices.rs
 #: crates/gui/src/widgets/welcome.rs
 msgid "Open config in editor"
+msgstr ""
+
+#: crates/gui/src/widgets/notice.rs crates/gui/src/widgets/toast.rs
+#: crates/gui/src/window.rs
+msgid "Dismiss"
+msgstr ""
+
+#: crates/gui/src/widgets/notice.rs
+msgid "Dismiss the tip"
 msgstr ""
 
 #: crates/gui/src/widgets/notifications.rs

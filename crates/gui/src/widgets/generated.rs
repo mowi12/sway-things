@@ -181,18 +181,12 @@ impl GeneratedWindow {
         view.banner_text.set_wrap(true);
         view.banner_text
             .set_wrap_mode(gtk::pango::WrapMode::WordChar);
-        let icon = gtk::Image::from_icon_name("dialog-warning-symbolic");
-        icon.set_valign(gtk::Align::Center);
-        icon.set_accessible_role(gtk::AccessibleRole::Presentation);
-        view.on_disk.set_valign(gtk::Align::Center);
-        view.overwrite.set_valign(gtk::Align::Center);
-        let banner = gtk::Box::new(gtk::Orientation::Horizontal, 12);
-        banner.add_css_class("st-banner");
-        banner.add_css_class("st-generated-banner");
-        banner.append(&icon);
-        banner.append(&view.banner_text);
-        banner.append(&view.on_disk);
-        banner.append(&view.overwrite);
+        let banner = crate::widgets::notice::notice(
+            crate::widgets::notice::Tone::Warning,
+            &view.banner_text,
+            Some(view.on_disk.upcast_ref::<gtk::Button>()),
+        );
+        crate::widgets::notice::add_button(&banner, &view.overwrite);
         view.banner.set_child(Some(&banner));
 
         view.text.set_editable(false);

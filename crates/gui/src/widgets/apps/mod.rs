@@ -679,7 +679,8 @@ fn default_note(model: &Model, kind: Kind, note: &gtk::Box) {
 /// The note above the default apps while `XDG_CURRENT_DESKTOP` doesn't name sway: no app reads
 /// the choices then. Hidden otherwise.
 pub fn desktop_note() -> gtk::Widget {
-    let note = gtk::Box::new(gtk::Orientation::Vertical, 4);
+    let lines = gtk::Box::new(gtk::Orientation::Vertical, 4);
+    let note = crate::widgets::notice::notice(crate::widgets::notice::Tone::Warning, &lines, None);
     note.add_css_class("st-apps-desktop");
     if let Some(dirs) = dirs().filter(|dirs| !dirs.is_sway()) {
         let desktop = if dirs.desktops.is_empty() {
@@ -690,7 +691,7 @@ pub fn desktop_note() -> gtk::Widget {
                 &[("desktop", &dirs.desktops.join(":"))],
             )
         };
-        note.append(&warning(&trf(
+        lines.append(&crate::widgets::notice::text(&trf(
             msg!(
                 "Apps don't read these choices: {desktop}. Start sway with \
                  XDG_CURRENT_DESKTOP=sway: XDG_CURRENT_DESKTOP=sway sway, or DesktopNames=sway \
@@ -699,7 +700,7 @@ pub fn desktop_note() -> gtk::Widget {
             &[("desktop", &desktop)],
         )));
     }
-    note.set_visible(note.first_child().is_some());
+    note.set_visible(lines.first_child().is_some());
     note.upcast()
 }
 

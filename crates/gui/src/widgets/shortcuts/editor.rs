@@ -437,9 +437,16 @@ impl Editor {
         self.taken_keys.set_column_spacing(6);
         self.taken_keys.set_row_spacing(6);
         self.taken_keys.set_homogeneous(false);
+        let taken = gtk::Box::new(gtk::Orientation::Vertical, 6);
+        taken.append(&self.taken_title);
+        taken.append(&self.taken_keys);
         self.taken.add_css_class("st-shortcut-taken");
-        self.taken.append(&self.taken_title);
-        self.taken.append(&self.taken_keys);
+        crate::widgets::notice::fill(
+            &self.taken,
+            crate::widgets::notice::Tone::Info,
+            &taken,
+            None,
+        );
         self.taken.set_visible(false);
         // What it does and the options.
         self.command.set_placeholder_text(Some("foot -e htop"));

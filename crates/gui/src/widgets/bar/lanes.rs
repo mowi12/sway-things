@@ -222,34 +222,14 @@ impl Lanes {
 
 /// The tip that items combine into one pill, until there is a group or it is put away.
 fn tip() -> gtk::Box {
-    let tip = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-    tip.add_css_class("st-bar-tip");
-    let icon = gtk::Image::from_icon_name("dialog-information-symbolic");
-    icon.set_accessible_role(gtk::AccessibleRole::Presentation);
-    tip.append(&icon);
-    let label = gtk::Label::new(Some(tr(msg!(
+    let label = crate::widgets::notice::text(tr(msg!(
         "Tip: drag an item onto another to combine them into one pill. A group can also show \
          its other items only on hover."
-    ))));
-    label.set_xalign(0.0);
-    label.set_wrap(true);
-    label.set_hexpand(true);
-    tip.append(&label);
-    let close = gtk::Button::from_icon_name("window-close-symbolic");
-    close.add_css_class("flat");
-    close.set_valign(gtk::Align::Center);
-    close.set_tooltip_text(Some(tr(msg!("Dismiss"))));
-    close.update_property(&[gtk::accessible::Property::Label(tr(msg!(
-        "Dismiss the tip"
-    )))]);
-    let shown = tip.downgrade();
-    close.connect_clicked(move |_| {
+    )));
+    let tip = crate::widgets::notice::notice(crate::widgets::notice::Tone::Info, &label, None);
+    crate::widgets::notice::closable(&tip, || {
         TIP_DISMISSED.with(|dismissed| dismissed.set(true));
-        if let Some(tip) = shown.upgrade() {
-            tip.set_visible(false);
-        }
     });
-    tip.append(&close);
     tip
 }
 

@@ -8,6 +8,8 @@
 
 use gtk::prelude::*;
 
+use crate::i18n::{msg, tr};
+
 /// What a notice is about, which picks its icon.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Tone {
@@ -60,6 +62,33 @@ pub fn fill(
         button.set_valign(gtk::Align::Center);
         notice.append(button);
     }
+}
+
+/// Adds `button` at the end of `notice`, made by [`notice`] or [`fill`], for a notice with more
+/// than one thing to do.
+pub fn add_button(notice: &gtk::Box, button: &impl IsA<gtk::Widget>) {
+    button.set_valign(gtk::Align::Center);
+    notice.append(button);
+}
+
+/// Gives `notice`, made by [`notice`] or [`fill`], a close button at its end, for a tip that can
+/// be put away. A click hides the notice and calls `closed`.
+pub fn closable(notice: &gtk::Box, closed: impl Fn() + 'static) {
+    let close = gtk::Button::from_icon_name("window-close-symbolic");
+    close.add_css_class("flat");
+    close.set_valign(gtk::Align::Center);
+    close.set_tooltip_text(Some(tr(msg!("Dismiss"))));
+    close.update_property(&[gtk::accessible::Property::Label(tr(msg!(
+        "Dismiss the tip"
+    )))]);
+    let shown = notice.downgrade();
+    close.connect_clicked(move |_| {
+        closed();
+        if let Some(notice) = shown.upgrade() {
+            notice.set_visible(false);
+        }
+    });
+    notice.append(&close);
 }
 
 /// Gives `notice`, made by [`notice`] or [`fill`], the icon of `tone`.
