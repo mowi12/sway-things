@@ -224,10 +224,7 @@ impl BluetoothPage {
     /// A new row for the device at `path`; [`update_row`] fills it.
     pub(super) fn device_row(&self, path: &str) -> DeviceRow {
         // Decorative: the name and state say it all.
-        let icon = gtk::Image::builder()
-            .pixel_size(24)
-            .accessible_role(gtk::AccessibleRole::Presentation)
-            .build();
+        let icon = gtk::Image::new();
         let name = gtk::Label::new(None);
         let status = gtk::Label::new(None);
         status.add_css_class(style::DIM);
@@ -288,7 +285,7 @@ impl BluetoothPage {
             &status,
             &[battery.upcast_ref(), button.upcast_ref(), menu.upcast_ref()],
         );
-        line.prepend(&icon);
+        line.prepend(&crate::widgets::list::icon_tile(&icon));
         DeviceRow {
             row: list_row(&line),
             icon,

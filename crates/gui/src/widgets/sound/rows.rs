@@ -204,7 +204,7 @@ impl SoundPage {
     /// A row for the stream with the server's `index`.
     pub(super) fn new_stream_row(&self, recording: bool, index: u32) -> StreamRow {
         let icon = gtk::Image::new();
-        icon.set_pixel_size(24);
+        icon.set_pixel_size(32);
         let name = gtk::Label::new(None);
         let detail = gtk::Label::new(None);
         detail.add_css_class(style::DIM);

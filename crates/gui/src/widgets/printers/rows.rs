@@ -235,18 +235,7 @@ pub(super) fn jobs_text(jobs: usize) -> String {
 
 /// The icon `name` of a device on a rounded tile, as the lines of printers and scanners start.
 pub fn device_tile(name: &str) -> gtk::Box {
-    let icon = gtk::Image::from_icon_name(name);
-    icon.set_pixel_size(20);
-    icon.set_accessible_role(gtk::AccessibleRole::Presentation);
-    icon.set_hexpand(true);
-    let tile = gtk::Box::new(gtk::Orientation::Horizontal, 0);
-    tile.add_css_class("st-device-tile");
-    tile.set_size_request(36, 36);
-    // The icon's expansion centers it; the tile itself stays its size.
-    tile.set_hexpand(false);
-    tile.set_valign(gtk::Align::Center);
-    tile.append(&icon);
-    tile
+    crate::widgets::list::icon_tile(&gtk::Image::from_icon_name(name))
 }
 
 /// The sign at the end of a line that opens a dialog.

@@ -369,17 +369,7 @@ pub(crate) fn show_icon(image: &gtk::Image, icon: Option<&str>) {
 /// The sign of a command line: a terminal on a tile as large as an app's icon.
 fn command_tile() -> gtk::Widget {
     let image = gtk::Image::from_icon_name("utilities-terminal-symbolic");
-    image.set_pixel_size(18);
-    image.set_accessible_role(gtk::AccessibleRole::Presentation);
-    image.set_hexpand(true);
-    image.set_vexpand(true);
-    let tile = gtk::Box::new(gtk::Orientation::Horizontal, 0);
-    tile.add_css_class("st-autostart-command-icon");
-    tile.set_size_request(32, 32);
-    tile.set_hexpand(false);
-    tile.set_valign(gtk::Align::Center);
-    tile.append(&image);
-    tile.upcast()
+    crate::widgets::list::icon_tile(&image).upcast()
 }
 
 /// The factory of the items of a drop-down of apps, with the icons and lines of `picks` by

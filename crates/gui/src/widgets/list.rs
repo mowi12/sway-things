@@ -99,6 +99,30 @@ pub fn row(title: &gtk::Label, subtitle: &gtk::Label, controls: &[&gtk::Widget])
     line
 }
 
+/// The size of the tile in front of an item row, in pixels.
+const TILE_SIZE: i32 = 32;
+
+/// `icon` on the rounded tile an item row starts with, as large as an app's icon. The tile shows
+/// only while `icon` does. The icon is decoration: the row's text says what it stands for.
+pub fn icon_tile(icon: &gtk::Image) -> gtk::Box {
+    icon.set_pixel_size(16);
+    icon.set_hexpand(true);
+    icon.set_halign(gtk::Align::Center);
+    icon.set_valign(gtk::Align::Center);
+    icon.set_accessible_role(gtk::AccessibleRole::Presentation);
+    let tile = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+    tile.add_css_class("st-icon-tile");
+    tile.set_size_request(TILE_SIZE, TILE_SIZE);
+    // The icon's expansion centers it; the tile itself stays its size.
+    tile.set_hexpand(false);
+    tile.set_valign(gtk::Align::Center);
+    tile.append(icon);
+    icon.bind_property("visible", &tile, "visible")
+        .sync_create()
+        .build();
+    tile
+}
+
 /// Puts `rows` into `list` in this order, moving only what is out of place, so a row with the
 /// focus keeps it unless it moves.
 pub fn arrange(list: &gtk::ListBox, rows: &[gtk::ListBoxRow]) {

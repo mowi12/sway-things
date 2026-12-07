@@ -256,7 +256,7 @@ impl NetworkPage {
 
     /// A new row for `key`; the `update_*_row` functions fill it.
     pub(super) fn new_row(&self, key: &str, switched: bool) -> NetRow {
-        let icon = gtk::Image::builder().pixel_size(16).build();
+        let icon = gtk::Image::new();
         let name = gtk::Label::new(None);
         let status = gtk::Label::new(None);
         status.add_css_class(style::DIM);
@@ -320,7 +320,7 @@ impl NetworkPage {
             &status,
             &[button.upcast_ref(), switch.upcast_ref(), menu.upcast_ref()],
         );
-        line.prepend(&icon);
+        line.prepend(&crate::widgets::list::icon_tile(&icon));
         NetRow {
             row: list_row(&line),
             icon,
@@ -400,8 +400,7 @@ impl NetworkPage {
         network: &SavedNetwork,
         running: Option<&'static str>,
     ) {
-        // Keeps the names in line with the other rows'.
-        row.icon.set_icon_name(None);
+        row.icon.set_icon_name(Some(signal_icon(0)));
         row.icon.set_visible(true);
         row.name.set_text(&network.name);
         row.status
