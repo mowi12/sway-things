@@ -105,21 +105,21 @@ st-page .st-checkup-part {
   font-weight: bold;
 }
 
-/* An inline message: the icon of its kind in the theme's color, the text in the normal color */
-.st-message.st-warning > image {
+/* An inline message and a status icon: the icon of its kind in the theme's color, the text in
+   the normal color */
+.st-message.st-warning > image,
+image.st-status.st-warning {
   color: @warning_color;
 }
 
-.st-message.st-error > image {
+.st-message.st-error > image,
+image.st-status.st-error {
   color: @error_color;
 }
 
-st-page .st-checkup-warning {
-  color: @warning_color;
-}
-
-st-page .st-checkup-problem {
-  color: @error_color;
+.st-message.st-success > image,
+image.st-status.st-success {
+  color: @success_color;
 }
 
 st-page .st-about-links {
@@ -571,20 +571,6 @@ st-page list.st-shortcut-list > row.st-shortcut-item {
   font-size: 0.95em;
 }
 
-.st-shortcut-warning,
-.st-shortcut-status.st-in-use > image {
-  color: @warning_color;
-}
-
-.st-shortcut-status.st-free > image {
-  color: @success_color;
-}
-
-.st-shortcut-status.st-blocked > image,
-.st-shortcut-status.st-error > image {
-  color: @error_color;
-}
-
 /* A key: a label with a raised bottom edge, readable in light and dark. */
 .st-keycap {
   min-width: 16px;
@@ -619,11 +605,6 @@ st-page list.st-shortcut-list > row.st-shortcut-item {
 .st-keycaps-large > .st-keycap {
   padding: 4px 12px 6px;
   border-radius: 8px;
-}
-
-.st-shortcut-clash > image,
-.st-shortcut-group-clashes image {
-  margin-top: 2px;
 }
 
 .st-shortcut-group-clashes {
@@ -719,10 +700,6 @@ st-page list.st-autostart-list > row {
   background-color: alpha(currentColor, 0.06);
 }
 
-.st-autostart-warning {
-  color: @warning_color;
-}
-
 expander.st-autostart-more {
   margin-top: 4px;
 }
@@ -770,10 +747,6 @@ st-page list.st-environment-list > row {
   padding: 8px 16px 8px 14px;
 }
 
-.st-environment-warning {
-  color: @warning_color;
-}
-
 .st-environment-note {
   padding: 0 12px 10px 12px;
 }
@@ -819,10 +792,6 @@ window.st-dialog list.st-printer-picker > row {
   border: 1px solid @borders;
   border-radius: 999px;
   padding: 0 8px;
-}
-
-.st-device-warning {
-  color: @warning_color;
 }
 
 .st-printer-levels {

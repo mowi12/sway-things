@@ -32,6 +32,7 @@ use super::{DIRS, dialog_window, tilde};
 use crate::i18n::{Msg, msg, tr, trf};
 use crate::model::Model;
 use crate::style;
+use crate::widgets::message;
 use crate::widgets::{CopyBlock, CopyKind, list};
 
 // Messages used inside `glib::clone!` blocks, which xgettext can't look into: they are marked
@@ -201,14 +202,11 @@ fn fill(body: &gtk::Box, model: &Model, check: &Check) {
 
 /// A step: a heading with a sign for whether it passed, then `parts`.
 fn step(title: &str, ok: Option<bool>, parts: &[gtk::Widget]) -> gtk::Widget {
-    let sign = gtk::Image::from_icon_name(match ok {
-        Some(true) => "object-select-symbolic",
-        Some(false) => "dialog-warning-symbolic",
-        None => "dialog-question-symbolic",
-    });
-    if ok == Some(false) {
-        sign.add_css_class("st-environment-warning");
-    }
+    let sign = match ok {
+        Some(true) => message::icon(message::Kind::Success),
+        Some(false) => message::icon(message::Kind::Warning),
+        None => gtk::Image::from_icon_name("dialog-question-symbolic"),
+    };
     let heading = gtk::Label::new(Some(title));
     heading.set_xalign(0.0);
     heading.add_css_class("heading");

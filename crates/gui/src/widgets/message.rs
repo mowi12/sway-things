@@ -17,7 +17,12 @@ pub enum Kind {
     Warning,
     /// Something failed.
     Error,
+    /// Something worked or is as it should be.
+    Success,
 }
+
+/// Every kind.
+const KINDS: [Kind; 4] = [Kind::Info, Kind::Warning, Kind::Error, Kind::Success];
 
 impl Kind {
     /// The name of the icon of the kind.
@@ -26,6 +31,7 @@ impl Kind {
             Self::Info => "dialog-information-symbolic",
             Self::Warning => "dialog-warning-symbolic",
             Self::Error => "dialog-error-symbolic",
+            Self::Success => "object-select-symbolic",
         }
     }
 
@@ -35,6 +41,7 @@ impl Kind {
             Self::Info => "st-info",
             Self::Warning => "st-warning",
             Self::Error => "st-error",
+            Self::Success => "st-success",
         }
     }
 }
@@ -87,7 +94,7 @@ pub fn show_as(label: &gtk::Label, kind: Option<Kind>) {
     let Some(line) = label.parent().and_downcast::<gtk::Box>() else {
         return;
     };
-    for other in [Kind::Info, Kind::Warning, Kind::Error] {
+    for other in KINDS {
         line.remove_css_class(other.class());
     }
     let icon = line.first_child().and_downcast::<gtk::Image>();
@@ -103,6 +110,27 @@ pub fn show_as(label: &gtk::Label, kind: Option<Kind>) {
             icon.set_icon_name(Some(kind.icon_name()));
         }
     }
+}
+
+/// A status icon of `kind` in the theme's color, centered on its line. It is decoration; a
+/// caller whose icon says something no text says gives it a tooltip and an accessible label.
+pub fn icon(kind: Kind) -> gtk::Image {
+    let icon = gtk::Image::from_icon_name(kind.icon_name());
+    icon.set_pixel_size(ICON_SIZE);
+    icon.set_valign(gtk::Align::Center);
+    icon.add_css_class("st-status");
+    icon.add_css_class(kind.class());
+    icon
+}
+
+/// Gives `icon`, made by [`icon`], the look of `kind`.
+pub fn set_icon(icon: &gtk::Image, kind: Kind) {
+    for other in KINDS {
+        icon.remove_css_class(other.class());
+    }
+    icon.add_css_class("st-status");
+    icon.add_css_class(kind.class());
+    icon.set_icon_name(Some(kind.icon_name()));
 }
 
 /// Moves `icon` down so its middle is on the middle of the first line of `label`.

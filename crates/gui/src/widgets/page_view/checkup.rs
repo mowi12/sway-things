@@ -33,6 +33,7 @@ use crate::model::Model;
 use crate::style;
 use crate::widgets::Services;
 use crate::widgets::list::list_row;
+use crate::widgets::message;
 
 /// The label of the button that copies the report.
 const COPY_REPORT: Msg = msg!("Copy Report");
@@ -268,8 +269,7 @@ impl Ui {
         self.again.set_sensitive(true);
         self.spinner.stop();
         self.spinner.set_visible(false);
-        self.icon
-            .set_icon_name(Some(severity_icon(done.diagnosis.severity())));
+        message::set_icon(&self.icon, severity_kind(done.diagnosis.severity()));
         self.icon.set_visible(true);
         let summary = report::plain(&[report::summary(done.diagnosis)]);
         self.summary.set_text(summary.trim_end());
@@ -325,12 +325,8 @@ impl Ui {
     /// The row of a warning or a problem: its icon, message, details, hint and place, and what
     /// can be done about it.
     fn finding_row(self: &Rc<Self>, finding: &Finding, done: &Done<'_>) -> gtk::Box {
-        let icon = gtk::Image::from_icon_name(severity_icon(finding.severity));
+        let icon = message::icon(severity_kind(finding.severity));
         icon.set_valign(gtk::Align::Start);
-        icon.add_css_class(match finding.severity {
-            Severity::Problem => "st-checkup-problem",
-            Severity::Warning | Severity::Ok => "st-checkup-warning",
-        });
         icon.update_property(&[gtk::accessible::Property::Label(
             report::status_word(finding.severity).trim_end(),
         )]);
@@ -531,11 +527,11 @@ fn with_known(found: Found, known: Option<Compositor>) -> Found {
 }
 
 /// The icon of `severity`.
-fn severity_icon(severity: Severity) -> &'static str {
+fn severity_kind(severity: Severity) -> message::Kind {
     match severity {
-        Severity::Ok => "object-select-symbolic",
-        Severity::Warning => "dialog-warning-symbolic",
-        Severity::Problem => "dialog-error-symbolic",
+        Severity::Ok => message::Kind::Success,
+        Severity::Warning => message::Kind::Warning,
+        Severity::Problem => message::Kind::Error,
     }
 }
 
@@ -556,7 +552,7 @@ fn all_checks(ok: &[&Finding]) -> gtk::Expander {
     let list = gtk::Box::new(gtk::Orientation::Vertical, 6);
     list.set_margin_top(8);
     for finding in ok {
-        let icon = gtk::Image::from_icon_name(severity_icon(Severity::Ok));
+        let icon = gtk::Image::from_icon_name("object-select-symbolic");
         icon.set_valign(gtk::Align::Start);
         icon.add_css_class(style::DIM);
         icon.set_accessible_role(gtk::AccessibleRole::Presentation);

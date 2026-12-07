@@ -23,6 +23,7 @@ use super::editor::{caption, first_level};
 use super::{Captured, GdkKeymap, capture, parts};
 use crate::i18n::{msg, tr, trf};
 use crate::model::Model;
+use crate::widgets::message;
 
 thread_local! {
     /// The dialog opened last, for [`ModeDialog::last_opened`].
@@ -406,13 +407,13 @@ impl ModeDialog {
         let made = self.items();
         let (status, blocked) = match (&made, self.enter()) {
             _ if capturing || keys.is_none() => (None, false),
-            (Err(error), _) if named => (Some(("dialog-error-symbolic", error.clone())), false),
+            (Err(error), _) if named => (Some((message::Kind::Error, error.clone())), false),
             (_, Some(enter)) => {
                 let (texts, blocked) = self.conflicts(&enter);
                 let icon = if blocked {
-                    "dialog-error-symbolic"
+                    message::Kind::Error
                 } else {
-                    "dialog-warning-symbolic"
+                    message::Kind::Warning
                 };
                 (
                     (!texts.is_empty()).then(|| (icon, texts.join("\n"))),
@@ -423,7 +424,7 @@ impl ModeDialog {
         };
         self.status.set_visible(status.is_some());
         if let Some((icon, text)) = status {
-            self.status_icon.set_icon_name(Some(icon));
+            message::set_icon(&self.status_icon, icon);
             self.status_text.set_text(&text);
         }
         let writable = self

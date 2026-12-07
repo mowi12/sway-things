@@ -34,6 +34,7 @@ use sway_things_core::registry::{Value, bar as keys};
 use super::preview::{group_title, item_missing, item_sample, item_title, spoken};
 use super::{Ctx, dialog, follow_present, picker};
 use crate::i18n::{Msg, msg, msg_plural, ntrf, tr, trf};
+use crate::widgets::message;
 use crate::widgets::toast::Toast;
 
 /// How to move a row, for its tooltip and accessible description.
@@ -524,7 +525,7 @@ impl Lane {
         texts.append(&hint);
         content.append(&texts);
         if missing.is_some() {
-            let warning = gtk::Image::from_icon_name("dialog-warning-symbolic");
+            let warning = message::icon(message::Kind::Warning);
             warning.set_tooltip_text(missing.as_deref());
             warning.update_property(&[gtk::accessible::Property::Label(
                 missing.as_deref().unwrap_or_default(),

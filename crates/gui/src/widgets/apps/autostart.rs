@@ -32,6 +32,7 @@ use crate::i18n::{Msg, msg, tr, trf};
 use crate::model::Model;
 use crate::style;
 use crate::widgets::list;
+use crate::widgets::message;
 
 // Messages used inside `glib::clone!` blocks, which xgettext can't look into: they are marked
 // out here.
@@ -329,9 +330,7 @@ fn build(line: Line, model: &Model) -> (gtk::ListBoxRow, Open) {
     content.append(&texts);
     let mut said = vec![line.subtitle.clone()];
     if let Some(problem) = &line.problem {
-        let sign = gtk::Image::from_icon_name("dialog-warning-symbolic");
-        sign.add_css_class("st-autostart-warning");
-        sign.set_valign(gtk::Align::Center);
+        let sign = message::icon(message::Kind::Warning);
         sign.set_tooltip_text(Some(problem));
         content.append(&sign);
         said.push(problem.clone());

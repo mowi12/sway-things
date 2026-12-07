@@ -153,10 +153,8 @@ impl DetailsDialog {
         heading_label.add_css_class("title-2");
         heading_label.set_accessible_role(gtk::AccessibleRole::Heading);
         content.append(&heading_label);
-        let problem = gtk::Image::from_icon_name("dialog-warning-symbolic");
-        problem.add_css_class("st-device-warning");
+        let problem = message::icon(message::Kind::Warning);
         problem.set_accessible_role(gtk::AccessibleRole::Presentation);
-        problem.set_pixel_size(14);
         let status = gtk::Label::new(None);
         status.set_wrap(true);
         status.set_justify(gtk::Justification::Center);

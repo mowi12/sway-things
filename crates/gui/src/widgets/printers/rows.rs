@@ -15,6 +15,7 @@ use super::{PrinterRow, PrintersPage, set_class, supplies, title_of};
 use crate::i18n::{msg, msg_plural, ntrf, tr, trf};
 use crate::style;
 use crate::widgets::list::{arrange, remove_row, set_hint};
+use crate::widgets::message;
 
 impl PrintersPage {
     /// Updates the rows, and the open details dialog, from the snapshot.
@@ -99,10 +100,8 @@ impl PrintersPage {
         let status = gtk::Label::new(None);
         status.set_xalign(0.0);
         status.set_ellipsize(gtk::pango::EllipsizeMode::End);
-        let problem = gtk::Image::from_icon_name("dialog-warning-symbolic");
+        let problem = message::icon(message::Kind::Warning);
         problem.set_accessible_role(gtk::AccessibleRole::Presentation);
-        problem.add_css_class("st-device-warning");
-        problem.set_pixel_size(14);
         problem.set_visible(false);
         let jobs = gtk::Button::new();
         jobs.add_css_class("flat");

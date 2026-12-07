@@ -15,6 +15,7 @@ use super::{clash_text, keycaps, labels, locked_reason, store, title_of};
 use crate::i18n::{msg, tr};
 use crate::model::Model;
 use crate::style;
+use crate::widgets::message;
 
 /// A row of the list and the box with its content.
 pub(super) struct Built {
@@ -115,8 +116,7 @@ fn clash_sign(row: &Row) -> Option<gtk::Image> {
     if text.is_empty() {
         text.push(tr(msg!("Not in effect")).to_owned());
     }
-    let sign = gtk::Image::from_icon_name("dialog-warning-symbolic");
-    sign.add_css_class("st-shortcut-warning");
+    let sign = message::icon(message::Kind::Warning);
     sign.set_tooltip_text(Some(&text.join("\n")));
     Some(sign)
 }

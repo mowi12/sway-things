@@ -35,6 +35,7 @@ use super::{GdkKeymap, parts};
 use crate::i18n::{Msg, msg, tr, trf};
 use crate::model::Model;
 use crate::style;
+use crate::widgets::message;
 
 /// The kinds of action the dialog offers, in the order of its drop-down.
 const ACTIONS: [Msg; 10] = [
@@ -992,19 +993,14 @@ impl Editor {
 
     /// Shows `status` in the line below the keys, or hides it.
     fn set_status(&self, status: Option<(Status, String)>) {
-        for class in ["st-free", "st-in-use", "st-blocked", "st-error"] {
-            self.status.remove_css_class(class);
-        }
         self.status.set_visible(status.is_some());
         if let Some((kind, text)) = &status {
-            let (icon, class) = match kind {
-                Status::Free => ("object-select-symbolic", "st-free"),
-                Status::InUse => ("dialog-warning-symbolic", "st-in-use"),
-                Status::Blocked => ("dialog-error-symbolic", "st-blocked"),
-                Status::Error => ("dialog-error-symbolic", "st-error"),
+            let kind = match kind {
+                Status::Free => message::Kind::Success,
+                Status::InUse => message::Kind::Warning,
+                Status::Blocked | Status::Error => message::Kind::Error,
             };
-            self.status_icon.set_icon_name(Some(icon));
-            self.status.add_css_class(class);
+            message::set_icon(&self.status_icon, kind);
             self.status_text.set_text(text);
         }
         self.state.borrow_mut().status = status;

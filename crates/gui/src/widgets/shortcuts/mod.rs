@@ -45,6 +45,7 @@ use super::{Place, SettingRow};
 use crate::i18n::{Msg, msg, msg_plural, ntrf, tr, trf};
 use crate::model::Model;
 use crate::style;
+use crate::widgets::message;
 
 pub(crate) use editor::first_level;
 pub use editor::{Captured, Editor, capture};
@@ -1046,13 +1047,8 @@ fn clash_text(clash: &Clash) -> String {
 
 /// The line that says how a binding clashes with another, with a warning sign.
 pub(crate) fn clash_line(clash: &Clash) -> gtk::Box {
-    let icon = gtk::Image::from_icon_name("dialog-warning-symbolic");
-    icon.set_valign(gtk::Align::Start);
-    icon.add_css_class("st-shortcut-warning");
-    let line = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+    let line = message::wrap(message::Kind::Warning, &label(&clash_text(clash), &[]));
     line.add_css_class("st-shortcut-clash");
-    line.append(&icon);
-    line.append(&label(&clash_text(clash), &[]));
     line
 }
 

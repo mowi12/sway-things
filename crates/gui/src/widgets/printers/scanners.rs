@@ -496,9 +496,7 @@ fn device_line(icon: &str, title: &str, subtitle: &str, problem: Option<&str>) -
     line.append(&device_tile(icon));
     line.append(&texts);
     if let Some(problem) = problem {
-        let sign = gtk::Image::from_icon_name("dialog-warning-symbolic");
-        sign.add_css_class("st-device-warning");
-        sign.set_valign(gtk::Align::Center);
+        let sign = message::icon(message::Kind::Warning);
         sign.set_tooltip_text(Some(problem));
         sign.set_accessible_role(gtk::AccessibleRole::Presentation);
         line.append(&sign);

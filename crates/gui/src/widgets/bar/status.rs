@@ -24,6 +24,7 @@ use sway_things_core::registry::{Value, bar as keys};
 use crate::i18n::{Msg, msg, tr, trf};
 use crate::model::Model;
 use crate::style;
+use crate::widgets::message;
 use crate::widgets::{CopyBlock, CopyKind};
 
 // Messages used inside `glib::clone!` blocks, which xgettext can't look into.
@@ -382,8 +383,7 @@ impl Status {
         };
         let line = gtk::Box::new(gtk::Orientation::Horizontal, 12);
         if ours {
-            let icon = gtk::Image::from_icon_name("object-select-symbolic");
-            icon.add_css_class("success");
+            let icon = message::icon(message::Kind::Success);
             icon.set_accessible_role(gtk::AccessibleRole::Presentation);
             line.append(&icon);
         }
@@ -409,10 +409,7 @@ impl Status {
             };
             self.dim(why);
         } else if self.waybar_reload.get().just_done() && problem.is_none() {
-            self.note_with_icon(
-                tr(msg!("waybar read the config of Sway Things again.")),
-                "object-select-symbolic",
-            );
+            self.note_done(tr(msg!("waybar read the config of Sway Things again.")));
         }
         self.import_line(model, found);
         let written = gtk::Label::new(Some(&trf(
@@ -769,36 +766,23 @@ impl Status {
         if warning {
             self.attention.set(true);
         }
-        let line = gtk::Box::new(gtk::Orientation::Horizontal, 8);
         if warning {
-            let icon = gtk::Image::from_icon_name("dialog-warning-symbolic");
-            icon.set_valign(gtk::Align::Start);
-            icon.set_accessible_role(gtk::AccessibleRole::Presentation);
-            line.append(&icon);
+            self.lines
+                .append(&message::new(message::Kind::Warning, text));
+            return;
         }
         let label = gtk::Label::new(Some(text));
         label.set_xalign(0.0);
         label.set_hexpand(true);
         label.set_wrap(true);
         label.set_wrap_mode(gtk::pango::WrapMode::WordChar);
-        line.append(&label);
-        self.lines.append(&line);
+        self.lines.append(&label);
     }
 
-    /// A line of text with an icon that isn't a warning, such as a check mark.
-    fn note_with_icon(&self, text: &str, icon_name: &str) {
-        let line = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-        let icon = gtk::Image::from_icon_name(icon_name);
-        icon.set_valign(gtk::Align::Start);
-        icon.add_css_class("success");
-        icon.set_accessible_role(gtk::AccessibleRole::Presentation);
-        line.append(&icon);
-        let label = gtk::Label::new(Some(text));
-        label.set_xalign(0.0);
-        label.set_hexpand(true);
-        label.set_wrap(true);
-        line.append(&label);
-        self.lines.append(&line);
+    /// A line that says something worked, with a check mark.
+    fn note_done(&self, text: &str) {
+        self.lines
+            .append(&message::new(message::Kind::Success, text));
     }
 
     /// A dimmed line of text.

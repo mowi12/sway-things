@@ -249,9 +249,7 @@ fn line_row(
     content.append(&texts);
     let mut said = below.to_vec();
     if let Some(problem) = problem {
-        let sign = gtk::Image::from_icon_name("dialog-warning-symbolic");
-        sign.add_css_class("st-environment-warning");
-        sign.set_valign(gtk::Align::Center);
+        let sign = message::icon(message::Kind::Warning);
         sign.set_tooltip_text(Some(problem));
         content.append(&sign);
         said.push(problem.to_owned());
