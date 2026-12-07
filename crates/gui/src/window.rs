@@ -163,21 +163,14 @@ impl Window {
         imp.pages.set_vexpand(true);
 
         // Problems that aren't one setting's: a generated file that couldn't be written, …
-        imp.banner_text.set_xalign(0.0);
-        imp.banner_text.set_hexpand(true);
-        imp.banner_text.set_wrap(true);
-        imp.banner_text
-            .set_wrap_mode(gtk::pango::WrapMode::WordChar);
         let dismiss = gtk::Button::with_label(tr(msg!("Dismiss")));
         dismiss.connect_clicked(glib::clone!(
             #[weak(rename_to = window)]
             self,
             move |_| window.imp().banner.set_reveal_child(false)
         ));
-        let banner = gtk::Box::new(gtk::Orientation::Horizontal, 12);
-        banner.add_css_class("st-banner");
-        banner.append(&imp.banner_text);
-        banner.append(&dismiss);
+        let icon = crate::widgets::message::icon(crate::widgets::message::Kind::Error);
+        let banner = crate::widgets::banner(Some(&icon), &imp.banner_text, &[&dismiss]);
         imp.banner.set_child(Some(&banner));
         model.connect_problem(glib::clone!(
             #[weak(rename_to = window)]
@@ -186,21 +179,12 @@ impl Window {
         ));
 
         // The include status: why everything is read-only, or that some of the user's lines win.
-        imp.status_text.set_xalign(0.0);
-        imp.status_text.set_hexpand(true);
-        imp.status_text.set_wrap(true);
-        imp.status_text
-            .set_wrap_mode(gtk::pango::WrapMode::WordChar);
-        imp.status_button.set_valign(gtk::Align::Center);
         imp.status_button.connect_clicked(glib::clone!(
             #[weak(rename_to = window)]
             self,
             move |_| window.status_action()
         ));
-        let status = gtk::Box::new(gtk::Orientation::Horizontal, 12);
-        status.add_css_class("st-banner");
-        status.append(&imp.status_text);
-        status.append(&imp.status_button);
+        let status = crate::widgets::banner(None, &imp.status_text, &[&imp.status_button]);
         imp.status.set_child(Some(&status));
 
         self.build_actions();
@@ -553,16 +537,8 @@ impl Window {
     /// The banner of the safety net, and the close of the window while a change waits.
     fn build_safety_net(&self, model: &Model) {
         let imp = self.imp();
-        imp.safety_text.set_xalign(0.0);
-        imp.safety_text.set_hexpand(true);
-        imp.safety_text.set_wrap(true);
-        imp.safety_text
-            .set_wrap_mode(gtk::pango::WrapMode::WordChar);
         imp.revert.set_label(tr(msg!("Revert")));
         imp.keep.set_label(tr(msg!("Keep")));
-        for button in [&imp.revert, &imp.keep] {
-            button.set_valign(gtk::Align::Center);
-        }
         imp.revert.connect_clicked(glib::clone!(
             #[weak]
             model,
@@ -573,11 +549,7 @@ impl Window {
             model,
             move |_| model.keep()
         ));
-        let safety = gtk::Box::new(gtk::Orientation::Horizontal, 12);
-        safety.add_css_class("st-banner");
-        safety.append(&imp.safety_text);
-        safety.append(&imp.revert);
-        safety.append(&imp.keep);
+        let safety = crate::widgets::banner(None, &imp.safety_text, &[&imp.revert, &imp.keep]);
         imp.safety.set_child(Some(&safety));
         model.connect_changed(glib::clone!(
             #[weak(rename_to = window)]
@@ -658,26 +630,14 @@ impl Window {
     /// The banner for changes that wait for a reload of sway, with its button that asks first.
     fn build_reload(&self, model: &Model) {
         let imp = self.imp();
-        imp.reload_text.set_xalign(0.0);
-        imp.reload_text.set_hexpand(true);
-        imp.reload_text.set_wrap(true);
-        imp.reload_text
-            .set_wrap_mode(gtk::pango::WrapMode::WordChar);
         imp.reload_button.set_label(tr(msg!("Reload sway…")));
-        imp.reload_button.set_valign(gtk::Align::Center);
         imp.reload_button.connect_clicked(glib::clone!(
             #[weak(rename_to = window)]
             self,
             move |_| window.confirm_reload()
         ));
-        let reload = gtk::Box::new(gtk::Orientation::Horizontal, 12);
-        reload.add_css_class("st-banner");
         let icon = gtk::Image::from_icon_name("view-refresh-symbolic");
-        icon.set_valign(gtk::Align::Center);
-        icon.set_accessible_role(gtk::AccessibleRole::Presentation);
-        reload.append(&icon);
-        reload.append(&imp.reload_text);
-        reload.append(&imp.reload_button);
+        let reload = crate::widgets::banner(Some(&icon), &imp.reload_text, &[&imp.reload_button]);
         imp.reload.set_child(Some(&reload));
         model.connect_changed(glib::clone!(
             #[weak(rename_to = window)]
