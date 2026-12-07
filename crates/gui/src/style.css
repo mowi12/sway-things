@@ -201,9 +201,13 @@ st-page .st-wallpaper-screen {
   border-radius: 4px;
 }
 
-/* The number of a display in the corner of its tile, as on the Displays page */
+/* The number of a display on its tile, on the Displays and the Wallpaper page: a pill */
 st-page .st-wallpaper-number {
   margin: 6px;
+}
+
+st-page .st-wallpaper-number,
+st-display-canvas .st-display-number {
   min-width: 18px;
   min-height: 18px;
   padding: 0 3px;
@@ -452,11 +456,6 @@ st-display-canvas > button.st-display-tile {
   min-height: 0;
   padding: 2px 4px;
   border-radius: 6px;
-}
-
-st-display-canvas .st-display-number {
-  font-size: 1.5em;
-  font-weight: bold;
 }
 
 st-display-canvas .st-display-name,
