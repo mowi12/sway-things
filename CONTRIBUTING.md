@@ -273,8 +273,9 @@ A fix for a parser bug the fuzzer found comes with a unit test of that input in 
 
 ## Translatable strings
 
-Every string a user reads is translatable. Write it in American English and mark it with `msg!`, which makes a `Msg`;
-show it through `tr` (`sway_things_core::i18n::tr`), which gives the user's language:
+Every string a user reads is translatable. Write it in American English, following [UX Writing](wiki/UX-Writing.md)
+(voice, sentences, length, punctuation, terms), and mark it with `msg!`, which makes a `Msg`; show it through `tr`
+(`sway_things_core::i18n::tr`), which gives the user's language:
 
 ```rust
 Setting::toggle(TAP, Page::MouseTouchpad, true)

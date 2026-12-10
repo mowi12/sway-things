@@ -1,7 +1,8 @@
 # UX Concept
 
 GNOME Settings and macOS System Settings are the model for **structure and behavior**, not for the look. Sway Things
-looks like the user's other GTK4 apps and takes its accent color from sway.
+looks like the user's other GTK4 apps and takes its accent color from sway. How its texts read is in
+[UX Writing](UX-Writing.md).
 
 ## Window layout
 
