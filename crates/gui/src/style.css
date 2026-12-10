@@ -453,6 +453,11 @@ st-welcome .st-include-line {
   padding: 6px 0;
 }
 
+/* The prompt on the block's tint: the dim level of the page would fall below 4.5:1 here. */
+.st-copy-block > label.st-dim {
+  opacity: 0.8;
+}
+
 /* Placeholder for pages that aren't built yet */
 st-placeholder {
   margin-top: 48px;
