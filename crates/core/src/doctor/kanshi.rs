@@ -113,7 +113,7 @@ impl<V: Validate> Checkup<'_, V> {
                         .arg("file", files.ours.display()),
                     )
                     .with_hint(msg!(
-                        "Move it away, so Sway Things can write its profiles there"
+                        "Move it away, so Sway Things can write its profiles there."
                     )),
                 );
             }
@@ -126,7 +126,7 @@ impl<V: Validate> Checkup<'_, V> {
                     Finding::new(
                         Code::KanshiFileForeign,
                         Severity::Warning,
-                        Text::new(msg!("{file} can't be used: {error}"))
+                        Text::new(msg!("{file} can't be used: {error}."))
                             .arg("file", displays_path.display())
                             .arg("error", error),
                     )
@@ -176,7 +176,7 @@ impl<V: Validate> Checkup<'_, V> {
                     .with_hint(
                         Text::new(msg!(
                             "If it places workspaces, remove it from {file}, because Sway Things \
-                             places them now"
+                             places them now."
                         ))
                         .arg("file", files.config.display()),
                     ),

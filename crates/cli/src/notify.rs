@@ -270,7 +270,7 @@ pub async fn status(bus: &Notifications, out: &mut Stream<'_>, err: &mut Stream<
     let server = match bus.server().await {
         Ok(Some(server)) => server,
         Ok(None) => {
-            writeln!(out, "{}", tr(msg!("No notification daemon runs")));
+            writeln!(out, "{}", tr(msg!("No notification daemon runs.")));
             return Exit::Ok;
         }
         Err(error) => {
@@ -319,7 +319,9 @@ pub async fn test(bus: &Notifications, err: &mut Stream<'_>) -> Exit {
         .notify(
             &server,
             tr(msg!("This is how notifications look")),
-            tr(msg!("Change them on the Notifications page of Sway Things")),
+            tr(msg!(
+                "Change them on the Notifications page of Sway Things."
+            )),
         )
         .await
     {

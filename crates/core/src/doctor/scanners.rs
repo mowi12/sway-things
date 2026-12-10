@@ -33,7 +33,7 @@ pub(super) fn findings(look: &Look, findings: &mut Vec<Finding>) {
             Finding::new(
                 Code::AirscanMissing,
                 Severity::Warning,
-                msg!("sane-airscan isn't installed, so SANE doesn't see driverless scanners"),
+                msg!("sane-airscan isn't installed, so SANE doesn't see driverless scanners."),
             )
             .with_hint(msg!(
                 "Most scanners today are driverless. Install the package sane-airscan to find them."

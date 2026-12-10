@@ -95,7 +95,7 @@ impl<V: Validate> Checkup<'_, V> {
                 findings.push(Finding::new(
                     Code::NotificationDaemon,
                     Severity::Ok,
-                    Text::new(msg!("{daemon} shows the notifications, {origin}"))
+                    Text::new(msg!("{daemon} shows the notifications, {origin}."))
                         .arg("daemon", name)
                         .text("origin", origin),
                 ));
@@ -120,11 +120,11 @@ impl<V: Validate> Checkup<'_, V> {
                 Finding::new(
                     Code::NoNotificationDaemon,
                     Severity::Warning,
-                    msg!("No notification daemon runs, and your sway config starts none"),
+                    msg!("No notification daemon runs, and your sway config starts none."),
                 )
                 .with_hint(msg!(
                     "Choose one under “Start with sway” on the Notifications page, or add exec \
-                     mako to your sway config"
+                     mako to your sway config."
                 )),
             ),
             None => {}
@@ -136,7 +136,8 @@ impl<V: Validate> Checkup<'_, V> {
                     Code::TwoNotificationDaemons,
                     Severity::Warning,
                     Text::new(msg!(
-                        "{daemons} are all started, but only the first to start shows notifications"
+                        "{daemons} are all started, but only the first to start shows \
+                         notifications."
                     ))
                     .arg("daemons", names.join(", ")),
                 )
@@ -151,7 +152,7 @@ impl<V: Validate> Checkup<'_, V> {
                         })
                         .collect(),
                 )
-                .with_hint(msg!("Remove the lines of all but one")),
+                .with_hint(msg!("Remove the lines of all but one.")),
             );
         }
         let running = look.server.as_ref().map(|server| server.daemon);
@@ -212,17 +213,17 @@ impl<V: Validate> Checkup<'_, V> {
         } else if inclusion == Inclusion::InSection {
             Text::new(msg!(
                 "{file} includes the file of Sway Things after a [section], where mako refuses it \
-                 and with it the whole config"
+                 and with it the whole config."
             ))
         } else if own_dnd {
             Text::new(msg!(
                 "{file} doesn't include the file of Sway Things, so what is set on the \
-                 Notifications page doesn't reach mako"
+                 Notifications page doesn't reach mako."
             ))
         } else {
             Text::new(msg!(
                 "{file} doesn't include the file of Sway Things, so neither Do Not Disturb nor \
-                 what is set on the Notifications page reaches mako"
+                 what is set on the Notifications page reaches mako."
             ))
         };
         findings.push(
@@ -277,7 +278,7 @@ impl<V: Validate> Checkup<'_, V> {
                 Severity::Warning,
                 msg!(
                     "swaync runs with its own config, so what is set on the Notifications page \
-                     doesn't reach it"
+                     doesn't reach it."
                 ),
             )
             .with_hint(
@@ -308,14 +309,15 @@ impl<V: Validate> Checkup<'_, V> {
                 Code::SwayncOwnConfigUnused,
                 Severity::Warning,
                 Text::new(msg!(
-                    "swaync runs with the config of Sway Things, so your own {file} isn't in effect"
+                    "swaync runs with the config of Sway Things, so your own {file} isn't in \
+                     effect."
                 ))
                 .arg("file", files.shown(&files.swaync_user_config)),
             )
             .in_file(&files.swaync_user_config)
             .with_hint(msg!(
                 "Import it as a starting point with “Import My swaync Config” on the Notifications \
-                 page, or with sway-things notifications import-swaync"
+                 page, or with sway-things notifications import-swaync."
             )),
         );
     }

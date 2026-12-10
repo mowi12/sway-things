@@ -37,7 +37,7 @@ impl<V: Validate> Checkup<'_, V> {
             let hint = match command {
                 Some(command) => Text::new(msg!("Install them: {command}")).arg("command", command),
                 None => Text::new(msg!(
-                    "Install the packages {packages} with your package manager"
+                    "Install the packages {packages} with your package manager."
                 ))
                 .arg("packages", packages.join(", ")),
             };
@@ -45,7 +45,7 @@ impl<V: Validate> Checkup<'_, V> {
                 Finding::new(
                     Code::ToolMissing,
                     Severity::Problem,
-                    Text::new(msg!("{key} is on, but {programs} isn't installed"))
+                    Text::new(msg!("{key} is on, but {programs} isn't installed."))
                         .arg("key", key)
                         .arg("programs", names.join(", ")),
                 )
@@ -72,13 +72,13 @@ impl<V: Validate> Checkup<'_, V> {
                 Severity::Warning,
                 Text::new(msg!(
                     "{key} is on, but your config starts a clipboard history of its own at \
-                     {place}, so Sway Things starts none"
+                     {place}, so Sway Things starts none."
                 ))
                 .arg("key", key)
                 .arg("place", place(&line.file, line.line)),
             )
             .with_hint(msg!(
-                "Remove that line to have Sway Things keep the history, or turn the history off"
+                "Remove that line to have Sway Things keep the history, or turn the history off."
             ))
             .at(&line.file, line.line)
             .for_setting(key, None),
@@ -119,11 +119,11 @@ mod tests {
         // satty isn't packaged for Debian: the packages are named instead.
         assert_eq!(
             hint(Some(Manager::Apt), vec![tools::SATTY]),
-            "Install the packages satty with your package manager"
+            "Install the packages satty with your package manager."
         );
         assert_eq!(
             hint(None, vec![tools::GRIM]),
-            "Install the packages grim with your package manager"
+            "Install the packages grim with your package manager."
         );
     }
 }

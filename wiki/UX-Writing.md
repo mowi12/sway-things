@@ -63,7 +63,8 @@ decides. How strings are marked and extracted is in [CONTRIBUTING](../CONTRIBUTI
 ## Punctuation and capitalization
 
 - **Periods:** none after a label, a heading, a button, a subtitle or any other text of one sentence. A text of two or
-  more sentences gets a period after every sentence.
+  more sentences gets a period after every sentence. The command line's output and the findings of the checkup are
+  report lines that print one after another, so each of their sentences ends with a period.
 - **Capitalization** as in GNOME: Title Case for headings, page and dialog titles, buttons and menu items (_Lid and
   Power Button_, _Copy Line_). Sentence case for row titles, check boxes, subtitles, notes and everything that reads as
   a sentence (_Lock the screen_). A name keeps its spelling (_swaync_, _Wi-Fi_).

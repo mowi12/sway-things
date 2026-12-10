@@ -77,12 +77,12 @@ impl<V: Validate> Checkup<'_, V> {
                     Severity::Warning,
                     msg!(
                         "Your sway config sets up a swaybar of its own, next to the bar of Sway \
-                          Things"
+                         Things."
                     ),
                 )
                 .at(&file, line)
                 .with_hint(msg!(
-                    "Remove that bar block, or set the bar program to “Not set up here”"
+                    "Remove that bar block, or set the bar program to “Not set up here”."
                 )),
             );
         }
@@ -93,7 +93,7 @@ impl<V: Validate> Checkup<'_, V> {
             findings.push(Finding::new(
                 Code::BarRunning,
                 Severity::Ok,
-                msg!("swaybar is set up in 75-bar.conf"),
+                msg!("swaybar is set up in 75-bar.conf."),
             ));
             return;
         }
@@ -104,10 +104,10 @@ impl<V: Validate> Checkup<'_, V> {
                 Finding::new(
                     Code::BarWaybarMissing,
                     Severity::Problem,
-                    msg!("waybar is the bar, but it isn't installed"),
+                    msg!("waybar is the bar, but it isn't installed."),
                 )
                 .with_hint(msg!(
-                    "Install the waybar package, or choose swaybar on the Bar page"
+                    "Install the waybar package, or choose swaybar on the Bar page."
                 )),
             );
         }
@@ -141,14 +141,14 @@ impl<V: Validate> Checkup<'_, V> {
                         Severity::Ok,
                         Text::new(msg!(
                             "Sway Things' bar shows in place of your bar {id}, and your config \
-                             stays as it is"
+                             stays as it is."
                         ))
                         .text("id", Text::data(id.clone())),
                     )
                     .at(&bar.file, bar.line)
                     .with_hint(msg!(
                         "“Switch Back” on the Bar page, or sway-things set bar.backend none, \
-                         brings yours back"
+                         brings yours back."
                     )),
                 ),
                 None => findings.push(
@@ -157,13 +157,13 @@ impl<V: Validate> Checkup<'_, V> {
                         Severity::Warning,
                         Text::new(msg!(
                             "Sway Things takes over the bar {id}, but your sway config doesn't set \
-                             it up before the include of Sway Things"
+                             it up before the include of Sway Things."
                         ))
                         .text("id", Text::data(id.clone())),
                     )
                     .with_hint(msg!(
                         "Choose “Use Sway Things' Bar” on the Bar page again, or switch back with \
-                         sway-things set bar.backend none"
+                         sway-things set bar.backend none."
                     )),
                 ),
             }
@@ -186,7 +186,7 @@ impl<V: Validate> Checkup<'_, V> {
         if let Some(problem) = process::last_problem() {
             findings.push(
                 Finding::new(Code::BarRunning, Severity::Problem, problem.text()).with_hint(
-                    Text::new(msg!("Run {command} to start it again"))
+                    Text::new(msg!("Run {command} to start it again."))
                         .arg("command", Hook::Waybar.command_line(&[])),
                 ),
             );
@@ -214,10 +214,10 @@ impl<V: Validate> Checkup<'_, V> {
             Finding::new(
                 Code::BarRunning,
                 Severity::Ok,
-                msg!("waybar runs with the config of Sway Things"),
+                msg!("waybar runs with the config of Sway Things."),
             )
         } else if running.is_empty() {
-            Finding::new(Code::BarRunning, Severity::Warning, msg!("No waybar runs")).with_hint(
+            Finding::new(Code::BarRunning, Severity::Warning, msg!("No waybar runs.")).with_hint(
                 Text::new(msg!("It starts with sway. To start it now, run {command}."))
                     .arg("command", Hook::Waybar.command_line(&[])),
             )
@@ -236,7 +236,7 @@ impl<V: Validate> Checkup<'_, V> {
                 process::handover(&starter, files).map_or_else(
                     || {
                         Text::new(msg!(
-                            "Start waybar with -c and -s pointing at the files of Sway Things"
+                            "Start waybar with -c and -s pointing at the files of Sway Things."
                         ))
                     },
                     |line| {
@@ -248,7 +248,7 @@ impl<V: Validate> Checkup<'_, V> {
             Finding::new(
                 Code::BarRunning,
                 Severity::Warning,
-                msg!("waybar runs, but with another config than the one of Sway Things"),
+                msg!("waybar runs, but with another config than the one of Sway Things."),
             )
             .with_hint(hint)
         };
@@ -278,29 +278,29 @@ impl<V: Validate> Checkup<'_, V> {
                 Ok(old) if old == text => Finding::new(
                     Code::BarFile,
                     Severity::Ok,
-                    Text::new(msg!("{file} is up to date")).arg("file", path.display()),
+                    Text::new(msg!("{file} is up to date.")).arg("file", path.display()),
                 ),
                 Ok(_) if !WaybarFiles::is_ours_or_missing(&path, comment) => Finding::new(
                     Code::BarFile,
                     Severity::Problem,
                     Text::new(msg!(
                         "{file} wasn't written by Sway Things, so waybar doesn't get the bar of \
-                         the Bar page"
+                         the Bar page."
                     ))
                     .arg("file", path.display()),
                 )
-                .with_hint(msg!("Move it away, so Sway Things can write it")),
+                .with_hint(msg!("Move it away, so Sway Things can write it.")),
                 Ok(_) => Finding::new(
                     Code::BarFile,
                     Severity::Warning,
-                    Text::new(msg!("{file} doesn't hold the bar as it is set"))
+                    Text::new(msg!("{file} doesn't hold the bar as it is set."))
                         .arg("file", path.display()),
                 )
                 .fixed_by(Some(Fix::Regenerate)),
                 Err(_) => Finding::new(
                     Code::BarFile,
                     Severity::Warning,
-                    Text::new(msg!("{file} is missing")).arg("file", path.display()),
+                    Text::new(msg!("{file} is missing.")).arg("file", path.display()),
                 )
                 .fixed_by(Some(Fix::Regenerate)),
             };

@@ -90,14 +90,14 @@ fn screencast_finding(
             finding(
                 Text::new(msg!(
                     "The output chooser chosen in Sway Things doesn't take effect, because your \
-                     own {file} decides"
+                     own {file} decides."
                 ))
                 .arg("file", file.display()),
             )
             .in_file(&file)
             .with_hint(msg!(
                 "Set chooser_type and chooser_cmd in that file, or remove it to let Sway Things \
-                 write its own"
+                 write its own."
             )),
         );
     }
@@ -112,7 +112,7 @@ fn screencast_finding(
         return Some(
             finding(Text::new(msg!(
                 "The tool of the output chooser isn't installed, so xdg-desktop-portal-wlr picks \
-                 one itself"
+                 one itself."
             )))
             .with_hint(install_hint(package, packages)),
         );
@@ -126,11 +126,11 @@ fn screencast_finding(
             finding(
                 Text::new(msg!(
                     "XDG_CURRENT_DESKTOP is {desktop}, so xdg-desktop-portal-wlr doesn't read Sway \
-                     Things' file for sway"
+                     Things' file for sway."
                 ))
                 .arg("desktop", dirs.desktops.join(":")),
             )
-            .with_hint(msg!("Set XDG_CURRENT_DESKTOP=sway before sway starts")),
+            .with_hint(msg!("Set XDG_CURRENT_DESKTOP=sway before sway starts.")),
         );
     }
     None
@@ -148,7 +148,7 @@ fn portal_findings(
             Finding::new(
                 Code::PortalMissing,
                 Severity::Warning,
-                Text::new(msg!("{package} isn't installed, so {purpose} don't work"))
+                Text::new(msg!("{package} isn't installed, so {purpose} don't work."))
                     .arg("package", component.package())
                     .text("purpose", Text::new(purpose(*component))),
             )
@@ -175,7 +175,7 @@ fn portal_findings(
         } else {
             Text::new(msg!(
                 "Turn on “Pass session variables to systemd and D-Bus” on the Environment page, or \
-                 run `sway-things set environment.pass_session_variables true`"
+                 run `sway-things set environment.pass_session_variables true`."
             ))
         };
         findings.push(
@@ -184,7 +184,7 @@ fn portal_findings(
                 Severity::Warning,
                 msg!(
                     "The systemd user manager lacks WAYLAND_DISPLAY or XDG_CURRENT_DESKTOP, so the \
-                     portals it starts don't find the session"
+                     portals it starts don't find the session."
                 ),
             )
             .with_hint(hint),
@@ -195,7 +195,7 @@ fn portal_findings(
             Finding::new(
                 Code::PortalNotRunning,
                 Severity::Warning,
-                msg!("No portal answers on the session bus"),
+                msg!("No portal answers on the session bus."),
             )
             .with_hint(msg!(
                 "xdg-desktop-portal starts when an app asks for it. If screen sharing still \
@@ -229,7 +229,7 @@ pub fn install_hint(package: &str, packages: Option<Manager>) -> Text {
     match packages {
         Some(manager) => Text::new(msg!("Install it: {command}"))
             .arg("command", manager.install_command(&[package])),
-        None => Text::new(msg!("Install the package {package}")).arg("package", package),
+        None => Text::new(msg!("Install the package {package}.")).arg("package", package),
     }
 }
 
@@ -263,7 +263,7 @@ fn config_finding(check: &Check, state: &State) -> Finding {
         } else {
             finding.with_hint(msg!(
                 "Create Sway Things' configuration on the Environment page, under “Portals” and \
-                 “Details”, or run `sway-things set environment.portal_config true`"
+                 “Details”, or run `sway-things set environment.portal_config true`."
             ))
         }
     } else {

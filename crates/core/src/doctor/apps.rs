@@ -81,7 +81,7 @@ fn desktop(dirs: &Dirs) -> Finding {
             Severity::Ok,
             Text::new(msg!(
                 "XDG_CURRENT_DESKTOP is {desktop}, so apps read the default apps chosen in Sway \
-                 Things from sway-mimeapps.list"
+                 Things from sway-mimeapps.list."
             ))
             .arg("desktop", dirs.desktops.join(":")),
         );
@@ -173,21 +173,21 @@ fn autostart_findings(
     let message = if runners.systemd.active {
         Text::new(msg!(
             "systemd starts the XDG autostart entries, because xdg-desktop-autostart.target is \
-             active"
+             active."
         ))
     } else if let Some(line) = runners.lines.first() {
         Text::new(msg!(
-            "Your config starts the XDG autostart entries at {place}"
+            "Your config starts the XDG autostart entries at {place}."
         ))
         .arg("place", format!("{}:{}", line.file.display(), line.line))
     } else if let Some(ours) = runners.ours {
         Text::new(msg!(
-            "Sway Things starts the XDG autostart entries at login with {command}"
+            "Sway Things starts the XDG autostart entries at login with {command}."
         ))
         .arg("command", ours.line())
     } else {
         Text::new(msg!(
-            "Nothing starts the XDG autostart entries, and none would start in this session"
+            "Nothing starts the XDG autostart entries, and none would start in this session."
         ))
     };
     findings.push(Finding::new(Code::AutostartRunner, Severity::Ok, message).with_details(details));
@@ -204,7 +204,7 @@ fn no_runner(runners: &Runners, starting: Vec<Text>) -> Finding {
             "Have Sway Things start them with dex: sway-things set {key} dex"
         ))
         .arg("key", autostart::RUNNER),
-        None => msg!("Install dex, then have Sway Things start them on the Apps & Autostart page")
+        None => msg!("Install dex, then have Sway Things start them on the Apps & Autostart page.")
             .into(),
     };
     Finding::new(
@@ -239,7 +239,7 @@ fn twice(runners: &Runners) -> Finding {
     Finding::new(
         Code::AutostartTwice,
         Severity::Warning,
-        msg!("More than one thing starts the XDG autostart entries, so each may start twice"),
+        msg!("More than one thing starts the XDG autostart entries, so each may start twice."),
     )
     .with_details(twice)
     .with_hint(

@@ -51,7 +51,7 @@ impl<V: Validate> Checkup<'_, V> {
                     Severity::Warning,
                     Text::new(msg!(
                         "{key} is on, but logind also acts when the lid closes with another \
-                         display on: {action}"
+                         display on: {action}."
                     ))
                     .arg("key", key)
                     .text("action", action.text()),

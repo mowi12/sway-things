@@ -105,7 +105,7 @@ pub(super) fn export<V: Validate>(
         Some(file) => match std::fs::write(file, text) {
             Ok(()) => {
                 io.note(trf(
-                    msg!("Exported the settings to {file}"),
+                    msg!("Exported the settings to {file}."),
                     &[("file", &file.display())],
                 ));
                 Exit::Ok
@@ -169,7 +169,7 @@ pub(super) async fn replace<V: Validate>(
         ));
     }
     if keys.is_empty() {
-        io.note(tr(msg!("Nothing changes")));
+        io.note(tr(msg!("Nothing changes.")));
         return Exit::Ok;
     }
     for key in &keys {
@@ -242,7 +242,7 @@ fn keep<V: Validate>(
 async fn revert<V: Validate>(session: &mut Session<V>, io: &mut Io<'_, '_, '_>) -> Exit {
     match session.applier.revert().await {
         Ok(_) => {
-            io.note(tr(msg!("Reverted the settings")));
+            io.note(tr(msg!("Reverted the settings.")));
             Exit::Refused
         }
         Err(error) => {
