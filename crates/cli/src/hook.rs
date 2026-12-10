@@ -320,8 +320,8 @@ pub(super) fn hook_clipboard(history: impl FnOnce() -> (bool, u32), err: &mut St
                 "{}",
                 trf(
                     msg!(
-                        "A clipboard history of your own runs already (wl-paste, process \
-                         {pid}), so Sway Things starts none"
+                        "A clipboard history of your own already runs as wl-paste, process {pid}, \
+                         so Sway Things starts none"
                     ),
                     &[("pid", &pid)],
                 )

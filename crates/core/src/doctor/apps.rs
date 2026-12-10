@@ -80,8 +80,8 @@ fn desktop(dirs: &Dirs) -> Finding {
             Code::DesktopSway,
             Severity::Ok,
             Text::new(msg!(
-                "XDG_CURRENT_DESKTOP is {desktop}: apps read the default apps chosen in Sway \
-                 Things (sway-mimeapps.list)."
+                "XDG_CURRENT_DESKTOP is {desktop}, so apps read the default apps chosen in Sway \
+                 Things from sway-mimeapps.list"
             ))
             .arg("desktop", dirs.desktops.join(":")),
         );
@@ -95,15 +95,15 @@ fn desktop(dirs: &Dirs) -> Finding {
         Code::DesktopNotSway,
         Severity::Warning,
         Text::new(msg!(
-            "{desktop}, so apps don't read sway-mimeapps.list: the default apps chosen in Sway \
+            "{desktop}, so apps don't read sway-mimeapps.list. The default apps chosen in Sway \
              Things don't apply."
         ))
         .text("desktop", desktop),
     )
     .with_hint(msg!(
-        "Set XDG_CURRENT_DESKTOP=sway before sway starts: in the line that starts it \
-         (XDG_CURRENT_DESKTOP=sway sway), or with DesktopNames=sway in the session file of your \
-         login manager (sway 1.11 and newer ship it)."
+        "Set XDG_CURRENT_DESKTOP=sway before sway starts. Put it in the line that starts sway, as \
+         XDG_CURRENT_DESKTOP=sway sway, or use DesktopNames=sway in the session file of your login \
+         manager. sway 1.11 and newer ship that file."
     ))
 }
 
@@ -164,7 +164,7 @@ fn autostart_findings(
     if runners.stale() {
         details.push(
             msg!(
-                "systemd's target still runs from before the runner was changed; the change \
+                "systemd's target still runs from before the runner was changed. The change \
                  applies at the next login."
             )
             .into(),
@@ -172,21 +172,22 @@ fn autostart_findings(
     }
     let message = if runners.systemd.active {
         Text::new(msg!(
-            "systemd starts the XDG autostart entries (xdg-desktop-autostart.target is active)."
+            "systemd starts the XDG autostart entries, because xdg-desktop-autostart.target is \
+             active"
         ))
     } else if let Some(line) = runners.lines.first() {
         Text::new(msg!(
-            "Your config starts the XDG autostart entries at {place}."
+            "Your config starts the XDG autostart entries at {place}"
         ))
         .arg("place", format!("{}:{}", line.file.display(), line.line))
     } else if let Some(ours) = runners.ours {
         Text::new(msg!(
-            "Sway Things starts the XDG autostart entries at login ({command})."
+            "Sway Things starts the XDG autostart entries at login with {command}"
         ))
         .arg("command", ours.line())
     } else {
         Text::new(msg!(
-            "Nothing starts the XDG autostart entries, and none would start in this session."
+            "Nothing starts the XDG autostart entries, and none would start in this session"
         ))
     };
     findings.push(Finding::new(Code::AutostartRunner, Severity::Ok, message).with_details(details));
@@ -203,14 +204,14 @@ fn no_runner(runners: &Runners, starting: Vec<Text>) -> Finding {
             "Have Sway Things start them with dex: sway-things set {key} dex"
         ))
         .arg("key", autostart::RUNNER),
-        None => msg!("Install dex, then have Sway Things start them on the Apps & Autostart page.")
+        None => msg!("Install dex, then have Sway Things start them on the Apps & Autostart page")
             .into(),
     };
     Finding::new(
         Code::AutostartNoRunner,
         Severity::Warning,
         msg!(
-            "Nothing starts the XDG autostart entries in this session: sway doesn't start them \
+            "Nothing starts the XDG autostart entries in this session. sway doesn't start them \
              itself, so these never start."
         ),
     )
@@ -238,12 +239,12 @@ fn twice(runners: &Runners) -> Finding {
     Finding::new(
         Code::AutostartTwice,
         Severity::Warning,
-        msg!("More than one thing starts the XDG autostart entries, so each may start twice."),
+        msg!("More than one thing starts the XDG autostart entries, so each may start twice"),
     )
     .with_details(twice)
     .with_hint(
         Text::new(msg!(
-            "Keep one: remove the line from your config, or set {key} to none."
+            "Keep one. Remove the line from your config, or set {key} to none."
         ))
         .arg("key", autostart::RUNNER),
     )

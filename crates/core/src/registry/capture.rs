@@ -211,7 +211,8 @@ fn screenshots() -> Vec<Setting> {
             .section(section)
             .title(msg!("Folder"))
             .subtitle(msg!(
-                "Where screenshots and recordings are saved; made when the first one goes there"
+                "Where screenshots and recordings are saved. The folder is made when the first one \
+                 goes there."
             ))
             .placeholder(msg!("Screenshots in your Pictures folder"))
             .check_text(check_folder)
@@ -221,8 +222,8 @@ fn screenshots() -> Vec<Setting> {
             .section(section)
             .title(msg!("File name"))
             .subtitle(msg!(
-                "%Y, %m, %d, %H, %M and %S are the year, month, day, hour, minute and second; \
-                 .png, .jpg or .ppm at the end decides the format"
+                "%Y, %m, %d, %H, %M and %S are the year, month, day, hour, minute and second. \
+                 .png, .jpg or .ppm at the end decides the format."
             ))
             .check_text(check_file_name)
             .keywords(&[msg!("pattern"), msg!("name"), msg!("date")])
@@ -231,8 +232,8 @@ fn screenshots() -> Vec<Setting> {
             .section(section)
             .title(msg!("Afterwards"))
             .subtitle(msg!(
-                "A notification with the picture, with Open and Edit, or the editor right away \
-                 (swappy or satty)"
+                "A notification with the picture, with “Open” and “Edit”, or the editor right \
+                 away, swappy or satty"
             ))
             .keywords(&[
                 msg!("notification"),
@@ -266,7 +267,7 @@ fn clipboard() -> Vec<Setting> {
             .section(section)
             .title(msg!("Open the history"))
             .subtitle(msg!(
-                "In the launcher that is installed; the entry you pick is copied again"
+                "In the launcher that is installed. The entry you pick is copied again."
             ))
             .keywords(&[msg!("launcher"), msg!("pick")])
             .build(),
@@ -288,7 +289,7 @@ fn recording() -> Vec<Setting> {
             .section(section)
             .title(msg!("Recording key"))
             .subtitle(msg!(
-                "Start a recording of the screen with the key below, and stop it with the same \
+                "Start a recording of the displays with the key below, and stop it with the same \
                  key, with wf-recorder or wl-screenrec"
             ))
             .keywords(&[
@@ -316,7 +317,7 @@ fn recording() -> Vec<Setting> {
         .section(section)
         .title(msg!("File name"))
         .subtitle(msg!(
-            "In the folder of screenshots; .mp4 or .mkv at the end decides the format"
+            "In the folder of screenshots. .mp4 or .mkv at the end decides the format."
         ))
         .check_text(check_file_name)
         .keywords(&[msg!("pattern"), msg!("name"), msg!("video")])

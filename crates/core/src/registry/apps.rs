@@ -429,8 +429,8 @@ fn autostart() -> [Setting; 3] {
             .section(msg!("Autostart"))
             .title(msg!("Autostart entries"))
             .subtitle(msg!(
-                "What Sway Things starts at login: exec and a command line, or app and a desktop \
-                 file ID; # in front switches one off"
+                "What Sway Things starts at login, as exec and a command line, or app and a \
+                 desktop file ID. # in front turns one off."
             ))
             .check_text(check_entry)
             .keywords(&[
@@ -444,7 +444,7 @@ fn autostart() -> [Setting; 3] {
             .section(msg!("Autostart"))
             .title(msg!("Switched-off XDG autostart entries"))
             .subtitle(msg!(
-                "System autostart entries Sway Things switches off with its own file in \
+                "System autostart entries Sway Things turns off with its own file in \
                  ~/.config/autostart"
             ))
             .check_text(check_hidden)

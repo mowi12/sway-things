@@ -279,8 +279,8 @@ fn common() -> Vec<Setting> {
             .section(msg!("Daemon"))
             .title(msg!("Clicking a notification shows its app"))
             .subtitle(msg!(
-                "Brings the app\u{2019}s window to the front; the app still opens the chat or \
-                 mail itself"
+                "Brings the app\u{2019}s window to the front. The app still opens the chat or mail \
+                 itself."
             ))
             .keywords(&[msg!("click"), msg!("focus"), msg!("jump to app")])
             .apply(Apply::ToolReload)
@@ -296,7 +296,7 @@ fn common() -> Vec<Setting> {
             .section(msg!("Position"))
             .title(msg!("Display"))
             .subtitle(msg!(
-                "The name of the display, like DP-1; empty for the focused one"
+                "The name of the display, like DP-1, or empty for the focused one"
             ))
             .placeholder(msg!("The focused display"))
             .keywords(&[msg!("monitor"), msg!("screen"), msg!("output")])
@@ -378,13 +378,13 @@ fn mako_settings() -> Vec<Setting> {
             50,
         ))
         .title(msg!("Visible at once"))
-        .subtitle(msg!("Older ones wait; -1 shows all"))
+        .subtitle(msg!("Older ones wait, and -1 shows all"))
         .slider(-1.0, 20.0, 1.0)
         .build(),
         mako_setting(Setting::integer(TIMEOUT, Page::Notifications, 0, 0, 3600))
             .title(msg!("Hide after"))
             .subtitle(msg!(
-                "For notifications that don\u{2019}t say; 0 keeps them"
+                "For notifications that don\u{2019}t say. 0 keeps them."
             ))
             .slider(0.0, 60.0, 1.0)
             .unit(Unit::Seconds)
@@ -523,7 +523,7 @@ fn swaync_panel() -> Vec<Setting> {
             panel,
         )
         .title(msg!("Height"))
-        .subtitle(msg!("Unless it fits the screen"))
+        .subtitle(msg!("Unless it fits the display"))
         .slider(200.0, 1400.0, 10.0)
         .unit(Unit::Pixels)
         .keywords(&[msg!("panel"), msg!("notification center")])

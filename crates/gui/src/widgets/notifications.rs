@@ -84,7 +84,7 @@ pub fn panel(model: &Model, on_daemon: impl Fn(Option<Daemon>) + 'static) -> gtk
     let dnd_row = plain_row(
         tr(msg!("Do Not Disturb")),
         Some(tr(msg!(
-            "Notifications wait silently until you switch it off"
+            "Notifications wait silently until you turn it off"
         ))),
         &dnd,
     );
@@ -269,9 +269,7 @@ async fn send_test(panel: Rc<Panel>) {
             .notify(
                 &server,
                 tr(msg!("This is how notifications look")),
-                tr(msg!(
-                    "Change them on the Notifications page of Sway Things."
-                )),
+                tr(msg!("Change them on the Notifications page of Sway Things")),
             )
             .await;
         if let Err(error) = sent {
@@ -385,7 +383,7 @@ fn dnd_subtitle(seen: &Seen, files: Option<&Files>) -> String {
     match &seen.server {
         None => tr(msg!("No notification daemon runs")).to_owned(),
         Some(server) if seen.dnd.is_none() => trf(
-            msg!("{daemon} has no Do Not Disturb that Sway Things can switch"),
+            msg!("{daemon} has no Do Not Disturb that Sway Things can turn on"),
             &[("daemon", &server.name)],
         ),
         Some(server) if server.daemon == Daemon::Mako && !mako_hides(files) => tr(msg!(
@@ -393,7 +391,7 @@ fn dnd_subtitle(seen: &Seen, files: Option<&Files>) -> String {
              [mode=do-not-disturb] section of your own"
         ))
         .to_owned(),
-        Some(_) => tr(msg!("Notifications wait silently until you switch it off")).to_owned(),
+        Some(_) => tr(msg!("Notifications wait silently until you turn it off")).to_owned(),
     }
 }
 
@@ -501,7 +499,11 @@ fn notes(
         );
         notes.push(note(
             message::Kind::Warning,
-            tr(msg!("swaync runs with its own config. For these settings to reach it, start it like this instead, or choose it under Start with sway after removing the line that starts it:")),
+            tr(msg!(
+                "swaync runs with its own config. For these settings to reach it, start it \
+                     like this instead, or remove the line that starts it and choose it under \
+                     “Start with sway”:"
+            )),
             Some(&command),
             &[],
         ));
@@ -519,7 +521,10 @@ fn notes(
         notes.push(note(
             message::Kind::Warning,
             &trf(
-                msg!("swaync {version} is built with GTK 3: Frosted glass and Rounded corners need swaync 0.12 or newer, and only the colors reach it."),
+                msg!(
+                    "swaync {version} is built with GTK 3, so only the colors reach it. “Frosted \
+                      glass” and “Rounded corners” need swaync 0.12 or newer."
+                ),
                 &[("version", &server.version)],
             ),
             None,
@@ -572,7 +577,8 @@ fn mako_note(files: &Files) -> Option<gtk::Widget> {
             "\n{}",
             trf(
                 msg!(
-                    "The file of Sway Things lands in {target}, where the folder of mako's config points."
+                    "The file of Sway Things lands in {target}, where the folder of mako's config \
+                     points"
                 ),
                 &[("target", &target.display())],
             )
@@ -603,14 +609,15 @@ fn offer(model: &Model) -> gtk::Widget {
         return note(
             message::Kind::Warning,
             tr(msg!(
-                "No notification daemon runs, and none is installed. Install mako, for instance, then start it here."
+                "No notification daemon runs, and none is installed. Install one, such as mako, \
+                 then start it here."
             )),
             None,
             &[],
         );
     };
     let text = tr(msg!(
-        "No notification daemon runs, and your sway config starts none."
+        "No notification daemon runs, and your sway config starts none"
     ));
     let button = gtk::Button::with_label(&trf(
         msg!("Start {daemon} with Sway"),
@@ -633,7 +640,8 @@ fn offer(model: &Model) -> gtk::Widget {
 fn import_note(model: &Model, files: &Files) -> gtk::Widget {
     let text = trf(
         msg!(
-            "Start from your own swaync config: the options of {file} that the page has go to its settings, the others are kept as they are. Your file isn't changed."
+            "Start from your own swaync config. The options of {file} that the page has go to its \
+             settings, and the others are kept as they are. Your file stays as it is."
         ),
         &[("file", &files.shown(&files.swaync_user_config))],
     );

@@ -238,7 +238,7 @@ fn actions(model: &Model, details: &Details, window: &gtk::Window) -> gtk::Box {
         if let Some(item) = item {
             let start = gtk::Button::with_label(tr(START_NOW));
             start.set_tooltip_text(Some(tr(msg!(
-                "Starts it now, as at login. If it runs already, it may start a second time"
+                "Starts it now, as at login. If it runs already, it may start a second time."
             ))));
             start.connect_clicked(glib::clone!(
                 #[weak]

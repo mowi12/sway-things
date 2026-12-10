@@ -102,15 +102,15 @@ fn server_text(server: Server) -> Option<String> {
         Server::Runs => return None,
         Server::StartedByConfig { file, line } => trf(
             msg!(
-                "swayosd-server isn't running, so these keys do nothing. Your config starts \
-                     it with sway at {place}: start it now with swayosd-server, or log in again."
+                "swayosd-server isn't running, so these keys do nothing. Your config starts it \
+                 with sway at {place}. Start it now with swayosd-server, or log in again."
             ),
             &[("place", &format!("{}:{line}", tilde(&file)))],
         ),
         Server::Unit(unit) => trf(
             msg!(
-                "swayosd-server isn't running, so these keys do nothing. The service {unit} \
-                     should start it: see systemctl --user status {unit}."
+                "swayosd-server isn't running, so these keys do nothing. The service {unit} should \
+                 start it. Run systemctl --user status {unit} to see why it didn't."
             ),
             &[("unit", &unit)],
         ),

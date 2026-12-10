@@ -444,7 +444,7 @@ fn our_line(index: usize, entry: &Entry, writable: bool) -> Line {
                 .map_or_else(|| id.clone(), |app| app.name.clone());
             let problem = installed
                 .is_none()
-                .then(|| tr(msg!("Not installed: it doesn't start")).to_owned());
+                .then(|| tr(msg!("Not installed, so it doesn't start")).to_owned());
             Line {
                 icon: Icon::App(installed.as_ref().and_then(|app| app.icon.clone())),
                 subtitle: tr(msg!("Added here")).to_owned(),
@@ -499,7 +499,7 @@ fn hand_line(line: &HandExec) -> Line {
     let number = line.line.to_string();
     let subtitle = match (line.runner.is_some(), line.always) {
         (true, _) => trf(
-            msg!("Your config, line {line}: starts the XDG autostart entries"),
+            msg!("Your config, line {line}, starts the XDG autostart entries"),
             &[("line", &number)],
         ),
         (false, true) => trf(
@@ -526,19 +526,14 @@ fn hand_line(line: &HandExec) -> Line {
         }
         None => {}
     }
-    notes.push(
-        tr(msg!(
-            "Sway Things doesn't change your config: edit the line there"
-        ))
-        .to_owned(),
-    );
+    notes.push(tr(msg!("Edit the line in your config")).to_owned());
     Line {
         icon: Icon::Command,
         title: line.command.clone(),
         command: true,
         subtitle,
         problem: None,
-        control: Control::Lock(tr(msg!("In your config: change it there")).to_owned()),
+        control: Control::Lock(tr(msg!("In your config, so change it there")).to_owned()),
         details: Details {
             title: line.command.clone(),
             icon: None,
@@ -564,13 +559,13 @@ fn starts_text(entry: &XdgEntry, runs: bool) -> String {
     match &entry.starts {
         Starts::Yes if runs => tr(msg!("Starts at login")).to_owned(),
         Starts::Yes => tr(msg!(
-            "Doesn't start: nothing runs the XDG autostart entries in this session"
+            "Doesn't start, because nothing runs the XDG autostart entries in this session"
         ))
         .to_owned(),
         Starts::Hidden => match entry.place {
             Place::Ours => tr(msg!("Switched off here")).to_owned(),
-            Place::User => tr(msg!("Switched off by your own file (Hidden=true)")).to_owned(),
-            Place::System => tr(msg!("Switched off by the system (Hidden=true)")).to_owned(),
+            Place::User => tr(msg!("Turned off by your own file with Hidden=true")).to_owned(),
+            Place::System => tr(msg!("Turned off by the system with Hidden=true")).to_owned(),
         },
         Starts::OnlyIn(desktops) => trf(
             msg!("Only for {desktops}"),
@@ -613,17 +608,17 @@ fn xdg_line(entry: &XdgEntry, runs: bool, hidden: &[String], writable: bool) -> 
     if entry.gnome_disabled && entry.starts == Starts::Yes {
         notes.push(
             tr(msg!(
-                "Only GNOME reads its X-GNOME-Autostart-enabled=false: it starts here anyway"
+                "Only GNOME reads its X-GNOME-Autostart-enabled=false, so it starts here anyway"
             ))
             .to_owned(),
         );
     }
     let (control, editor) = match entry.place {
         Place::User => {
-            notes.push(tr(msg!("Your own file: Sway Things doesn't change it")).to_owned());
+            notes.push(tr(msg!("Your own file, which stays as it is")).to_owned());
             (
                 Control::Lock(
-                    tr(msg!("Your own file: change it in ~/.config/autostart")).to_owned(),
+                    tr(msg!("Your own file. Change it in ~/.config/autostart.")).to_owned(),
                 ),
                 Some((entry.path.clone(), None)),
             )

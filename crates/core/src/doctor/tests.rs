@@ -1051,7 +1051,7 @@ fn a_missing_notification_daemon_is_reported() {
         one(&diagnosis, Code::NotificationDaemon)
             .message
             .english()
-            .contains("the bus starts mako")
+            .contains("The bus starts mako")
     );
 }
 

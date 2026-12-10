@@ -870,11 +870,11 @@ impl Editor {
         let mode = self.chosen_mode();
         let editing = self.state.borrow();
         let Some(keys) = editing.keys.clone() else {
-            return Err(tr(msg!("Press the keys of the shortcut.")).to_owned());
+            return Err(tr(msg!("Press the keys of the shortcut")).to_owned());
         };
         let action = self
             .action()
-            .ok_or_else(|| tr(msg!("Pick an app.")).to_owned())?;
+            .ok_or_else(|| tr(msg!("Pick an app")).to_owned())?;
         // The command of the binding being changed stays as written while what it does stays.
         let base = editing.base.clone();
         let kept = base
@@ -914,8 +914,8 @@ impl Editor {
             && !sway_things_core::sway_config::bindings::keys::leaves_typing(&line.combo)
         {
             return Err(tr(msg!(
-                "Add a modifier like Super or Ctrl: bound alone, this key would no longer type \
-                 in any app. Only keys like F1, Print or the media keys work alone."
+                "Add a modifier like Super or Ctrl. Bound alone, this key would no longer type in \
+                 any app. Only keys like F1, Print or the media keys work alone."
             ))
             .to_owned());
         }
@@ -961,7 +961,7 @@ impl Editor {
                     // The binding's own keys: nothing to say about them.
                     None
                 } else if texts.is_empty() {
-                    Some((Status::Free, tr(msg!("These keys are free.")).to_owned()))
+                    Some((Status::Free, tr(msg!("These keys are free")).to_owned()))
                 } else if blocked {
                     Some((Status::Blocked, texts.join("\n")))
                 } else {
@@ -1088,7 +1088,7 @@ impl Editor {
         let mode = self.chosen_mode();
         if held.is_empty() && mode == DEFAULT_MODE {
             self.taken_title.set_text(tr(msg!(
-                "Hold Super, Ctrl, Alt or Shift to see which keys are taken with them."
+                "Hold Super, Ctrl, Alt or Shift to see which keys are taken with them"
             )));
             self.taken_keys.set_visible(false);
             return;
@@ -1111,13 +1111,13 @@ impl Editor {
             .unwrap_or_default();
         self.taken_title.set_text(&if held.is_empty() {
             if keys.is_empty() {
-                tr(msg!("No key of this mode is taken yet.")).to_owned()
+                tr(msg!("No key of this mode is taken yet")).to_owned()
             } else {
                 tr(msg!("Taken in this mode without a modifier:")).to_owned()
             }
         } else if keys.is_empty() {
             trf(
-                msg!("No shortcut uses {modifiers} yet: every key is free."),
+                msg!("No shortcut uses {modifiers} yet, so every key is free"),
                 &[("modifiers", &modifiers)],
             )
         } else {

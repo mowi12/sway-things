@@ -321,7 +321,7 @@ impl ModeDialog {
         let listing = self.listing().ok_or_else(String::new)?;
         let enter = self
             .enter()
-            .ok_or_else(|| tr(msg!("Press the keys that enter the mode.")).to_owned())?;
+            .ok_or_else(|| tr(msg!("Press the keys that enter the mode")).to_owned())?;
         let start = if self.resize.is_active() {
             Start::Resize
         } else {
@@ -341,10 +341,11 @@ impl ModeDialog {
         )
         .map_err(|error| match error {
             ModeError::Name => tr(msg!(
-                "Give the mode a name: not \u{201c}default\u{201d}, without quotes, backslashes or $."
+                "Give the mode a name other than \u{201c}default\u{201d}, without quotes, \
+                 backslashes or $"
             ))
             .to_owned(),
-            ModeError::Exists => tr(msg!("There is a mode of this name already.")).to_owned(),
+            ModeError::Exists => tr(msg!("There is a mode of this name already")).to_owned(),
             ModeError::Line(error) => error.text().translated(),
         })?;
         Ok((items, new))

@@ -30,7 +30,7 @@ const FOCUS_FOLLOWS_MOUSE_CHOICES: &[Choice] = &[
 
 const MOUSE_WARPING: &str = "behavior.mouse_warping";
 const MOUSE_WARPING_CHOICES: &[Choice] = &[
-    Choice::new("output", msg!("Onto the screen that gets the focus")),
+    Choice::new("output", msg!("Onto the display that gets the focus")),
     Choice::new("container", msg!("Into the window that gets the focus")),
     Choice::new("none", msg!("Never")),
 ];
@@ -40,7 +40,7 @@ const FOCUS_WRAPPING_CHOICES: &[Choice] = &[
     Choice::new("yes", msg!("Wraps to the first window")),
     Choice::new("no", msg!("Stays at the last window")),
     Choice::new("force", msg!("Wraps inside every container")),
-    Choice::new("workspace", msg!("Wraps, never to another screen")),
+    Choice::new("workspace", msg!("Wraps, never to another display")),
 ];
 
 const FOCUS_ON_ACTIVATION: &str = "behavior.focus_on_window_activation";
@@ -63,7 +63,7 @@ const WORKSPACE_LAYOUT_CHOICES: &[Choice] = &[
 
 const DEFAULT_ORIENTATION: &str = "behavior.default_orientation";
 const DEFAULT_ORIENTATION_CHOICES: &[Choice] = &[
-    Choice::new("auto", msg!("By the shape of the screen")),
+    Choice::new("auto", msg!("By the shape of the display")),
     Choice::new("horizontal", msg!("Side by side")),
     Choice::new("vertical", msg!("One above the other")),
 ];
@@ -125,7 +125,7 @@ const MAX_SIZE: Size = Size {
         msg!("Maximum size of floating windows"),
     ),
     choices: &[
-        Choice::new("automatic", msg!("Automatic (all screens together)")),
+        Choice::new("automatic", msg!("Automatic (all displays together)")),
         Choice::new("none", msg!("No limit")),
         Choice::new("custom", msg!("Custom")),
     ],
@@ -543,7 +543,7 @@ pub(super) fn settings() -> Vec<Setting> {
         )
         .section(msg!("Focus"))
         .title(msg!("When an app asks for focus"))
-        .subtitle(msg!("E.g. a browser opening a link from another app"))
+        .subtitle(msg!("Such as a browser opening a link from another app"))
         .keywords(&[
             msg!("focus on window activation"),
             msg!("urgent"),
@@ -688,7 +688,7 @@ pub(super) fn settings() -> Vec<Setting> {
             .section(msg!("Fullscreen"))
             .title(msg!("Stay awake while a window is fullscreen"))
             .subtitle(msg!(
-                "Keeps the screen from locking or turning off, e.g. during a video"
+                "Keeps the screen from locking or turning off, such as during a video"
             ))
             .keywords(&[
                 msg!("inhibit idle"),

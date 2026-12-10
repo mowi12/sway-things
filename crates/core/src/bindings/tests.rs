@@ -273,11 +273,11 @@ fn swayosd_commands_are_described_with_their_display() {
         ),
         (
             "exec swayosd-client --monitor DP-1 --brightness +10",
-            "Brighten the screen, with an on-screen display",
+            "Brighten the display, with an on-screen display",
         ),
         (
             "exec /usr/bin/swayosd-client --brightness lower",
-            "Dim the screen, with an on-screen display",
+            "Dim the display, with an on-screen display",
         ),
         (
             "exec swayosd-client --playerctl play-pause",
@@ -336,7 +336,10 @@ fn commands_are_described_and_grouped() {
             "exec pactl set-sink-mute @DEFAULT_SINK@ toggle",
             "Mute or unmute the sound",
         ),
-        ("exec brightnessctl --min-value=1 set 5%-", "Dim the screen"),
+        (
+            "exec brightnessctl --min-value=1 set 5%-",
+            "Dim the display",
+        ),
         ("exec playerctl play-pause", "Play or pause"),
         ("exec swaylock -f", "Lock the screen"),
         (

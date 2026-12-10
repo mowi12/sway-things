@@ -154,7 +154,7 @@ impl AppPicker {
             self.show(
                 &[],
                 Some(tr(msg!(
-                    "Without a sway session, type the app's app_id or class."
+                    "Without a sway session, type the app's app_id or class"
                 ))),
             );
             return;
@@ -163,7 +163,7 @@ impl AppPicker {
         glib::spawn_future_local(async move {
             match read_open_apps(socket).await {
                 Ok(apps) if apps.is_empty() => {
-                    picker.show(&[], Some(tr(msg!("No app has a window open."))));
+                    picker.show(&[], Some(tr(msg!("No app has a window open"))));
                 }
                 Ok(apps) => picker.show(&apps, None),
                 Err(error) => picker.show(

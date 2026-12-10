@@ -143,7 +143,7 @@ pub(super) fn settings() -> Vec<Setting> {
             .section(msg!("Media keys"))
             .title(msg!("Brightness keys"))
             .subtitle(msg!(
-                "Screen brightness up and down with brightnessctl, also on the lock screen"
+                "Display brightness up and down with brightnessctl, also on the lock screen"
             ))
             .apply(Apply::Reload)
             .requires_tools(&["brightnessctl"])
@@ -180,7 +180,8 @@ pub(super) fn settings() -> Vec<Setting> {
             .title(msg!("Main modifier ($mod)"))
             .subtitle(msg!(
                 "The key the shortcuts Sway Things adds start with. Your config's own lines keep \
-                 the $mod they were read with: sway replaces a variable when it reads a line"
+                 the $mod they were read with, because sway replaces a variable when it reads a \
+                 line."
             ))
             .apply(Apply::Reload)
             .keywords(&[
