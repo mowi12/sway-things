@@ -3,49 +3,6 @@
 > Part of the [UX Concept](UX-Concept.md), which has what every page shares (window layout, rows, navigation, the apply
 > model, indicators). How the pages of the sidebar's Desktop group behave beyond the rows of their settings.
 
-## Workspaces
-
-The numbered workspaces you reach with `$mod+1` … `$mod+0`, and where they are.
-
-- **Place workspaces:** a choice for the whole page.
-  - _Off (sway decides)_, the default: sway's own behavior, a new workspace on the display with the focus. Nothing is
-    placed, and the map is hidden.
-  - _Round robin, left to right_: 1 on the first display, 2 on the second, … (1 3 5 · 2 4 6 with two).
-  - _A block per display_: 1–5 on the first of two displays, 6–10 on the second.
-  - _All on one display (the laptop's, or the leftmost)_.
-  - _Fixed, as you arrange them_: remembered for each combination of displays; one seen for the first time starts round
-    robin.
-
-  A rule is worked out again for whatever displays are connected, so it fits at home, at the office and on the laptop
-  alone without any setup per combination. A display that shows another one's picture takes no workspaces: while a rule
-  places them, starting or ending a picture places them anew and reloads sway at once, without asking (sway keeps the
-  displays it was told for each workspace until it reloads, and a number that still led onto the picture would hide it),
-  so no number leads onto the picture and every number is back on its display when the picture ends. After placing,
-  every display shows one of its own workspaces, so the number of another display's workspace never leads there.
-- **Workspaces placed:** how many, from 1 (default 10, up to 20). sway's own keys reach 1 to 10; keys for more can be
-  added on Keyboard Shortcuts.
-- **The map:** below the rows, a card per display from left to right (two displays of one brand with their connector)
-  with the numbers it holds. A click on a number sends it to the next display, dragging puts it on another card; either
-  makes the placement _Fixed_, starting from what the rule gave. With one display there is nothing to arrange, and the
-  map says so.
-- **Applied:** open workspaces move at once. sway only adds to the displays it knows for a workspace, so the ones that
-  aren't open follow with the next reload: the change waits for it like other settings, with the reload banner.
-- **When displays come and go:** every workspace gets the other displays after its own, from left to right
-  (`workspace 3 output DP-1 eDP-1`). Unplugging a display moves its workspaces to the next one; plugging it back in
-  moves them back. With kanshi, each combination places the workspaces again as the rule says; every start and reload of
-  sway does too. Without kanshi, a combination seen for the first time is placed at the next start or reload.
-- **New workspaces:** _Layout of new workspaces_, _Split of new workspaces_ and _Back and forth_, which were on Window
-  Behavior.
-- **Names:** a row per number, 1 to 10 or as many as are placed, with a name field and an emoji button (GTK's emoji
-  chooser) that puts the emoji in front of the name or in place of the one there; any text works, a Nerd Font glyph too.
-  The bar then shows _🌐 web_ in place of _1_, still in the order of the numbers, and the map shows the name under the
-  number. A named workspace keeps its name through `$mod+N` and `$mod+Shift+N`, which Sway Things then binds itself; a
-  key of the user's own that reaches it by number only (`$mod+F1` to `workspace 1`) is named in a warning above the
-  rows, since it would open the workspace without its name. A name the user's config gives through its keys shows as
-  _Named “web” in your config_ until it is changed here. Applied at once: open workspaces are renamed. With the user's
-  own waybar, whose files Sway Things never changes, a format that shows the numbers only (`{index}`) gets a note with
-  its file and line and what to put there (`{name}`, or `{index} {name}`).
-
 ## Keyboard Shortcuts
 
 GNOME Settings' _Keyboard Shortcuts_ is the model: a quiet list to find a key and what it does, with everything else one

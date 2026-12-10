@@ -180,8 +180,8 @@ font \"Inter \\\"Display\\\" $$11\"
         text(&files, ConfigFile::Behavior),
         format!(
             "{HEADER}\
-focus_follows_mouse always
 workspace_layout tabbed
+focus_follows_mouse always
 "
         )
     );

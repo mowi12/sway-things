@@ -24,7 +24,8 @@ restating them. Keep it that way: a fact belongs in one place.
 - `wiki/Sway-Reference.md`: verified facts about sway, SwayFX and the distributions, with sources; links to the pages of
   the other tools `Sway-Reference-Session-Tools`, `-Services` and `-Desktop-Integration`
 - `wiki/UX-Concept.md`: how the app behaves: window layout, rows, navigation, apply model, indicators, first run,
-  theming; links to the pages of each sidebar group `UX-Devices`, `UX-Appearance`, `UX-Desktop` and `UX-System`
+  theming; links to the pages of each sidebar group `UX-Devices`, `UX-Connections`, `UX-Screens`, `UX-Appearance`,
+  `UX-Desktop` and `UX-System`
 - `wiki/Branding.md`: the logo, its files, colors and typeface
 - `wiki/Feature-Catalog.md`: the full feature scope per page (unordered), with the status of every item
 - `wiki/Roadmap.md`: how work continues, v1.0 criteria

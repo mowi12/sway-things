@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-10 23:13+0100\n"
+"POT-Creation-Date: 2026-12-10 23:37+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -8828,6 +8828,14 @@ msgstr ""
 
 #: crates/core/src/registry/page.rs
 msgid "Devices"
+msgstr ""
+
+#: crates/core/src/registry/page.rs
+msgid "Connections"
+msgstr ""
+
+#: crates/core/src/registry/page.rs
+msgid "Screens"
 msgstr ""
 
 #: crates/core/src/registry/page.rs

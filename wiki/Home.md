@@ -40,10 +40,12 @@ This wiki is for developers, human and AI. The user-facing overview is the [READ
 | ↳ [Services](Sway-Reference-Services.md) | BlueZ, NetworkManager, CUPS, SANE, power, logind, timedated, localed |
 | ↳ [Desktop integration](Sway-Reference-Desktop-Integration.md) | Apps and autostart, environment, portals |
 | [UX Concept](UX-Concept.md) | Window layout, rows, navigation, search, apply model, indicators, first run, theming |
-| ↳ [Devices](UX-Devices.md) | Input devices, Displays, Sound, Bluetooth, Network, Printers & Scanners |
+| ↳ [Devices](UX-Devices.md) | Input devices, Sound |
+| ↳ [Connections](UX-Connections.md) | Bluetooth, Network, Printers & Scanners |
+| ↳ [Screens](UX-Screens.md) | Displays, Workspaces, Brightness & Night Light |
 | ↳ [Appearance](UX-Appearance.md) | Windows, Bar |
-| ↳ [Desktop](UX-Desktop.md) | Workspaces, Keyboard Shortcuts, Apps & Autostart, Screenshots & Clipboard, Notifications |
-| ↳ [System](UX-System.md) | Brightness & Night Light, Power & Lock, Region & Time, Environment |
+| ↳ [Desktop](UX-Desktop.md) | Keyboard Shortcuts, Apps & Autostart, Screenshots & Clipboard, Notifications |
+| ↳ [System](UX-System.md) | Power & Lock, Region & Time, Environment |
 | [Branding](Branding.md) | The logo, its files, colors, typeface and rules |
 | [Roadmap](Roadmap.md) | How work continues, v1.0 criteria |
 | [Releasing](Releasing.md) | The release steps and the dry run |

@@ -82,20 +82,29 @@ other pages below are planned.
 - **Mouse & Touchpad:** speed, acceleration, scrolling, tap to click, per-device settings, a test area
 - **Keyboard:** layouts and variants, layout switching shortcut, Caps Lock and other XKB options, key repeat
 - **Cursor & Tablet:** cursor theme and size, hiding the cursor, mapping a tablet or touchscreen to a display
-- **Displays:** drag-and-drop arrangement, resolution, scale, rotation, mirroring, profiles (kanshi), built-in display
-  off when the lid closes at a desk
 - **Sound:** output and input devices, volume, per-app volume, device profiles
-- **Bluetooth:** turning it on and off, finding, pairing and connecting devices
+
+### Connections
+
 - **Network:** Wi-Fi networks and their passwords, hidden networks, wired and VPN connections, VPN sign-in
+- **Bluetooth:** turning it on and off, finding, pairing and connecting devices
 - **Printers & Scanners:** driverless printers added in a click, their state and ink, the default printer and the print
   queue; the scanners SANE finds, and scans into images or PDF
+
+### Screens
+
+- **Displays:** drag-and-drop arrangement, resolution, scale, rotation, mirroring, profiles (kanshi), built-in display
+  off when the lid closes at a desk
+- **Workspaces:** names and icons, placement on displays, a map of the workspaces
+- **Wallpaper:** an image, a collection whose pictures take turns (at login, daily or every few minutes), or a color,
+  for all displays or one, with a preview of the displays and a picture browser
+- **Brightness & Night Light:** screen, external monitor and keyboard brightness, a night light with wlsunset or
+  gammastep
 
 ### Appearance
 
 - **Windows:** focus colors, color presets such as Catppuccin or Nord, borders, gaps (also per workspace), title bars,
   an opacity per app, SwayFX effects (blur, shadows, rounded corners)
-- **Wallpaper:** an image, a collection whose pictures take turns (at login, daily or every few minutes), or a color,
-  for all displays or one, with a preview of the displays and a picture browser
 - **Apps Look & Feel:** light or dark style, GTK theme, icons, fonts, text size and font rendering (Qt themes planned)
 - **Bar:** waybar or swaybar, items in lanes and groups from a picker, looks, a preview over your wallpaper, templates
   such as a pomodoro timer or the usage limits of Claude Code and Codex
@@ -104,7 +113,6 @@ other pages below are planned.
 
 - **Window Behavior:** focus follows the mouse, focus wrapping, floating windows, dragging tiled windows, popups during
   fullscreen, XWayland
-- **Workspaces:** names and icons, placement on displays, a map of the workspaces
 - **Keyboard Shortcuts:** every binding in one searchable list, editing without touching your files, conflicts, binding
   modes such as the resize mode, media keys with an on-screen display, a cheat sheet to print or export as PDF
 - **Notifications:** Do Not Disturb, the daemon that runs, look and behavior of mako and swaync
@@ -114,8 +122,6 @@ other pages below are planned.
 ### System
 
 - **Power & Lock:** idle timeouts, lock screen, power profile, battery, what the lid and the power button do
-- **Brightness & Night Light:** screen, external monitor and keyboard brightness, a night light with wlsunset or
-  gammastep
 - **Region & Time:** time zone, automatic time and time zone, language and formats
 - **Accessibility**
 - **Environment:** Wayland variables for older apps, environment variables, the XDG portal check, screen sharing

@@ -9,9 +9,13 @@ use crate::msg;
 /// A group of pages in the sidebar.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Group {
-    /// Input devices, displays, sound and connections
+    /// Input devices and sound
     Devices,
-    /// How windows, the desktop and apps look
+    /// Networks and the devices found and connected over them
+    Connections,
+    /// The displays and what each one shows
+    Screens,
+    /// How windows, apps and the bar look
     Appearance,
     /// How the desktop behaves
     Desktop,
@@ -21,12 +25,21 @@ pub enum Group {
 
 impl Group {
     /// Every group, in sidebar order.
-    pub const ALL: [Self; 4] = [Self::Devices, Self::Appearance, Self::Desktop, Self::System];
+    pub const ALL: [Self; 6] = [
+        Self::Devices,
+        Self::Connections,
+        Self::Screens,
+        Self::Appearance,
+        Self::Desktop,
+        Self::System,
+    ];
 
     /// The heading of the group in the sidebar.
     pub const fn title(self) -> Msg {
         match self {
             Self::Devices => msg!("Devices"),
+            Self::Connections => msg!("Connections"),
+            Self::Screens => msg!("Screens"),
             Self::Appearance => msg!("Appearance"),
             Self::Desktop => msg!("Desktop"),
             Self::System => msg!("System"),
@@ -50,28 +63,30 @@ pub enum Page {
     Keyboard,
     /// Cursor & Tablet
     CursorTablet,
-    /// Displays
-    Displays,
     /// Sound
     Sound,
-    /// Bluetooth
-    Bluetooth,
     /// Network
     Network,
+    /// Bluetooth
+    Bluetooth,
     /// Printers & Scanners
     PrintersScanners,
-    /// Windows, including the SwayFX effects
-    Windows,
+    /// Displays
+    Displays,
+    /// Workspaces
+    Workspaces,
     /// Wallpaper
     Wallpaper,
+    /// Brightness & Night Light
+    BrightnessNightLight,
+    /// Windows, including the SwayFX effects
+    Windows,
     /// Apps Look & Feel
     AppsLookFeel,
     /// Bar
     Bar,
     /// Window Behavior
     WindowBehavior,
-    /// Workspaces
-    Workspaces,
     /// Keyboard Shortcuts
     KeyboardShortcuts,
     /// Notifications
@@ -82,8 +97,6 @@ pub enum Page {
     ScreenshotsClipboard,
     /// Power & Lock
     PowerLock,
-    /// Brightness & Night Light
-    BrightnessNightLight,
     /// Region & Time
     RegionTime,
     /// Accessibility
@@ -100,23 +113,23 @@ impl Page {
         Self::MouseTouchpad,
         Self::Keyboard,
         Self::CursorTablet,
-        Self::Displays,
         Self::Sound,
-        Self::Bluetooth,
         Self::Network,
+        Self::Bluetooth,
         Self::PrintersScanners,
-        Self::Windows,
+        Self::Displays,
+        Self::Workspaces,
         Self::Wallpaper,
+        Self::BrightnessNightLight,
+        Self::Windows,
         Self::AppsLookFeel,
         Self::Bar,
         Self::WindowBehavior,
-        Self::Workspaces,
         Self::KeyboardShortcuts,
         Self::Notifications,
         Self::AppsAutostart,
         Self::ScreenshotsClipboard,
         Self::PowerLock,
-        Self::BrightnessNightLight,
         Self::RegionTime,
         Self::Accessibility,
         Self::Environment,
@@ -165,23 +178,20 @@ impl Page {
     /// The sidebar group of the page.
     pub const fn group(self) -> Group {
         match self {
-            Self::MouseTouchpad
-            | Self::Keyboard
-            | Self::CursorTablet
-            | Self::Displays
-            | Self::Sound
-            | Self::Bluetooth
-            | Self::Network
-            | Self::PrintersScanners => Group::Devices,
-            Self::Windows | Self::Wallpaper | Self::AppsLookFeel | Self::Bar => Group::Appearance,
+            Self::MouseTouchpad | Self::Keyboard | Self::CursorTablet | Self::Sound => {
+                Group::Devices
+            }
+            Self::Network | Self::Bluetooth | Self::PrintersScanners => Group::Connections,
+            Self::Displays | Self::Workspaces | Self::Wallpaper | Self::BrightnessNightLight => {
+                Group::Screens
+            }
+            Self::Windows | Self::AppsLookFeel | Self::Bar => Group::Appearance,
             Self::WindowBehavior
-            | Self::Workspaces
             | Self::KeyboardShortcuts
             | Self::Notifications
             | Self::AppsAutostart
             | Self::ScreenshotsClipboard => Group::Desktop,
             Self::PowerLock
-            | Self::BrightnessNightLight
             | Self::RegionTime
             | Self::Accessibility
             | Self::Environment
