@@ -73,9 +73,8 @@ impl OutputPicker {
     /// A picker with only "All displays".
     pub fn new() -> Self {
         let title = gtk::Label::new(Some(tr(msg!("Settings for"))));
-        title.set_xalign(0.0);
         title.set_hexpand(true);
-        title.set_wrap(true);
+        crate::widgets::text::wrap(&title);
         title.add_css_class("st-row-title");
         let labels = gtk::StringList::new(&[tr(ALL_DISPLAYS)]);
         let dropdown = gtk::DropDown::new(Some(labels.clone()), gtk::Expression::NONE);

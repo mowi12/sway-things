@@ -300,8 +300,7 @@ fn pick_row(ctx: &Ctx, modules: &Modules, pick: Pick) -> (gtk::ListBoxRow, Strin
     title_label.add_css_class("heading");
     texts.append(&title_label);
     let description_label = gtk::Label::new(Some(description));
-    description_label.set_xalign(0.0);
-    description_label.set_wrap(true);
+    crate::widgets::text::wrap(&description_label);
     description_label.add_css_class(crate::style::DIM);
     texts.append(&description_label);
     if let Some(sample) = &sample {

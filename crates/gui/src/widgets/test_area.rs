@@ -68,10 +68,9 @@ impl TestArea {
         let imp = area.imp();
 
         let hint = gtk::Label::new(Some(tr(msg!("Click, double-click or tap here"))));
-        hint.set_wrap(true);
-        hint.set_justify(gtk::Justification::Center);
+        crate::widgets::text::wrap_centered(&hint);
         imp.last.set_text(tr(msg!("No click yet")));
-        imp.last.set_wrap(true);
+        crate::widgets::text::wrap_centered(&imp.last);
         imp.last.add_css_class(crate::style::DIM);
         imp.pad.set_orientation(gtk::Orientation::Vertical);
         imp.pad.set_spacing(8);

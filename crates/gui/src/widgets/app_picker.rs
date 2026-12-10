@@ -38,8 +38,7 @@ impl AppPicker {
             "Apps with open windows"
         )))]);
         let hint = gtk::Label::new(None);
-        hint.set_xalign(0.0);
-        hint.set_wrap(true);
+        crate::widgets::text::wrap(&hint);
         hint.set_max_width_chars(40);
         hint.add_css_class(style::DIM);
         let entry = gtk::Entry::new();

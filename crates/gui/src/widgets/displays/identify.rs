@@ -59,8 +59,7 @@ fn number_window(number: usize, label: &str) -> gtk::Window {
     shown_number.add_css_class("st-identify-number");
     let name = gtk::Label::new(Some(label));
     name.add_css_class("st-identify-name");
-    name.set_wrap(true);
-    name.set_justify(gtk::Justification::Center);
+    crate::widgets::text::wrap_centered(&name);
     let content = gtk::Box::new(gtk::Orientation::Vertical, 6);
     content.append(&shown_number);
     content.append(&name);

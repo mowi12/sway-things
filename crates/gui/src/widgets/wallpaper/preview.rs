@@ -36,7 +36,7 @@ impl Ui {
         let heading = crate::widgets::list::heading_label(tr(msg!("Displays")));
         heading.set_hexpand(true);
         let same_label = gtk::Label::new(Some(tr(msg!("Same wallpaper on all displays"))));
-        same_label.set_wrap(true);
+        crate::widgets::text::wrap(&same_label);
         same_label.set_xalign(1.0);
         self.same
             .update_property(&[gtk::accessible::Property::Label(tr(msg!(

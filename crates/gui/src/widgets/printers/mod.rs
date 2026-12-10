@@ -466,9 +466,7 @@ impl PrintersPage {
         imp.controls.set_orientation(gtk::Orientation::Vertical);
 
         for (label, class) in [(&imp.error, "error"), (&imp.note, style::DIM)] {
-            label.set_xalign(0.0);
-            label.set_wrap(true);
-            label.set_wrap_mode(gtk::pango::WrapMode::WordChar);
+            crate::widgets::text::wrap(label);
             label.set_margin_bottom(12);
             label.add_css_class(class);
             label.set_visible(false);

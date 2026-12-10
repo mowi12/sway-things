@@ -234,9 +234,7 @@ impl Dialog {
 /// A centered label that wraps, for plain text.
 fn centered(text: &str) -> gtk::Label {
     let label = gtk::Label::new(Some(text));
-    label.set_wrap(true);
-    label.set_wrap_mode(gtk::pango::WrapMode::WordChar);
-    label.set_justify(gtk::Justification::Center);
+    crate::widgets::text::wrap_centered(&label);
     label.set_max_width_chars(40);
     label
 }

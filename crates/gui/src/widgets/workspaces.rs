@@ -43,8 +43,7 @@ impl WorkspaceMap {
         let cards = gtk::Box::new(gtk::Orientation::Horizontal, 12);
         cards.set_homogeneous(true);
         let note = gtk::Label::new(None);
-        note.set_xalign(0.0);
-        note.set_wrap(true);
+        crate::widgets::text::wrap(&note);
         note.add_css_class(style::DIM);
         let root = gtk::Box::new(gtk::Orientation::Vertical, 12);
         root.add_css_class("st-workspace-map");

@@ -20,8 +20,7 @@ pub fn row(ctx: &Rc<Ctx>) -> gtk::Widget {
     let title = gtk::Label::new(Some(tr(msg!("Files Sway Things writes"))));
     title.set_xalign(0.0);
     let subtitle = gtk::Label::new(None);
-    subtitle.set_xalign(0.0);
-    subtitle.set_wrap(true);
+    crate::widgets::text::wrap(&subtitle);
     subtitle.add_css_class(crate::style::DIM);
     subtitle.add_css_class("st-row-detail");
     let texts = gtk::Box::new(gtk::Orientation::Vertical, 2);
@@ -75,11 +74,9 @@ fn open(ctx: &Ctx, anchor: &gtk::Widget) {
         page.add_css_class("st-bar-file");
         let head = gtk::Box::new(gtk::Orientation::Horizontal, 8);
         let location = gtk::Label::new(Some(&tilde(&path)));
-        location.set_xalign(0.0);
         location.set_hexpand(true);
         location.set_selectable(true);
-        location.set_wrap(true);
-        location.set_wrap_mode(gtk::pango::WrapMode::WordChar);
+        crate::widgets::text::wrap(&location);
         location.add_css_class("monospace");
         location.add_css_class(crate::style::DIM);
         let copy = gtk::Button::with_label(tr(msg!("Copy Path")));
@@ -101,8 +98,7 @@ fn open(ctx: &Ctx, anchor: &gtk::Widget) {
         "What Sway Things writes for the settings now. Change the bar on this page; hand edits \
          of these files are overwritten. Your own Waybar config is never written."
     ))));
-    note.set_xalign(0.0);
-    note.set_wrap(true);
+    crate::widgets::text::wrap(&note);
     note.add_css_class(crate::style::DIM);
     let content = gtk::Box::new(gtk::Orientation::Vertical, 10);
     content.add_css_class("st-bar-dialog-content");

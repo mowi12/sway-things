@@ -79,8 +79,7 @@ impl Preview {
             &[button.upcast_ref()],
         ));
         let error = gtk::Label::new(None);
-        error.set_xalign(0.0);
-        error.set_wrap(true);
+        crate::widgets::text::wrap(&error);
         error.set_visible(false);
         action.append(&message::wrap(message::Kind::Error, &error));
         let preview = Self {

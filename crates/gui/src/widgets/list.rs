@@ -59,8 +59,7 @@ pub fn compact(list: &gtk::ListBox) {
 
 /// Styles `label` as the hint shown in place of an empty list, hidden until it has a text.
 pub fn hint(label: &gtk::Label) {
-    label.set_xalign(0.0);
-    label.set_wrap(true);
+    crate::widgets::text::wrap(label);
     label.add_css_class(style::DIM);
     label.add_css_class("st-section-hint");
     label.set_visible(false);

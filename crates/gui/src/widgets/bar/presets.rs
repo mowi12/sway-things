@@ -375,8 +375,7 @@ fn card(ctx: &Rc<Ctx>, preset: &'static Preset, toast: &Toast, swayfx: bool) -> 
     heading.append(&title);
     heading.append(&pill);
     let description = gtk::Label::new(Some(tr(preset.description)));
-    description.set_xalign(0.0);
-    description.set_wrap(true);
+    crate::widgets::text::wrap(&description);
     description.set_lines(2);
     description.set_max_width_chars(22);
     description.set_ellipsize(gtk::pango::EllipsizeMode::End);

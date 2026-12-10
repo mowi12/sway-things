@@ -42,8 +42,7 @@ impl WindowPresets {
         let hint = gtk::Label::new(Some(tr(msg!(
             "Set every window color below to a known palette at once"
         ))));
-        hint.set_xalign(0.0);
-        hint.set_wrap(true);
+        crate::widgets::text::wrap(&hint);
         hint.add_css_class(crate::style::DIM);
         root.append(&hint);
         let flow = gtk::FlowBox::new();

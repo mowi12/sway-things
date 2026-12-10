@@ -28,9 +28,7 @@ pub fn plain_row(title: &str, subtitle: Option<&str>, control: &impl IsA<gtk::Wi
     let mut child = texts.first_child();
     while let Some(widget) = child {
         if let Some(label) = widget.downcast_ref::<gtk::Label>() {
-            label.set_xalign(0.0);
-            label.set_wrap(true);
-            label.set_wrap_mode(gtk::pango::WrapMode::WordChar);
+            crate::widgets::text::wrap(label);
         }
         child = widget.next_sibling();
     }

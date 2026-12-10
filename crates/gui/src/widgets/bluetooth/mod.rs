@@ -444,7 +444,7 @@ impl BluetoothPage {
         // Its explanations of a block are longer than a line.
         imp.power_subtitle
             .set_ellipsize(gtk::pango::EllipsizeMode::None);
-        imp.power_subtitle.set_wrap(true);
+        crate::widgets::text::wrap(&imp.power_subtitle);
 
         self.build_visible_row(&section);
         imp.controls.append(&section);

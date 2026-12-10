@@ -11,9 +11,8 @@ use crate::style;
 /// A folding part titled `title`, folded.
 pub fn expander(title: &str) -> gtk::Expander {
     let label = gtk::Label::new(Some(title));
-    label.set_xalign(0.0);
     label.set_hexpand(true);
-    label.set_wrap(true);
+    crate::widgets::text::wrap(&label);
     let chevron = gtk::Image::from_icon_name(icon_name(false));
     chevron.add_css_class(style::DIM);
     chevron.set_accessible_role(gtk::AccessibleRole::Presentation);

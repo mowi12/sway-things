@@ -44,12 +44,10 @@ impl Mirroring {
             "Its own content, or the picture of another display, like a projector showing the \
              laptop's screen"
         ))));
-        subtitle.set_xalign(0.0);
-        subtitle.set_wrap(true);
+        crate::widgets::text::wrap(&subtitle);
         subtitle.add_css_class(crate::style::DIM);
         let note = gtk::Label::new(None);
-        note.set_xalign(0.0);
-        note.set_wrap(true);
+        crate::widgets::text::wrap(&note);
         note.add_css_class(crate::style::DIM);
         note.add_css_class("st-row-detail");
         let texts = gtk::Box::new(gtk::Orientation::Vertical, 3);

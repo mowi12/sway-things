@@ -80,8 +80,7 @@ impl AutostartList {
         let intro = gtk::Label::new(Some(tr(msg!(
             "The apps and commands that start when you log in"
         ))));
-        intro.set_xalign(0.0);
-        intro.set_wrap(true);
+        crate::widgets::text::wrap(&intro);
         intro.set_hexpand(true);
         intro.add_css_class(style::DIM);
         let bar = gtk::Box::new(gtk::Orientation::Horizontal, 12);

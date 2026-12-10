@@ -311,9 +311,7 @@ impl SettingRow {
         texts.set_hexpand(true);
         texts.set_valign(gtk::Align::Center);
         for label in [&imp.title, &imp.subtitle, &imp.line, &imp.note] {
-            label.set_xalign(0.0);
-            label.set_wrap(true);
-            label.set_wrap_mode(gtk::pango::WrapMode::WordChar);
+            crate::widgets::text::wrap(label);
         }
         // The title, then the reset, "This machine only" and ⋮ beside it once they apply.
         let title_line = gtk::Box::new(gtk::Orientation::Horizontal, 4);

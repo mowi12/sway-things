@@ -89,9 +89,7 @@ impl PageHeader {
         imp.description.set_text(description);
         imp.description.add_css_class(style::DIM);
         for label in [&imp.title, &imp.description] {
-            label.set_xalign(0.0);
-            label.set_wrap(true);
-            label.set_wrap_mode(gtk::pango::WrapMode::WordChar);
+            crate::widgets::text::wrap(label);
         }
         header
     }

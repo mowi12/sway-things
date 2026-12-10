@@ -188,10 +188,7 @@ fn subtitle() -> gtk::Label {
 
 /// A label for a note or an error under a section, hidden until it has a text.
 fn note(error: bool) -> gtk::Label {
-    let label = gtk::Label::new(None);
-    label.set_xalign(0.0);
-    label.set_wrap(true);
-    label.set_wrap_mode(gtk::pango::WrapMode::WordChar);
+    let label = crate::widgets::text::wrapped("");
     label.set_margin_top(8);
     label.set_visible(false);
     if !error {

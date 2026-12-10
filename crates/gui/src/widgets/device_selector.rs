@@ -89,9 +89,8 @@ impl DeviceSelector {
             layout.set_spacing(24);
         }
         imp.title.set_text(tr(msg!("Settings for")));
-        imp.title.set_xalign(0.0);
         imp.title.set_hexpand(true);
-        imp.title.set_wrap(true);
+        crate::widgets::text::wrap(&imp.title);
         imp.title.add_css_class("st-row-title");
         imp.title.set_parent(&selector);
 

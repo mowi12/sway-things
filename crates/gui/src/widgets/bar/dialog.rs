@@ -247,8 +247,7 @@ fn build(ctx: &Rc<Ctx>, anchor: &gtk::Widget, name: &str, add_to: Option<&'stati
         ))
         .to_owned(),
     }));
-    about.set_xalign(0.0);
-    about.set_wrap(true);
+    crate::widgets::text::wrap(&about);
     about.add_css_class(style::DIM);
     content.append(&about);
     let name_entry = creating.then(|| {
@@ -461,8 +460,7 @@ fn basic(content: &gtk::Box, form: &Rc<Form>, name: &str) -> bool {
 /// A row with `title` and `control` beside it.
 fn line(title: &str, control: &impl IsA<gtk::Widget>) -> gtk::Widget {
     let label = gtk::Label::new(Some(title));
-    label.set_xalign(0.0);
-    label.set_wrap(true);
+    crate::widgets::text::wrap(&label);
     label.set_hexpand(true);
     let control = control.as_ref();
     control.set_valign(gtk::Align::Center);
@@ -646,8 +644,8 @@ fn group_rows(form: &Rc<Form>) -> Vec<gtk::Widget> {
     } else {
         members.join(", ")
     }));
+    crate::widgets::text::wrap(&items);
     items.set_xalign(1.0);
-    items.set_wrap(true);
     items.add_css_class(style::DIM);
     let current = drawer_of(form);
     let drawer = gtk::Switch::new();
@@ -829,8 +827,7 @@ fn form(
     frame.set_child(Some(&text));
     content.append(&frame);
     let error = gtk::Label::new(None);
-    error.set_xalign(0.0);
-    error.set_wrap(true);
+    crate::widgets::text::wrap(&error);
     error.set_visible(false);
     Form {
         fields,
@@ -957,8 +954,7 @@ fn field_widget(field: &Field) -> &gtk::Widget {
 /// `widget` under a label, with the label as its accessible name.
 fn labeled(content: &gtk::Box, label: &str, widget: &impl IsA<gtk::Widget>) {
     let title = gtk::Label::new(Some(label));
-    title.set_xalign(0.0);
-    title.set_wrap(true);
+    crate::widgets::text::wrap(&title);
     content.append(&title);
     widget
         .as_ref()
@@ -969,8 +965,7 @@ fn labeled(content: &gtk::Box, label: &str, widget: &impl IsA<gtk::Widget>) {
 /// The preview under a format field, following what is typed.
 fn preview(entry: &gtk::Entry, name: &str) -> gtk::Label {
     let label = gtk::Label::new(None);
-    label.set_xalign(0.0);
-    label.set_wrap(true);
+    crate::widgets::text::wrap(&label);
     label.add_css_class(style::DIM);
     let name = name.to_owned();
     let weak = label.downgrade();

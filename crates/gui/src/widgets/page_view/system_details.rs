@@ -128,8 +128,7 @@ fn tool_row(line: &Line, manager_known: bool) -> gtk::Box {
     row.append(&top);
     if let Some(purpose) = line.purpose {
         let label = gtk::Label::new(Some(tr(purpose)));
-        label.set_xalign(0.0);
-        label.set_wrap(true);
+        crate::widgets::text::wrap(&label);
         label.add_css_class(style::DIM);
         row.append(&label);
     }
@@ -137,8 +136,7 @@ fn tool_row(line: &Line, manager_known: bool) -> gtk::Box {
         row.append(crate::widgets::CopyBlock::command(command).widget());
     } else if manager_known && line.value == sway_things_core::system::Value::NotInstalled {
         let label = gtk::Label::new(Some(tr(msg!("Not packaged for this distribution"))));
-        label.set_xalign(0.0);
-        label.set_wrap(true);
+        crate::widgets::text::wrap(&label);
         label.add_css_class(style::DIM);
         row.append(&label);
     }

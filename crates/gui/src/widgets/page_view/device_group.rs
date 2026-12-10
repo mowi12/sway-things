@@ -37,8 +37,7 @@ impl DeviceGroup {
         let selector = DeviceSelector::new(kind);
         list.append(&list_row(&selector));
         let hint = gtk::Label::new(Some(none_connected(kind)));
-        hint.set_xalign(0.0);
-        hint.set_wrap(true);
+        crate::widgets::text::wrap(&hint);
         hint.add_css_class("st-section-hint");
         hint.add_css_class(style::DIM);
         hint.set_visible(false);

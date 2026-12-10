@@ -247,8 +247,7 @@ impl Ui {
         let body = gtk::Box::new(gtk::Orientation::Vertical, 18);
         body.add_css_class("st-wallpaper");
         let error = gtk::Label::new(None);
-        error.set_xalign(0.0);
-        error.set_wrap(true);
+        crate::widgets::text::wrap(&error);
         error.set_visible(false);
         let notices = gtk::Box::new(gtk::Orientation::Vertical, 6);
 
@@ -676,10 +675,7 @@ impl Ui {
 
 /// A label that wraps, aligned to the start, with `class`.
 fn label(class: &str) -> gtk::Label {
-    let label = gtk::Label::new(None);
-    label.set_xalign(0.0);
-    label.set_wrap(true);
-    label.set_wrap_mode(gtk::pango::WrapMode::WordChar);
+    let label = crate::widgets::text::wrapped("");
     label.add_css_class(class);
     label
 }

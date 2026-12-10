@@ -29,9 +29,8 @@ impl Toast {
     /// A hidden note whose _Undo_ calls `undo`.
     pub fn new(undo: impl Fn() + 'static) -> Self {
         let label = gtk::Label::new(None);
-        label.set_xalign(0.0);
         label.set_hexpand(true);
-        label.set_wrap(true);
+        crate::widgets::text::wrap(&label);
         let undo_button = gtk::Button::with_label(tr(msg!("Undo")));
         undo_button.set_valign(gtk::Align::Center);
         let close = gtk::Button::from_icon_name("window-close-symbolic");

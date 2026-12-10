@@ -58,16 +58,13 @@ impl WorkspaceNames {
             "The bar shows the name in place of the number. With a name, $mod+number and \
              $mod+Shift+number go to the named workspace; the order stays by number"
         ))));
-        hint.set_xalign(0.0);
-        hint.set_wrap(true);
+        crate::widgets::text::wrap(&hint);
         hint.add_css_class(style::DIM);
         let warning = gtk::Label::new(None);
-        warning.set_xalign(0.0);
-        warning.set_wrap(true);
+        crate::widgets::text::wrap(&warning);
         warning.set_visible(false);
         let bar_note = gtk::Label::new(None);
-        bar_note.set_xalign(0.0);
-        bar_note.set_wrap(true);
+        crate::widgets::text::wrap(&bar_note);
         bar_note.set_selectable(true);
         bar_note.set_visible(false);
         let root = gtk::Box::new(gtk::Orientation::Vertical, 8);

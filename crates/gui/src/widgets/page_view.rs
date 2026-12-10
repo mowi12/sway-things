@@ -571,10 +571,8 @@ fn footer(model: &Model, files: BTreeSet<ConfigFile>) -> Option<gtk::Box> {
     for file in files {
         let path = tilde(&locations.path(file));
         let label = gtk::Label::new(Some(&path));
-        label.set_xalign(0.0);
         label.set_hexpand(true);
-        label.set_wrap(true);
-        label.set_wrap_mode(gtk::pango::WrapMode::WordChar);
+        crate::widgets::text::wrap(&label);
         label.set_selectable(true);
         // Selectable with the mouse, but not a stop for the keyboard, which would select it all.
         label.set_focusable(false);

@@ -54,6 +54,7 @@ mod sidebar;
 mod sound;
 pub(crate) mod tabs;
 mod test_area;
+pub(crate) mod text;
 mod toast;
 mod values;
 mod wallpaper;

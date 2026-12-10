@@ -151,8 +151,7 @@ fn switch(ctx: &Ctx, backend: Value, taken: Vec<String>) {
 /// A label that wraps.
 fn wrapped(text: &str) -> gtk::Label {
     let label = gtk::Label::new(Some(text));
-    label.set_xalign(0.0);
-    label.set_wrap(true);
+    crate::widgets::text::wrap(&label);
     label
 }
 

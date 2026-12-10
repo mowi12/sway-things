@@ -346,8 +346,7 @@ impl Preview {
         scroller.set_child(Some(&strip));
         root.append(&stage);
         let caption = gtk::Label::new(None);
-        caption.set_xalign(0.0);
-        caption.set_wrap(true);
+        crate::widgets::text::wrap(&caption);
         caption.add_css_class(crate::style::DIM);
         caption.add_css_class("st-row-detail");
         root.append(&caption);
