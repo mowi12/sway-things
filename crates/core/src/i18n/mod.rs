@@ -32,7 +32,7 @@ mod text;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
-pub use fill::{Arg, fill};
+pub use fill::{Arg, Rich, fill, fill_rich, is_verbatim};
 #[cfg(any(test, feature = "test-support"))]
 pub use mo::write as write_mo;
 pub use mo::{Catalog, MoError};
@@ -262,6 +262,17 @@ pub fn trf(msg: Msg, args: &[Arg<'_>]) -> String {
     fill(tr(msg), args)
 }
 
+/// The text of `msg` in the user's language with its verbatim parts marked, and the backticks
+/// that mark them left out: see [`Rich`].
+pub fn tr_rich(msg: Msg) -> Rich {
+    fill_rich(tr(msg), &[])
+}
+
+/// [`trf`] with the verbatim parts marked, for the app to set them apart: see [`Rich`].
+pub fn trf_rich(msg: Msg, args: &[Arg<'_>]) -> Rich {
+    fill_rich(tr(msg), args)
+}
+
 /// The text of `msg` for the count `n` in the user's language, or the English singular (for 1)
 /// or plural if it has no translation or [`init`] wasn't called.
 pub fn ntr(msg: MsgPlural, n: usize) -> &'static str {
@@ -276,6 +287,11 @@ pub fn ntr(msg: MsgPlural, n: usize) -> &'static str {
 /// in. The count is not filled in by itself: pass it as an argument like any other value.
 pub fn ntrf(msg: MsgPlural, n: usize, args: &[Arg<'_>]) -> String {
     fill(ntr(msg, n), args)
+}
+
+/// [`ntrf`] with the verbatim parts marked: see [`Rich`].
+pub fn ntrf_rich(msg: MsgPlural, n: usize, args: &[Arg<'_>]) -> Rich {
+    fill_rich(ntr(msg, n), args)
 }
 
 /// The directory of the catalogs: `$SWAY_THINGS_LOCALEDIR`, else the build's default.
