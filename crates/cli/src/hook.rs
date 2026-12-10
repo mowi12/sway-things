@@ -51,7 +51,7 @@ fn report_display_hook(
                 trf(
                     // TRANSLATORS: `sway-things hook displays` switched on a display because no
                     // other one was on.
-                    msg!("No display was on, so {display} was switched on."),
+                    msg!("No display was on, so {display} was turned on."),
                     &[("display", &name)]
                 )
             );
@@ -383,7 +383,7 @@ pub(super) async fn hook_waybar<V: Validate>(
             // To sway's log: two bars would show.
             io.warn(trf(
                 msg!(
-                    "A waybar with another config runs (process {pid}), so Sway Things doesn't \
+                    "A waybar with another config runs as process {pid}, so Sway Things doesn't \
                      start a second one. To use the bar of the Bar page, start it with: {line}"
                 ),
                 &[

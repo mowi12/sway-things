@@ -73,7 +73,7 @@ new mode, a rotation and switching an output off go through the safety net.
   display at a time. A new mode, a rotation and switching a display off are tried with the safety net. _Use this
   display_ says what happens to a display that is off when sway starts: if no other is on then, Sway Things switches it
   on again (also at a reload, so `$mod+Shift+c` brings a display back after undocking). A display that is on although it
-  is stored as off says _On for now: no other display was on_.
+  is stored as off says _On for now, because no other display was on_.
 - **Hotplug:** outputs appear and disappear live; the output picked stays picked while it is connected.
 - **Remembered per combination:** with kanshi installed, every combination of displays is remembered on its own: what is
   set on the page when it saves is kanshi's profile for that combination, and kanshi brings it back whenever those

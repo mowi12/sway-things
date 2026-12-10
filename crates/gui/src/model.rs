@@ -382,7 +382,7 @@ impl Model {
                 .map_err(|error| error.text().translated())
         })
         .await
-        .unwrap_or_else(|_| Err(tr(msg!("Your sway config can't be watched.")).to_owned()))?;
+        .unwrap_or_else(|_| Err(tr(msg!("Your sway config can't be watched")).to_owned()))?;
         Ok((applier, watch))
     }
 

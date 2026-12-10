@@ -164,21 +164,21 @@ msgstr ""
 msgid "Reverted {setting}."
 msgstr ""
 
-#: crates/cli/src/change.rs
+#: crates/cli/src/change.rs crates/gui/src/model/queue.rs
 #, rust-format
-msgid "{error}; the old value comes back when sway reloads its config"
+msgid "{error}. The old value comes back when sway reloads its config."
 msgstr ""
 
 #: crates/cli/src/change.rs
 #, rust-format
 msgid ""
 "{setting} can lock you out, so it is only changed after you keep it in a "
-"terminal; pass --yes to change it without asking"
+"terminal. Pass --yes to change it without asking."
 msgstr ""
 
 #: crates/cli/src/change.rs
 #, rust-format
-msgid "{setting} isn't stored by Sway Things; nothing to reset."
+msgid "{setting} isn't stored by Sway Things, so there is nothing to reset."
 msgstr ""
 
 #: crates/cli/src/change.rs
@@ -233,11 +233,11 @@ msgid "{first} {second}"
 msgstr ""
 
 #: crates/cli/src/change.rs
-msgid "sway isn't running; it takes effect when sway starts."
+msgid "sway isn't running. It takes effect when sway starts."
 msgstr ""
 
 #: crates/cli/src/change.rs
-msgid "It takes effect when sway reloads its config (swaymsg reload)."
+msgid "It takes effect when sway reloads its config with swaymsg reload."
 msgstr ""
 
 #: crates/cli/src/change.rs
@@ -250,7 +250,7 @@ msgstr ""
 
 #: crates/cli/src/change.rs
 #, rust-format
-msgid "Nothing was sent: it {requirement}."
+msgid "Nothing was sent, because it {requirement}."
 msgstr ""
 
 #: crates/cli/src/displays.rs
@@ -282,7 +282,7 @@ msgstr ""
 
 #: crates/cli/src/doctor.rs
 msgid ""
-"Only generated files that were changed outside Sway Things are left; add --"
+"Only generated files that were changed outside Sway Things are left. Add --"
 "overwrite to replace them."
 msgstr ""
 
@@ -292,8 +292,8 @@ msgstr ""
 
 #: crates/cli/src/doctor.rs
 msgid ""
-"Nothing was written: Sway Things is read-only until your config includes its "
-"files."
+"Nothing was written, because Sway Things is read-only until your config "
+"includes its files."
 msgstr ""
 
 #: crates/cli/src/doctor.rs
@@ -319,7 +319,7 @@ msgstr ""
 #. other one was on.
 #: crates/cli/src/hook.rs
 #, rust-format
-msgid "No display was on, so {display} was switched on."
+msgid "No display was on, so {display} was turned on."
 msgstr ""
 
 #: crates/cli/src/hook.rs
@@ -343,7 +343,7 @@ msgstr ""
 #: crates/cli/src/hook.rs
 #, rust-format
 msgid ""
-"A waybar with another config runs (process {pid}), so Sway Things doesn't "
+"A waybar with another config runs as process {pid}, so Sway Things doesn't "
 "start a second one. To use the bar of the Bar page, start it with: {line}"
 msgstr ""
 
@@ -383,8 +383,8 @@ msgstr ""
 #: crates/cli/src/lib.rs
 #, rust-format
 msgid ""
-"can't find {program}: install it next to sway-things or in PATH, or name it "
-"in {variable}"
+"can't find {program}. Install it next to sway-things or in PATH, or name it "
+"in {variable}."
 msgstr ""
 
 #: crates/cli/src/lib.rs
@@ -647,7 +647,7 @@ msgstr ""
 
 #: crates/core/src/apply/error.rs
 #, rust-format
-msgid "{key} has no safety net; change it directly"
+msgid "{key} has no safety net, so change it directly"
 msgstr ""
 
 #: crates/core/src/apply/error.rs crates/core/src/outputs/session.rs
@@ -664,8 +664,8 @@ msgstr ""
 #: crates/core/src/apply/error.rs
 #, rust-format
 msgid ""
-"{key} wasn't changed: kanshi sets up the displays and remembers it for the "
-"displays connected, so it changes only in a running sway session"
+"{key} wasn't changed, because kanshi sets up the displays and remembers it "
+"for the displays connected. It changes only in a running sway session."
 msgstr ""
 
 #: crates/core/src/apply/error.rs
@@ -2369,8 +2369,8 @@ msgstr ""
 #: crates/core/src/doctor/files.rs
 #, rust-format
 msgid ""
-"The generated files weren't checked with sway --validate: sway can't be run "
-"({reason})."
+"The generated files weren't checked with sway --validate, because sway can't "
+"be run: {reason}."
 msgstr ""
 
 #: crates/core/src/doctor/files.rs
@@ -2379,7 +2379,7 @@ msgstr ""
 
 #: crates/core/src/doctor/files.rs
 #, rust-format
-msgid "{name} isn't needed: no stored setting goes into it."
+msgid "{name} isn't needed, because no stored setting goes into it."
 msgstr ""
 
 #: crates/core/src/doctor/files.rs
@@ -2390,7 +2390,7 @@ msgstr ""
 #: crates/core/src/doctor/files.rs
 #, rust-format
 msgid ""
-"{name} was written by Sway Things; without knowing the compositor, it can't "
+"{name} was written by Sway Things. Without knowing the compositor, it can't "
 "be told whether it is up to date."
 msgstr ""
 
@@ -2402,14 +2402,14 @@ msgstr ""
 #: crates/core/src/doctor/files.rs
 #, rust-format
 msgid ""
-"{file} is out of date: it doesn't hold what Sway Things generates from the "
+"{file} is out of date. It doesn't hold what Sway Things generates from the "
 "stored settings for {compositor}."
 msgstr ""
 
 #: crates/core/src/doctor/files.rs
 #, rust-format
 msgid ""
-"{file} is out of date: it doesn't hold what Sway Things generates from the "
+"{file} is out of date. It doesn't hold what Sway Things generates from the "
 "stored settings."
 msgstr ""
 
@@ -2426,8 +2426,8 @@ msgstr ""
 
 #: crates/core/src/doctor/files.rs
 msgid ""
-"Move what you changed into your own config: fixing the file replaces it with "
-"what Sway Things generates."
+"Move what you changed into your own config, because fixing the file replaces "
+"it with what Sway Things generates."
 msgstr ""
 
 #: crates/core/src/doctor/files.rs
@@ -2438,7 +2438,7 @@ msgstr ""
 #: crates/core/src/doctor/files.rs
 #, rust-format
 msgid ""
-"Move it out of {directory}: the include line reads every *.conf file there, "
+"Move it out of {directory}. The include line reads every *.conf file there, "
 "and Sway Things needs the name."
 msgstr ""
 
@@ -2487,8 +2487,8 @@ msgstr ""
 
 #: crates/core/src/doctor/found.rs
 msgid ""
-"it isn't known which compositor to generate for: no sway session runs, and "
-"`sway --version` names none"
+"it isn't known which compositor to generate for, because no sway session "
+"runs and `sway --version` names none"
 msgstr ""
 
 #: crates/core/src/doctor/kanshi.rs
@@ -3038,7 +3038,7 @@ msgstr ""
 
 #: crates/core/src/doctor/report.rs
 #, rust-format
-msgid "Fix: {command} (your changes to the file are lost)"
+msgid "Fix: {command}. Your changes to the file are lost."
 msgstr ""
 
 #: crates/core/src/doctor/scanners.rs
@@ -3158,7 +3158,7 @@ msgstr ""
 #, rust-format
 msgid ""
 "Sway Things never edits your sway config. It writes its own files and needs "
-"one line in it. You have no sway config of your own yet: copy {system} to "
+"one line in it. You have no sway config of your own yet, so copy {system} to "
 "{config} first, then add this line at its end:"
 msgstr ""
 
@@ -3290,15 +3290,15 @@ msgstr ""
 #: crates/core/src/manifest/other.rs
 #, rust-format
 msgid ""
-"{file} is your own file: Sway Things doesn't change it, so its choice there "
-"doesn't take effect"
+"{file} is your own file and stays as it is, so the choice made here doesn't "
+"take effect"
 msgstr ""
 
 #: crates/core/src/manifest/other.rs
 #, rust-format
 msgid ""
-"{file} was changed outside Sway Things and is left as it is; delete it to "
-"have Sway Things write it again"
+"{file} was changed outside Sway Things and is left as it is. Delete it to "
+"have Sway Things write it again."
 msgstr ""
 
 #: crates/core/src/manifest/other.rs crates/core/src/night_light/mod.rs
@@ -7735,18 +7735,19 @@ msgstr ""
 #: crates/core/src/registry/link.rs
 #, rust-format
 msgid ""
-"unknown page {id}; the pages are {pages}, and a setting is opened by its key "
-"(input.keyboard.repeat_rate)"
+"unknown page {id}. The pages are {pages}, and a setting is opened by its "
+"key, such as input.keyboard.repeat_rate."
 msgstr ""
 
 #: crates/core/src/registry/link.rs
 #, rust-format
-msgid "unknown setting {key}; the keys of settings start with {keys}"
+msgid "unknown setting {key}. The keys of settings start with {keys}."
 msgstr ""
 
 #: crates/core/src/registry/link.rs
 #, rust-format
-msgid "unknown setting {key}; the settings that start with {prefix} are {keys}"
+msgid ""
+"unknown setting {key}. The settings that start with {prefix} are {keys}."
 msgstr ""
 
 #: crates/core/src/registry/lock_screen.rs
@@ -9455,9 +9456,9 @@ msgstr ""
 #: crates/core/src/registry/sway.rs
 #, rust-format
 msgid ""
-"{key}: {variants} variants for {layouts} layouts; each variant belongs to "
+"{key}: {variants} variants for {layouts} layouts. Each variant belongs to "
 "the layout at the same position, so remove the extra variants or add their "
-"layouts"
+"layouts."
 msgstr ""
 
 #: crates/core/src/registry/value.rs
@@ -9539,8 +9540,8 @@ msgstr ""
 
 #: crates/core/src/registry/value.rs
 msgid ""
-"a key that types needs Super, Ctrl or Alt; F1, Print and media keys work "
-"alone"
+"a key that types needs Super, Ctrl or Alt. F1, Print and media keys work "
+"alone."
 msgstr ""
 
 #: crates/core/src/registry/value.rs
@@ -9555,8 +9556,8 @@ msgstr ""
 
 #: crates/core/src/registry/value.rs
 msgid ""
-"must be a file name without slashes or line breaks; % starts a date or time "
-"like %Y-%m-%d %H-%M-%S, and %% is a %"
+"must be a file name without slashes or line breaks. % starts a date or time "
+"like %Y-%m-%d %H-%M-%S, and %% is a %."
 msgstr ""
 
 #: crates/core/src/registry/value.rs
@@ -9575,8 +9576,8 @@ msgstr ""
 
 #: crates/core/src/registry/value.rs
 msgid ""
-"must be exec and a command line, or app and a desktop file ID; # in front "
-"switches it off"
+"must be exec and a command line, or app and a desktop file ID. # in front "
+"turns it off."
 msgstr ""
 
 #: crates/core/src/registry/value.rs
@@ -11488,7 +11489,7 @@ msgid "Changes to the settings files from outside won't show: {error}"
 msgstr ""
 
 #: crates/gui/src/model.rs
-msgid "Your sway config can't be watched."
+msgid "Your sway config can't be watched"
 msgstr ""
 
 #: crates/gui/src/model.rs
@@ -11527,22 +11528,17 @@ msgid "The layout can't be switched: {error}"
 msgstr ""
 
 #: crates/gui/src/model/queue.rs
-msgid "The layout can only be switched in a running sway session."
+msgid "The layout can only be switched in a running sway session"
 msgstr ""
 
 #: crates/gui/src/model/queue.rs
 #, rust-format
-msgid "The displays weren’t reset: {error}."
+msgid "The displays weren’t reset: {error}"
 msgstr ""
 
 #: crates/gui/src/model/queue.rs
 #, rust-format
-msgid "{error}. The old value comes back when sway reloads its config."
-msgstr ""
-
-#: crates/gui/src/model/queue.rs
-#, rust-format
-msgid "The snapshot wasn’t restored: {error}."
+msgid "The snapshot wasn’t restored: {error}"
 msgstr ""
 
 #: crates/gui/src/model/queue.rs crates/gui/src/widgets/page_view/backup.rs
@@ -11556,7 +11552,7 @@ msgstr ""
 
 #: crates/gui/src/model/queue.rs
 #, rust-format
-msgid "Sway wasn’t reloaded: {error}."
+msgid "Sway wasn’t reloaded: {error}"
 msgstr ""
 
 #: crates/gui/src/widgets/app_opacity.rs
@@ -14459,7 +14455,7 @@ msgstr ""
 
 #: crates/gui/src/widgets/generated.rs
 msgid ""
-"The changes made to it outside Sway Things are lost: it gets what Sway "
+"The changes made to it outside Sway Things are lost. It gets what Sway "
 "Things generates from your settings."
 msgstr ""
 
@@ -14468,7 +14464,7 @@ msgid "Overwrite"
 msgstr ""
 
 #: crates/gui/src/widgets/generated.rs
-msgid "Changed outside Sway Things: it isn’t updated until you overwrite it."
+msgid "Changed outside Sway Things, so it isn’t updated until you overwrite it"
 msgstr ""
 
 #: crates/gui/src/widgets/generated.rs
@@ -14483,11 +14479,11 @@ msgid "It can’t be read: {error}"
 msgstr ""
 
 #: crates/gui/src/widgets/generated.rs
-msgid "Not created: no setting of yours goes to this file yet."
+msgid "Not created, because no setting of yours goes to this file yet"
 msgstr ""
 
 #: crates/gui/src/widgets/generated.rs
-msgid "Not written yet."
+msgid "Not written yet"
 msgstr ""
 
 #: crates/gui/src/widgets/generated.rs
@@ -15271,18 +15267,18 @@ msgstr ""
 
 #: crates/gui/src/widgets/page_view.rs
 msgid ""
-"Sway Things no longer sets it: your config or sway’s defaults decide again."
+"Sway Things no longer sets it. Your config or sway’s defaults decide again."
 msgid_plural ""
-"Sway Things no longer sets them: your config or sway’s defaults decide again."
+"Sway Things no longer sets them. Your config or sway’s defaults decide again."
 msgstr[0] ""
 msgstr[1] ""
 
 #: crates/gui/src/widgets/page_view.rs
 #, rust-format
 msgid ""
-"{settings} can lock you out, so it keeps its value; reset it from its row."
+"{settings} can lock you out, so it keeps its value. Reset it from its row."
 msgid_plural ""
-"{settings} can lock you out, so they keep their values; reset them from "
+"{settings} can lock you out, so they keep their values. Reset them from "
 "their rows."
 msgstr[0] ""
 msgstr[1] ""
@@ -15532,7 +15528,7 @@ msgid "Not built yet"
 msgstr ""
 
 #: crates/gui/src/widgets/placeholder.rs
-msgid "This page is planned for a later version of Sway Things."
+msgid "This page is planned for a later version of Sway Things"
 msgstr ""
 
 #: crates/gui/src/widgets/power/idle.rs
@@ -16604,7 +16600,7 @@ msgid "Search"
 msgstr ""
 
 #: crates/gui/src/widgets/setting_row.rs
-msgid "On for now: no other display was on"
+msgid "On for now, because no other display was on"
 msgstr ""
 
 #: crates/gui/src/widgets/setting_row.rs
@@ -16662,7 +16658,7 @@ msgid "Your config wins"
 msgstr ""
 
 #: crates/gui/src/widgets/setting_row/indicators.rs
-msgid "This line comes after the include line, so it decides after a reload."
+msgid "This line comes after the include line, so it decides after a reload"
 msgstr ""
 
 #: crates/gui/src/widgets/setting_row/indicators.rs
@@ -16675,7 +16671,7 @@ msgstr ""
 
 #: crates/gui/src/widgets/setting_row/indicators.rs
 msgid ""
-"Sway Things’ value comes later and wins; this line is no longer in effect."
+"Sway Things’ value comes later and wins, so this line is no longer in effect"
 msgstr ""
 
 #: crates/gui/src/widgets/setting_row/indicators.rs
@@ -17765,7 +17761,7 @@ msgstr ""
 #: crates/gui/src/widgets/welcome.rs
 msgid ""
 "This screen closes by itself once the line is in your config. Until then you "
-"can look around: every page shows your current values, read-only."
+"can look around. Every page shows your current values, read-only."
 msgstr ""
 
 #: crates/gui/src/widgets/welcome.rs
@@ -17968,7 +17964,7 @@ msgid "Back to the pages"
 msgstr ""
 
 #: crates/gui/src/window.rs
-msgid "Not enabled yet: add one line to your sway config to change settings."
+msgid "Not set up yet. Add one line to your sway config to change settings."
 msgstr ""
 
 #: crates/gui/src/window.rs
@@ -17985,17 +17981,17 @@ msgstr ""
 
 #: crates/gui/src/window.rs
 msgid ""
-"Sway reads its config again. Open windows stay; the bars start again and "
+"Sway reads its config again. Open windows stay, the bars start again and "
 "exec_always lines run again."
 msgstr ""
 
 #: crates/gui/src/window.rs
 #, rust-format
 msgid ""
-"{settings} changed, which sway only reads at login: until you log in again, "
+"{settings} changed, which sway only reads at login. Until you log in again, "
 "sway reports its line as an error after the reload."
 msgid_plural ""
-"{settings} changed, which sway only reads at login: until you log in again, "
+"{settings} changed, which sway only reads at login. Until you log in again, "
 "sway reports their lines as an error after the reload."
 msgstr[0] ""
 msgstr[1] ""

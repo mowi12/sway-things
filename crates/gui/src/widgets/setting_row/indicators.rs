@@ -171,7 +171,7 @@ impl SettingRow {
                     .append(&badge(None, tr(msg!("Your config wins")), true));
                 imp.conflict_title.set_text(tr(msg!("Your config wins")));
                 imp.conflict_text.set_text(tr(msg!(
-                    "This line comes after the include line, so it decides after a reload."
+                    "This line comes after the include line, so it decides after a reload"
                 )));
                 self.show_conflict(line);
             }
@@ -184,7 +184,7 @@ impl SettingRow {
                 imp.conflict_title
                     .set_text(tr(msg!("Overridden in your config")));
                 imp.conflict_text.set_text(tr(msg!(
-                    "Sway Things’ value comes later and wins; this line is no longer in effect."
+                    "Sway Things’ value comes later and wins, so this line is no longer in effect"
                 )));
                 self.show_conflict(line);
             }

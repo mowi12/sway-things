@@ -277,7 +277,7 @@ line is little to ask for it. On first run (or whenever the line is missing) it 
   they win where they set the same thing; it can be dismissed.
 
   ```text
-  ┌ ⓘ Not enabled yet: add one line to your sway config to change settings. ┐
+  ┌ ⓘ Not set up yet. Add one line to your sway config to change settings. ┐
   │   [Show instructions]                                                   │
   └─────────────────────────────────────────────────────────────────────────┘
   Pointer speed        ──────●────   (disabled)

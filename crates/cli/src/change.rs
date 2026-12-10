@@ -276,7 +276,7 @@ pub(super) async fn keep_or_revert<V: Validate>(
         )),
         Err(error) => {
             io.error(trf(
-                msg!("{error}; the old value comes back when sway reloads its config"),
+                msg!("{error}. The old value comes back when sway reloads its config."),
                 &[("error", &error.text().translated())],
             ));
             return Err(Exit::Failure);
@@ -289,8 +289,8 @@ pub(super) async fn keep_or_revert<V: Validate>(
 pub(super) fn refuse_risky(setting: &Setting, io: &mut Io<'_, '_, '_>) -> Exit {
     io.error(trf(
         msg!(
-            "{setting} can lock you out, so it is only changed after you keep it in a terminal; \
-             pass --yes to change it without asking"
+            "{setting} can lock you out, so it is only changed after you keep it in a terminal. \
+             Pass --yes to change it without asking."
         ),
         &[("setting", &setting.key())],
     ));
@@ -373,7 +373,7 @@ pub(super) async fn reset<V: Validate>(
     let name = output::name(key, device);
     if applied.effect == Effect::NotStored {
         io.out(trf(
-            msg!("{setting} isn't stored by Sway Things; nothing to reset."),
+            msg!("{setting} isn't stored by Sway Things, so there is nothing to reset."),
             &[("setting", &name)],
         ));
         return Exit::Ok;
@@ -536,13 +536,13 @@ pub(super) fn effect_note(effect: &Effect) -> Option<String> {
         Effect::Live { .. } | Effect::Preference | Effect::NotStored => None,
         Effect::NoSession => Some(
             tr(msg!(
-                "sway isn't running; it takes effect when sway starts."
+                "sway isn't running. It takes effect when sway starts."
             ))
             .to_owned(),
         ),
         Effect::AfterReload => Some(
             tr(msg!(
-                "It takes effect when sway reloads its config (swaymsg reload)."
+                "It takes effect when sway reloads its config with swaymsg reload."
             ))
             .to_owned(),
         ),
@@ -555,7 +555,7 @@ pub(super) fn effect_note(effect: &Effect) -> Option<String> {
         Effect::AfterRelogin => Some(tr(msg!("It takes effect at the next login.")).to_owned()),
         // TRANSLATORS: {requirement} is what the setting needs, such as "needs sway 1.11".
         Effect::Unsupported(unmet) => Some(trf(
-            msg!("Nothing was sent: it {requirement}."),
+            msg!("Nothing was sent, because it {requirement}."),
             &[("requirement", unmet)],
         )),
     }

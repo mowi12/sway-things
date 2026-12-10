@@ -258,7 +258,7 @@ fn finding_lines(finding: &Finding, indent: &str, lines: &mut Vec<Line>) {
         Some(Fix::Regenerate) => ("sway-things doctor --fix", msg!("Fix: {command}")),
         Some(Fix::Overwrite) => (
             "sway-things doctor --fix --overwrite",
-            msg!("Fix: {command} (your changes to the file are lost)"),
+            msg!("Fix: {command}. Your changes to the file are lost."),
         ),
         None => return,
     };

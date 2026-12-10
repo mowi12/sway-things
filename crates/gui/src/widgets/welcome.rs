@@ -164,8 +164,8 @@ impl Welcome {
         content.append(&message::wrap(message::Kind::Error, &imp.error));
 
         let note = gtk::Label::new(Some(tr(msg!(
-            "This screen closes by itself once the line is in your config. Until then you can \
-             look around: every page shows your current values, read-only."
+            "This screen closes by itself once the line is in your config. Until then you can look \
+             around. Every page shows your current values, read-only."
         ))));
         crate::widgets::text::wrap(&note);
         note.add_css_class(style::DIM);

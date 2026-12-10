@@ -656,7 +656,7 @@ fn without_sway_validation_is_skipped_not_failed() {
     let diagnosis = setup.diagnose();
     let skipped = one(&diagnosis, Code::ValidationSkipped);
     assert!(
-        skipped.message.english().contains("(no sway here)"),
+        skipped.message.english().contains(": no sway here"),
         "{}",
         skipped.message.english()
     );

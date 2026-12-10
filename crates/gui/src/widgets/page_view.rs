@@ -873,8 +873,8 @@ fn confirm_page_reset(button: &gtk::Button, model: &Model, page: Page) {
     let names = names.join(", ");
     let mut detail = ntr(
         msg_plural!(
-            "Sway Things no longer sets it: your config or sway’s defaults decide again.",
-            "Sway Things no longer sets them: your config or sway’s defaults decide again."
+            "Sway Things no longer sets it. Your config or sway’s defaults decide again.",
+            "Sway Things no longer sets them. Your config or sway’s defaults decide again."
         ),
         removed,
     )
@@ -882,8 +882,8 @@ fn confirm_page_reset(button: &gtk::Button, model: &Model, page: Page) {
     if !kept.is_empty() {
         let kept_note = ntrf(
             msg_plural!(
-                "{settings} can lock you out, so it keeps its value; reset it from its row.",
-                "{settings} can lock you out, so they keep their values; reset them from their \
+                "{settings} can lock you out, so it keeps its value. Reset it from its row.",
+                "{settings} can lock you out, so they keep their values. Reset them from their \
                  rows."
             ),
             kept.len(),

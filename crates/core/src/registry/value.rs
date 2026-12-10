@@ -427,7 +427,7 @@ impl ValueError {
                 msg!("must be keys like Print or $mod+Shift+v, joined by +, or empty").into()
             }
             Self::TypingKey => msg!(
-                "a key that types needs Super, Ctrl or Alt; F1, Print and media keys work alone"
+                "a key that types needs Super, Ctrl or Alt. F1, Print and media keys work alone."
             )
             .into(),
             Self::NotAFolder => {
@@ -439,8 +439,8 @@ impl ValueError {
                     .into()
             }
             Self::NotAFileName => msg!(
-                "must be a file name without slashes or line breaks; % starts a date or time \
-                 like %Y-%m-%d %H-%M-%S, and %% is a %"
+                "must be a file name without slashes or line breaks. % starts a date or time like \
+                 %Y-%m-%d %H-%M-%S, and %% is a %."
             )
             .into(),
             Self::NotATime => msg!("must be a time as HH:MM, from 00:00 to 23:59").into(),
@@ -451,8 +451,8 @@ impl ValueError {
             )
             .into(),
             Self::NotAnAutostartEntry => msg!(
-                "must be exec and a command line, or app and a desktop file ID; # in front \
-                 switches it off"
+                "must be exec and a command line, or app and a desktop file ID. # in front turns \
+                 it off."
             )
             .into(),
             Self::NotAJsonObject => msg!("must be a JSON object, or empty").into(),

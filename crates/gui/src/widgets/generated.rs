@@ -308,7 +308,7 @@ pub fn confirm_overwrite(widget: &impl IsA<gtk::Widget>, model: &Model, file: Co
             &[("file", &file.file_name())],
         ))
         .detail(tr(msg!(
-            "The changes made to it outside Sway Things are lost: it gets what Sway Things \
+            "The changes made to it outside Sway Things are lost. It gets what Sway Things \
              generates from your settings."
         )))
         .buttons([tr(msg!("Cancel")), tr(msg!("Overwrite"))])
@@ -340,7 +340,7 @@ impl FileView {
             Ok(Ownership::Edited) => (
                 Some(
                     tr(msg!(
-                        "Changed outside Sway Things: it isn’t updated until you overwrite it."
+                        "Changed outside Sway Things, so it isn’t updated until you overwrite it"
                     ))
                     .to_owned(),
                 ),
@@ -364,9 +364,9 @@ impl FileView {
         };
         let note = match &on_disk.ownership {
             Ok(Ownership::Absent) if generated.is_empty() => tr(msg!(
-                "Not created: no setting of yours goes to this file yet."
+                "Not created, because no setting of yours goes to this file yet"
             )),
-            Ok(Ownership::Absent) => tr(msg!("Not written yet.")),
+            Ok(Ownership::Absent) => tr(msg!("Not written yet")),
             _ => "",
         };
         self.note.set_text(note);
