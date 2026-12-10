@@ -44,6 +44,10 @@ pub(crate) fn check_screens(screenshots: Option<&Path>, scheme: &str) -> Vec<(St
         format!("contrast: apps and autostart with entries ({scheme})"),
         check_apps_screen(screenshots, scheme),
     ));
+    results.push((
+        format!("contrast: every message ({scheme})"),
+        gallery::check_gallery_screen(screenshots, scheme),
+    ));
     results
 }
 

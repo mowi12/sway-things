@@ -7,8 +7,8 @@
 //!
 //! One module per area, each a group of checks that `main` runs in order:
 //!
-//! - `contrast_check`: every page, the welcome screen and the banners drawn in GTK's own theme,
-//!   light and dark, reach WCAG AA, read from what GTK draws.
+//! - `contrast_check`: every page, the welcome screen, the banners and the `gallery` of every
+//!   message drawn in GTK's own theme, light and dark, reach WCAG AA, read from what GTK draws.
 //! - `shell`: the sidebar from the keyboard, deep links, search, narrow mode, the scroll lines.
 //! - `rows`, `safety_net`, `reload`, `sections`, `indicators`, `devices`, `editor`: the rows built
 //!   from the registry and what they do.
@@ -46,6 +46,7 @@ mod devices;
 mod displays;
 mod editor;
 mod environment;
+mod gallery;
 mod generated;
 mod indicators;
 mod keyboard;
