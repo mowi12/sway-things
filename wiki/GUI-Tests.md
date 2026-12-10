@@ -9,7 +9,9 @@
 draws no frames in a container): the window with each page open (config lines shown, groups expanded), drawn in GTK's
 own theme in light and dark and scrolled through a window height at a time, must reach WCAG AA contrast (4.5:1, large
 text 3:1). The check reads what GTK draws: the render nodes say where each text is and which colors are painted under it
-(after opacity; the worst stop of a gradient), and the rendered pixels give the text color as the user sees it.
+(after opacity; the worst stop of a gradient), and the rendered pixels give the text color as the user sees it. The same
+check runs on a gallery that only the tests build (`gallery.rs`): every kind of message inline, framed and as a banner,
+and every block of one, so a message a page shows only in a rare state is checked too.
 
 GTK runs on one thread, so the tests are a plain program (`harness = false`) that runs its checks group by group
 (`links`, `bluetooth`, `contrast (dark)`, …) and reports every check at the end. A check that panics fails its group

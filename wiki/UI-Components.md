@@ -14,7 +14,8 @@ All of it lives in `crates/gui/src/style.css` (structure only, colors from the G
 | Corner radius | 6 px for small parts (tiles on a canvas, keycaps), 8 px for inner boxes and icon tiles, 10 px for every frame, card, list and toast, a pill (`999px`) for badges and chips. Exceptions: the Identify overlay (18 px) and an inner radius derived from its frame (a 6 px tile with a 2 px border gets 4 px) |
 | Tint of a small box | 6 % of the text color (`alpha(currentColor, 0.06)`); canvases, stages and compact cards 4 % |
 | Secondary text | `style::DIM` (`.st-dim`, opacity 0.75) at full size, never a smaller font or GTK's `.caption` or `.dim-label` (too faint for 4.5:1). Only the monospace sway directive under a row's title is smaller (0.85 em) |
-| Warning and error | never colored text: the [inline message](#one-component-each) puts the icon in the theme's color and the text in the normal color |
+| Signs | never colored text: a [message](#messages) puts its sign in the color of its kind, on the first line of the text, and the text in the normal color |
+| Text that wraps | `text::wrapped`, `text::dim`, `text::styled`, or `text::wrap` and `text::wrap_centered` on a label of its own: aligned to the start (or centered), wrapping also within long words such as paths |
 | Heading above a list | `list::heading_label` (or `list::heading` with the space around it): 0.8 em, bold, 0.06 em tracking, capitals, at full strength; screen readers get it in normal case |
 | Title inside a card or tile | GTK's `.heading` |
 | Collapse indicator | a chevron at the end of the title: `pan-end` folded, `pan-down` open. Section headers draw it; every other folding part uses `collapse::expander` instead of GTK's arrow in front |
@@ -24,19 +25,18 @@ All of it lives in `crates/gui/src/style.css` (structure only, colors from the G
 
 | Component | Helper | Options |
 | --- | --- | --- |
-| Notice | `notice::notice`, `notice::fill` | tone info or warning; text (`notice::text`) or own content; one button, a second with `notice::add_button`; a close for a tip with `notice::closable` |
-| Banner above the page | `widgets::banner` | an icon where it adds meaning (the problem's error icon, the reload icon), the text, the buttons |
-| Inline message | `message::new`, `message::wrap` | kind info, warning, error or success; the icon aligned with the first line of the text. `message::show_as` switches a label between plain secondary text and a message, for a hint that turns into an error |
-| Status icon | `message::icon`, `message::set_icon` | the same kinds, centered on its line; decoration unless it gets a tooltip and an accessible label |
+| Message | `message::new`, `message::framed`, `message::banner` and the rest of [the family](#messages) | a kind and a placement: inline, framed on a page, or as a banner above it |
+| Status icon | `message::icon`, `message::set_icon` | the sign of a kind alone, centered on its line; decoration unless it gets a tooltip and an accessible label |
 | Badge | `badge::badge` | outline or accent (a hint for the moment, such as what a drop does); an optional icon; attention (warning outline and icon) |
-| Note under a row | an inline message in the row's text column | — |
-| Empty state | `Placeholder::new`, `Placeholder::sized` | page (64 px icon, `title-2`) or list (48 px icon, `title-3`); `set` changes what it says |
+| Note under a row | a setting row's own note in its text column; a page's notes in `message::notes` below the row | plain secondary text or messages; the row of the notes shows only while they say something |
+| Empty state | `Placeholder::new`, `Placeholder::sized`, `Placeholder::failed` | page (64 px icon, `title-2`) or list (48 px icon, `title-3`); `failed` with the error sign for what can't be read; `set` changes what it says |
 | Framed list | `list::section_list`, `list::section` | regular rows (12 / 16 px), or compact ones (6 / 12 px) with `list::compact` for pickers in dialogs |
 | Leading icon of a row | `list::icon_tile` | a 32 px tile with 8 px corners and a 16 px icon; app icons are drawn at 32 px without a tile |
 | ⋮ menu | `menu::Menu` | items with `item`, or own buttons with `add`; `menu::style_item` styles an item of another popover |
 | Search field | `gtk::SearchEntry` | the stock height |
 | Tabs | `tabs::notebook`, `tabs::style` | a `gtk::Notebook` with 10 px corners, as tall as the tab shown; action buttons of the tab shown at the end of the row of tabs (`set_action_widget`) |
-| Text to copy | `CopyBlock` | command or line; the welcome screen keeps its labeled _Copy_ |
+| Text to copy | `CopyBlock` | command or line; the welcome screen keeps its labeled _Copy_; `copy_block::install_command` for the command that installs packages |
+| Open in Editor | `editor::button` | opens a file at a line in the user's editor; a failure goes to the problem banner |
 | Code view | `code_view::frame`, `code_view::text_view` | framed monospace text; the copy button in the corner where there is something to copy |
 
 A setting row's reset, _This machine only_ and ⋮ are small flat buttons (square, 12 px icons) on the title's line, shown
@@ -46,6 +46,46 @@ row's edge.
 The sidebar, page header and footer, back bar, setting row, grouped row, slider with its default mark and the toast are
 widgets of their own.
 
+## Messages
+
+`crates/gui/src/widgets/message.rs` is the one family for everything that tells the user about a state: notes, hints,
+tips, warnings, errors and what succeeded. A message has a kind and a placement; its sign and colors follow from the
+kind, its spacing from the placement.
+
+| Kind | Sign | Sign color | Use |
+| --- | --- | --- | --- |
+| Plain | none | — | a note; inline, the text is secondary |
+| Info | `help-about-symbolic` (i) | the accent as ink on the background | what is so, such as which program a page is about |
+| Tip | `dialog-information-symbolic` (a lightbulb in Adwaita) | the accent as ink | a hint the user can put away (`message::closable`) |
+| Warning | `dialog-warning-symbolic` | the theme's warning color | something keeps a setting from working |
+| Error | `dialog-error-symbolic` | the theme's error color | something failed |
+| Success | `object-select-symbolic` | the theme's success color | a check passed |
+
+The accent's ink is the accent made readable on the background: from sway's focus color it is computed (`theme.rs`), the
+theme's own is mixed toward the text color (`@st_accent_ink` in `style.css`).
+
+| Placement | Helper | Look |
+| --- | --- | --- |
+| Inline | `message::new`, `message::wrap` (a label of its own), `message::line` (with buttons) | the sign and the text, 8 px apart, no frame. `message::show_as` and `message::set_kind` switch the kind, for a hint that turns into an error |
+| Framed on a page | `message::framed`, `message::fill`, `message::command` (a text and a command to copy) | a neutral frame (the theme's border, no fill), 12 px apart |
+| Banner above the page | `message::banner` | the sign, the text and the buttons across the top of the page: the problem (Error), the include status (Info), the safety net (Warning), the reload (Info) |
+
+Every placement shares one anatomy: the sign sits on the first line of the text, also when the text wraps; the content
+follows in `message::blocks`; buttons end the message, centered on it (`message::add_button`), and a tip ends with ✕.
+The content blocks:
+
+- **Text:** `text::wrapped`, or `text::dim` for secondary text.
+- **Lines** that belong to the text above, such as what a program does: `message::lines`, indented and close.
+- **Steps:** `message::step` with a marker, `message::steps` to stack them. The marker is a number (`Marker::Number`,
+  for what the user does in order), a sign (`Marker::Sign`, for a check that passed or failed) or a question mark
+  (`Marker::Unknown`, while it isn't known yet); a step's button sits at its end.
+- **A command or a line to copy:** `CopyBlock`.
+
+The pieces stay in the family: the architecture rule `R8-components` ([Testing](Testing.md#architecture-tests)) fails
+when a module outside `message`, `text`, `badge` and `placeholder` makes a label wrap by hand or names a sign's icon. A
+gallery that only the GUI tests build shows every kind in every placement and every block, and its contrast is checked
+in light and dark ([GUI Tests](GUI-Tests.md)).
+
 ## Construction kits
 
 Some parts hold different content each time, so they share a kit instead of one widget.
@@ -53,9 +93,10 @@ Some parts hold different content each time, so they share a kit instead of one 
 ### Dialog
 
 - **A question or a form:** a centered `title-2` (`dialog::heading`), its content in `dialog::content` (margins 24 at
-  the top, 20 at the sides, 16 at the bottom) and a row of buttons: _Cancel_ and the main action at equal width, the
-  main action `suggested-action`, a destructive extra first and apart. Widths from `dialog::Width`: small 360 px (a
-  field or two), medium 460 (a form), large 560 (a form with many parts), extra large 760 (a preview beside the form).
+  the top, 20 at the sides, 16 at the bottom), its paragraphs in `dialog::text` (wrapped, at most 60 characters a line)
+  and a row of buttons: _Cancel_ and the main action at equal width, the main action `suggested-action`, a destructive
+  extra first and apart. Widths from `dialog::Width`: small 360 px (a field or two), medium 460 (a form), large 560 (a
+  form with many parts), extra large 760 (a preview beside the form).
 - **A window to read or browse** (System Details, the backup history, the generated config): a header bar with close and
   its own actions.
 - **A confirmation:** a `gtk::AlertDialog`.

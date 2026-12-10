@@ -168,7 +168,7 @@
   Bluetooth follows UPower's changes too and, while the snapshot says `ChargeSource::Kernel` (no UPower, and a paired
   device connected or a device's battery among the kernel's power supplies, which report nothing), reads a snapshot
   every 30 s; `bluetooth/rows.rs` turns a battery into the row's text and icon. The sections, rows and hints are the
-  shared ones of `widgets/list.rs` (the notices of every page are `widgets/notice.rs`, every command or line to copy a
+  shared ones of `widgets/list.rs` (the messages of every page are `widgets/message.rs`, every command or line to copy a
   `widgets::CopyBlock`), the forget dialog is `live::confirm_forget`, and `window::live_view` puts each page under its
   title with its _Advanced…_ button. Bluetooth and Network search only while the page is on screen and the radio is on,
   or after _Search_ with the preference set to manual. Their dialogs (`dialogs.rs`) take the pairing agent's and the
