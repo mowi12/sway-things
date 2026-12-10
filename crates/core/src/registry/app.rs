@@ -78,8 +78,8 @@ fn general() -> Vec<Setting> {
             .section(msg!("Sway Things"))
             .title(msg!("Editor command"))
             .subtitle(msg!(
-                "The program that opens your sway config, with its arguments; {file} and {line} \
-                 are filled in"
+                "The program that opens your sway config, with its arguments. {file} and {line} \
+                 are filled in."
             ))
             .placeholder(msg!("$VISUAL, $EDITOR or the default text editor"))
             .keywords(&[
@@ -140,7 +140,7 @@ fn page_preferences() -> Vec<Setting> {
             .section(msg!("Sway Things"))
             .title(msg!("Search for Bluetooth devices"))
             .subtitle(msg!(
-                "Automatically while the Bluetooth page is open, or only when you press Search"
+                "Automatically while the Bluetooth page is open, or only when you press “Search”"
             ))
             .keywords(&[msg!("discovery"), msg!("scan"), msg!("bluetooth")])
             .build(),
@@ -149,7 +149,7 @@ fn page_preferences() -> Vec<Setting> {
             .title(msg!("Search for Wi-Fi networks"))
             .subtitle(msg!(
                 "Automatically every 15 seconds while the Network page is open, or only when you \
-                 press Search"
+                 press “Search”"
             ))
             .keywords(&[msg!("scan"), msg!("wifi"), msg!("wireless")])
             .build(),

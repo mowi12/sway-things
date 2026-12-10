@@ -40,7 +40,7 @@ const NEW_VARIABLE: Msg = msg!("New Variable");
 /// The heading of the dialog that edits one.
 const EDIT_VARIABLE: Msg = msg!("Edit Variable");
 /// A name the user already has.
-const TWICE: Msg = msg!("You already set this variable: edit that line");
+const TWICE: Msg = msg!("You already set this variable, so edit that line");
 /// What the value expands to, in the dialog.
 const EXPANDS_TO: Msg = msg!("Expands to: {value}");
 
@@ -342,9 +342,7 @@ fn other_line(model: &Model, listing: &Listing, index: usize) -> gtk::ListBoxRow
         let lock = gtk::Image::from_icon_name("changes-prevent-symbolic");
         lock.add_css_class(style::DIM);
         lock.set_valign(gtk::Align::Center);
-        lock.set_tooltip_text(Some(tr(msg!(
-            "A file of the system: Sway Things doesn't change it"
-        ))));
+        lock.set_tooltip_text(Some(tr(msg!("A file of the system, which stays as it is"))));
         lock.upcast()
     };
     if let Some(replaced) = &replaced {
@@ -422,8 +420,8 @@ fn open_dialog(from: &gtk::Widget, model: &Model, editing: Option<usize>) {
     let name_entry = field(&content, msg!("Name"), &name, "EDITOR");
     let value_entry = field(&content, msg!("Value"), &value, "$HOME/.local/bin:$PATH");
     let hint = gtk::Label::new(Some(tr(msg!(
-        "$NAME and ${NAME} expand, ${NAME:-default} where it is unset, ${NAME:+alternate} where \
-         it is set; $$ is a $. Quotes keep spaces."
+        "$NAME and ${NAME} expand, ${NAME:-default} where it is unset and ${NAME:+alternate} where \
+         it is set. $$ is a $, and quotes keep spaces."
     ))));
     crate::widgets::text::wrap(&hint);
     hint.add_css_class(style::DIM);

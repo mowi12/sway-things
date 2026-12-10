@@ -564,8 +564,8 @@ impl ProfileSection {
                 set_hint(
                     &inner.missing,
                     Some(tr(msg!(
-                        "Switching the power mode needs power-profiles-daemon or tuned-ppd, \
-                         which isn't running."
+                        "Switching the power mode needs power-profiles-daemon or tuned-ppd, which \
+                         isn't running"
                     ))),
                 );
                 set_hint(&inner.notes, None);
@@ -984,19 +984,19 @@ impl BatteryView {
                     // TRANSLATORS: The charge limit is written by a file of the system at boot,
                     // such as /etc/tmpfiles.d/battery.conf or /etc/tlp.conf.
                     msg!(
-                        "Set by {file}. Change it there or with Change…: switching it here \
-                         would undo it until the next start."
+                        "Set by {file}. Change it there or with “Change…”, because switching it \
+                         here would undo it until the next start."
                     ),
                     &[("file", &others.join(", "))],
                 )),
                 () if limit.ours() => Some(trf(
-                    msg!("Set with Change… in {file}, at every start."),
+                    msg!("Set with “Change…” in {file}, at every start"),
                     &[("file", &sway_things_core::power::LIMIT_FILE)],
                 )),
                 () if limit.set_elsewhere() => Some(
                     tr(msg!(
-                        "Set outside Sway Things. Change it where it was set: switching it here \
-                         would undo it."
+                        "Set outside Sway Things. Change it where it was set, because switching it \
+                         here would undo it."
                     ))
                     .to_owned(),
                 ),

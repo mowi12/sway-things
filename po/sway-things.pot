@@ -20,7 +20,7 @@ msgstr ""
 
 #: crates/cli/src/backup.rs
 msgid ""
-"The history is empty: a snapshot is taken each time the settings are saved."
+"The history is empty. A snapshot is taken each time the settings are saved."
 msgstr ""
 
 #: crates/cli/src/backup.rs
@@ -40,7 +40,7 @@ msgstr[1] ""
 
 #: crates/cli/src/backup.rs
 #, rust-format
-msgid "Exported the settings to {file}."
+msgid "Exported the settings to {file}"
 msgstr ""
 
 #: crates/cli/src/backup.rs
@@ -49,13 +49,13 @@ msgid "left out: {problem}"
 msgstr ""
 
 #: crates/cli/src/backup.rs
-msgid "Nothing changes."
+msgid "Nothing changes"
 msgstr ""
 
 #: crates/cli/src/backup.rs
 msgid ""
 "the change of the settings can lock you out, so it is only made after you "
-"keep it in a terminal; pass --yes to make it without asking"
+"keep it in a terminal. Pass --yes to make it without asking."
 msgstr ""
 
 #: crates/cli/src/backup.rs
@@ -63,12 +63,12 @@ msgid "The settings are replaced. They are reverted unless you keep them."
 msgstr ""
 
 #: crates/cli/src/backup.rs
-msgid "Reverted the settings."
+msgid "Reverted the settings"
 msgstr ""
 
 #: crates/cli/src/backup.rs
 #, rust-format
-msgid "{error}; the old settings come back when sway reloads its config"
+msgid "{error}. The old settings come back when sway reloads its config."
 msgstr ""
 
 #. TRANSLATORS: In the list of what a restore or an import changes: no value is stored.
@@ -357,8 +357,7 @@ msgstr ""
 #: crates/cli/src/idle.rs
 #, rust-format
 msgid ""
-"A swayidle of your own runs already (process {pid}), so Sway Things starts "
-"none"
+"Your own swayidle already runs as process {pid}, so Sway Things starts none"
 msgstr ""
 
 #: crates/cli/src/idle.rs
@@ -2255,56 +2254,56 @@ msgstr ""
 #: crates/core/src/doctor/environment.rs
 #, rust-format
 msgid ""
-"The output chooser chosen in Sway Things doesn't take effect: your own "
-"{file} decides."
+"The output chooser chosen in Sway Things doesn't take effect, because your "
+"own {file} decides"
 msgstr ""
 
 #: crates/core/src/doctor/environment.rs
 msgid ""
 "Set chooser_type and chooser_cmd in that file, or remove it to let Sway "
-"Things write its own."
+"Things write its own"
 msgstr ""
 
 #: crates/core/src/doctor/environment.rs
 msgid ""
 "The tool of the output chooser isn't installed, so xdg-desktop-portal-wlr "
-"picks one itself."
+"picks one itself"
 msgstr ""
 
 #: crates/core/src/doctor/environment.rs
 #, rust-format
 msgid ""
 "XDG_CURRENT_DESKTOP is {desktop}, so xdg-desktop-portal-wlr doesn't read "
-"Sway Things' file for sway."
+"Sway Things' file for sway"
 msgstr ""
 
 #: crates/core/src/doctor/environment.rs
-msgid "Set XDG_CURRENT_DESKTOP=sway before sway starts."
+msgid "Set XDG_CURRENT_DESKTOP=sway before sway starts"
 msgstr ""
 
 #: crates/core/src/doctor/environment.rs
 #, rust-format
-msgid "{package} isn't installed: {purpose} don't work."
+msgid "{package} isn't installed, so {purpose} don't work"
 msgstr ""
 
 #: crates/core/src/doctor/environment.rs
-msgid "Sway Things passes them at login: log out and in again, or reload sway."
+msgid "Sway Things passes them at login. Log out and in again, or reload sway."
 msgstr ""
 
 #: crates/core/src/doctor/environment.rs
 msgid ""
-"Switch on \"Pass session variables to systemd and D-Bus\" on the Environment "
-"page, or run `sway-things set environment.pass_session_variables true`."
+"Turn on “Pass session variables to systemd and D-Bus” on the Environment "
+"page, or run `sway-things set environment.pass_session_variables true`"
 msgstr ""
 
 #: crates/core/src/doctor/environment.rs
 msgid ""
 "The systemd user manager lacks WAYLAND_DISPLAY or XDG_CURRENT_DESKTOP, so "
-"the portals it starts don't find the session."
+"the portals it starts don't find the session"
 msgstr ""
 
 #: crates/core/src/doctor/environment.rs
-msgid "No portal answers on the session bus."
+msgid "No portal answers on the session bus"
 msgstr ""
 
 #: crates/core/src/doctor/environment.rs
@@ -2315,7 +2314,8 @@ msgstr ""
 
 #: crates/core/src/doctor/environment.rs
 msgid ""
-"The portals are installed and set up: wlr shares the screen, gtk opens files."
+"The portals are installed and set up. wlr shares the screen, and gtk opens "
+"files."
 msgstr ""
 
 #: crates/core/src/doctor/environment.rs
@@ -2332,26 +2332,25 @@ msgstr ""
 
 #: crates/core/src/doctor/environment.rs
 #, rust-format
-msgid "Install the package {package}."
+msgid "Install the package {package}"
 msgstr ""
 
 #: crates/core/src/doctor/environment.rs
 #, rust-format
 msgid ""
 "The portal configuration picks {screencast} for screen sharing and "
-"{file_chooser} for the file pickers: screen sharing needs wlr, the file "
-"pickers a backend such as gtk."
+"{file_chooser} for the file pickers. Screen sharing needs wlr, and the file "
+"pickers need a backend such as gtk."
+msgstr ""
+
+#: crates/core/src/doctor/environment.rs
+msgid "Sway Things' configuration is turned on. Save the settings to write it."
 msgstr ""
 
 #: crates/core/src/doctor/environment.rs
 msgid ""
-"Sway Things' configuration is switched on: save the settings to write it."
-msgstr ""
-
-#: crates/core/src/doctor/environment.rs
-msgid ""
-"Create Sway Things' configuration on the Environment page (Portals, "
-"Details), or run `sway-things set environment.portal_config true`."
+"Create Sway Things' configuration on the Environment page, under “Portals” "
+"and “Details”, or run `sway-things set environment.portal_config true`"
 msgstr ""
 
 #: crates/core/src/doctor/environment.rs
@@ -3664,7 +3663,7 @@ msgid "logind didn't suspend: {error}"
 msgstr ""
 
 #: crates/core/src/power/idle/act.rs
-msgid "swaylock isn't installed; install it"
+msgid "swaylock isn't installed. Install it."
 msgstr ""
 
 #: crates/core/src/power/idle/act.rs
@@ -3678,8 +3677,8 @@ msgstr ""
 
 #: crates/core/src/power/idle/mod.rs
 msgid ""
-"Not in a sway session (XDG_RUNTIME_DIR or WAYLAND_DISPLAY isn't set), so "
-"swayidle is neither started nor ended"
+"Not in a sway session, because XDG_RUNTIME_DIR or WAYLAND_DISPLAY isn't set. "
+"swayidle is neither started nor ended."
 msgstr ""
 
 #: crates/core/src/power/idle/mod.rs
@@ -3687,13 +3686,13 @@ msgid "Another command of Sway Things is starting swayidle"
 msgstr ""
 
 #: crates/core/src/power/idle/mod.rs
-msgid "swayidle isn't installed; install it"
+msgid "swayidle isn't installed. Install it."
 msgstr ""
 
 #: crates/core/src/power/idle/mod.rs
 msgid ""
-"Nothing is set to happen: turn on at least one step, or install swaylock to "
-"lock the screen"
+"Nothing is set to happen. Turn on at least one step, or install swaylock to "
+"lock the screen."
 msgstr ""
 
 #: crates/core/src/power/idle/mod.rs
@@ -3707,8 +3706,8 @@ msgstr ""
 
 #: crates/core/src/power/limit.rs
 msgid ""
-"Charging must start again below where it stops: from 1 %, and stop at 100 % "
-"at the most."
+"Charging must start again below where it stops, from 1 %, and stop at 100 % "
+"at the most"
 msgstr ""
 
 #: crates/core/src/power/limit.rs
@@ -3832,16 +3831,16 @@ msgid "High performance and power use"
 msgstr ""
 
 #: crates/core/src/power/profiles.rs
-msgid "Performance is reduced because the computer is on your lap."
+msgid "Performance is reduced because the computer is on your lap"
 msgstr ""
 
 #: crates/core/src/power/profiles.rs
-msgid "Performance is reduced because the computer is too hot."
+msgid "Performance is reduced because the computer is too hot"
 msgstr ""
 
 #: crates/core/src/power/profiles.rs
 #, rust-format
-msgid "Performance is reduced: {reason}."
+msgid "Performance is reduced: {reason}"
 msgstr ""
 
 #: crates/core/src/power/profiles.rs
@@ -4050,14 +4049,15 @@ msgid ""
 msgstr ""
 
 #: crates/core/src/region/geo.rs
-msgid "The location isn't available: geoclue isn't installed or doesn't run"
+msgid ""
+"The location isn't available, because geoclue isn't installed or doesn't run"
 msgstr ""
 
 #: crates/core/src/region/geo.rs
 #, rust-format
 msgid ""
 "geoclue doesn't let Sway Things know the location. Allow it once with the "
-"file {file}, which the command below creates (it asks for your password)."
+"file {file}, which the command below creates. It asks for your password."
 msgstr ""
 
 #: crates/core/src/region/geo.rs
@@ -4134,7 +4134,7 @@ msgstr ""
 #, rust-format
 msgid ""
 "Not allowed: {reason}. If no password dialog showed up, no polkit agent is "
-"running: start one with sway, such as lxqt-policykit-agent or polkit-gnome, "
+"running. Start one with sway, such as lxqt-policykit-agent or polkit-gnome, "
 "or run the command below in a terminal."
 msgstr ""
 
@@ -4222,8 +4222,8 @@ msgstr ""
 #: crates/core/src/registry/app.rs
 #, rust-format
 msgid ""
-"The program that opens your sway config, with its arguments; {file} and "
-"{line} are filled in"
+"The program that opens your sway config, with its arguments. {file} and "
+"{line} are filled in."
 msgstr ""
 
 #: crates/core/src/registry/app.rs
@@ -4335,7 +4335,8 @@ msgstr ""
 
 #: crates/core/src/registry/app.rs
 msgid ""
-"Automatically while the Bluetooth page is open, or only when you press Search"
+"Automatically while the Bluetooth page is open, or only when you press "
+"“Search”"
 msgstr ""
 
 #: crates/core/src/registry/app.rs
@@ -4357,7 +4358,7 @@ msgstr ""
 #: crates/core/src/registry/app.rs
 msgid ""
 "Automatically every 15 seconds while the Network page is open, or only when "
-"you press Search"
+"you press “Search”"
 msgstr ""
 
 #: crates/core/src/registry/app.rs
@@ -6700,7 +6701,7 @@ msgid "a name has letters, digits and _, and doesn't start with a digit"
 msgstr ""
 
 #: crates/core/src/registry/environment/mod.rs
-msgid "a switch on this page sets it: use the switch"
+msgid "a switch on this page sets it, so use the switch"
 msgstr ""
 
 #: crates/core/src/registry/environment/mod.rs
@@ -6709,7 +6710,7 @@ msgid "set it on {page}: that page owns it"
 msgstr ""
 
 #: crates/core/src/registry/environment/mod.rs
-msgid "the session sets it itself: changing it would break the login"
+msgid "the session sets it itself, and changing it would break the login"
 msgstr ""
 
 #: crates/core/src/registry/environment/mod.rs
@@ -6718,18 +6719,19 @@ msgstr ""
 
 #: crates/core/src/registry/environment/mod.rs
 msgid ""
-"Every program is looked up in PATH: a wrong folder can keep apps from "
+"Every program is looked up in PATH, so a wrong folder can keep apps from "
 "starting"
 msgstr ""
 
 #: crates/core/src/registry/environment/mod.rs
 msgid ""
-"Every program loads these libraries: a wrong one can break the next login"
+"Every program loads these libraries, so a wrong one can break the next login"
 msgstr ""
 
 #: crates/core/src/registry/environment/mod.rs
 msgid ""
-"Every app looks for its settings and files there: a wrong folder hides them"
+"Every app looks for its settings and files there, so a wrong folder hides "
+"them"
 msgstr ""
 
 #: crates/core/src/registry/environment/mod.rs
@@ -6746,8 +6748,8 @@ msgstr ""
 
 #: crates/core/src/registry/environment/mod.rs
 msgid ""
-"QT_QPA_PLATFORM=wayland;xcb: Qt 6 finds Wayland by itself, Qt 5 only when "
-"the session type is wayland"
+"Sets QT_QPA_PLATFORM=wayland;xcb. Qt 6 finds Wayland by itself, Qt 5 only "
+"when the session type is wayland."
 msgstr ""
 
 #: crates/core/src/registry/environment/mod.rs
@@ -6772,8 +6774,8 @@ msgstr ""
 
 #: crates/core/src/registry/environment/mod.rs
 msgid ""
-"SDL_VIDEODRIVER=wayland,x11: SDL 3 and sdl2-compat find Wayland by "
-"themselves, games with an older SDL 2 don't"
+"Sets SDL_VIDEODRIVER=wayland,x11. SDL 3 and sdl2-compat find Wayland by "
+"themselves, games with an older SDL 2 don't."
 msgstr ""
 
 #: crates/core/src/registry/environment/mod.rs
@@ -6794,8 +6796,8 @@ msgstr ""
 
 #: crates/core/src/registry/environment/mod.rs
 msgid ""
-"_JAVA_AWT_WM_NONREPARENTING=1: Java apps on Xwayland otherwise show grey or "
-"empty windows"
+"Sets _JAVA_AWT_WM_NONREPARENTING=1. Without it, Java apps on Xwayland show "
+"gray or empty windows."
 msgstr ""
 
 #: crates/core/src/registry/environment/mod.rs
@@ -6828,8 +6830,8 @@ msgstr ""
 
 #: crates/core/src/registry/environment/mod.rs
 msgid ""
-"ELECTRON_OZONE_PLATFORM_HINT=auto: Electron 38 and newer and Chromium 140 "
-"and newer use Wayland by themselves"
+"Sets ELECTRON_OZONE_PLATFORM_HINT=auto. Electron 38 and newer and Chromium "
+"140 and newer use Wayland by themselves."
 msgstr ""
 
 #: crates/core/src/registry/environment/mod.rs
@@ -6854,8 +6856,8 @@ msgstr ""
 
 #: crates/core/src/registry/environment/mod.rs
 msgid ""
-"Variables for the whole session as NAME=value, in environment.d's syntax: "
-"$NAME and ${NAME:-default} expand, $$ is a $"
+"Variables for the whole session as NAME=value, in environment.d's syntax. "
+"$NAME and ${NAME:-default} expand, and $$ is a $."
 msgstr ""
 
 #: crates/core/src/registry/environment/mod.rs
@@ -6884,8 +6886,9 @@ msgstr ""
 
 #: crates/core/src/registry/environment/mod.rs
 msgid ""
-"~/.config/xdg-desktop-portal/sway-portals.conf: wlr for screen sharing and "
-"screenshots, gtk for the rest; only where you have no configuration there"
+"Writes ~/.config/xdg-desktop-portal/sway-portals.conf with wlr for screen "
+"sharing and screenshots, gtk for the rest. Only where you have no "
+"configuration there."
 msgstr ""
 
 #: crates/core/src/registry/environment/mod.rs
@@ -6910,8 +6913,8 @@ msgstr ""
 
 #: crates/core/src/registry/environment/mod.rs
 msgid ""
-"At login, so the portals and the services they start find the display: "
-"WAYLAND_DISPLAY, XDG_CURRENT_DESKTOP and the others"
+"At login, so the portals and the services they start find the display. "
+"Passes WAYLAND_DISPLAY, XDG_CURRENT_DESKTOP and the others."
 msgstr ""
 
 #: crates/core/src/registry/environment/mod.rs
@@ -6932,8 +6935,8 @@ msgstr ""
 
 #: crates/core/src/registry/environment/mod.rs
 msgid ""
-"How an app that shares the screen asks which display: ~/.config/xdg-desktop-"
-"portal-wlr/sway"
+"How an app that shares the screen asks which display, in ~/.config/xdg-"
+"desktop-portal-wlr/sway"
 msgstr ""
 
 #: crates/core/src/registry/environment/mod.rs
@@ -6978,7 +6981,7 @@ msgid "a ${ isn't closed with }"
 msgstr ""
 
 #: crates/core/src/registry/environment/syntax.rs
-msgid "write ${NAME}, ${NAME:-default} or ${NAME:+alternate}; $$ for a $"
+msgid "write ${NAME}, ${NAME:-default} or ${NAME:+alternate}, and $$ for a $"
 msgstr ""
 
 #: crates/core/src/registry/idle.rs crates/gui/src/widgets/power/idle.rs
@@ -6992,7 +6995,7 @@ msgstr ""
 #: crates/core/src/registry/idle.rs
 msgid ""
 "After a while without input, with swayidle. An app that plays a video or is "
-"full screen can hold it off"
+"full screen can hold it off."
 msgstr ""
 
 #: crates/core/src/registry/idle.rs
@@ -7012,7 +7015,7 @@ msgid "blank"
 msgstr ""
 
 #: crates/core/src/registry/idle.rs
-msgid "With swaylock; your password unlocks it"
+msgid "With swaylock. Your password unlocks it."
 msgstr ""
 
 #: crates/core/src/registry/idle.rs crates/core/src/registry/lock_screen.rs
@@ -7749,15 +7752,18 @@ msgid "Follow the app's theme"
 msgstr ""
 
 #: crates/core/src/registry/lock_screen.rs
-msgid "Fill the screen, cut off what doesn’t fit"
+#: crates/core/src/registry/wallpaper.rs
+msgid "Fill the display, cut off what doesn’t fit"
 msgstr ""
 
 #: crates/core/src/registry/lock_screen.rs
-msgid "Fit inside the screen"
+#: crates/core/src/registry/wallpaper.rs
+msgid "Fit inside the display"
 msgstr ""
 
 #: crates/core/src/registry/lock_screen.rs
-msgid "Stretch to the screen"
+#: crates/core/src/registry/wallpaper.rs
+msgid "Stretch to the display"
 msgstr ""
 
 #: crates/core/src/registry/lock_screen.rs
@@ -7775,7 +7781,7 @@ msgid "Blur the background"
 msgstr ""
 
 #: crates/core/src/registry/lock_screen.rs
-msgid "Blurs the picture behind the indicator; with swaylock-effects"
+msgid "Blurs the picture behind the indicator, with swaylock-effects"
 msgstr ""
 
 #: crates/core/src/registry/lock_screen.rs
@@ -7795,7 +7801,7 @@ msgid "Show the clock"
 msgstr ""
 
 #: crates/core/src/registry/lock_screen.rs
-msgid "The time and date in the indicator; with swaylock-effects"
+msgid "The time and date in the indicator, with swaylock-effects"
 msgstr ""
 
 #: crates/core/src/registry/lock_screen.rs
@@ -7819,7 +7825,7 @@ msgid "Background color"
 msgstr ""
 
 #: crates/core/src/registry/lock_screen.rs
-msgid "Fills the screen without a picture, and around one"
+msgid "Fills the display without a picture, and around one"
 msgstr ""
 
 #: crates/core/src/registry/lock_screen.rs
@@ -7849,7 +7855,7 @@ msgid "Fit"
 msgstr ""
 
 #: crates/core/src/registry/lock_screen.rs
-msgid "How the picture covers the screen"
+msgid "How the picture covers the display"
 msgstr ""
 
 #: crates/core/src/registry/lock_screen.rs
@@ -9658,18 +9664,6 @@ msgid "In order"
 msgstr ""
 
 #: crates/core/src/registry/wallpaper.rs
-msgid "Fill the display, cut off what doesn’t fit"
-msgstr ""
-
-#: crates/core/src/registry/wallpaper.rs
-msgid "Fit inside the display"
-msgstr ""
-
-#: crates/core/src/registry/wallpaper.rs
-msgid "Stretch to the display"
-msgstr ""
-
-#: crates/core/src/registry/wallpaper.rs
 msgid "desktop picture"
 msgstr ""
 
@@ -11264,7 +11258,7 @@ msgstr ""
 
 #. TRANSLATORS: What a tool is for, in the system details.
 #: crates/core/src/system/mod.rs
-msgid "Selects an area of the screen"
+msgid "Selects an area of the displays"
 msgstr ""
 
 #. TRANSLATORS: What a tool is for, in the system details.
@@ -11551,7 +11545,7 @@ msgstr ""
 
 #: crates/gui/src/model/queue.rs crates/gui/src/widgets/page_view/backup.rs
 #, rust-format
-msgid "The settings weren’t imported: {error}."
+msgid "The settings weren’t imported: {error}"
 msgstr ""
 
 #: crates/gui/src/model/queue.rs crates/gui/src/widgets/keyboard.rs
@@ -14172,10 +14166,10 @@ msgstr ""
 #: crates/gui/src/widgets/environment/mod.rs
 #, rust-format
 msgid ""
-"Your session doesn't read environment.d: sway started without {names} from "
-"Sway Things. Run this line before sway starts, in ~/.profile or in the "
-"script that starts sway; uwsm, openSUSEway and Fedora's start-sway do it "
-"already."
+"Your session doesn't read environment.d, because sway started without "
+"{names} from Sway Things. Run this line before sway starts, in ~/.profile or "
+"in the script that starts sway. uwsm, openSUSEway and Fedora's start-sway do "
+"it already."
 msgstr ""
 
 #: crates/gui/src/widgets/environment/mod.rs
@@ -14247,20 +14241,20 @@ msgid "Decided by {file}"
 msgstr ""
 
 #: crates/gui/src/widgets/environment/portals.rs
-msgid "No configuration: the backends meant for the desktop serve, else gtk"
+msgid "No configuration, so the backends meant for the desktop serve, else gtk"
 msgstr ""
 
 #: crates/gui/src/widgets/environment/portals.rs
 #, rust-format
 msgid ""
-"{file} is your own: Sway Things doesn't change it. For screen sharing, put "
-"these lines into it:"
+"{file} is your own and stays as it is. For screen sharing, put these lines "
+"into it:"
 msgstr ""
 
 #: crates/gui/src/widgets/environment/portals.rs
 msgid ""
-"Sway Things' configuration: wlr for screen sharing and screenshots, gtk for "
-"the rest"
+"Sway Things' configuration, with wlr for screen sharing and screenshots, gtk "
+"for the rest"
 msgstr ""
 
 #: crates/gui/src/widgets/environment/portals.rs
@@ -14269,7 +14263,7 @@ msgstr ""
 
 #: crates/gui/src/widgets/environment/portals.rs
 msgid ""
-"Sway Things can write its own configuration: wlr for screen sharing and "
+"Sway Things can write its own configuration, with wlr for screen sharing and "
 "screenshots, gtk for the rest. Saving writes it and restarts the portals."
 msgstr ""
 
@@ -14282,7 +14276,7 @@ msgid "Configured"
 msgstr ""
 
 #: crates/gui/src/widgets/environment/portals.rs
-msgid "The systemd user manager didn't answer."
+msgid "The systemd user manager didn't answer"
 msgstr ""
 
 #: crates/gui/src/widgets/environment/portals.rs
@@ -14305,7 +14299,7 @@ msgid "Switch On"
 msgstr ""
 
 #: crates/gui/src/widgets/environment/portals.rs
-msgid "Sway Things passes them at each login."
+msgid "Sway Things passes them at each login"
 msgstr ""
 
 #: crates/gui/src/widgets/environment/portals.rs
@@ -14313,17 +14307,17 @@ msgid "Session variables"
 msgstr ""
 
 #: crates/gui/src/widgets/environment/portals.rs
-msgid "A portal answers on the session bus."
+msgid "A portal answers on the session bus"
 msgstr ""
 
 #: crates/gui/src/widgets/environment/portals.rs
 msgid ""
-"No portal answers yet. It starts when an app asks for it; if screen sharing "
+"No portal answers yet. It starts when an app asks for it. If screen sharing "
 "still fails, journalctl --user -u xdg-desktop-portal says why."
 msgstr ""
 
 #: crates/gui/src/widgets/environment/portals.rs
-msgid "The session bus couldn't be asked."
+msgid "The session bus couldn't be asked"
 msgstr ""
 
 #: crates/gui/src/widgets/environment/portals.rs
@@ -14335,7 +14329,7 @@ msgid "slurp isn't installed"
 msgstr ""
 
 #: crates/gui/src/widgets/environment/screencast.rs
-msgid "No launcher installed: fuzzel, wofi, rofi, bemenu or wmenu"
+msgid "No launcher is installed, such as fuzzel, wofi, rofi, bemenu or wmenu"
 msgstr ""
 
 #: crates/gui/src/widgets/environment/screencast.rs
@@ -14344,8 +14338,7 @@ msgstr ""
 
 #: crates/gui/src/widgets/environment/screencast.rs
 #, rust-format
-msgid ""
-"{file} is your own and decides how to choose: Sway Things doesn't change it."
+msgid "{file} is your own and decides how to choose. It stays as it is."
 msgstr ""
 
 #: crates/gui/src/widgets/environment/screencast.rs
@@ -14358,13 +14351,13 @@ msgstr ""
 
 #: crates/gui/src/widgets/environment/screencast.rs
 #, rust-format
-msgid "Replaces {file} of the system for xdg-desktop-portal-wlr."
+msgid "Replaces {file} of the system for xdg-desktop-portal-wlr"
 msgstr ""
 
 #: crates/gui/src/widgets/environment/screencast.rs
 msgid ""
 "XDG_CURRENT_DESKTOP doesn't name sway, so xdg-desktop-portal-wlr doesn't "
-"read Sway Things' file."
+"read Sway Things' file"
 msgstr ""
 
 #: crates/gui/src/widgets/environment/variables.rs
@@ -14380,7 +14373,7 @@ msgid "Edit Variable"
 msgstr ""
 
 #: crates/gui/src/widgets/environment/variables.rs
-msgid "You already set this variable: edit that line"
+msgid "You already set this variable, so edit that line"
 msgstr ""
 
 #: crates/gui/src/widgets/environment/variables.rs
@@ -14421,7 +14414,7 @@ msgid "Overrides yours"
 msgstr ""
 
 #: crates/gui/src/widgets/environment/variables.rs
-msgid "A file of the system: Sway Things doesn't change it"
+msgid "A file of the system, which stays as it is"
 msgstr ""
 
 #: crates/gui/src/widgets/environment/variables.rs
@@ -14430,8 +14423,8 @@ msgstr ""
 
 #: crates/gui/src/widgets/environment/variables.rs
 msgid ""
-"$NAME and ${NAME} expand, ${NAME:-default} where it is unset, ${NAME:"
-"+alternate} where it is set; $$ is a $. Quotes keep spaces."
+"$NAME and ${NAME} expand, ${NAME:-default} where it is unset and ${NAME:"
+"+alternate} where it is set. $$ is a $, and quotes keep spaces."
 msgstr ""
 
 #: crates/gui/src/widgets/generated.rs
@@ -15387,11 +15380,11 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: crates/gui/src/widgets/page_view/backup.rs
-msgid "No snapshots yet: one is taken each time the settings are saved"
+msgid "No snapshots yet. One is taken each time the settings are saved."
 msgstr ""
 
 #: crates/gui/src/widgets/page_view/backup.rs
-msgid "This snapshot can’t be read."
+msgid "This snapshot can’t be read"
 msgstr ""
 
 #: crates/gui/src/widgets/page_view/backup.rs
@@ -15421,11 +15414,11 @@ msgstr[1] ""
 
 #: crates/gui/src/widgets/page_view/backup.rs
 #, rust-format
-msgid "These can lock you out: {settings}."
+msgid "These can lock you out: {settings}"
 msgstr ""
 
 #: crates/gui/src/widgets/page_view/backup.rs
-msgid "The settings are replaced at once and reverted unless you keep them."
+msgid "The settings are replaced at once and reverted unless you keep them"
 msgstr ""
 
 #: crates/gui/src/widgets/page_view/backup.rs
@@ -15447,12 +15440,12 @@ msgid "Import Settings"
 msgstr ""
 
 #: crates/gui/src/widgets/page_view/backup.rs
-msgid "The file holds the settings you have now."
+msgid "The file holds the settings you have now"
 msgstr ""
 
 #: crates/gui/src/widgets/page_view/backup.rs
 #, rust-format
-msgid "Left out, as Sway Things doesn’t know them: {entries}"
+msgid "Left out, because Sway Things doesn’t know them: {entries}"
 msgstr ""
 
 #: crates/gui/src/widgets/page_view/backup.rs
@@ -15525,7 +15518,7 @@ msgid "This page is planned for a later version of Sway Things."
 msgstr ""
 
 #: crates/gui/src/widgets/power/idle.rs
-msgid "Runs with swayidle."
+msgid "Runs with swayidle"
 msgstr ""
 
 #: crates/gui/src/widgets/power/idle.rs
@@ -15543,9 +15536,9 @@ msgstr ""
 #: crates/gui/src/widgets/power/idle.rs
 #, rust-format
 msgid ""
-"swayidle runs already (process {pid}), started outside Sway Things, by a "
-"systemd unit or by hand. A second one would lock and turn off twice, so the "
-"settings here wait until it ends; then turn them on here. It does this:"
+"swayidle already runs as process {pid}, started by a systemd unit or by "
+"hand. A second one would lock and turn off twice, so the settings here wait "
+"until it ends. Then turn them on here. It does this:"
 msgstr ""
 
 #. TRANSLATORS: A time without input, such as "5 min".
@@ -15568,7 +15561,7 @@ msgstr ""
 
 #: crates/gui/src/widgets/power/idle.rs
 #, rust-format
-msgid "After {time} without input: {command}; at the next input: {resume}"
+msgid "After {time} without input: {command}. At the next input: {resume}"
 msgstr ""
 
 #: crates/gui/src/widgets/power/idle.rs
@@ -15597,18 +15590,18 @@ msgid "Tells logind it is idle after {time}"
 msgstr ""
 
 #: crates/gui/src/widgets/power/idle.rs
-msgid "It names no events."
+msgid "It names no events"
 msgstr ""
 
 #: crates/gui/src/widgets/power/idle.rs
 #, rust-format
-msgid "It reads {file} too."
+msgid "It reads {file} too"
 msgstr ""
 
 #: crates/gui/src/widgets/power/idle.rs
 #, rust-format
 msgid ""
-"Your sway config starts its own swayidle ({place}). A second one would lock "
+"Your sway config starts its own swayidle at {place}. A second one would lock "
 "and turn off twice, so the settings here are off. It does this:"
 msgstr ""
 
@@ -15623,14 +15616,12 @@ msgstr ""
 
 #: crates/gui/src/widgets/power/idle.rs
 msgid ""
-"Save the file, then log out and back in: a reload of sway leaves the "
-"swayidle that runs. Then turn on Lock and Turn Off Automatically here."
+"Save the file, then log out and back in, because a reload of sway leaves the "
+"swayidle that runs. Then turn on “Lock and Turn Off Automatically” here."
 msgstr ""
 
 #: crates/gui/src/widgets/power/idle.rs
-msgid ""
-"To set it up here, edit a line of that file; it is not a command for a "
-"terminal."
+msgid "To set it up here, edit a line of that file"
 msgstr ""
 
 #: crates/gui/src/widgets/power/limit.rs
@@ -15641,7 +15632,7 @@ msgstr ""
 #, rust-format
 msgid ""
 "Sway Things can't change the system's charge limit itself. Run the command "
-"below in a terminal: it writes {file}, which sets the limit now and at every "
+"below in a terminal. It writes {file}, which sets the limit now and at every "
 "start."
 msgstr ""
 
@@ -15705,29 +15696,27 @@ msgstr ""
 
 #: crates/gui/src/widgets/power/logind.rs
 msgid ""
-"These are the system's settings, kept by logind. Sway Things only shows "
-"them; Change… gives you the command that changes them."
+"These are system settings, kept by logind. “Change…” shows the command that "
+"changes them."
 msgstr ""
 
 #: crates/gui/src/widgets/power/logind.rs
 #, rust-format
-msgid ""
-"These are the system's settings, kept by elogind in {dir}. Sway Things only "
-"shows them."
+msgid "These are system settings, kept by elogind in {dir}"
 msgstr ""
 
 #: crates/gui/src/widgets/power/logind.rs
 msgid ""
 "The Displays page turns the built-in display off when the lid closes with "
-"another display on, but logind also acts then: set With another display on "
-"to Do nothing, or the computer won't stay on with the lid closed."
+"another display on, but logind also acts then. Set “With another display on” "
+"to “Do nothing”, or the computer won't stay on with the lid closed."
 msgstr ""
 
 #: crates/gui/src/widgets/power/logind.rs
 #, rust-format
 msgid ""
 "Sway Things can't change the system's settings itself. Run the command below "
-"in a terminal: it writes {file}, which logind reads at once and at every "
+"in a terminal. It writes {file}, which logind reads at once and at every "
 "start."
 msgstr ""
 
@@ -15802,7 +15791,7 @@ msgstr ""
 #: crates/gui/src/widgets/power/mod.rs
 msgid ""
 "Switching the power mode needs power-profiles-daemon or tuned-ppd, which "
-"isn't running."
+"isn't running"
 msgstr ""
 
 #. TRANSLATORS: The heading of one of several batteries, with its maker and
@@ -15858,19 +15847,19 @@ msgstr[1] ""
 #: crates/gui/src/widgets/power/mod.rs
 #, rust-format
 msgid ""
-"Set by {file}. Change it there or with Change…: switching it here would undo "
-"it until the next start."
+"Set by {file}. Change it there or with “Change…”, because switching it here "
+"would undo it until the next start."
 msgstr ""
 
 #: crates/gui/src/widgets/power/mod.rs
 #, rust-format
-msgid "Set with Change… in {file}, at every start."
+msgid "Set with “Change…” in {file}, at every start"
 msgstr ""
 
 #: crates/gui/src/widgets/power/mod.rs
 msgid ""
-"Set outside Sway Things. Change it where it was set: switching it here would "
-"undo it."
+"Set outside Sway Things. Change it where it was set, because switching it "
+"here would undo it."
 msgstr ""
 
 #: crates/gui/src/widgets/power/mod.rs
@@ -16526,7 +16515,7 @@ msgstr ""
 #: crates/gui/src/widgets/region/time.rs
 msgid ""
 "Changing the time zone and the clock needs systemd-timedated, which this "
-"system doesn't have."
+"system doesn't have"
 msgstr ""
 
 #: crates/gui/src/widgets/region/time.rs
@@ -16561,7 +16550,7 @@ msgid "No time service is installed, such as systemd-timesyncd or chrony"
 msgstr ""
 
 #: crates/gui/src/widgets/region/time.rs
-msgid "Off: the clock keeps the time it is set to"
+msgid "Off, so the clock keeps the time it is set to"
 msgstr ""
 
 #: crates/gui/src/widgets/region/time.rs
@@ -16577,7 +16566,7 @@ msgid "Turn off Set time automatically first"
 msgstr ""
 
 #: crates/gui/src/widgets/region/time.rs
-msgid "This date and time doesn't exist."
+msgid "This date and time doesn't exist"
 msgstr ""
 
 #: crates/gui/src/widgets/region/zones.rs

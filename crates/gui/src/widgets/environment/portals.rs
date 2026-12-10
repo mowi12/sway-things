@@ -288,7 +288,7 @@ fn configured(model: &Model, check: &Check, writable: bool) -> gtk::Widget {
         crate::widgets::text::dim(&match &check.config {
             Some(path) => trf(msg!("Decided by {file}"), &[("file", &tilde(path))]),
             None => tr(msg!(
-                "No configuration: the backends meant for the desktop serve, else gtk"
+                "No configuration, so the backends meant for the desktop serve, else gtk"
             ))
             .to_owned(),
         })
@@ -299,8 +299,8 @@ fn configured(model: &Model, check: &Check, writable: bool) -> gtk::Widget {
     if let Some(users) = &check.users_config {
         parts.push(crate::widgets::text::dim(&trf(
             msg!(
-                "{file} is your own: Sway Things doesn't change it. For screen sharing, put these \
-                 lines into it:"
+                "{file} is your own and stays as it is. For screen sharing, put these lines into \
+                 it:"
             ),
             &[("file", &tilde(users))],
         )).upcast());
@@ -308,7 +308,8 @@ fn configured(model: &Model, check: &Check, writable: bool) -> gtk::Widget {
         parts.push(crate::editor::button(model, users, Some(1)).upcast());
     } else if ours_decides && model.state().is_some_and(|state| portals::enabled(&state)) {
         parts.push(crate::widgets::text::dim(tr(msg!(
-            "Sway Things' configuration: wlr for screen sharing and screenshots, gtk for the rest"
+            "Sway Things' configuration, with wlr for screen sharing and screenshots, gtk for the \
+             rest"
         ))).upcast());
         parts.push(set_button(
             model,
@@ -318,10 +319,13 @@ fn configured(model: &Model, check: &Check, writable: bool) -> gtk::Widget {
             writable,
         ));
     } else if check.config_wrong() && check.can_configure {
-        parts.push(crate::widgets::text::dim(tr(msg!(
-            "Sway Things can write its own configuration: wlr for screen sharing and screenshots, \
-             gtk for the rest. Saving writes it and restarts the portals."
-        ))).upcast());
+        parts.push(
+            crate::widgets::text::dim(tr(msg!(
+                "Sway Things can write its own configuration, with wlr for screen sharing and \
+             screenshots, gtk for the rest. Saving writes it and restarts the portals."
+            )))
+            .upcast(),
+        );
         parts.push(set_button(
             model,
             tr(msg!("Create Configuration")),
@@ -344,7 +348,7 @@ fn session_variables(model: &Model, check: &Check, writable: bool) -> gtk::Widge
     });
     match check.session_variables {
         None => parts.push(
-            crate::widgets::text::dim(tr(msg!("The systemd user manager didn't answer."))).upcast(),
+            crate::widgets::text::dim(tr(msg!("The systemd user manager didn't answer"))).upcast(),
         ),
         Some((wayland, desktop)) => {
             for (name, set) in [
@@ -379,7 +383,7 @@ fn session_variables(model: &Model, check: &Check, writable: bool) -> gtk::Widge
     }
     if on {
         parts.push(
-            crate::widgets::text::dim(tr(msg!("Sway Things passes them at each login."))).upcast(),
+            crate::widgets::text::dim(tr(msg!("Sway Things passes them at each login"))).upcast(),
         );
     }
     let ok = check.session_variables.map(|_| !check.variables_missing());
@@ -389,12 +393,12 @@ fn session_variables(model: &Model, check: &Check, writable: bool) -> gtk::Widge
 /// Step 4: a portal on the session bus.
 fn running(check: &Check) -> gtk::Widget {
     let said = match check.running {
-        Some(true) => tr(msg!("A portal answers on the session bus.")),
+        Some(true) => tr(msg!("A portal answers on the session bus")),
         Some(false) => tr(msg!(
-            "No portal answers yet. It starts when an app asks for it; if screen sharing still \
+            "No portal answers yet. It starts when an app asks for it. If screen sharing still \
              fails, journalctl --user -u xdg-desktop-portal says why."
         )),
-        None => tr(msg!("The session bus couldn't be asked.")),
+        None => tr(msg!("The session bus couldn't be asked")),
     };
     step(
         tr(msg!("Running")),

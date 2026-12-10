@@ -111,7 +111,7 @@ impl Error {
             }
             Self::Denied(reason) => Text::new(msg!(
                 "Not allowed: {reason}. If no password dialog showed up, no polkit agent is \
-                 running: start one with sway, such as lxqt-policykit-agent or polkit-gnome, or \
+                 running. Start one with sway, such as lxqt-policykit-agent or polkit-gnome, or \
                  run the command below in a terminal."
             ))
             .arg("reason", reason),

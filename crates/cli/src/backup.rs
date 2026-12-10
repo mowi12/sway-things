@@ -55,7 +55,7 @@ pub(super) fn list<V: Validate>(session: &Session<V>, json: bool, io: &mut Io<'_
     }
     if entries.is_empty() {
         io.note(tr(msg!(
-            "The history is empty: a snapshot is taken each time the settings are saved."
+            "The history is empty. A snapshot is taken each time the settings are saved."
         )));
     }
     for (snapshot, differences) in entries {
@@ -105,7 +105,7 @@ pub(super) fn export<V: Validate>(
         Some(file) => match std::fs::write(file, text) {
             Ok(()) => {
                 io.note(trf(
-                    msg!("Exported the settings to {file}."),
+                    msg!("Exported the settings to {file}"),
                     &[("file", &file.display())],
                 ));
                 Exit::Ok
@@ -169,7 +169,7 @@ pub(super) async fn replace<V: Validate>(
         ));
     }
     if keys.is_empty() {
-        io.note(tr(msg!("Nothing changes.")));
+        io.note(tr(msg!("Nothing changes")));
         return Exit::Ok;
     }
     for key in &keys {
@@ -184,8 +184,8 @@ pub(super) async fn replace<V: Validate>(
     let in_session = session.applier.in_session();
     if in_session && !yes && !prompt.is_interactive() {
         io.error(tr(msg!(
-            "the change of the settings can lock you out, so it is only made after you keep it \
-             in a terminal; pass --yes to make it without asking"
+            "the change of the settings can lock you out, so it is only made after you keep it in \
+             a terminal. Pass --yes to make it without asking."
         )));
         return Exit::Refused;
     }
@@ -242,12 +242,12 @@ fn keep<V: Validate>(
 async fn revert<V: Validate>(session: &mut Session<V>, io: &mut Io<'_, '_, '_>) -> Exit {
     match session.applier.revert().await {
         Ok(_) => {
-            io.note(tr(msg!("Reverted the settings.")));
+            io.note(tr(msg!("Reverted the settings")));
             Exit::Refused
         }
         Err(error) => {
             io.error(trf(
-                msg!("{error}; the old settings come back when sway reloads its config"),
+                msg!("{error}. The old settings come back when sway reloads its config."),
                 &[("error", &error.text().translated())],
             ));
             Exit::Failure

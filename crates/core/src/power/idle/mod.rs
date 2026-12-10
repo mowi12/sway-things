@@ -311,8 +311,8 @@ impl SyncError {
     pub fn text(self) -> Text {
         match self {
             Self::NoSession => Text::new(msg!(
-                "Not in a sway session (XDG_RUNTIME_DIR or WAYLAND_DISPLAY isn't set), so \
-                 swayidle is neither started nor ended"
+                "Not in a sway session, because XDG_RUNTIME_DIR or WAYLAND_DISPLAY isn't set. \
+                 swayidle is neither started nor ended."
             )),
             Self::Busy => Text::new(msg!("Another command of Sway Things is starting swayidle")),
         }
@@ -334,10 +334,10 @@ impl Problem {
     /// What is wrong, to show.
     pub fn text(&self) -> Text {
         match self {
-            Self::NoSwayidle => Text::new(msg!("swayidle isn't installed; install it")),
+            Self::NoSwayidle => Text::new(msg!("swayidle isn't installed. Install it.")),
             Self::NothingToDo => Text::new(msg!(
-                "Nothing is set to happen: turn on at least one step, or install swaylock to lock \
-                 the screen"
+                "Nothing is set to happen. Turn on at least one step, or install swaylock to lock \
+                 the screen."
             )),
             Self::Ended(said) if said.is_empty() => {
                 Text::new(msg!("swayidle ended right after it started"))

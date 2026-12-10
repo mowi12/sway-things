@@ -450,7 +450,7 @@ impl Model {
             (SessionOp::TryImport(text), Ok(_)) => {
                 if let Err(error) = applier.try_import(&text).await {
                     self.emit_problem(&trf(
-                        msg!("The settings weren’t imported: {error}."),
+                        msg!("The settings weren’t imported: {error}"),
                         &[("error", &error.text().translated())],
                     ));
                 }

@@ -279,7 +279,7 @@ impl SyntaxError {
             Self::Empty => msg!("the value is empty, which environment.d ignores"),
             Self::Brace => msg!("a ${ isn't closed with }"),
             Self::Expansion => {
-                msg!("write ${NAME}, ${NAME:-default} or ${NAME:+alternate}; $$ for a $")
+                msg!("write ${NAME}, ${NAME:-default} or ${NAME:+alternate}, and $$ for a $")
             }
         };
         text.into()

@@ -240,16 +240,13 @@ impl Inner {
         let drop_in = logind::takes_drop_in();
         self.explanation.set_text(&if drop_in {
             tr(msg!(
-                "These are the system's settings, kept by logind. Sway Things only shows them; \
-                 Change… gives you the command that changes them."
+                "These are system settings, kept by logind. “Change…” shows the command that \
+                 changes them."
             ))
             .to_owned()
         } else {
             trf(
-                msg!(
-                    "These are the system's settings, kept by elogind in {dir}. Sway Things only \
-                     shows them."
-                ),
+                msg!("These are system settings, kept by elogind in {dir}"),
                 &[("dir", &logind::ELOGIND_DROP_INS)],
             )
         });
@@ -259,9 +256,9 @@ impl Inner {
         self.docked.set_visible(docked);
         if docked {
             self.docked.set_text(tr(msg!(
-                "The Displays page turns the built-in display off when the lid closes with \
-                 another display on, but logind also acts then: set With another display on to \
-                 Do nothing, or the computer won't stay on with the lid closed."
+                "The Displays page turns the built-in display off when the lid closes with another \
+                 display on, but logind also acts then. Set “With another display on” to “Do \
+                 nothing”, or the computer won't stay on with the lid closed."
             )));
         }
         self.change.set_visible(drop_in);
@@ -279,7 +276,7 @@ fn open(parent: Option<&gtk::Window>, read: &Read, locks: bool, closed: impl Fn(
     content.append(&crate::widgets::dialog::text(&trf(
         msg!(
             "Sway Things can't change the system's settings itself. Run the command below in a \
-             terminal: it writes {file}, which logind reads at once and at every start."
+             terminal. It writes {file}, which logind reads at once and at every start."
         ),
         &[("file", &logind::DROP_IN)],
     )));

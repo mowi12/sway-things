@@ -27,7 +27,10 @@ use crate::widgets::{CopyBlock, SettingRow};
 /// An option whose tool isn't installed.
 const SLURP_MISSING: Msg = msg!("slurp isn't installed");
 /// The menu without a launcher.
-const MENU_MISSING: Msg = msg!("No launcher installed: fuzzel, wofi, rofi, bemenu or wmenu");
+const MENU_MISSING: Msg = msg!(
+    "No launcher is installed, such as fuzzel, wofi, rofi, bemenu or \
+                                wmenu"
+);
 /// The empty choice of the display.
 const NO_DISPLAY: Msg = msg!("None chosen");
 
@@ -169,7 +172,7 @@ fn fill(notes: &gtk::Box, model: &Model) {
         .map_or(Chooser::Default, |state| Chooser::of(&state));
     if let Some(users) = screencast::users_config(&dirs) {
         notes.append(&line(&trf(
-            msg!("{file} is your own and decides how to choose: Sway Things doesn't change it."),
+            msg!("{file} is your own and decides how to choose. It stays as it is."),
             &[("file", &tilde(&users))],
         )));
         let open = crate::editor::button(model, &users, Some(1));
@@ -200,7 +203,7 @@ fn fill(notes: &gtk::Box, model: &Model) {
         if chooser != Chooser::Default {
             if let Some(system) = screencast::shadowed(&dirs) {
                 notes.append(&line(&trf(
-                    msg!("Replaces {file} of the system for xdg-desktop-portal-wlr."),
+                    msg!("Replaces {file} of the system for xdg-desktop-portal-wlr"),
                     &[("file", &system.display())],
                 )));
             }
@@ -210,8 +213,8 @@ fn fill(notes: &gtk::Box, model: &Model) {
                 .any(|desktop| desktop == screencast::FILE_NAME)
             {
                 notes.append(&line(tr(msg!(
-                    "XDG_CURRENT_DESKTOP doesn't name sway, so xdg-desktop-portal-wlr doesn't \
-                     read Sway Things' file."
+                    "XDG_CURRENT_DESKTOP doesn't name sway, so xdg-desktop-portal-wlr doesn't read \
+                     Sway Things' file"
                 ))));
             }
         }

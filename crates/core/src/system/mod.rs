@@ -184,7 +184,7 @@ pub fn purpose(tool: Tool) -> Msg {
         // TRANSLATORS: What a tool is for, in the system details.
         "grim" => msg!("Takes screenshots"),
         // TRANSLATORS: What a tool is for, in the system details.
-        "slurp" => msg!("Selects an area of the screen"),
+        "slurp" => msg!("Selects an area of the displays"),
         // TRANSLATORS: What a tool is for, in the system details.
         "wl-copy" => msg!("Copies to the clipboard"),
         // TRANSLATORS: What a tool is for, in the system details.

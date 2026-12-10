@@ -101,11 +101,12 @@ impl Error {
     pub fn text(&self) -> Text {
         match self {
             Self::Unavailable => {
-                msg!("The location isn't available: geoclue isn't installed or doesn't run").into()
+                msg!("The location isn't available, because geoclue isn't installed or doesn't run")
+                    .into()
             }
             Self::NotAllowed => Text::new(msg!(
                 "geoclue doesn't let Sway Things know the location. Allow it once with the file \
-                 {file}, which the command below creates (it asks for your password)."
+                 {file}, which the command below creates. It asks for your password."
             ))
             .arg("file", DROP_IN),
             Self::Failed(reason) => {

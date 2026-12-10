@@ -63,8 +63,8 @@ pub(super) fn settings() -> Vec<Setting> {
             .section(SECTION)
             .title(msg!("Lock and Turn Off Automatically"))
             .subtitle(msg!(
-                "After a while without input, with swayidle. An app that plays a video or is \
-                 full screen can hold it off"
+                "After a while without input, with swayidle. An app that plays a video or is full \
+                 screen can hold it off."
             ))
             .requires_tools(&["swayidle"])
             .keywords(&[
@@ -77,7 +77,7 @@ pub(super) fn settings() -> Vec<Setting> {
             .build(),
         step(LOCK, true)
             .title(msg!("Lock the screen"))
-            .subtitle(msg!("With swaylock; your password unlocks it"))
+            .subtitle(msg!("With swaylock. Your password unlocks it."))
             .keywords(&[msg!("lock"), msg!("swaylock"), msg!("password")])
             .build(),
         minutes(LOCK_AFTER, 5, SCREEN_MINUTES, LOCK)

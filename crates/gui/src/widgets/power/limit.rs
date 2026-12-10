@@ -36,8 +36,8 @@ pub fn open(
 
     let intro = crate::widgets::dialog::text(&trf(
         msg!(
-            "Sway Things can't change the system's charge limit itself. Run the command below \
-             in a terminal: it writes {file}, which sets the limit now and at every start."
+            "Sway Things can't change the system's charge limit itself. Run the command below in a \
+             terminal. It writes {file}, which sets the limit now and at every start."
         ),
         &[("file", &LIMIT_FILE)],
     ));

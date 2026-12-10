@@ -38,9 +38,9 @@ pub use variables::VariableList;
 // out here.
 /// The notice that the session doesn't read environment.d.
 const NOT_READ: Msg = msg!(
-    "Your session doesn't read environment.d: sway started without {names} from Sway Things. \
-     Run this line before sway starts, in ~/.profile or in the script that starts sway; uwsm, \
-     openSUSEway and Fedora's start-sway do it already."
+    "Your session doesn't read environment.d, because sway started without {names} from Sway \
+     Things. Run this line before sway starts, in ~/.profile or in the script that starts sway. \
+     uwsm, openSUSEway and Fedora's start-sway do it already."
 );
 /// A variable of a setting that a later file sets again.
 const SET_AGAIN: Msg = msg!("{name} is set again in {place}, which wins over this setting");

@@ -88,7 +88,7 @@ impl TimeSection {
             tr(msg!("The system clock isn't available")),
             tr(msg!(
                 "Changing the time zone and the clock needs systemd-timedated, which this system \
-                 doesn't have."
+                 doesn't have"
             )),
         );
         missing.set_visible(false);
@@ -361,7 +361,7 @@ impl TimeSection {
                 "No time service is installed, such as systemd-timesyncd or chrony"
             ))
         } else if !clock.ntp {
-            tr(msg!("Off: the clock keeps the time it is set to"))
+            tr(msg!("Off, so the clock keeps the time it is set to"))
         } else if clock.synchronized {
             tr(msg!("Synchronized with a time server"))
         } else {
@@ -458,7 +458,7 @@ impl TimeSection {
         let Some(micros) = picked.micros_in(zone) else {
             self.inner
                 .help
-                .show(Some(tr(msg!("This date and time doesn't exist."))), None);
+                .show(Some(tr(msg!("This date and time doesn't exist"))), None);
             return;
         };
         self.run(Change::Time(picked.text()), Some(micros));

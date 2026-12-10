@@ -17,7 +17,7 @@ Standard performance and power use
 Power Saver               Balanced            Performance
 Save power on battery                                       [  ●]
 Lowers the power use by itself while the computer runs on battery
-Performance is reduced because the computer is on your lap.
+Performance is reduced because the computer is on your lap
 
 BATTERY
 Charge                                           ████████░░░
@@ -35,7 +35,7 @@ When the Lid Closes
     With another display on                                Do nothing
 When the Power Button Is Pressed                            Power off
     Held down                                              Do nothing
-These are the system's settings, kept by logind. …
+These are system settings, kept by logind. …
                                                             [Change…]
 ```
 
@@ -84,7 +84,7 @@ included: one switch starts swayidle for every step.
 LOCK AND TURN OFF
 Lock and Turn Off Automatically                             [  ●]
 After a while without input, with swayidle. …
-Runs with swayidle.
+Runs with swayidle
 Lock the screen                                             [●  ]
 Lock after                                              [ 5 ] min
 Turn the screens off                                        [●  ]
@@ -111,7 +111,7 @@ Unlock it with your password
   (a timeout counts from the last input, so the order is free); suspending is per power source, both off by default;
   lock before sleep is on. While the switch is on, logind's lock (`loginctl lock-session`) locks too. The rows are
   locked while the switch is off; the minutes of a step are locked while its switch is off.
-- **Below the switch:** _Runs with swayidle._, _Starts once you stop changing the settings_ while a change waits 0.8 s,
+- **Below the switch:** _Runs with swayidle_, _Starts once you stop changing the settings_ while a change waits 0.8 s,
   or why it can't run (nothing set to happen, swayidle's own error). A change applies without a reload or a new login.
 - **Requires swayidle / swaylock:** without swayidle the section is locked and a notice gives the command that installs
   swayidle and swaylock; without swaylock, a note below _Lock the screen_ gives the command that installs it, and the

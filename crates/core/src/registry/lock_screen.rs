@@ -56,9 +56,9 @@ const LOOKS: &[Choice] = &[
 ];
 
 const SCALINGS: &[Choice] = &[
-    Choice::new("fill", msg!("Fill the screen, cut off what doesn’t fit")),
-    Choice::new("fit", msg!("Fit inside the screen")),
-    Choice::new("stretch", msg!("Stretch to the screen")),
+    Choice::new("fill", msg!("Fill the display, cut off what doesn’t fit")),
+    Choice::new("fit", msg!("Fit inside the display")),
+    Choice::new("stretch", msg!("Stretch to the display")),
     Choice::new("center", msg!("Center at its own size")),
     Choice::new("tile", msg!("Tile at its own size")),
 ];
@@ -95,7 +95,7 @@ fn effects() -> Vec<Setting> {
             .section(SECTION)
             .title(msg!("Blur the background"))
             .subtitle(msg!(
-                "Blurs the picture behind the indicator; with swaylock-effects"
+                "Blurs the picture behind the indicator, with swaylock-effects"
             ))
             .requires_tools(&["swaylock"])
             .keywords(&[msg!("lock screen"), msg!("blur"), msg!("swaylock-effects")])
@@ -104,7 +104,7 @@ fn effects() -> Vec<Setting> {
             .section(SECTION)
             .title(msg!("Show the clock"))
             .subtitle(msg!(
-                "The time and date in the indicator; with swaylock-effects"
+                "The time and date in the indicator, with swaylock-effects"
             ))
             .requires_tools(&["swaylock"])
             .keywords(&[
@@ -140,7 +140,7 @@ fn look() -> Vec<Setting> {
         Setting::opaque_color(COLOR, page, Color::rgb(0xa3, 0xa3, 0xa3))
             .section(SECTION)
             .title(msg!("Background color"))
-            .subtitle(msg!("Fills the screen without a picture, and around one"))
+            .subtitle(msg!("Fills the display without a picture, and around one"))
             .requires_tools(&["swaylock"])
             .depends_on(LOOK, custom)
             .keywords(&[msg!("lock screen"), msg!("background")])
@@ -160,7 +160,7 @@ fn look() -> Vec<Setting> {
         Setting::choice(SCALING, page, "fill", SCALINGS)
             .section(SECTION)
             .title(msg!("Fit"))
-            .subtitle(msg!("How the picture covers the screen"))
+            .subtitle(msg!("How the picture covers the display"))
             .requires_tools(&["swaylock"])
             .depends_on(LOOK, custom)
             .keywords(&[msg!("lock screen"), msg!("scale")])

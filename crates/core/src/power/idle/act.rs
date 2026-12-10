@@ -190,7 +190,7 @@ impl LockError {
     /// What is wrong, to show.
     pub fn text(&self) -> Text {
         match self {
-            Self::NoSwaylock => Text::new(msg!("swaylock isn't installed; install it")),
+            Self::NoSwaylock => Text::new(msg!("swaylock isn't installed. Install it.")),
             Self::Failed(said) if said.is_empty() => {
                 Text::new(msg!("swaylock didn't lock the screen"))
             }
