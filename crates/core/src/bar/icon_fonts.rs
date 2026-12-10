@@ -103,16 +103,16 @@ impl Missing {
         let font = self.font.name();
         let message = match (self.items.is_empty(), &self.family) {
             (false, _) => Text::new(msg!(
-                "The bar shows icons of {font}, which isn't installed: {items} show boxes."
+                "The bar shows icons of {font}, which isn't installed, so {items} show boxes"
             ))
             .arg("font", font)
             .text("items", Text::data(self.items.join(", "))),
             (true, Some(family)) => Text::new(msg!(
-                "The bar's font names {family}, which isn't installed: its icons show as boxes."
+                "The bar's font names {family}, which isn't installed, so its icons show as boxes"
             ))
             .text("family", Text::data(family.clone())),
             (true, None) => {
-                Text::new(msg!("The bar needs {font}, which isn't installed.")).arg("font", font)
+                Text::new(msg!("The bar needs {font}, which isn't installed")).arg("font", font)
             }
         };
         let package = manager.and_then(|manager| Some((manager, self.font.package(manager)?)));
@@ -120,10 +120,10 @@ impl Missing {
             (Some((manager, package)), _) => Text::new(msg!("Install it: {command}"))
                 .arg("command", manager.install_command(&[package])),
             (None, IconFont::FontAwesome) => {
-                Text::new(msg!("Install Font Awesome from {home}, or a Nerd Font."))
+                Text::new(msg!("Install Font Awesome from {home}, or a Nerd Font"))
                     .arg("home", self.font.home())
             }
-            (None, IconFont::NerdFont) => Text::new(msg!("Install {font} from {home}."))
+            (None, IconFont::NerdFont) => Text::new(msg!("Install {font} from {home}"))
                 .arg("font", font)
                 .arg("home", self.font.home()),
         };

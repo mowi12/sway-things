@@ -60,14 +60,14 @@ pub fn note() -> gtk::Widget {
         .is_some();
     if !has_schema {
         note_label(tr(msg!(
-            "Apps can't read these settings: GSettings has no org.gnome.desktop.interface. \
+            "Apps can't read these settings, because GSettings has no org.gnome.desktop.interface. \
              Install the package gsettings-desktop-schemas, then open Sway Things again."
         )))
         .upcast()
     } else if !Gio::keeps_values() {
         note_label(tr(msg!(
-            "Apps can't read these settings: nothing keeps them, since dconf isn't installed. \
-             Install dconf, then log in again."
+            "Apps can't read these settings, because dconf isn't installed to keep them. Install \
+             dconf, then log in again."
         )))
         .upcast()
     } else {
@@ -90,7 +90,7 @@ fn note_label(text: &str) -> gtk::Box {
 /// reports it. Hidden until then, and for good if one does.
 fn portal_note() -> gtk::Widget {
     let note = note_label(tr(msg!(
-        "Apps can't learn the style: no desktop portal tells them. Install \
+        "Apps can't learn the style, because no desktop portal tells them. Install \
          xdg-desktop-portal-gtk, then log in again."
     )));
     note.set_visible(false);

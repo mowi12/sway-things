@@ -170,7 +170,7 @@ pub(super) fn settings() -> Vec<Setting> {
         blur_setting(Setting::integer(BLUR_PASSES, Page::Windows, 3, 0, 10))
             .title(msg!("Passes"))
             .subtitle(msg!(
-                "More passes blur more strongly and cost more; 0 turns blur off"
+                "More passes blur more strongly and cost more. 0 turns blur off."
             ))
             .keywords(&[msg!("blur strength")])
             .sway(
@@ -182,7 +182,7 @@ pub(super) fn settings() -> Vec<Setting> {
             .build(),
         blur_setting(Setting::integer(BLUR_RADIUS, Page::Windows, 5, 0, 10))
             .title(msg!("Radius"))
-            .subtitle(msg!("How far each pass blurs; 0 turns blur off"))
+            .subtitle(msg!("How far each pass blurs. 0 turns blur off."))
             .keywords(&[msg!("blur size")])
             .sway(
                 Directive::top("blur_radius"),
@@ -332,7 +332,7 @@ pub(super) fn settings() -> Vec<Setting> {
         ))
         .group("effects.shadow_offset", msg!("Shadow offset"))
         .title(msg!("Offset to the right"))
-        .subtitle(msg!("In pixels; negative values move it left"))
+        .subtitle(msg!("In pixels, where negative values move it left"))
         .slider(-20.0, 20.0, 0.5)
         .unit(super::Unit::Pixels)
         .keywords(&[msg!("shadow position")])
@@ -352,7 +352,7 @@ pub(super) fn settings() -> Vec<Setting> {
         ))
         .group("effects.shadow_offset", msg!("Shadow offset"))
         .title(msg!("Offset down"))
-        .subtitle(msg!("In pixels; negative values move it up"))
+        .subtitle(msg!("In pixels, where negative values move it up"))
         .slider(-20.0, 20.0, 0.5)
         .unit(super::Unit::Pixels)
         .keywords(&[msg!("shadow position")])
@@ -427,7 +427,7 @@ pub(super) fn settings() -> Vec<Setting> {
             .section(msg!("Animations"))
             .title(msg!("Animation length"))
             .subtitle(msg!(
-                "Of opening and closing windows, in milliseconds; 0 turns animations off"
+                "Of opening and closing windows, in milliseconds. 0 turns animations off."
             ))
             .slider(0.0, 1000.0, 10.0)
             .keywords(&[msg!("animate"), msg!("transition"), msg!("speed")])

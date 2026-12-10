@@ -699,7 +699,7 @@ fn check_handover(scheme: &str) -> Outcome {
     ensure(details.is_expanded(), "  the details didn't open")?;
     let said = texts(details.upcast_ref()).join("\n");
     ensure(
-        said.contains("Use Sway Things' Bar, above")
+        said.contains("“Use Sway Things' Bar” above")
             && !said.contains("Remove that whole bar")
             && !said.contains("starts swaybar too"),
         &format!("  with a bar block the details say {said:?}"),
@@ -1047,7 +1047,7 @@ fn check_bar_takeover() -> Outcome {
         .ok_or_else(|| "  no part about the user's own bar".to_owned())?;
     let card: &gtk::Widget = card.upcast_ref();
     ensure(
-        all_text(card).contains("Your bar: your own Waybar, started by your sway config."),
+        all_text(card).contains("Your bar is your own Waybar, started by your sway config."),
         &format!("  the card says {:?}", all_text(card)),
     )?;
     let use_ours = button_with(card, "Use Sway Things' Bar")?;

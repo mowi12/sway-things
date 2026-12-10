@@ -548,7 +548,7 @@ pub const MODULES: &[Module] = &[
     Module {
         name: "idle_inhibitor",
         title: msg!("Keep awake"),
-        description: msg!("A switch that keeps the screen from blanking"),
+        description: msg!("A switch that keeps the displays from turning off"),
         need: Need::Nothing,
         options: &[
             FORMAT,

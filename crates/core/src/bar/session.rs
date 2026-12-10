@@ -119,8 +119,8 @@ impl Session {
             Ok(process::Reloaded::Restarted) => {
                 self.problem = Some(
                     msg!(
-                        "waybar ended when it read its config again, and was started again; \
-                         if it ends again, a module option may be one it can't take"
+                        "waybar ended when it read its config again, and was started again. If it \
+                         ends again, a module may have an option it can't take."
                     )
                     .into(),
                 );

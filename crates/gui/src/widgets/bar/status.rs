@@ -310,7 +310,7 @@ impl Status {
                 self.note(
                     &trf(
                         msg!(
-                            "Your sway config starts swaybar too ({place}). Remove that bar \
+                            "Your sway config starts swaybar too, at {place}. Remove that bar \
                              block, or both bars show."
                         ),
                         &[("place", &format!("{}:{line}", tilde(file)))],
@@ -322,11 +322,11 @@ impl Status {
         match backend {
             Backend::None => {
                 self.none(model, found);
-                (tr(msg!("Your own bar stays as it is.")).to_owned(), false)
+                (tr(msg!("Your own bar stays as it is")).to_owned(), false)
             }
             Backend::Swaybar if self.attention.get() => (
                 tr(msg!(
-                    "Another swaybar of your config shows next to it: see Details."
+                    "Another swaybar of your config shows next to it. See “Details”."
                 ))
                 .to_owned(),
                 false,
@@ -334,13 +334,13 @@ impl Status {
             Backend::Swaybar => {
                 self.note(
                     tr(msg!(
-                        "swaybar is set up in Sway Things' sway include (75-bar.conf); a change \
+                        "swaybar is set up in Sway Things' sway include, 75-bar.conf. A change \
                          shows at once."
                     )),
                     false,
                 );
                 (
-                    tr(msg!("Built into sway; a change shows at once.")).to_owned(),
+                    tr(msg!("Built into sway. A change shows at once.")).to_owned(),
                     false,
                 )
             }
@@ -372,11 +372,11 @@ impl Status {
             self.note(&problem.text().translated(), true);
         }
         let state = if ours {
-            tr(msg!("waybar runs with the config of Sway Things."))
+            tr(msg!("waybar runs with the config of Sway Things"))
         } else if running.is_empty() {
-            tr(msg!("No waybar runs now."))
+            tr(msg!("No waybar runs now"))
         } else {
-            tr(msg!("waybar runs, but with another config."))
+            tr(msg!("waybar runs, but with another config"))
         };
         let line = gtk::Box::new(gtk::Orientation::Horizontal, 12);
         if ours {
@@ -394,18 +394,17 @@ impl Status {
         if !ours {
             let why = if running.is_empty() {
                 tr(msg!(
-                    "Nothing to reload: no waybar runs with the config of Sway Things."
+                    "Nothing to reload, because no waybar runs with the config of Sway Things"
                 ))
             } else {
                 tr(msg!(
-                    "Nothing to reload yet: the waybar that runs has its own config, and Sway \
-                     Things leaves it alone. Once waybar runs with the config of Sway Things, it \
-                     can be reloaded here."
+                    "Nothing to reload yet. The waybar that runs has its own config. Once waybar \
+                     runs with the config of Sway Things, it can be reloaded here."
                 ))
             };
             self.dim(why);
         } else if self.waybar_reload.get().just_done() && problem.is_none() {
-            self.note_done(tr(msg!("waybar read the config of Sway Things again.")));
+            self.note_done(tr(msg!("waybar read the config of Sway Things again")));
         }
         self.import_line(model, found);
         let written = crate::widgets::text::dim(&trf(
@@ -417,17 +416,20 @@ impl Status {
         ));
         self.lines.append(&written);
         let state = if !installed {
-            tr(msg!("Not installed: install the waybar package.")).to_owned()
+            tr(msg!("Not installed. Install the waybar package.")).to_owned()
         } else if elsewhere {
-            tr(msg!("Your sway config starts Waybar itself: see Details.")).to_owned()
+            tr(msg!(
+                "Your sway config starts Waybar itself. See “Details”."
+            ))
+            .to_owned()
         } else if ours {
-            tr(msg!("Runs with these settings.")).to_owned()
+            tr(msg!("Runs with these settings")).to_owned()
         } else if let Some(problem) = problem {
             problem.text().translated()
         } else if running.is_empty() {
-            tr(msg!("Not running; it starts with sway.")).to_owned()
+            tr(msg!("Not running. It starts with sway.")).to_owned()
         } else {
-            tr(msg!("Another Waybar runs: see Details.")).to_owned()
+            tr(msg!("Another Waybar runs. See “Details”.")).to_owned()
         };
         (state, missing)
     }
@@ -490,8 +492,8 @@ impl Status {
         self.note(
             &trf(
                 msg!(
-                    "Your sway config starts its own waybar ({place}), so the bar set up here \
-                     doesn't show. Sway Things never changes your files: you make the change \
+                    "Your sway config starts its own waybar at {place}, so the bar set up here \
+                     doesn't show. Sway Things never changes your files, so make the change \
                      yourself."
                 ),
                 &[("place", &place)],
@@ -514,8 +516,8 @@ impl Status {
                 &[
                     crate::widgets::text::wrapped(&trf(
                         msg!(
-                            "Run this in a terminal. It keeps a copy of your config next to it \
-                             (.bak-sway-things) and puts # in front of {what}:"
+                            "Run this in a terminal. It keeps a copy of your config next to it, \
+                             ending in .bak-sway-things, and puts # in front of {what}:"
                         ),
                         &[("what", &what)],
                     ))
@@ -548,14 +550,14 @@ impl Status {
         let (last, button) = match edit.takes_effect {
             TakesEffect::Reload => (
                 tr(msg!(
-                    "Reload sway: with the button, or with your reload shortcut (Super+Shift+C by \
-                     default)."
+                    "Reload sway with the button, or with your reload shortcut, Super+Shift+C by \
+                     default."
                 )),
                 Some(self.reload_sway_button(model).upcast::<gtk::Widget>()),
             ),
             TakesEffect::Login => (
                 tr(msg!(
-                    "Log out and back in: sway runs exec lines only when it starts."
+                    "Log out and back in, because sway runs exec lines only when it starts."
                 )),
                 None,
             ),
@@ -577,7 +579,7 @@ impl Status {
     fn reload_prompt(&self, model: &Model, text: &str) {
         if self.sway_reload.get() != Reload::Idle {
             if self.sway_reload.get() == Reload::Running || self.sway_reload.get().just_done() {
-                self.dim(tr(msg!("Sway was reloaded; waybar is starting…")));
+                self.dim(tr(msg!("Sway was reloaded. waybar is starting…")));
                 return;
             }
             self.sway_reload.set(Reload::Idle);
@@ -603,8 +605,8 @@ impl Status {
             Starter::Nothing => {
                 self.note(
                     tr(msg!(
-                        "Sway Things starts waybar with its own config when sway starts \
-                         (75-bar.conf)."
+                        "Sway Things starts waybar with its own config when sway starts, through \
+                         75-bar.conf"
                     )),
                     false,
                 );
@@ -612,15 +614,15 @@ impl Status {
                     self.sway_reload.set(Reload::Idle);
                 } else if self.reads.borrow().installed {
                     // Right after the user's own start of waybar went from their config.
-                    self.reload_prompt(model, tr(msg!("Reload sway to start it now.")));
+                    self.reload_prompt(model, tr(msg!("Reload sway to start it now")));
                 }
             }
             Starter::Exec(line) | Starter::SwaybarCommand(line) if line.ours => {
                 self.note(
                     &trf(
                         msg!(
-                            "Your sway config starts waybar with the files of Sway Things \
-                             ({place})."
+                            "Your sway config starts waybar with the files of Sway Things at \
+                             {place}"
                         ),
                         &[("place", &format!("{}:{}", tilde(&line.file), line.line))],
                     ),
@@ -636,13 +638,13 @@ impl Status {
                 if at_reload {
                     self.reload_prompt(
                         model,
-                        tr(msg!("Reload sway so that it starts waybar with them.")),
+                        tr(msg!("Reload sway so that it starts waybar with them")),
                     );
                 } else {
                     self.note(
                         tr(msg!(
-                            "It takes effect when you log in again: sway runs exec lines only \
-                             when it starts."
+                            "It takes effect when you log in again, because sway runs exec lines \
+                             only when it starts"
                         )),
                         false,
                     );
@@ -652,9 +654,9 @@ impl Status {
             Starter::SwaybarCommand(_) if takeable => {
                 self.note(
                     tr(msg!(
-                        "Your sway config starts its own Waybar in a bar block. Use Sway \
-                         Things' Bar, above, to show this bar in its place without changing \
-                         your config."
+                        "Your sway config starts its own Waybar in a bar block. Choose “Use Sway \
+                         Things' Bar” above to show this bar in its place without changing your \
+                         config."
                     )),
                     true,
                 );
@@ -668,9 +670,9 @@ impl Status {
                 self.note(
                     &trf(
                         msg!(
-                            "Your sway config runs something that may start waybar ({place}); \
-                             Sway Things can't tell, so it doesn't start a second one. To use \
-                             the bar set up here, start waybar there with:"
+                            "Your sway config runs something at {place} that may start waybar. \
+                             Sway Things can't tell, so it doesn't start a second one. To use the \
+                             bar set up here, start waybar there with:"
                         ),
                         &[("place", &format!("{}:{}", tilde(&line.file), line.line))],
                     ),
@@ -702,8 +704,8 @@ impl Status {
         }
         let commands = process::unit_commands();
         self.dim(tr(msg!(
-            "Or stop waybar's service, so Sway Things starts its own: run the first command in a \
-             terminal yourself; the second one takes it back."
+            "Or stop waybar's service, so Sway Things starts its own. Run the first command in a \
+             terminal yourself. The second one takes it back."
         )));
         self.copyable(CopyKind::Command, &commands.change);
         self.copyable(CopyKind::Command, &commands.undo);
@@ -715,8 +717,8 @@ impl Status {
         self.note(
             &trf(
                 msg!(
-                    "Your bar ({place}) shows Sway Things' Waybar: 75-bar.conf gives it another \
-                     program, and your sway config stays as it is."
+                    "Your bar at {place} shows Sway Things' Waybar, because 75-bar.conf gives it \
+                     another program. Your sway config stays as it is."
                 ),
                 &[("place", &format!("{}:{}", tilde(&line.file), line.line))],
             ),
@@ -725,7 +727,7 @@ impl Status {
         if ours {
             self.sway_reload.set(Reload::Idle);
         } else if self.reads.borrow().installed {
-            self.reload_prompt(model, tr(msg!("Reload sway to start it now.")));
+            self.reload_prompt(model, tr(msg!("Reload sway to start it now")));
         }
     }
 

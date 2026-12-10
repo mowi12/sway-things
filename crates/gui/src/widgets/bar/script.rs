@@ -30,29 +30,31 @@ use crate::i18n::{Msg, msg, tr, trf};
 use crate::style;
 
 /// The cost of running every so many seconds.
-const COST: Msg = msg!("Runs {count} times a minute.");
+const COST: Msg = msg!("Runs {count} times a minute");
 /// The cost, where it adds up.
 const COST_HIGH: Msg =
-    msg!("Runs {count} times a minute: a slow command there costs battery and makes the bar lag.");
+    msg!("Runs {count} times a minute. A slow command then costs battery and makes the bar lag.");
 /// A command that uses the shell.
 const SHELL: Msg = msg!(
-    "This command uses the shell: {command}. Change it under Advanced; the test runs only a \
+    "This command uses the shell: {command}. Change it under “Advanced”. The test runs only a \
      program with its arguments, so it is off here."
 );
 /// What a test run gave.
 const EXIT: Msg = msg!("Exit code {code} after {time}");
 /// A test run that was ended.
-const ENDED: Msg = msg!("Ended after {time}: it ran longer than the test waits");
+const ENDED: Msg = msg!("Ended after {time}, because it ran longer than the test waits");
 /// A test that waited for the first line.
-const FIRST_LINE: Msg = msg!("Its first line came after {time}; the bar shows a line per update");
+const FIRST_LINE: Msg = msg!("Its first line came after {time}. The bar shows a line per update.");
 /// A run longer than its interval.
 const SLOW: Msg =
-    msg!("It took longer ({time}) than it runs every ({interval} s): waybar would lag behind.");
+    msg!("It took {time}, longer than its interval of {interval} s, so waybar would lag behind");
 /// The program wasn't found.
 const NOT_FOUND: Msg = msg!("Program not found: {program}. Give its full path, or install it.");
 /// The file can't be run.
-const NOT_EXECUTABLE: Msg =
-    msg!("{file} can't be run: it isn't executable. Make it executable (chmod +x) first.");
+const NOT_EXECUTABLE: Msg = msg!(
+    "{file} can't be run, because it isn't executable. Make it executable with chmod +x \
+          first."
+);
 /// It couldn't start.
 const NOT_STARTED: Msg = msg!("It couldn't be started: {error}");
 /// The JSON fields.
@@ -66,7 +68,7 @@ const ERRORS: Msg = msg!("Errors:");
 /// While it runs.
 const RUNNING: Msg = msg!("Running…");
 /// Nothing printed.
-const NOTHING_PRINTED: Msg = msg!("It printed nothing.");
+const NOTHING_PRINTED: Msg = msg!("It printed nothing");
 
 /// How a command runs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -171,7 +173,7 @@ pub fn basic(content: &gtk::Box, form: &Rc<Form>) {
 
     let mode = gtk::DropDown::from_strings(&[
         tr(msg!("Every few seconds")),
-        tr(msg!("Once; it prints a line per update")),
+        tr(msg!("Once, printing a line per update")),
         tr(msg!("When it gets a signal")),
     ]);
     let initial =
@@ -310,7 +312,7 @@ pub fn basic(content: &gtk::Box, form: &Rc<Form>) {
     let result_frame = crate::widgets::code_view::frame(&result, None);
     let test_line = gtk::Box::new(gtk::Orientation::Horizontal, 12);
     let test_note = gtk::Label::new(Some(tr(msg!(
-        "Waybar runs this command, never Sway Things: only Test does, once."
+        "Waybar runs this command. Sway Things runs it only once, for “Test”."
     ))));
     crate::widgets::text::wrap(&test_note);
     test_note.set_hexpand(true);
@@ -358,7 +360,7 @@ pub fn basic(content: &gtk::Box, form: &Rc<Form>) {
             let Some(result) = result.upgrade() else { return };
             let said = match ran {
                 Ok(ran) => report(ran, interval, lines),
-                Err(_) => tr(msg!("The test couldn't run.")).to_owned(),
+                Err(_) => tr(msg!("The test couldn't run")).to_owned(),
             };
             result.set_text(&said);
             result.announce(&said, gtk::AccessibleAnnouncementPriority::Medium);
@@ -416,7 +418,7 @@ fn time(duration: Duration) -> String {
 fn report(ran: Result<TestRun, TestError>, interval: Option<u64>, lines: bool) -> String {
     let run = match ran {
         Ok(run) => run,
-        Err(TestError::Empty) => return tr(msg!("Give a program first.")).to_owned(),
+        Err(TestError::Empty) => return tr(msg!("Give a program first")).to_owned(),
         Err(TestError::NotFound(program)) => return trf(NOT_FOUND, &[("program", &program)]),
         Err(TestError::NotExecutable(file)) => {
             return trf(NOT_EXECUTABLE, &[("file", &tilde(&file))]);

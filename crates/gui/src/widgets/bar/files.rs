@@ -95,8 +95,8 @@ fn open(ctx: &Ctx, anchor: &gtk::Widget) {
         notebook.append_page(&page, Some(&gtk::Label::new(Some(&name))));
     }
     let note = gtk::Label::new(Some(tr(msg!(
-        "What Sway Things writes for the settings now. Change the bar on this page; hand edits \
-         of these files are overwritten. Your own Waybar config is never written."
+        "What Sway Things writes for the settings now. Change the bar on this page, because hand \
+         edits of these files are overwritten. Your own Waybar config is never written."
     ))));
     crate::widgets::text::wrap(&note);
     note.add_css_class(crate::style::DIM);

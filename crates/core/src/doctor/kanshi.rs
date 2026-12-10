@@ -113,7 +113,7 @@ impl<V: Validate> Checkup<'_, V> {
                         .arg("file", files.ours.display()),
                     )
                     .with_hint(msg!(
-                        "Move it away, so Sway Things can write its profiles there."
+                        "Move it away, so Sway Things can write its profiles there"
                     )),
                 );
             }

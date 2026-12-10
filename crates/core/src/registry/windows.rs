@@ -300,8 +300,8 @@ fn tab_title_settings() -> Vec<Setting> {
                 .group("windows.focused_tab_title", msg!("Focused tab title"))
                 .title(COLOR_TITLES[index])
                 .subtitle(msg!(
-                    "The tab or stack title of a container with the focus inside. Unless set, \
-                     like an inactive window"
+                    "The tab or stack title of a container with the focus inside. Unless set, like \
+                     an inactive window."
                 ))
                 .keywords(&[
                     msg!("color"),
@@ -647,7 +647,7 @@ pub(super) fn settings() -> Vec<Setting> {
         Setting::choice(HIDE_EDGE_BORDERS, Page::Windows, "none", HIDE_EDGE_CHOICES)
             .section(msg!("Borders"))
             .group("windows.edge_borders", msg!("Edge borders"))
-            .title(msg!("Hide borders at the screen edge"))
+            .title(msg!("Hide borders at the display edge"))
             .keywords(&[msg!("edges"), msg!("hide_edge_borders")])
             .sway(
                 Directive::top("hide_edge_borders"),
@@ -724,8 +724,8 @@ pub(super) fn settings() -> Vec<Setting> {
         .title(msg!("Outer gaps"))
         .slider(0.0, 64.0, 1.0)
         .subtitle(msg!(
-            "Space around the windows of a workspace, in pixels, added to the inner gaps; \
-             negative values take some of them away"
+            "Space around the windows of a workspace, in pixels, added to the inner gaps. Negative \
+             values take some of them away."
         ))
         .keywords(&[
             msg!("spacing"),
@@ -921,7 +921,7 @@ fn app_opacity() -> Setting {
         .section(msg!("Opacity per app"))
         .title(msg!("Opacity"))
         .slider(LEAST_OPACITY, 1.0, 0.05)
-        .subtitle(msg!("1 is opaque; the app's windows change at once"))
+        .subtitle(msg!("1 is opaque. The app's windows change at once."))
         .keywords(&[
             msg!("transparency"),
             msg!("translucent"),

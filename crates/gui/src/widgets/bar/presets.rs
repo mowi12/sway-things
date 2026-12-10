@@ -38,7 +38,7 @@ const IN_USE: Msg = msg!("In use");
 const OWN_OFF: Msg =
     msg!("Applied the look “{preset}”. Your own stylesheet is off now, so this look shows.");
 /// Said once the user's own style is back.
-const OWN_ON: Msg = msg!("Your own stylesheet is on again.");
+const OWN_ON: Msg = msg!("Your own stylesheet is on again");
 
 /// The user's own stylesheet as a look: their file alone, on ([`OWN`]).
 static YOUR_STYLE: Preset = Preset {

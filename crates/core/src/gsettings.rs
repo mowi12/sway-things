@@ -363,26 +363,38 @@ impl GSettingsError {
         let key = self.key();
         let message = match self {
             Self::NoSchema { .. } => msg!(
-                "GTK apps keep their own setting: the GSettings schema {schema} isn't installed"
+                "GTK apps keep their own setting, because the GSettings schema {schema} isn't \
+                 installed"
             ),
             Self::NoKey { .. } => {
-                msg!("GTK apps keep their own setting: GSettings has no key {key} in {schema}")
+                msg!(
+                    "GTK apps keep their own setting, because GSettings has no key {key} in \
+                      {schema}"
+                )
             }
             Self::WrongType { .. } => {
                 msg!(
-                    "GTK apps keep their own setting: GSettings key {key} in {schema} takes another type"
+                    "GTK apps keep their own setting, because the GSettings key {key} in {schema} \
+                     takes another type"
                 )
             }
             Self::NotWritable { .. } => {
-                msg!("GTK apps keep their own setting: GSettings key {key} in {schema} is locked")
+                msg!(
+                    "GTK apps keep their own setting, because the GSettings key {key} in {schema} \
+                      is locked"
+                )
             }
             Self::Rejected { .. } => {
                 msg!(
-                    "GTK apps keep their own setting: GSettings refused the value of {key} in {schema}"
+                    "GTK apps keep their own setting, because GSettings refused the value of {key} \
+                     in {schema}"
                 )
             }
             Self::NotKept { .. } => {
-                msg!("GTK apps keep their own setting: nothing keeps GSettings values (no dconf)")
+                msg!(
+                    "GTK apps keep their own setting, because dconf isn't installed to keep \
+                      GSettings values"
+                )
             }
         };
         Text::new(message)

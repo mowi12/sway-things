@@ -290,15 +290,15 @@ Built for the Bar page, planned with the Notifications and Lock Screen pages. Wh
 hand-written file that we may not write (e.g. `~/.config/waybar/config.jsonc`):
 
 ```text
-⚠ Your sway config starts its own waybar (~/.config/sway/config:334), so the bar set up here doesn't show.
+⚠ Your sway config starts its own waybar at ~/.config/sway/config:334, so the bar set up here doesn't show.
   To change that, edit a line of that file; it is not a command for a terminal.
     1. Open ~/.config/sway/config, your sway config, at line 334, inside bar { … }.  [Open in Editor]
     2. Remove that whole bar { … } block (the one with swaybar_command waybar), or put # in front
        of each of its lines.
        Changing the swaybar_command line isn't enough: sway runs it without options, …
     3. Save the file and reload sway: with the button, or with your reload shortcut.  [Reload Sway]
-waybar runs, but with another config.                                                 [Reload waybar] (insensitive)
-Nothing to reload yet: the waybar that runs has its own config, and Sway Things leaves it alone. …
+waybar runs, but with another config                                                  [Reload waybar] (insensitive)
+Nothing to reload yet. The waybar that runs has its own config. …
 Your waybar config: ~/.config/waybar/config.jsonc                         [Import as Starting Point…]
 ```
 

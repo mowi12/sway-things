@@ -241,7 +241,7 @@ impl Reader<'_> {
                 if count > 1 && depth == 0 {
                     self.notes.push(
                         Text::new(msg!(
-                            "The config has {count} bars; the first one is taken over"
+                            "The config has {count} bars, and the first one is taken over"
                         ))
                         .arg("count", count),
                     );
@@ -280,7 +280,7 @@ impl Reader<'_> {
         for name in names {
             if depth + 1 > MAX_DEPTH {
                 self.notes.push(
-                    Text::new(msg!("Includes go too deep; {name} isn't read"))
+                    Text::new(msg!("Includes go too deep, so {name} isn't read"))
                         .text("name", Text::data(name.clone())),
                 );
                 continue;
@@ -289,8 +289,10 @@ impl Reader<'_> {
                 // Each file counts, also those of one pattern.
                 if self.read.len() >= MAX_FILES {
                     self.notes.push(
-                        Text::new(msg!("More than 64 files are included; {file} isn't read"))
-                            .text("file", Text::data(include.display().to_string())),
+                        Text::new(msg!(
+                            "More than 64 files are included, so {file} isn't read"
+                        ))
+                        .text("file", Text::data(include.display().to_string())),
                     );
                     continue;
                 }
@@ -404,7 +406,8 @@ fn settings(mut bar: Map<String, Json>, notes: &mut Vec<Text>) -> Imported {
     if !special.is_empty() {
         notes.push(
             Text::new(msg!(
-                "The displays {outputs} can't be picked here; the bar shows on the others named, or on all"
+                "The displays {outputs} can't be picked here. The bar shows on the others named, \
+                 or on all."
             ))
             .text("outputs", Text::data(special.join(", "))),
         );

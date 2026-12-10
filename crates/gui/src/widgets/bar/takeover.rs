@@ -256,11 +256,11 @@ impl Part {
             match (trial.running, trial.reloaded) {
                 (Some(_), _) if !runs => {
                     self.log.replace(errors());
-                    msg!("Switched back to your own bar: Sway Things' Waybar ended.")
+                    msg!("Switched back to your own bar, because Sway Things' Waybar ended")
                 }
                 (Some(since), _) if since.elapsed() >= KEEP_FOR => {
                     self.log.replace(Vec::new());
-                    msg!("Switched back to your own bar: Sway Things' bar wasn't kept.")
+                    msg!("Switched back to your own bar, because Sway Things' bar wasn't kept")
                 }
                 (None, Some(reloaded)) => {
                     // sway ran the launcher (it wrote its log), but no waybar of ours runs a
@@ -276,13 +276,13 @@ impl Part {
                     let log = errors();
                     let reason = if ended {
                         msg!(
-                            "Switched back to your own bar: Sway Things' Waybar ended right after \
-                             it started. What Waybar said is below."
+                            "Switched back to your own bar, because Sway Things' Waybar ended \
+                             right after it started. What Waybar said is below."
                         )
                     } else {
                         msg!(
-                            "Switched back to your own bar: Sway Things' Waybar didn't start. Is \
-                             waybar installed?"
+                            "Switched back to your own bar, because Sway Things' Waybar didn't \
+                             start. Is waybar installed?"
                         )
                     };
                     self.log.replace(log);
@@ -336,7 +336,7 @@ impl Part {
             }
             part.said.replace(Some(
                 tr(msg!(
-                    "Your own bar is back, exactly as your sway config sets it."
+                    "Your own bar is back, exactly as your sway config sets it"
                 ))
                 .to_owned(),
             ));
@@ -364,7 +364,7 @@ impl Part {
             }
             part.said.replace(Some(
                 tr(msg!(
-                    "Your own bar is back, exactly as your sway config sets it."
+                    "Your own bar is back, exactly as your sway config sets it"
                 ))
                 .to_owned(),
             ));
@@ -382,14 +382,14 @@ impl Part {
         }
         self.root.append(&wrapped(tr(if waybar {
             msg!(
-                "Your bar: your own Waybar, started by your sway config. Sway Things can show its \
-                 bar instead: your config and your own Waybar config stay untouched, and you can \
-                 switch back at any time."
+                "Your bar is your own Waybar, started by your sway config. Sway Things can show \
+                 its bar instead. Your config and your own Waybar config stay as they are, and you \
+                 can switch back at any time."
             )
         } else {
             msg!(
-                "Your bar: started by your sway config. Sway Things can show its bar instead: \
-                 your config stays untouched, and you can switch back at any time."
+                "Your bar is started by your sway config. Sway Things can show its bar instead. \
+                 Your config stays as it is, and you can switch back at any time."
             )
         })));
         let use_ours = gtk::Button::with_label(tr(msg!("Use Sway Things' Bar")));
@@ -399,7 +399,7 @@ impl Part {
         use_ours.set_sensitive(ctx.writable() && installed);
         if !installed {
             self.root
-                .append(&wrapped(tr(msg!("Install the waybar package first."))));
+                .append(&wrapped(tr(msg!("Install the waybar package first"))));
         }
         let weak = Rc::downgrade(self);
         use_ours.connect_clicked(move |_| {

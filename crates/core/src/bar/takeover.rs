@@ -351,8 +351,10 @@ pub fn become_bar(id: &str, mut say: impl FnMut(&Text)) -> Text {
             .map(WaybarFiles::in_config_dir)
     });
     let Some(files) = files else {
-        return msg!("The folder of the settings of Sway Things isn't known: HOME isn't set.")
-            .into();
+        return msg!(
+            "The folder of the settings of Sway Things isn't known, because HOME isn't set"
+        )
+        .into();
     };
     // waybar's output goes to a log of ours, so the page can say what went wrong.
     let log = log_path().and_then(|path| std::fs::File::create(path).ok());

@@ -524,17 +524,21 @@ fn set_caption(caption: &gtk::Label, text: &str, wider: bool) {
 }
 
 /// Said when the bar is wider than the preview.
-const WIDER: Msg = msg!("Scroll sideways to see all of it.");
+const WIDER: Msg = msg!("Scroll sideways to see all of it");
 /// The items of the bar, counted.
 const COUNTED: Msg =
-    msg!("{count} items: {start} at the start, {center} in the center, {end} at the end.");
+    msg!("{count} items: {start} at the start, {center} in the center, {end} at the end");
 /// Commands of the user's, which the preview doesn't run.
-const COMMANDS: Msg = msg!("Your scripts don't run here: their items show a sample or their name.");
+const COMMANDS: Msg = msg!(
+    "Your scripts don't run here, so their items show a sample or their \
+                            name"
+);
 /// The user's own stylesheet couldn't be read.
-const UNREADABLE: Msg = msg!("Your stylesheet {file} can't be read, so the preview leaves it out.");
+const UNREADABLE: Msg = msg!("Your stylesheet {file} can't be read, so the preview leaves it out");
 /// Icons that need a font that isn't installed.
-const NO_ICON_FONT: Msg =
-    msg!("Its icons need Font Awesome or a Nerd Font, which isn't installed: Waybar shows boxes.");
+const NO_ICON_FONT: Msg = msg!(
+    "Its icons need Font Awesome or a Nerd Font, which isn't installed, so Waybar shows boxes"
+);
 
 /// Draws the preview of the bar the settings set up now; the caption to show.
 #[expect(
@@ -821,9 +825,9 @@ fn refresh(ctx: &Rc<Ctx>, class: &str, provider: &gtk::CssProvider, parts: &Part
     summary.set_text(&words);
     shown.update_property(&[gtk::accessible::Property::Description(&words)]);
     let mut caption = tr(match backend {
-        Backend::None => msg!("The bar Sway Things would set up, with sample values."),
-        Backend::Swaybar => msg!("swaybar: workspaces and the status command's text."),
-        Backend::Waybar => msg!("Sample values; select an item to change it."),
+        Backend::None => msg!("The bar Sway Things would set up, with sample values"),
+        Backend::Swaybar => msg!("swaybar shows the workspaces and the status command's text"),
+        Backend::Waybar => msg!("Sample values. Select an item to change it."),
     })
     .to_owned();
     if waybar && commands {

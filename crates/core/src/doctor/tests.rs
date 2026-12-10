@@ -835,7 +835,7 @@ fn a_stored_value_gsettings_cant_take_is_reported() {
     assert_eq!(finding.severity, Severity::Warning);
     assert_eq!(
         finding.message.english(),
-        "cursor.theme: GTK apps keep their own setting: the GSettings schema \
+        "cursor.theme: GTK apps keep their own setting, because the GSettings schema \
          org.gnome.desktop.interface isn't installed."
     );
     assert!(
