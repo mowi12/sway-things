@@ -72,9 +72,9 @@ const ORDER_CHOICES: &[Choice] = &[
 const MAX_INTERVAL: i64 = 30 * 24 * 60;
 
 const FILL_CHOICES: &[Choice] = &[
-    Choice::new("fill", msg!("Fill the screen, cut off what doesn’t fit")),
-    Choice::new("fit", msg!("Fit inside the screen")),
-    Choice::new("stretch", msg!("Stretch to the screen")),
+    Choice::new("fill", msg!("Fill the display, cut off what doesn’t fit")),
+    Choice::new("fit", msg!("Fit inside the display")),
+    Choice::new("stretch", msg!("Stretch to the display")),
     Choice::new("center", msg!("Center at its own size")),
     Choice::new("tile", msg!("Tile at its own size")),
 ];
@@ -95,7 +95,7 @@ pub(super) fn settings() -> Vec<Setting> {
             .title(msg!("Image"))
             .subtitle(msg!(
                 "An absolute path, or one in your home folder (~/…). Without one, the color fills \
-                 the screen"
+                 the display."
             ))
             .placeholder(msg!("No image"))
             .keywords(KEYWORDS)
@@ -112,7 +112,7 @@ pub(super) fn settings() -> Vec<Setting> {
             .section(SECTION)
             .group(GROUP.0, GROUP.1)
             .title(msg!("Fit"))
-            .subtitle(msg!("How the image covers the screen"))
+            .subtitle(msg!("How the image covers the display"))
             .keywords(&[
                 msg!("fill"),
                 msg!("fit"),
@@ -140,7 +140,7 @@ pub(super) fn settings() -> Vec<Setting> {
             .group(GROUP.0, GROUP.1)
             .title(msg!("Color"))
             .subtitle(msg!(
-                "Fills the screen without an image, and the space around an image that doesn’t \
+                "Fills the display without an image, and the space around an image that doesn’t \
                  cover it"
             ))
             .keywords(&[msg!("solid color"), msg!("fallback")])
@@ -191,7 +191,7 @@ fn collection_settings() -> Vec<Setting> {
             .section(msg!("Collections"))
             .title(msg!("Pictures"))
             .subtitle(msg!(
-                "Pictures and folders of the collection; a folder adds every picture in it"
+                "Pictures and folders of the collection. A folder adds every picture in it."
             ))
             .keywords(&[msg!("collection"), msg!("pictures"), msg!("folder")])
             .scope(Scope::PerCollection)
@@ -200,7 +200,7 @@ fn collection_settings() -> Vec<Setting> {
             .section(msg!("Collections"))
             .title(msg!("Change picture"))
             .subtitle(msg!(
-                "When the next picture of the collection is shown; always at login too"
+                "When the next picture of the collection shows, and always at login"
             ))
             .keywords(&[msg!("collection"), msg!("daily"), msg!("interval")])
             .scope(Scope::PerCollection)

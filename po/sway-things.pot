@@ -256,28 +256,28 @@ msgstr ""
 #: crates/cli/src/displays.rs
 #, rust-format
 msgid ""
-"the change isn't remembered: {file} wasn't made by Sway Things, so it is "
-"left alone and kanshi never sees what is set. Move that file away."
+"the change isn't remembered, because {file} wasn't made by Sway Things and "
+"kanshi never sees what is set. Move that file away."
 msgstr ""
 
 #: crates/cli/src/displays.rs
 #, rust-format
 msgid ""
-"the change doesn't last: a kanshi profile of your own ({name}) sets up these "
-"displays, as kanshi takes the first profile that matches and it comes before "
-"the include of Sway Things. {how}"
+"the change doesn't last, because your kanshi profile {name} sets up these "
+"displays. kanshi takes the first profile that matches, and yours comes "
+"before the include of Sway Things. {how}"
 msgstr ""
 
 #: crates/cli/src/displays.rs
 msgid ""
-"kanshi sets up the displays: what the display runs with now is remembered "
-"for the displays connected now."
+"kanshi sets up the displays, so the current settings are remembered for the "
+"displays connected now."
 msgstr ""
 
 #: crates/cli/src/displays.rs
 msgid ""
-"kanshi sets up the displays: the change is remembered for the displays "
-"connected now, and kanshi brings it back whenever they are."
+"kanshi sets up the displays, so the change is remembered for the displays "
+"connected now. kanshi brings it back whenever they are connected again."
 msgstr ""
 
 #: crates/cli/src/doctor.rs
@@ -417,26 +417,26 @@ msgstr ""
 
 #: crates/cli/src/light.rs
 msgid ""
-"This computer has no backlight that can be set (/sys/class/backlight is "
-"empty)"
+"This computer has no backlight that can be set, because /sys/class/backlight "
+"is empty"
 msgstr ""
 
 #: crates/cli/src/light.rs
 #, rust-format
-msgid "{value} isn't a brightness: write a percent from 0 to 100, such as 50%"
+msgid "{value} isn't a brightness. Write a percent from 0 to 100, such as 50%."
 msgstr ""
 
 #: crates/cli/src/light.rs
 msgid ""
-"The keyboard light is in auto mode: set a percent with sway-things "
-"brightness set, or change it on the keyboard (Fn+Space on ThinkPads)"
+"The keyboard light is in auto mode. Set a percent with sway-things "
+"brightness set, or change it on the keyboard, with Fn+Space on ThinkPads."
 msgstr ""
 
 #: crates/cli/src/light.rs
 #, rust-format
 msgid ""
-"A night light of your own runs already ({program}, process {pid}), so Sway "
-"Things starts none"
+"Your own night light {program} already runs as process {pid}, so Sway Things "
+"starts none"
 msgstr ""
 
 #: crates/cli/src/light.rs
@@ -2489,15 +2489,15 @@ msgstr ""
 
 #: crates/core/src/doctor/kanshi.rs
 msgid ""
-"sway and kanshi can't run sway-things: it isn't in a directory of $PATH. The "
-"hooks in the generated config do nothing, so workspaces aren't placed, "
-"pictures don't start and no display is switched on when none is."
+"sway and kanshi can't run sway-things, because it isn't in a folder of "
+"$PATH. The hooks in the generated config do nothing, so workspaces aren't "
+"placed, pictures don't start and no display is turned on when none is."
 msgstr ""
 
 #: crates/core/src/doctor/kanshi.rs
 msgid ""
-"Install Sway Things, or put the directory of sway-things into $PATH before "
-"sway starts."
+"Install Sway Things, or put the folder of sway-things into $PATH before sway "
+"starts."
 msgstr ""
 
 #: crates/core/src/doctor/kanshi.rs
@@ -2510,7 +2510,7 @@ msgstr ""
 
 #: crates/core/src/doctor/kanshi.rs
 msgid ""
-"Install this build, or put its directory first in $PATH before sway starts."
+"Install this build, or put its folder first in $PATH before sway starts."
 msgstr ""
 
 #: crates/core/src/doctor/kanshi.rs
@@ -2533,11 +2533,12 @@ msgstr ""
 
 #: crates/core/src/doctor/kanshi.rs
 #, rust-format
-msgid "{file} can't be used: {error}."
+msgid "{file} can't be used: {error}"
 msgstr ""
 
 #: crates/core/src/doctor/kanshi.rs
-msgid "Fix or move it; meanwhile the displays are set up from the sway config."
+msgid ""
+"Fix or move it. Until then, the displays are set up from the sway config."
 msgstr ""
 
 #: crates/core/src/doctor/kanshi.rs
@@ -2550,13 +2551,14 @@ msgstr ""
 #: crates/core/src/doctor/kanshi.rs
 #, rust-format
 msgid ""
-"If it places workspaces, remove it from {file}: Sway Things places them now."
+"If it places workspaces, remove it from {file}, because Sway Things places "
+"them now"
 msgstr ""
 
 #: crates/core/src/doctor/kanshi.rs
 #, rust-format
 msgid ""
-"{file} has {line} after the profiles of Sway Things: the profiles in that "
+"{file} has {line} after the profiles of Sway Things. The profiles in that "
 "file aren't copied, so while one of them sets up the displays, Sway Things "
 "neither places the workspaces nor shows pictures there."
 msgstr ""
@@ -2570,33 +2572,33 @@ msgstr ""
 #: crates/core/src/doctor/kanshi.rs
 #, rust-format
 msgid ""
-"{file} is out of date: it doesn't hold what Sway Things remembers for the "
+"{file} is out of date. It doesn't hold what Sway Things remembers for the "
 "displays, so kanshi sets them up as before."
 msgstr ""
 
 #: crates/core/src/doctor/kanshi.rs
 #, rust-format
 msgid ""
-"{file} is missing, and kanshi rejects its whole config over an include it "
-"can't find: no display is set up by kanshi."
+"{file} is missing. kanshi rejects its whole config over an include it can't "
+"find, so it sets up no display."
 msgstr ""
 
 #: crates/core/src/doctor/kanshi.rs
 #, rust-format
-msgid "Run: {command} (it writes the file again and has kanshi read it)"
+msgid "Run {command} to write the file again and have kanshi read it"
 msgstr ""
 
 #: crates/core/src/doctor/kanshi.rs
 #, rust-format
 msgid ""
 "The profile {name} in {file} comes before the include and covers displays "
-"Sway Things remembers; kanshi applies the first profile that matches."
+"Sway Things remembers. kanshi applies the first profile that matches."
 msgstr ""
 
 #: crates/core/src/doctor/kanshi.rs
 #, rust-format
 msgid ""
-"The include of Sway Things isn't at the top of {file}: {name} comes before "
+"The include of Sway Things isn't at the top of {file}. {name} comes before "
 "it and wins for its displays, whatever is arranged for them on the Displays "
 "page."
 msgstr ""
@@ -2611,20 +2613,20 @@ msgstr ""
 #: crates/core/src/doctor/lid.rs
 msgid ""
 "Remove that line to have Sway Things turn the built-in display off with the "
-"lid, or switch it off."
+"lid, or turn the setting off."
 msgstr ""
 
 #: crates/core/src/doctor/lid.rs
 #, rust-format
 msgid ""
 "{key} is on, but logind also acts when the lid closes with another display "
-"on: {action}."
+"on: {action}"
 msgstr ""
 
 #: crates/core/src/doctor/lid.rs
 msgid ""
-"Set HandleLidSwitchDocked=ignore: Change… under Lid and Power Button on the "
-"Power & Battery page gives the command."
+"Set HandleLidSwitchDocked=ignore. “Change…” under “Lid and Power Button” on "
+"the Power & Battery page shows the command."
 msgstr ""
 
 #: crates/core/src/doctor/mod.rs
@@ -3429,26 +3431,26 @@ msgstr ""
 #: crates/core/src/night_light/mod.rs
 #, rust-format
 msgid ""
-"The time zone {zone} has no place to take sunset and sunrise from: enter "
-"your location by hand, or use fixed times"
+"The time zone {zone} has no place to take sunset and sunrise from. Enter "
+"your location by hand, or use fixed times."
 msgstr ""
 
 #: crates/core/src/night_light/mod.rs
 msgid ""
-"The time zone isn't known, so sunset and sunrise can't be told: enter your "
-"location by hand, or use fixed times"
+"The time zone isn't known, so sunset and sunrise can't be worked out. Enter "
+"your location by hand, or use fixed times."
 msgstr ""
 
 #: crates/core/src/night_light/mod.rs
 msgid ""
-"The night must end before it starts again: the time it ends has to be "
-"earlier in the day than the time it starts, such as from 20:00 to 07:00"
+"The night must end before it starts again. Set an end earlier in the day "
+"than the start, such as from 20:00 to 07:00."
 msgstr ""
 
 #: crates/core/src/night_light/mod.rs
 msgid ""
-"Not in a sway session (XDG_RUNTIME_DIR or WAYLAND_DISPLAY isn't set), so the "
-"night light is neither started nor ended"
+"Not in a sway session, because XDG_RUNTIME_DIR or WAYLAND_DISPLAY isn't set. "
+"The night light is neither started nor ended."
 msgstr ""
 
 #: crates/core/src/night_light/mod.rs
@@ -3456,7 +3458,7 @@ msgid "Another command of Sway Things is starting the night light"
 msgstr ""
 
 #: crates/core/src/night_light/mod.rs
-msgid "Neither wlsunset nor gammastep is installed; install one of them"
+msgid "Neither wlsunset nor gammastep is installed. Install one of them."
 msgstr ""
 
 #: crates/core/src/night_light/mod.rs
@@ -3501,12 +3503,15 @@ msgstr ""
 
 #: crates/core/src/outputs/hooks.rs
 msgid ""
-"The new display wasn’t asked about: the notification server shows no buttons."
+"The new display wasn’t asked about, because the notification server shows no "
+"buttons"
 msgstr ""
 
 #: crates/core/src/outputs/hooks.rs
 #, rust-format
-msgid "The new display wasn’t asked about: no notification server ({error})."
+msgid ""
+"The new display wasn’t asked about, because no notification server runs: "
+"{error}"
 msgstr ""
 
 #: crates/core/src/outputs/kanshi.rs
@@ -3529,8 +3534,8 @@ msgstr ""
 #: crates/core/src/outputs/mirror.rs
 #, rust-format
 msgid ""
-"The workspaces moved for a mirror can't be noted in {file} ({error}), so "
-"they won't move back when the mirror ends"
+"The workspaces moved for a mirror can't be noted in {file}, so they won't "
+"move back when the mirror ends: {error}"
 msgstr ""
 
 #: crates/core/src/outputs/new_display.rs
@@ -3541,8 +3546,8 @@ msgstr ""
 #: crates/core/src/outputs/new_display.rs
 #, rust-format
 msgid ""
-"Mirror shows the same picture as {source} on it, and so does a click on this "
-"notification; Extend makes it part of the desktop. Sway Things remembers "
+"“Mirror” shows the same picture as {source} on it, as does a click on this "
+"notification. “Extend” makes it part of the desktop. Sway Things remembers "
 "your choice for these displays."
 msgstr ""
 
@@ -3566,7 +3571,8 @@ msgstr ""
 #: crates/core/src/outputs/session.rs
 #, rust-format
 msgid ""
-"{error} ({file}); the displays are set up from the sway config meanwhile"
+"{file}: {error}. Until it is fixed, the displays are set up from the sway "
+"config."
 msgstr ""
 
 #: crates/core/src/outputs/session.rs
@@ -7687,9 +7693,9 @@ msgstr ""
 
 #: crates/core/src/registry/lid.rs
 msgid ""
-"While another display is on: its workspaces move there and come back when "
+"While another display is on, its workspaces move there and come back when "
 "the lid opens. With no other display on, the system decides what closing the "
-"lid does"
+"lid does."
 msgstr ""
 
 #: crates/core/src/registry/lid.rs
@@ -7734,17 +7740,14 @@ msgid "Follow the app's theme"
 msgstr ""
 
 #: crates/core/src/registry/lock_screen.rs
-#: crates/core/src/registry/wallpaper.rs
 msgid "Fill the screen, cut off what doesn’t fit"
 msgstr ""
 
 #: crates/core/src/registry/lock_screen.rs
-#: crates/core/src/registry/wallpaper.rs
 msgid "Fit inside the screen"
 msgstr ""
 
 #: crates/core/src/registry/lock_screen.rs
-#: crates/core/src/registry/wallpaper.rs
 msgid "Stretch to the screen"
 msgstr ""
 
@@ -8281,8 +8284,8 @@ msgstr ""
 
 #: crates/core/src/registry/night_light.rs
 msgid ""
-"Sunset and sunrise depend on where you are; the time zone gives its main "
-"city. Nothing leaves this computer"
+"Sunset and sunrise depend on where you are. The time zone gives its main "
+"city, and nothing leaves this computer."
 msgstr ""
 
 #: crates/core/src/registry/night_light.rs
@@ -8299,7 +8302,7 @@ msgid "Latitude"
 msgstr ""
 
 #: crates/core/src/registry/night_light.rs
-msgid "Degrees north; south is negative"
+msgid "Degrees north, negative for south"
 msgstr ""
 
 #: crates/core/src/registry/night_light.rs
@@ -8307,7 +8310,7 @@ msgid "Longitude"
 msgstr ""
 
 #: crates/core/src/registry/night_light.rs
-msgid "Degrees east; west is negative"
+msgid "Degrees east, negative for west"
 msgstr ""
 
 #: crates/core/src/registry/night_light.rs
@@ -8340,7 +8343,7 @@ msgid "Night temperature"
 msgstr ""
 
 #: crates/core/src/registry/night_light.rs
-msgid "Lower is warmer and more orange; 6500 K changes nothing"
+msgid "Lower is warmer and more orange, and 6500 K changes nothing"
 msgstr ""
 
 #: crates/core/src/registry/night_light.rs
@@ -8696,8 +8699,8 @@ msgstr ""
 #: crates/core/src/registry/output.rs
 msgid ""
 "A display that is off gives its workspaces and windows to the others. If no "
-"other display is on when sway starts or reloads, Sway Things switches it on "
-"again"
+"other display is on when sway starts or reloads, Sway Things turns it on "
+"again."
 msgstr ""
 
 #: crates/core/src/registry/output.rs
@@ -8735,7 +8738,7 @@ msgstr ""
 #: crates/core/src/registry/output.rs
 msgid ""
 "How big everything is on this display. Unless set, sway picks a scale for "
-"the pixel density"
+"the pixel density."
 msgstr ""
 
 #: crates/core/src/registry/output.rs
@@ -8761,7 +8764,7 @@ msgstr ""
 #: crates/core/src/registry/output.rs
 msgid ""
 "The top left corner in the layout, in logical pixels. Unless set, sway "
-"places the display right of the others"
+"places the display right of the others."
 msgstr ""
 
 #: crates/core/src/registry/output.rs
@@ -9643,6 +9646,18 @@ msgid "In order"
 msgstr ""
 
 #: crates/core/src/registry/wallpaper.rs
+msgid "Fill the display, cut off what doesn’t fit"
+msgstr ""
+
+#: crates/core/src/registry/wallpaper.rs
+msgid "Fit inside the display"
+msgstr ""
+
+#: crates/core/src/registry/wallpaper.rs
+msgid "Stretch to the display"
+msgstr ""
+
+#: crates/core/src/registry/wallpaper.rs
 msgid "desktop picture"
 msgstr ""
 
@@ -9653,7 +9668,7 @@ msgstr ""
 #: crates/core/src/registry/wallpaper.rs
 msgid ""
 "An absolute path, or one in your home folder (~/…). Without one, the color "
-"fills the screen"
+"fills the display."
 msgstr ""
 
 #: crates/core/src/registry/wallpaper.rs
@@ -9661,7 +9676,7 @@ msgid "No image"
 msgstr ""
 
 #: crates/core/src/registry/wallpaper.rs
-msgid "How the image covers the screen"
+msgid "How the image covers the display"
 msgstr ""
 
 #: crates/core/src/registry/wallpaper.rs
@@ -9686,7 +9701,7 @@ msgstr ""
 
 #: crates/core/src/registry/wallpaper.rs
 msgid ""
-"Fills the screen without an image, and the space around an image that "
+"Fills the display without an image, and the space around an image that "
 "doesn’t cover it"
 msgstr ""
 
@@ -9735,7 +9750,7 @@ msgstr ""
 
 #: crates/core/src/registry/wallpaper.rs
 msgid ""
-"Pictures and folders of the collection; a folder adds every picture in it"
+"Pictures and folders of the collection. A folder adds every picture in it."
 msgstr ""
 
 #: crates/core/src/registry/wallpaper.rs
@@ -9744,7 +9759,7 @@ msgid "Change picture"
 msgstr ""
 
 #: crates/core/src/registry/wallpaper.rs
-msgid "When the next picture of the collection is shown; always at login too"
+msgid "When the next picture of the collection shows, and always at login"
 msgstr ""
 
 #: crates/core/src/registry/wallpaper.rs
@@ -10243,8 +10258,8 @@ msgstr ""
 #: crates/core/src/registry/workspaces.rs
 msgid ""
 "Which display each number goes to. Open workspaces move at once, the others "
-"with the reload; worked out again when sway starts, and with kanshi whenever "
-"displays come and go"
+"with the reload. The placement is worked out again when sway starts, and "
+"with kanshi whenever displays come and go."
 msgstr ""
 
 #: crates/core/src/registry/workspaces.rs
@@ -10269,8 +10284,8 @@ msgstr ""
 
 #: crates/core/src/registry/workspaces.rs
 msgid ""
-"Workspaces 1 to this number. The default keys ($mod+1 to $mod+0) reach 1 to "
-"10"
+"Workspaces 1 to this number. The default keys, $mod+1 to $mod+0, reach 1 to "
+"10."
 msgstr ""
 
 #: crates/core/src/registry/workspaces.rs
@@ -10295,8 +10310,8 @@ msgstr ""
 
 #: crates/core/src/registry/workspaces.rs
 msgid ""
-"What the bar shows for this workspace; its keys and its display stay as they "
-"are"
+"What the bar shows for this workspace. Its keys and its display stay as they "
+"are."
 msgstr ""
 
 #: crates/core/src/registry/workspaces.rs
@@ -11389,7 +11404,7 @@ msgid "Only with {title} set"
 msgstr ""
 
 #: crates/core/src/wallpaper/cycle.rs
-msgid "the output shows no collection"
+msgid "the display shows no collection"
 msgstr ""
 
 #: crates/core/src/wallpaper/cycle.rs
@@ -11480,22 +11495,22 @@ msgstr ""
 
 #: crates/gui/src/model/displays.rs
 #, rust-format
-msgid "The display wasn’t mirrored: {error}."
+msgid "The display wasn’t mirrored: {error}"
 msgstr ""
 
 #: crates/gui/src/model/displays.rs
 #, rust-format
-msgid "The other displays weren’t moved along: {error}."
+msgid "The other displays weren’t moved along: {error}"
 msgstr ""
 
 #: crates/gui/src/model/displays.rs
 #, rust-format
-msgid "The settings of the displays weren’t updated: {error}."
+msgid "The settings of the displays weren’t updated: {error}"
 msgstr ""
 
 #: crates/gui/src/model/displays.rs
 #, rust-format
-msgid "The workspaces weren’t placed: {error}."
+msgid "The workspaces weren’t placed: {error}"
 msgstr ""
 
 #: crates/gui/src/model/queue.rs
@@ -13588,7 +13603,7 @@ msgid "Blueman can't be started: {error}"
 msgstr ""
 
 #: crates/gui/src/widgets/brightness.rs
-msgid "Looking for external monitors…"
+msgid "Looking for external displays…"
 msgstr ""
 
 #: crates/gui/src/widgets/brightness.rs crates/gui/src/widgets/power/mod.rs
@@ -13604,32 +13619,33 @@ msgstr ""
 
 #: crates/gui/src/widgets/brightness.rs
 msgid ""
-"Auto: the keyboard lights up while you type. It is chosen on the keyboard "
-"(Fn+Space on ThinkPads); choose a step to leave it."
+"Auto: the keyboard lights up while you type. Auto is chosen on the keyboard, "
+"with Fn+Space on ThinkPads. Choose a step to leave it."
 msgstr ""
 
 #: crates/gui/src/widgets/brightness.rs
 msgid ""
-"Nothing here can be dimmed: there is no backlight, and no external monitor "
+"Nothing here can be dimmed. There is no backlight, and no external display "
 "answers over DDC/CI."
 msgstr ""
 
 #: crates/gui/src/widgets/brightness.rs
 msgid ""
-"To set the brightness of external monitors, install ddcutil; most monitors "
-"take it over their cable (DDC/CI)."
+"To set the brightness of external displays, install ddcutil. Most displays "
+"take it over their cable, through DDC/CI."
 msgstr ""
 
 #: crates/gui/src/widgets/brightness.rs
 msgid ""
-"External monitors are set over their cable (DDC/CI), which needs the kernel "
-"module i2c-dev. Load it, and have it loaded at boot:"
+"External displays are set over their cable through DDC/CI, which needs the "
+"kernel module i2c-dev. Load it, and have it loaded at boot:"
 msgstr ""
 
 #: crates/gui/src/widgets/brightness.rs
 msgid ""
-"External monitors are set over their cable (DDC/CI), which needs access to /"
-"dev/i2c-*. Add yourself to the i2c group, then log out and in again:"
+"External displays are set over their cable through DDC/CI, which needs "
+"access to /dev/i2c-*. Add yourself to the i2c group, then log out and in "
+"again:"
 msgstr ""
 
 #: crates/gui/src/widgets/brightness.rs
@@ -13939,7 +13955,7 @@ msgstr ""
 #: crates/gui/src/widgets/displays/kanshi_note.rs
 msgid ""
 "With kanshi installed, each combination of displays is remembered and comes "
-"back on its own."
+"back automatically"
 msgstr ""
 
 #: crates/gui/src/widgets/displays/kanshi_note.rs
@@ -13960,15 +13976,15 @@ msgstr ""
 #: crates/gui/src/widgets/displays/kanshi_note.rs
 #, rust-format
 msgid ""
-"Nothing set here is remembered: {file} wasn’t made by Sway Things, so it is "
-"left alone and kanshi never sees the arrangement. Move that file away, then "
-"change something here."
+"Nothing set here is remembered, because {file} wasn’t made by Sway Things "
+"and kanshi never sees the arrangement. Move that file away, then change "
+"something here."
 msgstr ""
 
 #: crates/gui/src/widgets/displays/kanshi_note.rs
 #, rust-format
 msgid ""
-"The line of Sway Things isn’t at the top of your kanshi config: {name} comes "
+"The line of Sway Things isn’t at the top of your kanshi config. {name} comes "
 "before it and wins over the arrangement made here whenever its displays are "
 "connected."
 msgstr ""
@@ -13976,20 +13992,20 @@ msgstr ""
 #: crates/gui/src/widgets/displays/kanshi_note.rs
 #, rust-format
 msgid ""
-"Changes here don’t last: your kanshi profile {name} sets up these displays, "
-"as it comes before the line of Sway Things in your kanshi config."
+"Changes here don’t last, because your kanshi profile {name} comes before the "
+"line of Sway Things and sets up these displays"
 msgstr ""
 
 #: crates/gui/src/widgets/displays/kanshi_note.rs
 msgid ""
-"Each combination of displays is remembered: kanshi brings this arrangement "
-"back whenever these displays are connected together. kanshi starts with your "
+"Each combination of displays is remembered. kanshi brings this arrangement "
+"back whenever these displays are connected together. It starts with your "
 "next login."
 msgstr ""
 
 #: crates/gui/src/widgets/displays/kanshi_note.rs
 msgid ""
-"Each combination of displays is remembered: kanshi brings this arrangement "
+"Each combination of displays is remembered. kanshi brings this arrangement "
 "back whenever these displays are connected together."
 msgstr ""
 
@@ -13997,22 +14013,22 @@ msgstr ""
 #, rust-format
 msgid ""
 "When the lid closes with another display on, the system also does this: "
-"{action}. Set it to Do nothing under Lid and Power Button on the Power & "
+"{action}. Set it to “Do nothing” under “Lid and Power Button” on the Power & "
 "Battery page, or the computer won't stay on with the lid closed."
 msgstr ""
 
 #: crates/gui/src/widgets/displays/lid.rs
 msgid ""
 "The built-in display is off while the lid is closed. Its settings stay as "
-"they are; it comes back when the lid opens."
+"they are, and it comes back when the lid opens."
 msgstr ""
 
 #: crates/gui/src/widgets/displays/lid.rs
 #, rust-format
 msgid ""
-"Your sway config binds the lid itself ({place}), and sway runs only one of "
-"the two, so the switch here waits. To set it up here, remove that line or "
-"put # in front of it; it is not a command for a terminal:"
+"Your sway config binds the lid itself at {place}. sway runs only one of the "
+"two bindings, so the switch here waits. To set it up here, remove this line "
+"from your config, or put # in front of it:"
 msgstr ""
 
 #. TRANSLATORS: The title of the row that picks what a display shows: its own content
@@ -14063,7 +14079,7 @@ msgid "Keep or revert the change first"
 msgstr ""
 
 #: crates/gui/src/widgets/displays/mirroring.rs
-msgid "Needs kanshi, which remembers each combination of displays (see above)"
+msgid "Needs kanshi, which remembers each combination of displays"
 msgstr ""
 
 #: crates/gui/src/widgets/displays/mirroring.rs
@@ -14095,7 +14111,7 @@ msgstr ""
 
 #: crates/gui/src/widgets/displays/mod.rs
 msgid ""
-"Some displays overlap or don’t touch, so the pointer can’t reach every one."
+"Some displays overlap or don’t touch, so the pointer can’t reach every one"
 msgstr ""
 
 #: crates/gui/src/widgets/displays/mod.rs
@@ -14103,11 +14119,11 @@ msgid "Arrange Side by Side"
 msgstr ""
 
 #: crates/gui/src/widgets/displays/mod.rs
-msgid "Displays can be arranged while Sway Things runs in a sway session."
+msgid "Displays can be arranged while Sway Things runs in a sway session"
 msgstr ""
 
 #: crates/gui/src/widgets/displays/mod.rs
-msgid "No display is on."
+msgid "No display is on"
 msgstr ""
 
 #: crates/gui/src/widgets/displays/mod.rs
@@ -15002,16 +15018,16 @@ msgstr ""
 
 #: crates/gui/src/widgets/night_light.rs
 #, rust-format
-msgid "Runs with {tool}."
+msgid "Runs with {tool}"
 msgstr ""
 
 #: crates/gui/src/widgets/night_light.rs crates/gui/src/widgets/power/idle.rs
-msgid "Starts once you stop changing the settings."
+msgid "Starts once you stop changing the settings"
 msgstr ""
 
 #: crates/gui/src/widgets/night_light.rs
 #, rust-format
-msgid "Time zone {zone}: {latitude}° {north}, {longitude}° {east}."
+msgid "Time zone {zone}: {latitude}° {north}, {longitude}° {east}"
 msgstr ""
 
 #: crates/gui/src/widgets/night_light.rs
@@ -15039,15 +15055,15 @@ msgstr ""
 #: crates/gui/src/widgets/night_light.rs
 #, rust-format
 msgid ""
-"{program} runs already (process {pid}), started outside Sway Things, by a "
-"systemd unit or by hand. Only one night light can change the colors, so the "
-"settings here wait until it ends; then turn the night light on here."
+"{program} already runs as process {pid}, started by a systemd unit or by "
+"hand. Only one night light can change the colors, so the settings here wait "
+"until it ends. Then turn the night light on here."
 msgstr ""
 
 #: crates/gui/src/widgets/night_light.rs
 #, rust-format
 msgid ""
-"Your config starts a night light itself ({place}: {line}). Only one night "
+"Your config starts a night light itself, at {place}: {line}. Only one night "
 "light can change the colors, so the settings here are off. To set the night "
 "light here, remove that line, then turn the night light on here."
 msgstr ""
@@ -17490,7 +17506,7 @@ msgid "Add Folder…"
 msgstr ""
 
 #: crates/gui/src/widgets/wallpaper/collections.rs
-msgid "Click a picture or folder to remove it from the collection."
+msgid "Click a picture or folder to remove it from the collection"
 msgstr ""
 
 #: crates/gui/src/widgets/wallpaper/collections.rs
@@ -17510,11 +17526,11 @@ msgid "Pictures of the collection"
 msgstr ""
 
 #: crates/gui/src/widgets/wallpaper/collections.rs
-msgid "Needs systemd: without it, pictures change at login"
+msgid "Needs systemd. Without it, pictures change only at login."
 msgstr ""
 
 #: crates/gui/src/widgets/wallpaper/collections.rs
-msgid "Once per calendar day: after midnight, or at the first login of a day"
+msgid "Once per calendar day, after midnight or at the first login of a day"
 msgstr ""
 
 #: crates/gui/src/widgets/wallpaper/collections.rs
@@ -17611,7 +17627,7 @@ msgid "Default · from your config, {place}"
 msgstr ""
 
 #: crates/gui/src/widgets/wallpaper/mod.rs
-msgid "Default · sway draws no wallpaper, the screen stays black"
+msgid "Default · sway draws no wallpaper, so the display stays black"
 msgstr ""
 
 #: crates/gui/src/widgets/wallpaper/notices.rs
@@ -17687,7 +17703,7 @@ msgstr ""
 
 #: crates/gui/src/widgets/wallpaper/preview.rs
 #, rust-format
-msgid "{picture} doesn’t exist, so the screen stays black."
+msgid "{picture} doesn’t exist, so the display stays black"
 msgstr ""
 
 #: crates/gui/src/widgets/wallpaper/preview.rs
@@ -17705,7 +17721,7 @@ msgstr ""
 #: crates/gui/src/widgets/wallpaper/preview.rs
 msgid ""
 "The wallpapers set for single displays are removed, and every display shows "
-"the wallpaper set for all of them."
+"the wallpaper set for all of them"
 msgstr ""
 
 #: crates/gui/src/widgets/wallpaper/preview.rs
@@ -17802,23 +17818,23 @@ msgstr ""
 #: crates/gui/src/widgets/workspace_names.rs
 msgid ""
 "The bar shows the name in place of the number. With a name, $mod+number and "
-"$mod+Shift+number go to the named workspace; the order stays by number"
+"$mod+Shift+number go to the named workspace. The order stays by number."
 msgstr ""
 
 #: crates/gui/src/widgets/workspace_names.rs
 #, rust-format
 msgid ""
-"Your config's {keys} reach a named workspace by its number only: they open "
-"it without its name while it isn't open. Bind them to workspace number "
-"\"{name}\" to keep the name"
+"Your config's {keys} reach a named workspace by its number only, so they "
+"open it without its name while it isn't open. Bind them to workspace number "
+"\"{name}\" to keep the name."
 msgstr ""
 
 #: crates/gui/src/widgets/workspace_names.rs
 #, rust-format
 msgid ""
-"Your waybar shows the numbers only: its workspaces item has the format "
-"{format} ({place}). Use {{name}} there, or {{index}} {{name}} for both, to "
-"see the names"
+"Your waybar shows the numbers only, because its workspaces item has the "
+"format {format} at {place}. Use {{name}} there, or {{index}} {{name}} for "
+"both, to see the names."
 msgstr ""
 
 #: crates/gui/src/widgets/workspace_names.rs
@@ -17850,7 +17866,7 @@ msgid "Choose an emoji for workspace {number}"
 msgstr ""
 
 #: crates/gui/src/widgets/workspaces.rs
-msgid "The displays show here while Sway Things runs in a sway session."
+msgid "The displays show here while Sway Things runs in a sway session"
 msgstr ""
 
 #: crates/gui/src/widgets/workspaces.rs
@@ -17862,8 +17878,8 @@ msgstr ""
 #: crates/gui/src/widgets/workspaces.rs
 msgid ""
 "Click a number to send it to the next display, or drag it to another one. "
-"That makes the placement fixed: remembered for these displays, while other "
-"combinations start round robin."
+"That fixes the placement for these displays, while other combinations start "
+"round robin."
 msgstr ""
 
 #: crates/gui/src/widgets/workspaces.rs

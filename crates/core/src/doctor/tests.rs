@@ -1211,7 +1211,7 @@ fn the_lids_switch_is_checked_against_the_users_binding_and_logind() {
     let twice = one(&diagnosis, Code::LidBoundTwice);
     assert_eq!(twice.severity, Severity::Warning);
     let docked = one(&diagnosis, Code::LidDocked);
-    assert!(docked.message.english().ends_with("Suspend."), "{docked:?}");
+    assert!(docked.message.english().ends_with("Suspend"), "{docked:?}");
 
     // Nothing while logind does nothing then, or while the switch is off.
     let setup = Setup::new(lid, INCLUDE);

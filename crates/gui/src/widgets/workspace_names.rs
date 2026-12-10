@@ -56,7 +56,7 @@ impl WorkspaceNames {
         super::list::section(&rows, tr(msg!("Names")));
         let hint = gtk::Label::new(Some(tr(msg!(
             "The bar shows the name in place of the number. With a name, $mod+number and \
-             $mod+Shift+number go to the named workspace; the order stays by number"
+             $mod+Shift+number go to the named workspace. The order stays by number."
         ))));
         crate::widgets::text::wrap(&hint);
         hint.add_css_class(style::DIM);
@@ -200,9 +200,9 @@ impl WorkspaceNames {
             .unwrap_or_default();
         self.warning.set_text(&trf(
             msg!(
-                "Your config's {keys} reach a named workspace by its number only: they open it \
-                 without its name while it isn't open. Bind them to workspace number \
-                 \"{name}\" to keep the name"
+                "Your config's {keys} reach a named workspace by its number only, so they open it \
+                 without its name while it isn't open. Bind them to workspace number \"{name}\" to \
+                 keep the name."
             ),
             &[("keys", &keys.join(", ")), ("name", &full)],
         ));
@@ -225,9 +225,9 @@ impl WorkspaceNames {
         };
         self.bar_note.set_text(&trf(
             msg!(
-                "Your waybar shows the numbers only: its workspaces item has the format \
-                 {format} ({place}). Use {{name}} there, or {{index}} {{name}} for both, to see \
-                 the names"
+                "Your waybar shows the numbers only, because its workspaces item has the format \
+                 {format} at {place}. Use {{name}} there, or {{index}} {{name}} for both, to see \
+                 the names."
             ),
             &[("format", &found.format), ("place", &place)],
         ));

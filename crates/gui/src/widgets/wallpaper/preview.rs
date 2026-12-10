@@ -361,7 +361,7 @@ impl Ui {
         );
         if !path.exists() {
             self.warning.set_text(&trf(
-                msg!("{picture} doesn\u{2019}t exist, so the screen stays black."),
+                msg!("{picture} doesn\u{2019}t exist, so the display stays black"),
                 &[("picture", &name)],
             ));
             self.warning.set_visible(true);
@@ -410,7 +410,7 @@ impl Ui {
             .message(tr(msg!("Use the same wallpaper on all displays?")))
             .detail(tr(msg!(
                 "The wallpapers set for single displays are removed, and every display shows the \
-                 wallpaper set for all of them."
+                 wallpaper set for all of them"
             )))
             .buttons([tr(msg!("Cancel")), tr(msg!("Use the Same Wallpaper"))])
             .cancel_button(0)

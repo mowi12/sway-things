@@ -228,7 +228,7 @@ impl Model {
                         }
                     }
                     Err(error) => self.emit_problem(&trf(
-                        msg!("The display wasn\u{2019}t mirrored: {error}."),
+                        msg!("The display wasn\u{2019}t mirrored: {error}"),
                         &[("error", &error.text().translated())],
                     )),
                 }
@@ -238,7 +238,7 @@ impl Model {
                 match applier.move_along(&places).await {
                     Ok(()) | Err(ApplyError::NothingPending) => {}
                     Err(error) => self.emit_problem(&trf(
-                        msg!("The other displays weren\u{2019}t moved along: {error}."),
+                        msg!("The other displays weren\u{2019}t moved along: {error}"),
                         &[("error", &error.text().translated())],
                     )),
                 }
@@ -252,7 +252,7 @@ impl Model {
             DisplaysOp::FollowCombination => {
                 if let Err(error) = applier.sessions_mut().displays().follow_combination().await {
                     self.emit_problem(&trf(
-                        msg!("The settings of the displays weren\u{2019}t updated: {error}."),
+                        msg!("The settings of the displays weren\u{2019}t updated: {error}"),
                         &[("error", &error.text().translated())],
                     ));
                 }
@@ -267,7 +267,7 @@ impl Model {
                 };
                 if let Err(error) = placed {
                     self.emit_problem(&trf(
-                        msg!("The workspaces weren\u{2019}t placed: {error}."),
+                        msg!("The workspaces weren\u{2019}t placed: {error}"),
                         &[("error", &error)],
                     ));
                 }

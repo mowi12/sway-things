@@ -394,7 +394,7 @@ impl Ui {
         head.append(&add_folder);
         let hint = label(style::DIM);
         hint.set_text(tr(msg!(
-            "Click a picture or folder to remove it from the collection."
+            "Click a picture or folder to remove it from the collection"
         )));
         members.append(&head);
         members.append(&editor.members);
@@ -491,9 +491,12 @@ impl Editor {
                 button.set_sensitive(timers);
             }
             let tooltip = match index {
-                1.. if !timers => Some(msg!("Needs systemd: without it, pictures change at login")),
+                1.. if !timers => Some(msg!(
+                    "Needs systemd. Without it, pictures change only at \
+                                             login."
+                )),
                 1 => Some(msg!(
-                    "Once per calendar day: after midnight, or at the first login of a day"
+                    "Once per calendar day, after midnight or at the first login of a day"
                 )),
                 _ => None,
             };

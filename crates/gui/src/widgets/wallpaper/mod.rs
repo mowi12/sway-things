@@ -495,7 +495,7 @@ impl Ui {
                 &[("place", &format!("{}:{line}", tilde(&file)))],
             ),
             Fallback::Sway => tr(msg!(
-                "Default · sway draws no wallpaper, the screen stays black"
+                "Default · sway draws no wallpaper, so the display stays black"
             ))
             .to_owned(),
         }

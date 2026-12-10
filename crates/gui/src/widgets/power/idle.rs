@@ -38,7 +38,7 @@ use crate::widgets::setting_row::tilde;
 /// That swayidle runs.
 const RUNS: Msg = msg!("Runs with swayidle.");
 /// That swayidle doesn't run yet.
-const STARTS: Msg = msg!("Starts once you stop changing the settings.");
+const STARTS: Msg = msg!("Starts once you stop changing the settings");
 
 /// The rows that lock the screen, which need swaylock.
 const LOCKING: [&str; 3] = [LOCK, LOCK_AFTER, LOCK_BEFORE_SLEEP];

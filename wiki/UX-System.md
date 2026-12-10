@@ -111,7 +111,7 @@ Unlock it with your password
   (a timeout counts from the last input, so the order is free); suspending is per power source, both off by default;
   lock before sleep is on. While the switch is on, logind's lock (`loginctl lock-session`) locks too. The rows are
   locked while the switch is off; the minutes of a step are locked while its switch is off.
-- **Below the switch:** _Runs with swayidle._, _Starts once you stop changing the settings._ while a change waits 0.8 s,
+- **Below the switch:** _Runs with swayidle._, _Starts once you stop changing the settings_ while a change waits 0.8 s,
   or why it can't run (nothing set to happen, swayidle's own error). A change applies without a reload or a new login.
 - **Requires swayidle / swaylock:** without swayidle the section is locked and a notice gives the command that installs
   swayidle and swaylock; without swaylock, a note below _Lock the screen_ gives the command that installs it, and the

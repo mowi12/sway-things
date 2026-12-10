@@ -307,8 +307,8 @@ pub(crate) async fn heal(
 /// come back when the picture ends.
 fn not_saved(path: &std::path::Path, error: &std::io::Error) -> Text {
     Text::new(msg!(
-        "The workspaces moved for a mirror can't be noted in {file} ({error}), so they won't move \
-         back when the mirror ends"
+        "The workspaces moved for a mirror can't be noted in {file}, so they won't move back when \
+         the mirror ends: {error}"
     ))
     .arg("file", path.display())
     .arg("error", error)

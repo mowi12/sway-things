@@ -20,8 +20,8 @@ pub(super) fn settings() -> Vec<Setting> {
             .section(msg!("Laptop Lid"))
             .title(msg!("Turn off the built-in display when the lid closes"))
             .subtitle(msg!(
-                "While another display is on: its workspaces move there and come back when the lid \
-                 opens. With no other display on, the system decides what closing the lid does"
+                "While another display is on, its workspaces move there and come back when the lid \
+                 opens. With no other display on, the system decides what closing the lid does."
             ))
             .keywords(&[
                 msg!("lid"),

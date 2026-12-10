@@ -51,7 +51,8 @@ fn device_of(root: &Path, name: Option<&str>) -> Result<Device, Text> {
             .ok_or_else(|| Text::new(msg!("There is no backlight named {name}")).arg("name", name)),
         None => brightness::screen_in(root).ok_or_else(|| {
             Text::new(msg!(
-                "This computer has no backlight that can be set (/sys/class/backlight is empty)"
+                "This computer has no backlight that can be set, because /sys/class/backlight is \
+                 empty"
             ))
         }),
     }
@@ -81,7 +82,7 @@ pub(super) async fn brightness(
         BrightnessAction::Set { value } => {
             let Some(percent) = parse_percent(value) else {
                 let text = Text::new(msg!(
-                    "{value} isn't a brightness: write a percent from 0 to 100, such as 50%"
+                    "{value} isn't a brightness. Write a percent from 0 to 100, such as 50%."
                 ))
                 .arg("value", value);
                 let _ = fail_with(err, &text);
@@ -94,8 +95,8 @@ pub(super) async fn brightness(
                 return fail_with(
                     err,
                     &Text::new(msg!(
-                        "The keyboard light is in auto mode: set a percent with sway-things brightness set, or \
-                         change it on the keyboard (Fn+Space on ThinkPads)"
+                        "The keyboard light is in auto mode. Set a percent with sway-things \
+                         brightness set, or change it on the keyboard, with Fn+Space on ThinkPads."
                     )),
                 );
             };
@@ -185,8 +186,8 @@ pub(super) fn report(synced: &Synced, external: bool, err: &mut Stream<'_>) {
             "{}",
             trf(
                 msg!(
-                    "A night light of your own runs already ({program}, process {pid}), so Sway \
-                     Things starts none"
+                    "Your own night light {program} already runs as process {pid}, so Sway Things \
+                     starts none"
                 ),
                 &[("program", &foreign.program), ("pid", &foreign.pid)],
             )

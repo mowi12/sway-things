@@ -249,17 +249,17 @@ impl PlanError {
     pub fn text(&self) -> Text {
         match self {
             Self::NoLocation(Some(zone)) => Text::new(msg!(
-                "The time zone {zone} has no place to take sunset and sunrise from: enter your \
-                 location by hand, or use fixed times"
+                "The time zone {zone} has no place to take sunset and sunrise from. Enter your \
+                 location by hand, or use fixed times."
             ))
             .arg("zone", zone),
             Self::NoLocation(None) => Text::new(msg!(
-                "The time zone isn't known, so sunset and sunrise can't be told: enter your \
-                 location by hand, or use fixed times"
+                "The time zone isn't known, so sunset and sunrise can't be worked out. Enter your \
+                 location by hand, or use fixed times."
             )),
             Self::TimesOrder => Text::new(msg!(
-                "The night must end before it starts again: the time it ends has to be earlier \
-                 in the day than the time it starts, such as from 20:00 to 07:00"
+                "The night must end before it starts again. Set an end earlier in the day than the \
+                 start, such as from 20:00 to 07:00."
             )),
         }
     }
@@ -551,8 +551,8 @@ impl SyncError {
     pub fn text(self) -> Text {
         match self {
             Self::NoSession => Text::new(msg!(
-                "Not in a sway session (XDG_RUNTIME_DIR or WAYLAND_DISPLAY isn't set), so the \
-                 night light is neither started nor ended"
+                "Not in a sway session, because XDG_RUNTIME_DIR or WAYLAND_DISPLAY isn't set. The \
+                 night light is neither started nor ended."
             )),
             Self::Busy => Text::new(msg!(
                 "Another command of Sway Things is starting the night light"
@@ -581,7 +581,7 @@ impl Problem {
     pub fn text(&self) -> Text {
         match self {
             Self::NoTool => Text::new(msg!(
-                "Neither wlsunset nor gammastep is installed; install one of them"
+                "Neither wlsunset nor gammastep is installed. Install one of them."
             )),
             Self::Plan(error) => error.text(),
             Self::Foreign(path) => Text::new(msg!(

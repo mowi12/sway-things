@@ -129,7 +129,8 @@ impl Session {
             Err(error) => {
                 session.problem = Some(
                     Text::new(msg!(
-                        "{error} ({file}); the displays are set up from the sway config meanwhile"
+                        "{file}: {error}. Until it is fixed, the displays are set up from the sway \
+                         config."
                     ))
                     .text("error", error.text())
                     .arg("file", state.paths().displays().display()),
