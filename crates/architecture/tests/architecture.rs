@@ -146,6 +146,28 @@ fn every_use_the_participant_rule_allows_occurs() {
 }
 
 #[test]
+fn every_call_the_component_rule_allows_occurs() {
+    let graph = graph().unwrap();
+    let modules = graph.modules();
+    let calls = architecture::calls::calls(&graph);
+    let missing: Vec<String> = rules::COMPONENT_EXCEPTIONS
+        .iter()
+        .filter(|(module, method, _)| {
+            !calls
+                .iter()
+                .any(|call| modules[call.module].name == *module && call.method == *method)
+        })
+        .map(|(module, method, _)| format!("{module}: {method}"))
+        .collect();
+    assert!(
+        missing.is_empty(),
+        "these calls of COMPONENT_EXCEPTIONS in crates/architecture/src/rules.rs no longer occur: {}. Remove \
+         them",
+        missing.join(", ")
+    );
+}
+
+#[test]
 fn the_rules_match_the_baseline() {
     let graph = graph().unwrap();
     let keys: BTreeSet<String> = Registry::builtin()
@@ -160,6 +182,7 @@ fn the_rules_match_the_baseline() {
     violations.extend(rules::key_literals(&graph, &keys));
     violations.extend(rules::hook_literals(&graph));
     violations.extend(rules::stand_ins(&graph));
+    violations.extend(rules::hand_built(&graph));
     let analysis = Analysis::build_with(&graph, &rules::not_blocking(), &rules::blocking_reads());
     violations.extend(rules::blocking_docs(&graph, &analysis));
     violations.extend(rules::blocking_calls(&graph, &analysis));

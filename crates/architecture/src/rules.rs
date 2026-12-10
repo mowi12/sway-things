@@ -33,7 +33,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use crate::blocking::{Analysis, Origin, Target};
 use crate::graph::{Edge, Graph, Module};
-use crate::literals;
+use crate::{calls, literals};
 
 /// The rule of the layers of the core (R1).
 pub const LAYERS: &str = "R1-layers";
@@ -143,6 +143,43 @@ pub const STAND_INS: &str = "R5-stand-ins";
 pub const BLOCKING_DOCS: &str = "R5-blocking-docs";
 /// The rule against blocking calls on the main context and in async functions (R5).
 pub const BLOCKING_CALLS: &str = "R5-blocking-calls";
+
+/// The rule that the GUI builds its messages and wrapping labels only with their components (R8).
+pub const COMPONENTS: &str = "R8-components";
+
+/// The GUI modules that are the components [`COMPONENTS`] keeps the pieces in: the message family
+/// with its signs, the wrapping labels, the badge with its warning sign and the placeholder with
+/// its error sign.
+pub const COMPONENT_MODULES: &[&str] = &[
+    "gui::widgets::message",
+    "gui::widgets::text",
+    "gui::widgets::badge",
+    "gui::widgets::placeholder",
+];
+
+/// The icons of a message's signs, which a page gets from its kind (`message::icon`).
+pub const SIGN_ICONS: &[&str] = &[
+    "help-about-symbolic",
+    "dialog-information-symbolic",
+    "dialog-warning-symbolic",
+    "dialog-error-symbolic",
+    "dialog-question-symbolic",
+];
+
+/// The calls outside [`COMPONENT_MODULES`] that [`COMPONENTS`] allows, each with its reason:
+/// module, method and why. They make something else than a label wrap.
+pub const COMPONENT_EXCEPTIONS: &[(&str, &str, &str)] = &[
+    (
+        "gui::widgets::region::clock",
+        "set_wrap",
+        "a spin button that wraps around from the last value to the first, not a label",
+    ),
+    (
+        "gui::widgets::bar::dialog",
+        "set_wrap_mode",
+        "the text view of a script, which wraps its lines like the editor it stands in for",
+    ),
+];
 
 /// The words a hand-written hook starts with.
 pub const HOOK: &str = "sway-things hook";
@@ -1016,4 +1053,65 @@ fn components(adjacency: &[Vec<usize>]) -> Vec<Vec<usize>> {
     }
     state.out.sort();
     state.out
+}
+
+/// The pieces of a message or a wrapping label that a GUI module outside [`COMPONENT_MODULES`]
+/// builds by hand (R8): a label made to wrap (`set_wrap(true)`, `set_wrap_mode` with a mode that
+/// breaks words or characters, `set_justify`) and a sign's icon by name ([`SIGN_ICONS`]). The
+/// components build them alike everywhere: `text::wrapped`, `message::new` and its family.
+pub fn hand_built(graph: &Graph) -> Vec<Violation> {
+    let modules = graph.modules();
+    let outside = |module: &Module| {
+        (module.name == "gui" || module.name.starts_with("gui::"))
+            && !COMPONENT_MODULES.contains(&module.name.as_str())
+    };
+    let mut found = Vec::new();
+    for call in calls::calls(graph) {
+        let module = &modules[call.module];
+        let wraps = match call.method.as_str() {
+            "set_wrap" => call.names.iter().any(|name| name == "true"),
+            "set_wrap_mode" => call
+                .names
+                .iter()
+                .any(|name| matches!(name.as_str(), "Word" | "Char" | "WordChar")),
+            "set_justify" => true,
+            _ => false,
+        };
+        let allowed = COMPONENT_EXCEPTIONS
+            .iter()
+            .any(|(from, method, _)| module.name == *from && call.method == *method);
+        if !wraps || !outside(module) || allowed {
+            continue;
+        }
+        found.push(Violation {
+            rule: COMPONENTS,
+            from: module.name.clone(),
+            to: call.method.clone(),
+            location: format!("{}:{}", module.file, call.line),
+            message: format!(
+                "{} makes a label wrap with `{}`. Build it with `widgets::text` (`wrapped`, `dim`, \
+                 `wrap`, `wrap_centered`) or as a message (`widgets::message`), so it wraps and \
+                 aligns like every other",
+                module.name, call.method
+            ),
+        });
+    }
+    for literal in literals::literals(graph) {
+        let module = &modules[literal.module];
+        if !SIGN_ICONS.contains(&literal.value.as_str()) || !outside(module) {
+            continue;
+        }
+        found.push(Violation {
+            rule: COMPONENTS,
+            from: module.name.clone(),
+            to: literal.value.clone(),
+            location: format!("{}:{}", module.file, literal.line),
+            message: format!(
+                "{} names the sign \"{}\". Show a message of its kind (`widgets::message`) or its \
+                 sign with `message::icon`, so its icon, color and place match every other",
+                module.name, literal.value
+            ),
+        });
+    }
+    found
 }
