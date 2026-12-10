@@ -24,7 +24,7 @@ pub fn open(
     zone: &str,
     picked: impl FnOnce(LocalTime) + 'static,
 ) -> gtk::Window {
-    let (window, content) = super::dialog(parent, tr(msg!("Date & time")), false);
+    let (window, content) = super::dialog(parent, tr(msg!("Date & Time")), false);
 
     let now = zones::local_now(zone);
     let calendar = gtk::Calendar::new();

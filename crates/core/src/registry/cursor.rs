@@ -278,7 +278,7 @@ fn cursor() -> Vec<Setting> {
 fn tablets() -> Vec<Setting> {
     vec![
         Setting::text(TABLET_MAP, Page::CursorTablet, MAP_AUTOMATIC)
-            .section(msg!("Drawing tablet"))
+            .section(msg!("Drawing Tablet"))
             .title(msg!("Display"))
             .subtitle(msg!("The display the tablet's surface covers"))
             .keywords(&[
@@ -300,7 +300,7 @@ fn tablets() -> Vec<Setting> {
             )
             .build(),
         Setting::choice(TABLET_TOOL_MODE, Page::CursorTablet, "absolute", TOOL_MODES)
-            .section(msg!("Drawing tablet"))
+            .section(msg!("Drawing Tablet"))
             .title(msg!("Pen moves the pointer"))
             .subtitle(msg!(
                 "Like a pen points at a spot on the screen, or like a mouse pushes the pointer"

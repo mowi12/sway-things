@@ -69,7 +69,7 @@ decides. How strings are marked and extracted is in [CONTRIBUTING](../CONTRIBUTI
   Power Button_, _Copy Line_). Sentence case for row titles, check boxes, subtitles, notes and everything that reads as
   a sentence (_Lock the screen_). A name keeps its spelling (_swaync_, _Wi-Fi_).
 - **Ellipsis:** "…" (one character) after a button or menu item that asks for more input or confirmation before it acts:
-  _Change…_, _Reset page…_. Not after one that acts at once.
+  _Change…_, _Reset Page…_. Not after one that acts at once.
 - **Names of buttons, rows and choices** in running text stand in typographic quotes: _Set “With another display on” to
   “Do nothing”_. Pages are named without quotes: _on the Displays page_.
 - **Typography:** typographic quotes (“ ” ‘ ’) and the apostrophe ’ are fine, as is "→" for a change of value.
@@ -82,7 +82,7 @@ One word per concept, everywhere in the app:
 | Use | Not | Except |
 | --- | --- | --- |
 | display | screen, monitor, output | "output" as sway's directive; "screen" in _lock screen_, _screenshot_, _full screen_ |
-| app | application, program | "program" for a command the user runs or sets (_Bar program_) |
+| app | application, program | "program" for a command the user runs or sets (_Bar Program_) |
 | folder | directory | a path shown as it is (`/sys/class/backlight`) |
 | turn on, turn off | enable, disable, switch on | sway's own words in a directive |
 | log in, log out | sign in, login (as a verb) | "sign in" for a VPN or a web page that says so; "login" as a noun |

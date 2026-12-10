@@ -4539,7 +4539,7 @@ msgid "console"
 msgstr ""
 
 #: crates/core/src/registry/apps.rs crates/gui/src/widgets/page_view.rs
-msgid "Default apps"
+msgid "Default Apps"
 msgstr ""
 
 #: crates/core/src/registry/apps.rs
@@ -4552,7 +4552,7 @@ msgid ""
 msgstr ""
 
 #: crates/core/src/registry/apps.rs
-msgid "Terminal and launcher"
+msgid "Terminal and Launcher"
 msgstr ""
 
 #: crates/core/src/registry/apps.rs crates/gui/src/widgets/apps/mod.rs
@@ -4888,7 +4888,7 @@ msgstr ""
 msgid "script"
 msgstr ""
 
-#: crates/core/src/registry/bar.rs crates/gui/src/widgets/bar/backend.rs
+#: crates/core/src/registry/bar.rs
 msgid "Bar program"
 msgstr ""
 
@@ -5623,8 +5623,8 @@ msgstr ""
 msgid "limit"
 msgstr ""
 
-#: crates/core/src/registry/behavior.rs crates/core/src/registry/windows.rs
-msgid "Floating windows"
+#: crates/core/src/registry/behavior.rs
+msgid "Floating Windows"
 msgstr ""
 
 #: crates/core/src/registry/behavior.rs
@@ -5843,7 +5843,7 @@ msgid "sleep"
 msgstr ""
 
 #: crates/core/src/registry/behavior.rs
-msgid "X11 apps"
+msgid "X11 Apps"
 msgstr ""
 
 #: crates/core/src/registry/behavior.rs
@@ -5871,7 +5871,7 @@ msgid "legacy"
 msgstr ""
 
 #: crates/core/src/registry/behavior.rs
-msgid "New workspaces"
+msgid "New Workspaces"
 msgstr ""
 
 #: crates/core/src/registry/behavior.rs
@@ -6341,7 +6341,7 @@ msgid "typing"
 msgstr ""
 
 #: crates/core/src/registry/cursor.rs
-msgid "Drawing tablet"
+msgid "Drawing Tablet"
 msgstr ""
 
 #: crates/core/src/registry/cursor.rs
@@ -6621,7 +6621,7 @@ msgid "In pixels, where negative values move it up"
 msgstr ""
 
 #: crates/core/src/registry/effects.rs
-msgid "Dim inactive"
+msgid "Dim Inactive"
 msgstr ""
 
 #: crates/core/src/registry/effects.rs
@@ -6850,6 +6850,10 @@ msgstr ""
 
 #: crates/core/src/registry/environment/mod.rs
 msgid "ozone"
+msgstr ""
+
+#: crates/core/src/registry/environment/mod.rs
+msgid "Environment Variables"
 msgstr ""
 
 #: crates/core/src/registry/environment/mod.rs
@@ -8152,7 +8156,7 @@ msgid "zoom"
 msgstr ""
 
 #: crates/core/src/registry/look.rs
-msgid "Font rendering"
+msgid "Font Rendering"
 msgstr ""
 
 #: crates/core/src/registry/look.rs
@@ -9188,7 +9192,8 @@ msgstr ""
 msgid "Language & Formats"
 msgstr ""
 
-#: crates/core/src/registry/region.rs crates/gui/src/widgets/region/time.rs
+#: crates/core/src/registry/region.rs crates/gui/src/widgets/region/clock.rs
+#: crates/gui/src/widgets/region/time.rs
 msgid "Date & Time"
 msgstr ""
 
@@ -9308,7 +9313,7 @@ msgid "K"
 msgstr ""
 
 #: crates/core/src/registry/shortcuts.rs
-msgid "Media keys"
+msgid "Media Keys"
 msgstr ""
 
 #: crates/core/src/registry/shortcuts.rs
@@ -9412,7 +9417,7 @@ msgid ""
 msgstr ""
 
 #: crates/core/src/registry/shortcuts.rs
-msgid "Main modifier"
+msgid "Main Modifier"
 msgstr ""
 
 #: crates/core/src/registry/shortcuts.rs
@@ -9844,7 +9849,15 @@ msgid "the path of the image is relative to the config file"
 msgstr ""
 
 #: crates/core/src/registry/windows.rs
+msgid "Focused Window"
+msgstr ""
+
+#: crates/core/src/registry/windows.rs
 msgid "Focused window"
+msgstr ""
+
+#: crates/core/src/registry/windows.rs
+msgid "Inactive Window"
 msgstr ""
 
 #: crates/core/src/registry/windows.rs
@@ -9856,7 +9869,15 @@ msgid "focused inactive"
 msgstr ""
 
 #: crates/core/src/registry/windows.rs
+msgid "Unfocused Windows"
+msgstr ""
+
+#: crates/core/src/registry/windows.rs
 msgid "Unfocused windows"
+msgstr ""
+
+#: crates/core/src/registry/windows.rs
+msgid "Urgent Window"
 msgstr ""
 
 #: crates/core/src/registry/windows.rs
@@ -9897,6 +9918,10 @@ msgid "expected 3 to 5 colors, got {count}"
 msgstr ""
 
 #: crates/core/src/registry/windows.rs
+msgid "Focused Tab Title"
+msgstr ""
+
+#: crates/core/src/registry/windows.rs
 msgid "Focused tab title"
 msgstr ""
 
@@ -9920,6 +9945,10 @@ msgstr ""
 
 #: crates/core/src/registry/windows.rs
 msgid "Border only"
+msgstr ""
+
+#: crates/core/src/registry/windows.rs
+msgid "Floating windows"
 msgstr ""
 
 #: crates/core/src/registry/windows.rs
@@ -10120,7 +10149,7 @@ msgid "smart gaps"
 msgstr ""
 
 #: crates/core/src/registry/windows.rs
-msgid "Title bars"
+msgid "Title Bars"
 msgstr ""
 
 #: crates/core/src/registry/windows.rs
@@ -10173,7 +10202,7 @@ msgid "height"
 msgstr ""
 
 #: crates/core/src/registry/windows.rs crates/gui/src/widgets/app_opacity.rs
-msgid "Opacity per app"
+msgid "Opacity per App"
 msgstr ""
 
 #: crates/core/src/registry/windows.rs
@@ -11594,7 +11623,8 @@ msgid "Add"
 msgstr ""
 
 #: crates/gui/src/widgets/app_picker.rs
-msgid "Add app…"
+#: crates/gui/src/widgets/apps/autostart.rs
+msgid "Add App…"
 msgstr ""
 
 #: crates/gui/src/widgets/app_picker.rs
@@ -11616,19 +11646,15 @@ msgid "{app} · {count} windows"
 msgstr ""
 
 #: crates/gui/src/widgets/apps/autostart.rs
-msgid "Add App…"
-msgstr ""
-
-#: crates/gui/src/widgets/apps/autostart.rs
 msgid "The apps and commands that start when you log in"
 msgstr ""
 
 #: crates/gui/src/widgets/apps/autostart.rs
-msgid "Starts with your session"
+msgid "Starts with Your Session"
 msgstr ""
 
 #: crates/gui/src/widgets/apps/autostart.rs
-msgid "Not started in this session"
+msgid "Not Started in This Session"
 msgstr ""
 
 #: crates/gui/src/widgets/apps/autostart.rs
@@ -13310,11 +13336,11 @@ msgid "The Bluetooth radio this page shows"
 msgstr ""
 
 #: crates/gui/src/widgets/bluetooth/mod.rs
-msgid "My devices"
+msgid "My Devices"
 msgstr ""
 
 #: crates/gui/src/widgets/bluetooth/mod.rs
-msgid "Other devices"
+msgid "Other Devices"
 msgstr ""
 
 #: crates/gui/src/widgets/bluetooth/mod.rs
@@ -13502,7 +13528,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: crates/gui/src/widgets/bluetooth/rows.rs
-msgid "No paired devices yet. Pick one under “Other devices” to connect it."
+msgid "No paired devices yet. Pick one under “Other Devices” to connect it."
 msgstr ""
 
 #: crates/gui/src/widgets/bluetooth/rows.rs
@@ -13794,6 +13820,7 @@ msgstr ""
 
 #: crates/gui/src/widgets/copy_block.rs
 #: crates/gui/src/widgets/page_view/checkup.rs
+#: crates/gui/src/widgets/setting_row/indicators.rs
 msgid "Copy Line"
 msgstr ""
 
@@ -14390,11 +14417,11 @@ msgid ""
 msgstr ""
 
 #: crates/gui/src/widgets/environment/variables.rs
-msgid "Your variables"
+msgid "Your Variables"
 msgstr ""
 
 #: crates/gui/src/widgets/environment/variables.rs
-msgid "Set elsewhere"
+msgid "Set Elsewhere"
 msgstr ""
 
 #: crates/gui/src/widgets/environment/variables.rs
@@ -14430,12 +14457,11 @@ msgid ""
 msgstr ""
 
 #: crates/gui/src/widgets/generated.rs
-#: crates/gui/src/widgets/page_view/about.rs
-msgid "Generated config"
+msgid "Generated Config"
 msgstr ""
 
 #: crates/gui/src/widgets/generated.rs
-msgid "Show file on disk"
+msgid "Show File on Disk"
 msgstr ""
 
 #: crates/gui/src/widgets/generated.rs
@@ -14753,11 +14779,11 @@ msgid "No Wi-Fi adapter. Plug one in. This page updates automatically."
 msgstr ""
 
 #: crates/gui/src/widgets/network/mod.rs
-msgid "Known networks"
+msgid "Known Networks"
 msgstr ""
 
 #: crates/gui/src/widgets/network/mod.rs
-msgid "Other networks"
+msgid "Other Networks"
 msgstr ""
 
 #: crates/gui/src/widgets/network/mod.rs
@@ -14875,7 +14901,7 @@ msgstr ""
 
 #: crates/gui/src/widgets/network/rows.rs
 msgid ""
-"No saved networks yet. Pick one under “Other networks” to connect to it."
+"No saved networks yet. Pick one under “Other Networks” to connect to it."
 msgstr ""
 
 #: crates/gui/src/widgets/network/rows.rs
@@ -15235,7 +15261,7 @@ msgid "Microphone"
 msgstr ""
 
 #: crates/gui/src/widgets/page_view.rs
-msgid "Reset page…"
+msgid "Reset Page…"
 msgstr ""
 
 #: crates/gui/src/widgets/page_view.rs
@@ -15332,6 +15358,10 @@ msgstr ""
 #. only a running sway reports.
 #: crates/gui/src/widgets/page_view/about.rs
 msgid "No sway session"
+msgstr ""
+
+#: crates/gui/src/widgets/page_view/about.rs
+msgid "Generated config"
 msgstr ""
 
 #: crates/gui/src/widgets/page_view/about.rs
@@ -15639,7 +15669,7 @@ msgid "To set it up here, edit a line of that file"
 msgstr ""
 
 #: crates/gui/src/widgets/power/limit.rs
-msgid "Charge limit"
+msgid "Charge Limit"
 msgstr ""
 
 #: crates/gui/src/widgets/power/limit.rs
@@ -15999,7 +16029,7 @@ msgid "Print Test Page"
 msgstr ""
 
 #: crates/gui/src/widgets/printers/details.rs
-msgid "Ink and toner"
+msgid "Ink and Toner"
 msgstr ""
 
 #: crates/gui/src/widgets/printers/details.rs
@@ -16065,7 +16095,7 @@ msgid "Printers found"
 msgstr ""
 
 #: crates/gui/src/widgets/printers/dialogs.rs
-msgid "Or add one by its address"
+msgid "Or Add One by Its Address"
 msgstr ""
 
 #: crates/gui/src/widgets/printers/dialogs.rs
@@ -16426,10 +16456,6 @@ msgstr ""
 msgid "Level unknown"
 msgstr ""
 
-#: crates/gui/src/widgets/region/clock.rs crates/gui/src/widgets/region/time.rs
-msgid "Date & time"
-msgstr ""
-
 #: crates/gui/src/widgets/region/clock.rs
 #: crates/gui/src/widgets/region/language.rs
 msgid "Date"
@@ -16542,6 +16568,10 @@ msgstr ""
 
 #: crates/gui/src/widgets/region/time.rs
 msgid "Set time automatically"
+msgstr ""
+
+#: crates/gui/src/widgets/region/time.rs
+msgid "Date & time"
 msgstr ""
 
 #: crates/gui/src/widgets/region/time.rs
@@ -16706,11 +16736,7 @@ msgstr ""
 
 #: crates/gui/src/widgets/setting_row/indicators.rs
 #: crates/gui/src/widgets/welcome.rs
-msgid "Open config in editor"
-msgstr ""
-
-#: crates/gui/src/widgets/setting_row/indicators.rs
-msgid "Copy line"
+msgid "Open Config in Editor"
 msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/editor.rs
@@ -17227,7 +17253,7 @@ msgid "Speak to test the microphone"
 msgstr ""
 
 #: crates/gui/src/widgets/sound/mod.rs
-msgid "Sound cards"
+msgid "Sound Cards"
 msgstr ""
 
 #: crates/gui/src/widgets/sound/mod.rs
@@ -17798,7 +17824,7 @@ msgid "Name of the workspace to give gaps of its own"
 msgstr ""
 
 #: crates/gui/src/widgets/workspace_gaps.rs
-msgid "Add workspace"
+msgid "Add Workspace"
 msgstr ""
 
 #: crates/gui/src/widgets/workspace_gaps.rs

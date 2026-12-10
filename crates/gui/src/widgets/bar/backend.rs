@@ -174,7 +174,7 @@ pub fn open(ctx: &Rc<Ctx>, anchor: &gtk::Widget) {
     crate::widgets::text::wrap(&heading);
     heading.set_accessible_role(gtk::AccessibleRole::Heading);
     content.append(&heading);
-    let list = crate::widgets::list::section_list(tr(msg!("Bar program")));
+    let list = crate::widgets::list::section_list(tr(msg!("Bar Program")));
     list.set_accessible_role(gtk::AccessibleRole::RadioGroup);
     let now = current(ctx);
     let mut first: Option<gtk::CheckButton> = None;

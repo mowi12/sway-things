@@ -71,6 +71,7 @@ struct State {
     class: ClientClass,
     directive: &'static str,
     section: Msg,
+    row: Msg,
     group: &'static str,
     keywords: &'static [Msg],
     keys: [&'static str; 5],
@@ -82,7 +83,8 @@ const STATES: [State; 4] = [
     State {
         class: ClientClass::Focused,
         directive: "client.focused",
-        section: msg!("Focused window"),
+        section: msg!("Focused Window"),
+        row: msg!("Focused window"),
         group: "windows.focused",
         keywords: &[msg!("color"), msg!("focus"), msg!("active"), msg!("theme")],
         keys: [
@@ -103,7 +105,8 @@ const STATES: [State; 4] = [
     State {
         class: ClientClass::FocusedInactive,
         directive: "client.focused_inactive",
-        section: msg!("Inactive window"),
+        section: msg!("Inactive Window"),
+        row: msg!("Inactive window"),
         group: "windows.focused_inactive",
         keywords: &[msg!("color"), msg!("focused inactive"), msg!("theme")],
         keys: [
@@ -124,7 +127,8 @@ const STATES: [State; 4] = [
     State {
         class: ClientClass::Unfocused,
         directive: "client.unfocused",
-        section: msg!("Unfocused windows"),
+        section: msg!("Unfocused Windows"),
+        row: msg!("Unfocused windows"),
         group: "windows.unfocused",
         keywords: &[msg!("color"), msg!("inactive"), msg!("theme")],
         keys: [
@@ -145,7 +149,8 @@ const STATES: [State; 4] = [
     State {
         class: ClientClass::Urgent,
         directive: "client.urgent",
-        section: msg!("Urgent window"),
+        section: msg!("Urgent Window"),
+        row: msg!("Urgent window"),
         group: "windows.urgent",
         keywords: &[
             msg!("color"),
@@ -267,7 +272,7 @@ fn state_settings<const S: usize>() -> Vec<Setting> {
             let mut builder =
                 Setting::color(state.keys[index], Page::Windows, state.defaults[index])
                     .section(state.section)
-                    .group(state.group, state.section)
+                    .group(state.group, state.row)
                     .title(COLOR_TITLES[index])
                     .keywords(state.keywords);
             if let Some(subtitle) = COLOR_SUBTITLES[index] {
@@ -296,7 +301,7 @@ fn tab_title_settings() -> Vec<Setting> {
     (0..3)
         .map(|index| {
             Setting::color(TAB_TITLE[index], Page::Windows, inactive[index])
-                .section(msg!("Focused tab title"))
+                .section(msg!("Focused Tab Title"))
                 .group("windows.focused_tab_title", msg!("Focused tab title"))
                 .title(COLOR_TITLES[index])
                 .subtitle(msg!(
@@ -820,7 +825,7 @@ pub(super) fn settings() -> Vec<Setting> {
             )
             .build(),
         Setting::text(FONT, Page::Windows, "monospace 10")
-            .section(msg!("Title bars"))
+            .section(msg!("Title Bars"))
             .title(msg!("Title bar font"))
             .subtitle(msg!("Font family and size, e.g. \"monospace 10\""))
             .keywords(&[msg!("typeface"), msg!("text size")])
@@ -839,7 +844,7 @@ pub(super) fn settings() -> Vec<Setting> {
             )
             .build(),
         Setting::choice(TITLE_ALIGN, Page::Windows, "left", TITLE_ALIGN_CHOICES)
-            .section(msg!("Title bars"))
+            .section(msg!("Title Bars"))
             .title(msg!("Title alignment"))
             .keywords(&[msg!("title"), msg!("center")])
             .sway(
@@ -859,7 +864,7 @@ pub(super) fn settings() -> Vec<Setting> {
         // Before the padding: sway checks each against the other's value in effect, and a
         // thickness up to the default vertical padding of 4 fits before the padding changes.
         Setting::integer(TITLEBAR_BORDER, Page::Windows, 1, 0, 100)
-            .section(msg!("Title bars"))
+            .section(msg!("Title Bars"))
             .title(msg!("Title bar border"))
             .subtitle(msg!("In pixels, at most the padding"))
             .slider(0.0, 10.0, 1.0)
@@ -881,7 +886,7 @@ pub(super) fn settings() -> Vec<Setting> {
             )
             .build(),
         Setting::integer(TITLEBAR_PADDING_H, Page::Windows, 5, 0, 100)
-            .section(msg!("Title bars"))
+            .section(msg!("Title Bars"))
             .group("windows.titlebar.padding", msg!("Title bar padding"))
             .unit(super::Unit::Pixels)
             .title(msg!("Title bar padding, left and right"))
@@ -896,7 +901,7 @@ pub(super) fn settings() -> Vec<Setting> {
             )
             .build(),
         Setting::integer(TITLEBAR_PADDING_V, Page::Windows, 4, 0, 100)
-            .section(msg!("Title bars"))
+            .section(msg!("Title Bars"))
             .group("windows.titlebar.padding", msg!("Title bar padding"))
             .unit(super::Unit::Pixels)
             .title(msg!("Title bar padding, top and bottom"))
@@ -918,7 +923,7 @@ pub(super) fn settings() -> Vec<Setting> {
 /// The opacity of one app's windows, in a section of its own after the title bars.
 fn app_opacity() -> Setting {
     Setting::decimal(APP_OPACITY, Page::Windows, 1.0, LEAST_OPACITY, 1.0)
-        .section(msg!("Opacity per app"))
+        .section(msg!("Opacity per App"))
         .title(msg!("Opacity"))
         .slider(LEAST_OPACITY, 1.0, 0.05)
         .subtitle(msg!("1 is opaque. The app's windows change at once."))

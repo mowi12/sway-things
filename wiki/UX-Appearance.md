@@ -16,7 +16,7 @@ The Windows page sets the borders, colors, gaps and title bars of tiled windows,
   any color.
 - **Gaps per workspace:** below _Outer gaps_, _Gaps per workspace_ lists the workspaces with gaps of their own: per
   workspace a heading (_Workspace 3_) with ✕, then its _Inner gaps_ and _Outer gaps_ rows, with the indicators of any
-  row. A field takes the name of a workspace to add (_3_, _3: mail_); _Add workspace_ gives it the gaps in effect for
+  row. A field takes the name of a workspace to add (_3_, _3: mail_); _Add Workspace_ gives it the gaps in effect for
   every workspace, so it starts from what it looks like now. A name sway would read as a keyword (`output`, `gaps`) is
   refused under the field. The workspace stays listed until ✕: the reset button of a row sets that gap to the one of
   every workspace and shows only while it differs. ✕ removes both values, and the workspace gets the gaps of every
@@ -219,6 +219,6 @@ PLACEMENT, ADVANCED   displays, reserved space, margins, spacing; your own style
   _Use on top of the look_ (`bar.style.extra_css_on`) for those who want both: on, it overrides the look; a look card
   turns it off and _Your style_ on again, swaybar's status command, and _Files Sway Things writes_ with _Show Files…_:
   Waybar's `config.jsonc`, `style.css` and `theme.css` read-only, a tab each with the path and _Copy Path_ (with
-  swaybar, `75-bar.conf` in _Generated config_).
+  swaybar, `75-bar.conf` in _Generated Config_).
 - **Applied:** at once, as everywhere: Waybar reads its files again (only the Waybar that runs ours), swaybar changes
   live. Handing the bar back hides swaybar until sway reloads, and ends the Waybar Sway Things started.

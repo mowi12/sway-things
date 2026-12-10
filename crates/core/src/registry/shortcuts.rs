@@ -54,7 +54,7 @@ pub const KEYS: [&str; 8] = [
 /// switch `group`: `swayosd-client` in place of the group's program.
 fn osd(key: &'static str, group: &'static str, subtitle: crate::i18n::Msg) -> Setting {
     Setting::toggle(key, Page::KeyboardShortcuts, false)
-        .section(msg!("Media keys"))
+        .section(msg!("Media Keys"))
         .title(msg!("Show an on-screen display (SwayOSD)"))
         .subtitle(subtitle)
         .apply(Apply::Reload)
@@ -122,7 +122,7 @@ pub(super) fn settings() -> Vec<Setting> {
             ])
             .build(),
         Setting::toggle(VOLUME, Page::KeyboardShortcuts, false)
-            .section(msg!("Media keys"))
+            .section(msg!("Media Keys"))
             .title(msg!("Volume keys"))
             .subtitle(msg!(
                 "Volume up and down, mute and microphone mute with wpctl, also on the lock screen"
@@ -140,7 +140,7 @@ pub(super) fn settings() -> Vec<Setting> {
             ),
         ),
         Setting::toggle(BRIGHTNESS, Page::KeyboardShortcuts, false)
-            .section(msg!("Media keys"))
+            .section(msg!("Media Keys"))
             .title(msg!("Brightness keys"))
             .subtitle(msg!(
                 "Display brightness up and down with brightnessctl, also on the lock screen"
@@ -158,7 +158,7 @@ pub(super) fn settings() -> Vec<Setting> {
             ),
         ),
         Setting::toggle(PLAYER, Page::KeyboardShortcuts, false)
-            .section(msg!("Media keys"))
+            .section(msg!("Media Keys"))
             .title(msg!("Media player keys"))
             .subtitle(msg!(
                 "Play, pause, next and previous track with playerctl, also on the lock screen"
@@ -176,7 +176,7 @@ pub(super) fn settings() -> Vec<Setting> {
             ),
         ),
         Setting::choice(MODIFIER, Page::KeyboardShortcuts, "super", MODIFIERS)
-            .section(msg!("Main modifier"))
+            .section(msg!("Main Modifier"))
             .title(msg!("Main modifier ($mod)"))
             .subtitle(msg!(
                 "The key the shortcuts Sway Things adds start with. Your config's own lines keep \

@@ -464,14 +464,14 @@ impl BluetoothPage {
 
         imp.devices.set_orientation(gtk::Orientation::Vertical);
         imp.controls.append(&imp.devices);
-        imp.devices.append(&heading(tr(msg!("My devices")), false));
-        crate::widgets::list::section(&imp.mine, tr(msg!("My devices")));
+        imp.devices.append(&heading(tr(msg!("My Devices")), false));
+        crate::widgets::list::section(&imp.mine, tr(msg!("My Devices")));
         imp.devices.append(&imp.mine);
         hint(&imp.mine_hint);
         imp.devices.append(&imp.mine_hint);
 
         self.build_others_heading();
-        crate::widgets::list::section(&imp.others, tr(msg!("Other devices")));
+        crate::widgets::list::section(&imp.others, tr(msg!("Other Devices")));
         imp.devices.append(&imp.others);
         hint(&imp.others_hint);
         imp.devices.append(&imp.others_hint);
@@ -487,7 +487,7 @@ impl BluetoothPage {
         let line = gtk::Box::new(gtk::Orientation::Horizontal, 8);
         line.set_margin_top(24);
         line.set_margin_bottom(8);
-        let others = heading(tr(msg!("Other devices")), false);
+        let others = heading(tr(msg!("Other Devices")), false);
         others.set_margin_top(0);
         others.set_margin_bottom(0);
         line.append(&others);

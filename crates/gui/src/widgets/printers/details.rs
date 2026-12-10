@@ -181,7 +181,7 @@ impl DetailsDialog {
         }
         content.append(&actions);
 
-        let supplies_heading = heading(tr(msg!("Ink and toner")), false);
+        let supplies_heading = heading(tr(msg!("Ink and Toner")), false);
         supplies_heading.set_margin_top(8);
         supplies_heading.set_margin_bottom(0);
         content.append(&supplies_heading);

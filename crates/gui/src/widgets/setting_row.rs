@@ -467,7 +467,7 @@ impl SettingRow {
     }
 
     /// Opens the file with the line of the user's config in the user's text editor, at the line,
-    /// as _Open config in editor_ in the ⋮ menu does.
+    /// as _Open Config in Editor_ in the ⋮ menu does.
     pub fn open_config(&self) {
         let Some((file, line)) = self
             .imp()

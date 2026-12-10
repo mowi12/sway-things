@@ -364,7 +364,7 @@ pub(super) fn settings() -> Vec<Setting> {
         )
         .build(),
         Setting::decimal(DIM_INACTIVE, Page::Windows, 0.0, 0.0, 1.0)
-            .section(msg!("Dim inactive"))
+            .section(msg!("Dim Inactive"))
             .title(msg!("Dim other windows"))
             .subtitle(msg!(
                 "0 leaves them as they are, 1 covers them with the dim color"
@@ -388,7 +388,7 @@ pub(super) fn settings() -> Vec<Setting> {
             )
             .build(),
         Setting::color(DIM_UNFOCUSED, Page::Windows, Color::rgb(0, 0, 0))
-            .section(msg!("Dim inactive"))
+            .section(msg!("Dim Inactive"))
             .title(msg!("Dim color"))
             .keywords(&[msg!("dimming"), msg!("unfocused")])
             .swayfx_only(fx)
@@ -406,7 +406,7 @@ pub(super) fn settings() -> Vec<Setting> {
             )
             .build(),
         Setting::color(DIM_URGENT, Page::Windows, Color::rgb(0x90, 0, 0))
-            .section(msg!("Dim inactive"))
+            .section(msg!("Dim Inactive"))
             .title(msg!("Dim color of urgent windows"))
             .keywords(&[msg!("dimming"), msg!("urgent"), msg!("attention")])
             .swayfx_only(fx)

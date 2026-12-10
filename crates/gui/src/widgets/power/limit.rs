@@ -31,7 +31,7 @@ pub fn open(
     limit: &ChargeLimit,
     closed: impl Fn() + 'static,
 ) -> gtk::Window {
-    let (window, content) = crate::widgets::region::dialog(parent, tr(msg!("Charge limit")), false);
+    let (window, content) = crate::widgets::region::dialog(parent, tr(msg!("Charge Limit")), false);
     window.set_default_width(560);
 
     let intro = crate::widgets::dialog::text(&trf(

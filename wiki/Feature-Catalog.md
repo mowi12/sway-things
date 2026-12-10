@@ -251,7 +251,7 @@ filter, ICC profile) · 🟡 custom modes / modelines · 🟡 show which profile
       Displays page
 - [x] 🟢 "Managed externally" detection when a custom wallpaper script runs (handover)
 - [x] 🟢 Back to the default: the user's own wallpaper as the first tile, _Use Default_ per display or for all, and
-      _Reset page…_
+      _Reset Page…_
 - [x] 🟢 Warning for a picture that can't be read (no gdk-pixbuf loader for WebP and others)
 - [x] 🟡 Collections: named sets of pictures and folders whose pictures take turns at login, daily (with the local date,
       at midnight) or after an interval, shuffled or in order (systemd user timer, no daemon)

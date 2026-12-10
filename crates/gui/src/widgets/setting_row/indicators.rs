@@ -307,8 +307,8 @@ impl SettingRow {
         content.append(&details);
         content.append(&gtk::Separator::new(gtk::Orientation::Horizontal));
         imp.let_config_win.set_label(tr(msg!("Let my config win")));
-        let open = gtk::Button::with_label(tr(msg!("Open config in editor")));
-        let copy = gtk::Button::with_label(tr(msg!("Copy line")));
+        let open = gtk::Button::with_label(tr(msg!("Open Config in Editor")));
+        let copy = gtk::Button::with_label(tr(msg!("Copy Line")));
         for button in [&imp.let_config_win, &open, &copy] {
             button.add_css_class("flat");
             if let Some(label) = button.child().and_downcast::<gtk::Label>() {

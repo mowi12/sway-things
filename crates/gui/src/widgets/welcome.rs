@@ -142,7 +142,7 @@ impl Welcome {
         line.append(&imp.copy);
         content.append(&line);
 
-        imp.open.set_label(tr(msg!("Open config in editor")));
+        imp.open.set_label(tr(msg!("Open Config in Editor")));
         imp.open.add_css_class("suggested-action");
         imp.open.connect_clicked(glib::clone!(
             #[weak(rename_to = welcome)]
@@ -209,7 +209,7 @@ impl Welcome {
         imp.config.replace(Some(config));
     }
 
-    /// The button the keyboard starts on: "Open config in editor", or "Copy" without a config to
+    /// The button the keyboard starts on: "Open Config in Editor", or "Copy" without a config to
     /// open.
     pub fn first_button(&self) -> gtk::Button {
         let imp = self.imp();

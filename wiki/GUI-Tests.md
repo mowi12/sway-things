@@ -181,7 +181,7 @@ no new patterns for blind spots this watch covers.
   without a shell (`$USER` stays as typed) and stored as a quoted `exec`; a look's card sets the style, not the items,
   is marked in use and its _Undo_ takes it back; _Change…_ says what swaybar can't show and switches, and the lanes
   stay, greyed. Each part is shot in light and dark.
-- Editor: _Open config in editor_ in the ⋮ menu runs the editor command with the file and the line filled in (a quoted
+- Editor: _Open Config in Editor_ in the ⋮ menu runs the editor command with the file and the line filled in (a quoted
   argument with a space stays one), the welcome screen's runs it with the config, a command with a quote that isn't
   closed isn't stored and its row says why, and an editor that ends with an error shows it, under the row and on the
   welcome screen, until an open works.

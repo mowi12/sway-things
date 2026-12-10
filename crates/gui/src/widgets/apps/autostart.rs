@@ -87,11 +87,11 @@ impl AutostartList {
         bar.add_css_class("st-autostart-bar");
         bar.append(&intro);
         bar.append(&add);
-        let list = list::section_list(tr(msg!("Starts with your session")));
+        let list = list::section_list(tr(msg!("Starts with Your Session")));
         list.add_css_class("st-autostart-list");
         let empty = gtk::Label::new(None);
         list::hint(&empty);
-        let more_list = list::section_list(tr(msg!("Not started in this session")));
+        let more_list = list::section_list(tr(msg!("Not Started in This Session")));
         more_list.add_css_class("st-autostart-list");
         let more = crate::widgets::collapse::expander("");
         more.add_css_class("st-autostart-more");

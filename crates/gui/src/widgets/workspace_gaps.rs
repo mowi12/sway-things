@@ -49,7 +49,7 @@ impl WorkspaceGaps {
         entry.update_property(&[gtk::accessible::Property::Label(tr(msg!(
             "Name of the workspace to give gaps of its own"
         )))]);
-        let add = gtk::Button::with_label(tr(msg!("Add workspace")));
+        let add = gtk::Button::with_label(tr(msg!("Add Workspace")));
         add.set_tooltip_text(Some(tr(msg!(
             "Give the workspace gaps of its own, starting from those of every workspace"
         ))));

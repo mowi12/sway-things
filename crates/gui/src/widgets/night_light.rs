@@ -8,7 +8,7 @@
 //!   with fixed times, no day temperature while it is always on), and _Tool_ only while both
 //!   wlsunset and gammastep are installed; the latitude and longitude are number fields;
 //! - below the switch: without a tool, the command that installs one; while the user's config
-//!   starts a night light, or one of the user's own runs, that line with _Open config in editor_
+//!   starts a night light, or one of the user's own runs, that line with _Open Config in Editor_
 //!   and how to hand over, the rows locked; else whether it runs, or why not;
 //! - below the location, the time zone and its place.
 //!

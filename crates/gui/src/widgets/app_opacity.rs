@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! The apps with an opacity of their own, on the Windows page in place of the setting's row: per
-//! app a row with its name, the opacity and a remove button, then _Add app…_
+//! app a row with its name, the opacity and a remove button, then _Add App…_
 //! ([`AppPicker`]).
 //!
 //! An app is added at the default, opaque, and keeps its value while it is listed: its reset
@@ -37,7 +37,7 @@ impl AppOpacity {
     /// The list, following `model` until it is gone.
     pub fn new(model: &Model) -> Self {
         let apps = gtk::ListBox::new();
-        super::list::section(&apps, tr(msg!("Opacity per app")));
+        super::list::section(&apps, tr(msg!("Opacity per App")));
         let weak = model.downgrade();
         let setting = Registry::builtin().get(APP_OPACITY);
         let picker = setting.map(|setting| {

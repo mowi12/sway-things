@@ -37,7 +37,7 @@ looks like the user's other GTK4 apps and takes its accent color from sway. How 
   grows from the center to the full width, in proportion to the offset, and shrinks again on the way back. It follows
   the scroll position directly, without an animation, and always takes its 1 px, so nothing below it moves.
 - A **page** has a header (title + one-line description), sections with setting rows, and a footer showing the files
-  that page writes to, each with a _Show_ button that opens it in _Generated config_.
+  that page writes to, each with a _Show_ button that opens it in _Generated Config_.
 - **Collapsible sections:** every section header has a chevron; a click, `Enter` or `Space` collapses or expands the
   section. Sections start expanded. Which ones are collapsed is remembered per machine across restarts while the
   preference _Remember collapsed sections_ is on (the default); off, all sections are expanded again at the next start.
@@ -45,7 +45,7 @@ looks like the user's other GTK4 apps and takes its accent color from sway. How 
 - **Generated config** is a window of its own, so it can be tiled next to the app and watched while settings change. A
   tab per generated file shows what Sway Things writes to it for the current settings (also while read-only, since
   showing writes nothing), with its path, and a copy button in the corner of the text, as on a code snippet. A file
-  changed outside Sway Things gets a banner with _Show file on disk_ and _Overwrite…_, which asks first and needs the
+  changed outside Sway Things gets a banner with _Show File on Disk_ and _Overwrite…_, which asks first and needs the
   include line; a file Sway Things didn't make is never written. The window reads the files again whenever it gets the
   focus. About & Maintenance opens it from its "Generated config" section.
 - **About** is the first section of About & Maintenance, part of the page (and so of search and deep links): four rows
@@ -69,7 +69,7 @@ looks like the user's other GTK4 apps and takes its accent color from sway. How 
   _Everything is fine._ or how many problems and warnings there are; below it only the warnings and problems, under the
   heading of their part (Sway config, Generated files, Conflicts, …), each with an icon, its message, the lines sway
   rejects and the hint. A generated file that is missing or out of date has _Regenerate_, which writes it at once (only
-  Sway Things' own files); one changed outside has _Overwrite…_, which asks as the Generated config window does; both
+  Sway Things' own files); one changed outside has _Overwrite…_, which asks as the Generated Config window does; both
   need the include line. While the line is missing, its finding has _Show Instructions_, which brings the welcome screen
   back. A finding in the user's config or kanshi's has a ⋮ menu with _Go to Setting_ (when it is about one), _Open in
   Editor_ at the line and _Copy Line_. After a fix the checkup runs again. The ok findings are folded behind _Show all
@@ -212,15 +212,15 @@ control ends at the row's edge, without room kept free for them.
 | --- | --- | --- | --- |
 | **Reset** | the value is stored in Sway Things | ↺ button | removes the value: back to the value of the user's config where it sets one (tooltip _Use your config's value_, with the other settings of its line, and sent at once), else the default (_Reset to default_); for one device back to the value of all devices of the type; a risky setting goes through the safety net |
 | **This machine only** | the value is stored | computer toggle, pressed for the host overlay; new values of device- and output-bound settings start there | moves the value between `settings.toml` and the host overlay |
-| **Your config wins** | a line of the user's config after our include overrides the stored value | badge marked for attention (warning icon and border) and a ⋮ menu | the menu shows file:line and the line, then _Let my config win_, _Open config in editor_, _Copy line_ |
+| **Your config wins** | a line of the user's config after our include overrides the stored value | badge marked for attention (warning icon and border) and a ⋮ menu | the menu shows file:line and the line, then _Let my config win_, _Open Config in Editor_, _Copy Line_ |
 | **Overridden** | a line of the user's config before our include is dead while the value is stored | plain badge and a ⋮ menu | as above |
 | **Needs another setting** | the setting only matters while another one is set (blur passes while blur is on) | the control is disabled, the reason under the line (_Turn on Blur first_) | none; the stored value stays |
 | **Requires SwayFX** / **Requires sway ≥ x.y** | the running compositor lacks the setting | badge with a lock; the control is disabled, with the reason as tooltip | none |
 | **Requires _tool_** | backend tool not installed | page stays visible but disabled, with install commands for zypper / dnf / apt / pacman | (comes with the pages that need backends) |
-| **Managed externally** | something else is in charge (e.g. a custom wallpaper script, file:line) | explanation + handover | Wallpaper: a notice per `exec` line that starts a wallpaper tool, with _Open config in editor_; other pages with their backends |
+| **Managed externally** | something else is in charge (e.g. a custom wallpaper script, file:line) | explanation + handover | Wallpaper: a notice per `exec` line that starts a wallpaper tool, with _Open Config in Editor_; other pages with their backends |
 
 - The ⋮ button appears only on a row with a conflict. _Let my config win_ isn't offered for risky settings; their reset
-  goes through the safety net. _Open config in editor_ opens the file at the line in the
+  goes through the safety net. _Open Config in Editor_ opens the file at the line in the
   [user's editor](#opening-the-config-in-an-editor).
 - **Reset page…** in the page header removes every stored value of the page after asking. Values of risky settings stay:
   the question names them and says to reset them from their rows, so a page reset never needs the safety net. The button
@@ -312,7 +312,7 @@ to paste.
 ## Opening the config in an editor
 
 The app doesn't fix a conflict itself, since it never edits the user's config; opening the file at the line keeps the
-fix one click away. _Open config in editor_ (welcome screen, ⋮ menu of a conflict) follows the _Editor command_
+fix one click away. _Open Config in Editor_ (welcome screen, ⋮ menu of a conflict) follows the _Editor command_
 preference:
 
 - **A command** is a program with its arguments, split like a shell splits words (quotes and backslashes group them) but

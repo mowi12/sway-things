@@ -86,7 +86,7 @@ impl BluetoothPage {
         set_hint(
             &imp.mine_hint,
             (mine == 0).then_some(tr(msg!(
-                "No paired devices yet. Pick one under “Other devices” to connect it."
+                "No paired devices yet. Pick one under “Other Devices” to connect it."
             ))),
         );
         imp.others_heading.set_visible(adapter.powered);

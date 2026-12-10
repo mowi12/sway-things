@@ -184,7 +184,7 @@ pub(super) fn settings() -> Vec<Setting> {
             "grayscale",
             ANTIALIASING_MODES,
         )
-        .section(msg!("Font rendering"))
+        .section(msg!("Font Rendering"))
         .title(msg!("Smoothing"))
         .subtitle(msg!("How the edges of letters are smoothed"))
         .keywords(&[
@@ -197,7 +197,7 @@ pub(super) fn settings() -> Vec<Setting> {
         .gsettings(INTERFACE, "font-antialiasing")
         .build(),
         Setting::choice("look.hinting", Page::AppsLookFeel, "slight", HINTING_MODES)
-            .section(msg!("Font rendering"))
+            .section(msg!("Font Rendering"))
             .title(msg!("Hinting"))
             .subtitle(msg!(
                 "Fits letters to the pixel grid, which makes them sharper but less true to their \
@@ -212,7 +212,7 @@ pub(super) fn settings() -> Vec<Setting> {
             "rgb",
             SUBPIXEL_ORDERS,
         )
-        .section(msg!("Font rendering"))
+        .section(msg!("Font Rendering"))
         .title(msg!("Subpixel order"))
         .subtitle(msg!(
             "The order of the color stripes in a pixel of your display. Most are RGB."

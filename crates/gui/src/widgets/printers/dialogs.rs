@@ -91,7 +91,7 @@ impl AddDialog {
             .build();
         content.append(&scroller);
 
-        let by_address = small_heading(tr(msg!("Or add one by its address")));
+        let by_address = small_heading(tr(msg!("Or Add One by Its Address")));
         by_address.set_margin_top(8);
         content.append(&by_address);
         let address = gtk::Entry::builder()

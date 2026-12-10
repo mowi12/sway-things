@@ -170,7 +170,7 @@ impl NetworkPage {
                 None
             } else if known.is_empty() {
                 Some(tr(msg!(
-                    "No saved networks yet. Pick one under “Other networks” to connect to it."
+                    "No saved networks yet. Pick one under “Other Networks” to connect to it."
                 )))
             } else {
                 None

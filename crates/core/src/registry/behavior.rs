@@ -386,7 +386,7 @@ fn size_settings<const S: usize>() -> Vec<Setting> {
     let [mode, width, height] = size.keys;
     vec![
         Setting::choice(mode, Page::WindowBehavior, "automatic", size.choices)
-            .section(msg!("Floating windows"))
+            .section(msg!("Floating Windows"))
             .group(size.group.0, size.group.1)
             .title(size.titles[0])
             .keywords(keywords)
@@ -399,7 +399,7 @@ fn size_settings<const S: usize>() -> Vec<Setting> {
             1,
             i64::from(u16::MAX),
         )
-        .section(msg!("Floating windows"))
+        .section(msg!("Floating Windows"))
         .group(size.group.0, size.group.1)
         .title(size.titles[1])
         .subtitle(msg!("In pixels"))
@@ -416,7 +416,7 @@ fn size_settings<const S: usize>() -> Vec<Setting> {
             1,
             i64::from(u16::MAX),
         )
-        .section(msg!("Floating windows"))
+        .section(msg!("Floating Windows"))
         .group(size.group.0, size.group.1)
         .title(size.titles[2])
         .subtitle(msg!("In pixels"))
@@ -706,7 +706,7 @@ pub(super) fn settings() -> Vec<Setting> {
             )
             .build(),
         Setting::choice(XWAYLAND, Page::WindowBehavior, "enable", XWAYLAND_CHOICES)
-            .section(msg!("X11 apps"))
+            .section(msg!("X11 Apps"))
             .title(msg!("Start Xwayland"))
             .subtitle(msg!("Runs apps made for X11"))
             .keywords(&[msg!("xwayland"), msg!("x11"), msg!("xorg"), msg!("legacy")])
@@ -740,7 +740,7 @@ pub(super) fn new_workspaces() -> Vec<Setting> {
             "default",
             WORKSPACE_LAYOUT_CHOICES,
         )
-        .section(msg!("New workspaces"))
+        .section(msg!("New Workspaces"))
         .title(msg!("Layout of new workspaces"))
         .keywords(&[msg!("tabs"), msg!("stack"), msg!("tiling")])
         .apply(Apply::Reload)
@@ -757,7 +757,7 @@ pub(super) fn new_workspaces() -> Vec<Setting> {
             "auto",
             DEFAULT_ORIENTATION_CHOICES,
         )
-        .section(msg!("New workspaces"))
+        .section(msg!("New Workspaces"))
         .title(msg!("Split of new workspaces"))
         .subtitle(msg!("How the windows of a new workspace are arranged"))
         .keywords(&[
@@ -775,7 +775,7 @@ pub(super) fn new_workspaces() -> Vec<Setting> {
         )
         .build(),
         Setting::toggle(BACK_AND_FORTH, Page::Workspaces, false)
-            .section(msg!("New workspaces"))
+            .section(msg!("New Workspaces"))
             .title(msg!("Back and forth"))
             .subtitle(msg!(
                 "Switching to the current workspace again goes back to the previous one"

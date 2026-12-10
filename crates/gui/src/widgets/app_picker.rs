@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Sway Things contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! _Add app…_: a button whose popover lists the apps with open windows, each by its name and the
+//! _Add App…_: a button whose popover lists the apps with open windows, each by its name and the
 //! `app_id` or `class` per-app rules name it by, and a field for an identifier typed by hand.
 //! Picking one hands its identifier on. The list is read from sway each time the popover opens;
 //! without a session only the field is there.
@@ -63,7 +63,7 @@ impl AppPicker {
         let popover = gtk::Popover::new();
         popover.set_child(Some(&content));
         let button = gtk::MenuButton::new();
-        button.set_label(tr(msg!("Add app…")));
+        button.set_label(tr(msg!("Add App…")));
         button.set_halign(gtk::Align::Start);
         button.set_always_show_arrow(false);
         button.set_popover(Some(&popover));

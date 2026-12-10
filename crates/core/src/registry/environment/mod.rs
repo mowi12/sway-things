@@ -442,7 +442,7 @@ pub(super) fn settings() -> Vec<Setting> {
             ])
             .build(),
         Setting::list(VARIABLES, Page::Environment, &[])
-            .section(msg!("Environment variables"))
+            .section(msg!("Environment Variables"))
             .title(msg!("Environment variables"))
             .subtitle(msg!(
                 "Variables for the whole session as NAME=value, in environment.d's syntax. $NAME \

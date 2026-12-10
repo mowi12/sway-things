@@ -304,11 +304,11 @@ impl PageView {
         Some(view)
     }
 
-    /// Adds "Reset page…" to the header: after asking, it removes every stored value of `page`
+    /// Adds "Reset Page…" to the header: after asking, it removes every stored value of `page`
     /// that can't lock the user out. It can only be pressed while there is such a value. Pages
     /// with a body of their own add it themselves.
     pub fn add_page_reset(&self, model: &Model, page: Page) {
-        let button = gtk::Button::with_label(tr(msg!("Reset page…")));
+        let button = gtk::Button::with_label(tr(msg!("Reset Page…")));
         button.connect_clicked(glib::clone!(
             #[weak]
             model,
@@ -348,7 +348,7 @@ impl PageView {
             .map(|(picker, _)| picker.clone())
     }
 
-    /// The "Reset page…" button, on a page that has one.
+    /// The "Reset Page…" button, on a page that has one.
     pub fn reset_button(&self) -> Option<&gtk::Button> {
         self.imp().reset.get()
     }
@@ -739,7 +739,7 @@ fn add_apps_parts(model: &Model, sections: &[Section]) {
         let id = ui_state::section_id(title.msgid());
         sections.iter().find(|section| section.id == id)
     };
-    if let Some(section) = find(msg!("Default apps")) {
+    if let Some(section) = find(msg!("Default Apps")) {
         section.body.prepend(&apps::desktop_note());
     }
     if let Some(section) = find(msg!("Autostart")) {

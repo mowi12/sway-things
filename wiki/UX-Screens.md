@@ -234,7 +234,7 @@ Day temperature      ─────────────────●  [ 6
   gammastep's config written by someone else, the tool's own error).
 - **Managed externally:** while a line of the user's config starts a night light (wlsunset, gammastep, its indicator,
   redshift, wl-gammarelay, sunsetr), a notice names it with file:line and the line, says that only one night light can
-  change the colors, and how to hand over (remove the line, then switch it on here), with _Open config in editor_. A
+  change the colors, and how to hand over (remove the line, then switch it on here), with _Open Config in Editor_. A
   night light that runs and wasn't started from the config or by Sway Things gets the same notice with its process. The
   rows are locked meanwhile; the switch stays usable while it is on, so it can be switched off.
 - **No tool installed:** the section is locked and a notice gives the command that installs wlsunset (zypper, dnf, apt

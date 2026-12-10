@@ -85,15 +85,15 @@ impl VariableList {
         bar.add_css_class("st-environment-bar");
         bar.append(&intro);
         bar.append(&add);
-        let ours = list::section_list(tr(msg!("Your variables")));
+        let ours = list::section_list(tr(msg!("Your Variables")));
         ours.add_css_class("st-environment-list");
         let empty = gtk::Label::new(None);
         list::hint(&empty);
-        let others_heading = gtk::Label::new(Some(tr(msg!("Set elsewhere"))));
+        let others_heading = gtk::Label::new(Some(tr(msg!("Set Elsewhere"))));
         others_heading.set_xalign(0.0);
         others_heading.add_css_class("st-environment-heading");
         others_heading.add_css_class(style::DIM);
-        let others = list::section_list(tr(msg!("Set elsewhere")));
+        let others = list::section_list(tr(msg!("Set Elsewhere")));
         others.add_css_class("st-environment-list");
         let root = gtk::Box::new(gtk::Orientation::Vertical, 10);
         root.add_css_class("st-environment");

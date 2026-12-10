@@ -345,8 +345,8 @@ impl SoundPage {
 
         imp.cards_box.set_orientation(gtk::Orientation::Vertical);
         imp.cards_box
-            .append(&heading(tr(msg!("Sound cards")), false));
-        section(&imp.cards, tr(msg!("Sound cards")));
+            .append(&heading(tr(msg!("Sound Cards")), false));
+        section(&imp.cards, tr(msg!("Sound Cards")));
         imp.cards_box.append(&imp.cards);
         imp.cards_box.set_visible(false);
         imp.controls.append(&imp.cards_box);

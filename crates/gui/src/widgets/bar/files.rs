@@ -4,7 +4,7 @@
 //! The files Sway Things writes for the bar, at the end of the page: _Show Files…_ opens them
 //! read-only, a tab each (Waybar's `config.jsonc`, `style.css` and `theme.css`), with the path,
 //! _Copy Path_ and the text as Sway Things writes it for the settings now. With swaybar the
-//! bar's lines are in `75-bar.conf`, which the _Generated config_ window shows.
+//! bar's lines are in `75-bar.conf`, which the _Generated Config_ window shows.
 
 use std::rc::Rc;
 
