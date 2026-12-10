@@ -2623,7 +2623,7 @@ msgstr ""
 #: crates/core/src/doctor/lid.rs
 msgid ""
 "Set HandleLidSwitchDocked=ignore: Change… under Lid and Power Button on the "
-"Power & Lock page gives the command."
+"Power & Battery page gives the command."
 msgstr ""
 
 #: crates/core/src/doctor/mod.rs
@@ -4826,6 +4826,7 @@ msgid "clock"
 msgstr ""
 
 #: crates/core/src/registry/bar.rs crates/core/src/registry/idle.rs
+#: crates/core/src/registry/page.rs
 msgid "battery"
 msgstr ""
 
@@ -5073,8 +5074,9 @@ msgstr ""
 msgid "look"
 msgstr ""
 
-#: crates/core/src/registry/bar.rs crates/core/src/registry/look.rs
-#: crates/core/src/registry/notifications.rs
+#: crates/core/src/registry/bar.rs crates/core/src/registry/lock_screen.rs
+#: crates/core/src/registry/look.rs crates/core/src/registry/notifications.rs
+#: crates/gui/src/widgets/power/lock_screen.rs
 msgid "Style"
 msgstr ""
 
@@ -7090,6 +7092,7 @@ msgid ""
 msgstr ""
 
 #: crates/core/src/registry/idle.rs crates/core/src/registry/lid.rs
+#: crates/core/src/registry/page.rs
 msgid "lid"
 msgstr ""
 
@@ -7757,11 +7760,6 @@ msgstr ""
 #: crates/core/src/registry/lock_screen.rs
 #: crates/core/src/registry/wallpaper.rs
 msgid "Tile at its own size"
-msgstr ""
-
-#: crates/core/src/registry/lock_screen.rs
-#: crates/gui/src/widgets/power/lock_screen.rs
-msgid "Lock Screen"
 msgstr ""
 
 #: crates/core/src/registry/lock_screen.rs
@@ -8892,7 +8890,11 @@ msgid "Screenshots & Clipboard"
 msgstr ""
 
 #: crates/core/src/registry/page.rs
-msgid "Power & Lock"
+msgid "Power & Battery"
+msgstr ""
+
+#: crates/core/src/registry/page.rs
+msgid "Lock Screen"
 msgstr ""
 
 #: crates/core/src/registry/page.rs
@@ -8984,7 +8986,12 @@ msgid "Capturing the screen and clipboard history"
 msgstr ""
 
 #: crates/core/src/registry/page.rs
-msgid "Idle timeouts, lock screen and power profile"
+msgid "Power mode, battery, the lid and the power button"
+msgstr ""
+
+#: crates/core/src/registry/page.rs
+msgid ""
+"Locking, turning off and suspending after a while, and the lock screen's look"
 msgstr ""
 
 #: crates/core/src/registry/page.rs
@@ -9049,6 +9056,38 @@ msgstr ""
 
 #: crates/core/src/registry/page.rs
 msgid "SANE"
+msgstr ""
+
+#: crates/core/src/registry/page.rs
+msgid "power mode"
+msgstr ""
+
+#: crates/core/src/registry/page.rs
+msgid "power profile"
+msgstr ""
+
+#: crates/core/src/registry/page.rs
+msgid "power saver"
+msgstr ""
+
+#: crates/core/src/registry/page.rs
+msgid "performance"
+msgstr ""
+
+#: crates/core/src/registry/page.rs
+msgid "charge limit"
+msgstr ""
+
+#: crates/core/src/registry/page.rs
+msgid "battery health"
+msgstr ""
+
+#: crates/core/src/registry/page.rs
+msgid "power button"
+msgstr ""
+
+#: crates/core/src/registry/page.rs
+msgid "logind"
 msgstr ""
 
 #: crates/core/src/registry/page.rs
@@ -13970,7 +14009,7 @@ msgstr ""
 msgid ""
 "When the lid closes with another display on, the system also does this: "
 "{action}. Set it to Do nothing under Lid and Power Button on the Power & "
-"Lock page, or the computer won't stay on with the lid closed."
+"Battery page, or the computer won't stay on with the lid closed."
 msgstr ""
 
 #: crates/gui/src/widgets/displays/lid.rs

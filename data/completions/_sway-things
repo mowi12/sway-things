@@ -1498,7 +1498,7 @@ _sway-things__subcmd__help__subcmd__hook_commands() {
 'wallpaper:Show the next picture of each wallpaper collection whose time has come, and start the timers of those that change daily or after an interval\: run when sway starts while a display shows a collection' \
 'clipboard:Start the watcher of the clipboard history (wl-paste --watch cliphist store) if the Screenshots & Clipboard page has the history on, and end it if not\: run at every start and reload of sway while it is on' \
 'night-light:Start the night light'\''s tool (wlsunset or gammastep) as the Brightness & Night Light page says, and end it if the night light is off\: run at every start and reload of sway while it is on. A night light your config starts itself, or that runs already, is left alone' \
-'idle:Start swayidle as the Power & Lock page says, and end it if its switch is off\: run at every start and reload of sway while it is on. A swayidle your config starts itself, or that runs already, is left alone. With an action, do what swayidle asks\: swayidle runs these' \
+'idle:Start swayidle as the Lock Screen page says, and end it if its switch is off\: run at every start and reload of sway while it is on. A swayidle your config starts itself, or that runs already, is left alone. With an action, do what swayidle asks\: swayidle runs these' \
 'launch:Start an installed app by its desktop file ID, as its desktop entry says (in a terminal if it asks for one)\: the autostart entries of Sway Things that are apps run this' \
 'autostart:Hand the session'\''s variables to the systemd user session and start the XDG autostart entries through it (xdg-desktop-autostart.target)\: run at login while Sway Things starts them with systemd' \
 'notification-click:Bring the window of a clicked notification'\''s app to the front\: run by swaync (as a script, with the notification in its environment) and mako (with --mako) while the Notifications page says so' \
@@ -1532,7 +1532,7 @@ _sway-things__subcmd__help__subcmd__hook__subcmd__gsettings_commands() {
 (( $+functions[_sway-things__subcmd__help__subcmd__hook__subcmd__idle_commands] )) ||
 _sway-things__subcmd__help__subcmd__hook__subcmd__idle_commands() {
     local commands; commands=(
-'lock:Lock the screen with swaylock and the look of the Power & Lock page, unless it is locked; returns once it is' \
+'lock:Lock the screen with swaylock and the look of the Lock Screen page, unless it is locked; returns once it is' \
 'screens-off:Turn every screen off' \
 'screens-on:Turn every screen on again' \
 'suspend:Suspend the computer through logind, if it runs on the power source given' \
@@ -1762,7 +1762,7 @@ _sway-things__subcmd__hook_commands() {
 'wallpaper:Show the next picture of each wallpaper collection whose time has come, and start the timers of those that change daily or after an interval\: run when sway starts while a display shows a collection' \
 'clipboard:Start the watcher of the clipboard history (wl-paste --watch cliphist store) if the Screenshots & Clipboard page has the history on, and end it if not\: run at every start and reload of sway while it is on' \
 'night-light:Start the night light'\''s tool (wlsunset or gammastep) as the Brightness & Night Light page says, and end it if the night light is off\: run at every start and reload of sway while it is on. A night light your config starts itself, or that runs already, is left alone' \
-'idle:Start swayidle as the Power & Lock page says, and end it if its switch is off\: run at every start and reload of sway while it is on. A swayidle your config starts itself, or that runs already, is left alone. With an action, do what swayidle asks\: swayidle runs these' \
+'idle:Start swayidle as the Lock Screen page says, and end it if its switch is off\: run at every start and reload of sway while it is on. A swayidle your config starts itself, or that runs already, is left alone. With an action, do what swayidle asks\: swayidle runs these' \
 'launch:Start an installed app by its desktop file ID, as its desktop entry says (in a terminal if it asks for one)\: the autostart entries of Sway Things that are apps run this' \
 'autostart:Hand the session'\''s variables to the systemd user session and start the XDG autostart entries through it (xdg-desktop-autostart.target)\: run at login while Sway Things starts them with systemd' \
 'notification-click:Bring the window of a clicked notification'\''s app to the front\: run by swaync (as a script, with the notification in its environment) and mako (with --mako) while the Notifications page says so' \
@@ -1806,7 +1806,7 @@ _sway-things__subcmd__hook__subcmd__help_commands() {
 'wallpaper:Show the next picture of each wallpaper collection whose time has come, and start the timers of those that change daily or after an interval\: run when sway starts while a display shows a collection' \
 'clipboard:Start the watcher of the clipboard history (wl-paste --watch cliphist store) if the Screenshots & Clipboard page has the history on, and end it if not\: run at every start and reload of sway while it is on' \
 'night-light:Start the night light'\''s tool (wlsunset or gammastep) as the Brightness & Night Light page says, and end it if the night light is off\: run at every start and reload of sway while it is on. A night light your config starts itself, or that runs already, is left alone' \
-'idle:Start swayidle as the Power & Lock page says, and end it if its switch is off\: run at every start and reload of sway while it is on. A swayidle your config starts itself, or that runs already, is left alone. With an action, do what swayidle asks\: swayidle runs these' \
+'idle:Start swayidle as the Lock Screen page says, and end it if its switch is off\: run at every start and reload of sway while it is on. A swayidle your config starts itself, or that runs already, is left alone. With an action, do what swayidle asks\: swayidle runs these' \
 'launch:Start an installed app by its desktop file ID, as its desktop entry says (in a terminal if it asks for one)\: the autostart entries of Sway Things that are apps run this' \
 'autostart:Hand the session'\''s variables to the systemd user session and start the XDG autostart entries through it (xdg-desktop-autostart.target)\: run at login while Sway Things starts them with systemd' \
 'notification-click:Bring the window of a clicked notification'\''s app to the front\: run by swaync (as a script, with the notification in its environment) and mako (with --mako) while the Notifications page says so' \
@@ -1846,7 +1846,7 @@ _sway-things__subcmd__hook__subcmd__help__subcmd__help_commands() {
 (( $+functions[_sway-things__subcmd__hook__subcmd__help__subcmd__idle_commands] )) ||
 _sway-things__subcmd__hook__subcmd__help__subcmd__idle_commands() {
     local commands; commands=(
-'lock:Lock the screen with swaylock and the look of the Power & Lock page, unless it is locked; returns once it is' \
+'lock:Lock the screen with swaylock and the look of the Lock Screen page, unless it is locked; returns once it is' \
 'screens-off:Turn every screen off' \
 'screens-on:Turn every screen on again' \
 'suspend:Suspend the computer through logind, if it runs on the power source given' \
@@ -1936,7 +1936,7 @@ _sway-things__subcmd__hook__subcmd__help__subcmd__workspaces_commands() {
 (( $+functions[_sway-things__subcmd__hook__subcmd__idle_commands] )) ||
 _sway-things__subcmd__hook__subcmd__idle_commands() {
     local commands; commands=(
-'lock:Lock the screen with swaylock and the look of the Power & Lock page, unless it is locked; returns once it is' \
+'lock:Lock the screen with swaylock and the look of the Lock Screen page, unless it is locked; returns once it is' \
 'screens-off:Turn every screen off' \
 'screens-on:Turn every screen on again' \
 'suspend:Suspend the computer through logind, if it runs on the power source given' \
@@ -1947,7 +1947,7 @@ _sway-things__subcmd__hook__subcmd__idle_commands() {
 (( $+functions[_sway-things__subcmd__hook__subcmd__idle__subcmd__help_commands] )) ||
 _sway-things__subcmd__hook__subcmd__idle__subcmd__help_commands() {
     local commands; commands=(
-'lock:Lock the screen with swaylock and the look of the Power & Lock page, unless it is locked; returns once it is' \
+'lock:Lock the screen with swaylock and the look of the Lock Screen page, unless it is locked; returns once it is' \
 'screens-off:Turn every screen off' \
 'screens-on:Turn every screen on again' \
 'suspend:Suspend the computer through logind, if it runs on the power source given' \

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Sway Things contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! `hook idle`: starts or ends swayidle as the Power & Lock page says, through
+//! `hook idle`: starts or ends swayidle as the Lock Screen page says, through
 //! [`sway_things_core::power::idle`], and, with an action, does what swayidle asks: lock the
 //! screen, turn the screens off or on, suspend on one power source.
 
@@ -22,7 +22,7 @@ use crate::Stream;
 /// What `hook idle` does for swayidle.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Subcommand)]
 pub enum IdleCommand {
-    /// Lock the screen with swaylock and the look of the Power & Lock page, unless it is locked;
+    /// Lock the screen with swaylock and the look of the Lock Screen page, unless it is locked;
     /// returns once it is
     Lock,
     /// Turn every screen off

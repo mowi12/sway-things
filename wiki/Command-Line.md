@@ -188,7 +188,7 @@ is needed, generated config calls the CLI briefly:
   ([Night light](Backends-Session-Tools.md#brightness-and-night-light)). `set` and `reset` of a night-light setting and
   `night-light` do the same right away in a session.
 
-- **`hook idle`**: starts swayidle as the Power & Lock page says, or ends the one Sway Things started; `80-hooks.conf`
+- **`hook idle`**: starts swayidle as the Lock Screen page says, or ends the one Sway Things started; `80-hooks.conf`
   runs it with `exec_always` while the switch is on. A swayidle the user's config starts, or one that runs already, is
   left alone ([Idle and lock](Backends-Session-Tools.md#idle-and-lock)). `set` and `reset` of an idle setting do the
   same right away in a session. swayidle in turn runs `hook idle lock`, `screens-off`, `screens-on` and

@@ -24,7 +24,7 @@ pub struct Endpoints {
     pub sound: SoundServer,
     /// Where Region & Time finds systemd-timedated.
     pub region: sway_things_core::region::Bus,
-    /// Where Power & Lock finds power-profiles-daemon and UPower.
+    /// Where Power & Battery finds power-profiles-daemon and UPower.
     pub power: sway_things_core::power::Bus,
     /// Where Printers & Scanners finds CUPS; the About section asks it there too.
     pub print: PrintService,

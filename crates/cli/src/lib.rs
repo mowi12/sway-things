@@ -376,7 +376,7 @@ pub enum Hook {
     /// says, and end it if the night light is off: run at every start and reload of sway while it
     /// is on. A night light your config starts itself, or that runs already, is left alone.
     NightLight,
-    /// Start swayidle as the Power & Lock page says, and end it if its switch is off: run at
+    /// Start swayidle as the Lock Screen page says, and end it if its switch is off: run at
     /// every start and reload of sway while it is on. A swayidle your config starts itself, or
     /// that runs already, is left alone. With an action, do what swayidle asks: swayidle runs
     /// these

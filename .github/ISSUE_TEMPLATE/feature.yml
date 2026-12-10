@@ -36,7 +36,8 @@ body:
         - Notifications
         - Apps & Autostart
         - Screenshots & Clipboard
-        - Power & Lock
+        - Power & Battery
+        - Lock Screen
         - Region & Time
         - Accessibility
         - Environment

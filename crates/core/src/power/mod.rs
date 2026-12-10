@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Sway Things contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! The Power & Lock page's services: the power profile through power-profiles-daemon
+//! The services of the Power & Battery and Lock Screen pages: the power profile through power-profiles-daemon
 //! ([`PowerProfiles`]; tuned-ppd offers the same interface) and the computer's batteries with
 //! their charge limit through UPower ([`Upower`]), both on the system bus; locking, turning the
 //! screens off and suspending after a while without input with swayidle ([`idle`]), the lock

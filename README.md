@@ -74,8 +74,8 @@ Released so far are the pages **Mouse & Touchpad**, **Keyboard**, **Windows** (w
 Behavior** (v0.1), **Bluetooth** and **Network** (v0.2), **Cursor & Tablet**, **Displays**, **Sound**, **Apps Look &
 Feel** and **Workspaces** (v0.3), **Wallpaper** (v0.4), **Keyboard Shortcuts**, **Screenshots & Clipboard**, **Apps &
 Autostart**, **Notifications** and **Printers** (v0.5), **Bar**, **Brightness & Night Light**, **Region & Time**,
-**Environment** and scanning on **Printers & Scanners** (v0.6), **Power & Lock** and **About & Maintenance** (v0.8). The
-other pages below are planned.
+**Environment** and scanning on **Printers & Scanners** (v0.6), **About & Maintenance** and what are now **Power &
+Battery** and **Lock Screen** (v0.8, as one page, Power & Lock). The other pages below are planned.
 
 ### Devices
 
@@ -121,7 +121,8 @@ other pages below are planned.
 
 ### System
 
-- **Power & Lock:** idle timeouts, lock screen, power profile, battery, what the lid and the power button do
+- **Power & Battery:** power profile, battery and charge limit, what the lid and the power button do
+- **Lock Screen:** locking, turning the screens off and suspending after a while, the lock screen's look
 - **Region & Time:** time zone, automatic time and time zone, language and formats
 - **Accessibility**
 - **Environment:** Wayland variables for older apps, environment variables, the XDG portal check, screen sharing
@@ -178,7 +179,7 @@ Everything else depends on the page. A page whose tools are missing stays visibl
 ### System services, all optional
 
 - **Region & Time:** systemd-timedated and systemd-localed, and geoclue for the automatic time zone.
-- **Power & Lock:** power-profiles-daemon or tuned-ppd, UPower for the batteries, systemd-logind for the lid and the
+- **Power & Battery:** power-profiles-daemon or tuned-ppd, UPower for the batteries, systemd-logind for the lid and the
   power button, and swayidle and swaylock to lock and turn off after a while.
 - **Environment:** checks xdg-desktop-portal-wlr and xdg-desktop-portal-gtk.
 

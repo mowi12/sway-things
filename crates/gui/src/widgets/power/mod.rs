@@ -1,11 +1,11 @@
 // SPDX-FileCopyrightText: 2026 Sway Things contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! The Power & Lock page: locking, turning the screens off and suspending after a while with
-//! swayidle ([`idle`]) and the lock screen's look ([`lock_screen`]), rows of the settings Sway
-//! Things stores; the power mode, live from power-profiles-daemon (or tuned-ppd), the computer's
-//! batteries with their charge limit, live from UPower, and what logind does with the lid and the
-//! power button ([`logind`]), read only.
+//! The Power & Battery page: the power mode, live from power-profiles-daemon (or tuned-ppd), the
+//! computer's batteries with their charge limit, live from UPower, and what logind does with the
+//! lid and the power button ([`logind`]), read only. The Lock Screen page ([`LockScreenPage`]):
+//! locking, turning the screens off and suspending after a while with swayidle ([`idle`]) and
+//! the lock screen's look ([`lock_screen`]), rows of the settings Sway Things stores.
 //!
 //! Sway Things stores nothing of the power mode and the batteries: the daemons keep the profile
 //! and the limit, and polkit lets the active session change both without a password. Names,
@@ -50,29 +50,27 @@ mod imp {
     use gtk::subclass::prelude::*;
 
     #[derive(Default)]
-    pub struct PowerLockPage {
+    pub struct PowerBatteryPage {
         /// The only child: the sections, one below the other.
         pub content: gtk::Box,
-        pub(super) idle: OnceCell<super::IdleSection>,
-        pub(super) lock_screen: OnceCell<super::LockScreenSection>,
         pub(super) profiles: OnceCell<super::ProfileSection>,
         pub(super) batteries: OnceCell<super::BatterySection>,
         pub(super) logind: OnceCell<super::LogindSection>,
     }
 
     #[glib::object_subclass]
-    impl ObjectSubclass for PowerLockPage {
-        const NAME: &'static str = "StPowerLockPage";
-        type Type = super::PowerLockPage;
+    impl ObjectSubclass for PowerBatteryPage {
+        const NAME: &'static str = "StPowerBatteryPage";
+        type Type = super::PowerBatteryPage;
         type ParentType = gtk::Widget;
 
         fn class_init(klass: &mut Self::Class) {
-            klass.set_css_name("st-power-lock");
+            klass.set_css_name("st-power-battery");
             klass.set_layout_manager_type::<gtk::BinLayout>();
         }
     }
 
-    impl ObjectImpl for PowerLockPage {
+    impl ObjectImpl for PowerBatteryPage {
         fn constructed(&self) {
             self.parent_constructed();
             self.content.set_orientation(gtk::Orientation::Vertical);
@@ -84,26 +82,64 @@ mod imp {
         }
     }
 
-    impl WidgetImpl for PowerLockPage {}
+    impl WidgetImpl for PowerBatteryPage {}
+
+    #[derive(Default)]
+    pub struct LockScreenPage {
+        /// The only child: the sections, one below the other.
+        pub content: gtk::Box,
+        pub(super) idle: OnceCell<super::IdleSection>,
+        pub(super) lock_screen: OnceCell<super::LockScreenSection>,
+    }
+
+    #[glib::object_subclass]
+    impl ObjectSubclass for LockScreenPage {
+        const NAME: &'static str = "StLockScreenPage";
+        type Type = super::LockScreenPage;
+        type ParentType = gtk::Widget;
+
+        fn class_init(klass: &mut Self::Class) {
+            klass.set_css_name("st-lock-screen");
+            klass.set_layout_manager_type::<gtk::BinLayout>();
+        }
+    }
+
+    impl ObjectImpl for LockScreenPage {
+        fn constructed(&self) {
+            self.parent_constructed();
+            self.content.set_orientation(gtk::Orientation::Vertical);
+            self.content.set_parent(&*self.obj());
+        }
+
+        fn dispose(&self) {
+            self.content.unparent();
+        }
+    }
+
+    impl WidgetImpl for LockScreenPage {}
 }
 
 glib::wrapper! {
-    /// The power mode and the batteries, live from their daemons.
-    pub struct PowerLockPage(ObjectSubclass<imp::PowerLockPage>)
+    /// The power mode, the batteries and what logind does with the lid and the power button, live
+    /// from their daemons.
+    pub struct PowerBatteryPage(ObjectSubclass<imp::PowerBatteryPage>)
         @extends gtk::Widget,
         @implements gtk::Accessible, gtk::Buildable, gtk::ConstraintTarget;
 }
 
-impl PowerLockPage {
-    /// The page with power-profiles-daemon and UPower on `bus`, which it connects to right away
-    /// and follows, and with the rows of the settings it stores from `model`, if there is one.
+impl PowerBatteryPage {
+    /// The page with power-profiles-daemon, UPower and logind on `bus`, which it connects to
+    /// right away and follows. `model`, if there is one, says whether locking is on and whether
+    /// the Displays page turns the panel off with the lid, for the notes of the lid.
     pub fn new(bus: &Bus, model: Option<&Model>) -> Self {
         let page: Self = glib::Object::new();
         let content = &page.imp().content;
-        if let Some(model) = model {
-            crate::cell::init(&page.imp().idle, IdleSection::new(content, model));
-        }
-        // The lid and the power button belong with locking and turning off.
+        let profiles = ProfileSection::new(content, true);
+        profiles.follow(bus.clone());
+        crate::cell::init(&page.imp().profiles, profiles);
+        let batteries = BatterySection::new(content);
+        batteries.follow(bus.clone());
+        crate::cell::init(&page.imp().batteries, batteries);
         let weak = model.map(Model::downgrade);
         let locks = move || {
             weak.as_ref()
@@ -123,20 +159,45 @@ impl PowerLockPage {
         };
         crate::cell::init(
             &page.imp().logind,
-            LogindSection::new(content, bus, model.is_none(), locks, lid_on),
+            LogindSection::new(content, bus, false, locks, lid_on),
         );
-        if let Some(model) = model {
-            crate::cell::init(
-                &page.imp().lock_screen,
-                LockScreenSection::new(content, model),
-            );
-        }
-        let profiles = ProfileSection::new(content, false);
-        profiles.follow(bus.clone());
-        crate::cell::init(&page.imp().profiles, profiles);
-        let batteries = BatterySection::new(content);
-        batteries.follow(bus.clone());
-        crate::cell::init(&page.imp().batteries, batteries);
+        page
+    }
+
+    /// The Power Mode section, for tests.
+    pub fn profile_section(&self) -> Option<&ProfileSection> {
+        self.imp().profiles.get()
+    }
+
+    /// The Battery section, for tests.
+    pub fn battery_section(&self) -> Option<&BatterySection> {
+        self.imp().batteries.get()
+    }
+
+    /// The Lid and Power Button section, for tests.
+    pub fn logind_section(&self) -> Option<&LogindSection> {
+        self.imp().logind.get()
+    }
+}
+
+glib::wrapper! {
+    /// Locking, turning the screens off and suspending after a while, and the lock screen's look:
+    /// rows of the settings Sway Things stores.
+    pub struct LockScreenPage(ObjectSubclass<imp::LockScreenPage>)
+        @extends gtk::Widget,
+        @implements gtk::Accessible, gtk::Buildable, gtk::ConstraintTarget;
+}
+
+impl LockScreenPage {
+    /// The page with the rows of the settings it stores from `model`.
+    pub fn new(model: &Model) -> Self {
+        let page: Self = glib::Object::new();
+        let content = &page.imp().content;
+        crate::cell::init(&page.imp().idle, IdleSection::new(content, model));
+        crate::cell::init(
+            &page.imp().lock_screen,
+            LockScreenSection::new(content, model),
+        );
         page
     }
 
@@ -158,24 +219,9 @@ impl PowerLockPage {
         self.imp().idle.get()
     }
 
-    /// The Lock Screen section, for tests.
+    /// The Style section, for tests.
     pub fn lock_screen_section(&self) -> Option<&LockScreenSection> {
         self.imp().lock_screen.get()
-    }
-
-    /// The Power Mode section, for tests.
-    pub fn profile_section(&self) -> Option<&ProfileSection> {
-        self.imp().profiles.get()
-    }
-
-    /// The Battery section, for tests.
-    pub fn battery_section(&self) -> Option<&BatterySection> {
-        self.imp().batteries.get()
-    }
-
-    /// The Lid and Power Button section, for tests.
-    pub fn logind_section(&self) -> Option<&LogindSection> {
-        self.imp().logind.get()
     }
 }
 

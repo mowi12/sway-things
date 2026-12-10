@@ -67,7 +67,7 @@ single hand-written line changes.
 | **Screens** | Displays · Workspaces · Wallpaper · Brightness & Night Light | complete, through sway, kanshi and backends |
 | **Appearance** | Windows (incl. SwayFX effects) · Apps Look & Feel · Bar | complete, through backends |
 | **Desktop** | Window Behavior · Keyboard Shortcuts · Notifications · Apps & Autostart · Screenshots & Clipboard | complete, through backends |
-| **System** | Power & Lock · Region & Time · Accessibility · Environment · About & Maintenance | basics natively; anything that needs a root file edit is read-only with instructions |
+| **System** | Power & Battery · Lock Screen · Region & Time · Accessibility · Environment · About & Maintenance | basics natively; anything that needs a root file edit is read-only with instructions |
 
 **Printers** are in scope: the page reads and changes CUPS's own state (the queues, the default printer, the jobs), adds
 driverless printers (IPP Everywhere, AirPrint, IPP over USB) and leaves printers that need a driver to

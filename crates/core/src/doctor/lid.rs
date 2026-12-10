@@ -58,7 +58,7 @@ impl<V: Validate> Checkup<'_, V> {
                 )
                 .with_hint(msg!(
                     "Set HandleLidSwitchDocked=ignore: Change… under Lid and Power Button on the \
-                     Power & Lock page gives the command."
+                     Power & Battery page gives the command."
                 ))
                 .for_setting(key, None),
             );

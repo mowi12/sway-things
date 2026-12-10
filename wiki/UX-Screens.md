@@ -136,7 +136,7 @@ new mode, a rotation and switching an output off go through the safety net.
   display; opening it turns the panel on again and they come back. With no other display on, the system decides
   (logind). Below the switch: a line of the user's config that binds the lid itself, with _Open in Editor_ and how to
   hand over (the switch waits, usable while on); a warning while logind also acts when the lid closes with another
-  display on (_With another display on_ isn't _Do nothing_; the same warning is on the Power & Lock page and in
+  display on (_With another display on_ isn't _Do nothing_; the same warning is on the Power & Battery page and in
   `doctor`); and while the panel is off for the lid, that its settings stay as they are. The picker says _(off while the
   lid is closed)_ for it, and what is stored for it stays on. The canvas shows only the displays that are on.
 

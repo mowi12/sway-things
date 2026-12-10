@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Sway Things contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Settings of the lock screen's look on the Power & Lock page: whether swaylock follows the
+//! Settings of the lock screen's look on the Lock Screen page: whether swaylock follows the
 //! app's theme (the wallpaper of each display, the window colors and the accent) or looks as set
 //! here, and the custom background, indicator and colors.
 //!
@@ -78,7 +78,7 @@ pub fn check_image(text: &str) -> Result<(), ValueError> {
 }
 
 /// The title of the section.
-const SECTION: crate::i18n::Msg = msg!("Lock Screen");
+const SECTION: crate::i18n::Msg = msg!("Style");
 
 pub(super) fn settings() -> Vec<Setting> {
     let mut settings = look();
@@ -89,7 +89,7 @@ pub(super) fn settings() -> Vec<Setting> {
 
 /// The extras of swaylock-effects, for either look.
 fn effects() -> Vec<Setting> {
-    let page = Page::PowerLock;
+    let page = Page::LockScreen;
     vec![
         Setting::toggle(BLUR, page, false)
             .section(SECTION)
@@ -119,7 +119,7 @@ fn effects() -> Vec<Setting> {
 
 /// The look, the background and the indicator.
 fn look() -> Vec<Setting> {
-    let page = Page::PowerLock;
+    let page = Page::LockScreen;
     let custom = When::OneOf(&["custom"]);
     vec![
         Setting::choice(LOOK, page, "theme", LOOKS)
@@ -194,7 +194,7 @@ fn look() -> Vec<Setting> {
 
 /// The colors of the indicator.
 fn colors() -> Vec<Setting> {
-    let page = Page::PowerLock;
+    let page = Page::LockScreen;
     let custom = When::OneOf(&["custom"]);
     let color = |key: &'static str, default: Color| {
         Setting::color(key, page, default)

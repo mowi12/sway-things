@@ -45,7 +45,7 @@ This wiki is for developers, human and AI. The user-facing overview is the [READ
 | ↳ [Screens](UX-Screens.md) | Displays, Workspaces, Brightness & Night Light |
 | ↳ [Appearance](UX-Appearance.md) | Windows, Bar |
 | ↳ [Desktop](UX-Desktop.md) | Keyboard Shortcuts, Apps & Autostart, Screenshots & Clipboard, Notifications |
-| ↳ [System](UX-System.md) | Power & Lock, Region & Time, Environment |
+| ↳ [System](UX-System.md) | Power & Battery, Lock Screen, Region & Time, Environment |
 | [Branding](Branding.md) | The logo, its files, colors, typeface and rules |
 | [Roadmap](Roadmap.md) | How work continues, v1.0 criteria |
 | [Releasing](Releasing.md) | The release steps and the dry run |

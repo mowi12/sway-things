@@ -104,7 +104,8 @@ pub(super) fn before_rows(
         | Page::Workspaces
         | Page::AppsAutostart
         | Page::ScreenshotsClipboard
-        | Page::PowerLock
+        | Page::PowerBattery
+        | Page::LockScreen
         | Page::RegionTime
         | Page::Accessibility => Before::default(),
     }
@@ -140,7 +141,8 @@ pub(super) fn after_rows(
         | Page::WindowBehavior
         | Page::KeyboardShortcuts
         | Page::ScreenshotsClipboard
-        | Page::PowerLock
+        | Page::PowerBattery
+        | Page::LockScreen
         | Page::BrightnessNightLight
         | Page::RegionTime
         | Page::Accessibility

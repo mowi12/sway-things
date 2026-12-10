@@ -83,7 +83,7 @@ pub use pages::build_page;
 pub use panes::Panes;
 pub use place::Place;
 pub use placeholder::Placeholder;
-pub use power::PowerLockPage;
+pub use power::{LockScreenPage, PowerBatteryPage};
 pub use printers::{PrintersPage, ScanDialog, ScanService, Service as PrintService};
 pub use region::RegionTimePage;
 pub use row_layout::{RowLayout, TEXT_WIDTH};

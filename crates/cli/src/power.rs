@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Sway Things contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! `power-profile`: the power profile of the Power & Lock page from the command line, through
+//! `power-profile`: the power profile of the Power & Battery page from the command line, through
 //! [`sway_things_core::power`].
 
 use clap::{Subcommand, ValueEnum};
