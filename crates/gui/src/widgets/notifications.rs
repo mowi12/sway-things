@@ -32,6 +32,7 @@ use super::live::follow_changes;
 use super::rows::plain_row;
 use crate::i18n::{msg, tr, trf};
 use crate::model::Model;
+use crate::widgets::message;
 
 /// How often the page reads the daemon while it is on screen: for changes that send no signal
 /// (mako 1.9's modes) and a daemon that was started or ended meanwhile.
@@ -482,7 +483,7 @@ fn notes(
         if chosen.is_some() {
             push!(text, "\n{}", tr(msg!("Start with sway, below")));
         }
-        notes.push(note(&text, None));
+        notes.push(note(message::Kind::Warning, &text, None, &[]));
     }
     let Some(files) = files else {
         return notes;
@@ -499,8 +500,10 @@ fn notes(
             files.shown(&files.swaync_style)
         );
         notes.push(note(
+            message::Kind::Warning,
             tr(msg!("swaync runs with its own config. For these settings to reach it, start it like this instead, or choose it under Start with sway after removing the line that starts it:")),
             Some(&command),
+            &[],
         ));
     }
     if (about == Some(Daemon::Swaync) || chosen == Some(Daemon::Swaync))
@@ -514,11 +517,13 @@ fn notes(
             && swaync::Gtk::of_version(&server.version) == swaync::Gtk::Three
     }) {
         notes.push(note(
+            message::Kind::Warning,
             &trf(
                 msg!("swaync {version} is built with GTK 3: Frosted glass and Rounded corners need swaync 0.12 or newer, and only the colors reach it."),
                 &[("version", &server.version)],
             ),
             None,
+            &[],
         ));
     }
     notes
@@ -573,7 +578,12 @@ fn mako_note(files: &Files) -> Option<gtk::Widget> {
             )
         );
     }
-    Some(note(&text, Some(&files.mako_include_line())))
+    Some(note(
+        message::Kind::Warning,
+        &text,
+        Some(&files.mako_include_line()),
+        &[],
+    ))
 }
 
 /// Whether the swaync that runs was given our config with `-c`, as its command line says.
@@ -591,10 +601,12 @@ fn offer(model: &Model) -> gtk::Widget {
     let installed = Daemon::KNOWN.into_iter().find(|daemon| daemon.installed());
     let Some(daemon) = installed else {
         return note(
+            message::Kind::Warning,
             tr(msg!(
                 "No notification daemon runs, and none is installed. Install mako, for instance, then start it here."
             )),
             None,
+            &[],
         );
     };
     let text = tr(msg!(
@@ -605,7 +617,6 @@ fn offer(model: &Model) -> gtk::Widget {
         &[("daemon", &daemon.title())],
     ));
     button.add_css_class("suggested-action");
-    button.set_halign(gtk::Align::Start);
     button.connect_clicked(glib::clone!(
         #[weak]
         model,
@@ -615,11 +626,7 @@ fn offer(model: &Model) -> gtk::Widget {
             Value::Choice(daemon.program().to_owned())
         )
     ));
-    let note = note(text, None);
-    if let Some(note) = note.downcast_ref::<gtk::Box>() {
-        note.append(&button);
-    }
-    note
+    note(message::Kind::Warning, text, None, &[&button])
 }
 
 /// _Import My swaync Config_: the user's config as a starting point.
@@ -631,7 +638,6 @@ fn import_note(model: &Model, files: &Files) -> gtk::Widget {
         &[("file", &files.shown(&files.swaync_user_config))],
     );
     let button = gtk::Button::with_label(tr(msg!("Import My swaync Config")));
-    button.set_halign(gtk::Align::Start);
     let path = files.swaync_user_config.clone();
     button.connect_clicked(glib::clone!(
         #[weak]
@@ -655,27 +661,24 @@ fn import_note(model: &Model, files: &Files) -> gtk::Widget {
             }
         }
     ));
-    let note = note(&text, None);
-    if let Some(note) = note.downcast_ref::<gtk::Box>() {
-        note.append(&button);
-    }
-    note
+    note(message::Kind::Info, &text, None, &[&button])
 }
 
-/// A note: `text`, and the line `copy` in a block to copy.
-fn note(text: &str, copy: Option<&str>) -> gtk::Widget {
-    let root = gtk::Box::new(gtk::Orientation::Vertical, 6);
-    root.add_css_class("st-note");
-    let label = gtk::Label::new(Some(text));
-    label.set_xalign(0.0);
-    label.set_wrap(true);
-    label.set_wrap_mode(gtk::pango::WrapMode::WordChar);
+/// A note of `kind` about the page: `text`, the line `copy` in a block to copy, and `buttons`.
+fn note(
+    kind: message::Kind,
+    text: &str,
+    copy: Option<&str>,
+    buttons: &[&gtk::Button],
+) -> gtk::Widget {
+    let label = crate::widgets::text::wrapped(text);
     label.set_selectable(true);
-    root.append(&label);
-    if let Some(copy) = copy {
-        root.append(crate::widgets::CopyBlock::line(copy).widget());
+    let copy = copy.map(crate::widgets::CopyBlock::line);
+    let mut parts: Vec<&gtk::Widget> = vec![label.upcast_ref()];
+    if let Some(copy) = &copy {
+        parts.push(copy.widget().upcast_ref());
     }
-    root.upcast()
+    message::framed(kind, &message::blocks(&parts), buttons).upcast()
 }
 
 /// The widgets the page shows below `row`: for swaync's widgets and buttons, a list to switch

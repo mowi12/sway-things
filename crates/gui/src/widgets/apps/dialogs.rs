@@ -18,7 +18,7 @@ use sway_things_core::apps::autostart::{ENTRIES, Entry, Item};
 use sway_things_core::apps::installed::App;
 
 use super::autostart::change;
-use super::{DIRS, apps, command_tile, editor_button, show_icon};
+use super::{DIRS, apps, command_tile, show_icon};
 use crate::i18n::{Msg, msg, tr};
 use crate::model::{Model, Start};
 use crate::style;
@@ -125,18 +125,13 @@ pub(super) fn open_details(from: &gtk::Widget, model: &Model, details: &Details)
         content.prepend(&image);
     }
     let status = gtk::Label::new(Some(&details.status));
-    status.set_wrap(true);
-    status.set_justify(gtk::Justification::Center);
+    crate::widgets::text::wrap_centered(&status);
     status.add_css_class(style::DIM);
     content.append(&status);
     content.append(&facts(details));
     for note in &details.notes {
-        let label = gtk::Label::new(Some(note));
-        label.set_xalign(0.0);
-        label.set_wrap(true);
+        let label = crate::widgets::text::dim(note);
         label.set_max_width_chars(48);
-        label.add_css_class(style::DIM);
-        label.add_css_class("st-autostart-note");
         content.append(&label);
     }
     let buttons = actions(model, details, &window);
@@ -191,10 +186,8 @@ fn facts(details: &Details) -> gtk::Grid {
         name.set_yalign(0.0);
         name.add_css_class(style::DIM);
         let value = gtk::Label::new(Some(&value));
-        value.set_xalign(0.0);
         value.set_selectable(selectable);
-        value.set_wrap(true);
-        value.set_wrap_mode(gtk::pango::WrapMode::WordChar);
+        crate::widgets::text::wrap(&value);
         // Its natural width as wrapped at words: inherited from breaking anywhere, it would be a
         // few letters, and the window as high as that makes the label.
         value.set_natural_wrap_mode(gtk::NaturalWrapMode::Word);
@@ -256,7 +249,7 @@ fn actions(model: &Model, details: &Details, window: &gtk::Window) -> gtk::Box {
         }
     }
     if let Some((file, line)) = &details.editor {
-        buttons.append(&editor_button(model, file, *line));
+        buttons.append(&crate::editor::button(model, file, *line));
     }
     buttons
 }
@@ -431,9 +424,8 @@ fn open_add_command(parent: Option<&gtk::Window>, model: &Model) {
     let body = gtk::Label::new(Some(tr(msg!(
         "sway runs it with the shell at login, like an exec line of your config"
     ))));
-    body.set_wrap(true);
+    crate::widgets::text::wrap_centered(&body);
     body.set_max_width_chars(40);
-    body.set_justify(gtk::Justification::Center);
     body.add_css_class(style::DIM);
     content.append(&body);
     let entry = gtk::Entry::new();

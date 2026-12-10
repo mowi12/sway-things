@@ -137,7 +137,6 @@ pub struct Editor {
     capture_keys: gtk::Box,
     capture_hint: gtk::Label,
     status: gtk::Box,
-    status_icon: gtk::Image,
     status_text: gtk::Label,
     taken: gtk::Box,
     taken_title: gtk::Label,
@@ -360,8 +359,8 @@ impl Editor {
         let direction = gtk::DropDown::from_strings(&DIRECTIONS.map(tr));
         let workspace = gtk::SpinButton::with_range(1.0, f64::from(MAX_WORKSPACE), 1.0);
         let (app, apps) = parts::apps();
-        let (status, status_icon, status_text) = parts::icon_line("st-shortcut-status");
-        let (locked, _, locked_text) = parts::icon_line("st-shortcut-locked");
+        let (status, status_text) = parts::status_line(message::Kind::Success);
+        let (locked, locked_text) = parts::status_line(message::Kind::Info);
         let editor = Self {
             window,
             heading: gtk::Label::new(None),
@@ -369,7 +368,6 @@ impl Editor {
             capture_keys: gtk::Box::new(gtk::Orientation::Horizontal, 0),
             capture_hint: gtk::Label::new(None),
             status,
-            status_icon,
             status_text,
             taken: gtk::Box::new(gtk::Orientation::Vertical, 6),
             taken_title: gtk::Label::new(None),
@@ -412,9 +410,7 @@ impl Editor {
     /// Puts the widgets in the window.
     fn lay_out(&self) {
         self.heading.add_css_class("title-2");
-        self.heading.set_wrap(true);
-        self.heading.set_wrap_mode(gtk::pango::WrapMode::WordChar);
-        self.heading.set_justify(gtk::Justification::Center);
+        crate::widgets::text::wrap_centered(&self.heading);
         self.heading.set_max_width_chars(36);
         self.heading
             .set_accessible_role(gtk::AccessibleRole::Heading);
@@ -429,8 +425,7 @@ impl Editor {
         self.capture.set_child(Some(&field));
         self.capture.add_css_class("st-shortcut-capture");
         // The keys in use with the modifiers held, while the field listens.
-        self.taken_title.set_xalign(0.0);
-        self.taken_title.set_wrap(true);
+        crate::widgets::text::wrap(&self.taken_title);
         self.taken_title.add_css_class(style::DIM);
         self.taken_keys.set_selection_mode(gtk::SelectionMode::None);
         self.taken_keys.set_max_children_per_line(12);
@@ -441,11 +436,11 @@ impl Editor {
         taken.append(&self.taken_title);
         taken.append(&self.taken_keys);
         self.taken.add_css_class("st-shortcut-taken");
-        crate::widgets::notice::fill(
+        crate::widgets::message::fill(
             &self.taken,
-            crate::widgets::notice::Tone::Info,
+            crate::widgets::message::Kind::Info,
             &taken,
-            None,
+            &[],
         );
         self.taken.set_visible(false);
         // What it does and the options.
@@ -1007,7 +1002,7 @@ impl Editor {
                 Status::InUse => message::Kind::Warning,
                 Status::Blocked | Status::Error => message::Kind::Error,
             };
-            message::set_icon(&self.status_icon, kind);
+            message::show_as(&self.status_text, kind);
             self.status_text.set_text(text);
         }
         self.state.borrow_mut().status = status;

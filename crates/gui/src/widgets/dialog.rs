@@ -43,13 +43,19 @@ pub fn content() -> gtk::Box {
     content
 }
 
+/// A paragraph of a dialog's text: wrapped, aligned to the start, its lines no longer than 60
+/// characters.
+pub fn text(text: &str) -> gtk::Label {
+    let label = crate::widgets::text::wrapped(text);
+    label.set_max_width_chars(60);
+    label
+}
+
 /// The centered title of a dialog, wrapping where it is long.
 pub fn heading(title: &str) -> gtk::Label {
     let heading = gtk::Label::new(Some(title));
-    heading.set_wrap(true);
-    heading.set_wrap_mode(gtk::pango::WrapMode::WordChar);
+    crate::widgets::text::wrap_centered(&heading);
     heading.set_natural_wrap_mode(gtk::NaturalWrapMode::Word);
-    heading.set_justify(gtk::Justification::Center);
     heading.set_max_width_chars(40);
     heading.add_css_class("title-2");
     heading.set_accessible_role(gtk::AccessibleRole::Heading);

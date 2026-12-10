@@ -774,18 +774,6 @@ fn keycap(text: &str) -> gtk::Label {
     key
 }
 
-/// A label, left-aligned and wrapping, with `classes`.
-fn label(text: &str, classes: &[&str]) -> gtk::Label {
-    let label = gtk::Label::new(Some(text));
-    label.set_xalign(0.0);
-    label.set_wrap(true);
-    label.set_wrap_mode(gtk::pango::WrapMode::WordChar);
-    for class in classes {
-        label.add_css_class(class);
-    }
-    label
-}
-
 /// Where a binding is, to show: the user's file and line, or what of Sway Things it is.
 pub(crate) fn place(source: &Source) -> String {
     match source.origin {
@@ -1019,7 +1007,10 @@ fn clash_text(clash: &Clash) -> String {
 
 /// The line that says how a binding clashes with another, with a warning sign.
 pub(crate) fn clash_line(clash: &Clash) -> gtk::Box {
-    let line = message::wrap(message::Kind::Warning, &label(&clash_text(clash), &[]));
+    let line = message::wrap(
+        message::Kind::Warning,
+        &crate::widgets::text::wrapped(&clash_text(clash)),
+    );
     line.add_css_class("st-shortcut-clash");
     line
 }

@@ -27,7 +27,6 @@ use sway_things_core::packages::Manager;
 use sway_things_core::registry::Value;
 use sway_things_core::registry::environment::{PASS_SESSION_VARIABLES, PORTAL_CONFIG};
 
-use super::variables::editor_button;
 use super::{DIRS, dialog_window, tilde};
 use crate::i18n::{Msg, msg, tr, trf};
 use crate::model::Model;
@@ -51,7 +50,7 @@ pub fn row(model: &Model) -> gtk::Widget {
     title.add_css_class("st-row-title");
     let status = gtk::Label::new(Some(tr(CHECKING)));
     status.add_css_class(style::DIM);
-    status.set_wrap(true);
+    crate::widgets::text::wrap(&status);
     status.set_ellipsize(gtk::pango::EllipsizeMode::None);
     let details = gtk::Button::with_mnemonic(tr(msg!("_Details")));
     details.set_valign(gtk::Align::Center);
@@ -202,35 +201,18 @@ fn fill(body: &gtk::Box, model: &Model, check: &Check) {
 
 /// A step: a heading with a sign for whether it passed, then `parts`.
 fn step(title: &str, ok: Option<bool>, parts: &[gtk::Widget]) -> gtk::Widget {
-    let sign = match ok {
-        Some(true) => message::icon(message::Kind::Success),
-        Some(false) => message::icon(message::Kind::Warning),
-        None => gtk::Image::from_icon_name("dialog-question-symbolic"),
+    let marker = match ok {
+        Some(true) => message::Marker::Sign(message::Kind::Success),
+        Some(false) => message::Marker::Sign(message::Kind::Warning),
+        None => message::Marker::Unknown,
     };
     let heading = gtk::Label::new(Some(title));
     heading.set_xalign(0.0);
     heading.add_css_class("heading");
     heading.set_accessible_role(gtk::AccessibleRole::Heading);
-    let top = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-    top.append(&sign);
-    top.append(&heading);
-    let step = gtk::Box::new(gtk::Orientation::Vertical, 6);
-    step.add_css_class("st-portals-step");
-    step.append(&top);
-    for part in parts {
-        step.append(part);
-    }
-    step.upcast()
-}
-
-/// A line of text, dim.
-fn text(said: &str) -> gtk::Widget {
-    let label = gtk::Label::new(Some(said));
-    label.set_xalign(0.0);
-    label.set_wrap(true);
-    label.set_wrap_mode(gtk::pango::WrapMode::WordChar);
-    label.add_css_class(style::DIM);
-    label.upcast()
+    let mut content: Vec<&gtk::Widget> = vec![heading.upcast_ref()];
+    content.extend(parts);
+    message::step(marker, &content, None).upcast()
 }
 
 /// A command or lines of `kind` to copy, in a block.
@@ -263,10 +245,13 @@ fn installed(check: &Check) -> gtk::Widget {
     let mut parts = Vec::new();
     for component in Component::ALL {
         if check.missing.contains(&component) {
-            parts.push(text(&trf(
-                msg!("{package} isn't installed"),
-                &[("package", &component.package())],
-            )));
+            parts.push(
+                crate::widgets::text::dim(&trf(
+                    msg!("{package} isn't installed"),
+                    &[("package", &component.package())],
+                ))
+                .upcast(),
+            );
             if let Some(manager) = manager {
                 parts.push(to_copy(
                     CopyKind::Command,
@@ -274,10 +259,13 @@ fn installed(check: &Check) -> gtk::Widget {
                 ));
             }
         } else {
-            parts.push(text(&trf(
-                msg!("{package} is installed"),
-                &[("package", &component.package())],
-            )));
+            parts.push(
+                crate::widgets::text::dim(&trf(
+                    msg!("{package} is installed"),
+                    &[("package", &component.package())],
+                ))
+                .upcast(),
+            );
         }
     }
     step(
@@ -294,31 +282,34 @@ fn configured(model: &Model, check: &Check, writable: bool) -> gtk::Widget {
         let backend = backend
             .clone()
             .unwrap_or_else(|| tr(msg!("none")).to_owned());
-        parts.push(text(&format!("{interface}: {backend}")));
+        parts.push(crate::widgets::text::dim(&format!("{interface}: {backend}")).upcast());
     }
-    parts.push(text(&match &check.config {
-        Some(path) => trf(msg!("Decided by {file}"), &[("file", &tilde(path))]),
-        None => tr(msg!(
-            "No configuration: the backends meant for the desktop serve, else gtk"
-        ))
-        .to_owned(),
-    }));
+    parts.push(
+        crate::widgets::text::dim(&match &check.config {
+            Some(path) => trf(msg!("Decided by {file}"), &[("file", &tilde(path))]),
+            None => tr(msg!(
+                "No configuration: the backends meant for the desktop serve, else gtk"
+            ))
+            .to_owned(),
+        })
+        .upcast(),
+    );
     let ours = DIRS.with(|dirs| dirs.as_ref().map(portals::path));
     let ours_decides = ours.is_some() && check.config == ours;
     if let Some(users) = &check.users_config {
-        parts.push(text(&trf(
+        parts.push(crate::widgets::text::dim(&trf(
             msg!(
                 "{file} is your own: Sway Things doesn't change it. For screen sharing, put these \
                  lines into it:"
             ),
             &[("file", &tilde(users))],
-        )));
+        )).upcast());
         parts.push(to_copy(CopyKind::Line, portals::LINES));
-        parts.push(editor_button(model, users.clone(), 1).upcast());
+        parts.push(crate::editor::button(model, users, Some(1)).upcast());
     } else if ours_decides && model.state().is_some_and(|state| portals::enabled(&state)) {
-        parts.push(text(tr(msg!(
+        parts.push(crate::widgets::text::dim(tr(msg!(
             "Sway Things' configuration: wlr for screen sharing and screenshots, gtk for the rest"
-        ))));
+        ))).upcast());
         parts.push(set_button(
             model,
             tr(msg!("Remove Configuration")),
@@ -327,10 +318,10 @@ fn configured(model: &Model, check: &Check, writable: bool) -> gtk::Widget {
             writable,
         ));
     } else if check.config_wrong() && check.can_configure {
-        parts.push(text(tr(msg!(
+        parts.push(crate::widgets::text::dim(tr(msg!(
             "Sway Things can write its own configuration: wlr for screen sharing and screenshots, \
              gtk for the rest. Saving writes it and restarts the portals."
-        ))));
+        ))).upcast());
         parts.push(set_button(
             model,
             tr(msg!("Create Configuration")),
@@ -352,22 +343,30 @@ fn session_variables(model: &Model, check: &Check, writable: bool) -> gtk::Widge
         )
     });
     match check.session_variables {
-        None => parts.push(text(tr(msg!("The systemd user manager didn't answer.")))),
+        None => parts.push(
+            crate::widgets::text::dim(tr(msg!("The systemd user manager didn't answer."))).upcast(),
+        ),
         Some((wayland, desktop)) => {
             for (name, set) in [
                 ("WAYLAND_DISPLAY", wayland),
                 ("XDG_CURRENT_DESKTOP", desktop),
             ] {
-                parts.push(text(&if set {
-                    trf(msg!("{name} is set"), &[("name", &name)])
-                } else {
-                    trf(msg!("{name} is missing"), &[("name", &name)])
-                }));
+                parts.push(
+                    crate::widgets::text::dim(&if set {
+                        trf(msg!("{name} is set"), &[("name", &name)])
+                    } else {
+                        trf(msg!("{name} is missing"), &[("name", &name)])
+                    })
+                    .upcast(),
+                );
             }
             if check.variables_missing() && !on {
-                parts.push(text(tr(msg!(
-                    "Pass the session's variables to systemd and D-Bus at each login, and now:"
-                ))));
+                parts.push(
+                    crate::widgets::text::dim(tr(msg!(
+                        "Pass the session's variables to systemd and D-Bus at each login, and now:"
+                    )))
+                    .upcast(),
+                );
                 parts.push(set_button(
                     model,
                     tr(msg!("Switch On")),
@@ -379,7 +378,9 @@ fn session_variables(model: &Model, check: &Check, writable: bool) -> gtk::Widge
         }
     }
     if on {
-        parts.push(text(tr(msg!("Sway Things passes them at each login."))));
+        parts.push(
+            crate::widgets::text::dim(tr(msg!("Sway Things passes them at each login."))).upcast(),
+        );
     }
     let ok = check.session_variables.map(|_| !check.variables_missing());
     step(tr(msg!("Session variables")), ok, &parts)
@@ -395,5 +396,9 @@ fn running(check: &Check) -> gtk::Widget {
         )),
         None => tr(msg!("The session bus couldn't be asked.")),
     };
-    step(tr(msg!("Running")), check.running, &[text(said)])
+    step(
+        tr(msg!("Running")),
+        check.running,
+        &[crate::widgets::text::dim(said).upcast()],
+    )
 }

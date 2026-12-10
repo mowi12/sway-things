@@ -29,12 +29,9 @@ use sway_things_core::participant::Done;
 use sway_things_core::registry::{ConfigFile, Page, Registry, Setting};
 
 use super::SettingRow;
-use super::brightness::{command_notice, install_line};
-use super::notice::{self, Tone};
 use super::setting_row::tilde;
 use crate::i18n::{Msg, msg, tr, trf};
 use crate::model::Model;
-use crate::style;
 use crate::widgets::message;
 
 /// The name of the note below the location, to find its row.
@@ -124,8 +121,7 @@ struct Ui {
 impl Ui {
     /// The notes below the switch, following `model`.
     fn widget(model: &Model) -> gtk::Widget {
-        let notes = gtk::Box::new(gtk::Orientation::Vertical, 6);
-        notes.add_css_class("st-capture-note");
+        let notes = crate::widgets::message::notes();
         let ui = Rc::new(Self {
             model: model.downgrade(),
             notes: notes.clone(),
@@ -274,8 +270,8 @@ fn show_rows(list: &gtk::ListBox, settings: &Settings, tools: usize, locked: boo
         if inner.widget_name() == ZONE_NOTE {
             let visible = settings.schedule == Schedule::Sunset && settings.custom.is_none();
             item.set_visible(visible);
-            if let Some(label) = inner.downcast_ref::<gtk::Label>() {
-                show_zone(label);
+            if let Some(label) = inner.first_child().and_downcast::<gtk::Label>() {
+                show_zone(&label);
             }
             continue;
         }
@@ -305,14 +301,12 @@ fn show_rows(list: &gtk::ListBox, settings: &Settings, tools: usize, locked: boo
 
 /// The note below the location: the time zone and its place.
 fn zone_note() -> gtk::Widget {
-    let label = gtk::Label::new(None);
-    label.set_widget_name(ZONE_NOTE);
-    label.set_xalign(0.0);
-    label.set_wrap(true);
-    label.add_css_class(style::DIM);
-    label.add_css_class("st-capture-note");
+    let notes = crate::widgets::message::notes();
+    notes.set_widget_name(ZONE_NOTE);
+    let label = crate::widgets::text::dim("");
     show_zone(&label);
-    label.upcast()
+    notes.append(&label);
+    notes.upcast()
 }
 
 /// Shows the time zone and its place in `label`, or why there is none.
@@ -343,18 +337,18 @@ fn show_zone(label: &gtk::Label) {
 /// The note for what the notes show.
 fn note_for(model: &Model, shown: &Shown) -> Option<gtk::Widget> {
     Some(match shown {
-        Shown::NoTool => command_notice(
-            Tone::Warning,
+        Shown::NoTool => crate::widgets::message::command(
+            message::Kind::Warning,
             tr(msg!(
                 "The night light needs wlsunset or gammastep. Install one of them, wlsunset for \
                  example:"
             )),
-            &install_line(&[Tool::Wlsunset.name()]),
+            &crate::widgets::copy_block::install_command(&[Tool::Wlsunset.name()]),
         )
         .upcast(),
         Shown::External(line) => external_notice(model, line).upcast(),
         Shown::Foreign(foreign) => {
-            let text = notice::text(&trf(
+            let text = crate::widgets::text::wrapped(&trf(
                 msg!(
                     "{program} runs already (process {pid}), started outside Sway Things, by a \
                      systemd unit or by hand. Only one night light can change the colors, so the \
@@ -362,29 +356,21 @@ fn note_for(model: &Model, shown: &Shown) -> Option<gtk::Widget> {
                 ),
                 &[("program", &foreign.program), ("pid", &foreign.pid)],
             ));
-            notice::notice(Tone::Warning, &text, None).upcast()
+            message::framed(message::Kind::Warning, &text, &[]).upcast()
         }
-        Shown::Runs(tool) => dim(&trf(RUNS, &[("tool", &tool.name())])),
+        Shown::Runs(tool) => {
+            crate::widgets::text::dim(&trf(RUNS, &[("tool", &tool.name())])).upcast()
+        }
         Shown::Problem(problem) => message::new(message::Kind::Error, problem).upcast(),
-        Shown::Starts => dim(tr(STARTS)),
+        Shown::Starts => crate::widgets::text::dim(tr(STARTS)).upcast(),
         Shown::Nothing => return None,
     })
-}
-
-/// A dim line that wraps.
-fn dim(text: &str) -> gtk::Widget {
-    let label = gtk::Label::new(Some(text));
-    label.set_xalign(0.0);
-    label.set_wrap(true);
-    label.set_wrap_mode(gtk::pango::WrapMode::WordChar);
-    label.add_css_class(style::DIM);
-    label.upcast()
 }
 
 /// The notice about a line of the user's config that starts a night light, with a button that
 /// opens it in the editor.
 fn external_notice(model: &Model, line: &StartLine) -> gtk::Box {
-    let text = notice::text(&trf(
+    let text = crate::widgets::text::wrapped(&trf(
         // TRANSLATORS: {place} is a file and line such as ~/.config/sway/config:12, {line} the
         // line as written.
         msg!(
@@ -397,20 +383,6 @@ fn external_notice(model: &Model, line: &StartLine) -> gtk::Box {
             ("line", &line.text),
         ],
     ));
-    let open = gtk::Button::with_label(tr(msg!("Open config in editor")));
-    let (file, number) = (line.file.clone(), line.number);
-    let weak_model = model.downgrade();
-    let weak_text = text.downgrade();
-    open.connect_clicked(move |button| {
-        let Some(model) = weak_model.upgrade() else {
-            return;
-        };
-        let weak_text = weak_text.clone();
-        crate::editor::open(button, Some(&model), &file, Some(number), move |message| {
-            if let (Some(message), Some(text)) = (message, weak_text.upgrade()) {
-                text.set_text(message);
-            }
-        });
-    });
-    notice::notice(Tone::Warning, &text, Some(&open))
+    let open = crate::editor::button(model, &line.file, Some(line.number));
+    message::framed(message::Kind::Warning, &text, &[&open])
 }

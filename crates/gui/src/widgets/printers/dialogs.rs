@@ -113,10 +113,7 @@ impl AddDialog {
              driverless (IPP Everywhere or AirPrint); for others, use Advanced… on the page."
         ))));
 
-        let status = gtk::Label::new(None);
-        status.set_xalign(0.0);
-        status.set_wrap(true);
-        status.set_wrap_mode(gtk::pango::WrapMode::WordChar);
+        let status = crate::widgets::text::wrapped("");
         status.set_visible(false);
         content.append(&message::wrap(message::Kind::Error, &status));
 
@@ -381,7 +378,7 @@ impl AddDialog {
         let taken: Vec<&str> = self.state.taken.iter().map(String::as_str).collect();
         let name = queue_name(&info, &taken);
         self.set_busy(true);
-        message::show_as(&self.status, None);
+        message::show_as(&self.status, message::Kind::Plain);
         self.status.set_text(&trf(
             msg!(
                 "Adding “{printer}”… CUPS asks the printer what it can do, which can take a minute."
@@ -401,7 +398,7 @@ impl AddDialog {
                 Ok(_) => dialog.finish(true),
                 Err(error) => {
                     dialog.set_busy(false);
-                    message::show_as(&dialog.status, Some(message::Kind::Error));
+                    message::show_as(&dialog.status, message::Kind::Error);
                     dialog.status.set_text(&trf(
                         msg!("Couldn't add “{printer}”: {error}"),
                         &[("printer", &info), ("error", &error.text().translated())],
@@ -514,10 +511,7 @@ fn small_heading(text: &str) -> gtk::Label {
 }
 
 fn dim(text: &str) -> gtk::Label {
-    let label = gtk::Label::new(Some(text));
-    label.set_xalign(0.0);
-    label.set_wrap(true);
-    label.set_wrap_mode(gtk::pango::WrapMode::WordChar);
+    let label = crate::widgets::text::wrapped(text);
     label.set_max_width_chars(50);
     label.add_css_class(style::DIM);
     label

@@ -34,7 +34,7 @@ pub fn open(
     let (window, content) = crate::widgets::region::dialog(parent, tr(msg!("Charge limit")), false);
     window.set_default_width(560);
 
-    let intro = text(&trf(
+    let intro = crate::widgets::dialog::text(&trf(
         msg!(
             "Sway Things can't change the system's charge limit itself. Run the command below \
              in a terminal: it writes {file}, which sets the limit now and at every start."
@@ -158,7 +158,7 @@ fn others_warning(limit: &ChargeLimit) -> Option<gtk::Box> {
     if others.is_empty() {
         return None;
     }
-    let warning = text(&trf(
+    let warning = crate::widgets::dialog::text(&trf(
         msg!(
             "{files} sets the limit too. Remove it, or both are applied at every start and the \
              last one wins."
@@ -166,16 +166,6 @@ fn others_warning(limit: &ChargeLimit) -> Option<gtk::Box> {
         &[("files", &others.join(", "))],
     ));
     Some(message::wrap(message::Kind::Warning, &warning))
-}
-
-/// A wrapped label for the text of the dialog.
-fn text(text: &str) -> gtk::Label {
-    let label = gtk::Label::new(Some(text));
-    label.set_xalign(0.0);
-    label.set_wrap(true);
-    label.set_wrap_mode(gtk::pango::WrapMode::WordChar);
-    label.set_max_width_chars(60);
-    label
 }
 
 /// A field for a percentage from `min` to `max`, at `value`, named `name` for screen readers.
@@ -206,8 +196,7 @@ impl Command {
         let root = gtk::Box::new(gtk::Orientation::Vertical, 6);
         let block = CopyBlock::command("");
         let error = gtk::Label::new(None);
-        error.set_xalign(0.0);
-        error.set_wrap(true);
+        crate::widgets::text::wrap(&error);
         error.set_visible(false);
         root.append(block.widget());
         root.append(&message::wrap(message::Kind::Error, &error));

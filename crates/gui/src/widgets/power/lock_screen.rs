@@ -24,9 +24,8 @@ use super::preview::Preview;
 use crate::i18n::{msg, tr};
 use crate::model::Model;
 use crate::widgets::SettingRow;
-use crate::widgets::brightness::{command_notice, install_line};
 use crate::widgets::list::{heading, list_row, section};
-use crate::widgets::notice::Tone;
+use crate::widgets::message;
 
 /// The Lock Screen section.
 #[derive(Clone)]
@@ -80,12 +79,12 @@ impl LockScreenSection {
     pub fn new(content: &gtk::Box, model: &Model) -> Self {
         let title = tr(msg!("Lock Screen"));
         content.append(&heading(title, false));
-        let missing = command_notice(
-            Tone::Info,
+        let missing = crate::widgets::message::command(
+            message::Kind::Info,
             tr(msg!(
                 "The lock screen is swaylock's. Install it to lock the screen:"
             )),
-            &install_line(&[SWAYLOCK]),
+            &crate::widgets::copy_block::install_command(&[SWAYLOCK]),
         );
         missing.set_margin_bottom(8);
         missing.set_visible(false);

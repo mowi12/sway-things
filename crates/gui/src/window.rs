@@ -169,8 +169,11 @@ impl Window {
             self,
             move |_| window.imp().banner.set_reveal_child(false)
         ));
-        let icon = crate::widgets::message::icon(crate::widgets::message::Kind::Error);
-        let banner = crate::widgets::banner(Some(&icon), &imp.banner_text, &[&dismiss]);
+        let banner = crate::widgets::message::banner(
+            crate::widgets::message::Kind::Error,
+            &imp.banner_text,
+            &[&dismiss],
+        );
         imp.banner.set_child(Some(&banner));
         model.connect_problem(glib::clone!(
             #[weak(rename_to = window)]
@@ -184,7 +187,11 @@ impl Window {
             self,
             move |_| window.status_action()
         ));
-        let status = crate::widgets::banner(None, &imp.status_text, &[&imp.status_button]);
+        let status = crate::widgets::message::banner(
+            crate::widgets::message::Kind::Info,
+            &imp.status_text,
+            &[&imp.status_button],
+        );
         imp.status.set_child(Some(&status));
 
         self.build_actions();
@@ -549,7 +556,11 @@ impl Window {
             model,
             move |_| model.keep()
         ));
-        let safety = crate::widgets::banner(None, &imp.safety_text, &[&imp.revert, &imp.keep]);
+        let safety = crate::widgets::message::banner(
+            crate::widgets::message::Kind::Warning,
+            &imp.safety_text,
+            &[&imp.revert, &imp.keep],
+        );
         imp.safety.set_child(Some(&safety));
         model.connect_changed(glib::clone!(
             #[weak(rename_to = window)]
@@ -636,8 +647,11 @@ impl Window {
             self,
             move |_| window.confirm_reload()
         ));
-        let icon = gtk::Image::from_icon_name("view-refresh-symbolic");
-        let reload = crate::widgets::banner(Some(&icon), &imp.reload_text, &[&imp.reload_button]);
+        let reload = crate::widgets::message::banner(
+            crate::widgets::message::Kind::Info,
+            &imp.reload_text,
+            &[&imp.reload_button],
+        );
         imp.reload.set_child(Some(&reload));
         model.connect_changed(glib::clone!(
             #[weak(rename_to = window)]

@@ -25,7 +25,6 @@ use sway_things_core::paths::Dirs;
 use sway_things_core::registry::environment::{PORTAL_CONFIG, VARIABLES};
 use sway_things_core::registry::{EnvironmentMapping, Registry, Setting};
 
-use super::notice::{self, Tone};
 use super::setting_row::tilde;
 use super::{CopyBlock, SettingRow};
 use crate::i18n::{Msg, msg, tr, trf};
@@ -213,16 +212,8 @@ pub fn below(model: &Model, row: &SettingRow) -> Vec<gtk::Widget> {
         return Vec::new();
     }
     let label = gtk::Label::new(None);
-    let note = gtk::Box::new(gtk::Orientation::Horizontal, 0);
-    note.add_css_class("st-environment-note");
+    let note = message::notes();
     note.append(&message::wrap(message::Kind::Warning, &label));
-    let sync = |note: &gtk::Box| {
-        if let Some(parent) = note.parent() {
-            parent.set_visible(note.is_visible());
-        }
-    };
-    note.connect_parent_notify(sync);
-    note.connect_visible_notify(sync);
     let turn = Rc::new(Cell::new(0));
     let follow = glib::clone!(
         #[weak]
@@ -287,12 +278,12 @@ fn not_read(model: &Model) -> Vec<String> {
 /// The notice above the page's rows that the session doesn't read environment.d, with the line
 /// to run before sway starts, to copy; hidden while the session reads it.
 pub fn note(model: &Model) -> gtk::Widget {
-    let said = notice::text("");
+    let said = crate::widgets::text::wrapped("");
     let line = CopyBlock::line(&session::import_line(&session::generator()));
     let content = gtk::Box::new(gtk::Orientation::Vertical, 8);
     content.append(&said);
     content.append(line.widget());
-    let note = notice::notice(Tone::Warning, &content, None);
+    let note = message::framed(message::Kind::Warning, &content, &[]);
     note.set_margin_bottom(12);
     let follow = glib::clone!(
         #[weak]

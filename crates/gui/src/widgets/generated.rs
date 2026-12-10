@@ -139,10 +139,8 @@ impl GeneratedWindow {
             overwrite: gtk::Button::with_label(tr(msg!("Overwrite…"))),
             text: gtk::TextView::new(),
         };
-        view.path.set_xalign(0.0);
         view.path.set_hexpand(true);
-        view.path.set_wrap(true);
-        view.path.set_wrap_mode(gtk::pango::WrapMode::WordChar);
+        crate::widgets::text::wrap(&view.path);
         view.path.set_selectable(true);
         view.path.set_focusable(false);
         view.path.add_css_class("monospace");
@@ -152,21 +150,17 @@ impl GeneratedWindow {
                 &[("file", &file.file_name())],
             ))]);
 
-        view.note.set_xalign(0.0);
-        view.note.set_wrap(true);
+        crate::widgets::text::wrap(&view.note);
         view.note.add_css_class(style::DIM);
 
-        view.banner_text.set_xalign(0.0);
         view.banner_text.set_hexpand(true);
-        view.banner_text.set_wrap(true);
-        view.banner_text
-            .set_wrap_mode(gtk::pango::WrapMode::WordChar);
-        let banner = crate::widgets::notice::notice(
-            crate::widgets::notice::Tone::Warning,
+        crate::widgets::text::wrap(&view.banner_text);
+        let banner = crate::widgets::message::framed(
+            crate::widgets::message::Kind::Warning,
             &view.banner_text,
-            Some(view.on_disk.upcast_ref::<gtk::Button>()),
+            &[view.on_disk.upcast_ref::<gtk::Button>()],
         );
-        crate::widgets::notice::add_button(&banner, &view.overwrite);
+        crate::widgets::message::add_button(&banner, &view.overwrite);
         view.banner.set_child(Some(&banner));
 
         view.text.set_editable(false);

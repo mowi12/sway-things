@@ -25,13 +25,11 @@ use gtk::glib;
 use gtk::prelude::*;
 use sway_things_core::brightness::ddc::{self, Access, Level, Monitor};
 use sway_things_core::brightness::{self, Device, Kind, Logind};
-use sway_things_core::packages::Manager;
 
-use super::CopyBlock;
 use super::list::{self, list_row, section_list};
-use super::notice::{self, Tone};
 use crate::i18n::{Msg, msg, tr, trf};
 use crate::style;
+use crate::widgets::message;
 
 /// How long after the last move of a slider what is read doesn't move it back.
 const HOLD: Duration = Duration::from_millis(1500);
@@ -278,8 +276,9 @@ impl Ui {
                     }
                 }
                 Ok(Err(error)) => {
-                    let text = notice::text(&error.text().translated());
-                    ui.notes.append(&notice::notice(Tone::Warning, &text, None));
+                    let text = crate::widgets::text::wrapped(&error.text().translated());
+                    ui.notes
+                        .append(&message::framed(message::Kind::Warning, &text, &[]));
                 }
                 Err(_) => {}
             }
@@ -308,47 +307,31 @@ fn external_connected() -> bool {
     })
 }
 
-/// A notice with `text` and the command to copy.
-pub fn command_notice(tone: Tone, text: &str, command: &str) -> gtk::Box {
-    let content = gtk::Box::new(gtk::Orientation::Vertical, 8);
-    content.append(&notice::text(text));
-    content.append(CopyBlock::command(command).widget());
-    notice::notice(tone, &content, None)
-}
-
-/// The command that installs `packages` here, or a plain list of them.
-pub fn install_line(packages: &[&str]) -> String {
-    Manager::detect().map_or_else(
-        || packages.join(" "),
-        |manager| manager.install_command(packages),
-    )
-}
-
 /// The notice that ddcutil is needed for external monitors.
 fn missing_ddcutil() -> gtk::Box {
-    command_notice(
-        Tone::Info,
+    crate::widgets::message::command(
+        message::Kind::Info,
         tr(msg!(
             "To set the brightness of external monitors, install ddcutil; most monitors take it \
              over their cable (DDC/CI)."
         )),
-        &install_line(&[ddc::PROGRAM]),
+        &crate::widgets::copy_block::install_command(&[ddc::PROGRAM]),
     )
 }
 
 /// The notice about the access to the I²C buses that `access` lacks.
 fn access_notice(access: Access) -> gtk::Box {
     match access {
-        Access::NoBuses => command_notice(
-            Tone::Info,
+        Access::NoBuses => crate::widgets::message::command(
+            message::Kind::Info,
             tr(msg!(
                 "External monitors are set over their cable (DDC/CI), which needs the kernel \
                  module i2c-dev. Load it, and have it loaded at boot:"
             )),
             "sudo modprobe i2c-dev && echo i2c-dev | sudo tee /etc/modules-load.d/i2c-dev.conf",
         ),
-        Access::Denied | Access::Granted => command_notice(
-            Tone::Info,
+        Access::Denied | Access::Granted => crate::widgets::message::command(
+            message::Kind::Info,
             tr(msg!(
                 "External monitors are set over their cable (DDC/CI), which needs access to \
                  /dev/i2c-*. Add yourself to the i2c group, then log out and in again:"

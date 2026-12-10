@@ -98,6 +98,11 @@ impl Placeholder {
         Self::sized(Size::Page, icon_name, title, text)
     }
 
+    /// A page's placeholder for what failed: the error sign, `title` and `text`, which says why.
+    pub fn failed(title: &str, text: &str) -> Self {
+        Self::new("dialog-error-symbolic", title, text)
+    }
+
     /// A placeholder of `size` with an icon, `title` and an explanation.
     pub fn sized(size: Size, icon_name: &str, title: &str, text: &str) -> Self {
         let placeholder: Self = glib::Object::new();
@@ -115,9 +120,7 @@ impl Placeholder {
         imp.title.add_css_class(title_class);
         imp.text.add_css_class(style::DIM);
         for label in [&imp.title, &imp.text] {
-            label.set_justify(gtk::Justification::Center);
-            label.set_wrap(true);
-            label.set_wrap_mode(gtk::pango::WrapMode::WordChar);
+            crate::widgets::text::wrap_centered(label);
         }
         placeholder.set(icon_name, title, text);
         placeholder

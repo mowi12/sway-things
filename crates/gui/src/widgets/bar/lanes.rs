@@ -149,8 +149,7 @@ impl Lanes {
         root.add_css_class("st-bar-lanes");
         ctx.set_voice(&root);
         let note = gtk::Label::new(None);
-        note.set_xalign(0.0);
-        note.set_wrap(true);
+        crate::widgets::text::wrap(&note);
         note.add_css_class(crate::style::DIM);
         root.append(&note);
         let tip = tip();
@@ -222,12 +221,12 @@ impl Lanes {
 
 /// The tip that items combine into one pill, until there is a group or it is put away.
 fn tip() -> gtk::Box {
-    let label = crate::widgets::notice::text(tr(msg!(
+    let label = crate::widgets::text::wrapped(tr(msg!(
         "Tip: drag an item onto another to combine them into one pill. A group can also show \
          its other items only on hover."
     )));
-    let tip = crate::widgets::notice::notice(crate::widgets::notice::Tone::Info, &label, None);
-    crate::widgets::notice::closable(&tip, || {
+    let tip = crate::widgets::message::framed(crate::widgets::message::Kind::Tip, &label, &[]);
+    crate::widgets::message::closable(&tip, || {
         TIP_DISMISSED.with(|dismissed| dismissed.set(true));
     });
     tip
@@ -286,7 +285,7 @@ impl Lane {
             &[("lane", &title)],
         ))]);
         let empty = gtk::Label::new(Some(tr(msg!("Empty. Drag items here or add one."))));
-        empty.set_wrap(true);
+        crate::widgets::text::wrap_centered(&empty);
         empty.add_css_class(crate::style::DIM);
         empty.add_css_class("st-bar-lane-empty");
         list.set_placeholder(Some(&empty));

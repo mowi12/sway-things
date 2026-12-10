@@ -608,8 +608,7 @@ fn sizes(ctx: &Rc<Ctx>) -> gtk::Widget {
     let title = gtk::Label::new(Some(tr(msg!("Size"))));
     title.set_xalign(0.0);
     let subtitle = gtk::Label::new(Some(tr(msg!("The height and the text size together"))));
-    subtitle.set_xalign(0.0);
-    subtitle.set_wrap(true);
+    crate::widgets::text::wrap(&subtitle);
     subtitle.add_css_class(crate::style::DIM);
     subtitle.add_css_class("st-row-detail");
     let texts = gtk::Box::new(gtk::Orientation::Vertical, 2);
@@ -703,7 +702,14 @@ fn contrast(ctx: &Rc<Ctx>) -> gtk::Widget {
         shown.set_visible(true);
         let ratio = format!("{:.1}", contrast_ratio(&look));
         let readable = contrast_ratio(&look) >= 4.5;
-        message::show_as(&label, (!readable).then_some(message::Kind::Warning));
+        message::show_as(
+            &label,
+            if readable {
+                message::Kind::Plain
+            } else {
+                message::Kind::Warning
+            },
+        );
         label.set_text(&if readable {
             trf(READABLE, &[("ratio", &ratio)])
         } else {

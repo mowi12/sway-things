@@ -77,15 +77,12 @@ pub(super) fn checkup_section(model: &Model, body: &gtk::Box, services: &Service
     list.add_css_class("st-section");
     list.update_property(&[gtk::accessible::Property::Label(tr(title))]);
 
-    let icon = gtk::Image::new();
-    icon.set_valign(gtk::Align::Center);
-    icon.set_accessible_role(gtk::AccessibleRole::Presentation);
+    let icon = message::icon(message::Kind::Plain);
     let spinner = gtk::Spinner::new();
     spinner.set_valign(gtk::Align::Center);
     let summary = gtk::Label::new(None);
-    summary.set_xalign(0.0);
     summary.set_hexpand(true);
-    summary.set_wrap(true);
+    crate::widgets::text::wrap(&summary);
     summary.add_css_class("st-row-title");
     let again = gtk::Button::with_label(tr(msg!("Check Again")));
     again.set_valign(gtk::Align::Center);
@@ -138,8 +135,7 @@ fn reload_row() -> (gtk::Box, gtk::Button) {
     let subtitle = gtk::Label::new(Some(tr(msg!(
         "Reads your config and Sway Things’ files again"
     ))));
-    subtitle.set_xalign(0.0);
-    subtitle.set_wrap(true);
+    crate::widgets::text::wrap(&subtitle);
     subtitle.add_css_class(style::DIM);
     let text = gtk::Box::new(gtk::Orientation::Vertical, 2);
     text.set_hexpand(true);
@@ -329,12 +325,20 @@ impl Ui {
         )]);
         let text = gtk::Box::new(gtk::Orientation::Vertical, 2);
         text.set_hexpand(true);
-        text.append(&wrapped(&finding.message.translated(), &[]));
+        text.append(&crate::widgets::text::wrapped(
+            &finding.message.translated(),
+        ));
         for detail in &finding.details {
-            text.append(&wrapped(&detail.translated(), &["monospace", style::DIM]));
+            text.append(&crate::widgets::text::styled(
+                &detail.translated(),
+                &["monospace", style::DIM],
+            ));
         }
         if let Some(hint) = &finding.hint {
-            text.append(&wrapped(&hint.translated(), &[style::DIM]));
+            text.append(&crate::widgets::text::styled(
+                &hint.translated(),
+                &[style::DIM],
+            ));
         }
         let row = gtk::Box::new(gtk::Orientation::Horizontal, 12);
         row.append(&icon);
@@ -529,18 +533,6 @@ fn severity_kind(severity: Severity) -> message::Kind {
     }
 }
 
-/// A label that wraps, also within paths, with the CSS classes `classes`.
-fn wrapped(text: &str, classes: &[&str]) -> gtk::Label {
-    let label = gtk::Label::new(Some(text));
-    label.set_xalign(0.0);
-    label.set_wrap(true);
-    label.set_wrap_mode(gtk::pango::WrapMode::WordChar);
-    for class in classes {
-        label.add_css_class(class);
-    }
-    label
-}
-
 /// _Show all checks (N)_: the ok findings, folded.
 fn all_checks(ok: &[&Finding]) -> gtk::Expander {
     let list = gtk::Box::new(gtk::Orientation::Vertical, 6);
@@ -552,7 +544,7 @@ fn all_checks(ok: &[&Finding]) -> gtk::Expander {
         icon.set_accessible_role(gtk::AccessibleRole::Presentation);
         let row = gtk::Box::new(gtk::Orientation::Horizontal, 12);
         row.append(&icon);
-        let text = wrapped(&finding.message.translated(), &[]);
+        let text = crate::widgets::text::wrapped(&finding.message.translated());
         text.set_hexpand(true);
         row.append(&text);
         list.append(&row);

@@ -713,13 +713,13 @@ fn check_handover(scheme: &str) -> Outcome {
     let said = texts(details.upcast_ref()).join("\n");
     for step in [
         "Sway Things never changes your files",
-        "1. Run this in a terminal.",
+        "1.\nRun this in a terminal.",
         ".bak-sway-things",
         "sed -i '2s/^/# /'",
         "To take it back later",
         "sed -i '2s/^# //'",
-        "2. Or open the file and put # in front of line 2 yourself.",
-        "3. Reload sway",
+        "2.\nOr open the file and put # in front of line 2 yourself.",
+        "3.\nReload sway",
         "Nothing to reload",
     ] {
         ensure(

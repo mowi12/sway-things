@@ -199,8 +199,7 @@ impl BluetoothPage {
                      bluetooth`; this page updates by itself."
                 )),
             ),
-            other => Placeholder::new(
-                "dialog-error-symbolic",
+            other => Placeholder::failed(
                 tr(msg!("Bluetooth can't be read")),
                 &other.text().translated(),
             ),

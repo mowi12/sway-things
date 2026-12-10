@@ -103,21 +103,41 @@ st-page .st-about-copy {
   margin-top: 12px;
 }
 
-/* An inline message and a status icon: the icon of its kind in the theme's color, the text in
-   the normal color */
-.st-message.st-warning > image,
-image.st-status.st-warning {
+/* The sign of a message and a status icon (widgets/message.rs): the color of its kind, the text
+   beside it in the normal color. The accent as ink on the background: the accent from sway's focus
+   color brings its own (theme.rs), the theme's is mixed toward the text, which lightens it in dark
+   and darkens it in light, so the sign stays above 3:1. */
+@define-color st_accent_ink mix(@theme_selected_bg_color, @theme_fg_color, 0.35);
+
+image.st-sign.st-info,
+image.st-sign.st-tip {
+  color: @st_accent_ink;
+}
+
+image.st-sign.st-warning {
   color: @warning_color;
 }
 
-.st-message.st-error > image,
-image.st-status.st-error {
+image.st-sign.st-error {
   color: @error_color;
 }
 
-.st-message.st-success > image,
-image.st-status.st-success {
+image.st-sign.st-success {
   color: @success_color;
+}
+
+/* The notes below a row (message::notes), in the row's padding */
+.st-notes {
+  padding: 0 12px 10px 12px;
+}
+
+/* Lines that belong to the text above them, and the steps of a message */
+.st-message .st-lines {
+  margin-left: 12px;
+}
+
+.st-step-number {
+  min-width: 16px;
 }
 
 st-page .st-about-links {
@@ -165,7 +185,7 @@ st-page .st-section-hint {
   margin: 0 4px;
 }
 
-/* A notice about the page as a whole (widgets/notice.rs): framed like a section list */
+/* A framed message on a page (widgets/message.rs): framed like a section list */
 .st-notice {
   padding: 10px 12px;
   border: 1px solid @borders;
@@ -633,14 +653,6 @@ button.st-shortcut-capture.st-capturing {
   margin-top: 8px;
 }
 
-.st-capture-note {
-  padding: 0 12px 10px 12px;
-}
-
-.st-capture-note image {
-  margin-top: 2px;
-}
-
 button.st-capture-keys {
   font-weight: bold;
 }
@@ -693,12 +705,7 @@ expander-widget.st-expander > box > title > expander {
   -gtk-icon-source: none;
 }
 
-.st-autostart-note {
-  margin-top: 2px;
-}
-
-/* Environment: the list of variables like the autostart list, a note below a row whose variable
-   another file sets again. */
+/* Environment: the list of variables like the autostart list. */
 .st-environment {
   margin-bottom: 14px;
 }
@@ -713,20 +720,6 @@ expander-widget.st-expander > box > title > expander {
 
 st-page list.st-environment-list > row {
   padding: 0;
-}
-
-.st-environment-note {
-  padding: 0 12px 10px 12px;
-}
-
-/* The Portals row like a line of the list of variables; the steps of its dialog apart, the lines
-   to copy in a frame. */
-.st-screencast-notes {
-  padding: 0 12px 10px 12px;
-}
-
-.st-portals-step {
-  margin-bottom: 4px;
 }
 
 /* Printers & Scanners: a line per device, its icon on a tile, its name with a badge, its state in
@@ -754,10 +747,6 @@ window.st-dialog list.st-printer-picker > row {
 
 .st-device-facts {
   margin: 2px 4px 0;
-}
-
-.st-device-hint {
-  margin: 8px 4px 0;
 }
 
 /* The Bar page */

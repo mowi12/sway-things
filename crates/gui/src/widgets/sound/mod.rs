@@ -571,11 +571,9 @@ impl SoundPage {
                      `systemctl --user start pipewire-pulse`; this page updates by itself."
                 )),
             ),
-            Error::Failed(_) => Placeholder::new(
-                "dialog-error-symbolic",
-                tr(msg!("Sound can’t be read")),
-                &error.text().translated(),
-            ),
+            Error::Failed(_) => {
+                Placeholder::failed(tr(msg!("Sound can’t be read")), &error.text().translated())
+            }
         };
         while let Some(child) = imp.missing.first_child() {
             imp.missing.remove(&child);
@@ -816,7 +814,7 @@ fn shorten_names(choice: &gtk::DropDown) {
                 label.set_max_width_chars(40);
             } else {
                 // A wrapped label asks only for its longest word; this keeps the lines long.
-                label.set_wrap(true);
+                crate::widgets::text::wrap(&label);
                 label.set_width_chars(30);
                 label.set_max_width_chars(50);
             }

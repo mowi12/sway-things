@@ -142,9 +142,7 @@ impl DetailsDialog {
         icon.set_accessible_role(gtk::AccessibleRole::Presentation);
         content.append(&icon);
         let heading_label = gtk::Label::new(Some(printer.title()));
-        heading_label.set_wrap(true);
-        heading_label.set_wrap_mode(gtk::pango::WrapMode::WordChar);
-        heading_label.set_justify(gtk::Justification::Center);
+        crate::widgets::text::wrap_centered(&heading_label);
         heading_label.set_max_width_chars(36);
         heading_label.add_css_class("title-2");
         heading_label.set_accessible_role(gtk::AccessibleRole::Heading);
@@ -152,8 +150,7 @@ impl DetailsDialog {
         let problem = message::icon(message::Kind::Warning);
         problem.set_accessible_role(gtk::AccessibleRole::Presentation);
         let status = gtk::Label::new(None);
-        status.set_wrap(true);
-        status.set_justify(gtk::Justification::Center);
+        crate::widgets::text::wrap_centered(&status);
         let badge = crate::widgets::badge::badge(
             tr(msg!("Default")),
             None,
@@ -167,10 +164,7 @@ impl DetailsDialog {
         status_line.append(&badge);
         content.append(&status_line);
 
-        let error = gtk::Label::new(None);
-        error.set_wrap(true);
-        error.set_wrap_mode(gtk::pango::WrapMode::WordChar);
-        error.set_xalign(0.0);
+        let error = crate::widgets::text::wrapped("");
         error.set_visible(false);
         content.append(&message::wrap(message::Kind::Error, &error));
 
@@ -631,10 +625,8 @@ fn fact_row(grid: &gtk::Grid, line: i32, name: &str) -> gtk::Label {
     let name = fact_name(name);
     name.set_yalign(0.0);
     let value = gtk::Label::new(None);
-    value.set_xalign(0.0);
     value.set_selectable(true);
-    value.set_wrap(true);
-    value.set_wrap_mode(gtk::pango::WrapMode::WordChar);
+    crate::widgets::text::wrap(&value);
     value.set_natural_wrap_mode(gtk::NaturalWrapMode::Word);
     value.set_hexpand(true);
     value.set_max_width_chars(40);

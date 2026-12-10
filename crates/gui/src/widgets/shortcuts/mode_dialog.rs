@@ -38,7 +38,6 @@ pub struct ModeDialog {
     capture: gtk::Button,
     capture_label: gtk::Label,
     status: gtk::Box,
-    status_icon: gtk::Image,
     status_text: gtk::Label,
     leave: gtk::CheckButton,
     nothing: gtk::CheckButton,
@@ -142,7 +141,7 @@ impl ModeDialog {
             .build();
         window.add_css_class("st-dialog");
         window.add_css_class("st-mode-dialog");
-        let (status, status_icon, status_text) = parts::icon_line("st-shortcut-status");
+        let (status, status_text) = parts::status_line(message::Kind::Success);
         let nothing = gtk::CheckButton::with_label(tr(msg!("Nothing")));
         let resize =
             gtk::CheckButton::with_label(tr(msg!("Resize keys: H, J, K, L and the arrows")));
@@ -153,7 +152,6 @@ impl ModeDialog {
             capture: gtk::Button::new(),
             capture_label: gtk::Label::new(None),
             status,
-            status_icon,
             status_text,
             leave: gtk::CheckButton::with_label(tr(msg!("Leave with Escape and Enter"))),
             nothing,
@@ -424,7 +422,7 @@ impl ModeDialog {
         };
         self.status.set_visible(status.is_some());
         if let Some((icon, text)) = status {
-            message::set_icon(&self.status_icon, icon);
+            message::show_as(&self.status_text, icon);
             self.status_text.set_text(&text);
         }
         let writable = self

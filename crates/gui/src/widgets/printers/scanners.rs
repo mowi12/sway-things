@@ -163,14 +163,15 @@ impl PrintersPage {
             }
         });
         parts.root.append(&parts.list);
-        parts.status.set_xalign(0.0);
-        parts.status.set_wrap(true);
+        crate::widgets::text::wrap(&parts.status);
         parts.status.set_margin_start(4);
         parts.status.add_css_class(style::DIM);
         parts.status.set_visible(false);
         parts.root.append(&parts.status);
         parts.hints.set_orientation(gtk::Orientation::Vertical);
         parts.hints.set_spacing(6);
+        parts.hints.set_margin_top(8);
+        parts.hints.add_css_class("st-section-hint");
         parts.root.append(&parts.hints);
         if let Some(app) = delegate::scan_app() {
             let label = trf(msg!("Open {app}"), &[("app", &app.name)]);
@@ -305,7 +306,10 @@ impl PrintersPage {
             parts.hints.remove(&child);
         }
         for hint in &found.hints {
-            parts.hints.append(&hint_line(&hint.text().translated()));
+            parts.hints.append(&message::new(
+                message::Kind::Warning,
+                &hint.text().translated(),
+            ));
         }
     }
 
@@ -501,14 +505,5 @@ fn device_line(icon: &str, title: &str, subtitle: &str, problem: Option<&str>) -
         sign.set_accessible_role(gtk::AccessibleRole::Presentation);
         line.append(&sign);
     }
-    line
-}
-
-/// A hint: a warning sign and its text.
-fn hint_line(text: &str) -> gtk::Box {
-    let label = gtk::Label::new(Some(text));
-    label.set_selectable(true);
-    let line = message::wrap(message::Kind::Warning, &label);
-    line.add_css_class("st-device-hint");
     line
 }

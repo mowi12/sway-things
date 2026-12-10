@@ -17,7 +17,7 @@ use sway_things_core::packages::Manager;
 use sway_things_core::registry::{Value, bar as keys};
 
 use super::{Ctx, follow};
-use crate::widgets::notice::{self, Tone};
+use crate::widgets::message;
 
 /// The place of the warnings, empty while every icon font is there.
 pub fn warnings(ctx: &Rc<Ctx>) -> gtk::Box {
@@ -66,7 +66,11 @@ pub fn warnings(ctx: &Rc<Ctx>) -> gtk::Box {
             for missing in &missing {
                 let (message, hint) = missing.describe(manager);
                 let text = format!("{} {}", message.translated(), hint.translated());
-                holder.append(&notice::notice(Tone::Warning, &notice::text(&text), None));
+                holder.append(&message::framed(
+                    message::Kind::Warning,
+                    &crate::widgets::text::wrapped(&text),
+                    &[],
+                ));
             }
             holder.set_visible(!missing.is_empty());
         });

@@ -184,8 +184,7 @@ pub fn password(
 ) -> Dialog<String> {
     let (dialog, content) = Dialog::new(parent, &spec.title, done);
     let body = gtk::Label::new(Some(spec.body));
-    body.set_wrap(true);
-    body.set_justify(gtk::Justification::Center);
+    crate::widgets::text::wrap_centered(&body);
     body.set_max_width_chars(40);
     content.append(&body);
     let (entry, hint) = password_field(&content, spec.security);
@@ -236,9 +235,7 @@ pub fn vpn(
     let (dialog, content) = Dialog::new(parent, title, done);
     if !description.trim().is_empty() {
         let body = gtk::Label::new(Some(description.trim()));
-        body.set_wrap(true);
-        body.set_wrap_mode(gtk::pango::WrapMode::WordChar);
-        body.set_justify(gtk::Justification::Center);
+        crate::widgets::text::wrap_centered(&body);
         body.set_max_width_chars(40);
         content.append(&body);
     }
@@ -313,9 +310,7 @@ impl SignInDialog {
     ) -> Self {
         let (dialog, content) = Dialog::new(parent, title, done);
         let message = gtk::Label::new(None);
-        message.set_wrap(true);
-        message.set_wrap_mode(gtk::pango::WrapMode::WordChar);
-        message.set_justify(gtk::Justification::Center);
+        crate::widgets::text::wrap_centered(&message);
         message.set_max_width_chars(40);
         message.set_visible(false);
         content.append(&message);
@@ -525,10 +520,8 @@ pub fn details(parent: Option<&gtk::Window>, title: &str, rows: &[(&str, String)
         name.set_yalign(0.0);
         name.add_css_class(style::DIM);
         let value = gtk::Label::new(Some(value));
-        value.set_xalign(0.0);
         value.set_selectable(true);
-        value.set_wrap(true);
-        value.set_wrap_mode(gtk::pango::WrapMode::WordChar);
+        crate::widgets::text::wrap(&value);
         value.set_hexpand(true);
         value.update_relation(&[gtk::accessible::Relation::LabelledBy(&[name.upcast_ref()])]);
         grid.attach(&name, 0, row, 1, 1);
@@ -562,7 +555,7 @@ fn password_field(content: &gtk::Box, security: Security) -> (gtk::PasswordEntry
     let hint = gtk::Label::new(Some(password_hint(security)));
     hint.set_xalign(0.0);
     content.append(&message::wrap(message::Kind::Error, &hint));
-    message::show_as(&hint, None);
+    message::show_as(&hint, message::Kind::Plain);
     (entry, hint)
 }
 
@@ -576,7 +569,14 @@ fn password_hint(security: Security) -> &'static str {
 
 /// Shows `hint` as an error while the password isn't `valid`.
 fn show_validity(hint: &gtk::Label, valid: bool) {
-    message::show_as(hint, (!valid).then_some(message::Kind::Error));
+    message::show_as(
+        hint,
+        if valid {
+            message::Kind::Plain
+        } else {
+            message::Kind::Error
+        },
+    );
 }
 
 /// Puts `label` above `field` in `content`, labeling it for screen readers.

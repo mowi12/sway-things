@@ -136,8 +136,7 @@ fn text_row(title: &str, subtitle: &str) -> (gtk::Box, gtk::Label) {
     title.set_xalign(0.0);
     title.add_css_class("st-row-title");
     let subtitle = gtk::Label::new(Some(subtitle));
-    subtitle.set_xalign(0.0);
-    subtitle.set_wrap(true);
+    crate::widgets::text::wrap(&subtitle);
     subtitle.add_css_class(style::DIM);
     let text = gtk::Box::new(gtk::Orientation::Vertical, 2);
     text.set_hexpand(true);
@@ -220,13 +219,16 @@ fn show_history(from: &gtk::Button, model: &Model) {
             let entries = match entries {
                 Ok(Ok(entries)) => entries,
                 Ok(Err(error)) => {
-                    content.append(&wrapped(&error.text().translated(), &[style::DIM]));
+                    content.append(&crate::widgets::text::styled(
+                        &error.text().translated(),
+                        &[style::DIM],
+                    ));
                     return;
                 }
                 Err(_) => return,
             };
             if entries.is_empty() {
-                content.append(&wrapped(
+                content.append(&crate::widgets::text::styled(
                     tr(msg!(
                         "No snapshots yet: one is taken each time the settings are saved"
                     )),
@@ -264,7 +266,7 @@ fn entry_row(
         Some(differences) => differences.iter().map(difference_line).collect(),
     };
     for line in &lines {
-        details.append(&wrapped(line, &[style::DIM]));
+        details.append(&crate::widgets::text::styled(line, &[style::DIM]));
     }
     let expander = crate::widgets::collapse::expander(&entry.time);
     expander.set_child(Some(&details));
@@ -607,16 +609,4 @@ fn dialog(from: &impl IsA<gtk::Widget>, title: &str) -> (gtk::Window, gtk::Box) 
     ));
     window.add_controller(escape);
     (window, content)
-}
-
-/// A label that wraps, also within long words, with the CSS classes `classes`.
-fn wrapped(text: &str, classes: &[&str]) -> gtk::Label {
-    let label = gtk::Label::new(Some(text));
-    label.set_xalign(0.0);
-    label.set_wrap(true);
-    label.set_wrap_mode(gtk::pango::WrapMode::WordChar);
-    for class in classes {
-        label.add_css_class(class);
-    }
-    label
 }

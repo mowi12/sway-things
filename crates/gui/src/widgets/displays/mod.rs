@@ -41,10 +41,10 @@ pub(crate) use canvas::{View, measure, short_label};
 pub use mirroring::Mirroring;
 
 use super::SettingRow;
-use super::notice::{self, Tone};
 use crate::i18n::{Msg, msg, tr, trf};
 use crate::model::Model;
 use crate::style;
+use crate::widgets::message;
 
 /// The label of the picker's entry for every output at once.
 const ALL_DISPLAYS: Msg = msg!("All displays");
@@ -83,8 +83,7 @@ impl Arrangement {
     pub fn new(model: &Model) -> Self {
         let canvas = Canvas::new(model);
         let empty = gtk::Label::new(None);
-        empty.set_wrap(true);
-        empty.set_xalign(0.0);
+        crate::widgets::text::wrap(&empty);
         empty.add_css_class(style::DIM);
         empty.add_css_class("st-section-hint");
         empty.set_visible(false);
@@ -92,8 +91,7 @@ impl Arrangement {
             "Drag the displays to where they stand on your desk. Pick one to change its \
              settings below."
         ))));
-        hint.set_wrap(true);
-        hint.set_xalign(0.0);
+        crate::widgets::text::wrap(&hint);
         hint.set_hexpand(true);
         hint.add_css_class(style::DIM);
         let identify = gtk::Button::with_label(tr(msg!("Identify")));
@@ -110,12 +108,12 @@ impl Arrangement {
         below.append(&hint);
         below.append(&identify);
 
-        let warning = notice::text(tr(msg!(
+        let warning = crate::widgets::text::wrapped(tr(msg!(
             "Some displays overlap or don\u{2019}t touch, so the pointer can\u{2019}t reach every \
              one."
         )));
         let fix = gtk::Button::with_label(tr(msg!("Arrange Side by Side")));
-        let gaps = notice::notice(Tone::Warning, &warning, Some(&fix));
+        let gaps = message::framed(message::Kind::Warning, &warning, &[&fix]);
         gaps.set_visible(false);
         fix.connect_clicked(glib::clone!(
             #[weak]
@@ -183,7 +181,14 @@ impl Arrangement {
     /// or kanshi itself). `outputs` are the displays connected now.
     fn show_kanshi(&self, model: &Model, known: bool, outputs: &Outputs) {
         let (text, line, warns) = kanshi_says(model, outputs);
-        notice::set_tone(&self.kanshi, if warns { Tone::Warning } else { Tone::Info });
+        message::set_kind(
+            &self.kanshi,
+            if warns {
+                message::Kind::Warning
+            } else {
+                message::Kind::Info
+            },
+        );
         self.kanshi_line
             .set_text(line.as_deref().unwrap_or_default());
         self.kanshi_line.widget().set_visible(line.is_some());

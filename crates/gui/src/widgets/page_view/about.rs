@@ -202,9 +202,9 @@ pub(super) fn info_row(title: &str, value: &str) -> (gtk::Box, gtk::Label) {
     title.set_xalign(0.0);
     title.set_hexpand(true);
     let value = gtk::Label::new(Some(value));
-    value.set_xalign(1.0);
     value.set_selectable(true);
-    value.set_wrap(true);
+    crate::widgets::text::wrap(&value);
+    value.set_xalign(1.0);
     value.add_css_class(style::DIM);
     let row = gtk::Box::new(gtk::Orientation::Horizontal, 12);
     row.append(&title);
@@ -255,8 +255,7 @@ pub(super) fn generated_section(model: &Model, body: &gtk::Box) -> Section {
         "What Sway Things writes for your sway config to include, and which files were changed \
          outside it"
     ))));
-    subtitle.set_xalign(0.0);
-    subtitle.set_wrap(true);
+    crate::widgets::text::wrap(&subtitle);
     subtitle.add_css_class(style::DIM);
     let text = gtk::Box::new(gtk::Orientation::Vertical, 2);
     text.set_hexpand(true);

@@ -6,7 +6,6 @@
 //! the keys pressed, and the apps it offers.
 
 use gtk::gdk;
-use gtk::glib;
 use gtk::prelude::*;
 use sway_things_core::bindings::ours::{self, MODIFIER};
 use sway_things_core::bindings::{Listing, Row, RowKind};
@@ -16,6 +15,7 @@ use sway_things_core::sway_config::bindings::{BindCommand, Device, Keymap, Modif
 use crate::i18n::{Msg, msg, tr, trf};
 use crate::model::Model;
 use crate::style;
+use crate::widgets::message;
 
 /// The main modifier of the bindings of Sway Things in `model`, which `$mod` stands for.
 pub(super) fn main_modifier(model: &Model) -> Modifiers {
@@ -123,26 +123,12 @@ pub(super) fn details(
     let place_label = value(&place);
     from.append(&place_label);
     if row.source.origin == Origin::User && !row.source.file.as_os_str().is_empty() {
-        let open = gtk::Button::with_label(tr(msg!("Open in Editor")));
+        let open = crate::editor::button(model, &row.source.file, Some(row.source.line));
         open.set_halign(gtk::Align::Start);
         open.add_css_class("st-shortcut-open");
         if read_only {
             open.add_css_class("suggested-action");
         }
-        let file = row.source.file.to_path_buf();
-        let line = row.source.line;
-        open.connect_clicked(glib::clone!(
-            #[weak]
-            model,
-            move |button| {
-                let reporter = model.clone();
-                crate::editor::open(button, Some(&model), &file, Some(line), move |error| {
-                    if let Some(error) = error {
-                        reporter.emit_problem(error);
-                    }
-                });
-            }
-        ));
         from.append(&open);
     }
     add(msg!("Defined in"), from.upcast_ref());
@@ -168,24 +154,18 @@ pub(super) fn details(
 
 /// A value of the details: wrapping, selectable text.
 fn value(text: &str) -> gtk::Label {
-    let label = super::label(text, &[]);
+    let label = crate::widgets::text::wrapped(text);
     label.set_hexpand(true);
     label.set_selectable(true);
     label
 }
 
-/// A line with an icon and a wrapping text, with the style class `class`.
-pub(super) fn icon_line(class: &str) -> (gtk::Box, gtk::Image, gtk::Label) {
-    let icon = gtk::Image::from_icon_name("changes-prevent-symbolic");
-    icon.set_valign(gtk::Align::Start);
-    let text = super::label("", &[]);
-    text.set_hexpand(true);
-    let line = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-    line.add_css_class(class);
-    line.append(&icon);
-    line.append(&text);
+/// A message of `kind` below the keys, hidden until it says something: the line and its text.
+pub(super) fn status_line(kind: message::Kind) -> (gtk::Box, gtk::Label) {
+    let text = crate::widgets::text::wrapped("");
+    let line = message::wrap(kind, &text);
     line.set_visible(false);
-    (line, icon, text)
+    (line, text)
 }
 
 /// What a row the new binding clashes with says: what it does and where, and what saving does to

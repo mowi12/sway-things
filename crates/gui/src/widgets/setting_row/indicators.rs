@@ -94,14 +94,11 @@ pub(super) fn conflict_line(report: &Report) -> Option<(Conflict, &UserLine)> {
         })
 }
 
-/// A badge under the line: an icon and a text. One that needs attention is marked as such.
-pub(super) fn badge(icon: &str, text: &str, attention: bool) -> gtk::Box {
-    let badge = crate::widgets::badge::badge(
-        text,
-        Some(icon),
-        crate::widgets::badge::Look::Outline,
-        attention,
-    );
+/// A badge under the line: an icon and a text. One that needs attention is marked as such, with
+/// the warning sign unless it has an icon of its own.
+pub(super) fn badge(icon: Option<&str>, text: &str, attention: bool) -> gtk::Box {
+    let badge =
+        crate::widgets::badge::badge(text, icon, crate::widgets::badge::Look::Outline, attention);
     badge.set_margin_top(2);
     badge
 }
@@ -170,11 +167,8 @@ impl SettingRow {
         let found = report.as_ref().and_then(conflict_line);
         match &found {
             Some((Conflict::Wins, line)) => {
-                imp.badges.append(&badge(
-                    "dialog-warning-symbolic",
-                    tr(msg!("Your config wins")),
-                    true,
-                ));
+                imp.badges
+                    .append(&badge(None, tr(msg!("Your config wins")), true));
                 imp.conflict_title.set_text(tr(msg!("Your config wins")));
                 imp.conflict_text.set_text(tr(msg!(
                     "This line comes after the include line, so it decides after a reload."
@@ -183,7 +177,7 @@ impl SettingRow {
             }
             Some((Conflict::Overridden, line)) => {
                 imp.badges.append(&badge(
-                    "action-unavailable-symbolic",
+                    Some("action-unavailable-symbolic"),
                     tr(msg!("Overridden")),
                     false,
                 ));
@@ -198,19 +192,19 @@ impl SettingRow {
         }
         if let Some(locked @ Locked::Unsupported(_)) = &view.locked {
             imp.badges.append(&badge(
-                "changes-prevent-symbolic",
+                Some("changes-prevent-symbolic"),
                 &locked.text().translated(),
                 false,
             ));
         }
         match setting.apply() {
             Apply::Reload => imp.badges.append(&badge(
-                "view-refresh-symbolic",
+                Some("view-refresh-symbolic"),
                 tr(msg!("Applies after reload")),
                 false,
             )),
             Apply::Relogin => imp.badges.append(&badge(
-                "system-log-out-symbolic",
+                Some("system-log-out-symbolic"),
                 tr(msg!("Applies after re-login")),
                 false,
             )),
@@ -304,9 +298,7 @@ impl SettingRow {
             &imp.conflict_line,
             &imp.conflict_text,
         ] {
-            label.set_xalign(0.0);
-            label.set_wrap(true);
-            label.set_wrap_mode(gtk::pango::WrapMode::WordChar);
+            crate::widgets::text::wrap(label);
             label.set_max_width_chars(48);
             details.append(label);
         }

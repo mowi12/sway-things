@@ -10,22 +10,21 @@ use sway_things_core::sway_outputs::{Output, Outputs};
 use crate::i18n::{msg, tr, trf};
 use crate::model::Model;
 use crate::widgets::CopyBlock;
-use crate::widgets::notice::{self, Tone};
+use crate::widgets::message;
 
-/// The note about kanshi above the canvas, a [notice](notice::notice), hidden: an icon, and
+/// The note about kanshi above the canvas, a [framed message](crate::widgets::message::framed), hidden: an icon, and
 /// what is said with the line to put in the kanshi config under it, to copy. Also the label of
 /// what is said and the block of the line, which [`Arrangement`](super::Arrangement) fills in.
 pub(super) fn kanshi_note() -> (gtk::Box, gtk::Label, CopyBlock) {
     let note = gtk::Label::new(None);
-    note.set_wrap(true);
-    note.set_xalign(0.0);
+    crate::widgets::text::wrap(&note);
     note.set_selectable(true);
     let line = CopyBlock::line("");
     line.widget().set_visible(false);
     let said = gtk::Box::new(gtk::Orientation::Vertical, 8);
     said.append(&note);
     said.append(line.widget());
-    let kanshi = notice::notice(Tone::Info, &said, None);
+    let kanshi = message::framed(message::Kind::Info, &said, &[]);
     kanshi.set_visible(false);
     (kanshi, note, line)
 }
