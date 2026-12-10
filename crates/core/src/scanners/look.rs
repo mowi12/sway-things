@@ -262,13 +262,13 @@ impl Hint {
                  sane-airscan."
             )),
             Self::NoAirscan { unseen } => Text::new(msg!(
-                "{scanners} on the network can't be used yet: SANE needs sane-airscan for \
+                "{scanners} on the network can't be used yet, because SANE needs sane-airscan for \
                  driverless scanners. Install the package sane-airscan."
             ))
             .arg("scanners", unseen.join(", ")),
             Self::NotListed { unseen } => Text::new(msg!(
-                "{scanners} is on the network, but SANE doesn't list it. Search again; if it \
-                 stays missing, check that sane-airscan is switched on in /etc/sane.d/dll.d."
+                "{scanners} is on the network, but SANE doesn't list it. Search again. If it stays \
+                 missing, check that sane-airscan is turned on in /etc/sane.d/dll.d."
             ))
             .arg("scanners", unseen.join(", ")),
             Self::IppUsb {
@@ -288,14 +288,15 @@ impl Hint {
                 name,
                 group: Some(group),
             }) => Text::new(msg!(
-                "You can't use {scanner}: its device file belongs to the group “{group}”. Join \
-                 it (as an administrator: usermod -aG {group} YOUR-NAME) and log in again."
+                "You can't use {scanner}, because its device file belongs to the group “{group}”. \
+                 As an administrator, add yourself with usermod -aG {group} YOUR-NAME, then log in \
+                 again."
             ))
             .arg("scanner", name)
             .arg("group", group),
             Self::Access(Denied { name, group: None }) => Text::new(msg!(
-                "You can't use {scanner}: only the user logged in at this computer's screen may. \
-                 Log in there, or log out and in again."
+                "Only the user logged in at this computer itself can use {scanner}. Log in there, \
+                 or log out and in again."
             ))
             .arg("scanner", name),
         }

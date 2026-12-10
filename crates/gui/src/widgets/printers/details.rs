@@ -489,7 +489,7 @@ impl DetailsDialog {
         set_hint(
             &parts.jobs_hint,
             rows.is_empty()
-                .then(|| tr(msg!("Nothing is waiting to print."))),
+                .then(|| tr(msg!("Nothing is waiting to print"))),
         );
     }
 

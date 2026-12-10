@@ -107,7 +107,7 @@ impl NetworkPage {
                 msg!("Connect to “{network}”"),
                 &[("network", &network.name)],
             ),
-            body: tr(msg!("Enter the password of the Wi-Fi network.")),
+            body: tr(msg!("Enter the password of the Wi-Fi network")),
             security: network.security,
             saved_note: true,
         };

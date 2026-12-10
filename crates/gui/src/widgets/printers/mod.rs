@@ -585,7 +585,7 @@ impl PrintersPage {
                         tr(msg!("CUPS isn't running")),
                         tr(msg!(
                             "The printing service isn't running. Start it with `systemctl start \
-                             cups.socket`; this page updates by itself."
+                             cups.socket`. This page updates automatically."
                         ))
                         .to_owned(),
                     ),

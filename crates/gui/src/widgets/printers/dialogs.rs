@@ -110,7 +110,8 @@ impl AddDialog {
         content.append(&line);
         content.append(&dim(tr(msg!(
             "A host name, an IP address, or an ipp:// or ipps:// address. The printer must be \
-             driverless (IPP Everywhere or AirPrint); for others, use Advanced… on the page."
+             driverless, with IPP Everywhere or AirPrint. For other printers, use “Advanced…” on \
+             the page."
         ))));
 
         let status = crate::widgets::text::wrapped("");
@@ -321,7 +322,7 @@ impl AddDialog {
         self.state.spinner.set_visible(false);
         self.state
             .hint
-            .set_text(tr(msg!("Click a printer to add it.")));
+            .set_text(tr(msg!("Click a printer to add it")));
         rows.insert(found.key.clone(), (row, found));
     }
 

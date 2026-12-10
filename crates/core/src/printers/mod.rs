@@ -496,8 +496,8 @@ impl Error {
                 Text::new(msg!("CUPS can't be reached: {reason}")).text("reason", reason.clone())
             }
             Self::Remote(server) => Text::new(msg!(
-                "CUPS is set up to use the print server {server}. Sway Things only manages the \
-                 printers of this computer."
+                "CUPS uses the print server {server}. Only the printers of this computer can be \
+                 changed here."
             ))
             .arg("server", server),
             Self::NotAllowed(authorization) => Text::new(msg!(
@@ -507,7 +507,7 @@ impl Error {
             .arg("group", &authorization.group),
             Self::Denied(reason) => Text::new(msg!(
                 "Not allowed: {reason}. If no password dialog showed up, no polkit agent is \
-                 running: start one with sway, such as lxqt-policykit-agent or polkit-gnome."
+                 running. Start one with sway, such as lxqt-policykit-agent or polkit-gnome."
             ))
             .arg("reason", reason),
             Self::Failed(reason) => reason.clone(),

@@ -878,7 +878,7 @@ fn prompt_spec(request: &Request, name: &str) -> (Spec, Option<(u32, u16)>) {
         Request::Confirmation(passkey) => (
             spec(
                 pair_asked,
-                named(msg!("Check that “{device}” shows this code too.")),
+                named(msg!("Check that “{device}” shows this code too")),
                 Some(dialogs::grouped(*passkey)),
                 None,
                 Some(tr(msg!("Pair"))),
@@ -901,10 +901,7 @@ fn prompt_spec(request: &Request, name: &str) -> (Spec, Option<(u32, u16)>) {
         Request::Service(uuid) => (
             spec(
                 named(msg!("Allow “{device}” to connect?")),
-                trf(
-                    msg!("It asks to use the service {uuid}."),
-                    &[("uuid", uuid)],
-                ),
+                trf(msg!("It asks to use the service {uuid}"), &[("uuid", uuid)]),
                 None,
                 None,
                 Some(tr(msg!("Allow"))),
@@ -915,7 +912,8 @@ fn prompt_spec(request: &Request, name: &str) -> (Spec, Option<(u32, u16)>) {
             spec(
                 pair,
                 named(msg!(
-                    "Enter the PIN that “{device}” expects. Its manual has it; often 0000 or 1234."
+                    "Enter the PIN that “{device}” expects. Its manual has it, and it is often \
+                     0000 or 1234."
                 )),
                 None,
                 Some(Field {
@@ -930,7 +928,7 @@ fn prompt_spec(request: &Request, name: &str) -> (Spec, Option<(u32, u16)>) {
         Request::Passkey => (
             spec(
                 pair,
-                named(msg!("Enter the six-digit code that “{device}” shows.")),
+                named(msg!("Enter the six-digit code that “{device}” shows")),
                 None,
                 Some(Field {
                     label: tr(msg!("Code")),
@@ -944,7 +942,7 @@ fn prompt_spec(request: &Request, name: &str) -> (Spec, Option<(u32, u16)>) {
         Request::DisplayPinCode(pin) => (
             spec(
                 pair,
-                named(msg!("Type this PIN on “{device}”, then press Enter on it.")),
+                named(msg!("Type this PIN on “{device}”, then press Enter on it")),
                 Some(pin.clone()),
                 None,
                 None,
@@ -954,9 +952,7 @@ fn prompt_spec(request: &Request, name: &str) -> (Spec, Option<(u32, u16)>) {
         Request::DisplayPasskey { passkey, entered } => (
             spec(
                 pair,
-                named(msg!(
-                    "Type this code on “{device}”, then press Enter on it."
-                )),
+                named(msg!("Type this code on “{device}”, then press Enter on it")),
                 Some(dialogs::grouped(*passkey)),
                 None,
                 None,
@@ -1010,7 +1006,7 @@ fn update_row(
     let note = battery.map(|_| {
         tr(msg!(
             "The device estimates its battery level itself, so it can jump while charging and \
-             right after."
+             right after"
         ))
     });
     row.status.set_tooltip_text(note);

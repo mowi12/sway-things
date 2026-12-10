@@ -450,7 +450,7 @@ impl NetworkPage {
         imp.controls.append(&imp.wifi);
         hint(&imp.wifi_hint);
         imp.wifi_hint.set_text(tr(msg!(
-            "No Wi-Fi adapter. Plug one in; this page updates by itself."
+            "No Wi-Fi adapter. Plug one in. This page updates automatically."
         )));
         imp.controls.append(&imp.wifi_hint);
 
@@ -526,7 +526,7 @@ impl NetworkPage {
         message::fill(
             &imp.portal,
             message::Kind::Info,
-            &crate::widgets::text::wrapped(tr(msg!("This network wants you to sign in."))),
+            &crate::widgets::text::wrapped(tr(msg!("This network wants you to sign in"))),
             &[&imp.portal_open],
         );
         imp.portal.set_margin_bottom(16);
@@ -704,7 +704,7 @@ impl NetworkPage {
                         tr(msg!("NetworkManager isn't running")),
                         tr(msg!(
                             "The network service isn't running. Start it with `systemctl start \
-                             NetworkManager`; this page updates by itself."
+                             NetworkManager`. This page updates automatically."
                         ))
                         .to_owned(),
                     ),
@@ -836,7 +836,7 @@ impl NetworkPage {
         let text = tr(if hard {
             msg!("It's turned off by a hardware switch or key. Use it to turn Wi-Fi back on.")
         } else {
-            msg!("Turn it on with the switch above to see and connect to networks.")
+            msg!("Turn it on with the switch above to see and connect to networks")
         });
         let placeholder = Placeholder::new(
             "network-wireless-disabled-symbolic",

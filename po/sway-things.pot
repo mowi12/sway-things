@@ -1616,12 +1616,12 @@ msgstr ""
 
 #: crates/core/src/bluetooth/bluez.rs crates/core/src/network/nm.rs
 #, rust-format
-msgid "no system bus ({error})"
+msgid "no system bus: {error}"
 msgstr ""
 
 #: crates/core/src/bluetooth/bluez.rs crates/core/src/network/nm.rs
 #, rust-format
-msgid "no session bus ({error})"
+msgid "no session bus: {error}"
 msgstr ""
 
 #: crates/core/src/bluetooth/bluez.rs crates/core/src/network/nm.rs
@@ -1632,13 +1632,13 @@ msgstr ""
 #: crates/core/src/bluetooth/bluez.rs crates/core/src/network/nm.rs
 #: crates/core/src/region/timedate.rs
 #, rust-format
-msgid "no bus at {address} ({error})"
+msgid "no bus at {address}: {error}"
 msgstr ""
 
 #: crates/core/src/bluetooth/bluez.rs crates/core/src/network/nm.rs
 #: crates/core/src/power/mod.rs crates/core/src/region/timedate.rs
 #, rust-format
-msgid "no bus ({error})"
+msgid "no bus: {error}"
 msgstr ""
 
 #: crates/core/src/bluetooth/bluez.rs
@@ -1699,6 +1699,7 @@ msgid ""
 msgstr ""
 
 #: crates/core/src/capture/mod.rs crates/core/src/printers/mod.rs
+#: crates/core/src/scanners/mod.rs crates/gui/src/widgets/printers/scan.rs
 msgid "Canceled"
 msgstr ""
 
@@ -3035,18 +3036,18 @@ msgid "Fix: {command} (your changes to the file are lost)"
 msgstr ""
 
 #: crates/core/src/doctor/scanners.rs
-msgid "sane-airscan isn't installed, so SANE doesn't see driverless scanners."
+msgid "sane-airscan isn't installed, so SANE doesn't see driverless scanners"
 msgstr ""
 
 #: crates/core/src/doctor/scanners.rs
 msgid ""
-"Most scanners today are driverless (eSCL, also on USB through ipp-usb): "
-"install the package sane-airscan."
+"Most scanners today are driverless. Install the package sane-airscan to find "
+"them."
 msgstr ""
 
 #: crates/core/src/doctor/scanners.rs
 msgid ""
-"SANE's scanimage is installed; the Printers & Scanners page lists the "
+"SANE's scanimage is installed. The Printers & Scanners page lists the "
 "scanners."
 msgstr ""
 
@@ -3335,18 +3336,15 @@ msgstr ""
 #, rust-format
 msgid ""
 "The VPN asks for a password, but the password dialog of its plugin "
-"“{plugin}” isn't installed. It comes with the plugin's GNOME package"
+"“{plugin}” isn't installed. It comes with the plugin's GNOME package."
 msgstr ""
 
 #: crates/core/src/network/mod.rs
-msgid ""
-"The VPN needs the openconnect program to sign in, and it isn't installed"
+msgid "Signing in to the VPN needs openconnect, which isn't installed"
 msgstr ""
 
 #: crates/core/src/network/mod.rs
-msgid ""
-"The VPN server's certificate couldn't be verified, so Sway Things didn't "
-"sign in"
+msgid "Couldn't verify the VPN server's certificate, so the sign-in stopped"
 msgstr ""
 
 #: crates/core/src/network/mod.rs
@@ -3363,7 +3361,7 @@ msgid "No password was given"
 msgstr ""
 
 #: crates/core/src/network/mod.rs
-msgid "The network refused the connection; the password may be wrong"
+msgid "The network refused the connection. The password may be wrong."
 msgstr ""
 
 #: crates/core/src/network/mod.rs
@@ -3860,7 +3858,7 @@ msgid "No test page to print"
 msgstr ""
 
 #: crates/core/src/printers/cups.rs
-msgid "The printer doesn't exist (anymore)"
+msgid "The printer doesn't exist anymore"
 msgstr ""
 
 #: crates/core/src/printers/cups.rs
@@ -3880,7 +3878,7 @@ msgstr ""
 
 #: crates/core/src/printers/discovery.rs
 #, rust-format
-msgid "Avahi isn't running ({error})"
+msgid "Avahi isn't running: {error}"
 msgstr ""
 
 #: crates/core/src/printers/mod.rs
@@ -4010,8 +4008,8 @@ msgstr ""
 #: crates/core/src/printers/mod.rs
 #, rust-format
 msgid ""
-"CUPS is set up to use the print server {server}. Sway Things only manages "
-"the printers of this computer."
+"CUPS uses the print server {server}. Only the printers of this computer can "
+"be changed here."
 msgstr ""
 
 #: crates/core/src/printers/mod.rs
@@ -4025,7 +4023,7 @@ msgstr ""
 #, rust-format
 msgid ""
 "Not allowed: {reason}. If no password dialog showed up, no polkit agent is "
-"running: start one with sway, such as lxqt-policykit-agent or polkit-gnome."
+"running. Start one with sway, such as lxqt-policykit-agent or polkit-gnome."
 msgstr ""
 
 #: crates/core/src/printers/mod.rs
@@ -10359,15 +10357,15 @@ msgstr ""
 #: crates/core/src/scanners/look.rs
 #, rust-format
 msgid ""
-"{scanners} on the network can't be used yet: SANE needs sane-airscan for "
-"driverless scanners. Install the package sane-airscan."
+"{scanners} on the network can't be used yet, because SANE needs sane-airscan "
+"for driverless scanners. Install the package sane-airscan."
 msgstr ""
 
 #: crates/core/src/scanners/look.rs
 #, rust-format
 msgid ""
-"{scanners} is on the network, but SANE doesn't list it. Search again; if it "
-"stays missing, check that sane-airscan is switched on in /etc/sane.d/dll.d."
+"{scanners} is on the network, but SANE doesn't list it. Search again. If it "
+"stays missing, check that sane-airscan is turned on in /etc/sane.d/dll.d."
 msgstr ""
 
 #: crates/core/src/scanners/look.rs
@@ -10387,20 +10385,20 @@ msgstr ""
 #: crates/core/src/scanners/look.rs
 #, rust-format
 msgid ""
-"You can't use {scanner}: its device file belongs to the group “{group}”. "
-"Join it (as an administrator: usermod -aG {group} YOUR-NAME) and log in "
-"again."
+"You can't use {scanner}, because its device file belongs to the group "
+"“{group}”. As an administrator, add yourself with usermod -aG {group} YOUR-"
+"NAME, then log in again."
 msgstr ""
 
 #: crates/core/src/scanners/look.rs
 #, rust-format
 msgid ""
-"You can't use {scanner}: only the user logged in at this computer's screen "
-"may. Log in there, or log out and in again."
+"Only the user logged in at this computer itself can use {scanner}. Log in "
+"there, or log out and in again."
 msgstr ""
 
 #: crates/core/src/scanners/mod.rs
-msgid "The scanner is busy: another program may be using it."
+msgid "The scanner is busy. Another app may be using it."
 msgstr ""
 
 #: crates/core/src/scanners/mod.rs
@@ -10408,11 +10406,11 @@ msgid "The scanner's cover is open. Close it and try again."
 msgstr ""
 
 #: crates/core/src/scanners/mod.rs
-msgid "Paper is jammed in the document feeder."
+msgid "Paper is jammed in the document feeder"
 msgstr ""
 
 #: crates/core/src/scanners/mod.rs
-msgid "There is no paper in the document feeder."
+msgid "There is no paper in the document feeder"
 msgstr ""
 
 #: crates/core/src/scanners/mod.rs
@@ -10430,23 +10428,19 @@ msgid ""
 msgstr ""
 
 #: crates/core/src/scanners/mod.rs
-msgid "The scanner doesn't take one of the settings."
+msgid "The scanner doesn't take one of the settings"
 msgstr ""
 
 #: crates/core/src/scanners/mod.rs
-msgid "The scanner reported an error."
+msgid "The scanner reported an error"
 msgstr ""
 
 #: crates/core/src/scanners/mod.rs
-msgid "scanimage isn't installed."
+msgid "scanimage isn't installed"
 msgstr ""
 
 #: crates/core/src/scanners/mod.rs
-msgid "The scanner didn't answer in time."
-msgstr ""
-
-#: crates/core/src/scanners/mod.rs crates/gui/src/widgets/printers/scan.rs
-msgid "Canceled."
+msgid "The scanner didn't answer in time"
 msgstr ""
 
 #: crates/core/src/scanners/mod.rs
@@ -13188,7 +13182,7 @@ msgid "Install the waybar package first."
 msgstr ""
 
 #: crates/gui/src/widgets/bluetooth/actions.rs
-msgid "Leave it empty to use the adapter's own name."
+msgid "Leave it empty to use the adapter's own name"
 msgstr ""
 
 #: crates/gui/src/widgets/bluetooth/actions.rs
@@ -13202,7 +13196,7 @@ msgid "Couldn't hide the computer: {error}"
 msgstr ""
 
 #: crates/gui/src/widgets/bluetooth/actions.rs
-msgid "Leave it empty to use the name the device announces."
+msgid "Leave it empty to use the name the device announces"
 msgstr ""
 
 #: crates/gui/src/widgets/bluetooth/dialogs.rs
@@ -13347,7 +13341,7 @@ msgstr ""
 
 #: crates/gui/src/widgets/bluetooth/mod.rs
 #, rust-format
-msgid "Check that “{device}” shows this code too."
+msgid "Check that “{device}” shows this code too"
 msgstr ""
 
 #: crates/gui/src/widgets/bluetooth/mod.rs
@@ -13368,7 +13362,7 @@ msgstr ""
 
 #: crates/gui/src/widgets/bluetooth/mod.rs
 #, rust-format
-msgid "It asks to use the service {uuid}."
+msgid "It asks to use the service {uuid}"
 msgstr ""
 
 #: crates/gui/src/widgets/bluetooth/mod.rs
@@ -13378,7 +13372,8 @@ msgstr ""
 #: crates/gui/src/widgets/bluetooth/mod.rs
 #, rust-format
 msgid ""
-"Enter the PIN that “{device}” expects. Its manual has it; often 0000 or 1234."
+"Enter the PIN that “{device}” expects. Its manual has it, and it is often "
+"0000 or 1234."
 msgstr ""
 
 #: crates/gui/src/widgets/bluetooth/mod.rs
@@ -13387,7 +13382,7 @@ msgstr ""
 
 #: crates/gui/src/widgets/bluetooth/mod.rs
 #, rust-format
-msgid "Enter the six-digit code that “{device}” shows."
+msgid "Enter the six-digit code that “{device}” shows"
 msgstr ""
 
 #: crates/gui/src/widgets/bluetooth/mod.rs
@@ -13396,12 +13391,12 @@ msgstr ""
 
 #: crates/gui/src/widgets/bluetooth/mod.rs
 #, rust-format
-msgid "Type this PIN on “{device}”, then press Enter on it."
+msgid "Type this PIN on “{device}”, then press Enter on it"
 msgstr ""
 
 #: crates/gui/src/widgets/bluetooth/mod.rs
 #, rust-format
-msgid "Type this code on “{device}”, then press Enter on it."
+msgid "Type this code on “{device}”, then press Enter on it"
 msgstr ""
 
 #: crates/gui/src/widgets/bluetooth/mod.rs
@@ -13431,7 +13426,7 @@ msgstr ""
 #: crates/gui/src/widgets/bluetooth/mod.rs
 msgid ""
 "The device estimates its battery level itself, so it can jump while charging "
-"and right after."
+"and right after"
 msgstr ""
 
 #: crates/gui/src/widgets/bluetooth/mod.rs
@@ -13480,7 +13475,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: crates/gui/src/widgets/bluetooth/rows.rs
-msgid "No paired devices yet. Pick one under Other devices to connect it."
+msgid "No paired devices yet. Pick one under “Other devices” to connect it."
 msgstr ""
 
 #: crates/gui/src/widgets/bluetooth/rows.rs
@@ -13502,13 +13497,13 @@ msgstr ""
 
 #: crates/gui/src/widgets/bluetooth/rows.rs
 msgid ""
-"It's blocked by software, e.g. airplane mode. Turning it on with the switch "
-"above lifts the block."
+"It's blocked by software, for example by airplane mode. Turning it on with "
+"the switch above lifts the block."
 msgstr ""
 
 #: crates/gui/src/widgets/bluetooth/rows.rs
 msgid ""
-"Turn it on with the switch above to connect your devices and find new ones."
+"Turn it on with the switch above to connect your devices and find new ones"
 msgstr ""
 
 #: crates/gui/src/widgets/bluetooth/rows.rs
@@ -13521,8 +13516,8 @@ msgstr ""
 
 #: crates/gui/src/widgets/bluetooth/rows.rs
 msgid ""
-"Plug in a Bluetooth adapter or turn it on in the firmware settings; this "
-"page updates by itself."
+"Plug in a Bluetooth adapter, or turn it on in the firmware settings. This "
+"page updates automatically."
 msgstr ""
 
 #: crates/gui/src/widgets/bluetooth/rows.rs
@@ -13532,7 +13527,7 @@ msgstr ""
 #: crates/gui/src/widgets/bluetooth/rows.rs
 msgid ""
 "The Bluetooth service isn't running. Start it with `systemctl start "
-"bluetooth`; this page updates by itself."
+"bluetooth`. This page updates automatically."
 msgstr ""
 
 #: crates/gui/src/widgets/bluetooth/rows.rs
@@ -14582,7 +14577,7 @@ msgstr ""
 
 #: crates/gui/src/widgets/network/actions.rs
 #: crates/gui/src/widgets/network/prompts.rs
-msgid "Enter the password of the Wi-Fi network."
+msgid "Enter the password of the Wi-Fi network"
 msgstr ""
 
 #: crates/gui/src/widgets/network/actions.rs
@@ -14671,7 +14666,7 @@ msgid "WPA3 Personal"
 msgstr ""
 
 #: crates/gui/src/widgets/network/dialogs.rs
-msgid "Saved for all users of this computer."
+msgid "Saved for all users of this computer"
 msgstr ""
 
 #: crates/gui/src/widgets/network/dialogs.rs
@@ -14701,8 +14696,8 @@ msgstr ""
 
 #: crates/gui/src/widgets/network/dialogs.rs
 msgid ""
-"Its password is removed from this computer, and it won't connect by itself "
-"any more."
+"Its password is removed from this computer, and it won't connect "
+"automatically anymore"
 msgstr ""
 
 #: crates/gui/src/widgets/network/dialogs.rs
@@ -14727,7 +14722,7 @@ msgid "Wi-Fi"
 msgstr ""
 
 #: crates/gui/src/widgets/network/mod.rs
-msgid "No Wi-Fi adapter. Plug one in; this page updates by itself."
+msgid "No Wi-Fi adapter. Plug one in. This page updates automatically."
 msgstr ""
 
 #: crates/gui/src/widgets/network/mod.rs
@@ -14747,7 +14742,7 @@ msgid "Open Login Page"
 msgstr ""
 
 #: crates/gui/src/widgets/network/mod.rs
-msgid "This network wants you to sign in."
+msgid "This network wants you to sign in"
 msgstr ""
 
 #: crates/gui/src/widgets/network/mod.rs
@@ -14761,7 +14756,7 @@ msgstr ""
 #: crates/gui/src/widgets/network/mod.rs
 msgid ""
 "The network service isn't running. Start it with `systemctl start "
-"NetworkManager`; this page updates by itself."
+"NetworkManager`. This page updates automatically."
 msgstr ""
 
 #: crates/gui/src/widgets/network/mod.rs
@@ -14784,7 +14779,7 @@ msgid ""
 msgstr ""
 
 #: crates/gui/src/widgets/network/mod.rs
-msgid "Turn it on with the switch above to see and connect to networks."
+msgid "Turn it on with the switch above to see and connect to networks"
 msgstr ""
 
 #: crates/gui/src/widgets/network/mod.rs
@@ -14806,7 +14801,7 @@ msgid "Wrong password for “{network}”"
 msgstr ""
 
 #: crates/gui/src/widgets/network/prompts.rs
-msgid "The password didn't work, or it has changed."
+msgid "The password didn't work, or it has changed"
 msgstr ""
 
 #: crates/gui/src/widgets/network/prompts.rs
@@ -14830,7 +14825,7 @@ msgstr ""
 
 #: crates/gui/src/widgets/network/rows.rs
 msgid ""
-"NetworkManager has networking turned off, for Wi-Fi, cables and VPNs alike."
+"NetworkManager has networking turned off, for Wi-Fi, cables and VPNs alike"
 msgstr ""
 
 #: crates/gui/src/widgets/network/rows.rs
@@ -14838,7 +14833,7 @@ msgid "No network adapter"
 msgstr ""
 
 #: crates/gui/src/widgets/network/rows.rs
-msgid "Plug in a network adapter; this page updates by itself."
+msgid "Plug in a network adapter. This page updates automatically."
 msgstr ""
 
 #: crates/gui/src/widgets/network/rows.rs
@@ -14852,11 +14847,12 @@ msgid "Connecting to “{network}”…"
 msgstr ""
 
 #: crates/gui/src/widgets/network/rows.rs
-msgid "No saved networks yet. Pick one under Other networks to connect to it."
+msgid ""
+"No saved networks yet. Pick one under “Other networks” to connect to it."
 msgstr ""
 
 #: crates/gui/src/widgets/network/rows.rs
-msgid "No other networks found yet."
+msgid "No other networks found yet"
 msgstr ""
 
 #: crates/gui/src/widgets/network/rows.rs
@@ -16016,7 +16012,7 @@ msgid "Remove Printer…"
 msgstr ""
 
 #: crates/gui/src/widgets/printers/details.rs
-msgid "Nothing is waiting to print."
+msgid "Nothing is waiting to print"
 msgstr ""
 
 #: crates/gui/src/widgets/printers/details.rs
@@ -16047,8 +16043,8 @@ msgstr ""
 #: crates/gui/src/widgets/printers/dialogs.rs
 msgid ""
 "A host name, an IP address, or an ipp:// or ipps:// address. The printer "
-"must be driverless (IPP Everywhere or AirPrint); for others, use Advanced… "
-"on the page."
+"must be driverless, with IPP Everywhere or AirPrint. For other printers, use "
+"“Advanced…” on the page."
 msgstr ""
 
 #: crates/gui/src/widgets/printers/dialogs.rs
@@ -16080,7 +16076,7 @@ msgid "Add {printer}"
 msgstr ""
 
 #: crates/gui/src/widgets/printers/dialogs.rs
-msgid "Click a printer to add it."
+msgid "Click a printer to add it"
 msgstr ""
 
 #: crates/gui/src/widgets/printers/dialogs.rs
@@ -16133,7 +16129,7 @@ msgstr ""
 #: crates/gui/src/widgets/printers/mod.rs
 msgid ""
 "The printing service isn't running. Start it with `systemctl start "
-"cups.socket`; this page updates by itself."
+"cups.socket`. This page updates automatically."
 msgstr ""
 
 #: crates/gui/src/widgets/printers/mod.rs
@@ -16146,16 +16142,15 @@ msgstr ""
 
 #: crates/gui/src/widgets/printers/rows.rs
 msgid ""
-"No printers yet. Add one with Add Printer…, or plug one in: CUPS may set up "
-"a driverless printer by itself."
+"No printers yet. Add one with “Add Printer…”, or plug one in. CUPS may set "
+"up a driverless printer automatically."
 msgstr ""
 
 #: crates/gui/src/widgets/printers/rows.rs
 #, rust-format
 msgid ""
-"“{printer}” is your own default printer, which apps use: it is set in "
-"~/.cups/lpoptions (lpoptions -d). Set as Default changes the default for "
-"every user."
+"“{printer}” is your own default printer, which apps use. It is set in "
+"~/.cups/lpoptions. “Set as Default” changes the default for every user."
 msgstr ""
 
 #: crates/gui/src/widgets/printers/rows.rs
@@ -16201,7 +16196,7 @@ msgid "Preview of the scan"
 msgstr ""
 
 #: crates/gui/src/widgets/printers/scan.rs
-msgid "Put the document on the glass, then preview it here."
+msgid "Put the document on the glass, then preview it here"
 msgstr ""
 
 #: crates/gui/src/widgets/printers/scan.rs
@@ -16260,9 +16255,7 @@ msgstr ""
 
 #: crates/gui/src/widgets/printers/scan.rs
 #, rust-format
-msgid ""
-"This scanimage doesn't write {formats}: it was built without them. PDF needs "
-"JPEG."
+msgid "This scanimage was built without {formats}. PDF needs JPEG."
 msgstr ""
 
 #: crates/gui/src/widgets/printers/scan.rs
@@ -16271,12 +16264,12 @@ msgstr ""
 
 #: crates/gui/src/widgets/printers/scan.rs
 msgid ""
-"Every sheet in the feeder goes into the PDF; scan more with Scan Another "
-"Page."
+"Every sheet in the feeder goes into the PDF. Scan more with “Scan Another "
+"Page”."
 msgstr ""
 
 #: crates/gui/src/widgets/printers/scan.rs
-msgid "An image holds one page; save as PDF for several."
+msgid "An image holds one page. Save as PDF for several."
 msgstr ""
 
 #: crates/gui/src/widgets/printers/scan.rs
@@ -16322,7 +16315,7 @@ msgstr ""
 
 #: crates/gui/src/widgets/printers/scan.rs
 #, rust-format
-msgid "Saved as “{file}”."
+msgid "Saved as “{file}”"
 msgstr ""
 
 #: crates/gui/src/widgets/printers/scan.rs

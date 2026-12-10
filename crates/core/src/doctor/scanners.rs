@@ -33,11 +33,10 @@ pub(super) fn findings(look: &Look, findings: &mut Vec<Finding>) {
             Finding::new(
                 Code::AirscanMissing,
                 Severity::Warning,
-                msg!("sane-airscan isn't installed, so SANE doesn't see driverless scanners."),
+                msg!("sane-airscan isn't installed, so SANE doesn't see driverless scanners"),
             )
             .with_hint(msg!(
-                "Most scanners today are driverless (eSCL, also on USB through ipp-usb): install \
-                 the package sane-airscan."
+                "Most scanners today are driverless. Install the package sane-airscan to find them."
             )),
         );
     }
@@ -46,7 +45,7 @@ pub(super) fn findings(look: &Look, findings: &mut Vec<Finding>) {
             Code::ScannersReady,
             Severity::Ok,
             Text::new(msg!(
-                "SANE's scanimage is installed; the Printers & Scanners page lists the scanners."
+                "SANE's scanimage is installed. The Printers & Scanners page lists the scanners."
             )),
         ));
     }

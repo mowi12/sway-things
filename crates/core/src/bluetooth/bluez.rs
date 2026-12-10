@@ -78,7 +78,7 @@ impl Bluez {
     /// [`Error::Unavailable`] without a system bus.
     pub async fn connect() -> Result<Self, Error> {
         let builder = zbus::connection::Builder::system().map_err(|error| {
-            Error::Unavailable(Text::new(msg!("no system bus ({error})")).arg("error", error))
+            Error::Unavailable(Text::new(msg!("no system bus: {error}")).arg("error", error))
         })?;
         Self::build(builder, Some(PathBuf::from(battery::POWER_SUPPLY))).await
     }
@@ -95,7 +95,7 @@ impl Bluez {
             Endpoint::Session => {
                 let builder = zbus::connection::Builder::session().map_err(|error| {
                     Error::Unavailable(
-                        Text::new(msg!("no session bus ({error})")).arg("error", error),
+                        Text::new(msg!("no session bus: {error}")).arg("error", error),
                     )
                 })?;
                 Self::build(builder, None).await
@@ -114,7 +114,7 @@ impl Bluez {
     pub async fn connect_to(address: &str) -> Result<Self, Error> {
         let builder = zbus::connection::Builder::address(address).map_err(|error| {
             Error::Unavailable(
-                Text::new(msg!("no bus at {address} ({error})"))
+                Text::new(msg!("no bus at {address}: {error}"))
                     .arg("address", address)
                     .arg("error", error),
             )
@@ -135,7 +135,7 @@ impl Bluez {
             .build()
             .await
             .map_err(|error| {
-                Error::Unavailable(Text::new(msg!("no bus ({error})")).arg("error", error))
+                Error::Unavailable(Text::new(msg!("no bus: {error}")).arg("error", error))
             })?;
         Ok(Self {
             connection,

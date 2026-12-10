@@ -324,7 +324,7 @@ pub(crate) fn check_scan_dialog() -> Outcome {
     cancel.emit_clicked();
     scanned(&dialog)?;
     ensure(
-        dialog.page_count() == 0 && dialog.status_text() == "Canceled.",
+        dialog.page_count() == 0 && dialog.status_text() == "Canceled",
         &format!("  after canceling: {}", dialog.status_text()),
     )?;
     dialog.close();

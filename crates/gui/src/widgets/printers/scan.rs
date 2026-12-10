@@ -176,7 +176,7 @@ impl ScanDialog {
         picture.set_size_request(260, 340);
         picture.set_alternative_text(Some(tr(msg!("Preview of the scan"))));
         let empty = gtk::Label::new(Some(tr(msg!(
-            "Put the document on the glass, then preview it here."
+            "Put the document on the glass, then preview it here"
         ))));
         crate::widgets::text::wrap_centered(&empty);
         empty.set_max_width_chars(24);
@@ -560,10 +560,7 @@ impl ScanDialog {
         );
         if !missing.is_empty() {
             parts.missing.replace(trf(
-                msg!(
-                    "This scanimage doesn't write {formats}: it was built without them. PDF needs \
-                     JPEG."
-                ),
+                msg!("This scanimage was built without {formats}. PDF needs JPEG."),
                 &[("formats", &missing.join(", "))],
             ));
         }
@@ -633,11 +630,11 @@ impl ScanDialog {
         let mut notes = Vec::new();
         if file_type == Some(FileType::Pdf) && feeds && pages == 0 {
             notes.push(tr(msg!(
-                "Every sheet in the feeder goes into the PDF; scan more with Scan Another Page."
+                "Every sheet in the feeder goes into the PDF. Scan more with “Scan Another Page”."
             )));
         } else if file_type.is_some_and(|file_type| file_type != FileType::Pdf) && pages == 0 {
             notes.push(tr(msg!(
-                "An image holds one page; save as PDF for several."
+                "An image holds one page. Save as PDF for several."
             )));
         }
         let missing = parts.missing.borrow();
@@ -788,7 +785,7 @@ impl ScanDialog {
                     }
                 }
                 Err(ScanError::Canceled) => {
-                    parts.status.set_text(tr(msg!("Canceled.")));
+                    parts.status.set_text(tr(msg!("Canceled")));
                 }
                 Err(error) => dialog.show_error(&error),
             }
@@ -956,7 +953,7 @@ impl ScanDialog {
                     .unwrap_or_default();
                 parts
                     .saved_label
-                    .set_text(&trf(msg!("Saved as “{file}”."), &[("file", &name)]));
+                    .set_text(&trf(msg!("Saved as “{file}”"), &[("file", &name)]));
                 parts.saved.set_visible(true);
                 parts.status.set_text("");
             }

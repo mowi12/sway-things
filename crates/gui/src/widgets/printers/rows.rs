@@ -49,17 +49,16 @@ impl PrintersPage {
             &imp.printers_hint,
             rows.is_empty().then(|| {
                 tr(msg!(
-                    "No printers yet. Add one with Add Printer…, or plug one in: CUPS may set up \
-                     a driverless printer by itself."
+                    "No printers yet. Add one with “Add Printer…”, or plug one in. CUPS may set up \
+                     a driverless printer automatically."
                 ))
             }),
         );
         let note = match (&snapshot.user_default, &snapshot.default) {
             (Some(own), all) if all.as_deref() != Some(own.as_str()) => Some(trf(
                 msg!(
-                    "“{printer}” is your own default printer, which apps use: it is set in \
-                     ~/.cups/lpoptions (lpoptions -d). Set as Default changes the default for \
-                     every user."
+                    "“{printer}” is your own default printer, which apps use. It is set in \
+                     ~/.cups/lpoptions. “Set as Default” changes the default for every user."
                 ),
                 &[("printer", &title_of(snapshot, own))],
             )),

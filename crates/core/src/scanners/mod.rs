@@ -108,10 +108,10 @@ impl Problem {
     /// The problem in words.
     pub fn text(self) -> Msg {
         match self {
-            Self::Busy => msg!("The scanner is busy: another program may be using it."),
+            Self::Busy => msg!("The scanner is busy. Another app may be using it."),
             Self::CoverOpen => msg!("The scanner's cover is open. Close it and try again."),
-            Self::Jammed => msg!("Paper is jammed in the document feeder."),
-            Self::NoDocuments => msg!("There is no paper in the document feeder."),
+            Self::Jammed => msg!("Paper is jammed in the document feeder"),
+            Self::NoDocuments => msg!("There is no paper in the document feeder"),
             Self::AccessDenied => {
                 msg!("You aren't allowed to use the scanner. See the hints on the page.")
             }
@@ -120,8 +120,8 @@ impl Problem {
                 "The scanner can't be reached. Make sure it is on and connected, then search \
                  again."
             ),
-            Self::Invalid => msg!("The scanner doesn't take one of the settings."),
-            Self::Other => msg!("The scanner reported an error."),
+            Self::Invalid => msg!("The scanner doesn't take one of the settings"),
+            Self::Other => msg!("The scanner reported an error"),
         }
     }
 }
@@ -150,10 +150,10 @@ impl Error {
     /// The error in words.
     pub fn text(&self) -> Text {
         match self {
-            Self::Missing => msg!("scanimage isn't installed.").into(),
-            Self::Timeout => msg!("The scanner didn't answer in time.").into(),
+            Self::Missing => msg!("scanimage isn't installed").into(),
+            Self::Timeout => msg!("The scanner didn't answer in time").into(),
             Self::Failed { problem, .. } => problem.text().into(),
-            Self::Canceled => msg!("Canceled.").into(),
+            Self::Canceled => msg!("Canceled").into(),
             Self::Io(error) => {
                 Text::new(msg!("A file can't be written: {error}")).arg("error", error)
             }

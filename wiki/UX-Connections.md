@@ -132,7 +132,7 @@ when something did, at once when it comes on screen and after every action.
 - **Add Printer…:** at the right of the _Printers_ heading. The dialog is a picker: while it is open it lists the
   driverless printers Avahi finds on the network and on USB, a line each with an icon, the model, the location and
   _Network_ or _USB_; a click on a line adds that printer, and a printer set up at its address already says _Added_ and
-  can't be picked. Above the list a spinner says it is looking, then "Click a printer to add it."; after 5 s without a
+  can't be picked. Above the list a spinner says it is looking, then "Click a printer to add it"; after 5 s without a
   printer it says to check that the printer is on, or to type its address. Below, _Or add one by its address_ takes a
   host name, an IP address, or an `ipp://` or `ipps://` address (_Add_ stays insensitive until it is one). Adding names
   the queue after the model (`[A-Za-z0-9_-]`, unique), not shared (the details turn sharing on), and says _Adding “…”…

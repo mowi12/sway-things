@@ -710,9 +710,7 @@ impl Cups {
         match error {
             CallError::Unreachable(endpoint, error) => unreachable(&endpoint, &error),
             CallError::NotAuthorized => Error::NotAllowed(admin::authorization()),
-            CallError::NotFound => {
-                Error::Failed(msg!("The printer doesn't exist (anymore)").into())
-            }
+            CallError::NotFound => Error::Failed(msg!("The printer doesn't exist anymore").into()),
             CallError::Failed(_, message) => Error::Failed(Text::data(message)),
         }
     }

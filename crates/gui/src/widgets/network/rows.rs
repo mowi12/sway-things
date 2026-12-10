@@ -30,7 +30,7 @@ impl NetworkPage {
                 "network-offline-symbolic",
                 tr(msg!("Networking is turned off")),
                 tr(msg!(
-                    "NetworkManager has networking turned off, for Wi-Fi, cables and VPNs alike."
+                    "NetworkManager has networking turned off, for Wi-Fi, cables and VPNs alike"
                 )),
                 true,
             );
@@ -44,7 +44,7 @@ impl NetworkPage {
                 "network-wired-disconnected-symbolic",
                 tr(msg!("No network adapter")),
                 tr(msg!(
-                    "Plug in a network adapter; this page updates by itself."
+                    "Plug in a network adapter. This page updates automatically."
                 )),
                 false,
             );
@@ -170,7 +170,7 @@ impl NetworkPage {
                 None
             } else if known.is_empty() {
                 Some(tr(msg!(
-                    "No saved networks yet. Pick one under Other networks to connect to it."
+                    "No saved networks yet. Pick one under “Other networks” to connect to it."
                 )))
             } else {
                 None
@@ -180,7 +180,7 @@ impl NetworkPage {
         imp.others.set_visible(on);
         set_hint(
             &imp.others_hint,
-            (on && others.is_empty()).then_some(tr(msg!("No other networks found yet."))),
+            (on && others.is_empty()).then_some(tr(msg!("No other networks found yet"))),
         );
         (known, others)
     }
