@@ -20,5 +20,6 @@
   { "id": "power-lock", "name": "Power & Lock" },
   { "id": "brightness-night-light", "name": "Brightness & Night Light" },
   { "id": "region-time", "name": "Region & Time" },
-  { "id": "environment", "name": "Environment" }
+  { "id": "environment", "name": "Environment" },
+  { "id": "about", "name": "About & Maintenance" }
 ]

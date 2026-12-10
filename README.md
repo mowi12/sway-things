@@ -74,8 +74,8 @@ Released so far are the pages **Mouse & Touchpad**, **Keyboard**, **Windows** (w
 Behavior** (v0.1), **Bluetooth** and **Network** (v0.2), **Cursor & Tablet**, **Displays**, **Sound**, **Apps Look &
 Feel** and **Workspaces** (v0.3), **Wallpaper** (v0.4), **Keyboard Shortcuts**, **Screenshots & Clipboard**, **Apps &
 Autostart**, **Notifications** and **Printers** (v0.5), **Bar**, **Brightness & Night Light**, **Region & Time**,
-**Environment** and scanning on **Printers & Scanners** (v0.6), and on About & Maintenance the system details for bug
-reports, the view of the generated config and the app's own preferences. The other pages below are planned.
+**Environment** and scanning on **Printers & Scanners** (v0.6), **Power & Lock** and **About & Maintenance** (v0.8). The
+other pages below are planned.
 
 ### Devices
 
@@ -102,7 +102,8 @@ reports, the view of the generated config and the app's own preferences. The oth
 
 ### Desktop
 
-- **Window Behavior**
+- **Window Behavior:** focus follows the mouse, focus wrapping, floating windows, dragging tiled windows, popups during
+  fullscreen, XWayland
 - **Workspaces:** names and icons, placement on displays, a map of the workspaces
 - **Keyboard Shortcuts:** every binding in one searchable list, editing without touching your files, conflicts, binding
   modes such as the resize mode, media keys with an on-screen display, a cheat sheet to print or export as PDF
