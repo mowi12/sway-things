@@ -165,7 +165,7 @@ fn active_layout(model: &Model, row: &SettingRow) -> gtk::Widget {
     plain_row(
         title,
         Some(tr(msg!(
-            "The layout in use now. sway starts with the first one again"
+            "The layout in use now. After a restart, sway starts with the first one."
         ))),
         &dropdown,
     )

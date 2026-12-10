@@ -30,7 +30,7 @@ Every setting is **defined once** in `crates/core/src/registry/`. Everything els
 Setting::toggle("input.touchpad.tap", Page::MouseTouchpad, false)
     .section(msg!("Touchpad"))
     .title(msg!("Tap to click"))
-    .subtitle(msg!("Tap the touchpad instead of pressing it. Unless set, the device decides"))
+    .subtitle(msg!("Tap the touchpad instead of pressing it. Unless set, the device decides."))
     .keywords(&[msg!("touchpad"), msg!("trackpad")])
     .scope(Scope::PerDevice(InputType::Touchpad))
     .sway(

@@ -93,7 +93,7 @@ impl SoundPage {
             snapshot.default_output(),
             loudest,
             tr(msg!(
-                "No output device. Plug in speakers or headphones; this page updates by itself."
+                "No output device. Plug in speakers or headphones. This page updates automatically."
             )),
         );
         Self::render_side(
@@ -102,7 +102,7 @@ impl SoundPage {
             snapshot.default_input(),
             loudest,
             tr(msg!(
-                "No input device. Plug in a microphone or headset; this page updates by itself."
+                "No input device. Plug in a microphone or headset. This page updates automatically."
             )),
         );
         imp.meter_row

@@ -568,7 +568,7 @@ impl SoundPage {
                 tr(msg!("No sound server")),
                 tr(msg!(
                     "No PulseAudio-compatible sound server is running. Start PipeWire’s with \
-                     `systemctl --user start pipewire-pulse`; this page updates by itself."
+                     `systemctl --user start pipewire-pulse`. This page updates automatically."
                 )),
             ),
             Error::Failed(_) => {

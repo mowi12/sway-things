@@ -6007,7 +6007,7 @@ msgstr ""
 msgid "The focused window"
 msgstr ""
 
-#: crates/core/src/registry/capture.rs
+#: crates/core/src/registry/capture.rs crates/core/src/registry/cursor.rs
 #: crates/core/src/registry/notifications.rs crates/core/src/registry/output.rs
 msgid "Display"
 msgstr ""
@@ -6016,7 +6016,8 @@ msgstr ""
 msgid "The display with the focused window"
 msgstr ""
 
-#: crates/core/src/registry/capture.rs crates/gui/src/widgets/displays/mod.rs
+#: crates/core/src/registry/capture.rs crates/gui/src/widgets/cursor.rs
+#: crates/gui/src/widgets/displays/mod.rs
 #: crates/gui/src/widgets/wallpaper/preview.rs
 msgid "All displays"
 msgstr ""
@@ -6258,7 +6259,7 @@ msgid "Theme"
 msgstr ""
 
 #: crates/core/src/registry/cursor.rs
-msgid "Also for GTK apps; other apps get it when they start again"
+msgid "Also for GTK apps. Other apps follow when they start again."
 msgstr ""
 
 #: crates/core/src/registry/cursor.rs
@@ -6329,11 +6330,7 @@ msgid "Drawing tablet"
 msgstr ""
 
 #: crates/core/src/registry/cursor.rs
-msgid "Screen"
-msgstr ""
-
-#: crates/core/src/registry/cursor.rs
-msgid "The screen the tablet's surface covers"
+msgid "The display the tablet's surface covers"
 msgstr ""
 
 #. TRANSLATORS: A kind of input device in the system details: a drawing tablet's pen.
@@ -6383,7 +6380,7 @@ msgid "Touchscreen"
 msgstr ""
 
 #: crates/core/src/registry/cursor.rs
-msgid "The screen your touches land on"
+msgid "The display your touches land on"
 msgstr ""
 
 #: crates/core/src/registry/cursor.rs
@@ -7256,7 +7253,7 @@ msgid "Acceleration"
 msgstr ""
 
 #: crates/core/src/registry/input.rs
-msgid "Adaptive moves farther the faster you move; flat keeps the same speed"
+msgid "Adaptive moves farther the faster you move. Flat keeps the same speed."
 msgstr ""
 
 #: crates/core/src/registry/input.rs
@@ -7292,7 +7289,7 @@ msgid "Scroll speed"
 msgstr ""
 
 #: crates/core/src/registry/input.rs
-msgid "How far one step of scrolling goes; 1 is unchanged"
+msgid "How far one step of scrolling goes, where 1 changes nothing"
 msgstr ""
 
 #: crates/core/src/registry/input.rs
@@ -7309,8 +7306,8 @@ msgstr ""
 
 #: crates/core/src/registry/input.rs
 msgid ""
-"Unless set, the device decides: trackpoints scroll while the middle button "
-"is held"
+"Unless set, the device decides. A trackpoint, for example, scrolls while the "
+"middle button is held."
 msgstr ""
 
 #: crates/core/src/registry/input.rs
@@ -7360,7 +7357,7 @@ msgstr ""
 #: crates/core/src/registry/input.rs
 msgid ""
 "Pressing left and right together clicks the middle button. Unless set, the "
-"device decides"
+"device decides."
 msgstr ""
 
 #: crates/core/src/registry/input.rs
@@ -7372,7 +7369,8 @@ msgid "Tap to click"
 msgstr ""
 
 #: crates/core/src/registry/input.rs
-msgid "Tap the touchpad instead of pressing it. Unless set, the device decides"
+msgid ""
+"Tap the touchpad instead of pressing it. Unless set, the device decides."
 msgstr ""
 
 #: crates/core/src/registry/input.rs
@@ -7446,7 +7444,7 @@ msgstr ""
 #: crates/core/src/registry/input.rs
 msgid ""
 "Press the bottom right corner, or press with two fingers. Unless set, the "
-"device decides"
+"device decides."
 msgstr ""
 
 #: crates/core/src/registry/input.rs
@@ -7523,8 +7521,8 @@ msgstr ""
 
 #: crates/core/src/registry/input.rs
 msgid ""
-"One for each layout, e.g. Dvorak or without dead keys; empty keeps the "
-"layout as it is"
+"One for each layout, for example Dvorak or without dead keys. Empty keeps "
+"the layout as it is."
 msgstr ""
 
 #: crates/core/src/registry/input.rs
@@ -7550,7 +7548,7 @@ msgstr ""
 #: crates/core/src/registry/input.rs
 msgid ""
 "The physical keyboard, for keys only some models have. Empty uses the "
-"default model, pc105"
+"default model, pc105."
 msgstr ""
 
 #: crates/core/src/registry/input.rs
@@ -7571,8 +7569,8 @@ msgstr ""
 
 #: crates/core/src/registry/input.rs
 msgid ""
-"Extra key behavior, e.g. Caps Lock as Ctrl, a Compose key or the shortcut "
-"that switches layouts"
+"Extra key behavior, for example Caps Lock as Ctrl, a Compose key or the "
+"shortcut that switches layouts"
 msgstr ""
 
 #: crates/core/src/registry/input.rs
@@ -13786,10 +13784,6 @@ msgstr ""
 msgid "{size} px"
 msgstr ""
 
-#: crates/gui/src/widgets/cursor.rs
-msgid "All screens"
-msgstr ""
-
 #: crates/gui/src/widgets/cursor.rs crates/gui/src/widgets/printers/details.rs
 #: crates/gui/src/widgets/printers/rows.rs
 #: crates/gui/src/widgets/shortcuts/editor.rs crates/gui/src/widgets/values.rs
@@ -14492,7 +14486,7 @@ msgid "Active layout"
 msgstr ""
 
 #: crates/gui/src/widgets/keyboard.rs
-msgid "The layout in use now. sway starts with the first one again"
+msgid "The layout in use now. After a restart, sway starts with the first one."
 msgstr ""
 
 #: crates/gui/src/widgets/keyboard.rs
@@ -17278,7 +17272,7 @@ msgstr ""
 #: crates/gui/src/widgets/sound/mod.rs
 msgid ""
 "No PulseAudio-compatible sound server is running. Start PipeWire’s with "
-"`systemctl --user start pipewire-pulse`; this page updates by itself."
+"`systemctl --user start pipewire-pulse`. This page updates automatically."
 msgstr ""
 
 #: crates/gui/src/widgets/sound/mod.rs
@@ -17326,14 +17320,14 @@ msgstr ""
 
 #: crates/gui/src/widgets/sound/rows.rs
 msgid ""
-"No output device. Plug in speakers or headphones; this page updates by "
-"itself."
+"No output device. Plug in speakers or headphones. This page updates "
+"automatically."
 msgstr ""
 
 #: crates/gui/src/widgets/sound/rows.rs
 msgid ""
-"No input device. Plug in a microphone or headset; this page updates by "
-"itself."
+"No input device. Plug in a microphone or headset. This page updates "
+"automatically."
 msgstr ""
 
 #: crates/gui/src/widgets/sound/rows.rs
@@ -17910,7 +17904,8 @@ msgstr ""
 
 #: crates/gui/src/widgets/xkb_options.rs
 msgid ""
-"Starts a sequence that types a special character, e.g. Compose, ', e for é"
+"Starts a sequence that types a special character, for example Compose, ', e "
+"for é"
 msgstr ""
 
 #: crates/gui/src/widgets/xkb_options.rs

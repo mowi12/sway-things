@@ -361,27 +361,45 @@ fn common(input_type: InputType) -> Vec<Setting> {
     // The words of pointers or of touchpads.
     let keywords = |words: [&'static [Msg]; 2]| words[usize::from(touchpad)];
     vec![
-        Setting::decimal(POINTER_ACCEL.of(input_type), Page::MouseTouchpad, 0.0, -1.0, 1.0)
-            .section(section)
-            .title(msg!("Pointer speed"))
-            .slider(-1.0, 1.0, 0.05)
-            .keywords(keywords([
-                &[msg!("mouse"), msg!("trackpoint"), msg!("acceleration"), msg!("sensitivity"), msg!("dpi")],
-                &[msg!("touchpad"), msg!("trackpad"), msg!("acceleration"), msg!("sensitivity"), msg!("dpi")],
-            ]))
-            .scope(scope)
-            .sway(
-                Directive::input("pointer_accel"),
-                ConfigFile::Input,
-                |ctx| {
-                    Ok(vec![
-                        ctx.input()?
-                            .pointer_accel(ctx.decimal(POINTER_ACCEL.at(ctx))?)?,
-                    ])
-                },
-                read_accel,
-            )
-            .build(),
+        Setting::decimal(
+            POINTER_ACCEL.of(input_type),
+            Page::MouseTouchpad,
+            0.0,
+            -1.0,
+            1.0,
+        )
+        .section(section)
+        .title(msg!("Pointer speed"))
+        .slider(-1.0, 1.0, 0.05)
+        .keywords(keywords([
+            &[
+                msg!("mouse"),
+                msg!("trackpoint"),
+                msg!("acceleration"),
+                msg!("sensitivity"),
+                msg!("dpi"),
+            ],
+            &[
+                msg!("touchpad"),
+                msg!("trackpad"),
+                msg!("acceleration"),
+                msg!("sensitivity"),
+                msg!("dpi"),
+            ],
+        ]))
+        .scope(scope)
+        .sway(
+            Directive::input("pointer_accel"),
+            ConfigFile::Input,
+            |ctx| {
+                Ok(vec![
+                    ctx.input()?
+                        .pointer_accel(ctx.decimal(POINTER_ACCEL.at(ctx))?)?,
+                ])
+            },
+            read_accel,
+        )
+        .build(),
         Setting::choice(
             ACCEL_PROFILE.of(input_type),
             Page::MouseTouchpad,
@@ -390,10 +408,21 @@ fn common(input_type: InputType) -> Vec<Setting> {
         )
         .section(section)
         .title(msg!("Acceleration"))
-        .subtitle(msg!("Adaptive moves farther the faster you move; flat keeps the same speed"))
+        .subtitle(msg!(
+            "Adaptive moves farther the faster you move. Flat keeps the same speed."
+        ))
         .keywords(keywords([
-            &[msg!("mouse"), msg!("trackpoint"), msg!("acceleration profile"), msg!("gaming")],
-            &[msg!("touchpad"), msg!("trackpad"), msg!("acceleration profile")],
+            &[
+                msg!("mouse"),
+                msg!("trackpoint"),
+                msg!("acceleration profile"),
+                msg!("gaming"),
+            ],
+            &[
+                msg!("touchpad"),
+                msg!("trackpad"),
+                msg!("acceleration profile"),
+            ],
         ]))
         .scope(scope)
         .sway(
@@ -414,8 +443,20 @@ fn common(input_type: InputType) -> Vec<Setting> {
             .title(msg!("Natural scrolling"))
             .subtitle(msg!("Content moves with your fingers, like on a phone"))
             .keywords(keywords([
-                &[msg!("mouse"), msg!("trackpoint"), msg!("reverse"), msg!("invert"), msg!("scroll direction")],
-                &[msg!("touchpad"), msg!("trackpad"), msg!("reverse"), msg!("invert"), msg!("scroll direction")],
+                &[
+                    msg!("mouse"),
+                    msg!("trackpoint"),
+                    msg!("reverse"),
+                    msg!("invert"),
+                    msg!("scroll direction"),
+                ],
+                &[
+                    msg!("touchpad"),
+                    msg!("trackpad"),
+                    msg!("reverse"),
+                    msg!("invert"),
+                    msg!("scroll direction"),
+                ],
             ]))
             .scope(scope)
             .sway(
@@ -439,10 +480,17 @@ fn common(input_type: InputType) -> Vec<Setting> {
         )
         .section(section)
         .title(msg!("Scroll speed"))
-        .subtitle(msg!("How far one step of scrolling goes; 1 is unchanged"))
+        .subtitle(msg!(
+            "How far one step of scrolling goes, where 1 changes nothing"
+        ))
         .slider(0.1, 5.0, 0.1)
         .keywords(keywords([
-            &[msg!("mouse"), msg!("trackpoint"), msg!("scroll factor"), msg!("wheel")],
+            &[
+                msg!("mouse"),
+                msg!("trackpoint"),
+                msg!("scroll factor"),
+                msg!("wheel"),
+            ],
             &[msg!("touchpad"), msg!("trackpad"), msg!("scroll factor")],
         ]))
         .scope(scope)
@@ -470,10 +518,24 @@ fn common(input_type: InputType) -> Vec<Setting> {
         )
         .section(section)
         .title(msg!("Scroll method"))
-        .subtitle(msg!("Unless set, the device decides: trackpoints scroll while the middle button is held"))
+        .subtitle(msg!(
+            "Unless set, the device decides. A trackpoint, for example, scrolls while \
+                        the middle button is held."
+        ))
         .keywords(keywords([
-            &[msg!("mouse"), msg!("trackpoint"), msg!("scrolling"), msg!("button scrolling")],
-            &[msg!("touchpad"), msg!("trackpad"), msg!("scrolling"), msg!("two finger"), msg!("edge scrolling")],
+            &[
+                msg!("mouse"),
+                msg!("trackpoint"),
+                msg!("scrolling"),
+                msg!("button scrolling"),
+            ],
+            &[
+                msg!("touchpad"),
+                msg!("trackpad"),
+                msg!("scrolling"),
+                msg!("two finger"),
+                msg!("edge scrolling"),
+            ],
         ]))
         .scope(scope)
         .sway(
@@ -505,10 +567,22 @@ fn common(input_type: InputType) -> Vec<Setting> {
         )
         .section(section)
         .title(msg!("Scroll button"))
-        .subtitle(msg!("The button to hold while scrolling with a held button"))
+        .subtitle(msg!(
+            "The button to hold while scrolling with a held button"
+        ))
         .keywords(keywords([
-            &[msg!("mouse"), msg!("trackpoint"), msg!("scrolling"), msg!("button scrolling")],
-            &[msg!("touchpad"), msg!("trackpad"), msg!("scrolling"), msg!("button scrolling")],
+            &[
+                msg!("mouse"),
+                msg!("trackpoint"),
+                msg!("scrolling"),
+                msg!("button scrolling"),
+            ],
+            &[
+                msg!("touchpad"),
+                msg!("trackpad"),
+                msg!("scrolling"),
+                msg!("button scrolling"),
+            ],
         ]))
         .scope(scope)
         .sway(
@@ -533,24 +607,51 @@ fn common(input_type: InputType) -> Vec<Setting> {
             .title(msg!("Left-handed"))
             .subtitle(msg!("Swaps the left and right buttons"))
             .keywords(keywords([
-                &[msg!("mouse"), msg!("trackpoint"), msg!("swap buttons"), msg!("primary button")],
-                &[msg!("touchpad"), msg!("trackpad"), msg!("swap buttons"), msg!("primary button")],
+                &[
+                    msg!("mouse"),
+                    msg!("trackpoint"),
+                    msg!("swap buttons"),
+                    msg!("primary button"),
+                ],
+                &[
+                    msg!("touchpad"),
+                    msg!("trackpad"),
+                    msg!("swap buttons"),
+                    msg!("primary button"),
+                ],
             ]))
             .scope(scope)
             .sway(
                 Directive::input("left_handed"),
                 ConfigFile::Input,
-                |ctx| Ok(vec![ctx.input()?.left_handed(ctx.bool(LEFT_HANDED.at(ctx))?)]),
+                |ctx| {
+                    Ok(vec![
+                        ctx.input()?.left_handed(ctx.bool(LEFT_HANDED.at(ctx))?),
+                    ])
+                },
                 read_switch,
             )
             .build(),
         Setting::toggle(MIDDLE_EMULATION.of(input_type), Page::MouseTouchpad, false)
             .section(section)
             .title(msg!("Middle-click emulation"))
-            .subtitle(msg!("Pressing left and right together clicks the middle button. Unless set, the device decides"))
+            .subtitle(msg!(
+                "Pressing left and right together clicks the middle button. Unless set, \
+                            the device decides."
+            ))
             .keywords(keywords([
-                &[msg!("mouse"), msg!("trackpoint"), msg!("middle button"), msg!("paste")],
-                &[msg!("touchpad"), msg!("trackpad"), msg!("middle button"), msg!("paste")],
+                &[
+                    msg!("mouse"),
+                    msg!("trackpoint"),
+                    msg!("middle button"),
+                    msg!("paste"),
+                ],
+                &[
+                    msg!("touchpad"),
+                    msg!("trackpad"),
+                    msg!("middle button"),
+                    msg!("paste"),
+                ],
             ]))
             .scope(scope)
             .sway(
@@ -579,7 +680,8 @@ fn touchpad_only() -> Vec<Setting> {
         Setting::toggle(TAP, Page::MouseTouchpad, false)
             .section(msg!("Touchpad"))
             .title(msg!("Tap to click"))
-            .subtitle(msg!("Tap the touchpad instead of pressing it. Unless set, the device decides"))
+            .subtitle(msg!("Tap the touchpad instead of pressing it. Unless set, the device \
+                            decides."))
             .keywords(&[msg!("touchpad"), msg!("trackpad")])
             .scope(touchpad)
             .sway(
@@ -669,7 +771,8 @@ fn touchpad_only() -> Vec<Setting> {
         Setting::choice(CLICK_METHOD, Page::MouseTouchpad, "button_areas", CLICK_METHODS)
             .section(msg!("Touchpad"))
             .title(msg!("Right click"))
-            .subtitle(msg!("Press the bottom right corner, or press with two fingers. Unless set, the device decides"))
+            .subtitle(msg!("Press the bottom right corner, or press with two fingers. Unless set, \
+                            the device decides."))
             .keywords(&[msg!("touchpad"), msg!("trackpad"), msg!("click method"), msg!("clickfinger"), msg!("button areas")])
             .scope(touchpad)
             .sway(
@@ -739,8 +842,18 @@ fn keyboard() -> Vec<Setting> {
         Setting::list(XKB_LAYOUT, Page::Keyboard, &["us"])
             .section(msg!("Layouts"))
             .title(msg!("Layouts"))
-            .subtitle(msg!("The keymaps you type with, in the order the layout switching goes through them"))
-            .keywords(&[msg!("keyboard"), msg!("language"), msg!("xkb"), msg!("keymap"), msg!("qwerty"), msg!("azerty"), msg!("qwertz")])
+            .subtitle(msg!(
+                "The keymaps you type with, in the order the layout switching goes through them"
+            ))
+            .keywords(&[
+                msg!("keyboard"),
+                msg!("language"),
+                msg!("xkb"),
+                msg!("keymap"),
+                msg!("qwerty"),
+                msg!("azerty"),
+                msg!("qwertz"),
+            ])
             .scope(keyboard)
             .apply(Apply::Risky)
             .clears_first(XKB_VARIANT)
@@ -758,8 +871,19 @@ fn keyboard() -> Vec<Setting> {
         Setting::list(XKB_VARIANT, Page::Keyboard, &[])
             .section(msg!("Layouts"))
             .title(msg!("Variants"))
-            .subtitle(msg!("One for each layout, e.g. Dvorak or without dead keys; empty keeps the layout as it is"))
-            .keywords(&[msg!("keyboard"), msg!("xkb"), msg!("keymap"), msg!("dvorak"), msg!("colemak"), msg!("dead keys"), msg!("nodeadkeys")])
+            .subtitle(msg!(
+                "One for each layout, for example Dvorak or without dead keys. Empty \
+                            keeps the layout as it is."
+            ))
+            .keywords(&[
+                msg!("keyboard"),
+                msg!("xkb"),
+                msg!("keymap"),
+                msg!("dvorak"),
+                msg!("colemak"),
+                msg!("dead keys"),
+                msg!("nodeadkeys"),
+            ])
             .scope(keyboard)
             .apply(Apply::Risky)
             .sway(
@@ -772,8 +896,16 @@ fn keyboard() -> Vec<Setting> {
         Setting::text(XKB_MODEL, Page::Keyboard, "")
             .section(msg!("Layouts"))
             .title(msg!("Keyboard model"))
-            .subtitle(msg!("The physical keyboard, for keys only some models have. Empty uses the default model, pc105"))
-            .keywords(&[msg!("keyboard"), msg!("xkb"), msg!("hardware"), msg!("pc105")])
+            .subtitle(msg!(
+                "The physical keyboard, for keys only some models have. Empty uses the \
+                            default model, pc105."
+            ))
+            .keywords(&[
+                msg!("keyboard"),
+                msg!("xkb"),
+                msg!("hardware"),
+                msg!("pc105"),
+            ])
             .scope(keyboard)
             .sway(
                 Directive::input("xkb_model"),
@@ -785,7 +917,10 @@ fn keyboard() -> Vec<Setting> {
         Setting::list(XKB_OPTIONS, Page::Keyboard, &[])
             .section(msg!("Options"))
             .title(msg!("XKB options"))
-            .subtitle(msg!("Extra key behavior, e.g. Caps Lock as Ctrl, a Compose key or the shortcut that switches layouts"))
+            .subtitle(msg!(
+                "Extra key behavior, for example Caps Lock as Ctrl, a Compose key or \
+                            the shortcut that switches layouts"
+            ))
             .keywords(&[
                 msg!("keyboard"),
                 msg!("xkb"),
@@ -822,14 +957,22 @@ fn keyboard() -> Vec<Setting> {
             .title(msg!("Repeat delay"))
             .slider(100.0, 2000.0, 10.0)
             .subtitle(msg!("Milliseconds a key is held before it repeats"))
-            .keywords(&[msg!("keyboard"), msg!("typing"), msg!("key repeat"), msg!("hold")])
+            .keywords(&[
+                msg!("keyboard"),
+                msg!("typing"),
+                msg!("key repeat"),
+                msg!("hold"),
+            ])
             .scope(keyboard)
             .sway(
                 Directive::input("repeat_delay"),
                 ConfigFile::Input,
                 |ctx| Ok(vec![ctx.input()?.repeat_delay(ctx.integer(REPEAT_DELAY)?)]),
                 |args| match read::atoi(read::one(args)?)? {
-                    delay if delay < 0 => Err(ReadError::Rejected(Text::new(msg!("the repeat delay can't be negative: {delay}")).arg("delay", delay))),
+                    delay if delay < 0 => Err(ReadError::Rejected(
+                        Text::new(msg!("the repeat delay can't be negative: {delay}"))
+                            .arg("delay", delay),
+                    )),
                     delay => Ok(Value::Integer(delay)),
                 },
             )
@@ -839,15 +982,25 @@ fn keyboard() -> Vec<Setting> {
             .title(msg!("Repeat rate"))
             .slider(1.0, 100.0, 1.0)
             .subtitle(msg!("Characters per second while a key is held"))
-            .keywords(&[msg!("keyboard"), msg!("typing"), msg!("key repeat"), msg!("speed")])
+            .keywords(&[
+                msg!("keyboard"),
+                msg!("typing"),
+                msg!("key repeat"),
+                msg!("speed"),
+            ])
             .scope(keyboard)
             .sway(
                 Directive::input("repeat_rate"),
                 ConfigFile::Input,
                 |ctx| Ok(vec![ctx.input()?.repeat_rate(ctx.integer(REPEAT_RATE)?)]),
                 |args| match read::atoi(read::one(args)?)? {
-                    rate if rate < 0 => Err(ReadError::Rejected(Text::new(msg!("the repeat rate can't be negative: {rate}")).arg("rate", rate))),
-                    0 => Err(ReadError::Unsupported(msg!("a repeat rate of 0 turns key repeat off").into())),
+                    rate if rate < 0 => Err(ReadError::Rejected(
+                        Text::new(msg!("the repeat rate can't be negative: {rate}"))
+                            .arg("rate", rate),
+                    )),
+                    0 => Err(ReadError::Unsupported(
+                        msg!("a repeat rate of 0 turns key repeat off").into(),
+                    )),
                     rate => Ok(Value::Integer(rate)),
                 },
             )
@@ -856,7 +1009,12 @@ fn keyboard() -> Vec<Setting> {
             .section(msg!("Typing"))
             .title(msg!("Num Lock on at startup"))
             .subtitle(msg!("Turns Num Lock on when sway sets up the keyboard"))
-            .keywords(&[msg!("keyboard"), msg!("numlock"), msg!("number pad"), msg!("numpad")])
+            .keywords(&[
+                msg!("keyboard"),
+                msg!("numlock"),
+                msg!("number pad"),
+                msg!("numpad"),
+            ])
             .scope(keyboard)
             .apply(Apply::Reload)
             .sway(
@@ -870,7 +1028,12 @@ fn keyboard() -> Vec<Setting> {
             .section(msg!("Typing"))
             .title(msg!("Caps Lock on at startup"))
             .subtitle(msg!("Turns Caps Lock on when sway sets up the keyboard"))
-            .keywords(&[msg!("keyboard"), msg!("capslock"), msg!("caps lock"), msg!("uppercase")])
+            .keywords(&[
+                msg!("keyboard"),
+                msg!("capslock"),
+                msg!("caps lock"),
+                msg!("uppercase"),
+            ])
             .scope(keyboard)
             .apply(Apply::Reload)
             .sway(
