@@ -14,7 +14,7 @@ use gtk::glib;
 use gtk::prelude::*;
 use sway_things_core::power::{ChargeLimit, LIMIT_FILE, limit};
 
-use crate::i18n::{msg, tr, trf};
+use crate::i18n::{msg, tr, trf_rich};
 use crate::widgets::CopyBlock;
 use crate::widgets::message;
 
@@ -34,7 +34,7 @@ pub fn open(
     let (window, content) = crate::widgets::region::dialog(parent, tr(msg!("Charge Limit")), false);
     window.set_default_width(560);
 
-    let intro = crate::widgets::dialog::text(&trf(
+    let intro = crate::widgets::dialog::text(trf_rich(
         msg!(
             "Sway Things can't change the system's charge limit itself. Run the command below in a \
              terminal. It writes {file}, which sets the limit now and at every start."
@@ -158,7 +158,7 @@ fn others_warning(limit: &ChargeLimit) -> Option<gtk::Box> {
     if others.is_empty() {
         return None;
     }
-    let warning = crate::widgets::dialog::text(&trf(
+    let warning = crate::widgets::dialog::text(trf_rich(
         msg!(
             "{files} sets the limit too. Remove it, or both are applied at every start and the \
              last one wins."

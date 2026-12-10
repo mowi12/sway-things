@@ -15605,7 +15605,8 @@ msgstr ""
 
 #: crates/gui/src/widgets/power/idle.rs
 #, rust-format
-msgid "After {time} without input: {command}. At the next input: {resume}"
+msgid ""
+"After {time} without input: {command}. At the next input: {resume_command}"
 msgstr ""
 
 #: crates/gui/src/widgets/power/idle.rs
@@ -16586,7 +16587,7 @@ msgstr ""
 #. the offset, such as "Berlin, Europe · CET (UTC+01:00)".
 #: crates/gui/src/widgets/region/time.rs
 #, rust-format
-msgid "{place} · {abbreviation} ({offset})"
+msgid "{city} · {abbreviation} ({offset})"
 msgstr ""
 
 #: crates/gui/src/widgets/region/time.rs

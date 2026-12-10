@@ -1015,7 +1015,7 @@ fn clash_text(clash: &Clash) -> String {
 pub(crate) fn clash_line(clash: &Clash) -> gtk::Box {
     let line = message::wrap(
         message::Kind::Warning,
-        &crate::widgets::text::wrapped(&clash_text(clash)),
+        &crate::widgets::text::wrapped(clash_text(clash)),
     );
     line.add_css_class("st-shortcut-clash");
     line

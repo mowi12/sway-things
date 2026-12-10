@@ -11,7 +11,7 @@ use sway_things_core::i18n::Text;
 
 use super::super::Placeholder;
 use super::{Action, BluetoothPage, DeviceRow, update_row, visible_text};
-use crate::i18n::{msg, tr, trf};
+use crate::i18n::{msg, tr, tr_rich, trf};
 use crate::style;
 use crate::widgets::list::{arrange, labels_in, list_row, remove_row, row, set_hint};
 
@@ -194,14 +194,14 @@ impl BluetoothPage {
             Error::Unavailable(_) => Placeholder::new(
                 "bluetooth-disabled-symbolic",
                 tr(msg!("Bluetooth isn't available")),
-                tr(msg!(
+                tr_rich(msg!(
                     "The Bluetooth service isn't running. Start it with `systemctl start \
                      bluetooth`. This page updates automatically."
                 )),
             ),
             other => Placeholder::failed(
                 tr(msg!("Bluetooth can't be read")),
-                &other.text().translated(),
+                other.text().translated(),
             ),
         };
         while let Some(child) = imp.missing.first_child() {

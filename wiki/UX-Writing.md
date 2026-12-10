@@ -72,6 +72,11 @@ decides. How strings are marked and extracted is in [CONTRIBUTING](../CONTRIBUTI
   _Change…_, _Reset Page…_. Not after one that acts at once.
 - **Names of buttons, rows and choices** in running text stand in typographic quotes: _Set “With another display on” to
   “Do nothing”_. Pages are named without quotes: _on the Displays page_.
+- **Verbatim text:** paths, commands, lines of a config and names of programs, packages and variables show in monospace.
+  A placeholder named after what it holds (`{file}`, `{path}`, `{command}`, `{line}`, `{place}`, `{program}`,
+  `{package}`, a name ending in `_command`) is verbatim by its name. A command or value written into the message itself
+  stands in backticks: _Start it with \`systemctl start cups.socket\`_. The app leaves the backticks out; the command
+  line keeps them.
 - **Typography:** typographic quotes (“ ” ‘ ’) and the apostrophe ’ are fine, as is "→" for a change of value.
 - **"For example"** instead of "e.g.", "that is" instead of "i.e.".
 

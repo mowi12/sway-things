@@ -44,7 +44,7 @@ pub use autostart::AutostartList;
 use super::SettingRow;
 use super::setting_row::tilde;
 use super::shortcuts::{GdkKeymap, clash_line, place};
-use crate::i18n::{msg, tr, trf};
+use crate::i18n::{msg, tr, trf, trf_rich};
 use crate::model::{Model, Start};
 use crate::style;
 use crate::widgets::message;
@@ -579,14 +579,14 @@ fn default_note(model: &Model, kind: Kind, note: &gtk::Box) {
     match apps.iter().find(|app| app.id == id) {
         None => note.append(&message::new(
             message::Kind::Warning,
-            &trf(
+            trf_rich(
                 msg!("{id} isn't installed, so apps take another one"),
                 &[("id", &id)],
             ),
         )),
         Some(app) if !kind.offers(app) => note.append(&message::new(
             message::Kind::Warning,
-            &trf(
+            trf(
                 msg!("{app} doesn't say it opens this, so apps take another one"),
                 &[("app", &app.name)],
             ),
@@ -604,7 +604,7 @@ fn default_note(model: &Model, kind: Kind, note: &gtk::Box) {
             if !shown.ours_wins && dirs.is_sway() && *path != mime::ours(&dirs) && now.id != id {
                 note.append(&message::new(
                     message::Kind::Warning,
-                    &trf(
+                    trf(
                         msg!(
                             "Opens with {app} instead, because {from} comes first and wins over the \
                              choice here"
@@ -632,7 +632,7 @@ pub fn desktop_note() -> gtk::Widget {
                 &[("desktop", &dirs.desktops.join(":"))],
             )
         };
-        lines.append(&crate::widgets::text::wrapped(&trf(
+        lines.append(&crate::widgets::text::wrapped(trf_rich(
             msg!(
                 "Apps don't read these choices, because {desktop}. Start sway with \
                  XDG_CURRENT_DESKTOP=sway sway, or set DesktopNames=sway in the session file of \
@@ -717,11 +717,11 @@ fn fill_runner(model: &Model, note: &gtk::Box, systemd: Option<Systemd>) {
     for line in &runners.lines {
         let place = format!("{}:{}", tilde(&line.file), line.line);
         let text = match line.runner {
-            Some(Runner::Systemd) => trf(
+            Some(Runner::Systemd) => trf_rich(
                 msg!("Your config starts them with systemd, at {place}"),
                 &[("place", &place)],
             ),
-            _ => trf(
+            _ => trf_rich(
                 msg!("Your config starts them with dex, at {place}"),
                 &[("place", &place)],
             ),

@@ -28,7 +28,7 @@ use sway_things_core::registry::Value;
 use sway_things_core::registry::environment::{PASS_SESSION_VARIABLES, PORTAL_CONFIG};
 
 use super::{DIRS, dialog_window, tilde};
-use crate::i18n::{Msg, msg, tr, trf};
+use crate::i18n::{Msg, msg, tr, trf, trf_rich};
 use crate::model::Model;
 use crate::style;
 use crate::widgets::message;
@@ -246,7 +246,7 @@ fn installed(check: &Check) -> gtk::Widget {
     for component in Component::ALL {
         if check.missing.contains(&component) {
             parts.push(
-                crate::widgets::text::dim(&trf(
+                crate::widgets::text::dim(trf_rich(
                     msg!("{package} isn't installed"),
                     &[("package", &component.package())],
                 ))
@@ -260,7 +260,7 @@ fn installed(check: &Check) -> gtk::Widget {
             }
         } else {
             parts.push(
-                crate::widgets::text::dim(&trf(
+                crate::widgets::text::dim(trf_rich(
                     msg!("{package} is installed"),
                     &[("package", &component.package())],
                 ))
@@ -282,7 +282,7 @@ fn configured(model: &Model, check: &Check, writable: bool) -> gtk::Widget {
         let backend = backend
             .clone()
             .unwrap_or_else(|| tr(msg!("none")).to_owned());
-        parts.push(crate::widgets::text::dim(&format!("{interface}: {backend}")).upcast());
+        parts.push(crate::widgets::text::dim(format!("{interface}: {backend}")).upcast());
     }
     parts.push(
         crate::widgets::text::dim(&match &check.config {
@@ -297,7 +297,7 @@ fn configured(model: &Model, check: &Check, writable: bool) -> gtk::Widget {
     let ours = DIRS.with(|dirs| dirs.as_ref().map(portals::path));
     let ours_decides = ours.is_some() && check.config == ours;
     if let Some(users) = &check.users_config {
-        parts.push(crate::widgets::text::dim(&trf(
+        parts.push(crate::widgets::text::dim(trf_rich(
             msg!(
                 "{file} is your own and stays as it is. For screen sharing, put these lines into \
                  it:"

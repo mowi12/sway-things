@@ -8,5 +8,7 @@
 //!
 //! [`Msg`]: sway_things_core::i18n::Msg
 
-pub use sway_things_core::i18n::{Msg, MsgPlural, Text, ntr, ntrf, tr, trf};
+pub use sway_things_core::i18n::{
+    Msg, MsgPlural, Rich, Text, ntr, ntrf, ntrf_rich, tr, tr_rich, trf, trf_rich,
+};
 pub use sway_things_core::{msg, msg_plural};

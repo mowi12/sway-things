@@ -28,7 +28,7 @@ use sway_things_core::scanners::{
     ScanDir, Scanner, SourceKind, save,
 };
 
-use crate::i18n::{Msg, msg, msg_plural, ntrf, tr, trf};
+use crate::i18n::{Msg, msg, msg_plural, ntrf, tr, trf, trf_rich};
 use crate::style;
 use crate::widgets::message;
 
@@ -951,9 +951,10 @@ impl ScanDialog {
                     .file_name()
                     .map(|name| name.to_string_lossy().into_owned())
                     .unwrap_or_default();
-                parts
-                    .saved_label
-                    .set_text(&trf(msg!("Saved as “{file}”"), &[("file", &name)]));
+                crate::widgets::verbatim::set(
+                    &parts.saved_label,
+                    trf_rich(msg!("Saved as “{file}”"), &[("file", &name)]),
+                );
                 parts.saved.set_visible(true);
                 parts.status.set_text("");
             }

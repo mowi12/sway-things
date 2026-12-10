@@ -24,7 +24,7 @@ use sway_things_core::power::logind::{self, Action};
 use sway_things_core::registry::{ConfigFile, Page, Setting};
 use sway_things_core::sway_outputs::Output;
 
-use crate::i18n::{msg, tr, trf};
+use crate::i18n::{msg, tr, trf_rich};
 use crate::model::Model;
 use crate::widgets::message;
 use crate::widgets::setting_row::tilde;
@@ -201,7 +201,7 @@ impl Ui {
             self.notes.append(&external_notice(&model, line));
         }
         if let Some(action) = &shown.docked {
-            let text = crate::widgets::text::wrapped(&trf(
+            let text = crate::widgets::text::wrapped(trf_rich(
                 msg!(
                     "When the lid closes with another display on, the system also does this: \
                      {action}. Set it to “Do nothing” under “Lid and Power Button” on the Power & \
@@ -247,7 +247,7 @@ fn show_section(notes: &gtk::Box, shown: bool) {
 fn external_notice(model: &Model, line: &BindLine) -> gtk::Widget {
     let place = format!("{}:{}", tilde(&line.file), line.number);
     let content = gtk::Box::new(gtk::Orientation::Vertical, 8);
-    let text = crate::widgets::text::wrapped(&trf(
+    let text = crate::widgets::text::wrapped(trf_rich(
         // TRANSLATORS: {place} is a file and line such as ~/.config/sway/config:12.
         msg!(
             "Your sway config binds the lid itself at {place}. sway runs only one of the two \

@@ -40,11 +40,11 @@ fn gallery() -> gtk::Box {
     let column = gtk::Box::new(gtk::Orientation::Vertical, 12);
     column.append(&heading("Inline"));
     for (kind, name) in KINDS {
-        column.append(&message::new(kind, &long(name)));
+        column.append(&message::new(kind, long(name)));
     }
     column.append(&heading("Framed"));
     for (kind, name) in KINDS {
-        let text = wrapped(&long(name));
+        let text = wrapped(long(name));
         column.append(&message::framed(
             kind,
             &message::blocks(&[text.upcast_ref()]),
@@ -53,7 +53,7 @@ fn gallery() -> gtk::Box {
     }
     column.append(&heading("Banner"));
     for (kind, name) in KINDS {
-        let text = wrapped(&long(name));
+        let text = wrapped(long(name));
         column.append(&message::banner(
             kind,
             &text,
@@ -73,7 +73,7 @@ fn gallery() -> gtk::Box {
     ]);
     let numbered: Vec<gtk::Box> = (1..=3)
         .map(|number| {
-            let text = wrapped(&format!("Step {number} of three."));
+            let text = wrapped(format!("Step {number} of three."));
             let button = gtk::Button::with_label("Open in Editor");
             message::step(
                 Marker::Number(number),

@@ -7,7 +7,7 @@ use gtk::glib;
 use gtk::prelude::*;
 use gtk::subclass::prelude::*;
 
-use crate::i18n::{msg, tr};
+use crate::i18n::{Rich, msg, tr};
 use crate::style;
 
 mod imp {
@@ -94,17 +94,17 @@ pub enum Size {
 
 impl Placeholder {
     /// A placeholder in place of a page's content with an icon, `title` and an explanation.
-    pub fn new(icon_name: &str, title: &str, text: &str) -> Self {
+    pub fn new(icon_name: &str, title: &str, text: impl Into<Rich>) -> Self {
         Self::sized(Size::Page, icon_name, title, text)
     }
 
     /// A page's placeholder for what failed: the error sign, `title` and `text`, which says why.
-    pub fn failed(title: &str, text: &str) -> Self {
+    pub fn failed(title: &str, text: impl Into<Rich>) -> Self {
         Self::new("dialog-error-symbolic", title, text)
     }
 
     /// A placeholder of `size` with an icon, `title` and an explanation.
-    pub fn sized(size: Size, icon_name: &str, title: &str, text: &str) -> Self {
+    pub fn sized(size: Size, icon_name: &str, title: &str, text: impl Into<Rich>) -> Self {
         let placeholder: Self = glib::Object::new();
         placeholder.set_valign(gtk::Align::Start);
         let imp = placeholder.imp();
@@ -127,11 +127,11 @@ impl Placeholder {
     }
 
     /// Shows the icon `icon_name`, `title` and `text`.
-    pub fn set(&self, icon_name: &str, title: &str, text: &str) {
+    pub fn set(&self, icon_name: &str, title: &str, text: impl Into<Rich>) {
         let imp = self.imp();
         imp.icon.set_icon_name(Some(icon_name));
         imp.title.set_text(title);
-        imp.text.set_text(text);
+        super::verbatim::set(&imp.text, text);
     }
 
     /// The placeholder for a page that isn't built yet.

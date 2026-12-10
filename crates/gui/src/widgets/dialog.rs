@@ -45,7 +45,7 @@ pub fn content() -> gtk::Box {
 
 /// A paragraph of a dialog's text: wrapped, aligned to the start, its lines no longer than 60
 /// characters.
-pub fn text(text: &str) -> gtk::Label {
+pub fn text(text: impl Into<crate::i18n::Rich>) -> gtk::Label {
     let label = crate::widgets::text::wrapped(text);
     label.set_max_width_chars(60);
     label

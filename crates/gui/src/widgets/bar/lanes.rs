@@ -33,7 +33,7 @@ use sway_things_core::registry::{Value, bar as keys};
 
 use super::preview::{group_title, item_missing, item_sample, item_title, spoken};
 use super::{Ctx, dialog, follow_present, picker};
-use crate::i18n::{Msg, msg, msg_plural, ntrf, tr, trf};
+use crate::i18n::{Msg, msg, msg_plural, ntrf, tr, tr_rich, trf};
 use crate::widgets::message;
 use crate::widgets::toast::Toast;
 
@@ -222,7 +222,7 @@ impl Lanes {
 
 /// The tip that items combine into one pill, until there is a group or it is put away.
 fn tip() -> gtk::Box {
-    let label = crate::widgets::text::wrapped(tr(msg!(
+    let label = crate::widgets::text::wrapped(tr_rich(msg!(
         "Tip: drag an item onto another to combine them into one pill. A group can also show \
          its other items only on hover."
     )));

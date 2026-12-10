@@ -21,7 +21,7 @@ use sway_things_core::bar::process::{self, Edit, Handover, Starter, TakesEffect}
 use sway_things_core::bar::{Backend, WaybarFiles, tilde};
 use sway_things_core::registry::{Value, bar as keys};
 
-use crate::i18n::{Msg, msg, tr, trf};
+use crate::i18n::{Msg, Rich, msg, tr, tr_rich, trf, trf_rich};
 use crate::model::Model;
 use crate::widgets::message;
 use crate::widgets::{CopyBlock, CopyKind};
@@ -308,7 +308,7 @@ impl Status {
         for (file, line) in &reads.swaybars {
             if backend != Backend::None {
                 self.note(
-                    &trf(
+                    trf_rich(
                         msg!(
                             "Your sway config starts swaybar too, at {place}. Remove that bar \
                              block, or both bars show."
@@ -369,7 +369,7 @@ impl Status {
         };
         let (installed, problem) = (reads.installed, reads.problem);
         if let Some(problem) = problem {
-            self.note(&problem.text().translated(), true);
+            self.note(problem.text().translated(), true);
         }
         let state = if ours {
             tr(msg!("waybar runs with the config of Sway Things"))
@@ -407,7 +407,7 @@ impl Status {
             self.note_done(tr(msg!("waybar read the config of Sway Things again")));
         }
         self.import_line(model, found);
-        let written = crate::widgets::text::dim(&trf(
+        let written = crate::widgets::text::dim(trf_rich(
             msg!("Written to {config} and {style}"),
             &[
                 ("config", &tilde(&files.config())),
@@ -490,7 +490,7 @@ impl Status {
     fn handover_steps(&self, model: &Model, edit: &Handover) {
         let place = format!("{}:{}", tilde(&edit.line.file), edit.line.line);
         self.note(
-            &trf(
+            trf_rich(
                 msg!(
                     "Your sway config starts its own waybar at {place}, so the bar set up here \
                      doesn't show. Sway Things never changes your files, so make the change \
@@ -501,12 +501,12 @@ impl Status {
             true,
         );
         let what = match edit.edit {
-            Edit::RemoveBar => tr(msg!(
+            Edit::RemoveBar => tr_rich(msg!(
                 "the whole bar { … } block with swaybar_command waybar (sway runs that command \
                  without options, so it can't use the files of Sway Things)"
             ))
-            .to_owned(),
-            Edit::Replace(_) => trf(msg!("line {line}"), &[("line", &edit.line.line)]),
+            .clone(),
+            Edit::Replace(_) => trf_rich(msg!("line {line}"), &[("line", &edit.line.line)]),
         };
         let mut steps = Vec::new();
         let commands = self.reads.borrow().handover.clone();
@@ -514,7 +514,7 @@ impl Status {
             steps.push(message::step(
                 message::Marker::Number(steps.len() + 1),
                 &[
-                    crate::widgets::text::wrapped(&trf(
+                    crate::widgets::text::wrapped(trf(
                         msg!(
                             "Run this in a terminal. It keeps a copy of your config next to it, \
                              ending in .bak-sway-things, and puts # in front of {what}:"
@@ -619,7 +619,7 @@ impl Status {
             }
             Starter::Exec(line) | Starter::SwaybarCommand(line) if line.ours => {
                 self.note(
-                    &trf(
+                    trf_rich(
                         msg!(
                             "Your sway config starts waybar with the files of Sway Things at \
                              {place}"
@@ -668,7 +668,7 @@ impl Status {
             }
             Starter::Maybe(line) => {
                 self.note(
-                    &trf(
+                    trf_rich(
                         msg!(
                             "Your sway config runs something at {place} that may start waybar. \
                              Sway Things can't tell, so it doesn't start a second one. To use the \
@@ -690,7 +690,7 @@ impl Status {
     /// commands that disable the service and enable it again.
     fn unit_notes(&self, starter: &Starter, files: &WaybarFiles) {
         self.note(
-            &trf(
+            trf_rich(
                 msg!(
                     "waybar runs as a systemd service. Point it at the files of Sway \
                      Things with a drop-in: run {command} and add:"
@@ -715,7 +715,7 @@ impl Status {
     /// runs (`ours`).
     fn taken_over(&self, model: &Model, line: &sway_things_core::bar::process::Line, ours: bool) {
         self.note(
-            &trf(
+            trf_rich(
                 msg!(
                     "Your bar at {place} shows Sway Things' Waybar, because 75-bar.conf gives it \
                      another program. Your sway config stays as it is."
@@ -737,12 +737,11 @@ impl Status {
             return;
         };
         let line = gtk::Box::new(gtk::Orientation::Horizontal, 12);
-        let label = gtk::Label::new(Some(&trf(
+        let label = crate::widgets::text::wrapped(trf_rich(
             msg!("Your waybar config: {file}"),
             &[("file", &tilde(&found.config))],
-        )));
+        ));
         label.set_hexpand(true);
-        crate::widgets::text::wrap(&label);
         line.append(&label);
         let button = gtk::Button::with_label(tr(msg!("Import as Starting Point…")));
         button.set_tooltip_text(Some(tr(msg!("Reads your config; changes nothing in it"))));
@@ -757,7 +756,7 @@ impl Status {
     }
 
     /// A line of text; a warning with an icon.
-    fn note(&self, text: &str, warning: bool) {
+    fn note(&self, text: impl Into<Rich>, warning: bool) {
         if warning {
             self.attention.set(true);
         }

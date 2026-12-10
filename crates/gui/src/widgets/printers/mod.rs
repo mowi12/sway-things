@@ -39,7 +39,7 @@ use sway_things_core::printers::{Bus, Cups, Endpoint, Error, Snapshot, Watch};
 
 use super::list::{heading, hint, labels_in, remove_row, section};
 use super::{Placeholder, search_button};
-use crate::i18n::{msg, tr};
+use crate::i18n::{Rich, msg, tr, tr_rich};
 use crate::style;
 
 /// How often the page asks CUPS whether its state changed while it is on screen.
@@ -133,7 +133,7 @@ mod imp {
         /// Shown instead of the controls while CUPS can't be reached.
         pub missing: gtk::Box,
         /// The icon, title and text the placeholder in `missing` was built with.
-        pub missing_shown: RefCell<Option<(String, String, String)>>,
+        pub missing_shown: RefCell<Option<(String, String, crate::i18n::Rich)>>,
         /// The sections.
         pub controls: gtk::Box,
         /// The error of the last action that failed.
@@ -583,24 +583,23 @@ impl PrintersPage {
                     Error::Unavailable(_) => (
                         "printer-error-symbolic",
                         tr(msg!("CUPS isn't running")),
-                        tr(msg!(
+                        tr_rich(msg!(
                             "The printing service isn't running. Start it with `systemctl start \
                              cups.socket`. This page updates automatically."
-                        ))
-                        .to_owned(),
+                        )),
                     ),
                     Error::Remote(_) => (
                         "printer-network-symbolic",
                         tr(msg!("Printers are on another computer")),
-                        error.text().translated(),
+                        error.text().rich(),
                     ),
                     _ => (
                         "printer-error-symbolic",
                         tr(msg!("The printers can't be read")),
-                        error.text().translated(),
+                        error.text().rich(),
                     ),
                 };
-                self.show_missing(icon, title, &text);
+                self.show_missing(icon, title, text);
             }
         }
     }
@@ -608,9 +607,10 @@ impl PrintersPage {
     /// Shows the placeholder with `icon`, `title` and `text` instead of the printers; the
     /// scanners stay. It is only built again when one of them changes, so every poll doesn't
     /// make a screen reader read it again.
-    pub(super) fn show_missing(&self, icon: &str, title: &str, text: &str) {
+    pub(super) fn show_missing(&self, icon: &str, title: &str, text: impl Into<Rich>) {
         let imp = self.imp();
-        let wanted = (icon.to_owned(), title.to_owned(), text.to_owned());
+        let text = text.into();
+        let wanted = (icon.to_owned(), title.to_owned(), text.clone());
         if imp.missing_shown.borrow().as_ref() != Some(&wanted) {
             while let Some(child) = imp.missing.first_child() {
                 imp.missing.remove(&child);

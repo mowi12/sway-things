@@ -30,7 +30,7 @@ use sway_things_core::registry::{ConfigFile, Page, Registry, Setting};
 
 use super::SettingRow;
 use super::setting_row::tilde;
-use crate::i18n::{Msg, msg, tr, trf};
+use crate::i18n::{Msg, msg, tr, trf, trf_rich};
 use crate::model::Model;
 use crate::widgets::message;
 
@@ -348,7 +348,7 @@ fn note_for(model: &Model, shown: &Shown) -> Option<gtk::Widget> {
         .upcast(),
         Shown::External(line) => external_notice(model, line).upcast(),
         Shown::Foreign(foreign) => {
-            let text = crate::widgets::text::wrapped(&trf(
+            let text = crate::widgets::text::wrapped(trf_rich(
                 msg!(
                     "{program} already runs as process {pid}, started by a systemd unit or by \
                      hand. Only one night light can change the colors, so the settings here wait \
@@ -359,7 +359,7 @@ fn note_for(model: &Model, shown: &Shown) -> Option<gtk::Widget> {
             message::framed(message::Kind::Warning, &text, &[]).upcast()
         }
         Shown::Runs(tool) => {
-            crate::widgets::text::dim(&trf(RUNS, &[("tool", &tool.name())])).upcast()
+            crate::widgets::text::dim(trf(RUNS, &[("tool", &tool.name())])).upcast()
         }
         Shown::Problem(problem) => message::new(message::Kind::Error, problem).upcast(),
         Shown::Starts => crate::widgets::text::dim(tr(STARTS)).upcast(),
@@ -370,7 +370,7 @@ fn note_for(model: &Model, shown: &Shown) -> Option<gtk::Widget> {
 /// The notice about a line of the user's config that starts a night light, with a button that
 /// opens it in the editor.
 fn external_notice(model: &Model, line: &StartLine) -> gtk::Box {
-    let text = crate::widgets::text::wrapped(&trf(
+    let text = crate::widgets::text::wrapped(trf_rich(
         // TRANSLATORS: {place} is a file and line such as ~/.config/sway/config:12, {line} the
         // line as written.
         msg!(

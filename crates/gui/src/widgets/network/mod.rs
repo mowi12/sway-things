@@ -33,7 +33,7 @@ use sway_things_core::network::{
 };
 
 use super::{Placeholder, search_button};
-use crate::i18n::{msg, tr, trf};
+use crate::i18n::{Rich, msg, tr, tr_rich, trf};
 use crate::style;
 use crate::widgets::list::{
     heading, hint, labels_in, list_row, plain_row, row, section, style_heading,
@@ -526,7 +526,7 @@ impl NetworkPage {
         message::fill(
             &imp.portal,
             message::Kind::Info,
-            &crate::widgets::text::wrapped(tr(msg!("This network wants you to sign in"))),
+            &crate::widgets::text::wrapped(tr_rich(msg!("This network wants you to sign in"))),
             &[&imp.portal_open],
         );
         imp.portal.set_margin_bottom(16);
@@ -702,18 +702,15 @@ impl NetworkPage {
                 let (title, text) = match error {
                     Error::Unavailable(_) => (
                         tr(msg!("NetworkManager isn't running")),
-                        tr(msg!(
+                        tr_rich(msg!(
                             "The network service isn't running. Start it with `systemctl start \
                              NetworkManager`. This page updates automatically."
                         ))
-                        .to_owned(),
+                        .clone(),
                     ),
-                    other => (
-                        tr(msg!("The network can't be read")),
-                        other.text().translated(),
-                    ),
+                    other => (tr(msg!("The network can't be read")), other.text().rich()),
                 };
-                self.show_missing("network-offline-symbolic", title, &text, false);
+                self.show_missing("network-offline-symbolic", title, text, false);
                 self.update_scan();
                 return;
             }
@@ -853,7 +850,7 @@ impl NetworkPage {
         off.is_visible().then(|| labels_in(off.upcast_ref()))
     }
 
-    fn show_missing(&self, icon: &str, title: &str, text: &str, turn_on: bool) {
+    fn show_missing(&self, icon: &str, title: &str, text: impl Into<Rich>, turn_on: bool) {
         let imp = self.imp();
         while let Some(child) = imp.missing.first_child() {
             imp.missing.remove(&child);
