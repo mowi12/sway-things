@@ -308,7 +308,8 @@ request and never a gate on a number, since both measures point to gaps rather t
 
 The report job comments the missed and timed-out mutants and the files with the least coverage on the open issue _Weekly
 test quality report_, or opens one; the full results are the run's artifacts. Turn the findings worth a test into issues
-of their own and close the report, and the next one opens a new issue. Locally, run a slice or the changed lines with
+of their own and close the report, and the next one opens a new issue. A part whose job failed before it wrote anything
+still gets its section, saying it has no results. Locally, run a slice or the changed lines with
 `scripts/quality.sh mutants …` (it needs the temporary directory outside `$HOME`, which a doctor test expects, and
 several GB in it) or the coverage with `scripts/quality.sh coverage DIR`.
 

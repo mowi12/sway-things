@@ -130,4 +130,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: scripts/quality.sh report "$RUNNER_TEMP/quality"
+          QUALITY_SLICE: ${{ inputs.slice }}
+        # 4: the slice's parts in the matrix of the mutants job.
+        run: |
+          if [[ -z $QUALITY_SLICE ]]; then
+            unset QUALITY_SLICE
+          fi
+          scripts/quality.sh report "$RUNNER_TEMP/quality" 4

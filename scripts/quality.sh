@@ -12,9 +12,10 @@
 #   mutants changed SINCE DIR    the mutants in the lines of the core changed since SINCE (`7 days ago`), in a random
 #                                order
 #   coverage DIR                 the workspace's tests that run anywhere, with coverage: an HTML report and a summary
-#   report DIR [--dry-run]       the findings in DIR as a comment on the open issue "Weekly test quality report", or a
+#   report DIR JOBS [--dry-run]  the findings in DIR as a comment on the open issue "Weekly test quality report", or a
 #                                new one; with --dry-run, only print it. DIR holds the outputs of the steps above:
-#                                mutants-changed/, mutants-slice-JOB/ and coverage/
+#                                mutants-changed/, mutants-slice-JOB/ for each of the JOBS parts, and coverage/; a part
+#                                missing there, because its job failed before it wrote anything, is named without results
 #
 # A mutants run stops after QUALITY_MINUTES (default 300) and keeps what it tested, so a job ends inside its timeout.
 #
@@ -36,7 +37,7 @@ readonly title="Weekly test quality report"
 readonly list_lines=150
 
 usage() {
-  echo "usage: $0 mutants slice JOB JOBS DIR | mutants changed SINCE DIR | coverage DIR | report DIR [--dry-run]" >&2
+  echo "usage: $0 mutants slice JOB JOBS DIR | mutants changed SINCE DIR | coverage DIR | report DIR JOBS [--dry-run]" >&2
   exit 2
 }
 
@@ -58,18 +59,29 @@ mutants() {
   esac
 }
 
+# The slice to test: QUALITY_SLICE, or the one of this week.
+this_slice() {
+  local slice=${QUALITY_SLICE:-$(($(date +%s) / 604800 % slices))}
+  if [[ ! $slice =~ ^[0-9]+$ ]] || ((slice >= slices)); then
+    echo "error: QUALITY_SLICE must be from 0 to $((slices - 1))" >&2
+    exit 2
+  fi
+  echo "$slice"
+}
+
+# What part JOB of JOBS of SLICE tests, the heading of its section in the report.
+slice_part() {
+  echo "slice $(($3 + 1)) of $slices, part $(($1 + 1)) of $2"
+}
+
 mutants_slice() {
   local job=$1 jobs=$2 dir=$3 slice
   if [[ ! $job =~ ^[0-9]+$ || ! $jobs =~ ^[1-9][0-9]*$ ]] || ((job >= jobs)); then
     usage
   fi
-  slice=${QUALITY_SLICE:-$(($(date +%s) / 604800 % slices))}
-  if [[ ! $slice =~ ^[0-9]+$ ]] || ((slice >= slices)); then
-    echo "error: QUALITY_SLICE must be from 0 to $((slices - 1))" >&2
-    exit 2
-  fi
+  slice=$(this_slice)
   mkdir -p "$dir"
-  echo "slice $((slice + 1)) of $slices, part $((job + 1)) of $jobs" >"$dir/what"
+  slice_part "$job" "$jobs" "$slice" >"$dir/what"
   # A fixed order, so each slice holds the same mutants every time.
   mutants "$dir" --no-shuffle --shard "$((slice * jobs + job))/$((slices * jobs))" --sharding round-robin
 }
@@ -77,6 +89,8 @@ mutants_slice() {
 mutants_changed() {
   local since=$1 dir=$2 base diff
   mkdir -p "$dir"
+  # Written first, so the report names this part even when it fails here.
+  echo "the lines of the core changed since $since" >"$dir/what"
   base=$(git rev-list -1 --before="$since" HEAD)
   if [[ -z $base ]]; then
     echo "error: no commit before $since; a shallow clone holds only the newest ones" >&2
@@ -175,17 +189,31 @@ coverage_section() {
   echo
 }
 
+# The section for a part whose job left nothing to report: WHAT is what it would have tested.
+missing_section() {
+  printf '### Mutants: %s\n\nNo results: the job failed before it wrote anything; its log is in the run.\n\n' "$1"
+}
+
 report() {
-  local dir=$1 dry_run=${2-} run body section existing
-  if [[ -n $dry_run && $dry_run != --dry-run ]]; then
+  local dir=$1 jobs=$2 dry_run=${3-} run body slice job section existing
+  if [[ ! $jobs =~ ^[1-9][0-9]*$ ]] || [[ -n $dry_run && $dry_run != --dry-run ]]; then
     usage
   fi
+  slice=$(this_slice)
   run=${RUN_URL:-a local run}
   body="The weekly measurement of the tests, in $run (commit ${GITHUB_SHA:-$(git rev-parse HEAD)}). A missed mutant is a change no test notices; uncovered code runs in no test. Each is a lead for a test, not a target: some are fine as they are."$'\n\n'
-  shopt -s nullglob
-  for section in "$dir"/mutants-changed "$dir"/mutants-slice-*; do
+  # Every part the workflow runs gets a section, so a failed job never goes unnoticed.
+  if [[ -f $dir/mutants-changed/what ]]; then
+    body+=$(mutants_section "$dir/mutants-changed")$'\n\n'
+  else
+    body+=$(missing_section "the lines of the core changed in the last week")$'\n\n'
+  fi
+  for ((job = 0; job < jobs; job++)); do
+    section=$dir/mutants-slice-$job
     if [[ -f $section/what ]]; then
       body+=$(mutants_section "$section")$'\n\n'
+    else
+      body+=$(missing_section "$(slice_part "$job" "$jobs" "$slice")")$'\n\n'
     fi
   done
   body+=$(coverage_section "$dir/coverage")
@@ -251,10 +279,10 @@ case "${1-}" in
     coverage "$2"
     ;;
   report)
-    if (($# != 2 && $# != 3)); then
+    if (($# != 3 && $# != 4)); then
       usage
     fi
-    report "$2" "${3-}"
+    report "$2" "$3" "${4-}"
     ;;
   *) usage ;;
 esac
