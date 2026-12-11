@@ -164,7 +164,7 @@ fn cursor() -> Vec<Setting> {
             .group(group.0, group.1)
             .title(msg!("Theme"))
             .subtitle(msg!(
-                "Also for GTK apps; other apps get it when they start again"
+                "Also for GTK apps. Other apps follow when they start again."
             ))
             .keywords(&[
                 msg!("cursor"),
@@ -278,9 +278,9 @@ fn cursor() -> Vec<Setting> {
 fn tablets() -> Vec<Setting> {
     vec![
         Setting::text(TABLET_MAP, Page::CursorTablet, MAP_AUTOMATIC)
-            .section(msg!("Drawing tablet"))
-            .title(msg!("Screen"))
-            .subtitle(msg!("The screen the tablet's surface covers"))
+            .section(msg!("Drawing Tablet"))
+            .title(msg!("Display"))
+            .subtitle(msg!("The display the tablet's surface covers"))
             .keywords(&[
                 msg!("tablet"),
                 msg!("wacom"),
@@ -300,7 +300,7 @@ fn tablets() -> Vec<Setting> {
             )
             .build(),
         Setting::choice(TABLET_TOOL_MODE, Page::CursorTablet, "absolute", TOOL_MODES)
-            .section(msg!("Drawing tablet"))
+            .section(msg!("Drawing Tablet"))
             .title(msg!("Pen moves the pointer"))
             .subtitle(msg!(
                 "Like a pen points at a spot on the screen, or like a mouse pushes the pointer"
@@ -330,8 +330,8 @@ fn tablets() -> Vec<Setting> {
             .build(),
         Setting::text(TOUCH_MAP, Page::CursorTablet, MAP_AUTOMATIC)
             .section(msg!("Touchscreen"))
-            .title(msg!("Screen"))
-            .subtitle(msg!("The screen your touches land on"))
+            .title(msg!("Display"))
+            .subtitle(msg!("The display your touches land on"))
             .keywords(&[
                 msg!("touchscreen"),
                 msg!("touch"),

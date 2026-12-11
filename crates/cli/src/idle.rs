@@ -86,10 +86,7 @@ pub(super) fn report(synced: &Synced, external: bool, err: &mut Stream<'_>) {
             err,
             "{}",
             trf(
-                msg!(
-                    "A swayidle of your own runs already (process {pid}), so Sway Things starts \
-                     none"
-                ),
+                msg!("Your own swayidle already runs as process {pid}, so Sway Things starts none"),
                 &[("pid", &foreign.pid)],
             )
         );

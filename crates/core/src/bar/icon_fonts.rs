@@ -103,12 +103,12 @@ impl Missing {
         let font = self.font.name();
         let message = match (self.items.is_empty(), &self.family) {
             (false, _) => Text::new(msg!(
-                "The bar shows icons of {font}, which isn't installed: {items} show boxes."
+                "The bar shows icons of {font}, which isn't installed, so {items} show boxes."
             ))
             .arg("font", font)
             .text("items", Text::data(self.items.join(", "))),
             (true, Some(family)) => Text::new(msg!(
-                "The bar's font names {family}, which isn't installed: its icons show as boxes."
+                "The bar's font names {family}, which isn't installed, so its icons show as boxes."
             ))
             .text("family", Text::data(family.clone())),
             (true, None) => {

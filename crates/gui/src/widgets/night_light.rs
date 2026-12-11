@@ -8,7 +8,7 @@
 //!   with fixed times, no day temperature while it is always on), and _Tool_ only while both
 //!   wlsunset and gammastep are installed; the latitude and longitude are number fields;
 //! - below the switch: without a tool, the command that installs one; while the user's config
-//!   starts a night light, or one of the user's own runs, that line with _Open config in editor_
+//!   starts a night light, or one of the user's own runs, that line with _Open Config in Editor_
 //!   and how to hand over, the rows locked; else whether it runs, or why not;
 //! - below the location, the time zone and its place.
 //!
@@ -39,11 +39,11 @@ const ZONE_NOTE: &str = "st-night-light-zone";
 
 // Messages used inside closures, which xgettext can't look into: they are marked out here.
 /// That the tool runs.
-const RUNS: Msg = msg!("Runs with {tool}.");
+const RUNS: Msg = msg!("Runs with {tool}");
 /// That the tool doesn't run yet.
-const STARTS: Msg = msg!("Starts once you stop changing the settings.");
+const STARTS: Msg = msg!("Starts once you stop changing the settings");
 /// The place of the time zone.
-const ZONE_PLACE: Msg = msg!("Time zone {zone}: {latitude}° {north}, {longitude}° {east}.");
+const ZONE_PLACE: Msg = msg!("Time zone {zone}: {latitude}° {north}, {longitude}° {east}");
 
 /// The generated files the page writes to: the hook that starts the night light.
 pub fn files(page: Page) -> Vec<ConfigFile> {
@@ -350,9 +350,9 @@ fn note_for(model: &Model, shown: &Shown) -> Option<gtk::Widget> {
         Shown::Foreign(foreign) => {
             let text = crate::widgets::text::wrapped(&trf(
                 msg!(
-                    "{program} runs already (process {pid}), started outside Sway Things, by a \
-                     systemd unit or by hand. Only one night light can change the colors, so the \
-                     settings here wait until it ends; then turn the night light on here."
+                    "{program} already runs as process {pid}, started by a systemd unit or by \
+                     hand. Only one night light can change the colors, so the settings here wait \
+                     until it ends. Then turn the night light on here."
                 ),
                 &[("program", &foreign.program), ("pid", &foreign.pid)],
             ));
@@ -374,9 +374,9 @@ fn external_notice(model: &Model, line: &StartLine) -> gtk::Box {
         // TRANSLATORS: {place} is a file and line such as ~/.config/sway/config:12, {line} the
         // line as written.
         msg!(
-            "Your config starts a night light itself ({place}: {line}). Only one night light can \
-             change the colors, so the settings here are off. To set the night light here, \
-             remove that line, then turn the night light on here."
+            "Your config starts a night light itself, at {place}: {line}. Only one night light can \
+             change the colors, so the settings here are off. To set the night light here, remove \
+             that line, then turn the night light on here."
         ),
         &[
             ("place", &format!("{}:{}", tilde(&line.file), line.number)),

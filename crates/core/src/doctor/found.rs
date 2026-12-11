@@ -133,7 +133,7 @@ impl FixError {
     pub fn text(&self) -> Text {
         match self {
             Self::NoCompositor => msg!(
-                "it isn't known which compositor to generate for: no sway session runs, and \
+                "it isn't known which compositor to generate for, because no sway session runs and \
                  `sway --version` names none"
             )
             .into(),

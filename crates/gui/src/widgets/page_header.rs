@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! The header at the top of a page: title and one-line description, and optionally a button at
-//! the end (Reset page…).
+//! the end (Reset Page…).
 
 use gtk::glib;
 use gtk::prelude::*;

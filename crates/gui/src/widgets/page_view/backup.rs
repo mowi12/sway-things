@@ -167,7 +167,7 @@ fn history_summary(state: &State) -> String {
                 ],
             ),
             None => tr(msg!(
-                "No snapshots yet: one is taken each time the settings are saved"
+                "No snapshots yet. One is taken each time the settings are saved."
             ))
             .to_owned(),
         },
@@ -230,7 +230,7 @@ fn show_history(from: &gtk::Button, model: &Model) {
             if entries.is_empty() {
                 content.append(&crate::widgets::text::styled(
                     tr(msg!(
-                        "No snapshots yet: one is taken each time the settings are saved"
+                        "No snapshots yet. One is taken each time the settings are saved."
                     )),
                     &[style::DIM],
                 ));
@@ -259,7 +259,7 @@ fn entry_row(
     details.set_margin_top(6);
     details.set_margin_start(18);
     let lines = match &entry.differences {
-        None => vec![tr(msg!("This snapshot can’t be read.")).to_owned()],
+        None => vec![tr(msg!("This snapshot can’t be read")).to_owned()],
         Some(differences) if differences.is_empty() => {
             vec![tr(msg!("Same as now")).to_owned()]
         }
@@ -387,13 +387,13 @@ fn changes_detail(lines: &[String], keys: &[ChangedKey]) -> String {
     text.push_str("\n\n");
     if !risky.is_empty() {
         text.push_str(&trf(
-            msg!("These can lock you out: {settings}."),
+            msg!("These can lock you out: {settings}"),
             &[("settings", &risky.join(", "))],
         ));
         text.push(' ');
     }
     text.push_str(tr(msg!(
-        "The settings are replaced at once and reverted unless you keep them."
+        "The settings are replaced at once and reverted unless you keep them"
     )));
     text
 }
@@ -515,7 +515,7 @@ fn confirm_import(window: &gtk::Window, model: &Model, text: String) {
         Ok(imported) => imported,
         Err(error) => {
             model.emit_problem(&trf(
-                msg!("The settings weren’t imported: {error}."),
+                msg!("The settings weren’t imported: {error}"),
                 &[("error", &error.text().translated())],
             ));
             return;
@@ -533,7 +533,7 @@ fn confirm_import(window: &gtk::Window, model: &Model, text: String) {
         })
         .collect();
     let mut detail = if keys.is_empty() {
-        tr(msg!("The file holds the settings you have now.")).to_owned()
+        tr(msg!("The file holds the settings you have now")).to_owned()
     } else {
         changes_detail(&lines, &keys)
     };
@@ -545,7 +545,7 @@ fn confirm_import(window: &gtk::Window, model: &Model, text: String) {
             .collect();
         detail.push_str("\n\n");
         detail.push_str(&trf(
-            msg!("Left out, as Sway Things doesn’t know them: {entries}"),
+            msg!("Left out, because Sway Things doesn’t know them: {entries}"),
             &[("entries", &ignored.join("; "))],
         ));
     }

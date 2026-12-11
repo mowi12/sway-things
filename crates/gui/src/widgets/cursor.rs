@@ -89,7 +89,7 @@ fn size_choices(model: &Model) -> Vec<(String, String)> {
 fn screen_choices(model: &Model) -> Vec<(String, String)> {
     let mut choices = vec![
         (MAP_AUTOMATIC.to_owned(), tr(msg!("Automatic")).to_owned()),
-        (MAP_DESKTOP.to_owned(), tr(msg!("All screens")).to_owned()),
+        (MAP_DESKTOP.to_owned(), tr(msg!("All displays")).to_owned()),
     ];
     choices.extend(model.output_choices());
     choices

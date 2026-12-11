@@ -44,12 +44,12 @@ impl WorkspaceGaps {
     pub fn new(model: &Model) -> Self {
         let workspaces = gtk::Box::new(gtk::Orientation::Vertical, 12);
         let entry = gtk::Entry::new();
-        entry.set_placeholder_text(Some(tr(msg!("Workspace name, e.g. 3 or 3: mail"))));
+        entry.set_placeholder_text(Some(tr(msg!("Workspace name, for example 3 or 3: mail"))));
         entry.set_hexpand(true);
         entry.update_property(&[gtk::accessible::Property::Label(tr(msg!(
             "Name of the workspace to give gaps of its own"
         )))]);
-        let add = gtk::Button::with_label(tr(msg!("Add workspace")));
+        let add = gtk::Button::with_label(tr(msg!("Add Workspace")));
         add.set_tooltip_text(Some(tr(msg!(
             "Give the workspace gaps of its own, starting from those of every workspace"
         ))));

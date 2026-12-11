@@ -467,7 +467,7 @@ impl SettingRow {
     }
 
     /// Opens the file with the line of the user's config in the user's text editor, at the line,
-    /// as _Open config in editor_ in the ⋮ menu does.
+    /// as _Open Config in Editor_ in the ⋮ menu does.
     pub fn open_config(&self) {
         let Some((file, line)) = self
             .imp()
@@ -669,7 +669,7 @@ impl SettingRow {
             if !note.is_empty() {
                 note.push_str(" \u{b7} ");
             }
-            note.push_str(tr(msg!("On for now: no other display was on")));
+            note.push_str(tr(msg!("On for now, because no other display was on")));
         }
         imp.note.set_text(&note);
         imp.note.set_visible(!note.is_empty());

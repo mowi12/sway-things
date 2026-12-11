@@ -525,7 +525,7 @@ impl Window {
         imp.welcome.update(&status);
         if imp.welcome_dismissed.get() {
             imp.status_text.set_text(tr(msg!(
-                "Not enabled yet: add one line to your sway config to change settings."
+                "Not set up yet. Add one line to your sway config to change settings."
             )));
             imp.status_button.set_label(tr(msg!("Show instructions")));
             imp.status.set_reveal_child(true);
@@ -693,16 +693,16 @@ impl Window {
             })
             .unwrap_or_default();
         let mut detail = tr(msg!(
-            "Sway reads its config again. Open windows stay; the bars start again and \
-             exec_always lines run again."
+            "Sway reads its config again. Open windows stay, the bars start again and exec_always \
+             lines run again."
         ))
         .to_owned();
         if !relogin.is_empty() {
             let relogin_text = ntrf(
                 msg_plural!(
-                    "{settings} changed, which sway only reads at login: until you log in again, \
+                    "{settings} changed, which sway only reads at login. Until you log in again, \
                      sway reports its line as an error after the reload.",
-                    "{settings} changed, which sway only reads at login: until you log in again, \
+                    "{settings} changed, which sway only reads at login. Until you log in again, \
                      sway reports their lines as an error after the reload."
                 ),
                 relogin.len(),

@@ -34,7 +34,7 @@ const STYLES: &[Choice] = &[
 
 const ANTIALIASING_MODES: &[Choice] = &[
     Choice::new("grayscale", msg!("Standard (grayscale)")),
-    Choice::new("rgba", msg!("Subpixel (for LCD screens)")),
+    Choice::new("rgba", msg!("Subpixel (for LCD displays)")),
     Choice::new("none", msg!("None")),
 ];
 
@@ -97,8 +97,8 @@ pub(super) fn settings() -> Vec<Setting> {
             .section(msg!("Style"))
             .title(msg!("GTK theme"))
             .subtitle(msg!(
-                "For GTK apps without libadwaita, which don't follow the style: pick a dark theme \
-                 for them too"
+                "For GTK apps without libadwaita, which don't follow the style. Pick a dark theme \
+                 for them too."
             ))
             .keywords(&[
                 msg!("theme"),
@@ -184,7 +184,7 @@ pub(super) fn settings() -> Vec<Setting> {
             "grayscale",
             ANTIALIASING_MODES,
         )
-        .section(msg!("Font rendering"))
+        .section(msg!("Font Rendering"))
         .title(msg!("Smoothing"))
         .subtitle(msg!("How the edges of letters are smoothed"))
         .keywords(&[
@@ -197,10 +197,11 @@ pub(super) fn settings() -> Vec<Setting> {
         .gsettings(INTERFACE, "font-antialiasing")
         .build(),
         Setting::choice("look.hinting", Page::AppsLookFeel, "slight", HINTING_MODES)
-            .section(msg!("Font rendering"))
+            .section(msg!("Font Rendering"))
             .title(msg!("Hinting"))
             .subtitle(msg!(
-                "Fits letters to the pixel grid: sharper, but less true to their shape"
+                "Fits letters to the pixel grid, which makes them sharper but less true to their \
+                 shape"
             ))
             .keywords(&[msg!("font rendering"), msg!("sharp"), msg!("crisp")])
             .gsettings(INTERFACE, "font-hinting")
@@ -211,10 +212,10 @@ pub(super) fn settings() -> Vec<Setting> {
             "rgb",
             SUBPIXEL_ORDERS,
         )
-        .section(msg!("Font rendering"))
+        .section(msg!("Font Rendering"))
         .title(msg!("Subpixel order"))
         .subtitle(msg!(
-            "The order of the color stripes in a pixel of your screen; most are RGB"
+            "The order of the color stripes in a pixel of your display. Most are RGB."
         ))
         .keywords(&[
             msg!("font rendering"),

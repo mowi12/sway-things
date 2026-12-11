@@ -140,7 +140,7 @@ impl Placeholder {
             "emblem-system-symbolic",
             tr(msg!("Not built yet")),
             tr(msg!(
-                "This page is planned for a later version of Sway Things."
+                "This page is planned for a later version of Sway Things"
             )),
         )
     }

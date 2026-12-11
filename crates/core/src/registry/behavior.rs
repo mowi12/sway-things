@@ -30,7 +30,7 @@ const FOCUS_FOLLOWS_MOUSE_CHOICES: &[Choice] = &[
 
 const MOUSE_WARPING: &str = "behavior.mouse_warping";
 const MOUSE_WARPING_CHOICES: &[Choice] = &[
-    Choice::new("output", msg!("Onto the screen that gets the focus")),
+    Choice::new("output", msg!("Onto the display that gets the focus")),
     Choice::new("container", msg!("Into the window that gets the focus")),
     Choice::new("none", msg!("Never")),
 ];
@@ -40,7 +40,7 @@ const FOCUS_WRAPPING_CHOICES: &[Choice] = &[
     Choice::new("yes", msg!("Wraps to the first window")),
     Choice::new("no", msg!("Stays at the last window")),
     Choice::new("force", msg!("Wraps inside every container")),
-    Choice::new("workspace", msg!("Wraps, never to another screen")),
+    Choice::new("workspace", msg!("Wraps, never to another display")),
 ];
 
 const FOCUS_ON_ACTIVATION: &str = "behavior.focus_on_window_activation";
@@ -63,7 +63,7 @@ const WORKSPACE_LAYOUT_CHOICES: &[Choice] = &[
 
 const DEFAULT_ORIENTATION: &str = "behavior.default_orientation";
 const DEFAULT_ORIENTATION_CHOICES: &[Choice] = &[
-    Choice::new("auto", msg!("By the shape of the screen")),
+    Choice::new("auto", msg!("By the shape of the display")),
     Choice::new("horizontal", msg!("Side by side")),
     Choice::new("vertical", msg!("One above the other")),
 ];
@@ -125,7 +125,7 @@ const MAX_SIZE: Size = Size {
         msg!("Maximum size of floating windows"),
     ),
     choices: &[
-        Choice::new("automatic", msg!("Automatic (all screens together)")),
+        Choice::new("automatic", msg!("Automatic (all displays together)")),
         Choice::new("none", msg!("No limit")),
         Choice::new("custom", msg!("Custom")),
     ],
@@ -386,7 +386,7 @@ fn size_settings<const S: usize>() -> Vec<Setting> {
     let [mode, width, height] = size.keys;
     vec![
         Setting::choice(mode, Page::WindowBehavior, "automatic", size.choices)
-            .section(msg!("Floating windows"))
+            .section(msg!("Floating Windows"))
             .group(size.group.0, size.group.1)
             .title(size.titles[0])
             .keywords(keywords)
@@ -399,7 +399,7 @@ fn size_settings<const S: usize>() -> Vec<Setting> {
             1,
             i64::from(u16::MAX),
         )
-        .section(msg!("Floating windows"))
+        .section(msg!("Floating Windows"))
         .group(size.group.0, size.group.1)
         .title(size.titles[1])
         .subtitle(msg!("In pixels"))
@@ -416,7 +416,7 @@ fn size_settings<const S: usize>() -> Vec<Setting> {
             1,
             i64::from(u16::MAX),
         )
-        .section(msg!("Floating windows"))
+        .section(msg!("Floating Windows"))
         .group(size.group.0, size.group.1)
         .title(size.titles[2])
         .subtitle(msg!("In pixels"))
@@ -543,7 +543,7 @@ pub(super) fn settings() -> Vec<Setting> {
         )
         .section(msg!("Focus"))
         .title(msg!("When an app asks for focus"))
-        .subtitle(msg!("E.g. a browser opening a link from another app"))
+        .subtitle(msg!("Such as a browser opening a link from another app"))
         .keywords(&[
             msg!("focus on window activation"),
             msg!("urgent"),
@@ -688,7 +688,7 @@ pub(super) fn settings() -> Vec<Setting> {
             .section(msg!("Fullscreen"))
             .title(msg!("Stay awake while a window is fullscreen"))
             .subtitle(msg!(
-                "Keeps the screen from locking or turning off, e.g. during a video"
+                "Keeps the screen from locking or turning off, such as during a video"
             ))
             .keywords(&[
                 msg!("inhibit idle"),
@@ -706,7 +706,7 @@ pub(super) fn settings() -> Vec<Setting> {
             )
             .build(),
         Setting::choice(XWAYLAND, Page::WindowBehavior, "enable", XWAYLAND_CHOICES)
-            .section(msg!("X11 apps"))
+            .section(msg!("X11 Apps"))
             .title(msg!("Start Xwayland"))
             .subtitle(msg!("Runs apps made for X11"))
             .keywords(&[msg!("xwayland"), msg!("x11"), msg!("xorg"), msg!("legacy")])
@@ -740,7 +740,7 @@ pub(super) fn new_workspaces() -> Vec<Setting> {
             "default",
             WORKSPACE_LAYOUT_CHOICES,
         )
-        .section(msg!("New workspaces"))
+        .section(msg!("New Workspaces"))
         .title(msg!("Layout of new workspaces"))
         .keywords(&[msg!("tabs"), msg!("stack"), msg!("tiling")])
         .apply(Apply::Reload)
@@ -757,7 +757,7 @@ pub(super) fn new_workspaces() -> Vec<Setting> {
             "auto",
             DEFAULT_ORIENTATION_CHOICES,
         )
-        .section(msg!("New workspaces"))
+        .section(msg!("New Workspaces"))
         .title(msg!("Split of new workspaces"))
         .subtitle(msg!("How the windows of a new workspace are arranged"))
         .keywords(&[
@@ -775,7 +775,7 @@ pub(super) fn new_workspaces() -> Vec<Setting> {
         )
         .build(),
         Setting::toggle(BACK_AND_FORTH, Page::Workspaces, false)
-            .section(msg!("New workspaces"))
+            .section(msg!("New Workspaces"))
             .title(msg!("Back and forth"))
             .subtitle(msg!(
                 "Switching to the current workspace again goes back to the previous one"

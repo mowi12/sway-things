@@ -38,15 +38,15 @@ const HOLD: Duration = Duration::from_millis(1500);
 const DDC_SETTLE: Duration = Duration::from_millis(500);
 
 /// The hint while ddcutil looks for monitors.
-const LOOKING: Msg = msg!("Looking for external monitors…");
+const LOOKING: Msg = msg!("Looking for external displays…");
 /// The percent beside a slider.
 const PERCENT: Msg = msg!("{percent} %");
 /// The keyboard light's automatic mode, as its button or in place of the percent.
 const AUTO: Msg = msg!("Auto");
 /// What the automatic mode is and how it is left: the tooltip and accessible description.
 const AUTO_HINT: Msg = msg!(
-    "Auto: the keyboard lights up while you type. It is chosen on the keyboard (Fn+Space on \
-     ThinkPads); choose a step to leave it."
+    "Auto: the keyboard lights up while you type. Auto is chosen on the keyboard, with Fn+Space on \
+     ThinkPads. Choose a step to leave it."
 );
 
 /// The section's content: the list of what can be dimmed and the notes below it.
@@ -139,7 +139,7 @@ impl Ui {
             Some(tr(LOOKING))
         } else if empty {
             Some(tr(msg!(
-                "Nothing here can be dimmed: there is no backlight, and no external monitor \
+                "Nothing here can be dimmed. There is no backlight, and no external display \
                  answers over DDC/CI."
             )))
         } else {
@@ -312,8 +312,8 @@ fn missing_ddcutil() -> gtk::Box {
     crate::widgets::message::command(
         message::Kind::Info,
         tr(msg!(
-            "To set the brightness of external monitors, install ddcutil; most monitors take it \
-             over their cable (DDC/CI)."
+            "To set the brightness of external displays, install ddcutil. Most displays take it \
+             over their cable, through DDC/CI."
         )),
         &crate::widgets::copy_block::install_command(&[ddc::PROGRAM]),
     )
@@ -325,7 +325,7 @@ fn access_notice(access: Access) -> gtk::Box {
         Access::NoBuses => crate::widgets::message::command(
             message::Kind::Info,
             tr(msg!(
-                "External monitors are set over their cable (DDC/CI), which needs the kernel \
+                "External displays are set over their cable through DDC/CI, which needs the kernel \
                  module i2c-dev. Load it, and have it loaded at boot:"
             )),
             "sudo modprobe i2c-dev && echo i2c-dev | sudo tee /etc/modules-load.d/i2c-dev.conf",
@@ -333,7 +333,7 @@ fn access_notice(access: Access) -> gtk::Box {
         Access::Denied | Access::Granted => crate::widgets::message::command(
             message::Kind::Info,
             tr(msg!(
-                "External monitors are set over their cable (DDC/CI), which needs access to \
+                "External displays are set over their cable through DDC/CI, which needs access to \
                  /dev/i2c-*. Add yourself to the i2c group, then log out and in again:"
             )),
             "sudo usermod -aG i2c $USER",

@@ -709,9 +709,9 @@ fn describe_run(line: &str) -> Option<Msg> {
         "pactl" if has("set-sink-mute") => msg!("Mute or unmute the sound"),
         "brightnessctl" if has("set") => {
             if step? {
-                msg!("Brighten the screen")
+                msg!("Brighten the display")
             } else {
-                msg!("Dim the screen")
+                msg!("Dim the display")
             }
         }
         "playerctl" => match words.get(1).copied()? {
@@ -774,9 +774,9 @@ fn describe_osd(args: &[&str]) -> Option<Msg> {
             msg!("Mute or unmute the microphone, with an on-screen display")
         }
         ("--brightness", _, Some(true)) if value.starts_with('+') || value == "raise" => {
-            msg!("Brighten the screen, with an on-screen display")
+            msg!("Brighten the display, with an on-screen display")
         }
-        ("--brightness", _, Some(false)) => msg!("Dim the screen, with an on-screen display"),
+        ("--brightness", _, Some(false)) => msg!("Dim the display, with an on-screen display"),
         ("--playerctl", "play-pause" | "play" | "pause", _) => {
             msg!("Play or pause, with an on-screen display")
         }

@@ -316,7 +316,7 @@ fn write_png(path: &Path) -> Outcome {
 
 /// The user's config sets a picture outside the wallpaper folder (`extension`: a PNG that can be
 /// read, or a WebP that can't). It shows as the default, selected, with where it comes from;
-/// after another picture is picked, the _Default_ tile, _Use Default_ and _Reset page…_ each
+/// after another picture is picked, the _Default_ tile, _Use Default_ and _Reset Page…_ each
 /// bring it back and send the user's line.
 fn check_wallpaper_default(extension: &str) -> Outcome {
     let pictures = wallpaper_folder()?;

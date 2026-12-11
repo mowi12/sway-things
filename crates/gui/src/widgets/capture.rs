@@ -200,7 +200,7 @@ fn missing_text(missing: &[Program]) -> String {
     let names: Vec<&str> = missing.iter().map(|program| program.name).collect();
     trf(
         msg!(
-            "Not installed: {programs}. Install the packages {packages} with your package manager."
+            "{programs} isn't installed. Install the packages {packages} with your package manager."
         ),
         &[
             ("programs", &names.join(", ")),
@@ -213,11 +213,11 @@ fn missing_text(missing: &[Program]) -> String {
 fn launcher_line() -> String {
     match tools::launcher() {
         Some(launcher) => trf(
-            msg!("The history opens in {launcher}."),
+            msg!("The history opens in {launcher}"),
             &[("launcher", &launcher.program.name)],
         ),
         None => tr(msg!(
-            "No launcher to show the history: install fuzzel, wofi, rofi, tofi or bemenu."
+            "No launcher can show the history. Install fuzzel, wofi, rofi, tofi or bemenu."
         ))
         .to_owned(),
     }
@@ -226,9 +226,9 @@ fn launcher_line() -> String {
 /// Which editor _Edit_ opens, or that none is installed.
 fn editor_line() -> String {
     match tools::editor() {
-        Some(editor) => trf(msg!("Edit opens {editor}."), &[("editor", &editor.name)]),
+        Some(editor) => trf(msg!("“Edit” opens {editor}"), &[("editor", &editor.name)]),
         None => tr(msg!(
-            "To edit screenshots, install swappy or satty; without one there is no Edit."
+            "To edit screenshots, install swappy or satty. Without one there is no “Edit”."
         ))
         .to_owned(),
     }
@@ -238,7 +238,7 @@ fn editor_line() -> String {
 fn recording_note() -> gtk::Widget {
     let fine = tools::recorder().map(|recorder| {
         trf(
-            msg!("Records with {recorder}; a region is selected with slurp."),
+            msg!("Records with {recorder}, and a region is selected with slurp"),
             &[("recorder", &recorder.name)],
         )
     });
@@ -321,7 +321,7 @@ fn history_note(model: &Model) -> gtk::Widget {
     if let Some(place) = own_history(model) {
         note.append(&crate::widgets::text::dim(&trf(
             msg!(
-                "Your config starts a clipboard history already, at {place}; while it runs, Sway \
+                "Your config starts a clipboard history already, at {place}. While it runs, Sway \
                  Things starts none."
             ),
             &[("place", &place)],
@@ -329,7 +329,7 @@ fn history_note(model: &Model) -> gtk::Widget {
     } else if let Some(pid) = clipboard::foreign_watcher() {
         note.append(&crate::widgets::text::dim(&trf(
             msg!(
-                "A clipboard history of your own runs already (wl-paste, process {pid}); while it \
+                "A clipboard history of your own already runs as wl-paste, process {pid}. While it \
                  runs, Sway Things starts none."
             ),
             &[("pid", &pid)],
@@ -349,15 +349,15 @@ fn privacy_text(skips: Option<bool>) -> Msg {
     match skips {
         Some(true) => msg!(
             "The history keeps everything you copy. Passwords that your password manager marks as \
-         such (as KeePassXC does) are left out."
+             such, as KeePassXC does, are left out."
         ),
         Some(false) => msg!(
-            "The history keeps everything you copy, passwords too: leaving out what a password \
-         manager marks needs wl-clipboard 2.3 and cliphist 0.5 or newer."
+            "The history keeps everything you copy, passwords too. Leaving out what a password \
+             manager marks needs wl-clipboard 2.3 and cliphist 0.5 or newer."
         ),
         None => msg!(
-            "The history keeps everything you copy, passwords too unless your password manager \
-         marks them and wl-clipboard 2.3 and cliphist 0.5 or newer are installed."
+            "The history keeps everything you copy, passwords too, unless your password manager \
+             marks them and wl-clipboard 2.3 and cliphist 0.5 or newer are installed"
         ),
     }
 }
@@ -379,7 +379,7 @@ fn confirm_clear(button: &gtk::Button) {
     let dialog = gtk::AlertDialog::builder()
         .message(tr(msg!("Clear the clipboard history?")))
         .detail(tr(msg!(
-            "Every entry is removed; what is on the clipboard now stays."
+            "Every entry is removed, but what is on the clipboard now stays"
         )))
         .buttons([tr(msg!("Cancel")), tr(msg!("Clear"))])
         .cancel_button(0)
@@ -506,7 +506,7 @@ impl KeyButton {
         button.add_css_class("st-capture-keys");
         button.set_valign(gtk::Align::Center);
         button.set_tooltip_text(Some(tr(msg!(
-            "Press the keys; Backspace for no key, Escape to keep them"
+            "Press the keys. Backspace removes the key, Escape keeps it."
         ))));
         let keys = Self {
             button,

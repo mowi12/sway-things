@@ -83,8 +83,8 @@ impl<V: Validate> Checkup<'_, V> {
                     Code::ValidationSkipped,
                     Severity::Warning,
                     Text::new(msg!(
-                        "The generated files weren't checked with sway --validate: sway can't be \
-                         run ({reason})."
+                        "The generated files weren't checked with sway --validate, because sway \
+                         can't be run: {reason}."
                     ))
                     .text("reason", reason),
                 )
@@ -109,8 +109,10 @@ impl<V: Validate> Checkup<'_, V> {
             Ownership::Absent if !needed.contains(&file) => Finding::new(
                 Code::FileNotNeeded,
                 Severity::Ok,
-                Text::new(msg!("{name} isn't needed: no stored setting goes into it."))
-                    .arg("name", name),
+                Text::new(msg!(
+                    "{name} isn't needed, because no stored setting goes into it."
+                ))
+                .arg("name", name),
             ),
             Ownership::Absent => Finding::new(
                 Code::FileMissing,
@@ -125,7 +127,7 @@ impl<V: Validate> Checkup<'_, V> {
                 Code::FileUnchecked,
                 Severity::Warning,
                 Text::new(msg!(
-                    "{name} was written by Sway Things; without knowing the compositor, it can't \
+                    "{name} was written by Sway Things. Without knowing the compositor, it can't \
                      be told whether it is up to date."
                 ))
                 .arg("name", name),
@@ -140,13 +142,13 @@ impl<V: Validate> Checkup<'_, V> {
                 Severity::Problem,
                 match compositor {
                     Some(compositor) => Text::new(msg!(
-                        "{file} is out of date: it doesn't hold what Sway Things generates from \
+                        "{file} is out of date. It doesn't hold what Sway Things generates from \
                          the stored settings for {compositor}."
                     ))
                     .arg("file", name)
                     .text("compositor", compositor.text()),
                     None => Text::new(msg!(
-                        "{file} is out of date: it doesn't hold what Sway Things generates from \
+                        "{file} is out of date. It doesn't hold what Sway Things generates from \
                          the stored settings."
                     ))
                     .arg("file", name),
@@ -163,8 +165,8 @@ impl<V: Validate> Checkup<'_, V> {
                 Text::new(msg!("{name} was changed outside Sway Things.")).arg("name", name),
             )
             .with_hint(msg!(
-                "Move what you changed into your own config: fixing the file replaces it with \
-                 what Sway Things generates."
+                "Move what you changed into your own config, because fixing the file replaces it \
+                 with what Sway Things generates."
             ))
             .fixed_by(compositor.map(|_| Fix::Overwrite)),
             Ownership::Foreign => Finding::new(
@@ -177,7 +179,7 @@ impl<V: Validate> Checkup<'_, V> {
             )
             .with_hint(
                 Text::new(msg!(
-                    "Move it out of {directory}: the include line reads every *.conf file there, \
+                    "Move it out of {directory}. The include line reads every *.conf file there, \
                      and Sway Things needs the name."
                 ))
                 .arg("directory", self.locations.directory().display()),

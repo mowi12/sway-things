@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Sway Things contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! The Generated config window, its footers and banners.
+//! The Generated Config window, its footers and banners.
 
 use super::*;
 /// The checks of the window of "Show generated config".

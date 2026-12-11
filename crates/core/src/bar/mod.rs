@@ -198,7 +198,7 @@ impl BarError {
         match self {
             Self::Foreign(path) => Text::new(msg!(
                 "{path} wasn't written by Sway Things, so it stays as it is. Move it away to let \
-                 Sway Things write the bar's file there"
+                 Sway Things write the bar's file there."
             ))
             .text("path", Text::data(path.display().to_string())),
             Self::Io(path, error) => Text::new(msg!("Can't write {path}: {error}"))

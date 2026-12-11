@@ -176,12 +176,12 @@ impl VariableError {
             Self::NotAName => {
                 msg!("a name has letters, digits and _, and doesn't start with a digit").into()
             }
-            Self::Switch => msg!("a switch on this page sets it: use the switch").into(),
+            Self::Switch => msg!("a switch on this page sets it, so use the switch").into(),
             Self::OtherPage(page) => {
                 Text::new(msg!("set it on {page}: that page owns it")).text("page", page.title())
             }
             Self::Session => {
-                msg!("the session sets it itself: changing it would break the login").into()
+                msg!("the session sets it itself, and changing it would break the login").into()
             }
             Self::PathLost => {
                 msg!("PATH must keep $PATH or /usr/bin, or no program would be found at login")
@@ -260,13 +260,13 @@ pub fn check_item(item: &str) -> Result<(), ValueError> {
 pub fn warning(name: &str) -> Option<Msg> {
     match name {
         "PATH" => Some(msg!(
-            "Every program is looked up in PATH: a wrong folder can keep apps from starting"
+            "Every program is looked up in PATH, so a wrong folder can keep apps from starting"
         )),
         "LD_PRELOAD" | "LD_LIBRARY_PATH" => Some(msg!(
-            "Every program loads these libraries: a wrong one can break the next login"
+            "Every program loads these libraries, so a wrong one can break the next login"
         )),
         "XDG_CONFIG_HOME" | "XDG_DATA_DIRS" | "XDG_CONFIG_DIRS" => Some(msg!(
-            "Every app looks for its settings and files there: a wrong folder hides them"
+            "Every app looks for its settings and files there, so a wrong folder hides them"
         )),
         _ => None,
     }
@@ -378,8 +378,8 @@ pub(super) fn settings() -> Vec<Setting> {
             .section(WAYLAND)
             .title(msg!("Qt 5 apps"))
             .subtitle(msg!(
-                "QT_QPA_PLATFORM=wayland;xcb: Qt 6 finds Wayland by itself, Qt 5 only when the \
-                 session type is wayland"
+                "Sets QT_QPA_PLATFORM=wayland;xcb. Qt 6 finds Wayland by itself, Qt 5 only when \
+                 the session type is wayland."
             ))
             .apply(Apply::Relogin)
             .environment(&["QT_QPA_PLATFORM"], qt)
@@ -394,8 +394,8 @@ pub(super) fn settings() -> Vec<Setting> {
             .section(WAYLAND)
             .title(msg!("SDL 2 games"))
             .subtitle(msg!(
-                "SDL_VIDEODRIVER=wayland,x11: SDL 3 and sdl2-compat find Wayland by themselves, \
-                 games with an older SDL 2 don't"
+                "Sets SDL_VIDEODRIVER=wayland,x11. SDL 3 and sdl2-compat find Wayland by \
+                 themselves, games with an older SDL 2 don't."
             ))
             .apply(Apply::Relogin)
             .environment(&["SDL_VIDEODRIVER"], sdl)
@@ -410,8 +410,8 @@ pub(super) fn settings() -> Vec<Setting> {
             .section(WAYLAND)
             .title(msg!("Java apps"))
             .subtitle(msg!(
-                "_JAVA_AWT_WM_NONREPARENTING=1: Java apps on Xwayland otherwise show grey or \
-                 empty windows"
+                "Sets _JAVA_AWT_WM_NONREPARENTING=1. Without it, Java apps on Xwayland show gray \
+                 or empty windows."
             ))
             .apply(Apply::Relogin)
             .environment(&["_JAVA_AWT_WM_NONREPARENTING"], java)
@@ -428,8 +428,8 @@ pub(super) fn settings() -> Vec<Setting> {
             .section(WAYLAND)
             .title(msg!("Electron 28 to 37 apps"))
             .subtitle(msg!(
-                "ELECTRON_OZONE_PLATFORM_HINT=auto: Electron 38 and newer and Chromium 140 and \
-                 newer use Wayland by themselves"
+                "Sets ELECTRON_OZONE_PLATFORM_HINT=auto. Electron 38 and newer and Chromium 140 \
+                 and newer use Wayland by themselves."
             ))
             .apply(Apply::Relogin)
             .environment(&["ELECTRON_OZONE_PLATFORM_HINT"], electron)
@@ -442,11 +442,11 @@ pub(super) fn settings() -> Vec<Setting> {
             ])
             .build(),
         Setting::list(VARIABLES, Page::Environment, &[])
-            .section(msg!("Environment variables"))
+            .section(msg!("Environment Variables"))
             .title(msg!("Environment variables"))
             .subtitle(msg!(
-                "Variables for the whole session as NAME=value, in environment.d's syntax: \
-                 $NAME and ${NAME:-default} expand, $$ is a $"
+                "Variables for the whole session as NAME=value, in environment.d's syntax. $NAME \
+                 and ${NAME:-default} expand, and $$ is a $."
             ))
             .check_text(check_item)
             .apply(Apply::Relogin)
@@ -463,8 +463,8 @@ pub(super) fn settings() -> Vec<Setting> {
             .section(PORTALS)
             .title(msg!("Portal configuration of Sway Things"))
             .subtitle(msg!(
-                "~/.config/xdg-desktop-portal/sway-portals.conf: wlr for screen sharing and \
-                 screenshots, gtk for the rest; only where you have no configuration there"
+                "Writes ~/.config/xdg-desktop-portal/sway-portals.conf with wlr for screen sharing \
+                 and screenshots, gtk for the rest. Only where you have no configuration there."
             ))
             .apply(Apply::ToolReload)
             .keywords(&[
@@ -478,8 +478,8 @@ pub(super) fn settings() -> Vec<Setting> {
             .section(PORTALS)
             .title(msg!("Pass session variables to systemd and D-Bus"))
             .subtitle(msg!(
-                "At login, so the portals and the services they start find the display: \
-                 WAYLAND_DISPLAY, XDG_CURRENT_DESKTOP and the others"
+                "At login, so the portals and the services they start find the display. Passes \
+                 WAYLAND_DISPLAY, XDG_CURRENT_DESKTOP and the others."
             ))
             .sway(
                 Directive::top("exec").arguments(&["systemctl", "--user", "import-environment"]),
@@ -498,7 +498,7 @@ pub(super) fn settings() -> Vec<Setting> {
             .section(PORTALS)
             .title(msg!("Output chooser"))
             .subtitle(msg!(
-                "How an app that shares the screen asks which display: \
+                "How an app that shares the screen asks which display, in \
                  ~/.config/xdg-desktop-portal-wlr/sway"
             ))
             .apply(Apply::ToolReload)

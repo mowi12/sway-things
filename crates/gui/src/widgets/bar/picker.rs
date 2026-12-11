@@ -44,8 +44,7 @@ const SAMPLE: Msg = msg!("Shows: {sample}");
 const NETWORK: Msg = msg!("This item connects to the internet");
 /// Who runs it, below what it sends where.
 const NETWORK_RUNS: Msg = msg!(
-    "Waybar runs it, not Sway Things. Once added, the script is yours: you can read it, change it \
-     or remove the item."
+    "Waybar runs it, not Sway Things. Once added, the script is yours to read, change or remove."
 );
 /// The button that adds it all the same.
 const ADD_ANYWAY: Msg = msg!("Add Anyway");
@@ -131,7 +130,7 @@ pub fn open(ctx: &Rc<Ctx>, anchor: &gtk::Widget, key: &'static str) {
         body.append(&list);
         groups.push((label, list, rows));
     }
-    let nothing = gtk::Label::new(Some(tr(msg!("No item matches the search."))));
+    let nothing = gtk::Label::new(Some(tr(msg!("No item matches the search"))));
     nothing.add_css_class(crate::style::DIM);
     nothing.set_margin_top(24);
     nothing.set_visible(false);
@@ -276,7 +275,10 @@ fn pick_row(ctx: &Ctx, modules: &Modules, pick: Pick) -> (gtk::ListBoxRow, Strin
         }
     }
     if !matches!(pick, Pick::Command) && lanes::taken(ctx, &name) {
-        badges.push((tr(msg!("In the bar: adds another")).to_owned(), false));
+        badges.push((
+            tr(msg!("Already in the bar, so this adds another")).to_owned(),
+            false,
+        ));
     }
     let sample = match pick {
         Pick::Module(module) => catalog::sample(

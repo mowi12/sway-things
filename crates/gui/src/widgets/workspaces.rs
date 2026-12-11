@@ -137,7 +137,7 @@ impl WorkspaceMap {
         self.root.set_visible(places || model.outputs().is_none());
         if model.outputs().is_none() || displays.is_empty() {
             self.note.set_text(tr(msg!(
-                "The displays show here while Sway Things runs in a sway session."
+                "The displays show here while Sway Things runs in a sway session"
             )));
             return;
         }
@@ -148,9 +148,8 @@ impl WorkspaceMap {
             return;
         }
         self.note.set_text(tr(msg!(
-            "Click a number to send it to the next display, or drag it to another one. That \
-             makes the placement fixed: remembered for these displays, while other combinations \
-             start round robin."
+            "Click a number to send it to the next display, or drag it to another one. That fixes \
+             the placement for these displays, while other combinations start round robin."
         )));
         for (index, (display, shown)) in displays.iter().enumerate() {
             let next = displays

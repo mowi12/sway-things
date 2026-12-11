@@ -50,7 +50,7 @@ pub(super) fn settings() -> Vec<Setting> {
             .title(msg!("Use this display"))
             .subtitle(msg!(
                 "A display that is off gives its workspaces and windows to the others. If no other \
-                 display is on when sway starts or reloads, Sway Things switches it on again"
+                 display is on when sway starts or reloads, Sway Things turns it on again."
             ))
             .keywords(&[
                 msg!("monitor"),
@@ -95,7 +95,7 @@ pub(super) fn settings() -> Vec<Setting> {
             .title(msg!("Scale"))
             .subtitle(msg!(
                 "How big everything is on this display. Unless set, sway picks a scale for the \
-                 pixel density"
+                 pixel density."
             ))
             .keywords(&[msg!("zoom"), msg!("hidpi"), msg!("size"), msg!("dpi")])
             .slider(0.5, 3.0, 0.05)
@@ -128,8 +128,8 @@ pub(super) fn settings() -> Vec<Setting> {
             .section(section)
             .title(msg!("Position"))
             .subtitle(msg!(
-                "The top left corner in the layout, in logical pixels. Unless set, sway places \
-                 the display right of the others"
+                "The top left corner in the layout, in logical pixels. Unless set, sway places the \
+                 display right of the others."
             ))
             .keywords(&[msg!("arrange"), msg!("layout"), msg!("left"), msg!("right")])
             .sets_up_display()

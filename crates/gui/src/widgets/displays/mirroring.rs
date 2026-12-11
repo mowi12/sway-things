@@ -191,7 +191,7 @@ impl Mirroring {
             Some(tr(msg!("Keep or revert the change first")))
         } else if !model.displays().kanshi_runs() {
             Some(tr(msg!(
-                "Needs kanshi, which remembers each combination of displays (see above)"
+                "Needs kanshi, which remembers each combination of displays"
             )))
         } else if !mirror::installed() {
             Some(tr(msg!(

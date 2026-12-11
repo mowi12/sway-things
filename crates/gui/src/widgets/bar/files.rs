@@ -4,7 +4,7 @@
 //! The files Sway Things writes for the bar, at the end of the page: _Show Files…_ opens them
 //! read-only, a tab each (Waybar's `config.jsonc`, `style.css` and `theme.css`), with the path,
 //! _Copy Path_ and the text as Sway Things writes it for the settings now. With swaybar the
-//! bar's lines are in `75-bar.conf`, which the _Generated config_ window shows.
+//! bar's lines are in `75-bar.conf`, which the _Generated Config_ window shows.
 
 use std::rc::Rc;
 
@@ -95,8 +95,8 @@ fn open(ctx: &Ctx, anchor: &gtk::Widget) {
         notebook.append_page(&page, Some(&gtk::Label::new(Some(&name))));
     }
     let note = gtk::Label::new(Some(tr(msg!(
-        "What Sway Things writes for the settings now. Change the bar on this page; hand edits \
-         of these files are overwritten. Your own Waybar config is never written."
+        "What Sway Things writes for the settings now. Change the bar on this page, because hand \
+         edits of these files are overwritten. Your own Waybar config is never written."
     ))));
     crate::widgets::text::wrap(&note);
     note.add_css_class(crate::style::DIM);

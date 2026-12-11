@@ -143,7 +143,7 @@ pub(super) fn details(
     content.append(&grid);
     if row.kind == RowKind::Hand && !read_only {
         let note = value(tr(msg!(
-            "Your config stays as it is: a change removes this binding in Sway Things' own file \
+            "Your config stays as it is. A change removes this binding in Sway Things' own file \
              with unbindsym and binds the new keys there."
         )));
         note.add_css_class(style::DIM);
@@ -177,16 +177,17 @@ pub(super) fn conflict_text(other: &Row, same: bool, fixed: bool) -> String {
     match (same, fixed) {
         (true, true) => trf(
             msg!(
-                "Taken by \u{201c}{what}\u{201d} ({place}), which can't be replaced here. Pick other keys."
+                "Taken by \u{201c}{what}\u{201d} at {place}, which can't be replaced here. Pick \
+                 other keys."
             ),
             args,
         ),
         (true, false) => trf(
-            msg!("In use by \u{201c}{what}\u{201d} ({place}). Saving puts this in its place."),
+            msg!("In use by \u{201c}{what}\u{201d} at {place}. Saving puts this in its place."),
             args,
         ),
         (false, _) => trf(
-            msg!("Also on these keys: \u{201c}{what}\u{201d} ({place})."),
+            msg!("Also on these keys: \u{201c}{what}\u{201d} at {place}"),
             args,
         ),
     }

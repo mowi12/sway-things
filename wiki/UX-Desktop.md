@@ -58,9 +58,9 @@ click away in the binding's dialog.
     to it meanwhile. While modifiers are held, a box below the field lists the **keys taken** with exactly those
     modifiers, as small keycaps with what each does as its tooltip (_Taken with Super:_ `1` `2` `D` `Space` …), so a
     free key is easy to pick; without a modifier held it says to hold one;
-  - once keys are pressed, a line says whether they are **free** (a check, _These keys are free._), **in use** (a
-    warning sign, _In use by “Close the window” (file:line). Saving puts this in its place._) or **taken** by a binding
-    that can't be replaced here (an error sign; Save stays off). The binding's own keys say nothing;
+  - once keys are pressed, a line says whether they are **free** (a check, _These keys are free_), **in use** (a warning
+    sign, _In use by “Close the window” (file:line). Saving puts this in its place._) or **taken** by a binding that
+    can't be replaced here (an error sign; Save stays off). The binding's own keys say nothing;
   - the binding's **clashes** in words, each with a warning sign (_Takes the place of fullscreen at file:line_);
   - _Mode_, shown only while there is a mode besides the default one: _Default_ or the name of a mode. It selects the
     mode of the row, and changing it moves the binding to that mode. In a mode, a key alone is fine (what a mode is
@@ -77,7 +77,7 @@ click away in the binding's dialog.
   - the buttons: _Remove_ and _Back to Your Config's Binding_ at the start, _Cancel_ and _Save_ at the end. Enter saves,
     Esc closes (while the field listens, Esc only stops it). The change applies at once, without a reload.
 - **A binding that can't be changed here** opens the same dialog to look at: its title is what it does, the keys show
-  without listening, a lock says why (_Read after Sway Things' file, so it can only be changed in your config._), the
+  without listening, a lock says why (_Read after Sway Things' file, so it can only be changed in your config_), the
   details are expanded with _Open in Editor_ as the main button, and _Close_. A binding of another setting links to it:
   a key of a media key group has _Show Switch_, which closes the dialog and points to its switch; a key that a setting
   of another page owns gets _Open_ and the name of that page, which opens it at the setting.

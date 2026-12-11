@@ -161,7 +161,7 @@ fn default_picks(model: Option<&Model>, kind: Kind) -> Option<Picks> {
                         trf(msg!("Default now, from {file}"), &[("file", &tilde(path))])
                     }
                     Source::Fallback => {
-                        tr(msg!("Default now: the first app that opens it")).to_owned()
+                        tr(msg!("Default now is the first app that opens it")).to_owned()
                     }
                 }),
             },
@@ -606,8 +606,8 @@ fn default_note(model: &Model, kind: Kind, note: &gtk::Box) {
                     message::Kind::Warning,
                     &trf(
                         msg!(
-                            "Opens with {app} instead: {from} comes first and wins over the choice \
-                         here"
+                            "Opens with {app} instead, because {from} comes first and wins over the \
+                             choice here"
                         ),
                         &[("app", &app_name(&now.id)), ("from", &tilde(path))],
                     ),
@@ -634,9 +634,9 @@ pub fn desktop_note() -> gtk::Widget {
         };
         lines.append(&crate::widgets::text::wrapped(&trf(
             msg!(
-                "Apps don't read these choices: {desktop}. Start sway with \
-                 XDG_CURRENT_DESKTOP=sway: XDG_CURRENT_DESKTOP=sway sway, or DesktopNames=sway \
-                 in the session file of your login manager"
+                "Apps don't read these choices, because {desktop}. Start sway with \
+                 XDG_CURRENT_DESKTOP=sway sway, or set DesktopNames=sway in the session file of \
+                 your login manager."
             ),
             &[("desktop", &desktop)],
         )));
@@ -700,14 +700,14 @@ fn fill_runner(model: &Model, note: &gtk::Box, systemd: Option<Systemd>) {
     let writable = model.status().is_some_and(|status| status.is_active());
     if runners.twice() {
         note.append(&message::new(message::Kind::Warning, tr(msg!(
-            "More than one thing starts them, so each may start twice. Keep one: remove the line \
-             from your config, or choose “Your session or config”"
+            "More than one thing starts them, so each may start twice. Keep one by removing the \
+             line from your config, or choose “Your session or config”."
         ))));
     }
     if runners.stale() {
         note.append(&crate::widgets::text::dim(tr(msg!(
-            "systemd still runs them as before the change: the choice here takes over at the \
-             next login"
+            "systemd still runs them as before the change. The choice here takes over at the next \
+             login."
         ))));
     } else if systemd.is_some_and(|systemd| systemd.active) && runners.ours.is_none() {
         note.append(&crate::widgets::text::dim(tr(msg!(
@@ -736,8 +736,8 @@ fn fill_runner(model: &Model, note: &gtk::Box, systemd: Option<Systemd>) {
         let start = gtk::Button::with_label(tr(msg!("Start Them Now")));
         start.set_valign(gtk::Align::Center);
         start.set_tooltip_text(Some(tr(msg!(
-            "Starts the XDG autostart entries now, as at the next login. One that runs already \
-             may start a second time"
+            "Starts the XDG autostart entries now, as at the next login. One that runs already may \
+             start a second time."
         ))));
         start.connect_clicked(glib::clone!(
             #[weak]
@@ -765,7 +765,7 @@ fn fill_runner(model: &Model, note: &gtk::Box, systemd: Option<Systemd>) {
             Some(_) => msg!("Nothing starts them in this session"),
             None => msg!(
                 "Nothing starts them in this session. Install dex, or use a systemd user session, to \
-             have them started"
+             have them started."
             ),
         }),
     );

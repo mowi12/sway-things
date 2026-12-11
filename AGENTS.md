@@ -25,7 +25,7 @@ restating them. Keep it that way: a fact belongs in one place.
   the other tools `Sway-Reference-Session-Tools`, `-Services` and `-Desktop-Integration`
 - `wiki/UX-Concept.md`: how the app behaves: window layout, rows, navigation, apply model, indicators, first run,
   theming; links to the pages of each sidebar group `UX-Devices`, `UX-Connections`, `UX-Screens`, `UX-Appearance`,
-  `UX-Desktop` and `UX-System`
+  `UX-Desktop` and `UX-System`, and to `UX-Writing`, the rules for the app's texts
 - `wiki/Branding.md`: the logo, its files, colors and typeface
 - `wiki/Feature-Catalog.md`: the full feature scope per page (unordered), with the status of every item
 - `wiki/Roadmap.md`: how work continues, v1.0 criteria
@@ -113,6 +113,9 @@ Never break these, even if a task seems to ask for it. Ask instead. They are the
 - **Never run sway on the host.** `just check` and `just lint` are safe: offline, no sway. Tests against a real sway and
   the GUI tests run only in containers (`scripts/check-integration.sh`, whose default runs every container;
   `just check-all`). `just checks` lists every check with where it may run.
+- **Writing UI strings:** follow `wiki/UX-Writing.md`. Generated text gives itself away: no semicolons or colons between
+  clauses, no reasons in parentheses, no disclaimers of what Sway Things doesn't do, one idea per sentence, names of
+  buttons in “quotes”, no period after a single sentence.
 - **Translatable strings:** mark UI strings with `msg!("…")` and show them with `tr`; after adding or changing one, run
   `scripts/update-pot.sh` and commit `po/sway-things.pot`, or `check-pot.sh` fails
   ([Translatable strings](CONTRIBUTING.md#translatable-strings)).

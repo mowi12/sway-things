@@ -23,7 +23,7 @@ use crate::i18n::{Msg, msg, tr, trf};
 use crate::model::Model;
 
 /// Said once a preset is applied.
-const APPLIED: Msg = msg!("Applied the colors of “{preset}” to the windows.");
+const APPLIED: Msg = msg!("Applied the colors of “{preset}” to the windows");
 
 /// The stored value of each color before a preset, `None` where none was stored.
 type Step = Vec<(&'static str, Option<Value>)>;

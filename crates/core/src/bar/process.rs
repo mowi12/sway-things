@@ -172,8 +172,8 @@ impl ProcessError {
                 Text::new(msg!("{program} couldn't be run")).arg("program", program)
             }
             Self::Ended => msg!(
-                "waybar ended right after it read the config of Sway Things; run waybar -c with \
-                 it in a terminal to see why"
+                "waybar ended right after it read the config of Sway Things. Run waybar -c with it \
+                 in a terminal to see why."
             )
             .into(),
         }

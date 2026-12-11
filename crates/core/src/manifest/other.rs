@@ -47,13 +47,13 @@ impl Problem {
         let file = self.path().display().to_string();
         match self {
             Self::Foreign(_) => Text::new(msg!(
-                "{file} is your own file: Sway Things doesn't change it, so its choice there \
-                 doesn't take effect"
+                "{file} is your own file and stays as it is, so the choice made here doesn't take \
+                 effect"
             ))
             .arg("file", file),
             Self::Edited(_) => Text::new(msg!(
-                "{file} was changed outside Sway Things and is left as it is; delete it to have \
-                 Sway Things write it again"
+                "{file} was changed outside Sway Things and is left as it is. Delete it to have \
+                 Sway Things write it again."
             ))
             .arg("file", file),
             Self::Io(_, error) => Text::new(msg!("{file} can't be written: {error}"))

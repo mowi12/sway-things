@@ -475,7 +475,7 @@ impl ShortcutList {
                 "input-keyboard-symbolic",
                 tr(msg!("No Shortcuts Yet")),
                 tr(msg!(
-                    "Neither your config nor Sway Things binds any keys yet."
+                    "Neither your config nor Sway Things binds any keys yet"
                 )),
             );
         } else {
@@ -483,7 +483,7 @@ impl ShortcutList {
                 "edit-find-symbolic",
                 tr(msg!("No Shortcuts Found")),
                 tr(msg!(
-                    "Try other words, or keys like \u{201c}super enter\u{201d}."
+                    "Try other words, or keys like \u{201c}super enter\u{201d}"
                 )),
             );
         }
@@ -611,8 +611,8 @@ fn confirm_mode_removal(
     let mut detail = if removal.entries.is_empty() {
         ntrf(
             msg_plural!(
-                "Its {count} shortcut is removed.",
-                "Its {count} shortcuts are removed."
+                "Its {count} shortcut is removed",
+                "Its {count} shortcuts are removed"
             ),
             count,
             &[("count", &count)],
@@ -620,8 +620,8 @@ fn confirm_mode_removal(
     } else {
         ntrf(
             msg_plural!(
-                "Its {count} shortcut is removed, and the keys that enter it: {keys}.",
-                "Its {count} shortcuts are removed, and the keys that enter it: {keys}."
+                "Its {count} shortcut is removed, and the keys that enter it: {keys}",
+                "Its {count} shortcuts are removed, and the keys that enter it: {keys}"
             ),
             count,
             &[("count", &count), ("keys", &keys_of(&removal.entries))],
@@ -629,12 +629,12 @@ fn confirm_mode_removal(
     };
     detail.push(' ');
     detail.push_str(tr(msg!(
-        "Your config stays as it is: each of your shortcuts can be put back from its row."
+        "Your config stays as it is, and each of your shortcuts can be put back from its row"
     )));
     if !removal.kept.is_empty() {
         detail.push_str("\n\n");
         detail.push_str(&trf(
-            msg!("These keys can't be changed here and stay: {keys}."),
+            msg!("These keys can't be changed here and stay: {keys}"),
             &[("keys", &keys_of(&removal.kept))],
         ));
     }
@@ -855,7 +855,7 @@ fn status_lines(row: &Row, listing: &Listing, keymap: Option<&dyn Keymap>) -> Ve
     let place = place(&row.source);
     lines.push(match &row.kind {
         RowKind::Hand if row.source.after_ours => trf(
-            msg!("{place}, read after Sway Things' file: change it there"),
+            msg!("{place}, read after Sway Things' file. Change it there."),
             &[("place", &place)],
         ),
         RowKind::Hand => place,
@@ -915,21 +915,21 @@ fn locked_reason(row: &Row) -> Option<String> {
     }
     Some(match &row.kind {
         RowKind::Hand if row.source.after_ours => tr(msg!(
-            "Read after Sway Things' file, so it can only be changed in your config."
+            "Read after Sway Things' file, so it can only be changed in your config"
         ))
         .to_owned(),
         RowKind::Hand if !is_mode_name(row.mode()) => tr(msg!(
-            "The name of its mode can't be written here, so it can only be changed in your config."
+            "The name of its mode can't be written here, so it can only be changed in your config"
         ))
         .to_owned(),
         RowKind::Hand => tr(msg!(
-            "Its keys need quotes, so it can only be changed in your config."
+            "Its keys need quotes, so it can only be changed in your config"
         ))
         .to_owned(),
         RowKind::Added { .. } | RowKind::Changed { .. } | RowKind::Removed { .. } => return None,
         RowKind::Group { key } => Group::of(key).map_or_else(String::new, |group| {
             trf(
-                msg!("Part of the {group}, switched on below."),
+                msg!("Part of the {group}, turned on below"),
                 &[("group", &tr(group.title).to_lowercase())],
             )
         }),
@@ -986,12 +986,15 @@ fn clash_text(clash: &Clash) -> String {
     match clash.kind {
         ClashKind::Replaces => trf(msg!("Takes the place of {command} at {place}"), args),
         ClashKind::ReplacedBy => trf(
-            msg!("Not in effect: {place} binds the same keys later, to {command}"),
+            msg!("Not in effect, because {place} binds the same keys later, to {command}"),
             args,
         ),
         ClashKind::RemovedBy => trf(msg!("Not in effect: {place} unbinds it"), args),
         ClashKind::Shadowed => trf(
-            msg!("Not in effect: the keycode binding at {place} is on the same key, to {command}"),
+            msg!(
+                "Not in effect, because the keycode binding at {place} is on the same key, to \
+                  {command}"
+            ),
             args,
         ),
         ClashKind::Shadows => trf(
@@ -999,7 +1002,10 @@ fn clash_text(clash: &Clash) -> String {
             args,
         ),
         ClashKind::LockScreenOnly => trf(
-            msg!("Only on the lock screen: {place} binds the same keys otherwise, to {command}"),
+            msg!(
+                "Only on the lock screen, because {place} binds the same keys otherwise, to \
+                  {command}"
+            ),
             args,
         ),
     }

@@ -12,7 +12,7 @@
 //! - `shell`: the sidebar from the keyboard, deep links, search, narrow mode, the scroll lines.
 //! - `rows`, `safety_net`, `reload`, `sections`, `indicators`, `devices`, `editor`: the rows built
 //!   from the registry and what they do.
-//! - `generated`, `about`, `welcome`: the Generated config window, About & Maintenance, the welcome
+//! - `generated`, `about`, `welcome`: the Generated Config window, About & Maintenance, the welcome
 //!   screen and the read-only banner.
 //! - `keyboard`, `shortcuts`, `displays` (with the Workspaces map), `look`, `bar`, `bluetooth`,
 //!   `sound`, `network`, `printers`, `region`, `environment`: the pages with parts of their own,

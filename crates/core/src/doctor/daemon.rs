@@ -110,7 +110,7 @@ impl<V: Validate> Checkup<'_, V> {
                     Code::NotificationDaemon,
                     Severity::Ok,
                     Text::new(msg!(
-                        "No notification daemon runs yet; the bus starts {daemons} with the first \
+                        "No notification daemon runs yet. The bus starts {daemons} with the first \
                          notification."
                     ))
                     .arg("daemons", names.join(", ")),
@@ -123,8 +123,8 @@ impl<V: Validate> Checkup<'_, V> {
                     msg!("No notification daemon runs, and your sway config starts none."),
                 )
                 .with_hint(msg!(
-                    "Choose one under Start with sway on the Notifications page, or add exec mako \
-                     to your sway config."
+                    "Choose one under “Start with sway” on the Notifications page, or add exec \
+                     mako to your sway config."
                 )),
             ),
             None => {}
@@ -136,7 +136,8 @@ impl<V: Validate> Checkup<'_, V> {
                     Code::TwoNotificationDaemons,
                     Severity::Warning,
                     Text::new(msg!(
-                        "{daemons} are all started; only the first to start shows notifications."
+                        "{daemons} are all started, but only the first to start shows \
+                         notifications."
                     ))
                     .arg("daemons", names.join(", ")),
                 )
@@ -199,19 +200,20 @@ impl<V: Validate> Checkup<'_, V> {
             .is_ok_and(|text| mako::has_dnd_section(&text));
         let message = if inclusion == Inclusion::Malformed {
             Text::new(msg!(
-                "{file} names the file of Sway Things in a way mako refuses, and with it the \
-                 whole config: without blanks around =, and with a path that starts with / or ~/."
+                "{file} names the file of Sway Things in a way mako refuses, and with it the whole \
+                 config. Write it without blanks around =, and with a path that starts with / or \
+                 ~/."
             ))
         } else if inclusion == Inclusion::NoConfig {
             Text::new(msg!(
                 "{file} doesn't exist, and mako runs with a config of its own or there is a \
-                 system-wide one, so none is created; what is set on the Notifications page \
+                 system-wide one, so none is created. What is set on the Notifications page \
                  doesn't reach mako."
             ))
         } else if inclusion == Inclusion::InSection {
             Text::new(msg!(
-                "{file} includes the file of Sway Things after a [section], where mako refuses \
-                 it and with it the whole config."
+                "{file} includes the file of Sway Things after a [section], where mako refuses it \
+                 and with it the whole config."
             ))
         } else if own_dnd {
             Text::new(msg!(
@@ -233,8 +235,8 @@ impl<V: Validate> Checkup<'_, V> {
             .in_file(&files.mako_config)
             .with_hint(
                 Text::new(msg!(
-                    "Add {line} to it, after your own options and before the first [section]; \
-                     then run makoctl reload."
+                    "Add {line} to it, after your own options and before the first [section]. Then \
+                     run makoctl reload."
                 ))
                 .arg("line", files.mako_include_line()),
             ),
@@ -314,8 +316,8 @@ impl<V: Validate> Checkup<'_, V> {
             )
             .in_file(&files.swaync_user_config)
             .with_hint(msg!(
-                "Import it as a starting point: Import My swaync Config on the Notifications \
-                 page, or sway-things notifications import-swaync."
+                "Import it as a starting point with “Import My swaync Config” on the Notifications \
+                 page, or with sway-things notifications import-swaync."
             )),
         );
     }

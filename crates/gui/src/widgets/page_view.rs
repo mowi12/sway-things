@@ -304,11 +304,11 @@ impl PageView {
         Some(view)
     }
 
-    /// Adds "Reset page…" to the header: after asking, it removes every stored value of `page`
+    /// Adds "Reset Page…" to the header: after asking, it removes every stored value of `page`
     /// that can't lock the user out. It can only be pressed while there is such a value. Pages
     /// with a body of their own add it themselves.
     pub fn add_page_reset(&self, model: &Model, page: Page) {
-        let button = gtk::Button::with_label(tr(msg!("Reset page…")));
+        let button = gtk::Button::with_label(tr(msg!("Reset Page…")));
         button.connect_clicked(glib::clone!(
             #[weak]
             model,
@@ -348,7 +348,7 @@ impl PageView {
             .map(|(picker, _)| picker.clone())
     }
 
-    /// The "Reset page…" button, on a page that has one.
+    /// The "Reset Page…" button, on a page that has one.
     pub fn reset_button(&self) -> Option<&gtk::Button> {
         self.imp().reset.get()
     }
@@ -739,7 +739,7 @@ fn add_apps_parts(model: &Model, sections: &[Section]) {
         let id = ui_state::section_id(title.msgid());
         sections.iter().find(|section| section.id == id)
     };
-    if let Some(section) = find(msg!("Default apps")) {
+    if let Some(section) = find(msg!("Default Apps")) {
         section.body.prepend(&apps::desktop_note());
     }
     if let Some(section) = find(msg!("Autostart")) {
@@ -873,8 +873,8 @@ fn confirm_page_reset(button: &gtk::Button, model: &Model, page: Page) {
     let names = names.join(", ");
     let mut detail = ntr(
         msg_plural!(
-            "Sway Things no longer sets it: your config or sway’s defaults decide again.",
-            "Sway Things no longer sets them: your config or sway’s defaults decide again."
+            "Sway Things no longer sets it. Your config or sway’s defaults decide again.",
+            "Sway Things no longer sets them. Your config or sway’s defaults decide again."
         ),
         removed,
     )
@@ -882,8 +882,8 @@ fn confirm_page_reset(button: &gtk::Button, model: &Model, page: Page) {
     if !kept.is_empty() {
         let kept_note = ntrf(
             msg_plural!(
-                "{settings} can lock you out, so it keeps its value; reset it from its row.",
-                "{settings} can lock you out, so they keep their values; reset them from their \
+                "{settings} can lock you out, so it keeps its value. Reset it from its row.",
+                "{settings} can lock you out, so they keep their values. Reset them from their \
                  rows."
             ),
             kept.len(),

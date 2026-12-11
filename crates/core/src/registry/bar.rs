@@ -309,8 +309,8 @@ pub(super) fn settings() -> Vec<Setting> {
             .section(msg!("Bar"))
             .title(msg!("Bar program"))
             .subtitle(msg!(
-                "Waybar gets a config and stylesheet of its own from Sway Things; yours stay as \
-                 they are. swaybar is set up in Sway Things' sway include"
+                "Waybar gets a config and stylesheet of its own from Sway Things, and yours stay \
+                 as they are. swaybar is set up in Sway Things' sway include."
             ))
             .apply(Apply::ToolReload)
             .keywords(&[
@@ -325,8 +325,8 @@ pub(super) fn settings() -> Vec<Setting> {
             .section(msg!("Bar"))
             .title(msg!("Your bars it replaces"))
             .subtitle(msg!(
-                "The bars of your sway config that show Sway Things' Waybar instead, by ID; your \
-                 config stays as it is"
+                "The bars of your sway config that show Sway Things' Waybar instead, by ID. Your \
+                 config stays as it is."
             ))
             .apply(Apply::ToolReload)
             .depends_on(BACKEND, When::OneOf(&["waybar"]))
@@ -349,8 +349,8 @@ pub(super) fn settings() -> Vec<Setting> {
         ))
         .title(msg!("Show the bar"))
         .subtitle(msg!(
-            "While a key is held, the bar lies over the windows and leaves them the whole screen \
-             otherwise"
+            "While a key is held, the bar lies over the windows. Otherwise, it leaves them the \
+             whole display."
         ))
         .keywords(&[
             msg!("hide"),
@@ -394,8 +394,8 @@ pub(super) fn settings() -> Vec<Setting> {
             .section(msg!("Look"))
             .title(msg!("Colors"))
             .subtitle(msg!(
-                "Waybar's own look, the colors of your windows, or colors of your own; the rows \
-                 below apply to the last two"
+                "Waybar's own look, the colors of your windows, or colors of your own. The rows \
+                 below apply to the last two."
             ))
             .apply(Apply::ToolReload)
             .depends_on(BACKEND, When::NoneOf(&["none"]))
@@ -441,7 +441,7 @@ pub(super) fn settings() -> Vec<Setting> {
             .section(msg!("Look"))
             .title(msg!("Font"))
             .subtitle(msg!(
-                "Also with waybar's own look; the size buttons above set its size"
+                "Also with waybar's own look. The size buttons above set its size."
             ))
             .placeholder(msg!("The default font"))
             .font(Font::Any)
@@ -454,8 +454,8 @@ pub(super) fn settings() -> Vec<Setting> {
             .section(msg!("Look"))
             .title(msg!("Blur behind the bar"))
             .subtitle(msg!(
-                "Blurs what shows through a transparent background, not between islands; only \
-                 with the bar above floating windows"
+                "Blurs what shows through a transparent background, not between islands. Only with \
+                 the bar above floating windows."
             ))
             .keywords(&[msg!("frosted glass"), msg!("transparency")])
             .swayfx_only(fx)
@@ -533,7 +533,7 @@ pub(super) fn settings() -> Vec<Setting> {
         placement(Setting::list(OUTPUTS, Page::Bar, &[]))
             .title(msg!("Displays"))
             .subtitle(msg!(
-                "The displays that show the bar; none picked means all"
+                "The displays that show the bar. With none picked, it shows on all."
             ))
             .scope(Scope::PerHost)
             .check_text(check_output_name)
@@ -545,7 +545,7 @@ pub(super) fn settings() -> Vec<Setting> {
         )
         .title(msg!("Reserve space"))
         .subtitle(msg!(
-            "Windows stay clear of the bar; off, the bar lies over them"
+            "Windows stay clear of the bar. When off, the bar lies over them."
         ))
         .keywords(&[msg!("exclusive zone"), msg!("overlap")])
         .build(),
@@ -565,8 +565,8 @@ pub(super) fn settings() -> Vec<Setting> {
         waybar_only(Setting::text(EXTRA_CSS, Page::Bar, ""), msg!("Advanced"))
             .title(msg!("Your own stylesheet"))
             .subtitle(msg!(
-                "A CSS file read after Sway Things' style, so its rules win; it stays yours and \
-                 isn't checked"
+                "A CSS file read after Sway Things' style, so its rules win. It stays yours and \
+                 isn't checked."
             ))
             .placeholder(msg!("None"))
             .check_text(check_path)
@@ -576,8 +576,8 @@ pub(super) fn settings() -> Vec<Setting> {
             .section(msg!("Advanced"))
             .title(msg!("Use on top of the look"))
             .subtitle(msg!(
-                "Reads your own stylesheet after the look's rules, so it overrides them; a look \
-                 of the page turns it off, Your style on again"
+                "Reads your own stylesheet after the look's rules, so it overrides them. Choosing \
+                 a look turns it off, and “Your style” turns it on again."
             ))
             .apply(Apply::ToolReload)
             .depends_on(EXTRA_CSS, When::Set)
@@ -587,7 +587,8 @@ pub(super) fn settings() -> Vec<Setting> {
             .section(msg!("Advanced"))
             .title(msg!("Status command"))
             .subtitle(msg!(
-                "swaybar only: its output is the text at the right end; sway runs it with sh"
+                "For swaybar only. Its output is the text at the right end, and sway runs it with \
+                 sh."
             ))
             .placeholder(msg!("None"))
             .apply(Apply::ToolReload)

@@ -86,7 +86,7 @@ impl BluetoothPage {
         set_hint(
             &imp.mine_hint,
             (mine == 0).then_some(tr(msg!(
-                "No paired devices yet. Pick one under Other devices to connect it."
+                "No paired devices yet. Pick one under “Other Devices” to connect it."
             ))),
         );
         imp.others_heading.set_visible(adapter.powered);
@@ -158,11 +158,11 @@ impl BluetoothPage {
             msg!("It's turned off by a hardware switch or key. Use it to turn Bluetooth back on.")
         } else if soft {
             msg!(
-                "It's blocked by software, e.g. airplane mode. Turning it on with the switch above \
-                 lifts the block."
+                "It's blocked by software, for example by airplane mode. Turning it on with the \
+                 switch above lifts the block."
             )
         } else {
-            msg!("Turn it on with the switch above to connect your devices and find new ones.")
+            msg!("Turn it on with the switch above to connect your devices and find new ones")
         });
         let placeholder = Placeholder::new(
             "bluetooth-disabled-symbolic",
@@ -187,8 +187,8 @@ impl BluetoothPage {
                 "bluetooth-disabled-symbolic",
                 tr(msg!("No Bluetooth adapter")),
                 tr(msg!(
-                    "Plug in a Bluetooth adapter or turn it on in the firmware settings; this page \
-                     updates by itself."
+                    "Plug in a Bluetooth adapter, or turn it on in the firmware settings. This \
+                     page updates automatically."
                 )),
             ),
             Error::Unavailable(_) => Placeholder::new(
@@ -196,7 +196,7 @@ impl BluetoothPage {
                 tr(msg!("Bluetooth isn't available")),
                 tr(msg!(
                     "The Bluetooth service isn't running. Start it with `systemctl start \
-                     bluetooth`; this page updates by itself."
+                     bluetooth`. This page updates automatically."
                 )),
             ),
             other => Placeholder::failed(

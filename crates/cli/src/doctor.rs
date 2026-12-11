@@ -64,14 +64,14 @@ impl Fixed {
     fn message(&self) -> Option<Text> {
         let text = match self {
             Self::Nothing { edited: true } => msg!(
-                "Only generated files that were changed outside Sway Things are left; add \
+                "Only generated files that were changed outside Sway Things are left. Add \
                  --overwrite to replace them."
             )
             .into(),
             Self::Nothing { edited: false } => msg!("Nothing for --fix to do.").into(),
             Self::ReadOnly => msg!(
-                "Nothing was written: Sway Things is read-only until your config includes its \
-                 files."
+                "Nothing was written, because Sway Things is read-only until your config includes \
+                 its files."
             )
             .into(),
             Self::Done(_) => return None,

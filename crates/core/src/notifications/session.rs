@@ -195,9 +195,9 @@ async fn switch_daemon(
             };
             return Some(
                 Text::new(msg!(
-                    "{running} runs and wasn't started by Sway Things, so it is left alone: \
-                     quit it and remove what starts it (a line of your sway config or a \
-                     systemd unit), then {chosen} starts with the next login"
+                    "{running} runs and wasn't started by Sway Things, so it is left alone. Quit \
+                     it and remove what starts it, a line of your sway config or a systemd unit. \
+                     Then {chosen} starts with the next login."
                 ))
                 .arg("running", name)
                 .arg("chosen", chosen.title()),

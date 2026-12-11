@@ -71,7 +71,7 @@ impl Error {
             Self::Bus(error) => Text::new(msg!("the notification daemon didn't answer: {error}"))
                 .arg("error", error),
             Self::Unsupported(name) => Text::new(msg!(
-                "{daemon} has no Do Not Disturb that Sway Things can switch"
+                "{daemon} has no Do Not Disturb that Sway Things can turn on"
             ))
             .arg("daemon", name),
         }

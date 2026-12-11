@@ -459,7 +459,7 @@ fn a_risky_change_needs_a_terminal_or_yes() {
     let mut setup = Setup::new(EMPTY, INCLUDE, Some(&sway));
     let ran = setup.run(&["set", LAYOUT, "us,de"]);
     assert_eq!(ran.exit, Exit::Refused);
-    assert!(ran.err.contains("pass --yes"), "{}", ran.err);
+    assert!(ran.err.contains("Pass --yes"), "{}", ran.err);
     assert_eq!(sway.commands(), [] as [&str; 0]);
 
     let ran = setup.run(&["set", LAYOUT, "us,de", "--yes"]);
@@ -474,7 +474,7 @@ fn a_risky_change_needs_a_terminal_or_yes() {
     // A reset too.
     let ran = setup.run(&["reset", LAYOUT]);
     assert_eq!(ran.exit, Exit::Refused);
-    assert!(ran.err.contains("pass --yes"), "{}", ran.err);
+    assert!(ran.err.contains("Pass --yes"), "{}", ran.err);
     assert!(setup.settings().contains("xkb_layout"));
     let ran = setup.run(&["reset", LAYOUT, "--yes"]);
     assert_eq!(ran.exit, Exit::Ok, "{ran:?}");
@@ -526,7 +526,7 @@ fn a_risky_reset_removes_the_value_only_when_kept() {
     assert_eq!(yes.asked, 0);
     assert_eq!(
         ran.out,
-        format!("{LAYOUT} isn't stored by Sway Things; nothing to reset.\n")
+        format!("{LAYOUT} isn't stored by Sway Things, so there is nothing to reset.\n")
     );
     assert_eq!(sway.commands().len(), 3);
 }
@@ -596,7 +596,7 @@ fn without_a_session_the_change_is_saved_for_the_next_start() {
     assert_eq!(ran.exit, Exit::Ok);
     assert_eq!(
         ran.out,
-        "Set windows.gaps.inner to 8. sway isn't running; it takes effect when sway starts.\n"
+        "Set windows.gaps.inner to 8. sway isn't running. It takes effect when sway starts.\n"
     );
     assert!(
         setup
@@ -623,7 +623,7 @@ fn a_reset_removes_the_value() {
     assert_eq!(ran.exit, Exit::Ok);
     assert_eq!(
         ran.out,
-        "windows.gaps.inner isn't stored by Sway Things; nothing to reset.\n"
+        "windows.gaps.inner isn't stored by Sway Things, so there is nothing to reset.\n"
     );
 }
 
@@ -915,16 +915,16 @@ fn doctor_reports_a_setup_that_works() {
              ok       The settings files load without problems (1 stored value).\n\
              \n\
              Generated files\n  \
-             ok       10-input.conf isn't needed: no stored setting goes into it.\n  \
-             ok       20-output.conf isn't needed: no stored setting goes into it.\n  \
+             ok       10-input.conf isn't needed, because no stored setting goes into it.\n  \
+             ok       20-output.conf isn't needed, because no stored setting goes into it.\n  \
              ok       30-appearance.conf is up to date.\n  \
              ok       sway --validate accepts 30-appearance.conf.\n  \
-             ok       40-behavior.conf isn't needed: no stored setting goes into it.\n  \
-             ok       50-bindings.conf isn't needed: no stored setting goes into it.\n  \
-             ok       70-autostart.conf isn't needed: no stored setting goes into it.\n  \
-             ok       75-bar.conf isn't needed: no stored setting goes into it.\n  \
-             ok       80-hooks.conf isn't needed: no stored setting goes into it.\n  \
-             ok       90-effects.conf isn't needed: no stored setting goes into it.\n\
+             ok       40-behavior.conf isn't needed, because no stored setting goes into it.\n  \
+             ok       50-bindings.conf isn't needed, because no stored setting goes into it.\n  \
+             ok       70-autostart.conf isn't needed, because no stored setting goes into it.\n  \
+             ok       75-bar.conf isn't needed, because no stored setting goes into it.\n  \
+             ok       80-hooks.conf isn't needed, because no stored setting goes into it.\n  \
+             ok       90-effects.conf isn't needed, because no stored setting goes into it.\n\
              \n\
              Conflicts\n  \
              ok       No line of your config sets a stored setting.\n\
@@ -974,8 +974,8 @@ fn doctor_shows_the_include_line_and_fixes_nothing_while_read_only() {
     assert_eq!(ran.exit, Exit::Problems, "{ran:?}");
     assert!(
         ran.out.starts_with(
-            "Fix\n  Nothing was written: Sway Things is read-only until your config includes its \
-             files.\n\nCompositor\n"
+            "Fix\n  Nothing was written, because Sway Things is read-only until your config includes \
+             its files.\n\nCompositor\n"
         ),
         "{}",
         ran.out
@@ -1036,7 +1036,7 @@ fn doctor_fixes_files_that_are_missing_or_out_of_date() {
         ran.out
     );
     assert!(ran.out.contains(
-        "           Fix: sway-things doctor --fix --overwrite (your changes to the file are lost)\n"
+        "           Fix: sway-things doctor --fix --overwrite. Your changes to the file are lost.\n"
     ), "{}", ran.out);
     let ran = setup.run(&["doctor", "--fix"]);
     assert_eq!(ran.exit, Exit::Problems, "{ran:?}");
@@ -1213,8 +1213,8 @@ fn doctor_without_sway_skips_validation() {
     );
     assert!(
         out.contains(
-            "  warning  The generated files weren't checked with sway --validate: sway can't be \
-             run (No such file or directory (os error 2)).\n"
+            "  warning  The generated files weren't checked with sway --validate, because sway can't \
+             be run: No such file or directory (os error 2).\n"
         ),
         "{out}"
     );
@@ -1539,7 +1539,7 @@ fn the_display_hooks_run_the_cores_hooks_in_the_session() {
     // The same hook the user's sway runs: it switches the only display on and says so.
     let ran = setup.run(&["hook", "displays"]);
     assert_eq!(ran.exit, Exit::Ok, "{ran:?}");
-    assert_eq!(ran.err, "No display was on, so eDP-1 was switched on.\n");
+    assert_eq!(ran.err, "No display was on, so eDP-1 was turned on.\n");
     assert_eq!(sway.commands(), [r#"output "eDP-1" enable"#]);
 
     // No rule places the workspaces and no display mirrors: nothing more is sent.

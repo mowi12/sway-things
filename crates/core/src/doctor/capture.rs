@@ -78,7 +78,7 @@ impl<V: Validate> Checkup<'_, V> {
                 .arg("place", place(&line.file, line.line)),
             )
             .with_hint(msg!(
-                "Remove that line to have Sway Things keep the history, or switch the history off."
+                "Remove that line to have Sway Things keep the history, or turn the history off."
             ))
             .at(&line.file, line.line)
             .for_setting(key, None),

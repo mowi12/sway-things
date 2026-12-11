@@ -77,7 +77,7 @@ pub fn common(model: &Model, row: &SettingRow) -> Vec<gtk::Widget> {
             row,
             tr(msg!("Compose key")),
             tr(msg!(
-                "Starts a sequence that types a special character, e.g. Compose, ', e for é"
+                "Starts a sequence that types a special character, for example Compose, ', e for é"
             )),
             group_choices("compose", tr(msg!("Off"))),
             |option| option.starts_with("compose:"),

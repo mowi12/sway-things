@@ -204,7 +204,7 @@ impl Ui {
             let text = crate::widgets::text::wrapped(&trf(
                 msg!(
                     "When the lid closes with another display on, the system also does this: \
-                     {action}. Set it to Do nothing under Lid and Power Button on the Power & \
+                     {action}. Set it to “Do nothing” under “Lid and Power Button” on the Power & \
                      Battery page, or the computer won't stay on with the lid closed."
                 ),
                 &[("action", &action.text().translated())],
@@ -215,7 +215,7 @@ impl Ui {
         if shown.lid_off {
             let label = gtk::Label::new(Some(tr(msg!(
                 "The built-in display is off while the lid is closed. Its settings stay as they \
-                 are; it comes back when the lid opens."
+                 are, and it comes back when the lid opens."
             ))));
             crate::widgets::text::wrap(&label);
             label.add_css_class(crate::style::DIM);
@@ -250,9 +250,9 @@ fn external_notice(model: &Model, line: &BindLine) -> gtk::Widget {
     let text = crate::widgets::text::wrapped(&trf(
         // TRANSLATORS: {place} is a file and line such as ~/.config/sway/config:12.
         msg!(
-            "Your sway config binds the lid itself ({place}), and sway runs only one of the two, \
-             so the switch here waits. To set it up here, remove that line or put # in front of \
-             it; it is not a command for a terminal:"
+            "Your sway config binds the lid itself at {place}. sway runs only one of the two \
+             bindings, so the switch here waits. To set it up here, remove this line from your \
+             config, or put # in front of it:"
         ),
         &[("place", &place)],
     ));

@@ -46,8 +46,8 @@ const PROGRAMS: [Program; 3] = [
         id: "waybar",
         title: msg!("Waybar"),
         description: msg!(
-            "Many items, icons, tooltips, click actions and full styling. A program of its own; \
-             Sway Things writes its config, and yours stays as it is."
+            "Many items, icons, tooltips, click actions and full styling. A program of its own, \
+             for which Sway Things writes a config while yours stays as it is."
         ),
     },
     Program {
@@ -62,7 +62,7 @@ const PROGRAMS: [Program; 3] = [
         id: "none",
         title: msg!("None: keep your own bar"),
         description: msg!(
-            "Sway Things sets up no bar, and whatever bar your sway config starts stays as it is."
+            "Sway Things sets up no bar, and whatever bar your sway config starts stays as it is"
         ),
     },
 ];
@@ -174,7 +174,7 @@ pub fn open(ctx: &Rc<Ctx>, anchor: &gtk::Widget) {
     crate::widgets::text::wrap(&heading);
     heading.set_accessible_role(gtk::AccessibleRole::Heading);
     content.append(&heading);
-    let list = crate::widgets::list::section_list(tr(msg!("Bar program")));
+    let list = crate::widgets::list::section_list(tr(msg!("Bar Program")));
     list.set_accessible_role(gtk::AccessibleRole::RadioGroup);
     let now = current(ctx);
     let mut first: Option<gtk::CheckButton> = None;
@@ -252,7 +252,7 @@ pub fn open(ctx: &Rc<Ctx>, anchor: &gtk::Widget) {
     version.set_text(tr(if installed {
         msg!("Installed")
     } else {
-        msg!("Not installed: install the waybar package first")
+        msg!("Not installed. Install the waybar package first.")
     }));
     if installed {
         let shown = version.downgrade();

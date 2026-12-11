@@ -941,8 +941,8 @@ pub fn open(link: Option<&str>, err: &mut Stream<'_>) -> Exit {
     let Some(gui) = find_gui() else {
         let text = trf(
             msg!(
-                "can't find {program}: install it next to sway-things or in PATH, or name it in \
-                 {variable}"
+                "can't find {program}. Install it next to sway-things or in PATH, or name it in \
+                 {variable}."
             ),
             &[("program", &GUI), ("variable", &GUI_ENV)],
         );

@@ -40,7 +40,7 @@ pub(crate) fn config_dir(fixture: &Fixture) -> Outcome {
     std::fs::create_dir_all(dir).map_err(|error| error.to_string())
 }
 
-/// _Open config in editor_ in the ⋮ menu runs the editor command with the file and the line of
+/// _Open Config in Editor_ in the ⋮ menu runs the editor command with the file and the line of
 /// the user's config filled in, without a shell.
 pub(crate) fn check_editor_conflict() -> Outcome {
     let stored = format!("{STORED}\n[app]\neditor_command = \"touch '{{file}}.at {{line}}'\"\n");
@@ -64,7 +64,7 @@ pub(crate) fn check_editor_conflict() -> Outcome {
     Ok(())
 }
 
-/// _Open config in editor_ on the welcome screen runs the editor command with the config.
+/// _Open Config in Editor_ on the welcome screen runs the editor command with the config.
 pub(crate) fn check_editor_welcome() -> Outcome {
     let stored = "version = 1\n\n[app]\neditor_command = \"touch {file}.opened\"\n";
     let fixture = fixture(SWAYFX, stored, USERS, false)?;

@@ -27,7 +27,7 @@ impl NetworkPage {
                     msg!("Wrong password for “{network}”"),
                     &[("network", &prompt.network)],
                 ),
-                body: tr(msg!("The password didn't work, or it has changed.")),
+                body: tr(msg!("The password didn't work, or it has changed")),
                 security: if prompt.wpa3 {
                     Security::Wpa3Personal
                 } else {
@@ -41,7 +41,7 @@ impl NetworkPage {
                     msg!("Password for “{network}”"),
                     &[("network", &prompt.network)],
                 ),
-                body: tr(msg!("Enter the password of the Wi-Fi network.")),
+                body: tr(msg!("Enter the password of the Wi-Fi network")),
                 security: if prompt.wpa3 {
                     Security::Wpa3Personal
                 } else {

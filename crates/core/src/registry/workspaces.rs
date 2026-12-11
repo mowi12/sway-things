@@ -68,8 +68,8 @@ pub(super) fn settings() -> Vec<Setting> {
             .title(msg!("Place workspaces"))
             .subtitle(msg!(
                 "Which display each number goes to. Open workspaces move at once, the others with \
-                 the reload; worked out again when sway starts, and with kanshi whenever displays \
-                 come and go"
+                 the reload. The placement is worked out again when sway starts, and with kanshi \
+                 whenever displays come and go."
             ))
             .apply(Apply::Reload)
             .keywords(&[
@@ -86,7 +86,7 @@ pub(super) fn settings() -> Vec<Setting> {
             .section(msg!("Placement"))
             .title(msg!("Workspaces placed"))
             .subtitle(msg!(
-                "Workspaces 1 to this number. The default keys ($mod+1 to $mod+0) reach 1 to 10"
+                "Workspaces 1 to this number. The default keys, $mod+1 to $mod+0, reach 1 to 10."
             ))
             .apply(Apply::Reload)
             .slider(1.0, 20.0, 1.0)
@@ -97,7 +97,7 @@ pub(super) fn settings() -> Vec<Setting> {
             .section(msg!("Names"))
             .title(msg!("Name"))
             .subtitle(msg!(
-                "What the bar shows for this workspace; its keys and its display stay as they are"
+                "What the bar shows for this workspace. Its keys and its display stay as they are."
             ))
             .scope(Scope::PerWorkspace)
             .check_text(check_name)

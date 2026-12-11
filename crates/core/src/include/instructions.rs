@@ -82,7 +82,7 @@ impl Instructions {
         match &self.copy_from {
             Some(system) => Text::new(msg!(
                 "Sway Things never edits your sway config. It writes its own files and needs one \
-                 line in it. You have no sway config of your own yet: copy {system} to {config} \
+                 line in it. You have no sway config of your own yet, so copy {system} to {config} \
                  first, then add this line at its end:"
             ))
             .arg("system", system.display())

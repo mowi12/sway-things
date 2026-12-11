@@ -84,7 +84,8 @@ pub const TEMPLATES: &[Template] = &[
         id: "pomodoro",
         title: msg!("Pomodoro timer"),
         description: msg!(
-            "Work and break phases; click to start or pause, right click to reset, middle click for the next phase, scroll to change the time"
+            "Work and break phases. Click to start or pause, right-click to reset, middle-click \
+             for the next phase and scroll to change the time."
         ),
         group: Group::General,
         needs: &[],
@@ -101,7 +102,7 @@ pub const TEMPLATES: &[Template] = &[
     Template {
         id: "camera",
         title: msg!("Camera in use"),
-        description: msg!("A camera icon while any program has a camera open"),
+        description: msg!("A camera icon while any app has a camera open"),
         group: Group::General,
         needs: &["fuser"],
         script: Some(("camera.sh", include_str!("templates/camera.sh"))),
@@ -127,7 +128,7 @@ pub const TEMPLATES: &[Template] = &[
     Template {
         id: "battery-notify",
         title: msg!("Low battery warning"),
-        description: msg!("No text; a notification at 15 % and at 5 % while discharging"),
+        description: msg!("No text, only a notification at 15 % and at 5 % while discharging"),
         group: Group::General,
         needs: &["notify-send"],
         script: Some((
@@ -142,7 +143,7 @@ pub const TEMPLATES: &[Template] = &[
     Template {
         id: "vpn",
         title: msg!("VPN status"),
-        description: msg!("The VPN and WireGuard connections that are up; click to edit them"),
+        description: msg!("The VPN and WireGuard connections that are up. Click to edit them."),
         group: Group::General,
         needs: &["nmcli"],
         script: Some(("vpn.sh", include_str!("templates/vpn.sh"))),
@@ -183,7 +184,8 @@ pub const TEMPLATES: &[Template] = &[
         id: "notifications",
         title: msg!("Notification center"),
         description: msg!(
-            "swaync's bell with the number of notifications; click to open, right click for Do Not Disturb"
+            "swaync's bell with the number of notifications. Click to open it, right-click for Do \
+             Not Disturb."
         ),
         group: Group::General,
         needs: &["swaync-client"],
@@ -200,7 +202,10 @@ pub const TEMPLATES: &[Template] = &[
         id: "ai-usage",
         title: msg!("Agents' usage pill (unofficial)"),
         description: msg!(
-            "Unofficial: one pill with the usage limits of your main command line agent, Claude Code or Codex; the other joins it only near its limit, and hovering shows each in detail. Uses each tool's own login and undocumented endpoints that may change or break"
+            "One pill with the usage limits of your main command line agent, Claude Code or Codex. \
+             The other joins it only near its limit, and hovering shows each in detail. It is \
+             unofficial and uses each tool's own login and undocumented endpoints, which may \
+             change or break."
         ),
         group: Group::AgentUsage,
         needs: &["curl", "jq"],
@@ -243,14 +248,18 @@ pub const TEMPLATES: &[Template] = &[
             ),
         ],
         network: Some(msg!(
-            "At most every five minutes, and when you click it, it sends Claude Code's login from ~/.claude/.credentials.json to api.anthropic.com and the Codex CLI's login from ~/.codex/auth.json to chatgpt.com, and asks each for your usage. These endpoints are unofficial: they may change or stop working at any time."
+            "At most every five minutes, and when you click it, it sends Claude Code's login from \
+             ~/.claude/.credentials.json to api.anthropic.com and the Codex CLI's login from \
+             ~/.codex/auth.json to chatgpt.com, and asks each for your usage. These endpoints are \
+             unofficial and may change or stop working at any time."
         )),
     },
     Template {
         id: "claude-usage",
         title: msg!("Claude usage (unofficial)"),
         description: msg!(
-            "Unofficial: uses Claude Code's own login and an undocumented endpoint that may change or break"
+            "Unofficial. It uses Claude Code's own login and an undocumented endpoint, which may \
+             change or break."
         ),
         group: Group::AgentUsage,
         needs: &["curl", "jq"],
@@ -261,14 +270,17 @@ pub const TEMPLATES: &[Template] = &[
         name: Some("custom/ai-usage#claude"),
         parts: &[],
         network: Some(msg!(
-            "At most every five minutes, and when you click it, it sends Claude Code's login from ~/.claude/.credentials.json to api.anthropic.com and asks for your usage. This endpoint is unofficial: it may change or stop working at any time."
+            "At most every five minutes, and when you click it, it sends Claude Code's login from \
+             ~/.claude/.credentials.json to api.anthropic.com and asks for your usage. This \
+             endpoint is unofficial and may change or stop working at any time."
         )),
     },
     Template {
         id: "codex-usage",
         title: msg!("Codex usage (unofficial)"),
         description: msg!(
-            "Unofficial: uses the Codex CLI's own login and an undocumented endpoint that may change or break"
+            "Unofficial. It uses the Codex CLI's own login and an undocumented endpoint, which may \
+             change or break."
         ),
         group: Group::AgentUsage,
         needs: &["curl", "jq"],
@@ -279,7 +291,9 @@ pub const TEMPLATES: &[Template] = &[
         name: Some("custom/ai-usage#codex"),
         parts: &[],
         network: Some(msg!(
-            "At most every five minutes, and when you click it, it sends the Codex CLI's login from ~/.codex/auth.json to chatgpt.com and asks for your usage. This endpoint is unofficial: it may change or stop working at any time."
+            "At most every five minutes, and when you click it, it sends the Codex CLI's login \
+             from ~/.codex/auth.json to chatgpt.com and asks for your usage. This endpoint is \
+             unofficial and may change or stop working at any time."
         )),
     },
 ];

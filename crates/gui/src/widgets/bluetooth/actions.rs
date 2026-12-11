@@ -155,7 +155,7 @@ impl BluetoothPage {
             window.as_ref(),
             &rename_spec(
                 &old,
-                tr(msg!("Leave it empty to use the adapter's own name.")),
+                tr(msg!("Leave it empty to use the adapter's own name")),
             ),
             move |name| {
                 let Some(name) = name else {
@@ -224,7 +224,7 @@ impl BluetoothPage {
             window.as_ref(),
             &rename_spec(
                 &device.name,
-                tr(msg!("Leave it empty to use the name the device announces.")),
+                tr(msg!("Leave it empty to use the name the device announces")),
             ),
             move |name| {
                 let Some(name) = name else {

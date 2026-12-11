@@ -338,13 +338,15 @@ pub(crate) async fn new_display(
                 Ok(Asked::Nothing) => return Ok(NewDisplay::Nothing),
                 Ok(Asked::NoActions) => {
                     return Ok(NewDisplay::NotAsked(Text::new(msg!(
-                        "The new display wasn\u{2019}t asked about: the notification server shows no buttons."
+                        "The new display wasn\u{2019}t asked about, because the notification \
+                         server shows no buttons"
                     ))));
                 }
                 Err(error) => {
                     return Ok(NewDisplay::NotAsked(
                         Text::new(msg!(
-                            "The new display wasn\u{2019}t asked about: no notification server ({error})."
+                            "The new display wasn\u{2019}t asked about, because no notification \
+                             server runs: {error}"
                         ))
                         .arg("error", error),
                     ));

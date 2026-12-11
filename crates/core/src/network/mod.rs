@@ -679,17 +679,15 @@ impl Error {
             Self::Vpn(reason) => vpn_reason_text(*reason),
             Self::NoAuthDialog(plugin) => Text::new(msg!(
                 "The VPN asks for a password, but the password dialog of its plugin “{plugin}” \
-                 isn't installed. It comes with the plugin's GNOME package"
+                 isn't installed. It comes with the plugin's GNOME package."
             ))
             .arg("plugin", plugin),
             Self::NoOpenConnect => {
-                msg!("The VPN needs the openconnect program to sign in, and it isn't installed")
-                    .into()
+                msg!("Signing in to the VPN needs openconnect, which isn't installed").into()
             }
-            Self::UntrustedCertificate => msg!(
-                "The VPN server's certificate couldn't be verified, so Sway Things didn't sign in"
-            )
-            .into(),
+            Self::UntrustedCertificate => {
+                msg!("Couldn't verify the VPN server's certificate, so the sign-in stopped").into()
+            }
             Self::SignIn(reason) if reason.english().is_empty() => {
                 msg!("The sign-in to the VPN failed").into()
             }
@@ -712,7 +710,7 @@ impl std::error::Error for Error {}
 pub fn reason_text(reason: u32) -> Text {
     match reason {
         7 => msg!("No password was given").into(),
-        8 => msg!("The network refused the connection; the password may be wrong").into(),
+        8 => msg!("The network refused the connection. The password may be wrong.").into(),
         9..=11 => msg!("The network didn't accept the connection").into(),
         5 | 6 | 15..=17 => msg!("The network gave no IP address").into(),
         40 => msg!("The cable is unplugged").into(),

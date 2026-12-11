@@ -573,7 +573,7 @@ impl CycleError {
     /// What went wrong, to show.
     pub fn text(&self) -> Text {
         match self {
-            Self::NoCollection => msg!("the output shows no collection").into(),
+            Self::NoCollection => msg!("the display shows no collection").into(),
             Self::NoPictures => msg!("the collection has no pictures").into(),
             Self::Io(error) => {
                 Text::new(msg!("the picture can't be changed: {error}")).arg("error", error)

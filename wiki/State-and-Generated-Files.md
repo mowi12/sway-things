@@ -211,7 +211,7 @@ notification daemon chosen on the Notifications page, and the one that starts th
 with the one that keeps a display on), see [No daemon](Command-Line.md#no-daemon-the-cli-as-a-hook).
 
 - **Content:** `generate` turns the stored settings into file contents without writing anything, which is also what
-  _Generated config_ and `sway-things show-generated` display; `on_disk` reads the files as they are, with their
+  _Generated Config_ and `sway-things show-generated` display; `on_disk` reads the files as they are, with their
   ownership (absent, current, ours, edited outside, foreign), for the window to mark. Below the header, each line is one
   command exactly as the command builders render it for a config file; there are no blocks. The settings of one
   directive make one line. The order is the order of the registry, the lines for input types before those for single

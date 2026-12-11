@@ -73,7 +73,7 @@ new mode, a rotation and switching an output off go through the safety net.
   display at a time. A new mode, a rotation and switching a display off are tried with the safety net. _Use this
   display_ says what happens to a display that is off when sway starts: if no other is on then, Sway Things switches it
   on again (also at a reload, so `$mod+Shift+c` brings a display back after undocking). A display that is on although it
-  is stored as off says _On for now: no other display was on_.
+  is stored as off says _On for now, because no other display was on_.
 - **Hotplug:** outputs appear and disappear live; the output picked stays picked while it is connected.
 - **Remembered per combination:** with kanshi installed, every combination of displays is remembered on its own: what is
   set on the page when it saves is kanshi's profile for that combination, and kanshi brings it back whenever those
@@ -195,8 +195,8 @@ Built-in display              ☀ ───────●──── 75 %
 DELL U2720Q                   ☀ ────●─────── 40 %
 DP-1
 Keyboard backlight                [ Off | 1 | 2 ]
-┌ ⓘ External monitors are set over their cable (DDC/CI), which needs   ┐
-│   access to /dev/i2c-*. …   sudo usermod -aG i2c $USER       [Copy] │
+┌ ⓘ External displays are set over their cable through DDC/CI, which   ┐
+│   needs access to /dev/i2c-*. …  sudo usermod -aG i2c $USER  [Copy]  │
 └──────────────────────────────────────────────────────────────────────┘
 
 NIGHT LIGHT
@@ -212,7 +212,7 @@ Day temperature      ─────────────────●  [ 6
 
 - **Brightness:** a slider for the screen's backlight (_Built-in display_; the one the firmware drives first, as systemd
   and GNOME prefer it) from 1 % to 100 %, never to black; a slider per external monitor that answers over DDC/CI, with
-  its connector below its name, found in the background each time the page shows (_Looking for external monitors…_
+  its connector below its name, found in the background each time the page shows (_Looking for external displays…_
   meanwhile) and set once the slider stood still for half a second; and the keyboard light as a button per step (_Off_,
   _1_, _2_), or a slider where it has more than three. While the keyboard light is in its automatic mode (Fn+Space on
   ThinkPads), _Auto_ shows after _Off_, in the order the key cycles: active, not clickable, with a tooltip that it is
@@ -229,12 +229,12 @@ Day temperature      ─────────────────●  [ 6
   on_), and only the rows of the schedule chosen: _Location_ (_From the time zone_, with the zone and its place below,
   or _Entered by hand_ with latitude and longitude as number fields), _From_ and _To_ (`HH:MM`), the night temperature,
   and the day temperature except while it is always on. The rows are locked while the switch is off.
-- **Below the switch:** whether the tool runs (_Runs with wlsunset._), _Starts once you stop changing the settings._
-  while a change waits 0.8 s, or why it can't run (no location for the time zone, fixed times that don't span midnight,
+- **Below the switch:** whether the tool runs (_Runs with wlsunset_), _Starts once you stop changing the settings_ while
+  a change waits 0.8 s, or why it can't run (no location for the time zone, fixed times that don't span midnight,
   gammastep's config written by someone else, the tool's own error).
 - **Managed externally:** while a line of the user's config starts a night light (wlsunset, gammastep, its indicator,
   redshift, wl-gammarelay, sunsetr), a notice names it with file:line and the line, says that only one night light can
-  change the colors, and how to hand over (remove the line, then switch it on here), with _Open config in editor_. A
+  change the colors, and how to hand over (remove the line, then switch it on here), with _Open Config in Editor_. A
   night light that runs and wasn't started from the config or by Sway Things gets the same notice with its process. The
   rows are locked meanwhile; the switch stays usable while it is on, so it can be switched off.
 - **No tool installed:** the section is locked and a notice gives the command that installs wlsunset (zypper, dnf, apt

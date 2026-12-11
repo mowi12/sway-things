@@ -357,7 +357,7 @@ pub(super) fn settings() -> Vec<Setting> {
     let mut settings = Vec::new();
     for kind in Kind::ALL {
         let mut setting = Setting::text(kind.key(), Page::AppsAutostart, "")
-            .section(msg!("Default apps"))
+            .section(msg!("Default Apps"))
             .title(kind.title())
             .placeholder(msg!("Not chosen here"))
             .check_text(check_id)
@@ -377,20 +377,20 @@ pub(super) fn settings() -> Vec<Setting> {
 fn terminal_and_launcher() -> Vec<Setting> {
     vec![
         Setting::text(TERMINAL, Page::AppsAutostart, "")
-            .section(msg!("Terminal and launcher"))
+            .section(msg!("Terminal and Launcher"))
             .title(msg!("Terminal"))
             .placeholder(msg!("As your config binds it"))
             .check_text(check_command)
             .keywords(&[msg!("$term"), msg!("terminal emulator"), msg!("shell")])
             .build(),
         Setting::text(TERMINAL_KEYS, Page::AppsAutostart, "$mod+Return")
-            .section(msg!("Terminal and launcher"))
+            .section(msg!("Terminal and Launcher"))
             .title(msg!("Terminal keys"))
             .check_text(check_keys)
             .keywords(&[msg!("shortcut"), msg!("bindsym")])
             .build(),
         Setting::text(LAUNCHER, Page::AppsAutostart, "")
-            .section(msg!("Terminal and launcher"))
+            .section(msg!("Terminal and Launcher"))
             .title(msg!("App launcher"))
             .placeholder(msg!("As your config binds it"))
             .check_text(check_command)
@@ -404,7 +404,7 @@ fn terminal_and_launcher() -> Vec<Setting> {
             ])
             .build(),
         Setting::text(LAUNCHER_KEYS, Page::AppsAutostart, "$mod+d")
-            .section(msg!("Terminal and launcher"))
+            .section(msg!("Terminal and Launcher"))
             .title(msg!("Launcher keys"))
             .check_text(check_keys)
             .keywords(&[msg!("shortcut"), msg!("bindsym")])
@@ -429,8 +429,8 @@ fn autostart() -> [Setting; 3] {
             .section(msg!("Autostart"))
             .title(msg!("Autostart entries"))
             .subtitle(msg!(
-                "What Sway Things starts at login: exec and a command line, or app and a desktop \
-                 file ID; # in front switches one off"
+                "What Sway Things starts at login, as exec and a command line, or app and a \
+                 desktop file ID. # in front turns one off."
             ))
             .check_text(check_entry)
             .keywords(&[
@@ -444,7 +444,7 @@ fn autostart() -> [Setting; 3] {
             .section(msg!("Autostart"))
             .title(msg!("Switched-off XDG autostart entries"))
             .subtitle(msg!(
-                "System autostart entries Sway Things switches off with its own file in \
+                "System autostart entries Sway Things turns off with its own file in \
                  ~/.config/autostart"
             ))
             .check_text(check_hidden)

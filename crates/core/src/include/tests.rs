@@ -340,7 +340,7 @@ fn without_a_config_the_instructions_say_to_create_one() {
     assert_eq!(
         instructions.text().english(),
         "Sway Things never edits your sway config. It writes its own files and needs one line \
-         in it. You have no sway config of your own yet: copy /etc/sway/config to \
+         in it. You have no sway config of your own yet, so copy /etc/sway/config to \
          ~/.config/sway/config first, then add this line at its end:\n\n    \
          include ~/.config/sway/sway-things/*.conf"
     );

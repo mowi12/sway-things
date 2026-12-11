@@ -450,7 +450,7 @@ impl NetworkPage {
         imp.controls.append(&imp.wifi);
         hint(&imp.wifi_hint);
         imp.wifi_hint.set_text(tr(msg!(
-            "No Wi-Fi adapter. Plug one in; this page updates by itself."
+            "No Wi-Fi adapter. Plug one in. This page updates automatically."
         )));
         imp.controls.append(&imp.wifi_hint);
 
@@ -460,10 +460,10 @@ impl NetworkPage {
         imp.controls.append(&imp.off);
 
         imp.known_heading
-            .set_label(&tr(msg!("Known networks")).to_uppercase());
+            .set_label(&tr(msg!("Known Networks")).to_uppercase());
         style_heading(&imp.known_heading, false);
         imp.controls.append(&imp.known_heading);
-        section(&imp.known, tr(msg!("Known networks")));
+        section(&imp.known, tr(msg!("Known Networks")));
         imp.controls.append(&imp.known);
         hint(&imp.known_hint);
         imp.controls.append(&imp.known_hint);
@@ -475,7 +475,7 @@ impl NetworkPage {
         let line = gtk::Box::new(gtk::Orientation::Horizontal, 8);
         line.set_margin_top(24);
         line.set_margin_bottom(8);
-        let others = heading(tr(msg!("Other networks")), false);
+        let others = heading(tr(msg!("Other Networks")), false);
         others.set_margin_top(0);
         others.set_margin_bottom(0);
         line.append(&others);
@@ -499,7 +499,7 @@ impl NetworkPage {
         self.update_search_button();
         self.set_manual_search(false);
         imp.controls.append(&imp.others_heading);
-        section(&imp.others, tr(msg!("Other networks")));
+        section(&imp.others, tr(msg!("Other Networks")));
         self.build_hidden_row();
         imp.controls.append(&imp.others);
         hint(&imp.others_hint);
@@ -526,7 +526,7 @@ impl NetworkPage {
         message::fill(
             &imp.portal,
             message::Kind::Info,
-            &crate::widgets::text::wrapped(tr(msg!("This network wants you to sign in."))),
+            &crate::widgets::text::wrapped(tr(msg!("This network wants you to sign in"))),
             &[&imp.portal_open],
         );
         imp.portal.set_margin_bottom(16);
@@ -704,7 +704,7 @@ impl NetworkPage {
                         tr(msg!("NetworkManager isn't running")),
                         tr(msg!(
                             "The network service isn't running. Start it with `systemctl start \
-                             NetworkManager`; this page updates by itself."
+                             NetworkManager`. This page updates automatically."
                         ))
                         .to_owned(),
                     ),
@@ -836,7 +836,7 @@ impl NetworkPage {
         let text = tr(if hard {
             msg!("It's turned off by a hardware switch or key. Use it to turn Wi-Fi back on.")
         } else {
-            msg!("Turn it on with the switch above to see and connect to networks.")
+            msg!("Turn it on with the switch above to see and connect to networks")
         });
         let placeholder = Placeholder::new(
             "network-wireless-disabled-symbolic",

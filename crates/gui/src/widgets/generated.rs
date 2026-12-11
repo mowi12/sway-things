@@ -7,7 +7,7 @@
 //! written to show it, so it works while Sway Things is read-only too.
 //!
 //! A file that was changed outside Sway Things gets a banner: its changes stay until the user
-//! overwrites it, after a confirmation. _Show file on disk_ shows what is there instead. A file
+//! overwrites it, after a confirmation. _Show File on Disk_ shows what is there instead. A file
 //! Sway Things didn't make is never written, so it only offers that view.
 //!
 //! The window follows every change of the settings, and reads the files again whenever it gets
@@ -85,7 +85,7 @@ impl GeneratedWindow {
     fn build(&self, model: &Model) {
         let imp = self.imp();
         crate::cell::init(&imp.model, model.clone());
-        self.set_title(Some(tr(msg!("Generated config"))));
+        self.set_title(Some(tr(msg!("Generated Config"))));
         self.set_default_size(760, 560);
 
         imp.tabs.set_vexpand(true);
@@ -135,7 +135,7 @@ impl GeneratedWindow {
             note: gtk::Label::new(None),
             banner: gtk::Revealer::new(),
             banner_text: gtk::Label::new(None),
-            on_disk: gtk::ToggleButton::with_label(tr(msg!("Show file on disk"))),
+            on_disk: gtk::ToggleButton::with_label(tr(msg!("Show File on Disk"))),
             overwrite: gtk::Button::with_label(tr(msg!("Overwrite…"))),
             text: gtk::TextView::new(),
         };
@@ -245,7 +245,7 @@ impl GeneratedWindow {
         ))
     }
 
-    /// The _Show file on disk_ button of `file`.
+    /// The _Show File on Disk_ button of `file`.
     pub fn on_disk_button(&self, file: ConfigFile) -> Option<gtk::ToggleButton> {
         let files = self.imp().files.borrow();
         files
@@ -308,7 +308,7 @@ pub fn confirm_overwrite(widget: &impl IsA<gtk::Widget>, model: &Model, file: Co
             &[("file", &file.file_name())],
         ))
         .detail(tr(msg!(
-            "The changes made to it outside Sway Things are lost: it gets what Sway Things \
+            "The changes made to it outside Sway Things are lost. It gets what Sway Things \
              generates from your settings."
         )))
         .buttons([tr(msg!("Cancel")), tr(msg!("Overwrite"))])
@@ -332,7 +332,7 @@ pub fn confirm_overwrite(widget: &impl IsA<gtk::Widget>, model: &Model, file: Co
 }
 
 impl FileView {
-    /// Shows `generated`, or with _Show file on disk_ the file as it is (`on_disk`), with the
+    /// Shows `generated`, or with _Show File on Disk_ the file as it is (`on_disk`), with the
     /// banner if it was changed outside. `writable`: whether Sway Things may write files now.
     fn show(&self, generated: &GeneratedFile, on_disk: &OnDisk, writable: bool) {
         self.path.set_text(&tilde(&on_disk.path));
@@ -340,7 +340,7 @@ impl FileView {
             Ok(Ownership::Edited) => (
                 Some(
                     tr(msg!(
-                        "Changed outside Sway Things: it isn’t updated until you overwrite it."
+                        "Changed outside Sway Things, so it isn’t updated until you overwrite it"
                     ))
                     .to_owned(),
                 ),
@@ -364,9 +364,9 @@ impl FileView {
         };
         let note = match &on_disk.ownership {
             Ok(Ownership::Absent) if generated.is_empty() => tr(msg!(
-                "Not created: no setting of yours goes to this file yet."
+                "Not created, because no setting of yours goes to this file yet"
             )),
-            Ok(Ownership::Absent) => tr(msg!("Not written yet.")),
+            Ok(Ownership::Absent) => tr(msg!("Not written yet")),
             _ => "",
         };
         self.note.set_text(note);

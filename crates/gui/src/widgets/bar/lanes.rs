@@ -39,9 +39,9 @@ use crate::widgets::toast::Toast;
 
 /// How to move a row, for its tooltip and accessible description.
 const HOW_TO_MOVE: Msg = msg!(
-    "Drag to move it, or onto another item to make one pill of both. Alt+Up and Alt+Down move \
-     it, also into and out of groups, Alt+Left and Alt+Right to the lane beside it; Delete \
-     removes it, Enter opens its settings"
+    "Drag to move it, or onto another item to make one pill of both. Alt+Up and Alt+Down move it, \
+     also into and out of groups. Alt+Left and Alt+Right move it to the lane beside it. Delete \
+     removes it, and Enter opens its settings."
 );
 /// A row's accessible name.
 const ROW_NAME: Msg = msg!("{item}, {position} of {count} in {lane}");
@@ -54,7 +54,7 @@ const MOVED: Msg = msg!("{item} moved to {lane}, position {position} of {count}"
 /// Said after a move into a group.
 const MOVED_INTO: Msg = msg!("{item} moved into group {group}, {position} of {count}");
 /// Shown after a removal.
-const REMOVED: Msg = msg!("Removed {item} from the bar.");
+const REMOVED: Msg = msg!("Removed {item} from the bar");
 /// Said when a group is made.
 const GROUPED: Msg = msg!("{first} and {second} are now group {group}, one pill on the bar");
 /// The menu's move to another lane.
@@ -198,8 +198,9 @@ impl Lanes {
             match (&locked, swaybar) {
                 (Some(_), true) => {
                     note.set_text(tr(msg!(
-                        "swaybar doesn't show these items: it shows the workspaces, the binding \
-                         mode and the text of a status command. They stay saved for Waybar."
+                        "swaybar doesn't show these items. It shows only the workspaces, the \
+                         binding mode and the text of a status command. The items stay saved for \
+                         Waybar."
                     )));
                     note.set_visible(true);
                 }
@@ -589,9 +590,9 @@ impl Lane {
         let header = gtk::Box::new(gtk::Orientation::Horizontal, 8);
         header.add_css_class("st-bar-group-header");
         let about = tr(if drawer.is_some() {
-            msg!("A drawer: the first item always shows, the others on hover")
+            msg!("A drawer, where the first item always shows and the others on hover")
         } else {
-            msg!("One pill: all its items always show")
+            msg!("One pill that always shows all its items")
         });
         let icon = gtk::Image::from_icon_name(if drawer.is_some() {
             "sidebar-show-symbolic"
@@ -605,7 +606,7 @@ impl Lane {
         editable.set_hexpand(true);
         editable.add_css_class("st-bar-group-name");
         editable.add_css_class("heading");
-        editable.set_tooltip_text(Some(tr(msg!("The group's name; click to change it"))));
+        editable.set_tooltip_text(Some(tr(msg!("The group's name. Click to change it."))));
         editable.update_property(&[gtk::accessible::Property::Label(&trf(
             msg!("Name of group {group}"),
             &[("group", &title)],
@@ -1461,7 +1462,7 @@ fn ungroup(ctx: &Rc<Ctx>, place: Place) {
     FOCUS.with(|focus| focus.replace(Some(place)));
     commit(ctx, before, &lists, modules);
     ctx.announce(&trf(
-        msg!("Group {group} ungrouped; its items are in the lane again"),
+        msg!("Group {group} ungrouped. Its items are in the lane again."),
         &[("group", &group_title(&name))],
     ));
 }

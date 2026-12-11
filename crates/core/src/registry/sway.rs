@@ -688,8 +688,8 @@ impl RenderError {
                 variants,
                 layouts,
             } => Text::new(msg!(
-                "{key}: {variants} variants for {layouts} layouts; each variant belongs to the \
-                 layout at the same position, so remove the extra variants or add their layouts"
+                "{key}: {variants} variants for {layouts} layouts. Each variant belongs to the \
+                 layout at the same position, so remove the extra variants or add their layouts."
             ))
             .arg("key", key)
             .arg("variants", variants)

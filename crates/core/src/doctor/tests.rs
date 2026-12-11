@@ -656,7 +656,7 @@ fn without_sway_validation_is_skipped_not_failed() {
     let diagnosis = setup.diagnose();
     let skipped = one(&diagnosis, Code::ValidationSkipped);
     assert!(
-        skipped.message.english().contains("(no sway here)"),
+        skipped.message.english().contains(": no sway here"),
         "{}",
         skipped.message.english()
     );
@@ -835,7 +835,7 @@ fn a_stored_value_gsettings_cant_take_is_reported() {
     assert_eq!(finding.severity, Severity::Warning);
     assert_eq!(
         finding.message.english(),
-        "cursor.theme: GTK apps keep their own setting: the GSettings schema \
+        "cursor.theme: GTK apps keep their own setting, because the GSettings schema \
          org.gnome.desktop.interface isn't installed."
     );
     assert!(
@@ -1051,7 +1051,7 @@ fn a_missing_notification_daemon_is_reported() {
         one(&diagnosis, Code::NotificationDaemon)
             .message
             .english()
-            .contains("the bus starts mako")
+            .contains("The bus starts mako")
     );
 }
 

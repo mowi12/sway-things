@@ -33,15 +33,14 @@ impl<V: Validate> Checkup<'_, V> {
                     Code::HookProgram,
                     Severity::Problem,
                     Text::new(msg!(
-                        "sway and kanshi can't run sway-things: it isn't in a directory of \
-                         $PATH. The hooks in the generated config do nothing, so workspaces \
-                         aren't placed, pictures don't start and no display is switched on \
-                         when none is."
+                        "sway and kanshi can't run sway-things, because it isn't in a folder of \
+                         $PATH. The hooks in the generated config do nothing, so workspaces aren't \
+                         placed, pictures don't start and no display is turned on when none is."
                     )),
                 )
                 .with_hint(msg!(
-                    "Install Sway Things, or put the directory of sway-things into $PATH \
-                     before sway starts."
+                    "Install Sway Things, or put the folder of sway-things into $PATH before sway \
+                     starts."
                 )),
             );
             return;
@@ -73,7 +72,7 @@ impl<V: Validate> Checkup<'_, V> {
                     .arg("this", this.display()),
                 )
                 .with_hint(msg!(
-                    "Install this build, or put its directory first in $PATH before sway starts."
+                    "Install this build, or put its folder first in $PATH before sway starts."
                 )),
             );
         }
@@ -132,7 +131,7 @@ impl<V: Validate> Checkup<'_, V> {
                             .arg("error", error),
                     )
                     .with_hint(msg!(
-                        "Fix or move it; meanwhile the displays are set up from the sway config."
+                        "Fix or move it. Until then, the displays are set up from the sway config."
                     )),
                 );
                 return;
@@ -176,8 +175,8 @@ impl<V: Validate> Checkup<'_, V> {
                     )
                     .with_hint(
                         Text::new(msg!(
-                            "If it places workspaces, remove it from {file}: Sway Things places \
-                             them now."
+                            "If it places workspaces, remove it from {file}, because Sway Things \
+                             places them now."
                         ))
                         .arg("file", files.config.display()),
                     ),
@@ -190,9 +189,9 @@ impl<V: Validate> Checkup<'_, V> {
                     Code::KanshiProfileCopy,
                     Severity::Warning,
                     Text::new(msg!(
-                        "{file} has {line} after the profiles of Sway Things: the profiles in \
-                         that file aren't copied, so while one of them sets up the displays, \
-                         Sway Things neither places the workspaces nor shows pictures there."
+                        "{file} has {line} after the profiles of Sway Things. The profiles in that \
+                         file aren't copied, so while one of them sets up the displays, Sway \
+                         Things neither places the workspaces nor shows pictures there."
                     ))
                     .arg("file", files.config.display())
                     .arg("line", line),
@@ -225,7 +224,7 @@ impl<V: Validate> Checkup<'_, V> {
                 Code::KanshiFileForeign,
                 Severity::Problem,
                 Text::new(msg!(
-                    "{file} is out of date: it doesn't hold what Sway Things remembers for the \
+                    "{file} is out of date. It doesn't hold what Sway Things remembers for the \
                      displays, so kanshi sets them up as before."
                 ))
                 .arg("file", files.ours.display()),
@@ -234,8 +233,8 @@ impl<V: Validate> Checkup<'_, V> {
                 Code::KanshiFileForeign,
                 Severity::Problem,
                 Text::new(msg!(
-                    "{file} is missing, and kanshi rejects its whole config over an include it \
-                     can't find: no display is set up by kanshi."
+                    "{file} is missing. kanshi rejects its whole config over an include it can't \
+                     find, so it sets up no display."
                 ))
                 .arg("file", files.ours.display()),
             ),
@@ -243,7 +242,7 @@ impl<V: Validate> Checkup<'_, V> {
         findings.push(
             finding.with_hint(
                 Text::new(msg!(
-                    "Run: {command} (it writes the file again and has kanshi read it)"
+                    "Run {command} to write the file again and have kanshi read it"
                 ))
                 .arg("command", Hook::Displays.command_line(&[])),
             ),
@@ -300,7 +299,7 @@ impl<V: Validate> Checkup<'_, V> {
                         Severity::Warning,
                         Text::new(msg!(
                             "The profile {name} in {file} comes before the include and covers \
-                             displays Sway Things remembers; kanshi applies the first profile that \
+                             displays Sway Things remembers. kanshi applies the first profile that \
                              matches."
                         ))
                         .arg("name", name)
@@ -318,9 +317,9 @@ impl<V: Validate> Checkup<'_, V> {
                     Code::KanshiProfileOverlap,
                     Severity::Warning,
                     Text::new(msg!(
-                        "The include of Sway Things isn't at the top of {file}: {name} comes \
-                         before it and wins for its displays, whatever is arranged for them on \
-                         the Displays page."
+                        "The include of Sway Things isn't at the top of {file}. {name} comes \
+                         before it and wins for its displays, whatever is arranged for them on the \
+                         Displays page."
                     ))
                     .arg("name", above.join(", "))
                     .arg("file", files.config.display()),

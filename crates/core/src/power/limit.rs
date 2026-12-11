@@ -42,8 +42,8 @@ pub fn set_command(
     check_supply(supply)?;
     if start == 0 || start >= end || end > 100 {
         return Err(msg!(
-            "Charging must start again below where it stops: from 1 %, and stop at 100 % at the \
-             most."
+            "Charging must start again below where it stops, from 1 %, and stop at 100 % at the \
+             most"
         )
         .into());
     }

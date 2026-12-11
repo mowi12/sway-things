@@ -110,7 +110,7 @@ impl Arrangement {
 
         let warning = crate::widgets::text::wrapped(tr(msg!(
             "Some displays overlap or don\u{2019}t touch, so the pointer can\u{2019}t reach every \
-             one."
+             one"
         )));
         let fix = gtk::Button::with_label(tr(msg!("Arrange Side by Side")));
         let gaps = message::framed(message::Kind::Warning, &warning, &[&fix]);
@@ -224,10 +224,10 @@ impl Arrangement {
         let known = model.outputs_known();
         let message = if !known {
             Some(tr(msg!(
-                "Displays can be arranged while Sway Things runs in a sway session."
+                "Displays can be arranged while Sway Things runs in a sway session"
             )))
         } else if on == 0 {
-            Some(tr(msg!("No display is on.")))
+            Some(tr(msg!("No display is on")))
         } else {
             None
         };

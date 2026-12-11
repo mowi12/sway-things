@@ -134,7 +134,7 @@ impl ApplyError {
                 msg!("not in a sway session, and `sway --version` prints no version").into()
             }
             Self::NotRisky { key } => {
-                Text::new(msg!("{key} has no safety net; change it directly")).arg("key", key)
+                Text::new(msg!("{key} has no safety net, so change it directly")).arg("key", key)
             }
             Self::PendingChange { key } => {
                 Text::new(msg!("keep or revert the change of {key} first")).arg("key", key)
@@ -146,8 +146,8 @@ impl ApplyError {
             )
             .into(),
             Self::DisplaysNeedSession { key } => Text::new(msg!(
-                "{key} wasn't changed: kanshi sets up the displays and remembers it for the \
-                 displays connected, so it changes only in a running sway session"
+                "{key} wasn't changed, because kanshi sets up the displays and remembers it for \
+                 the displays connected. It changes only in a running sway session."
             ))
             .arg("key", key),
             Self::NothingPending => msg!("no change waits to be kept or reverted").into(),

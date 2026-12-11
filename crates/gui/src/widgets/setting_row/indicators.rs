@@ -171,7 +171,7 @@ impl SettingRow {
                     .append(&badge(None, tr(msg!("Your config wins")), true));
                 imp.conflict_title.set_text(tr(msg!("Your config wins")));
                 imp.conflict_text.set_text(tr(msg!(
-                    "This line comes after the include line, so it decides after a reload."
+                    "This line comes after the include line, so it decides after a reload"
                 )));
                 self.show_conflict(line);
             }
@@ -184,7 +184,7 @@ impl SettingRow {
                 imp.conflict_title
                     .set_text(tr(msg!("Overridden in your config")));
                 imp.conflict_text.set_text(tr(msg!(
-                    "Sway Things’ value comes later and wins; this line is no longer in effect."
+                    "Sway Things’ value comes later and wins, so this line is no longer in effect"
                 )));
                 self.show_conflict(line);
             }
@@ -307,8 +307,8 @@ impl SettingRow {
         content.append(&details);
         content.append(&gtk::Separator::new(gtk::Orientation::Horizontal));
         imp.let_config_win.set_label(tr(msg!("Let my config win")));
-        let open = gtk::Button::with_label(tr(msg!("Open config in editor")));
-        let copy = gtk::Button::with_label(tr(msg!("Copy line")));
+        let open = gtk::Button::with_label(tr(msg!("Open Config in Editor")));
+        let copy = gtk::Button::with_label(tr(msg!("Copy Line")));
         for button in [&imp.let_config_win, &open, &copy] {
             button.add_css_class("flat");
             if let Some(label) = button.child().and_downcast::<gtk::Label>() {

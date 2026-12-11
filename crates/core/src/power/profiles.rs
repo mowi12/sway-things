@@ -131,13 +131,11 @@ impl Profiles {
 /// document as it is.
 pub fn degraded_text(reason: &str) -> Text {
     match reason {
-        "lap-detected" => {
-            msg!("Performance is reduced because the computer is on your lap.").into()
-        }
+        "lap-detected" => msg!("Performance is reduced because the computer is on your lap").into(),
         "high-operating-temperature" => {
-            msg!("Performance is reduced because the computer is too hot.").into()
+            msg!("Performance is reduced because the computer is too hot").into()
         }
-        other => Text::new(msg!("Performance is reduced: {reason}.")).arg("reason", other),
+        other => Text::new(msg!("Performance is reduced: {reason}")).arg("reason", other),
     }
 }
 
@@ -424,11 +422,11 @@ mod tests {
         assert_eq!(Profile::from_id("turbo"), None);
         assert_eq!(
             degraded_text("high-operating-temperature").english(),
-            "Performance is reduced because the computer is too hot."
+            "Performance is reduced because the computer is too hot"
         );
         assert_eq!(
             degraded_text("something-new").english(),
-            "Performance is reduced: something-new."
+            "Performance is reduced: something-new"
         );
     }
 }

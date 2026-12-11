@@ -150,8 +150,8 @@ pub(super) async fn note_kanshi<V: Validate>(
     if let Some(files) = kanshi_files().filter(outputs::kanshi::KanshiFiles::ours_is_foreign) {
         io.warn(trf(
             msg!(
-                "the change isn't remembered: {file} wasn't made by Sway Things, so it is left \
-                 alone and kanshi never sees what is set. Move that file away."
+                "the change isn't remembered, because {file} wasn't made by Sway Things and kanshi \
+                 never sees what is set. Move that file away."
             ),
             &[("file", &files.ours.display())],
         ));
@@ -161,9 +161,9 @@ pub(super) async fn note_kanshi<V: Validate>(
     if let Some((names, how)) = overriding_profiles(session).await {
         io.warn(trf(
             msg!(
-                "the change doesn't last: a kanshi profile of your own ({name}) sets up these \
-                 displays, as kanshi takes the first profile that matches and it comes before \
-                 the include of Sway Things. {how}"
+                "the change doesn't last, because your kanshi profile {name} sets up these \
+                 displays. kanshi takes the first profile that matches, and yours comes before the \
+                 include of Sway Things. {how}"
             ),
             &[("name", &names), ("how", &how)],
         ));
@@ -171,13 +171,13 @@ pub(super) async fn note_kanshi<V: Validate>(
     }
     if reset {
         io.note(tr(msg!(
-            "kanshi sets up the displays: what the display runs with now is remembered for the \
-             displays connected now."
+            "kanshi sets up the displays, so the current settings are remembered for the displays \
+             connected now."
         )));
     } else {
         io.note(tr(msg!(
-            "kanshi sets up the displays: the change is remembered for the displays connected \
-             now, and kanshi brings it back whenever they are."
+            "kanshi sets up the displays, so the change is remembered for the displays connected \
+             now. kanshi brings it back whenever they are connected again."
         )));
     }
 }

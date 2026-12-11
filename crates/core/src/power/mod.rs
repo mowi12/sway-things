@@ -77,7 +77,7 @@ async fn connect(bus: &Bus, gone: fn() -> Text) -> Result<zbus::Connection, Erro
         None => Err(Error::Unavailable(gone())),
         Some(Ok(connection)) => Ok(connection),
         Some(Err(error)) => Err(Error::Unavailable(
-            Text::new(msg!("no bus ({error})")).arg("error", error),
+            Text::new(msg!("no bus: {error}")).arg("error", error),
         )),
     }
 }

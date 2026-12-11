@@ -172,7 +172,7 @@ impl Discovery {
 
     async fn start_for(bus: &Bus, printers: bool) -> Result<Self, Error> {
         let unavailable = |error: &dyn std::fmt::Display| {
-            Error::Unavailable(Text::new(msg!("Avahi isn't running ({error})")).arg("error", error))
+            Error::Unavailable(Text::new(msg!("Avahi isn't running: {error}")).arg("error", error))
         };
         let connection = bus
             .builder()

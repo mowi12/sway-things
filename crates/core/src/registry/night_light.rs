@@ -123,8 +123,8 @@ fn schedule() -> Vec<Setting> {
             .section(section)
             .title(msg!("Location"))
             .subtitle(msg!(
-                "Sunset and sunrise depend on where you are; the time zone gives its main city. \
-                 Nothing leaves this computer"
+                "Sunset and sunrise depend on where you are. The time zone gives its main city, \
+                 and nothing leaves this computer."
             ))
             .depends_on(ENABLED, When::On)
             .keywords(&[msg!("location"), msg!("coordinates"), msg!("time zone")])
@@ -132,7 +132,7 @@ fn schedule() -> Vec<Setting> {
         Setting::decimal(LATITUDE, page, 0.0, -90.0, 90.0)
             .section(section)
             .title(msg!("Latitude"))
-            .subtitle(msg!("Degrees north; south is negative"))
+            .subtitle(msg!("Degrees north, negative for south"))
             .slider(-90.0, 90.0, 0.01)
             .depends_on(ENABLED, When::On)
             .keywords(&[msg!("location"), msg!("coordinates")])
@@ -140,7 +140,7 @@ fn schedule() -> Vec<Setting> {
         Setting::decimal(LONGITUDE, page, 0.0, -180.0, 180.0)
             .section(section)
             .title(msg!("Longitude"))
-            .subtitle(msg!("Degrees east; west is negative"))
+            .subtitle(msg!("Degrees east, negative for west"))
             .slider(-180.0, 180.0, 0.01)
             .depends_on(ENABLED, When::On)
             .keywords(&[msg!("location"), msg!("coordinates")])
@@ -179,7 +179,7 @@ fn temperatures() -> Vec<Setting> {
         .section(section)
         .title(msg!("Night temperature"))
         .subtitle(msg!(
-            "Lower is warmer and more orange; 6500 K changes nothing"
+            "Lower is warmer and more orange, and 6500 K changes nothing"
         ))
         .slider(1000.0, 6500.0, 100.0)
         .unit(Unit::Kelvin)

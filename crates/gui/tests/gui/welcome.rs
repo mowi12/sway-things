@@ -73,7 +73,7 @@ pub(crate) fn check_welcome() -> Outcome {
     ensure(
         window
             .status_banner()
-            .is_some_and(|text| text.starts_with("Not enabled yet")),
+            .is_some_and(|text| text.starts_with("Not set up yet")),
         "the read-only banner isn't shown",
     )?;
     window.status_button().emit_clicked();

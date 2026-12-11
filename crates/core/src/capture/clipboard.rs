@@ -83,8 +83,8 @@ impl SyncError {
     pub fn text(self) -> crate::i18n::Text {
         match self {
             Self::NoSession => msg!(
-                "Not in a sway session (XDG_RUNTIME_DIR or WAYLAND_DISPLAY isn't set), so the \
-                 clipboard history's watcher is neither started nor ended"
+                "Not in a sway session, because XDG_RUNTIME_DIR or WAYLAND_DISPLAY isn't set. The \
+                 clipboard history's watcher is neither started nor ended."
             )
             .into(),
             Self::Busy => {

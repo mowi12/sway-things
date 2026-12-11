@@ -56,19 +56,20 @@ impl LaunchError {
         match self {
             Self::NotFound(id) => Text::new(msg!("No installed app has the ID {id}")).arg("id", id),
             Self::Hidden(id) => {
-                Text::new(msg!("The app {id} is switched off (Hidden=true)")).arg("id", id)
+                Text::new(msg!("The app {id} is turned off with Hidden=true")).arg("id", id)
             }
             Self::NotInstalled(program) => Text::new(msg!(
-                "The app isn't installed: its program {program} (TryExec) is missing"
+                "The app isn't installed, because its program {program} from TryExec is missing"
             ))
             .arg("program", program),
             Self::Activation(error) => Text::new(msg!(
                 "The app has no command line and couldn't be started through D-Bus: {error}"
             ))
             .arg("error", error),
-            Self::Command(_) => msg!("The app's command line (Exec) can't be read").into(),
+            Self::Command(_) => msg!("The app's command line in Exec can't be read").into(),
             Self::NoTerminal => msg!(
-                "The app runs in a terminal, and none is installed (xdg-terminal-exec, foot, …)"
+                "The app runs in a terminal, and none is installed, such as xdg-terminal-exec or \
+                 foot"
             )
             .into(),
             Self::Spawn(error) => {

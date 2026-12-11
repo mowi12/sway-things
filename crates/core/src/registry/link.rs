@@ -95,19 +95,19 @@ impl LinkError {
             Self::UnknownPage { id } => {
                 let ids: Vec<&str> = Page::ALL.iter().map(|page| page.id()).collect();
                 Text::new(msg!(
-                    "unknown page {id}; the pages are {pages}, and a setting is opened by its key \
-                     (input.keyboard.repeat_rate)"
+                    "unknown page {id}. The pages are {pages}, and a setting is opened by its key, \
+                     such as input.keyboard.repeat_rate."
                 ))
                 .arg("id", format!("{id:?}"))
                 .arg("pages", ids.join(", "))
             }
             Self::UnknownSetting { key, prefix, valid } if prefix.is_empty() => Text::new(msg!(
-                "unknown setting {key}; the keys of settings start with {keys}"
+                "unknown setting {key}. The keys of settings start with {keys}."
             ))
             .arg("key", format!("{key:?}"))
             .arg("keys", valid.join(", ")),
             Self::UnknownSetting { key, prefix, valid } => Text::new(msg!(
-                "unknown setting {key}; the settings that start with {prefix} are {keys}"
+                "unknown setting {key}. The settings that start with {prefix} are {keys}."
             ))
             .arg("key", format!("{key:?}"))
             .arg("prefix", prefix)
@@ -206,7 +206,7 @@ mod tests {
                 }
             );
             let message = error.to_string();
-            assert!(message.starts_with(&format!("unknown page {text:?}; the pages are ")));
+            assert!(message.starts_with(&format!("unknown page {text:?}. The pages are ")));
             for page in Page::ALL {
                 assert!(message.contains(page.id()), "{message}");
             }
@@ -227,7 +227,7 @@ mod tests {
         assert!(
             error
                 .to_string()
-                .starts_with("unknown setting \"input.keyboard.repeat_speed\"; the settings that start with input.keyboard. are "),
+                .starts_with("unknown setting \"input.keyboard.repeat_speed\". The settings that start with input.keyboard. are "),
             "{error}"
         );
 
@@ -248,7 +248,7 @@ mod tests {
         assert!(
             error
                 .to_string()
-                .starts_with("unknown setting \"display.scale\"; the keys of settings start with "),
+                .starts_with("unknown setting \"display.scale\". The keys of settings start with "),
             "{error}"
         );
     }

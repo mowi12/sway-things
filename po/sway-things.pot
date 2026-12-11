@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-10 23:37+0100\n"
+"POT-Creation-Date: 2026-12-11 09:50+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -20,7 +20,7 @@ msgstr ""
 
 #: crates/cli/src/backup.rs
 msgid ""
-"The history is empty: a snapshot is taken each time the settings are saved."
+"The history is empty. A snapshot is taken each time the settings are saved."
 msgstr ""
 
 #: crates/cli/src/backup.rs
@@ -55,7 +55,7 @@ msgstr ""
 #: crates/cli/src/backup.rs
 msgid ""
 "the change of the settings can lock you out, so it is only made after you "
-"keep it in a terminal; pass --yes to make it without asking"
+"keep it in a terminal. Pass --yes to make it without asking."
 msgstr ""
 
 #: crates/cli/src/backup.rs
@@ -68,7 +68,7 @@ msgstr ""
 
 #: crates/cli/src/backup.rs
 #, rust-format
-msgid "{error}; the old settings come back when sway reloads its config"
+msgid "{error}. The old settings come back when sway reloads its config."
 msgstr ""
 
 #. TRANSLATORS: In the list of what a restore or an import changes: no value is stored.
@@ -164,21 +164,21 @@ msgstr ""
 msgid "Reverted {setting}."
 msgstr ""
 
-#: crates/cli/src/change.rs
+#: crates/cli/src/change.rs crates/gui/src/model/queue.rs
 #, rust-format
-msgid "{error}; the old value comes back when sway reloads its config"
+msgid "{error}. The old value comes back when sway reloads its config."
 msgstr ""
 
 #: crates/cli/src/change.rs
 #, rust-format
 msgid ""
 "{setting} can lock you out, so it is only changed after you keep it in a "
-"terminal; pass --yes to change it without asking"
+"terminal. Pass --yes to change it without asking."
 msgstr ""
 
 #: crates/cli/src/change.rs
 #, rust-format
-msgid "{setting} isn't stored by Sway Things; nothing to reset."
+msgid "{setting} isn't stored by Sway Things, so there is nothing to reset."
 msgstr ""
 
 #: crates/cli/src/change.rs
@@ -233,11 +233,11 @@ msgid "{first} {second}"
 msgstr ""
 
 #: crates/cli/src/change.rs
-msgid "sway isn't running; it takes effect when sway starts."
+msgid "sway isn't running. It takes effect when sway starts."
 msgstr ""
 
 #: crates/cli/src/change.rs
-msgid "It takes effect when sway reloads its config (swaymsg reload)."
+msgid "It takes effect when sway reloads its config with swaymsg reload."
 msgstr ""
 
 #: crates/cli/src/change.rs
@@ -250,39 +250,39 @@ msgstr ""
 
 #: crates/cli/src/change.rs
 #, rust-format
-msgid "Nothing was sent: it {requirement}."
+msgid "Nothing was sent, because it {requirement}."
 msgstr ""
 
 #: crates/cli/src/displays.rs
 #, rust-format
 msgid ""
-"the change isn't remembered: {file} wasn't made by Sway Things, so it is "
-"left alone and kanshi never sees what is set. Move that file away."
+"the change isn't remembered, because {file} wasn't made by Sway Things and "
+"kanshi never sees what is set. Move that file away."
 msgstr ""
 
 #: crates/cli/src/displays.rs
 #, rust-format
 msgid ""
-"the change doesn't last: a kanshi profile of your own ({name}) sets up these "
-"displays, as kanshi takes the first profile that matches and it comes before "
-"the include of Sway Things. {how}"
+"the change doesn't last, because your kanshi profile {name} sets up these "
+"displays. kanshi takes the first profile that matches, and yours comes "
+"before the include of Sway Things. {how}"
 msgstr ""
 
 #: crates/cli/src/displays.rs
 msgid ""
-"kanshi sets up the displays: what the display runs with now is remembered "
-"for the displays connected now."
+"kanshi sets up the displays, so the current settings are remembered for the "
+"displays connected now."
 msgstr ""
 
 #: crates/cli/src/displays.rs
 msgid ""
-"kanshi sets up the displays: the change is remembered for the displays "
-"connected now, and kanshi brings it back whenever they are."
+"kanshi sets up the displays, so the change is remembered for the displays "
+"connected now. kanshi brings it back whenever they are connected again."
 msgstr ""
 
 #: crates/cli/src/doctor.rs
 msgid ""
-"Only generated files that were changed outside Sway Things are left; add --"
+"Only generated files that were changed outside Sway Things are left. Add --"
 "overwrite to replace them."
 msgstr ""
 
@@ -292,8 +292,8 @@ msgstr ""
 
 #: crates/cli/src/doctor.rs
 msgid ""
-"Nothing was written: Sway Things is read-only until your config includes its "
-"files."
+"Nothing was written, because Sway Things is read-only until your config "
+"includes its files."
 msgstr ""
 
 #: crates/cli/src/doctor.rs
@@ -319,7 +319,7 @@ msgstr ""
 #. other one was on.
 #: crates/cli/src/hook.rs
 #, rust-format
-msgid "No display was on, so {display} was switched on."
+msgid "No display was on, so {display} was turned on."
 msgstr ""
 
 #: crates/cli/src/hook.rs
@@ -336,14 +336,14 @@ msgstr ""
 #: crates/cli/src/hook.rs
 #, rust-format
 msgid ""
-"A clipboard history of your own runs already (wl-paste, process {pid}), so "
+"A clipboard history of your own already runs as wl-paste, process {pid}, so "
 "Sway Things starts none"
 msgstr ""
 
 #: crates/cli/src/hook.rs
 #, rust-format
 msgid ""
-"A waybar with another config runs (process {pid}), so Sway Things doesn't "
+"A waybar with another config runs as process {pid}, so Sway Things doesn't "
 "start a second one. To use the bar of the Bar page, start it with: {line}"
 msgstr ""
 
@@ -357,8 +357,7 @@ msgstr ""
 #: crates/cli/src/idle.rs
 #, rust-format
 msgid ""
-"A swayidle of your own runs already (process {pid}), so Sway Things starts "
-"none"
+"Your own swayidle already runs as process {pid}, so Sway Things starts none"
 msgstr ""
 
 #: crates/cli/src/idle.rs
@@ -384,8 +383,8 @@ msgstr ""
 #: crates/cli/src/lib.rs
 #, rust-format
 msgid ""
-"can't find {program}: install it next to sway-things or in PATH, or name it "
-"in {variable}"
+"can't find {program}. Install it next to sway-things or in PATH, or name it "
+"in {variable}."
 msgstr ""
 
 #: crates/cli/src/lib.rs
@@ -417,26 +416,26 @@ msgstr ""
 
 #: crates/cli/src/light.rs
 msgid ""
-"This computer has no backlight that can be set (/sys/class/backlight is "
-"empty)"
+"This computer has no backlight that can be set, because /sys/class/backlight "
+"is empty"
 msgstr ""
 
 #: crates/cli/src/light.rs
 #, rust-format
-msgid "{value} isn't a brightness: write a percent from 0 to 100, such as 50%"
+msgid "{value} isn't a brightness. Write a percent from 0 to 100, such as 50%."
 msgstr ""
 
 #: crates/cli/src/light.rs
 msgid ""
-"The keyboard light is in auto mode: set a percent with sway-things "
-"brightness set, or change it on the keyboard (Fn+Space on ThinkPads)"
+"The keyboard light is in auto mode. Set a percent with sway-things "
+"brightness set, or change it on the keyboard, with Fn+Space on ThinkPads."
 msgstr ""
 
 #: crates/cli/src/light.rs
 #, rust-format
 msgid ""
-"A night light of your own runs already ({program}, process {pid}), so Sway "
-"Things starts none"
+"Your own night light {program} already runs as process {pid}, so Sway Things "
+"starts none"
 msgstr ""
 
 #: crates/cli/src/light.rs
@@ -489,7 +488,7 @@ msgstr ""
 msgid "This is how notifications look"
 msgstr ""
 
-#: crates/cli/src/notify.rs crates/gui/src/widgets/notifications.rs
+#: crates/cli/src/notify.rs
 msgid "Change them on the Notifications page of Sway Things."
 msgstr ""
 
@@ -648,7 +647,7 @@ msgstr ""
 
 #: crates/core/src/apply/error.rs
 #, rust-format
-msgid "{key} has no safety net; change it directly"
+msgid "{key} has no safety net, so change it directly"
 msgstr ""
 
 #: crates/core/src/apply/error.rs crates/core/src/outputs/session.rs
@@ -665,8 +664,8 @@ msgstr ""
 #: crates/core/src/apply/error.rs
 #, rust-format
 msgid ""
-"{key} wasn't changed: kanshi sets up the displays and remembers it for the "
-"displays connected, so it changes only in a running sway session"
+"{key} wasn't changed, because kanshi sets up the displays and remembers it "
+"for the displays connected. It changes only in a running sway session."
 msgstr ""
 
 #: crates/core/src/apply/error.rs
@@ -701,12 +700,14 @@ msgstr ""
 
 #: crates/core/src/apps/launch.rs
 #, rust-format
-msgid "The app {id} is switched off (Hidden=true)"
+msgid "The app {id} is turned off with Hidden=true"
 msgstr ""
 
 #: crates/core/src/apps/launch.rs
 #, rust-format
-msgid "The app isn't installed: its program {program} (TryExec) is missing"
+msgid ""
+"The app isn't installed, because its program {program} from TryExec is "
+"missing"
 msgstr ""
 
 #: crates/core/src/apps/launch.rs
@@ -716,13 +717,13 @@ msgid ""
 msgstr ""
 
 #: crates/core/src/apps/launch.rs
-msgid "The app's command line (Exec) can't be read"
+msgid "The app's command line in Exec can't be read"
 msgstr ""
 
 #: crates/core/src/apps/launch.rs
 msgid ""
-"The app runs in a terminal, and none is installed (xdg-terminal-exec, foot, "
-"…)"
+"The app runs in a terminal, and none is installed, such as xdg-terminal-exec "
+"or foot"
 msgstr ""
 
 #: crates/core/src/apps/launch.rs
@@ -1019,7 +1020,7 @@ msgid "Keep awake"
 msgstr ""
 
 #: crates/core/src/bar/catalog.rs
-msgid "A switch that keeps the screen from blanking"
+msgid "A switch that keeps the displays from turning off"
 msgstr ""
 
 #: crates/core/src/bar/catalog.rs
@@ -1250,13 +1251,13 @@ msgstr ""
 #: crates/core/src/bar/icon_fonts.rs
 #, rust-format
 msgid ""
-"The bar shows icons of {font}, which isn't installed: {items} show boxes."
+"The bar shows icons of {font}, which isn't installed, so {items} show boxes."
 msgstr ""
 
 #: crates/core/src/bar/icon_fonts.rs
 #, rust-format
 msgid ""
-"The bar's font names {family}, which isn't installed: its icons show as "
+"The bar's font names {family}, which isn't installed, so its icons show as "
 "boxes."
 msgstr ""
 
@@ -1296,7 +1297,7 @@ msgstr ""
 
 #: crates/core/src/bar/import.rs
 #, rust-format
-msgid "The config has {count} bars; the first one is taken over"
+msgid "The config has {count} bars, and the first one is taken over"
 msgstr ""
 
 #: crates/core/src/bar/import.rs crates/core/src/bar/modules.rs
@@ -1305,12 +1306,12 @@ msgstr ""
 
 #: crates/core/src/bar/import.rs
 #, rust-format
-msgid "Includes go too deep; {name} isn't read"
+msgid "Includes go too deep, so {name} isn't read"
 msgstr ""
 
 #: crates/core/src/bar/import.rs
 #, rust-format
-msgid "More than 64 files are included; {file} isn't read"
+msgid "More than 64 files are included, so {file} isn't read"
 msgstr ""
 
 #: crates/core/src/bar/import.rs
@@ -1326,8 +1327,8 @@ msgstr ""
 #: crates/core/src/bar/import.rs
 #, rust-format
 msgid ""
-"The displays {outputs} can't be picked here; the bar shows on the others "
-"named, or on all"
+"The displays {outputs} can't be picked here. The bar shows on the others "
+"named, or on all."
 msgstr ""
 
 #: crates/core/src/bar/jsonc.rs
@@ -1348,7 +1349,7 @@ msgstr ""
 #, rust-format
 msgid ""
 "{path} wasn't written by Sway Things, so it stays as it is. Move it away to "
-"let Sway Things write the bar's file there"
+"let Sway Things write the bar's file there."
 msgstr ""
 
 #: crates/core/src/bar/mod.rs crates/core/src/capture/mod.rs
@@ -1381,14 +1382,14 @@ msgstr ""
 
 #: crates/core/src/bar/process.rs
 msgid ""
-"waybar ended right after it read the config of Sway Things; run waybar -c "
-"with it in a terminal to see why"
+"waybar ended right after it read the config of Sway Things. Run waybar -c "
+"with it in a terminal to see why."
 msgstr ""
 
 #: crates/core/src/bar/session.rs
 msgid ""
-"waybar ended when it read its config again, and was started again; if it "
-"ends again, a module option may be one it can't take"
+"waybar ended when it read its config again, and was started again. If it "
+"ends again, a module may have an option it can't take."
 msgstr ""
 
 #: crates/core/src/bar/style.rs
@@ -1456,7 +1457,8 @@ msgid "Dark glass islands, blurred behind"
 msgstr ""
 
 #: crates/core/src/bar/takeover.rs
-msgid "The folder of the settings of Sway Things isn't known: HOME isn't set."
+msgid ""
+"The folder of the settings of Sway Things isn't known, because HOME isn't set"
 msgstr ""
 
 #: crates/core/src/bar/takeover.rs
@@ -1475,8 +1477,8 @@ msgstr ""
 
 #: crates/core/src/bar/templates.rs
 msgid ""
-"Work and break phases; click to start or pause, right click to reset, middle "
-"click for the next phase, scroll to change the time"
+"Work and break phases. Click to start or pause, right-click to reset, middle-"
+"click for the next phase and scroll to change the time."
 msgstr ""
 
 #: crates/core/src/bar/templates.rs
@@ -1484,7 +1486,7 @@ msgid "Camera in use"
 msgstr ""
 
 #: crates/core/src/bar/templates.rs
-msgid "A camera icon while any program has a camera open"
+msgid "A camera icon while any app has a camera open"
 msgstr ""
 
 #: crates/core/src/bar/templates.rs
@@ -1507,7 +1509,7 @@ msgid "Low battery warning"
 msgstr ""
 
 #: crates/core/src/bar/templates.rs
-msgid "No text; a notification at 15 % and at 5 % while discharging"
+msgid "No text, only a notification at 15 % and at 5 % while discharging"
 msgstr ""
 
 #: crates/core/src/bar/templates.rs
@@ -1515,7 +1517,7 @@ msgid "VPN status"
 msgstr ""
 
 #: crates/core/src/bar/templates.rs
-msgid "The VPN and WireGuard connections that are up; click to edit them"
+msgid "The VPN and WireGuard connections that are up. Click to edit them."
 msgstr ""
 
 #: crates/core/src/bar/templates.rs
@@ -1542,8 +1544,8 @@ msgstr ""
 
 #: crates/core/src/bar/templates.rs
 msgid ""
-"swaync's bell with the number of notifications; click to open, right click "
-"for Do Not Disturb"
+"swaync's bell with the number of notifications. Click to open it, right-"
+"click for Do Not Disturb."
 msgstr ""
 
 #: crates/core/src/bar/templates.rs
@@ -1552,10 +1554,10 @@ msgstr ""
 
 #: crates/core/src/bar/templates.rs
 msgid ""
-"Unofficial: one pill with the usage limits of your main command line agent, "
-"Claude Code or Codex; the other joins it only near its limit, and hovering "
-"shows each in detail. Uses each tool's own login and undocumented endpoints "
-"that may change or break"
+"One pill with the usage limits of your main command line agent, Claude Code "
+"or Codex. The other joins it only near its limit, and hovering shows each in "
+"detail. It is unofficial and uses each tool's own login and undocumented "
+"endpoints, which may change or break."
 msgstr ""
 
 #: crates/core/src/bar/templates.rs
@@ -1563,8 +1565,8 @@ msgid ""
 "At most every five minutes, and when you click it, it sends Claude Code's "
 "login from ~/.claude/.credentials.json to api.anthropic.com and the Codex "
 "CLI's login from ~/.codex/auth.json to chatgpt.com, and asks each for your "
-"usage. These endpoints are unofficial: they may change or stop working at "
-"any time."
+"usage. These endpoints are unofficial and may change or stop working at any "
+"time."
 msgstr ""
 
 #: crates/core/src/bar/templates.rs
@@ -1573,15 +1575,15 @@ msgstr ""
 
 #: crates/core/src/bar/templates.rs
 msgid ""
-"Unofficial: uses Claude Code's own login and an undocumented endpoint that "
-"may change or break"
+"Unofficial. It uses Claude Code's own login and an undocumented endpoint, "
+"which may change or break."
 msgstr ""
 
 #: crates/core/src/bar/templates.rs
 msgid ""
 "At most every five minutes, and when you click it, it sends Claude Code's "
 "login from ~/.claude/.credentials.json to api.anthropic.com and asks for "
-"your usage. This endpoint is unofficial: it may change or stop working at "
+"your usage. This endpoint is unofficial and may change or stop working at "
 "any time."
 msgstr ""
 
@@ -1591,15 +1593,15 @@ msgstr ""
 
 #: crates/core/src/bar/templates.rs
 msgid ""
-"Unofficial: uses the Codex CLI's own login and an undocumented endpoint that "
-"may change or break"
+"Unofficial. It uses the Codex CLI's own login and an undocumented endpoint, "
+"which may change or break."
 msgstr ""
 
 #: crates/core/src/bar/templates.rs
 msgid ""
 "At most every five minutes, and when you click it, it sends the Codex CLI's "
 "login from ~/.codex/auth.json to chatgpt.com and asks for your usage. This "
-"endpoint is unofficial: it may change or stop working at any time."
+"endpoint is unofficial and may change or stop working at any time."
 msgstr ""
 
 #: crates/core/src/bindings/ours.rs crates/core/src/registry/shortcuts.rs
@@ -1616,12 +1618,12 @@ msgstr ""
 
 #: crates/core/src/bluetooth/bluez.rs crates/core/src/network/nm.rs
 #, rust-format
-msgid "no system bus ({error})"
+msgid "no system bus: {error}"
 msgstr ""
 
 #: crates/core/src/bluetooth/bluez.rs crates/core/src/network/nm.rs
 #, rust-format
-msgid "no session bus ({error})"
+msgid "no session bus: {error}"
 msgstr ""
 
 #: crates/core/src/bluetooth/bluez.rs crates/core/src/network/nm.rs
@@ -1632,13 +1634,13 @@ msgstr ""
 #: crates/core/src/bluetooth/bluez.rs crates/core/src/network/nm.rs
 #: crates/core/src/region/timedate.rs
 #, rust-format
-msgid "no bus at {address} ({error})"
+msgid "no bus at {address}: {error}"
 msgstr ""
 
 #: crates/core/src/bluetooth/bluez.rs crates/core/src/network/nm.rs
 #: crates/core/src/power/mod.rs crates/core/src/region/timedate.rs
 #, rust-format
-msgid "no bus ({error})"
+msgid "no bus: {error}"
 msgstr ""
 
 #: crates/core/src/bluetooth/bluez.rs
@@ -1689,8 +1691,8 @@ msgstr ""
 
 #: crates/core/src/capture/clipboard.rs
 msgid ""
-"Not in a sway session (XDG_RUNTIME_DIR or WAYLAND_DISPLAY isn't set), so the "
-"clipboard history's watcher is neither started nor ended"
+"Not in a sway session, because XDG_RUNTIME_DIR or WAYLAND_DISPLAY isn't set. "
+"The clipboard history's watcher is neither started nor ended."
 msgstr ""
 
 #: crates/core/src/capture/clipboard.rs
@@ -1699,6 +1701,7 @@ msgid ""
 msgstr ""
 
 #: crates/core/src/capture/mod.rs crates/core/src/printers/mod.rs
+#: crates/core/src/scanners/mod.rs crates/gui/src/widgets/printers/scan.rs
 msgid "Canceled"
 msgstr ""
 
@@ -1873,8 +1876,8 @@ msgstr ""
 #: crates/core/src/doctor/apps.rs
 #, rust-format
 msgid ""
-"XDG_CURRENT_DESKTOP is {desktop}: apps read the default apps chosen in Sway "
-"Things (sway-mimeapps.list)."
+"XDG_CURRENT_DESKTOP is {desktop}, so apps read the default apps chosen in "
+"Sway Things from sway-mimeapps.list."
 msgstr ""
 
 #: crates/core/src/doctor/apps.rs crates/gui/src/widgets/apps/mod.rs
@@ -1889,15 +1892,15 @@ msgstr ""
 #: crates/core/src/doctor/apps.rs
 #, rust-format
 msgid ""
-"{desktop}, so apps don't read sway-mimeapps.list: the default apps chosen in "
+"{desktop}, so apps don't read sway-mimeapps.list. The default apps chosen in "
 "Sway Things don't apply."
 msgstr ""
 
 #: crates/core/src/doctor/apps.rs
 msgid ""
-"Set XDG_CURRENT_DESKTOP=sway before sway starts: in the line that starts it "
-"(XDG_CURRENT_DESKTOP=sway sway), or with DesktopNames=sway in the session "
-"file of your login manager (sway 1.11 and newer ship it)."
+"Set XDG_CURRENT_DESKTOP=sway before sway starts. Put it in the line that "
+"starts sway, as XDG_CURRENT_DESKTOP=sway sway, or use DesktopNames=sway in "
+"the session file of your login manager. sway 1.11 and newer ship that file."
 msgstr ""
 
 #: crates/core/src/doctor/apps.rs
@@ -1917,14 +1920,14 @@ msgstr ""
 
 #: crates/core/src/doctor/apps.rs
 msgid ""
-"systemd's target still runs from before the runner was changed; the change "
+"systemd's target still runs from before the runner was changed. The change "
 "applies at the next login."
 msgstr ""
 
 #: crates/core/src/doctor/apps.rs
 msgid ""
-"systemd starts the XDG autostart entries (xdg-desktop-autostart.target is "
-"active)."
+"systemd starts the XDG autostart entries, because xdg-desktop-"
+"autostart.target is active."
 msgstr ""
 
 #: crates/core/src/doctor/apps.rs
@@ -1934,7 +1937,7 @@ msgstr ""
 
 #: crates/core/src/doctor/apps.rs
 #, rust-format
-msgid "Sway Things starts the XDG autostart entries at login ({command})."
+msgid "Sway Things starts the XDG autostart entries at login with {command}."
 msgstr ""
 
 #: crates/core/src/doctor/apps.rs
@@ -1960,7 +1963,7 @@ msgstr ""
 
 #: crates/core/src/doctor/apps.rs
 msgid ""
-"Nothing starts the XDG autostart entries in this session: sway doesn't start "
+"Nothing starts the XDG autostart entries in this session. sway doesn't start "
 "them itself, so these never start."
 msgstr ""
 
@@ -1976,7 +1979,7 @@ msgstr ""
 
 #: crates/core/src/doctor/apps.rs
 #, rust-format
-msgid "Keep one: remove the line from your config, or set {key} to none."
+msgid "Keep one. Remove the line from your config, or set {key} to none."
 msgstr ""
 
 #: crates/core/src/doctor/bar.rs
@@ -2004,12 +2007,13 @@ msgstr ""
 #: crates/core/src/doctor/bar.rs
 #, rust-format
 msgid ""
-"Sway Things' bar shows in place of your bar {id}; your config stays as it is."
+"Sway Things' bar shows in place of your bar {id}, and your config stays as "
+"it is."
 msgstr ""
 
 #: crates/core/src/doctor/bar.rs
 msgid ""
-"sway-things set bar.backend none, or Switch Back on the Bar page, brings "
+"“Switch Back” on the Bar page, or sway-things set bar.backend none, brings "
 "yours back."
 msgstr ""
 
@@ -2022,8 +2026,8 @@ msgstr ""
 
 #: crates/core/src/doctor/bar.rs
 msgid ""
-"Choose Use Sway Things' Bar on the Bar page again, or switch back with sway-"
-"things set bar.backend none."
+"Choose “Use Sway Things' Bar” on the Bar page again, or switch back with "
+"sway-things set bar.backend none."
 msgstr ""
 
 #: crates/core/src/doctor/bar.rs
@@ -2033,7 +2037,7 @@ msgstr ""
 
 #: crates/core/src/doctor/bar.rs
 msgid ""
-"A line of your sway config may start waybar; Sway Things can't tell, so it "
+"A line of your sway config may start waybar. Sway Things can't tell, so it "
 "doesn't start a second one."
 msgstr ""
 
@@ -2042,7 +2046,7 @@ msgstr ""
 msgid "To use the bar of the Bar page there: {line}"
 msgstr ""
 
-#: crates/core/src/doctor/bar.rs crates/gui/src/widgets/bar/status.rs
+#: crates/core/src/doctor/bar.rs
 msgid "waybar runs with the config of Sway Things."
 msgstr ""
 
@@ -2052,15 +2056,15 @@ msgstr ""
 
 #: crates/core/src/doctor/bar.rs
 #, rust-format
-msgid "It starts with sway; or run {command}."
+msgid "It starts with sway. To start it now, run {command}."
 msgstr ""
 
 #: crates/core/src/doctor/bar.rs
 #, rust-format
 msgid ""
-"Choose Use Sway Things' Bar on the Bar page: it shows the bar of Sway Things "
-"in place of the bar block with swaybar_command waybar ({place}), without "
-"changing your config."
+"Choose “Use Sway Things' Bar” on the Bar page. It shows the bar of Sway "
+"Things in place of the bar block with swaybar_command waybar at {place}, "
+"without changing your config."
 msgstr ""
 
 #: crates/core/src/doctor/bar.rs
@@ -2126,7 +2130,7 @@ msgstr ""
 
 #: crates/core/src/doctor/capture.rs
 msgid ""
-"Remove that line to have Sway Things keep the history, or switch the history "
+"Remove that line to have Sway Things keep the history, or turn the history "
 "off."
 msgstr ""
 
@@ -2152,23 +2156,24 @@ msgstr ""
 #: crates/core/src/doctor/daemon.rs
 #, rust-format
 msgid ""
-"No notification daemon runs yet; the bus starts {daemons} with the first "
+"No notification daemon runs yet. The bus starts {daemons} with the first "
 "notification."
 msgstr ""
 
-#: crates/core/src/doctor/daemon.rs crates/gui/src/widgets/notifications.rs
+#: crates/core/src/doctor/daemon.rs
 msgid "No notification daemon runs, and your sway config starts none."
 msgstr ""
 
 #: crates/core/src/doctor/daemon.rs
 msgid ""
-"Choose one under Start with sway on the Notifications page, or add exec mako "
-"to your sway config."
+"Choose one under “Start with sway” on the Notifications page, or add exec "
+"mako to your sway config."
 msgstr ""
 
 #: crates/core/src/doctor/daemon.rs
 #, rust-format
-msgid "{daemons} are all started; only the first to start shows notifications."
+msgid ""
+"{daemons} are all started, but only the first to start shows notifications."
 msgstr ""
 
 #: crates/core/src/doctor/daemon.rs
@@ -2184,15 +2189,15 @@ msgstr ""
 #, rust-format
 msgid ""
 "{file} names the file of Sway Things in a way mako refuses, and with it the "
-"whole config: without blanks around =, and with a path that starts with / or "
-"~/."
+"whole config. Write it without blanks around =, and with a path that starts "
+"with / or ~/."
 msgstr ""
 
 #: crates/core/src/doctor/daemon.rs
 #, rust-format
 msgid ""
 "{file} doesn't exist, and mako runs with a config of its own or there is a "
-"system-wide one, so none is created; what is set on the Notifications page "
+"system-wide one, so none is created. What is set on the Notifications page "
 "doesn't reach mako."
 msgstr ""
 
@@ -2220,8 +2225,8 @@ msgstr ""
 #: crates/core/src/doctor/daemon.rs
 #, rust-format
 msgid ""
-"Add {line} to it, after your own options and before the first [section]; "
-"then run makoctl reload."
+"Add {line} to it, after your own options and before the first [section]. "
+"Then run makoctl reload."
 msgstr ""
 
 #: crates/core/src/doctor/daemon.rs
@@ -2244,15 +2249,15 @@ msgstr ""
 
 #: crates/core/src/doctor/daemon.rs
 msgid ""
-"Import it as a starting point: Import My swaync Config on the Notifications "
-"page, or sway-things notifications import-swaync."
+"Import it as a starting point with “Import My swaync Config” on the "
+"Notifications page, or with sway-things notifications import-swaync."
 msgstr ""
 
 #: crates/core/src/doctor/environment.rs
 #, rust-format
 msgid ""
-"The output chooser chosen in Sway Things doesn't take effect: your own "
-"{file} decides."
+"The output chooser chosen in Sway Things doesn't take effect, because your "
+"own {file} decides."
 msgstr ""
 
 #: crates/core/src/doctor/environment.rs
@@ -2280,16 +2285,16 @@ msgstr ""
 
 #: crates/core/src/doctor/environment.rs
 #, rust-format
-msgid "{package} isn't installed: {purpose} don't work."
+msgid "{package} isn't installed, so {purpose} don't work."
 msgstr ""
 
 #: crates/core/src/doctor/environment.rs
-msgid "Sway Things passes them at login: log out and in again, or reload sway."
+msgid "Sway Things passes them at login. Log out and in again, or reload sway."
 msgstr ""
 
 #: crates/core/src/doctor/environment.rs
 msgid ""
-"Switch on \"Pass session variables to systemd and D-Bus\" on the Environment "
+"Turn on “Pass session variables to systemd and D-Bus” on the Environment "
 "page, or run `sway-things set environment.pass_session_variables true`."
 msgstr ""
 
@@ -2311,7 +2316,8 @@ msgstr ""
 
 #: crates/core/src/doctor/environment.rs
 msgid ""
-"The portals are installed and set up: wlr shares the screen, gtk opens files."
+"The portals are installed and set up. wlr shares the screen, and gtk opens "
+"files."
 msgstr ""
 
 #: crates/core/src/doctor/environment.rs
@@ -2335,19 +2341,18 @@ msgstr ""
 #, rust-format
 msgid ""
 "The portal configuration picks {screencast} for screen sharing and "
-"{file_chooser} for the file pickers: screen sharing needs wlr, the file "
-"pickers a backend such as gtk."
+"{file_chooser} for the file pickers. Screen sharing needs wlr, and the file "
+"pickers need a backend such as gtk."
+msgstr ""
+
+#: crates/core/src/doctor/environment.rs
+msgid "Sway Things' configuration is turned on. Save the settings to write it."
 msgstr ""
 
 #: crates/core/src/doctor/environment.rs
 msgid ""
-"Sway Things' configuration is switched on: save the settings to write it."
-msgstr ""
-
-#: crates/core/src/doctor/environment.rs
-msgid ""
-"Create Sway Things' configuration on the Environment page (Portals, "
-"Details), or run `sway-things set environment.portal_config true`."
+"Create Sway Things' configuration on the Environment page, under “Portals” "
+"and “Details”, or run `sway-things set environment.portal_config true`."
 msgstr ""
 
 #: crates/core/src/doctor/environment.rs
@@ -2364,8 +2369,8 @@ msgstr ""
 #: crates/core/src/doctor/files.rs
 #, rust-format
 msgid ""
-"The generated files weren't checked with sway --validate: sway can't be run "
-"({reason})."
+"The generated files weren't checked with sway --validate, because sway can't "
+"be run: {reason}."
 msgstr ""
 
 #: crates/core/src/doctor/files.rs
@@ -2374,7 +2379,7 @@ msgstr ""
 
 #: crates/core/src/doctor/files.rs
 #, rust-format
-msgid "{name} isn't needed: no stored setting goes into it."
+msgid "{name} isn't needed, because no stored setting goes into it."
 msgstr ""
 
 #: crates/core/src/doctor/files.rs
@@ -2385,7 +2390,7 @@ msgstr ""
 #: crates/core/src/doctor/files.rs
 #, rust-format
 msgid ""
-"{name} was written by Sway Things; without knowing the compositor, it can't "
+"{name} was written by Sway Things. Without knowing the compositor, it can't "
 "be told whether it is up to date."
 msgstr ""
 
@@ -2397,14 +2402,14 @@ msgstr ""
 #: crates/core/src/doctor/files.rs
 #, rust-format
 msgid ""
-"{file} is out of date: it doesn't hold what Sway Things generates from the "
+"{file} is out of date. It doesn't hold what Sway Things generates from the "
 "stored settings for {compositor}."
 msgstr ""
 
 #: crates/core/src/doctor/files.rs
 #, rust-format
 msgid ""
-"{file} is out of date: it doesn't hold what Sway Things generates from the "
+"{file} is out of date. It doesn't hold what Sway Things generates from the "
 "stored settings."
 msgstr ""
 
@@ -2421,8 +2426,8 @@ msgstr ""
 
 #: crates/core/src/doctor/files.rs
 msgid ""
-"Move what you changed into your own config: fixing the file replaces it with "
-"what Sway Things generates."
+"Move what you changed into your own config, because fixing the file replaces "
+"it with what Sway Things generates."
 msgstr ""
 
 #: crates/core/src/doctor/files.rs
@@ -2433,7 +2438,7 @@ msgstr ""
 #: crates/core/src/doctor/files.rs
 #, rust-format
 msgid ""
-"Move it out of {directory}: the include line reads every *.conf file there, "
+"Move it out of {directory}. The include line reads every *.conf file there, "
 "and Sway Things needs the name."
 msgstr ""
 
@@ -2482,21 +2487,21 @@ msgstr ""
 
 #: crates/core/src/doctor/found.rs
 msgid ""
-"it isn't known which compositor to generate for: no sway session runs, and "
-"`sway --version` names none"
+"it isn't known which compositor to generate for, because no sway session "
+"runs and `sway --version` names none"
 msgstr ""
 
 #: crates/core/src/doctor/kanshi.rs
 msgid ""
-"sway and kanshi can't run sway-things: it isn't in a directory of $PATH. The "
-"hooks in the generated config do nothing, so workspaces aren't placed, "
-"pictures don't start and no display is switched on when none is."
+"sway and kanshi can't run sway-things, because it isn't in a folder of "
+"$PATH. The hooks in the generated config do nothing, so workspaces aren't "
+"placed, pictures don't start and no display is turned on when none is."
 msgstr ""
 
 #: crates/core/src/doctor/kanshi.rs
 msgid ""
-"Install Sway Things, or put the directory of sway-things into $PATH before "
-"sway starts."
+"Install Sway Things, or put the folder of sway-things into $PATH before sway "
+"starts."
 msgstr ""
 
 #: crates/core/src/doctor/kanshi.rs
@@ -2509,7 +2514,7 @@ msgstr ""
 
 #: crates/core/src/doctor/kanshi.rs
 msgid ""
-"Install this build, or put its directory first in $PATH before sway starts."
+"Install this build, or put its folder first in $PATH before sway starts."
 msgstr ""
 
 #: crates/core/src/doctor/kanshi.rs
@@ -2536,7 +2541,8 @@ msgid "{file} can't be used: {error}."
 msgstr ""
 
 #: crates/core/src/doctor/kanshi.rs
-msgid "Fix or move it; meanwhile the displays are set up from the sway config."
+msgid ""
+"Fix or move it. Until then, the displays are set up from the sway config."
 msgstr ""
 
 #: crates/core/src/doctor/kanshi.rs
@@ -2549,13 +2555,14 @@ msgstr ""
 #: crates/core/src/doctor/kanshi.rs
 #, rust-format
 msgid ""
-"If it places workspaces, remove it from {file}: Sway Things places them now."
+"If it places workspaces, remove it from {file}, because Sway Things places "
+"them now."
 msgstr ""
 
 #: crates/core/src/doctor/kanshi.rs
 #, rust-format
 msgid ""
-"{file} has {line} after the profiles of Sway Things: the profiles in that "
+"{file} has {line} after the profiles of Sway Things. The profiles in that "
 "file aren't copied, so while one of them sets up the displays, Sway Things "
 "neither places the workspaces nor shows pictures there."
 msgstr ""
@@ -2569,33 +2576,33 @@ msgstr ""
 #: crates/core/src/doctor/kanshi.rs
 #, rust-format
 msgid ""
-"{file} is out of date: it doesn't hold what Sway Things remembers for the "
+"{file} is out of date. It doesn't hold what Sway Things remembers for the "
 "displays, so kanshi sets them up as before."
 msgstr ""
 
 #: crates/core/src/doctor/kanshi.rs
 #, rust-format
 msgid ""
-"{file} is missing, and kanshi rejects its whole config over an include it "
-"can't find: no display is set up by kanshi."
+"{file} is missing. kanshi rejects its whole config over an include it can't "
+"find, so it sets up no display."
 msgstr ""
 
 #: crates/core/src/doctor/kanshi.rs
 #, rust-format
-msgid "Run: {command} (it writes the file again and has kanshi read it)"
+msgid "Run {command} to write the file again and have kanshi read it"
 msgstr ""
 
 #: crates/core/src/doctor/kanshi.rs
 #, rust-format
 msgid ""
 "The profile {name} in {file} comes before the include and covers displays "
-"Sway Things remembers; kanshi applies the first profile that matches."
+"Sway Things remembers. kanshi applies the first profile that matches."
 msgstr ""
 
 #: crates/core/src/doctor/kanshi.rs
 #, rust-format
 msgid ""
-"The include of Sway Things isn't at the top of {file}: {name} comes before "
+"The include of Sway Things isn't at the top of {file}. {name} comes before "
 "it and wins for its displays, whatever is arranged for them on the Displays "
 "page."
 msgstr ""
@@ -2610,7 +2617,7 @@ msgstr ""
 #: crates/core/src/doctor/lid.rs
 msgid ""
 "Remove that line to have Sway Things turn the built-in display off with the "
-"lid, or switch it off."
+"lid, or turn the setting off."
 msgstr ""
 
 #: crates/core/src/doctor/lid.rs
@@ -2622,8 +2629,8 @@ msgstr ""
 
 #: crates/core/src/doctor/lid.rs
 msgid ""
-"Set HandleLidSwitchDocked=ignore: Change… under Lid and Power Button on the "
-"Power & Battery page gives the command."
+"Set HandleLidSwitchDocked=ignore. “Change…” under “Lid and Power Button” on "
+"the Power & Battery page shows the command."
 msgstr ""
 
 #: crates/core/src/doctor/mod.rs
@@ -3031,7 +3038,7 @@ msgstr ""
 
 #: crates/core/src/doctor/report.rs
 #, rust-format
-msgid "Fix: {command} (your changes to the file are lost)"
+msgid "Fix: {command}. Your changes to the file are lost."
 msgstr ""
 
 #: crates/core/src/doctor/scanners.rs
@@ -3040,13 +3047,13 @@ msgstr ""
 
 #: crates/core/src/doctor/scanners.rs
 msgid ""
-"Most scanners today are driverless (eSCL, also on USB through ipp-usb): "
-"install the package sane-airscan."
+"Most scanners today are driverless. Install the package sane-airscan to find "
+"them."
 msgstr ""
 
 #: crates/core/src/doctor/scanners.rs
 msgid ""
-"SANE's scanimage is installed; the Printers & Scanners page lists the "
+"SANE's scanimage is installed. The Printers & Scanners page lists the "
 "scanners."
 msgstr ""
 
@@ -3109,45 +3116,49 @@ msgstr ""
 #: crates/core/src/gsettings.rs
 #, rust-format
 msgid ""
-"GTK apps keep their own setting: the GSettings schema {schema} isn't "
+"GTK apps keep their own setting, because the GSettings schema {schema} isn't "
 "installed"
 msgstr ""
 
 #: crates/core/src/gsettings.rs
 #, rust-format
-msgid "GTK apps keep their own setting: GSettings has no key {key} in {schema}"
-msgstr ""
-
-#: crates/core/src/gsettings.rs
-#, rust-format
 msgid ""
-"GTK apps keep their own setting: GSettings key {key} in {schema} takes "
-"another type"
-msgstr ""
-
-#: crates/core/src/gsettings.rs
-#, rust-format
-msgid ""
-"GTK apps keep their own setting: GSettings key {key} in {schema} is locked"
-msgstr ""
-
-#: crates/core/src/gsettings.rs
-#, rust-format
-msgid ""
-"GTK apps keep their own setting: GSettings refused the value of {key} in "
+"GTK apps keep their own setting, because GSettings has no key {key} in "
 "{schema}"
 msgstr ""
 
 #: crates/core/src/gsettings.rs
+#, rust-format
 msgid ""
-"GTK apps keep their own setting: nothing keeps GSettings values (no dconf)"
+"GTK apps keep their own setting, because the GSettings key {key} in {schema} "
+"takes another type"
+msgstr ""
+
+#: crates/core/src/gsettings.rs
+#, rust-format
+msgid ""
+"GTK apps keep their own setting, because the GSettings key {key} in {schema} "
+"is locked"
+msgstr ""
+
+#: crates/core/src/gsettings.rs
+#, rust-format
+msgid ""
+"GTK apps keep their own setting, because GSettings refused the value of "
+"{key} in {schema}"
+msgstr ""
+
+#: crates/core/src/gsettings.rs
+msgid ""
+"GTK apps keep their own setting, because dconf isn't installed to keep "
+"GSettings values"
 msgstr ""
 
 #: crates/core/src/include/instructions.rs
 #, rust-format
 msgid ""
 "Sway Things never edits your sway config. It writes its own files and needs "
-"one line in it. You have no sway config of your own yet: copy {system} to "
+"one line in it. You have no sway config of your own yet, so copy {system} to "
 "{config} first, then add this line at its end:"
 msgstr ""
 
@@ -3279,15 +3290,15 @@ msgstr ""
 #: crates/core/src/manifest/other.rs
 #, rust-format
 msgid ""
-"{file} is your own file: Sway Things doesn't change it, so its choice there "
-"doesn't take effect"
+"{file} is your own file and stays as it is, so the choice made here doesn't "
+"take effect"
 msgstr ""
 
 #: crates/core/src/manifest/other.rs
 #, rust-format
 msgid ""
-"{file} was changed outside Sway Things and is left as it is; delete it to "
-"have Sway Things write it again"
+"{file} was changed outside Sway Things and is left as it is. Delete it to "
+"have Sway Things write it again."
 msgstr ""
 
 #: crates/core/src/manifest/other.rs crates/core/src/night_light/mod.rs
@@ -3335,18 +3346,15 @@ msgstr ""
 #, rust-format
 msgid ""
 "The VPN asks for a password, but the password dialog of its plugin "
-"“{plugin}” isn't installed. It comes with the plugin's GNOME package"
+"“{plugin}” isn't installed. It comes with the plugin's GNOME package."
 msgstr ""
 
 #: crates/core/src/network/mod.rs
-msgid ""
-"The VPN needs the openconnect program to sign in, and it isn't installed"
+msgid "Signing in to the VPN needs openconnect, which isn't installed"
 msgstr ""
 
 #: crates/core/src/network/mod.rs
-msgid ""
-"The VPN server's certificate couldn't be verified, so Sway Things didn't "
-"sign in"
+msgid "Couldn't verify the VPN server's certificate, so the sign-in stopped"
 msgstr ""
 
 #: crates/core/src/network/mod.rs
@@ -3363,7 +3371,7 @@ msgid "No password was given"
 msgstr ""
 
 #: crates/core/src/network/mod.rs
-msgid "The network refused the connection; the password may be wrong"
+msgid "The network refused the connection. The password may be wrong."
 msgstr ""
 
 #: crates/core/src/network/mod.rs
@@ -3431,26 +3439,26 @@ msgstr ""
 #: crates/core/src/night_light/mod.rs
 #, rust-format
 msgid ""
-"The time zone {zone} has no place to take sunset and sunrise from: enter "
-"your location by hand, or use fixed times"
+"The time zone {zone} has no place to take sunset and sunrise from. Enter "
+"your location by hand, or use fixed times."
 msgstr ""
 
 #: crates/core/src/night_light/mod.rs
 msgid ""
-"The time zone isn't known, so sunset and sunrise can't be told: enter your "
-"location by hand, or use fixed times"
+"The time zone isn't known, so sunset and sunrise can't be worked out. Enter "
+"your location by hand, or use fixed times."
 msgstr ""
 
 #: crates/core/src/night_light/mod.rs
 msgid ""
-"The night must end before it starts again: the time it ends has to be "
-"earlier in the day than the time it starts, such as from 20:00 to 07:00"
+"The night must end before it starts again. Set an end earlier in the day "
+"than the start, such as from 20:00 to 07:00."
 msgstr ""
 
 #: crates/core/src/night_light/mod.rs
 msgid ""
-"Not in a sway session (XDG_RUNTIME_DIR or WAYLAND_DISPLAY isn't set), so the "
-"night light is neither started nor ended"
+"Not in a sway session, because XDG_RUNTIME_DIR or WAYLAND_DISPLAY isn't set. "
+"The night light is neither started nor ended."
 msgstr ""
 
 #: crates/core/src/night_light/mod.rs
@@ -3458,7 +3466,7 @@ msgid "Another command of Sway Things is starting the night light"
 msgstr ""
 
 #: crates/core/src/night_light/mod.rs
-msgid "Neither wlsunset nor gammastep is installed; install one of them"
+msgid "Neither wlsunset nor gammastep is installed. Install one of them."
 msgstr ""
 
 #: crates/core/src/night_light/mod.rs
@@ -3485,7 +3493,7 @@ msgstr ""
 
 #: crates/core/src/notifications/bus.rs crates/gui/src/widgets/notifications.rs
 #, rust-format
-msgid "{daemon} has no Do Not Disturb that Sway Things can switch"
+msgid "{daemon} has no Do Not Disturb that Sway Things can turn on"
 msgstr ""
 
 #: crates/core/src/notifications/files.rs crates/core/src/outputs/kanshi.rs
@@ -3496,19 +3504,22 @@ msgstr ""
 #: crates/core/src/notifications/session.rs
 #, rust-format
 msgid ""
-"{running} runs and wasn't started by Sway Things, so it is left alone: quit "
-"it and remove what starts it (a line of your sway config or a systemd unit), "
-"then {chosen} starts with the next login"
+"{running} runs and wasn't started by Sway Things, so it is left alone. Quit "
+"it and remove what starts it, a line of your sway config or a systemd unit. "
+"Then {chosen} starts with the next login."
 msgstr ""
 
 #: crates/core/src/outputs/hooks.rs
 msgid ""
-"The new display wasn’t asked about: the notification server shows no buttons."
+"The new display wasn’t asked about, because the notification server shows no "
+"buttons"
 msgstr ""
 
 #: crates/core/src/outputs/hooks.rs
 #, rust-format
-msgid "The new display wasn’t asked about: no notification server ({error})."
+msgid ""
+"The new display wasn’t asked about, because no notification server runs: "
+"{error}"
 msgstr ""
 
 #: crates/core/src/outputs/kanshi.rs
@@ -3531,8 +3542,8 @@ msgstr ""
 #: crates/core/src/outputs/mirror.rs
 #, rust-format
 msgid ""
-"The workspaces moved for a mirror can't be noted in {file} ({error}), so "
-"they won't move back when the mirror ends"
+"The workspaces moved for a mirror can't be noted in {file}, so they won't "
+"move back when the mirror ends: {error}"
 msgstr ""
 
 #: crates/core/src/outputs/new_display.rs
@@ -3543,8 +3554,8 @@ msgstr ""
 #: crates/core/src/outputs/new_display.rs
 #, rust-format
 msgid ""
-"Mirror shows the same picture as {source} on it, and so does a click on this "
-"notification; Extend makes it part of the desktop. Sway Things remembers "
+"“Mirror” shows the same picture as {source} on it, as does a click on this "
+"notification. “Extend” makes it part of the desktop. Sway Things remembers "
 "your choice for these displays."
 msgstr ""
 
@@ -3568,7 +3579,8 @@ msgstr ""
 #: crates/core/src/outputs/session.rs
 #, rust-format
 msgid ""
-"{error} ({file}); the displays are set up from the sway config meanwhile"
+"{file}: {error}. Until it is fixed, the displays are set up from the sway "
+"config."
 msgstr ""
 
 #: crates/core/src/outputs/session.rs
@@ -3653,7 +3665,7 @@ msgid "logind didn't suspend: {error}"
 msgstr ""
 
 #: crates/core/src/power/idle/act.rs
-msgid "swaylock isn't installed; install it"
+msgid "swaylock isn't installed. Install it."
 msgstr ""
 
 #: crates/core/src/power/idle/act.rs
@@ -3667,8 +3679,8 @@ msgstr ""
 
 #: crates/core/src/power/idle/mod.rs
 msgid ""
-"Not in a sway session (XDG_RUNTIME_DIR or WAYLAND_DISPLAY isn't set), so "
-"swayidle is neither started nor ended"
+"Not in a sway session, because XDG_RUNTIME_DIR or WAYLAND_DISPLAY isn't set. "
+"swayidle is neither started nor ended."
 msgstr ""
 
 #: crates/core/src/power/idle/mod.rs
@@ -3676,13 +3688,13 @@ msgid "Another command of Sway Things is starting swayidle"
 msgstr ""
 
 #: crates/core/src/power/idle/mod.rs
-msgid "swayidle isn't installed; install it"
+msgid "swayidle isn't installed. Install it."
 msgstr ""
 
 #: crates/core/src/power/idle/mod.rs
 msgid ""
-"Nothing is set to happen: turn on at least one step, or install swaylock to "
-"lock the screen"
+"Nothing is set to happen. Turn on at least one step, or install swaylock to "
+"lock the screen."
 msgstr ""
 
 #: crates/core/src/power/idle/mod.rs
@@ -3696,8 +3708,8 @@ msgstr ""
 
 #: crates/core/src/power/limit.rs
 msgid ""
-"Charging must start again below where it stops: from 1 %, and stop at 100 % "
-"at the most."
+"Charging must start again below where it stops, from 1 %, and stop at 100 % "
+"at the most"
 msgstr ""
 
 #: crates/core/src/power/limit.rs
@@ -3821,16 +3833,16 @@ msgid "High performance and power use"
 msgstr ""
 
 #: crates/core/src/power/profiles.rs
-msgid "Performance is reduced because the computer is on your lap."
+msgid "Performance is reduced because the computer is on your lap"
 msgstr ""
 
 #: crates/core/src/power/profiles.rs
-msgid "Performance is reduced because the computer is too hot."
+msgid "Performance is reduced because the computer is too hot"
 msgstr ""
 
 #: crates/core/src/power/profiles.rs
 #, rust-format
-msgid "Performance is reduced: {reason}."
+msgid "Performance is reduced: {reason}"
 msgstr ""
 
 #: crates/core/src/power/profiles.rs
@@ -3860,7 +3872,7 @@ msgid "No test page to print"
 msgstr ""
 
 #: crates/core/src/printers/cups.rs
-msgid "The printer doesn't exist (anymore)"
+msgid "The printer doesn't exist anymore"
 msgstr ""
 
 #: crates/core/src/printers/cups.rs
@@ -3880,7 +3892,7 @@ msgstr ""
 
 #: crates/core/src/printers/discovery.rs
 #, rust-format
-msgid "Avahi isn't running ({error})"
+msgid "Avahi isn't running: {error}"
 msgstr ""
 
 #: crates/core/src/printers/mod.rs
@@ -4010,8 +4022,8 @@ msgstr ""
 #: crates/core/src/printers/mod.rs
 #, rust-format
 msgid ""
-"CUPS is set up to use the print server {server}. Sway Things only manages "
-"the printers of this computer."
+"CUPS uses the print server {server}. Only the printers of this computer can "
+"be changed here."
 msgstr ""
 
 #: crates/core/src/printers/mod.rs
@@ -4025,7 +4037,7 @@ msgstr ""
 #, rust-format
 msgid ""
 "Not allowed: {reason}. If no password dialog showed up, no polkit agent is "
-"running: start one with sway, such as lxqt-policykit-agent or polkit-gnome."
+"running. Start one with sway, such as lxqt-policykit-agent or polkit-gnome."
 msgstr ""
 
 #: crates/core/src/printers/mod.rs
@@ -4039,14 +4051,15 @@ msgid ""
 msgstr ""
 
 #: crates/core/src/region/geo.rs
-msgid "The location isn't available: geoclue isn't installed or doesn't run"
+msgid ""
+"The location isn't available, because geoclue isn't installed or doesn't run"
 msgstr ""
 
 #: crates/core/src/region/geo.rs
 #, rust-format
 msgid ""
 "geoclue doesn't let Sway Things know the location. Allow it once with the "
-"file {file}, which the command below creates (it asks for your password)."
+"file {file}, which the command below creates. It asks for your password."
 msgstr ""
 
 #: crates/core/src/region/geo.rs
@@ -4123,7 +4136,7 @@ msgstr ""
 #, rust-format
 msgid ""
 "Not allowed: {reason}. If no password dialog showed up, no polkit agent is "
-"running: start one with sway, such as lxqt-policykit-agent or polkit-gnome, "
+"running. Start one with sway, such as lxqt-policykit-agent or polkit-gnome, "
 "or run the command below in a terminal."
 msgstr ""
 
@@ -4211,8 +4224,8 @@ msgstr ""
 #: crates/core/src/registry/app.rs
 #, rust-format
 msgid ""
-"The program that opens your sway config, with its arguments; {file} and "
-"{line} are filled in"
+"The program that opens your sway config, with its arguments. {file} and "
+"{line} are filled in."
 msgstr ""
 
 #: crates/core/src/registry/app.rs
@@ -4324,7 +4337,8 @@ msgstr ""
 
 #: crates/core/src/registry/app.rs
 msgid ""
-"Automatically while the Bluetooth page is open, or only when you press Search"
+"Automatically while the Bluetooth page is open, or only when you press "
+"“Search”"
 msgstr ""
 
 #: crates/core/src/registry/app.rs
@@ -4346,7 +4360,7 @@ msgstr ""
 #: crates/core/src/registry/app.rs
 msgid ""
 "Automatically every 15 seconds while the Network page is open, or only when "
-"you press Search"
+"you press “Search”"
 msgstr ""
 
 #: crates/core/src/registry/app.rs
@@ -4525,7 +4539,7 @@ msgid "console"
 msgstr ""
 
 #: crates/core/src/registry/apps.rs crates/gui/src/widgets/page_view.rs
-msgid "Default apps"
+msgid "Default Apps"
 msgstr ""
 
 #: crates/core/src/registry/apps.rs
@@ -4538,7 +4552,7 @@ msgid ""
 msgstr ""
 
 #: crates/core/src/registry/apps.rs
-msgid "Terminal and launcher"
+msgid "Terminal and Launcher"
 msgstr ""
 
 #: crates/core/src/registry/apps.rs crates/gui/src/widgets/apps/mod.rs
@@ -4631,8 +4645,8 @@ msgstr ""
 
 #: crates/core/src/registry/apps.rs
 msgid ""
-"What Sway Things starts at login: exec and a command line, or app and a "
-"desktop file ID; # in front switches one off"
+"What Sway Things starts at login, as exec and a command line, or app and a "
+"desktop file ID. # in front turns one off."
 msgstr ""
 
 #: crates/core/src/registry/apps.rs
@@ -4649,7 +4663,7 @@ msgstr ""
 
 #: crates/core/src/registry/apps.rs
 msgid ""
-"System autostart entries Sway Things switches off with its own file in "
+"System autostart entries Sway Things turns off with its own file in "
 "~/.config/autostart"
 msgstr ""
 
@@ -4874,14 +4888,14 @@ msgstr ""
 msgid "script"
 msgstr ""
 
-#: crates/core/src/registry/bar.rs crates/gui/src/widgets/bar/backend.rs
+#: crates/core/src/registry/bar.rs
 msgid "Bar program"
 msgstr ""
 
 #: crates/core/src/registry/bar.rs
 msgid ""
-"Waybar gets a config and stylesheet of its own from Sway Things; yours stay "
-"as they are. swaybar is set up in Sway Things' sway include"
+"Waybar gets a config and stylesheet of its own from Sway Things, and yours "
+"stay as they are. swaybar is set up in Sway Things' sway include."
 msgstr ""
 
 #: crates/core/src/registry/bar.rs
@@ -4910,8 +4924,8 @@ msgstr ""
 
 #: crates/core/src/registry/bar.rs
 msgid ""
-"The bars of your sway config that show Sway Things' Waybar instead, by ID; "
-"your config stays as it is"
+"The bars of your sway config that show Sway Things' Waybar instead, by ID. "
+"Your config stays as it is."
 msgstr ""
 
 #: crates/core/src/registry/bar.rs
@@ -4953,8 +4967,8 @@ msgstr ""
 
 #: crates/core/src/registry/bar.rs
 msgid ""
-"While a key is held, the bar lies over the windows and leaves them the whole "
-"screen otherwise"
+"While a key is held, the bar lies over the windows. Otherwise, it leaves "
+"them the whole display."
 msgstr ""
 
 #: crates/core/src/registry/bar.rs crates/core/src/registry/cursor.rs
@@ -5049,8 +5063,8 @@ msgstr ""
 
 #: crates/core/src/registry/bar.rs
 msgid ""
-"Waybar's own look, the colors of your windows, or colors of your own; the "
-"rows below apply to the last two"
+"Waybar's own look, the colors of your windows, or colors of your own. The "
+"rows below apply to the last two."
 msgstr ""
 
 #: crates/core/src/registry/bar.rs crates/core/src/registry/notifications.rs
@@ -5156,7 +5170,7 @@ msgid "Font"
 msgstr ""
 
 #: crates/core/src/registry/bar.rs
-msgid "Also with waybar's own look; the size buttons above set its size"
+msgid "Also with waybar's own look. The size buttons above set its size."
 msgstr ""
 
 #: crates/core/src/registry/bar.rs
@@ -5182,8 +5196,8 @@ msgstr ""
 
 #: crates/core/src/registry/bar.rs
 msgid ""
-"Blurs what shows through a transparent background, not between islands; only "
-"with the bar above floating windows"
+"Blurs what shows through a transparent background, not between islands. Only "
+"with the bar above floating windows."
 msgstr ""
 
 #: crates/core/src/registry/bar.rs crates/core/src/registry/effects.rs
@@ -5252,7 +5266,7 @@ msgid "Displays"
 msgstr ""
 
 #: crates/core/src/registry/bar.rs
-msgid "The displays that show the bar; none picked means all"
+msgid "The displays that show the bar. With none picked, it shows on all."
 msgstr ""
 
 #: crates/core/src/registry/bar.rs crates/core/src/registry/capture.rs
@@ -5277,7 +5291,7 @@ msgid "Reserve space"
 msgstr ""
 
 #: crates/core/src/registry/bar.rs
-msgid "Windows stay clear of the bar; off, the bar lies over them"
+msgid "Windows stay clear of the bar. When off, the bar lies over them."
 msgstr ""
 
 #: crates/core/src/registry/bar.rs
@@ -5318,8 +5332,8 @@ msgstr ""
 
 #: crates/core/src/registry/bar.rs
 msgid ""
-"A CSS file read after Sway Things' style, so its rules win; it stays yours "
-"and isn't checked"
+"A CSS file read after Sway Things' style, so its rules win. It stays yours "
+"and isn't checked."
 msgstr ""
 
 #. TRANSLATORS: Sway Things starts no notification daemon itself.
@@ -5353,8 +5367,8 @@ msgstr ""
 
 #: crates/core/src/registry/bar.rs
 msgid ""
-"Reads your own stylesheet after the look's rules, so it overrides them; a "
-"look of the page turns it off, Your style on again"
+"Reads your own stylesheet after the look's rules, so it overrides them. "
+"Choosing a look turns it off, and “Your style” turns it on again."
 msgstr ""
 
 #: crates/core/src/registry/bar.rs
@@ -5367,7 +5381,8 @@ msgstr ""
 
 #: crates/core/src/registry/bar.rs
 msgid ""
-"swaybar only: its output is the text at the right end; sway runs it with sh"
+"For swaybar only. Its output is the text at the right end, and sway runs it "
+"with sh."
 msgstr ""
 
 #: crates/core/src/registry/bar.rs
@@ -5395,7 +5410,7 @@ msgid "Always the window under the pointer"
 msgstr ""
 
 #: crates/core/src/registry/behavior.rs
-msgid "Onto the screen that gets the focus"
+msgid "Onto the display that gets the focus"
 msgstr ""
 
 #: crates/core/src/registry/behavior.rs
@@ -5419,7 +5434,7 @@ msgid "Wraps inside every container"
 msgstr ""
 
 #: crates/core/src/registry/behavior.rs
-msgid "Wraps, never to another screen"
+msgid "Wraps, never to another display"
 msgstr ""
 
 #: crates/core/src/registry/behavior.rs
@@ -5451,7 +5466,7 @@ msgid "Tabbed"
 msgstr ""
 
 #: crates/core/src/registry/behavior.rs
-msgid "By the shape of the screen"
+msgid "By the shape of the display"
 msgstr ""
 
 #: crates/core/src/registry/behavior.rs
@@ -5514,7 +5529,7 @@ msgid "Maximum size of floating windows"
 msgstr ""
 
 #: crates/core/src/registry/behavior.rs
-msgid "Automatic (all screens together)"
+msgid "Automatic (all displays together)"
 msgstr ""
 
 #: crates/core/src/registry/behavior.rs
@@ -5608,8 +5623,8 @@ msgstr ""
 msgid "limit"
 msgstr ""
 
-#: crates/core/src/registry/behavior.rs crates/core/src/registry/windows.rs
-msgid "Floating windows"
+#: crates/core/src/registry/behavior.rs
+msgid "Floating Windows"
 msgstr ""
 
 #: crates/core/src/registry/behavior.rs
@@ -5685,7 +5700,7 @@ msgid "When an app asks for focus"
 msgstr ""
 
 #: crates/core/src/registry/behavior.rs
-msgid "E.g. a browser opening a link from another app"
+msgid "Such as a browser opening a link from another app"
 msgstr ""
 
 #: crates/core/src/registry/behavior.rs
@@ -5804,7 +5819,7 @@ msgid "Stay awake while a window is fullscreen"
 msgstr ""
 
 #: crates/core/src/registry/behavior.rs
-msgid "Keeps the screen from locking or turning off, e.g. during a video"
+msgid "Keeps the screen from locking or turning off, such as during a video"
 msgstr ""
 
 #: crates/core/src/registry/behavior.rs
@@ -5828,7 +5843,7 @@ msgid "sleep"
 msgstr ""
 
 #: crates/core/src/registry/behavior.rs
-msgid "X11 apps"
+msgid "X11 Apps"
 msgstr ""
 
 #: crates/core/src/registry/behavior.rs
@@ -5856,7 +5871,7 @@ msgid "legacy"
 msgstr ""
 
 #: crates/core/src/registry/behavior.rs
-msgid "New workspaces"
+msgid "New Workspaces"
 msgstr ""
 
 #: crates/core/src/registry/behavior.rs
@@ -6007,7 +6022,7 @@ msgstr ""
 msgid "The focused window"
 msgstr ""
 
-#: crates/core/src/registry/capture.rs
+#: crates/core/src/registry/capture.rs crates/core/src/registry/cursor.rs
 #: crates/core/src/registry/notifications.rs crates/core/src/registry/output.rs
 msgid "Display"
 msgstr ""
@@ -6016,7 +6031,8 @@ msgstr ""
 msgid "The display with the focused window"
 msgstr ""
 
-#: crates/core/src/registry/capture.rs crates/gui/src/widgets/displays/mod.rs
+#: crates/core/src/registry/capture.rs crates/gui/src/widgets/cursor.rs
+#: crates/gui/src/widgets/displays/mod.rs
 #: crates/gui/src/widgets/wallpaper/preview.rs
 msgid "All displays"
 msgstr ""
@@ -6049,8 +6065,8 @@ msgstr ""
 
 #: crates/core/src/registry/capture.rs
 msgid ""
-"Where screenshots and recordings are saved; made when the first one goes "
-"there"
+"Where screenshots and recordings are saved. The folder is made when the "
+"first one goes there."
 msgstr ""
 
 #: crates/core/src/registry/capture.rs
@@ -6073,7 +6089,7 @@ msgstr ""
 #: crates/core/src/registry/capture.rs
 msgid ""
 "%Y, %m, %d, %H, %M and %S are the year, month, day, hour, minute and "
-"second; .png, .jpg or .ppm at the end decides the format"
+"second. .png, .jpg or .ppm at the end decides the format."
 msgstr ""
 
 #: crates/core/src/registry/capture.rs
@@ -6094,8 +6110,8 @@ msgstr ""
 
 #: crates/core/src/registry/capture.rs
 msgid ""
-"A notification with the picture, with Open and Edit, or the editor right "
-"away (swappy or satty)"
+"A notification with the picture, with “Open” and “Edit”, or the editor right "
+"away, swappy or satty"
 msgstr ""
 
 #: crates/core/src/registry/capture.rs
@@ -6133,7 +6149,7 @@ msgid "Open the history"
 msgstr ""
 
 #: crates/core/src/registry/capture.rs
-msgid "In the launcher that is installed; the entry you pick is copied again"
+msgid "In the launcher that is installed. The entry you pick is copied again."
 msgstr ""
 
 #: crates/core/src/registry/capture.rs
@@ -6166,7 +6182,7 @@ msgstr ""
 
 #: crates/core/src/registry/capture.rs
 msgid ""
-"Start a recording of the screen with the key below, and stop it with the "
+"Start a recording of the displays with the key below, and stop it with the "
 "same key, with wf-recorder or wl-screenrec"
 msgstr ""
 
@@ -6204,7 +6220,7 @@ msgstr ""
 
 #: crates/core/src/registry/capture.rs
 msgid ""
-"In the folder of screenshots; .mp4 or .mkv at the end decides the format"
+"In the folder of screenshots. .mp4 or .mkv at the end decides the format."
 msgstr ""
 
 #: crates/core/src/registry/capture.rs
@@ -6258,7 +6274,7 @@ msgid "Theme"
 msgstr ""
 
 #: crates/core/src/registry/cursor.rs
-msgid "Also for GTK apps; other apps get it when they start again"
+msgid "Also for GTK apps. Other apps follow when they start again."
 msgstr ""
 
 #: crates/core/src/registry/cursor.rs
@@ -6325,15 +6341,11 @@ msgid "typing"
 msgstr ""
 
 #: crates/core/src/registry/cursor.rs
-msgid "Drawing tablet"
+msgid "Drawing Tablet"
 msgstr ""
 
 #: crates/core/src/registry/cursor.rs
-msgid "Screen"
-msgstr ""
-
-#: crates/core/src/registry/cursor.rs
-msgid "The screen the tablet's surface covers"
+msgid "The display the tablet's surface covers"
 msgstr ""
 
 #. TRANSLATORS: A kind of input device in the system details: a drawing tablet's pen.
@@ -6383,7 +6395,7 @@ msgid "Touchscreen"
 msgstr ""
 
 #: crates/core/src/registry/cursor.rs
-msgid "The screen your touches land on"
+msgid "The display your touches land on"
 msgstr ""
 
 #: crates/core/src/registry/cursor.rs
@@ -6463,7 +6475,7 @@ msgid "Passes"
 msgstr ""
 
 #: crates/core/src/registry/effects.rs
-msgid "More passes blur more strongly and cost more; 0 turns blur off"
+msgid "More passes blur more strongly and cost more. 0 turns blur off."
 msgstr ""
 
 #: crates/core/src/registry/effects.rs
@@ -6475,7 +6487,7 @@ msgid "Radius"
 msgstr ""
 
 #: crates/core/src/registry/effects.rs
-msgid "How far each pass blurs; 0 turns blur off"
+msgid "How far each pass blurs. 0 turns blur off."
 msgstr ""
 
 #: crates/core/src/registry/effects.rs
@@ -6593,7 +6605,7 @@ msgid "Offset to the right"
 msgstr ""
 
 #: crates/core/src/registry/effects.rs
-msgid "In pixels; negative values move it left"
+msgid "In pixels, where negative values move it left"
 msgstr ""
 
 #: crates/core/src/registry/effects.rs
@@ -6605,11 +6617,11 @@ msgid "Offset down"
 msgstr ""
 
 #: crates/core/src/registry/effects.rs
-msgid "In pixels; negative values move it up"
+msgid "In pixels, where negative values move it up"
 msgstr ""
 
 #: crates/core/src/registry/effects.rs
-msgid "Dim inactive"
+msgid "Dim Inactive"
 msgstr ""
 
 #: crates/core/src/registry/effects.rs
@@ -6645,7 +6657,8 @@ msgid "Animation length"
 msgstr ""
 
 #: crates/core/src/registry/effects.rs
-msgid "Of opening and closing windows, in milliseconds; 0 turns animations off"
+msgid ""
+"Of opening and closing windows, in milliseconds. 0 turns animations off."
 msgstr ""
 
 #: crates/core/src/registry/effects.rs
@@ -6690,7 +6703,7 @@ msgid "a name has letters, digits and _, and doesn't start with a digit"
 msgstr ""
 
 #: crates/core/src/registry/environment/mod.rs
-msgid "a switch on this page sets it: use the switch"
+msgid "a switch on this page sets it, so use the switch"
 msgstr ""
 
 #: crates/core/src/registry/environment/mod.rs
@@ -6699,7 +6712,7 @@ msgid "set it on {page}: that page owns it"
 msgstr ""
 
 #: crates/core/src/registry/environment/mod.rs
-msgid "the session sets it itself: changing it would break the login"
+msgid "the session sets it itself, and changing it would break the login"
 msgstr ""
 
 #: crates/core/src/registry/environment/mod.rs
@@ -6708,18 +6721,19 @@ msgstr ""
 
 #: crates/core/src/registry/environment/mod.rs
 msgid ""
-"Every program is looked up in PATH: a wrong folder can keep apps from "
+"Every program is looked up in PATH, so a wrong folder can keep apps from "
 "starting"
 msgstr ""
 
 #: crates/core/src/registry/environment/mod.rs
 msgid ""
-"Every program loads these libraries: a wrong one can break the next login"
+"Every program loads these libraries, so a wrong one can break the next login"
 msgstr ""
 
 #: crates/core/src/registry/environment/mod.rs
 msgid ""
-"Every app looks for its settings and files there: a wrong folder hides them"
+"Every app looks for its settings and files there, so a wrong folder hides "
+"them"
 msgstr ""
 
 #: crates/core/src/registry/environment/mod.rs
@@ -6736,8 +6750,8 @@ msgstr ""
 
 #: crates/core/src/registry/environment/mod.rs
 msgid ""
-"QT_QPA_PLATFORM=wayland;xcb: Qt 6 finds Wayland by itself, Qt 5 only when "
-"the session type is wayland"
+"Sets QT_QPA_PLATFORM=wayland;xcb. Qt 6 finds Wayland by itself, Qt 5 only "
+"when the session type is wayland."
 msgstr ""
 
 #: crates/core/src/registry/environment/mod.rs
@@ -6762,8 +6776,8 @@ msgstr ""
 
 #: crates/core/src/registry/environment/mod.rs
 msgid ""
-"SDL_VIDEODRIVER=wayland,x11: SDL 3 and sdl2-compat find Wayland by "
-"themselves, games with an older SDL 2 don't"
+"Sets SDL_VIDEODRIVER=wayland,x11. SDL 3 and sdl2-compat find Wayland by "
+"themselves, games with an older SDL 2 don't."
 msgstr ""
 
 #: crates/core/src/registry/environment/mod.rs
@@ -6784,8 +6798,8 @@ msgstr ""
 
 #: crates/core/src/registry/environment/mod.rs
 msgid ""
-"_JAVA_AWT_WM_NONREPARENTING=1: Java apps on Xwayland otherwise show grey or "
-"empty windows"
+"Sets _JAVA_AWT_WM_NONREPARENTING=1. Without it, Java apps on Xwayland show "
+"gray or empty windows."
 msgstr ""
 
 #: crates/core/src/registry/environment/mod.rs
@@ -6818,8 +6832,8 @@ msgstr ""
 
 #: crates/core/src/registry/environment/mod.rs
 msgid ""
-"ELECTRON_OZONE_PLATFORM_HINT=auto: Electron 38 and newer and Chromium 140 "
-"and newer use Wayland by themselves"
+"Sets ELECTRON_OZONE_PLATFORM_HINT=auto. Electron 38 and newer and Chromium "
+"140 and newer use Wayland by themselves."
 msgstr ""
 
 #: crates/core/src/registry/environment/mod.rs
@@ -6839,13 +6853,17 @@ msgid "ozone"
 msgstr ""
 
 #: crates/core/src/registry/environment/mod.rs
+msgid "Environment Variables"
+msgstr ""
+
+#: crates/core/src/registry/environment/mod.rs
 msgid "Environment variables"
 msgstr ""
 
 #: crates/core/src/registry/environment/mod.rs
 msgid ""
-"Variables for the whole session as NAME=value, in environment.d's syntax: "
-"$NAME and ${NAME:-default} expand, $$ is a $"
+"Variables for the whole session as NAME=value, in environment.d's syntax. "
+"$NAME and ${NAME:-default} expand, and $$ is a $."
 msgstr ""
 
 #: crates/core/src/registry/environment/mod.rs
@@ -6874,8 +6892,9 @@ msgstr ""
 
 #: crates/core/src/registry/environment/mod.rs
 msgid ""
-"~/.config/xdg-desktop-portal/sway-portals.conf: wlr for screen sharing and "
-"screenshots, gtk for the rest; only where you have no configuration there"
+"Writes ~/.config/xdg-desktop-portal/sway-portals.conf with wlr for screen "
+"sharing and screenshots, gtk for the rest. Only where you have no "
+"configuration there."
 msgstr ""
 
 #: crates/core/src/registry/environment/mod.rs
@@ -6900,8 +6919,8 @@ msgstr ""
 
 #: crates/core/src/registry/environment/mod.rs
 msgid ""
-"At login, so the portals and the services they start find the display: "
-"WAYLAND_DISPLAY, XDG_CURRENT_DESKTOP and the others"
+"At login, so the portals and the services they start find the display. "
+"Passes WAYLAND_DISPLAY, XDG_CURRENT_DESKTOP and the others."
 msgstr ""
 
 #: crates/core/src/registry/environment/mod.rs
@@ -6922,8 +6941,8 @@ msgstr ""
 
 #: crates/core/src/registry/environment/mod.rs
 msgid ""
-"How an app that shares the screen asks which display: ~/.config/xdg-desktop-"
-"portal-wlr/sway"
+"How an app that shares the screen asks which display, in ~/.config/xdg-"
+"desktop-portal-wlr/sway"
 msgstr ""
 
 #: crates/core/src/registry/environment/mod.rs
@@ -6968,7 +6987,7 @@ msgid "a ${ isn't closed with }"
 msgstr ""
 
 #: crates/core/src/registry/environment/syntax.rs
-msgid "write ${NAME}, ${NAME:-default} or ${NAME:+alternate}; $$ for a $"
+msgid "write ${NAME}, ${NAME:-default} or ${NAME:+alternate}, and $$ for a $"
 msgstr ""
 
 #: crates/core/src/registry/idle.rs crates/gui/src/widgets/power/idle.rs
@@ -6982,7 +7001,7 @@ msgstr ""
 #: crates/core/src/registry/idle.rs
 msgid ""
 "After a while without input, with swayidle. An app that plays a video or is "
-"full screen can hold it off"
+"full screen can hold it off."
 msgstr ""
 
 #: crates/core/src/registry/idle.rs
@@ -7002,7 +7021,7 @@ msgid "blank"
 msgstr ""
 
 #: crates/core/src/registry/idle.rs
-msgid "With swaylock; your password unlocks it"
+msgid "With swaylock. Your password unlocks it."
 msgstr ""
 
 #: crates/core/src/registry/idle.rs crates/core/src/registry/lock_screen.rs
@@ -7256,7 +7275,7 @@ msgid "Acceleration"
 msgstr ""
 
 #: crates/core/src/registry/input.rs
-msgid "Adaptive moves farther the faster you move; flat keeps the same speed"
+msgid "Adaptive moves farther the faster you move. Flat keeps the same speed."
 msgstr ""
 
 #: crates/core/src/registry/input.rs
@@ -7292,7 +7311,7 @@ msgid "Scroll speed"
 msgstr ""
 
 #: crates/core/src/registry/input.rs
-msgid "How far one step of scrolling goes; 1 is unchanged"
+msgid "How far one step of scrolling goes, where 1 changes nothing"
 msgstr ""
 
 #: crates/core/src/registry/input.rs
@@ -7309,8 +7328,8 @@ msgstr ""
 
 #: crates/core/src/registry/input.rs
 msgid ""
-"Unless set, the device decides: trackpoints scroll while the middle button "
-"is held"
+"Unless set, the device decides. A trackpoint, for example, scrolls while the "
+"middle button is held."
 msgstr ""
 
 #: crates/core/src/registry/input.rs
@@ -7360,7 +7379,7 @@ msgstr ""
 #: crates/core/src/registry/input.rs
 msgid ""
 "Pressing left and right together clicks the middle button. Unless set, the "
-"device decides"
+"device decides."
 msgstr ""
 
 #: crates/core/src/registry/input.rs
@@ -7372,7 +7391,8 @@ msgid "Tap to click"
 msgstr ""
 
 #: crates/core/src/registry/input.rs
-msgid "Tap the touchpad instead of pressing it. Unless set, the device decides"
+msgid ""
+"Tap the touchpad instead of pressing it. Unless set, the device decides."
 msgstr ""
 
 #: crates/core/src/registry/input.rs
@@ -7446,7 +7466,7 @@ msgstr ""
 #: crates/core/src/registry/input.rs
 msgid ""
 "Press the bottom right corner, or press with two fingers. Unless set, the "
-"device decides"
+"device decides."
 msgstr ""
 
 #: crates/core/src/registry/input.rs
@@ -7523,8 +7543,8 @@ msgstr ""
 
 #: crates/core/src/registry/input.rs
 msgid ""
-"One for each layout, e.g. Dvorak or without dead keys; empty keeps the "
-"layout as it is"
+"One for each layout, for example Dvorak or without dead keys. Empty keeps "
+"the layout as it is."
 msgstr ""
 
 #: crates/core/src/registry/input.rs
@@ -7550,7 +7570,7 @@ msgstr ""
 #: crates/core/src/registry/input.rs
 msgid ""
 "The physical keyboard, for keys only some models have. Empty uses the "
-"default model, pc105"
+"default model, pc105."
 msgstr ""
 
 #: crates/core/src/registry/input.rs
@@ -7571,8 +7591,8 @@ msgstr ""
 
 #: crates/core/src/registry/input.rs
 msgid ""
-"Extra key behavior, e.g. Caps Lock as Ctrl, a Compose key or the shortcut "
-"that switches layouts"
+"Extra key behavior, for example Caps Lock as Ctrl, a Compose key or the "
+"shortcut that switches layouts"
 msgstr ""
 
 #: crates/core/src/registry/input.rs
@@ -7691,9 +7711,9 @@ msgstr ""
 
 #: crates/core/src/registry/lid.rs
 msgid ""
-"While another display is on: its workspaces move there and come back when "
+"While another display is on, its workspaces move there and come back when "
 "the lid opens. With no other display on, the system decides what closing the "
-"lid does"
+"lid does."
 msgstr ""
 
 #: crates/core/src/registry/lid.rs
@@ -7719,18 +7739,19 @@ msgstr ""
 #: crates/core/src/registry/link.rs
 #, rust-format
 msgid ""
-"unknown page {id}; the pages are {pages}, and a setting is opened by its key "
-"(input.keyboard.repeat_rate)"
+"unknown page {id}. The pages are {pages}, and a setting is opened by its "
+"key, such as input.keyboard.repeat_rate."
 msgstr ""
 
 #: crates/core/src/registry/link.rs
 #, rust-format
-msgid "unknown setting {key}; the keys of settings start with {keys}"
+msgid "unknown setting {key}. The keys of settings start with {keys}."
 msgstr ""
 
 #: crates/core/src/registry/link.rs
 #, rust-format
-msgid "unknown setting {key}; the settings that start with {prefix} are {keys}"
+msgid ""
+"unknown setting {key}. The settings that start with {prefix} are {keys}."
 msgstr ""
 
 #: crates/core/src/registry/lock_screen.rs
@@ -7739,17 +7760,17 @@ msgstr ""
 
 #: crates/core/src/registry/lock_screen.rs
 #: crates/core/src/registry/wallpaper.rs
-msgid "Fill the screen, cut off what doesn’t fit"
+msgid "Fill the display, cut off what doesn’t fit"
 msgstr ""
 
 #: crates/core/src/registry/lock_screen.rs
 #: crates/core/src/registry/wallpaper.rs
-msgid "Fit inside the screen"
+msgid "Fit inside the display"
 msgstr ""
 
 #: crates/core/src/registry/lock_screen.rs
 #: crates/core/src/registry/wallpaper.rs
-msgid "Stretch to the screen"
+msgid "Stretch to the display"
 msgstr ""
 
 #: crates/core/src/registry/lock_screen.rs
@@ -7767,7 +7788,7 @@ msgid "Blur the background"
 msgstr ""
 
 #: crates/core/src/registry/lock_screen.rs
-msgid "Blurs the picture behind the indicator; with swaylock-effects"
+msgid "Blurs the picture behind the indicator, with swaylock-effects"
 msgstr ""
 
 #: crates/core/src/registry/lock_screen.rs
@@ -7787,7 +7808,7 @@ msgid "Show the clock"
 msgstr ""
 
 #: crates/core/src/registry/lock_screen.rs
-msgid "The time and date in the indicator; with swaylock-effects"
+msgid "The time and date in the indicator, with swaylock-effects"
 msgstr ""
 
 #: crates/core/src/registry/lock_screen.rs
@@ -7811,7 +7832,7 @@ msgid "Background color"
 msgstr ""
 
 #: crates/core/src/registry/lock_screen.rs
-msgid "Fills the screen without a picture, and around one"
+msgid "Fills the display without a picture, and around one"
 msgstr ""
 
 #: crates/core/src/registry/lock_screen.rs
@@ -7841,7 +7862,7 @@ msgid "Fit"
 msgstr ""
 
 #: crates/core/src/registry/lock_screen.rs
-msgid "How the picture covers the screen"
+msgid "How the picture covers the display"
 msgstr ""
 
 #: crates/core/src/registry/lock_screen.rs
@@ -7953,7 +7974,7 @@ msgid "Standard (grayscale)"
 msgstr ""
 
 #: crates/core/src/registry/look.rs
-msgid "Subpixel (for LCD screens)"
+msgid "Subpixel (for LCD displays)"
 msgstr ""
 
 #: crates/core/src/registry/look.rs
@@ -8018,8 +8039,8 @@ msgstr ""
 
 #: crates/core/src/registry/look.rs
 msgid ""
-"For GTK apps without libadwaita, which don't follow the style: pick a dark "
-"theme for them too"
+"For GTK apps without libadwaita, which don't follow the style. Pick a dark "
+"theme for them too."
 msgstr ""
 
 #: crates/core/src/registry/look.rs
@@ -8135,7 +8156,7 @@ msgid "zoom"
 msgstr ""
 
 #: crates/core/src/registry/look.rs
-msgid "Font rendering"
+msgid "Font Rendering"
 msgstr ""
 
 #: crates/core/src/registry/look.rs
@@ -8171,7 +8192,9 @@ msgid "Hinting"
 msgstr ""
 
 #: crates/core/src/registry/look.rs
-msgid "Fits letters to the pixel grid: sharper, but less true to their shape"
+msgid ""
+"Fits letters to the pixel grid, which makes them sharper but less true to "
+"their shape"
 msgstr ""
 
 #: crates/core/src/registry/look.rs
@@ -8187,7 +8210,8 @@ msgid "Subpixel order"
 msgstr ""
 
 #: crates/core/src/registry/look.rs
-msgid "The order of the color stripes in a pixel of your screen; most are RGB"
+msgid ""
+"The order of the color stripes in a pixel of your display. Most are RGB."
 msgstr ""
 
 #: crates/core/src/registry/look.rs
@@ -8285,8 +8309,8 @@ msgstr ""
 
 #: crates/core/src/registry/night_light.rs
 msgid ""
-"Sunset and sunrise depend on where you are; the time zone gives its main "
-"city. Nothing leaves this computer"
+"Sunset and sunrise depend on where you are. The time zone gives its main "
+"city, and nothing leaves this computer."
 msgstr ""
 
 #: crates/core/src/registry/night_light.rs
@@ -8303,7 +8327,7 @@ msgid "Latitude"
 msgstr ""
 
 #: crates/core/src/registry/night_light.rs
-msgid "Degrees north; south is negative"
+msgid "Degrees north, negative for south"
 msgstr ""
 
 #: crates/core/src/registry/night_light.rs
@@ -8311,7 +8335,7 @@ msgid "Longitude"
 msgstr ""
 
 #: crates/core/src/registry/night_light.rs
-msgid "Degrees east; west is negative"
+msgid "Degrees east, negative for west"
 msgstr ""
 
 #: crates/core/src/registry/night_light.rs
@@ -8344,7 +8368,7 @@ msgid "Night temperature"
 msgstr ""
 
 #: crates/core/src/registry/night_light.rs
-msgid "Lower is warmer and more orange; 6500 K changes nothing"
+msgid "Lower is warmer and more orange, and 6500 K changes nothing"
 msgstr ""
 
 #: crates/core/src/registry/night_light.rs
@@ -8456,8 +8480,8 @@ msgstr ""
 
 #: crates/core/src/registry/notifications.rs
 msgid ""
-"Brings the app’s window to the front; the app still opens the chat or mail "
-"itself"
+"Brings the app’s window to the front. The app still opens the chat or mail "
+"itself."
 msgstr ""
 
 #: crates/core/src/registry/notifications.rs
@@ -8486,7 +8510,7 @@ msgid "anchor"
 msgstr ""
 
 #: crates/core/src/registry/notifications.rs
-msgid "The name of the display, like DP-1; empty for the focused one"
+msgid "The name of the display, like DP-1, or empty for the focused one"
 msgstr ""
 
 #: crates/core/src/registry/notifications.rs
@@ -8529,7 +8553,7 @@ msgid "Visible at once"
 msgstr ""
 
 #: crates/core/src/registry/notifications.rs
-msgid "Older ones wait; -1 shows all"
+msgid "Older ones wait, and -1 shows all"
 msgstr ""
 
 #: crates/core/src/registry/notifications.rs
@@ -8537,7 +8561,7 @@ msgid "Hide after"
 msgstr ""
 
 #: crates/core/src/registry/notifications.rs
-msgid "For notifications that don’t say; 0 keeps them"
+msgid "For notifications that don’t say. 0 keeps them."
 msgstr ""
 
 #: crates/core/src/registry/notifications.rs
@@ -8599,7 +8623,7 @@ msgid "notification center"
 msgstr ""
 
 #: crates/core/src/registry/notifications.rs
-msgid "Unless it fits the screen"
+msgid "Unless it fits the display"
 msgstr ""
 
 #: crates/core/src/registry/notifications.rs
@@ -8700,8 +8724,8 @@ msgstr ""
 #: crates/core/src/registry/output.rs
 msgid ""
 "A display that is off gives its workspaces and windows to the others. If no "
-"other display is on when sway starts or reloads, Sway Things switches it on "
-"again"
+"other display is on when sway starts or reloads, Sway Things turns it on "
+"again."
 msgstr ""
 
 #: crates/core/src/registry/output.rs
@@ -8739,7 +8763,7 @@ msgstr ""
 #: crates/core/src/registry/output.rs
 msgid ""
 "How big everything is on this display. Unless set, sway picks a scale for "
-"the pixel density"
+"the pixel density."
 msgstr ""
 
 #: crates/core/src/registry/output.rs
@@ -8765,7 +8789,7 @@ msgstr ""
 #: crates/core/src/registry/output.rs
 msgid ""
 "The top left corner in the layout, in logical pixels. Unless set, sway "
-"places the display right of the others"
+"places the display right of the others."
 msgstr ""
 
 #: crates/core/src/registry/output.rs
@@ -9168,7 +9192,8 @@ msgstr ""
 msgid "Language & Formats"
 msgstr ""
 
-#: crates/core/src/registry/region.rs crates/gui/src/widgets/region/time.rs
+#: crates/core/src/registry/region.rs crates/gui/src/widgets/region/clock.rs
+#: crates/gui/src/widgets/region/time.rs
 msgid "Date & Time"
 msgstr ""
 
@@ -9288,7 +9313,7 @@ msgid "K"
 msgstr ""
 
 #: crates/core/src/registry/shortcuts.rs
-msgid "Media keys"
+msgid "Media Keys"
 msgstr ""
 
 #: crates/core/src/registry/shortcuts.rs
@@ -9355,7 +9380,7 @@ msgstr ""
 
 #: crates/core/src/registry/shortcuts.rs
 msgid ""
-"Screen brightness up and down with brightnessctl, also on the lock screen"
+"Display brightness up and down with brightnessctl, also on the lock screen"
 msgstr ""
 
 #: crates/core/src/registry/shortcuts.rs
@@ -9392,7 +9417,7 @@ msgid ""
 msgstr ""
 
 #: crates/core/src/registry/shortcuts.rs
-msgid "Main modifier"
+msgid "Main Modifier"
 msgstr ""
 
 #: crates/core/src/registry/shortcuts.rs
@@ -9402,8 +9427,8 @@ msgstr ""
 #: crates/core/src/registry/shortcuts.rs
 msgid ""
 "The key the shortcuts Sway Things adds start with. Your config's own lines "
-"keep the $mod they were read with: sway replaces a variable when it reads a "
-"line"
+"keep the $mod they were read with, because sway replaces a variable when it "
+"reads a line."
 msgstr ""
 
 #: crates/core/src/registry/shortcuts.rs
@@ -9436,9 +9461,9 @@ msgstr ""
 #: crates/core/src/registry/sway.rs
 #, rust-format
 msgid ""
-"{key}: {variants} variants for {layouts} layouts; each variant belongs to "
+"{key}: {variants} variants for {layouts} layouts. Each variant belongs to "
 "the layout at the same position, so remove the extra variants or add their "
-"layouts"
+"layouts."
 msgstr ""
 
 #: crates/core/src/registry/value.rs
@@ -9520,8 +9545,8 @@ msgstr ""
 
 #: crates/core/src/registry/value.rs
 msgid ""
-"a key that types needs Super, Ctrl or Alt; F1, Print and media keys work "
-"alone"
+"a key that types needs Super, Ctrl or Alt. F1, Print and media keys work "
+"alone."
 msgstr ""
 
 #: crates/core/src/registry/value.rs
@@ -9536,8 +9561,8 @@ msgstr ""
 
 #: crates/core/src/registry/value.rs
 msgid ""
-"must be a file name without slashes or line breaks; % starts a date or time "
-"like %Y-%m-%d %H-%M-%S, and %% is a %"
+"must be a file name without slashes or line breaks. % starts a date or time "
+"like %Y-%m-%d %H-%M-%S, and %% is a %."
 msgstr ""
 
 #: crates/core/src/registry/value.rs
@@ -9556,8 +9581,8 @@ msgstr ""
 
 #: crates/core/src/registry/value.rs
 msgid ""
-"must be exec and a command line, or app and a desktop file ID; # in front "
-"switches it off"
+"must be exec and a command line, or app and a desktop file ID. # in front "
+"turns it off."
 msgstr ""
 
 #: crates/core/src/registry/value.rs
@@ -9657,7 +9682,7 @@ msgstr ""
 #: crates/core/src/registry/wallpaper.rs
 msgid ""
 "An absolute path, or one in your home folder (~/…). Without one, the color "
-"fills the screen"
+"fills the display."
 msgstr ""
 
 #: crates/core/src/registry/wallpaper.rs
@@ -9665,7 +9690,7 @@ msgid "No image"
 msgstr ""
 
 #: crates/core/src/registry/wallpaper.rs
-msgid "How the image covers the screen"
+msgid "How the image covers the display"
 msgstr ""
 
 #: crates/core/src/registry/wallpaper.rs
@@ -9690,7 +9715,7 @@ msgstr ""
 
 #: crates/core/src/registry/wallpaper.rs
 msgid ""
-"Fills the screen without an image, and the space around an image that "
+"Fills the display without an image, and the space around an image that "
 "doesn’t cover it"
 msgstr ""
 
@@ -9739,7 +9764,7 @@ msgstr ""
 
 #: crates/core/src/registry/wallpaper.rs
 msgid ""
-"Pictures and folders of the collection; a folder adds every picture in it"
+"Pictures and folders of the collection. A folder adds every picture in it."
 msgstr ""
 
 #: crates/core/src/registry/wallpaper.rs
@@ -9748,7 +9773,7 @@ msgid "Change picture"
 msgstr ""
 
 #: crates/core/src/registry/wallpaper.rs
-msgid "When the next picture of the collection is shown; always at login too"
+msgid "When the next picture of the collection shows, and always at login"
 msgstr ""
 
 #: crates/core/src/registry/wallpaper.rs
@@ -9824,7 +9849,15 @@ msgid "the path of the image is relative to the config file"
 msgstr ""
 
 #: crates/core/src/registry/windows.rs
+msgid "Focused Window"
+msgstr ""
+
+#: crates/core/src/registry/windows.rs
 msgid "Focused window"
+msgstr ""
+
+#: crates/core/src/registry/windows.rs
+msgid "Inactive Window"
 msgstr ""
 
 #: crates/core/src/registry/windows.rs
@@ -9836,7 +9869,15 @@ msgid "focused inactive"
 msgstr ""
 
 #: crates/core/src/registry/windows.rs
+msgid "Unfocused Windows"
+msgstr ""
+
+#: crates/core/src/registry/windows.rs
 msgid "Unfocused windows"
+msgstr ""
+
+#: crates/core/src/registry/windows.rs
+msgid "Urgent Window"
 msgstr ""
 
 #: crates/core/src/registry/windows.rs
@@ -9877,13 +9918,17 @@ msgid "expected 3 to 5 colors, got {count}"
 msgstr ""
 
 #: crates/core/src/registry/windows.rs
+msgid "Focused Tab Title"
+msgstr ""
+
+#: crates/core/src/registry/windows.rs
 msgid "Focused tab title"
 msgstr ""
 
 #: crates/core/src/registry/windows.rs
 msgid ""
 "The tab or stack title of a container with the focus inside. Unless set, "
-"like an inactive window"
+"like an inactive window."
 msgstr ""
 
 #: crates/core/src/registry/windows.rs
@@ -9900,6 +9945,10 @@ msgstr ""
 
 #: crates/core/src/registry/windows.rs
 msgid "Border only"
+msgstr ""
+
+#: crates/core/src/registry/windows.rs
+msgid "Floating windows"
 msgstr ""
 
 #: crates/core/src/registry/windows.rs
@@ -10008,7 +10057,7 @@ msgid "Edge borders"
 msgstr ""
 
 #: crates/core/src/registry/windows.rs
-msgid "Hide borders at the screen edge"
+msgid "Hide borders at the display edge"
 msgstr ""
 
 #: crates/core/src/registry/windows.rs
@@ -10061,8 +10110,8 @@ msgstr ""
 
 #: crates/core/src/registry/windows.rs
 msgid ""
-"Space around the windows of a workspace, in pixels, added to the inner gaps; "
-"negative values take some of them away"
+"Space around the windows of a workspace, in pixels, added to the inner gaps. "
+"Negative values take some of them away."
 msgstr ""
 
 #: crates/core/src/registry/windows.rs
@@ -10100,7 +10149,7 @@ msgid "smart gaps"
 msgstr ""
 
 #: crates/core/src/registry/windows.rs
-msgid "Title bars"
+msgid "Title Bars"
 msgstr ""
 
 #: crates/core/src/registry/windows.rs
@@ -10153,11 +10202,11 @@ msgid "height"
 msgstr ""
 
 #: crates/core/src/registry/windows.rs crates/gui/src/widgets/app_opacity.rs
-msgid "Opacity per app"
+msgid "Opacity per App"
 msgstr ""
 
 #: crates/core/src/registry/windows.rs
-msgid "1 is opaque; the app's windows change at once"
+msgid "1 is opaque. The app's windows change at once."
 msgstr ""
 
 #: crates/core/src/registry/windows.rs
@@ -10247,8 +10296,8 @@ msgstr ""
 #: crates/core/src/registry/workspaces.rs
 msgid ""
 "Which display each number goes to. Open workspaces move at once, the others "
-"with the reload; worked out again when sway starts, and with kanshi whenever "
-"displays come and go"
+"with the reload. The placement is worked out again when sway starts, and "
+"with kanshi whenever displays come and go."
 msgstr ""
 
 #: crates/core/src/registry/workspaces.rs
@@ -10273,8 +10322,8 @@ msgstr ""
 
 #: crates/core/src/registry/workspaces.rs
 msgid ""
-"Workspaces 1 to this number. The default keys ($mod+1 to $mod+0) reach 1 to "
-"10"
+"Workspaces 1 to this number. The default keys, $mod+1 to $mod+0, reach 1 to "
+"10."
 msgstr ""
 
 #: crates/core/src/registry/workspaces.rs
@@ -10299,8 +10348,8 @@ msgstr ""
 
 #: crates/core/src/registry/workspaces.rs
 msgid ""
-"What the bar shows for this workspace; its keys and its display stay as they "
-"are"
+"What the bar shows for this workspace. Its keys and its display stay as they "
+"are."
 msgstr ""
 
 #: crates/core/src/registry/workspaces.rs
@@ -10361,15 +10410,15 @@ msgstr ""
 #: crates/core/src/scanners/look.rs
 #, rust-format
 msgid ""
-"{scanners} on the network can't be used yet: SANE needs sane-airscan for "
-"driverless scanners. Install the package sane-airscan."
+"{scanners} on the network can't be used yet, because SANE needs sane-airscan "
+"for driverless scanners. Install the package sane-airscan."
 msgstr ""
 
 #: crates/core/src/scanners/look.rs
 #, rust-format
 msgid ""
-"{scanners} is on the network, but SANE doesn't list it. Search again; if it "
-"stays missing, check that sane-airscan is switched on in /etc/sane.d/dll.d."
+"{scanners} is on the network, but SANE doesn't list it. Search again. If it "
+"stays missing, check that sane-airscan is turned on in /etc/sane.d/dll.d."
 msgstr ""
 
 #: crates/core/src/scanners/look.rs
@@ -10389,20 +10438,20 @@ msgstr ""
 #: crates/core/src/scanners/look.rs
 #, rust-format
 msgid ""
-"You can't use {scanner}: its device file belongs to the group “{group}”. "
-"Join it (as an administrator: usermod -aG {group} YOUR-NAME) and log in "
-"again."
+"You can't use {scanner}, because its device file belongs to the group "
+"“{group}”. As an administrator, add yourself with usermod -aG {group} YOUR-"
+"NAME, then log in again."
 msgstr ""
 
 #: crates/core/src/scanners/look.rs
 #, rust-format
 msgid ""
-"You can't use {scanner}: only the user logged in at this computer's screen "
-"may. Log in there, or log out and in again."
+"Only the user logged in at this computer itself can use {scanner}. Log in "
+"there, or log out and in again."
 msgstr ""
 
 #: crates/core/src/scanners/mod.rs
-msgid "The scanner is busy: another program may be using it."
+msgid "The scanner is busy. Another app may be using it."
 msgstr ""
 
 #: crates/core/src/scanners/mod.rs
@@ -10410,11 +10459,11 @@ msgid "The scanner's cover is open. Close it and try again."
 msgstr ""
 
 #: crates/core/src/scanners/mod.rs
-msgid "Paper is jammed in the document feeder."
+msgid "Paper is jammed in the document feeder"
 msgstr ""
 
 #: crates/core/src/scanners/mod.rs
-msgid "There is no paper in the document feeder."
+msgid "There is no paper in the document feeder"
 msgstr ""
 
 #: crates/core/src/scanners/mod.rs
@@ -10432,23 +10481,19 @@ msgid ""
 msgstr ""
 
 #: crates/core/src/scanners/mod.rs
-msgid "The scanner doesn't take one of the settings."
+msgid "The scanner doesn't take one of the settings"
 msgstr ""
 
 #: crates/core/src/scanners/mod.rs
-msgid "The scanner reported an error."
+msgid "The scanner reported an error"
 msgstr ""
 
 #: crates/core/src/scanners/mod.rs
-msgid "scanimage isn't installed."
+msgid "scanimage isn't installed"
 msgstr ""
 
 #: crates/core/src/scanners/mod.rs
-msgid "The scanner didn't answer in time."
-msgstr ""
-
-#: crates/core/src/scanners/mod.rs crates/gui/src/widgets/printers/scan.rs
-msgid "Canceled."
+msgid "The scanner didn't answer in time"
 msgstr ""
 
 #: crates/core/src/scanners/mod.rs
@@ -10828,11 +10873,11 @@ msgid "Mute or unmute the sound"
 msgstr ""
 
 #: crates/core/src/sway_config/bindings/command.rs
-msgid "Brighten the screen"
+msgid "Brighten the display"
 msgstr ""
 
 #: crates/core/src/sway_config/bindings/command.rs
-msgid "Dim the screen"
+msgid "Dim the display"
 msgstr ""
 
 #: crates/core/src/sway_config/bindings/command.rs
@@ -10888,11 +10933,11 @@ msgid "Mute or unmute the microphone, with an on-screen display"
 msgstr ""
 
 #: crates/core/src/sway_config/bindings/command.rs
-msgid "Brighten the screen, with an on-screen display"
+msgid "Brighten the display, with an on-screen display"
 msgstr ""
 
 #: crates/core/src/sway_config/bindings/command.rs
-msgid "Dim the screen, with an on-screen display"
+msgid "Dim the display, with an on-screen display"
 msgstr ""
 
 #: crates/core/src/sway_config/bindings/command.rs
@@ -11245,7 +11290,7 @@ msgstr ""
 
 #. TRANSLATORS: What a tool is for, in the system details.
 #: crates/core/src/system/mod.rs
-msgid "Selects an area of the screen"
+msgid "Selects an area of the displays"
 msgstr ""
 
 #. TRANSLATORS: What a tool is for, in the system details.
@@ -11397,7 +11442,7 @@ msgid "Only with {title} set"
 msgstr ""
 
 #: crates/core/src/wallpaper/cycle.rs
-msgid "the output shows no collection"
+msgid "the display shows no collection"
 msgstr ""
 
 #: crates/core/src/wallpaper/cycle.rs
@@ -11473,7 +11518,7 @@ msgid "Changes to the settings files from outside won't show: {error}"
 msgstr ""
 
 #: crates/gui/src/model.rs
-msgid "Your sway config can't be watched."
+msgid "Your sway config can't be watched"
 msgstr ""
 
 #: crates/gui/src/model.rs
@@ -11488,22 +11533,22 @@ msgstr ""
 
 #: crates/gui/src/model/displays.rs
 #, rust-format
-msgid "The display wasn’t mirrored: {error}."
+msgid "The display wasn’t mirrored: {error}"
 msgstr ""
 
 #: crates/gui/src/model/displays.rs
 #, rust-format
-msgid "The other displays weren’t moved along: {error}."
+msgid "The other displays weren’t moved along: {error}"
 msgstr ""
 
 #: crates/gui/src/model/displays.rs
 #, rust-format
-msgid "The settings of the displays weren’t updated: {error}."
+msgid "The settings of the displays weren’t updated: {error}"
 msgstr ""
 
 #: crates/gui/src/model/displays.rs
 #, rust-format
-msgid "The workspaces weren’t placed: {error}."
+msgid "The workspaces weren’t placed: {error}"
 msgstr ""
 
 #: crates/gui/src/model/queue.rs
@@ -11512,27 +11557,22 @@ msgid "The layout can't be switched: {error}"
 msgstr ""
 
 #: crates/gui/src/model/queue.rs
-msgid "The layout can only be switched in a running sway session."
+msgid "The layout can only be switched in a running sway session"
 msgstr ""
 
 #: crates/gui/src/model/queue.rs
 #, rust-format
-msgid "The displays weren’t reset: {error}."
+msgid "The displays weren’t reset: {error}"
 msgstr ""
 
 #: crates/gui/src/model/queue.rs
 #, rust-format
-msgid "{error}. The old value comes back when sway reloads its config."
-msgstr ""
-
-#: crates/gui/src/model/queue.rs
-#, rust-format
-msgid "The snapshot wasn’t restored: {error}."
+msgid "The snapshot wasn’t restored: {error}"
 msgstr ""
 
 #: crates/gui/src/model/queue.rs crates/gui/src/widgets/page_view/backup.rs
 #, rust-format
-msgid "The settings weren’t imported: {error}."
+msgid "The settings weren’t imported: {error}"
 msgstr ""
 
 #: crates/gui/src/model/queue.rs crates/gui/src/widgets/keyboard.rs
@@ -11541,7 +11581,7 @@ msgstr ""
 
 #: crates/gui/src/model/queue.rs
 #, rust-format
-msgid "Sway wasn’t reloaded: {error}."
+msgid "Sway wasn’t reloaded: {error}"
 msgstr ""
 
 #: crates/gui/src/widgets/app_opacity.rs
@@ -11583,15 +11623,16 @@ msgid "Add"
 msgstr ""
 
 #: crates/gui/src/widgets/app_picker.rs
-msgid "Add app…"
+#: crates/gui/src/widgets/apps/autostart.rs
+msgid "Add App…"
 msgstr ""
 
 #: crates/gui/src/widgets/app_picker.rs
-msgid "Without a sway session, type the app's app_id or class."
+msgid "Without a sway session, type the app's app_id or class"
 msgstr ""
 
 #: crates/gui/src/widgets/app_picker.rs
-msgid "No app has a window open."
+msgid "No app has a window open"
 msgstr ""
 
 #: crates/gui/src/widgets/app_picker.rs
@@ -11605,19 +11646,15 @@ msgid "{app} · {count} windows"
 msgstr ""
 
 #: crates/gui/src/widgets/apps/autostart.rs
-msgid "Add App…"
-msgstr ""
-
-#: crates/gui/src/widgets/apps/autostart.rs
 msgid "The apps and commands that start when you log in"
 msgstr ""
 
 #: crates/gui/src/widgets/apps/autostart.rs
-msgid "Starts with your session"
+msgid "Starts with Your Session"
 msgstr ""
 
 #: crates/gui/src/widgets/apps/autostart.rs
-msgid "Not started in this session"
+msgid "Not Started in This Session"
 msgstr ""
 
 #: crates/gui/src/widgets/apps/autostart.rs
@@ -11648,7 +11685,7 @@ msgid "Switched off"
 msgstr ""
 
 #: crates/gui/src/widgets/apps/autostart.rs
-msgid "Not installed: it doesn't start"
+msgid "Not installed, so it doesn't start"
 msgstr ""
 
 #: crates/gui/src/widgets/apps/autostart.rs
@@ -11671,7 +11708,7 @@ msgstr ""
 
 #: crates/gui/src/widgets/apps/autostart.rs
 #, rust-format
-msgid "Your config, line {line}: starts the XDG autostart entries"
+msgid "Your config, line {line}, starts the XDG autostart entries"
 msgstr ""
 
 #: crates/gui/src/widgets/apps/autostart.rs
@@ -11697,11 +11734,11 @@ msgid "It starts the XDG autostart entries, with systemd"
 msgstr ""
 
 #: crates/gui/src/widgets/apps/autostart.rs
-msgid "Sway Things doesn't change your config: edit the line there"
+msgid "Edit the line in your config"
 msgstr ""
 
 #: crates/gui/src/widgets/apps/autostart.rs
-msgid "In your config: change it there"
+msgid "In your config, so change it there"
 msgstr ""
 
 #: crates/gui/src/widgets/apps/autostart.rs
@@ -11713,7 +11750,8 @@ msgid "Your sway config"
 msgstr ""
 
 #: crates/gui/src/widgets/apps/autostart.rs
-msgid "Doesn't start: nothing runs the XDG autostart entries in this session"
+msgid ""
+"Doesn't start, because nothing runs the XDG autostart entries in this session"
 msgstr ""
 
 #: crates/gui/src/widgets/apps/autostart.rs
@@ -11721,11 +11759,11 @@ msgid "Switched off here"
 msgstr ""
 
 #: crates/gui/src/widgets/apps/autostart.rs
-msgid "Switched off by your own file (Hidden=true)"
+msgid "Turned off by your own file with Hidden=true"
 msgstr ""
 
 #: crates/gui/src/widgets/apps/autostart.rs
-msgid "Switched off by the system (Hidden=true)"
+msgid "Turned off by the system with Hidden=true"
 msgstr ""
 
 #: crates/gui/src/widgets/apps/autostart.rs
@@ -11765,15 +11803,16 @@ msgstr ""
 
 #: crates/gui/src/widgets/apps/autostart.rs
 msgid ""
-"Only GNOME reads its X-GNOME-Autostart-enabled=false: it starts here anyway"
+"Only GNOME reads its X-GNOME-Autostart-enabled=false, so it starts here "
+"anyway"
 msgstr ""
 
 #: crates/gui/src/widgets/apps/autostart.rs
-msgid "Your own file: Sway Things doesn't change it"
+msgid "Your own file, which stays as it is"
 msgstr ""
 
 #: crates/gui/src/widgets/apps/autostart.rs
-msgid "Your own file: change it in ~/.config/autostart"
+msgid "Your own file. Change it in ~/.config/autostart."
 msgstr ""
 
 #: crates/gui/src/widgets/apps/autostart.rs
@@ -11816,7 +11855,7 @@ msgstr ""
 
 #: crates/gui/src/widgets/apps/dialogs.rs
 msgid ""
-"Starts it now, as at login. If it runs already, it may start a second time"
+"Starts it now, as at login. If it runs already, it may start a second time."
 msgstr ""
 
 #: crates/gui/src/widgets/apps/dialogs.rs
@@ -11841,7 +11880,7 @@ msgid "Default now, from {file}"
 msgstr ""
 
 #: crates/gui/src/widgets/apps/mod.rs
-msgid "Default now: the first app that opens it"
+msgid "Default now is the first app that opens it"
 msgstr ""
 
 #: crates/gui/src/widgets/apps/mod.rs
@@ -11881,27 +11920,28 @@ msgstr ""
 #: crates/gui/src/widgets/apps/mod.rs
 #, rust-format
 msgid ""
-"Opens with {app} instead: {from} comes first and wins over the choice here"
+"Opens with {app} instead, because {from} comes first and wins over the "
+"choice here"
 msgstr ""
 
 #: crates/gui/src/widgets/apps/mod.rs
 #, rust-format
 msgid ""
-"Apps don't read these choices: {desktop}. Start sway with "
-"XDG_CURRENT_DESKTOP=sway: XDG_CURRENT_DESKTOP=sway sway, or "
-"DesktopNames=sway in the session file of your login manager"
+"Apps don't read these choices, because {desktop}. Start sway with "
+"XDG_CURRENT_DESKTOP=sway sway, or set DesktopNames=sway in the session file "
+"of your login manager."
 msgstr ""
 
 #: crates/gui/src/widgets/apps/mod.rs
 msgid ""
-"More than one thing starts them, so each may start twice. Keep one: remove "
-"the line from your config, or choose “Your session or config”"
+"More than one thing starts them, so each may start twice. Keep one by "
+"removing the line from your config, or choose “Your session or config”."
 msgstr ""
 
 #: crates/gui/src/widgets/apps/mod.rs
 msgid ""
-"systemd still runs them as before the change: the choice here takes over at "
-"the next login"
+"systemd still runs them as before the change. The choice here takes over at "
+"the next login."
 msgstr ""
 
 #: crates/gui/src/widgets/apps/mod.rs
@@ -11925,7 +11965,7 @@ msgstr ""
 #: crates/gui/src/widgets/apps/mod.rs
 msgid ""
 "Starts the XDG autostart entries now, as at the next login. One that runs "
-"already may start a second time"
+"already may start a second time."
 msgstr ""
 
 #: crates/gui/src/widgets/apps/mod.rs
@@ -11947,7 +11987,7 @@ msgstr ""
 #: crates/gui/src/widgets/apps/mod.rs
 msgid ""
 "Nothing starts them in this session. Install dex, or use a systemd user "
-"session, to have them started"
+"session, to have them started."
 msgstr ""
 
 #: crates/gui/src/widgets/bar/backend.rs
@@ -11970,7 +12010,7 @@ msgstr ""
 #: crates/gui/src/widgets/bar/backend.rs
 msgid ""
 "Many items, icons, tooltips, click actions and full styling. A program of "
-"its own; Sway Things writes its config, and yours stays as it is."
+"its own, for which Sway Things writes a config while yours stays as it is."
 msgstr ""
 
 #: crates/gui/src/widgets/bar/backend.rs
@@ -11982,7 +12022,7 @@ msgstr ""
 #: crates/gui/src/widgets/bar/backend.rs
 msgid ""
 "Sway Things sets up no bar, and whatever bar your sway config starts stays "
-"as it is."
+"as it is"
 msgstr ""
 
 #: crates/gui/src/widgets/bar/backend.rs
@@ -12048,7 +12088,7 @@ msgid "Installed"
 msgstr ""
 
 #: crates/gui/src/widgets/bar/backend.rs
-msgid "Not installed: install the waybar package first"
+msgid "Not installed. Install the waybar package first."
 msgstr ""
 
 #: crates/gui/src/widgets/bar/backend.rs crates/gui/src/widgets/bar/takeover.rs
@@ -12254,16 +12294,16 @@ msgstr ""
 
 #: crates/gui/src/widgets/bar/files.rs
 msgid ""
-"What Sway Things writes for the settings now. Change the bar on this page; "
-"hand edits of these files are overwritten. Your own Waybar config is never "
-"written."
+"What Sway Things writes for the settings now. Change the bar on this page, "
+"because hand edits of these files are overwritten. Your own Waybar config is "
+"never written."
 msgstr ""
 
 #: crates/gui/src/widgets/bar/lanes.rs
 msgid ""
 "Drag to move it, or onto another item to make one pill of both. Alt+Up and "
-"Alt+Down move it, also into and out of groups, Alt+Left and Alt+Right to the "
-"lane beside it; Delete removes it, Enter opens its settings"
+"Alt+Down move it, also into and out of groups. Alt+Left and Alt+Right move "
+"it to the lane beside it. Delete removes it, and Enter opens its settings."
 msgstr ""
 
 #: crates/gui/src/widgets/bar/lanes.rs
@@ -12293,7 +12333,7 @@ msgstr ""
 
 #: crates/gui/src/widgets/bar/lanes.rs
 #, rust-format
-msgid "Removed {item} from the bar."
+msgid "Removed {item} from the bar"
 msgstr ""
 
 #: crates/gui/src/widgets/bar/lanes.rs
@@ -12320,8 +12360,8 @@ msgstr ""
 
 #: crates/gui/src/widgets/bar/lanes.rs
 msgid ""
-"swaybar doesn't show these items: it shows the workspaces, the binding mode "
-"and the text of a status command. They stay saved for Waybar."
+"swaybar doesn't show these items. It shows only the workspaces, the binding "
+"mode and the text of a status command. The items stay saved for Waybar."
 msgstr ""
 
 #: crates/gui/src/widgets/bar/lanes.rs
@@ -12365,15 +12405,15 @@ msgid "Menu of {item}"
 msgstr ""
 
 #: crates/gui/src/widgets/bar/lanes.rs
-msgid "A drawer: the first item always shows, the others on hover"
+msgid "A drawer, where the first item always shows and the others on hover"
 msgstr ""
 
 #: crates/gui/src/widgets/bar/lanes.rs
-msgid "One pill: all its items always show"
+msgid "One pill that always shows all its items"
 msgstr ""
 
 #: crates/gui/src/widgets/bar/lanes.rs
-msgid "The group's name; click to change it"
+msgid "The group's name. Click to change it."
 msgstr ""
 
 #: crates/gui/src/widgets/bar/lanes.rs
@@ -12471,7 +12511,7 @@ msgstr ""
 
 #: crates/gui/src/widgets/bar/lanes.rs
 #, rust-format
-msgid "Group {group} ungrouped; its items are in the lane again"
+msgid "Group {group} ungrouped. Its items are in the lane again."
 msgstr ""
 
 #: crates/gui/src/widgets/bar/mod.rs
@@ -12542,8 +12582,8 @@ msgstr ""
 
 #: crates/gui/src/widgets/bar/picker.rs
 msgid ""
-"Waybar runs it, not Sway Things. Once added, the script is yours: you can "
-"read it, change it or remove the item."
+"Waybar runs it, not Sway Things. Once added, the script is yours to read, "
+"change or remove."
 msgstr ""
 
 #: crates/gui/src/widgets/bar/picker.rs
@@ -12555,7 +12595,7 @@ msgid "Search items"
 msgstr ""
 
 #: crates/gui/src/widgets/bar/picker.rs
-msgid "No item matches the search."
+msgid "No item matches the search"
 msgstr ""
 
 #: crates/gui/src/widgets/bar/picker.rs
@@ -12583,7 +12623,7 @@ msgid "Uses the network"
 msgstr ""
 
 #: crates/gui/src/widgets/bar/picker.rs
-msgid "In the bar: adds another"
+msgid "Already in the bar, so this adds another"
 msgstr ""
 
 #: crates/gui/src/widgets/bar/picker.rs
@@ -12614,7 +12654,7 @@ msgid ""
 msgstr ""
 
 #: crates/gui/src/widgets/bar/presets.rs
-msgid "Your own stylesheet is on again."
+msgid "Your own stylesheet is on again"
 msgstr ""
 
 #: crates/gui/src/widgets/bar/presets.rs
@@ -12672,41 +12712,40 @@ msgid "Bar preview"
 msgstr ""
 
 #: crates/gui/src/widgets/bar/preview.rs
-msgid "Scroll sideways to see all of it."
+msgid "Scroll sideways to see all of it"
 msgstr ""
 
 #: crates/gui/src/widgets/bar/preview.rs
 #, rust-format
 msgid ""
-"{count} items: {start} at the start, {center} in the center, {end} at the "
-"end."
+"{count} items: {start} at the start, {center} in the center, {end} at the end"
 msgstr ""
 
 #: crates/gui/src/widgets/bar/preview.rs
-msgid "Your scripts don't run here: their items show a sample or their name."
+msgid "Your scripts don't run here, so their items show a sample or their name"
 msgstr ""
 
 #: crates/gui/src/widgets/bar/preview.rs
 #, rust-format
-msgid "Your stylesheet {file} can't be read, so the preview leaves it out."
+msgid "Your stylesheet {file} can't be read, so the preview leaves it out"
 msgstr ""
 
 #: crates/gui/src/widgets/bar/preview.rs
 msgid ""
-"Its icons need Font Awesome or a Nerd Font, which isn't installed: Waybar "
-"shows boxes."
+"Its icons need Font Awesome or a Nerd Font, which isn't installed, so Waybar "
+"shows boxes"
 msgstr ""
 
 #: crates/gui/src/widgets/bar/preview.rs
-msgid "The bar Sway Things would set up, with sample values."
+msgid "The bar Sway Things would set up, with sample values"
 msgstr ""
 
 #: crates/gui/src/widgets/bar/preview.rs
-msgid "swaybar: workspaces and the status command's text."
+msgid "swaybar shows the workspaces and the status command's text"
 msgstr ""
 
 #: crates/gui/src/widgets/bar/preview.rs
-msgid "Sample values; select an item to change it."
+msgid "Sample values. Select an item to change it."
 msgstr ""
 
 #: crates/gui/src/widgets/bar/preview.rs
@@ -12715,20 +12754,20 @@ msgstr ""
 
 #: crates/gui/src/widgets/bar/script.rs
 #, rust-format
-msgid "Runs {count} times a minute."
+msgid "Runs {count} times a minute"
 msgstr ""
 
 #: crates/gui/src/widgets/bar/script.rs
 #, rust-format
 msgid ""
-"Runs {count} times a minute: a slow command there costs battery and makes "
-"the bar lag."
+"Runs {count} times a minute. A slow command then costs battery and makes the "
+"bar lag."
 msgstr ""
 
 #: crates/gui/src/widgets/bar/script.rs
 #, rust-format
 msgid ""
-"This command uses the shell: {command}. Change it under Advanced; the test "
+"This command uses the shell: {command}. Change it under “Advanced”. The test "
 "runs only a program with its arguments, so it is off here."
 msgstr ""
 
@@ -12739,19 +12778,19 @@ msgstr ""
 
 #: crates/gui/src/widgets/bar/script.rs
 #, rust-format
-msgid "Ended after {time}: it ran longer than the test waits"
+msgid "Ended after {time}, because it ran longer than the test waits"
 msgstr ""
 
 #: crates/gui/src/widgets/bar/script.rs
 #, rust-format
-msgid "Its first line came after {time}; the bar shows a line per update"
+msgid "Its first line came after {time}. The bar shows a line per update."
 msgstr ""
 
 #: crates/gui/src/widgets/bar/script.rs
 #, rust-format
 msgid ""
-"It took longer ({time}) than it runs every ({interval} s): waybar would lag "
-"behind."
+"It took {time}, longer than its interval of {interval} s, so waybar would "
+"lag behind"
 msgstr ""
 
 #: crates/gui/src/widgets/bar/script.rs
@@ -12762,8 +12801,8 @@ msgstr ""
 #: crates/gui/src/widgets/bar/script.rs
 #, rust-format
 msgid ""
-"{file} can't be run: it isn't executable. Make it executable (chmod +x) "
-"first."
+"{file} can't be run, because it isn't executable. Make it executable with "
+"chmod +x first."
 msgstr ""
 
 #: crates/gui/src/widgets/bar/script.rs
@@ -12794,7 +12833,7 @@ msgid "Running…"
 msgstr ""
 
 #: crates/gui/src/widgets/bar/script.rs
-msgid "It printed nothing."
+msgid "It printed nothing"
 msgstr ""
 
 #: crates/gui/src/widgets/bar/script.rs
@@ -12826,7 +12865,7 @@ msgid "Every few seconds"
 msgstr ""
 
 #: crates/gui/src/widgets/bar/script.rs
-msgid "Once; it prints a line per update"
+msgid "Once, printing a line per update"
 msgstr ""
 
 #: crates/gui/src/widgets/bar/script.rs
@@ -12863,15 +12902,15 @@ msgid "Runs it once now, without a shell, and shows what it prints"
 msgstr ""
 
 #: crates/gui/src/widgets/bar/script.rs
-msgid "Waybar runs this command, never Sway Things: only Test does, once."
+msgid "Waybar runs this command. Sway Things runs it only once, for “Test”."
 msgstr ""
 
 #: crates/gui/src/widgets/bar/script.rs
-msgid "The test couldn't run."
+msgid "The test couldn't run"
 msgstr ""
 
 #: crates/gui/src/widgets/bar/script.rs
-msgid "Give a program first."
+msgid "Give a program first"
 msgstr ""
 
 #: crates/gui/src/widgets/bar/status.rs
@@ -12910,49 +12949,53 @@ msgstr ""
 #: crates/gui/src/widgets/bar/status.rs
 #, rust-format
 msgid ""
-"Your sway config starts swaybar too ({place}). Remove that bar block, or "
+"Your sway config starts swaybar too, at {place}. Remove that bar block, or "
 "both bars show."
 msgstr ""
 
 #: crates/gui/src/widgets/bar/status.rs
-msgid "Your own bar stays as it is."
+msgid "Your own bar stays as it is"
 msgstr ""
 
 #: crates/gui/src/widgets/bar/status.rs
-msgid "Another swaybar of your config shows next to it: see Details."
+msgid "Another swaybar of your config shows next to it. See “Details”."
 msgstr ""
 
 #: crates/gui/src/widgets/bar/status.rs
 msgid ""
-"swaybar is set up in Sway Things' sway include (75-bar.conf); a change shows "
+"swaybar is set up in Sway Things' sway include, 75-bar.conf. A change shows "
 "at once."
 msgstr ""
 
 #: crates/gui/src/widgets/bar/status.rs
-msgid "Built into sway; a change shows at once."
+msgid "Built into sway. A change shows at once."
 msgstr ""
 
 #: crates/gui/src/widgets/bar/status.rs
-msgid "No waybar runs now."
+msgid "waybar runs with the config of Sway Things"
 msgstr ""
 
 #: crates/gui/src/widgets/bar/status.rs
-msgid "waybar runs, but with another config."
+msgid "No waybar runs now"
 msgstr ""
 
 #: crates/gui/src/widgets/bar/status.rs
-msgid "Nothing to reload: no waybar runs with the config of Sway Things."
+msgid "waybar runs, but with another config"
 msgstr ""
 
 #: crates/gui/src/widgets/bar/status.rs
 msgid ""
-"Nothing to reload yet: the waybar that runs has its own config, and Sway "
-"Things leaves it alone. Once waybar runs with the config of Sway Things, it "
-"can be reloaded here."
+"Nothing to reload, because no waybar runs with the config of Sway Things"
 msgstr ""
 
 #: crates/gui/src/widgets/bar/status.rs
-msgid "waybar read the config of Sway Things again."
+msgid ""
+"Nothing to reload yet. The waybar that runs has its own config. Once waybar "
+"runs with the config of Sway Things, it can be reloaded here."
+msgstr ""
+
+#: crates/gui/src/widgets/bar/status.rs
+msgid "waybar read the config of Sway Things again"
 msgstr ""
 
 #: crates/gui/src/widgets/bar/status.rs
@@ -12961,23 +13004,23 @@ msgid "Written to {config} and {style}"
 msgstr ""
 
 #: crates/gui/src/widgets/bar/status.rs
-msgid "Not installed: install the waybar package."
+msgid "Not installed. Install the waybar package."
 msgstr ""
 
 #: crates/gui/src/widgets/bar/status.rs
-msgid "Your sway config starts Waybar itself: see Details."
+msgid "Your sway config starts Waybar itself. See “Details”."
 msgstr ""
 
 #: crates/gui/src/widgets/bar/status.rs
-msgid "Runs with these settings."
+msgid "Runs with these settings"
 msgstr ""
 
 #: crates/gui/src/widgets/bar/status.rs
-msgid "Not running; it starts with sway."
+msgid "Not running. It starts with sway."
 msgstr ""
 
 #: crates/gui/src/widgets/bar/status.rs
-msgid "Another Waybar runs: see Details."
+msgid "Another Waybar runs. See “Details”."
 msgstr ""
 
 #: crates/gui/src/widgets/bar/status.rs
@@ -12995,8 +13038,8 @@ msgstr ""
 #: crates/gui/src/widgets/bar/status.rs
 #, rust-format
 msgid ""
-"Your sway config starts its own waybar ({place}), so the bar set up here "
-"doesn't show. Sway Things never changes your files: you make the change "
+"Your sway config starts its own waybar at {place}, so the bar set up here "
+"doesn't show. Sway Things never changes your files, so make the change "
 "yourself."
 msgstr ""
 
@@ -13014,8 +13057,8 @@ msgstr ""
 #: crates/gui/src/widgets/bar/status.rs
 #, rust-format
 msgid ""
-"Run this in a terminal. It keeps a copy of your config next to it (.bak-sway-"
-"things) and puts # in front of {what}:"
+"Run this in a terminal. It keeps a copy of your config next to it, ending "
+"in .bak-sway-things, and puts # in front of {what}:"
 msgstr ""
 
 #: crates/gui/src/widgets/bar/status.rs
@@ -13034,54 +13077,56 @@ msgstr ""
 
 #: crates/gui/src/widgets/bar/status.rs
 msgid ""
-"Reload sway: with the button, or with your reload shortcut (Super+Shift+C by "
-"default)."
+"Reload sway with the button, or with your reload shortcut, Super+Shift+C by "
+"default."
 msgstr ""
 
 #: crates/gui/src/widgets/bar/status.rs
-msgid "Log out and back in: sway runs exec lines only when it starts."
+msgid "Log out and back in, because sway runs exec lines only when it starts."
 msgstr ""
 
 #: crates/gui/src/widgets/bar/status.rs
-msgid "Sway was reloaded; waybar is starting…"
+msgid "Sway was reloaded. waybar is starting…"
 msgstr ""
 
 #: crates/gui/src/widgets/bar/status.rs
 msgid ""
-"Sway Things starts waybar with its own config when sway starts (75-bar.conf)."
+"Sway Things starts waybar with its own config when sway starts, through 75-"
+"bar.conf"
 msgstr ""
 
 #: crates/gui/src/widgets/bar/status.rs
-msgid "Reload sway to start it now."
+msgid "Reload sway to start it now"
 msgstr ""
 
 #: crates/gui/src/widgets/bar/status.rs
 #, rust-format
-msgid "Your sway config starts waybar with the files of Sway Things ({place})."
+msgid "Your sway config starts waybar with the files of Sway Things at {place}"
 msgstr ""
 
 #: crates/gui/src/widgets/bar/status.rs
-msgid "Reload sway so that it starts waybar with them."
-msgstr ""
-
-#: crates/gui/src/widgets/bar/status.rs
-msgid ""
-"It takes effect when you log in again: sway runs exec lines only when it "
-"starts."
+msgid "Reload sway so that it starts waybar with them"
 msgstr ""
 
 #: crates/gui/src/widgets/bar/status.rs
 msgid ""
-"Your sway config starts its own Waybar in a bar block. Use Sway Things' Bar, "
-"above, to show this bar in its place without changing your config."
+"It takes effect when you log in again, because sway runs exec lines only "
+"when it starts"
+msgstr ""
+
+#: crates/gui/src/widgets/bar/status.rs
+msgid ""
+"Your sway config starts its own Waybar in a bar block. Choose “Use Sway "
+"Things' Bar” above to show this bar in its place without changing your "
+"config."
 msgstr ""
 
 #: crates/gui/src/widgets/bar/status.rs
 #, rust-format
 msgid ""
-"Your sway config runs something that may start waybar ({place}); Sway Things "
-"can't tell, so it doesn't start a second one. To use the bar set up here, "
-"start waybar there with:"
+"Your sway config runs something at {place} that may start waybar. Sway "
+"Things can't tell, so it doesn't start a second one. To use the bar set up "
+"here, start waybar there with:"
 msgstr ""
 
 #: crates/gui/src/widgets/bar/status.rs
@@ -13093,15 +13138,15 @@ msgstr ""
 
 #: crates/gui/src/widgets/bar/status.rs
 msgid ""
-"Or stop waybar's service, so Sway Things starts its own: run the first "
-"command in a terminal yourself; the second one takes it back."
+"Or stop waybar's service, so Sway Things starts its own. Run the first "
+"command in a terminal yourself. The second one takes it back."
 msgstr ""
 
 #: crates/gui/src/widgets/bar/status.rs
 #, rust-format
 msgid ""
-"Your bar ({place}) shows Sway Things' Waybar: 75-bar.conf gives it another "
-"program, and your sway config stays as it is."
+"Your bar at {place} shows Sway Things' Waybar, because 75-bar.conf gives it "
+"another program. Your sway config stays as it is."
 msgstr ""
 
 #: crates/gui/src/widgets/bar/status.rs
@@ -13122,23 +13167,23 @@ msgid "What Waybar said"
 msgstr ""
 
 #: crates/gui/src/widgets/bar/takeover.rs
-msgid "Switched back to your own bar: Sway Things' Waybar ended."
+msgid "Switched back to your own bar, because Sway Things' Waybar ended"
 msgstr ""
 
 #: crates/gui/src/widgets/bar/takeover.rs
-msgid "Switched back to your own bar: Sway Things' bar wasn't kept."
-msgstr ""
-
-#: crates/gui/src/widgets/bar/takeover.rs
-msgid ""
-"Switched back to your own bar: Sway Things' Waybar ended right after it "
-"started. What Waybar said is below."
+msgid "Switched back to your own bar, because Sway Things' bar wasn't kept"
 msgstr ""
 
 #: crates/gui/src/widgets/bar/takeover.rs
 msgid ""
-"Switched back to your own bar: Sway Things' Waybar didn't start. Is waybar "
-"installed?"
+"Switched back to your own bar, because Sway Things' Waybar ended right after "
+"it started. What Waybar said is below."
+msgstr ""
+
+#: crates/gui/src/widgets/bar/takeover.rs
+msgid ""
+"Switched back to your own bar, because Sway Things' Waybar didn't start. Is "
+"waybar installed?"
 msgstr ""
 
 #: crates/gui/src/widgets/bar/takeover.rs
@@ -13155,7 +13200,7 @@ msgid "Switch Back"
 msgstr ""
 
 #: crates/gui/src/widgets/bar/takeover.rs
-msgid "Your own bar is back, exactly as your sway config sets it."
+msgid "Your own bar is back, exactly as your sway config sets it"
 msgstr ""
 
 #: crates/gui/src/widgets/bar/takeover.rs
@@ -13170,15 +13215,15 @@ msgstr ""
 
 #: crates/gui/src/widgets/bar/takeover.rs
 msgid ""
-"Your bar: your own Waybar, started by your sway config. Sway Things can show "
-"its bar instead: your config and your own Waybar config stay untouched, and "
-"you can switch back at any time."
+"Your bar is your own Waybar, started by your sway config. Sway Things can "
+"show its bar instead. Your config and your own Waybar config stay as they "
+"are, and you can switch back at any time."
 msgstr ""
 
 #: crates/gui/src/widgets/bar/takeover.rs
 msgid ""
-"Your bar: started by your sway config. Sway Things can show its bar instead: "
-"your config stays untouched, and you can switch back at any time."
+"Your bar is started by your sway config. Sway Things can show its bar "
+"instead. Your config stays as it is, and you can switch back at any time."
 msgstr ""
 
 #: crates/gui/src/widgets/bar/takeover.rs
@@ -13186,11 +13231,11 @@ msgid "Use Sway Things' Bar"
 msgstr ""
 
 #: crates/gui/src/widgets/bar/takeover.rs
-msgid "Install the waybar package first."
+msgid "Install the waybar package first"
 msgstr ""
 
 #: crates/gui/src/widgets/bluetooth/actions.rs
-msgid "Leave it empty to use the adapter's own name."
+msgid "Leave it empty to use the adapter's own name"
 msgstr ""
 
 #: crates/gui/src/widgets/bluetooth/actions.rs
@@ -13204,7 +13249,7 @@ msgid "Couldn't hide the computer: {error}"
 msgstr ""
 
 #: crates/gui/src/widgets/bluetooth/actions.rs
-msgid "Leave it empty to use the name the device announces."
+msgid "Leave it empty to use the name the device announces"
 msgstr ""
 
 #: crates/gui/src/widgets/bluetooth/dialogs.rs
@@ -13291,11 +13336,11 @@ msgid "The Bluetooth radio this page shows"
 msgstr ""
 
 #: crates/gui/src/widgets/bluetooth/mod.rs
-msgid "My devices"
+msgid "My Devices"
 msgstr ""
 
 #: crates/gui/src/widgets/bluetooth/mod.rs
-msgid "Other devices"
+msgid "Other Devices"
 msgstr ""
 
 #: crates/gui/src/widgets/bluetooth/mod.rs
@@ -13349,7 +13394,7 @@ msgstr ""
 
 #: crates/gui/src/widgets/bluetooth/mod.rs
 #, rust-format
-msgid "Check that “{device}” shows this code too."
+msgid "Check that “{device}” shows this code too"
 msgstr ""
 
 #: crates/gui/src/widgets/bluetooth/mod.rs
@@ -13370,7 +13415,7 @@ msgstr ""
 
 #: crates/gui/src/widgets/bluetooth/mod.rs
 #, rust-format
-msgid "It asks to use the service {uuid}."
+msgid "It asks to use the service {uuid}"
 msgstr ""
 
 #: crates/gui/src/widgets/bluetooth/mod.rs
@@ -13380,7 +13425,8 @@ msgstr ""
 #: crates/gui/src/widgets/bluetooth/mod.rs
 #, rust-format
 msgid ""
-"Enter the PIN that “{device}” expects. Its manual has it; often 0000 or 1234."
+"Enter the PIN that “{device}” expects. Its manual has it, and it is often "
+"0000 or 1234."
 msgstr ""
 
 #: crates/gui/src/widgets/bluetooth/mod.rs
@@ -13389,7 +13435,7 @@ msgstr ""
 
 #: crates/gui/src/widgets/bluetooth/mod.rs
 #, rust-format
-msgid "Enter the six-digit code that “{device}” shows."
+msgid "Enter the six-digit code that “{device}” shows"
 msgstr ""
 
 #: crates/gui/src/widgets/bluetooth/mod.rs
@@ -13398,12 +13444,12 @@ msgstr ""
 
 #: crates/gui/src/widgets/bluetooth/mod.rs
 #, rust-format
-msgid "Type this PIN on “{device}”, then press Enter on it."
+msgid "Type this PIN on “{device}”, then press Enter on it"
 msgstr ""
 
 #: crates/gui/src/widgets/bluetooth/mod.rs
 #, rust-format
-msgid "Type this code on “{device}”, then press Enter on it."
+msgid "Type this code on “{device}”, then press Enter on it"
 msgstr ""
 
 #: crates/gui/src/widgets/bluetooth/mod.rs
@@ -13433,7 +13479,7 @@ msgstr ""
 #: crates/gui/src/widgets/bluetooth/mod.rs
 msgid ""
 "The device estimates its battery level itself, so it can jump while charging "
-"and right after."
+"and right after"
 msgstr ""
 
 #: crates/gui/src/widgets/bluetooth/mod.rs
@@ -13482,7 +13528,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: crates/gui/src/widgets/bluetooth/rows.rs
-msgid "No paired devices yet. Pick one under Other devices to connect it."
+msgid "No paired devices yet. Pick one under “Other Devices” to connect it."
 msgstr ""
 
 #: crates/gui/src/widgets/bluetooth/rows.rs
@@ -13504,13 +13550,13 @@ msgstr ""
 
 #: crates/gui/src/widgets/bluetooth/rows.rs
 msgid ""
-"It's blocked by software, e.g. airplane mode. Turning it on with the switch "
-"above lifts the block."
+"It's blocked by software, for example by airplane mode. Turning it on with "
+"the switch above lifts the block."
 msgstr ""
 
 #: crates/gui/src/widgets/bluetooth/rows.rs
 msgid ""
-"Turn it on with the switch above to connect your devices and find new ones."
+"Turn it on with the switch above to connect your devices and find new ones"
 msgstr ""
 
 #: crates/gui/src/widgets/bluetooth/rows.rs
@@ -13523,8 +13569,8 @@ msgstr ""
 
 #: crates/gui/src/widgets/bluetooth/rows.rs
 msgid ""
-"Plug in a Bluetooth adapter or turn it on in the firmware settings; this "
-"page updates by itself."
+"Plug in a Bluetooth adapter, or turn it on in the firmware settings. This "
+"page updates automatically."
 msgstr ""
 
 #: crates/gui/src/widgets/bluetooth/rows.rs
@@ -13534,7 +13580,7 @@ msgstr ""
 #: crates/gui/src/widgets/bluetooth/rows.rs
 msgid ""
 "The Bluetooth service isn't running. Start it with `systemctl start "
-"bluetooth`; this page updates by itself."
+"bluetooth`. This page updates automatically."
 msgstr ""
 
 #: crates/gui/src/widgets/bluetooth/rows.rs
@@ -13595,7 +13641,7 @@ msgid "Blueman can't be started: {error}"
 msgstr ""
 
 #: crates/gui/src/widgets/brightness.rs
-msgid "Looking for external monitors…"
+msgid "Looking for external displays…"
 msgstr ""
 
 #: crates/gui/src/widgets/brightness.rs crates/gui/src/widgets/power/mod.rs
@@ -13611,32 +13657,33 @@ msgstr ""
 
 #: crates/gui/src/widgets/brightness.rs
 msgid ""
-"Auto: the keyboard lights up while you type. It is chosen on the keyboard "
-"(Fn+Space on ThinkPads); choose a step to leave it."
+"Auto: the keyboard lights up while you type. Auto is chosen on the keyboard, "
+"with Fn+Space on ThinkPads. Choose a step to leave it."
 msgstr ""
 
 #: crates/gui/src/widgets/brightness.rs
 msgid ""
-"Nothing here can be dimmed: there is no backlight, and no external monitor "
+"Nothing here can be dimmed. There is no backlight, and no external display "
 "answers over DDC/CI."
 msgstr ""
 
 #: crates/gui/src/widgets/brightness.rs
 msgid ""
-"To set the brightness of external monitors, install ddcutil; most monitors "
-"take it over their cable (DDC/CI)."
+"To set the brightness of external displays, install ddcutil. Most displays "
+"take it over their cable, through DDC/CI."
 msgstr ""
 
 #: crates/gui/src/widgets/brightness.rs
 msgid ""
-"External monitors are set over their cable (DDC/CI), which needs the kernel "
-"module i2c-dev. Load it, and have it loaded at boot:"
+"External displays are set over their cable through DDC/CI, which needs the "
+"kernel module i2c-dev. Load it, and have it loaded at boot:"
 msgstr ""
 
 #: crates/gui/src/widgets/brightness.rs
 msgid ""
-"External monitors are set over their cable (DDC/CI), which needs access to /"
-"dev/i2c-*. Add yourself to the i2c group, then log out and in again:"
+"External displays are set over their cable through DDC/CI, which needs "
+"access to /dev/i2c-*. Add yourself to the i2c group, then log out and in "
+"again:"
 msgstr ""
 
 #: crates/gui/src/widgets/brightness.rs
@@ -13674,47 +13721,47 @@ msgstr ""
 #: crates/gui/src/widgets/capture.rs
 #, rust-format
 msgid ""
-"Not installed: {programs}. Install the packages {packages} with your package "
-"manager."
+"{programs} isn't installed. Install the packages {packages} with your "
+"package manager."
 msgstr ""
 
 #: crates/gui/src/widgets/capture.rs
 #, rust-format
-msgid "The history opens in {launcher}."
+msgid "The history opens in {launcher}"
 msgstr ""
 
 #: crates/gui/src/widgets/capture.rs
 msgid ""
-"No launcher to show the history: install fuzzel, wofi, rofi, tofi or bemenu."
+"No launcher can show the history. Install fuzzel, wofi, rofi, tofi or bemenu."
 msgstr ""
 
 #: crates/gui/src/widgets/capture.rs
 #, rust-format
-msgid "Edit opens {editor}."
+msgid "“Edit” opens {editor}"
 msgstr ""
 
 #: crates/gui/src/widgets/capture.rs
 msgid ""
-"To edit screenshots, install swappy or satty; without one there is no Edit."
+"To edit screenshots, install swappy or satty. Without one there is no “Edit”."
 msgstr ""
 
 #: crates/gui/src/widgets/capture.rs
 #, rust-format
-msgid "Records with {recorder}; a region is selected with slurp."
+msgid "Records with {recorder}, and a region is selected with slurp"
 msgstr ""
 
 #: crates/gui/src/widgets/capture.rs
 #, rust-format
 msgid ""
-"Your config starts a clipboard history already, at {place}; while it runs, "
+"Your config starts a clipboard history already, at {place}. While it runs, "
 "Sway Things starts none."
 msgstr ""
 
 #: crates/gui/src/widgets/capture.rs
 #, rust-format
 msgid ""
-"A clipboard history of your own runs already (wl-paste, process {pid}); "
-"while it runs, Sway Things starts none."
+"A clipboard history of your own already runs as wl-paste, process {pid}. "
+"While it runs, Sway Things starts none."
 msgstr ""
 
 #: crates/gui/src/widgets/capture.rs
@@ -13724,20 +13771,20 @@ msgstr ""
 #: crates/gui/src/widgets/capture.rs
 msgid ""
 "The history keeps everything you copy. Passwords that your password manager "
-"marks as such (as KeePassXC does) are left out."
+"marks as such, as KeePassXC does, are left out."
 msgstr ""
 
 #: crates/gui/src/widgets/capture.rs
 msgid ""
-"The history keeps everything you copy, passwords too: leaving out what a "
+"The history keeps everything you copy, passwords too. Leaving out what a "
 "password manager marks needs wl-clipboard 2.3 and cliphist 0.5 or newer."
 msgstr ""
 
 #: crates/gui/src/widgets/capture.rs
 msgid ""
-"The history keeps everything you copy, passwords too unless your password "
+"The history keeps everything you copy, passwords too, unless your password "
 "manager marks them and wl-clipboard 2.3 and cliphist 0.5 or newer are "
-"installed."
+"installed"
 msgstr ""
 
 #: crates/gui/src/widgets/capture.rs
@@ -13745,7 +13792,7 @@ msgid "Clear the clipboard history?"
 msgstr ""
 
 #: crates/gui/src/widgets/capture.rs
-msgid "Every entry is removed; what is on the clipboard now stays."
+msgid "Every entry is removed, but what is on the clipboard now stays"
 msgstr ""
 
 #: crates/gui/src/widgets/capture.rs
@@ -13753,7 +13800,7 @@ msgid "Clear"
 msgstr ""
 
 #: crates/gui/src/widgets/capture.rs
-msgid "Press the keys; Backspace for no key, Escape to keep them"
+msgid "Press the keys. Backspace removes the key, Escape keeps it."
 msgstr ""
 
 #: crates/gui/src/widgets/code_view.rs
@@ -13773,6 +13820,7 @@ msgstr ""
 
 #: crates/gui/src/widgets/copy_block.rs
 #: crates/gui/src/widgets/page_view/checkup.rs
+#: crates/gui/src/widgets/setting_row/indicators.rs
 msgid "Copy Line"
 msgstr ""
 
@@ -13784,10 +13832,6 @@ msgstr ""
 #: crates/gui/src/widgets/cursor.rs
 #, rust-format
 msgid "{size} px"
-msgstr ""
-
-#: crates/gui/src/widgets/cursor.rs
-msgid "All screens"
 msgstr ""
 
 #: crates/gui/src/widgets/cursor.rs crates/gui/src/widgets/printers/details.rs
@@ -13950,7 +13994,7 @@ msgstr ""
 #: crates/gui/src/widgets/displays/kanshi_note.rs
 msgid ""
 "With kanshi installed, each combination of displays is remembered and comes "
-"back on its own."
+"back automatically"
 msgstr ""
 
 #: crates/gui/src/widgets/displays/kanshi_note.rs
@@ -13971,15 +14015,15 @@ msgstr ""
 #: crates/gui/src/widgets/displays/kanshi_note.rs
 #, rust-format
 msgid ""
-"Nothing set here is remembered: {file} wasn’t made by Sway Things, so it is "
-"left alone and kanshi never sees the arrangement. Move that file away, then "
-"change something here."
+"Nothing set here is remembered, because {file} wasn’t made by Sway Things "
+"and kanshi never sees the arrangement. Move that file away, then change "
+"something here."
 msgstr ""
 
 #: crates/gui/src/widgets/displays/kanshi_note.rs
 #, rust-format
 msgid ""
-"The line of Sway Things isn’t at the top of your kanshi config: {name} comes "
+"The line of Sway Things isn’t at the top of your kanshi config. {name} comes "
 "before it and wins over the arrangement made here whenever its displays are "
 "connected."
 msgstr ""
@@ -13987,20 +14031,20 @@ msgstr ""
 #: crates/gui/src/widgets/displays/kanshi_note.rs
 #, rust-format
 msgid ""
-"Changes here don’t last: your kanshi profile {name} sets up these displays, "
-"as it comes before the line of Sway Things in your kanshi config."
+"Changes here don’t last, because your kanshi profile {name} comes before the "
+"line of Sway Things and sets up these displays"
 msgstr ""
 
 #: crates/gui/src/widgets/displays/kanshi_note.rs
 msgid ""
-"Each combination of displays is remembered: kanshi brings this arrangement "
-"back whenever these displays are connected together. kanshi starts with your "
+"Each combination of displays is remembered. kanshi brings this arrangement "
+"back whenever these displays are connected together. It starts with your "
 "next login."
 msgstr ""
 
 #: crates/gui/src/widgets/displays/kanshi_note.rs
 msgid ""
-"Each combination of displays is remembered: kanshi brings this arrangement "
+"Each combination of displays is remembered. kanshi brings this arrangement "
 "back whenever these displays are connected together."
 msgstr ""
 
@@ -14008,22 +14052,22 @@ msgstr ""
 #, rust-format
 msgid ""
 "When the lid closes with another display on, the system also does this: "
-"{action}. Set it to Do nothing under Lid and Power Button on the Power & "
+"{action}. Set it to “Do nothing” under “Lid and Power Button” on the Power & "
 "Battery page, or the computer won't stay on with the lid closed."
 msgstr ""
 
 #: crates/gui/src/widgets/displays/lid.rs
 msgid ""
 "The built-in display is off while the lid is closed. Its settings stay as "
-"they are; it comes back when the lid opens."
+"they are, and it comes back when the lid opens."
 msgstr ""
 
 #: crates/gui/src/widgets/displays/lid.rs
 #, rust-format
 msgid ""
-"Your sway config binds the lid itself ({place}), and sway runs only one of "
-"the two, so the switch here waits. To set it up here, remove that line or "
-"put # in front of it; it is not a command for a terminal:"
+"Your sway config binds the lid itself at {place}. sway runs only one of the "
+"two bindings, so the switch here waits. To set it up here, remove this line "
+"from your config, or put # in front of it:"
 msgstr ""
 
 #. TRANSLATORS: The title of the row that picks what a display shows: its own content
@@ -14074,7 +14118,7 @@ msgid "Keep or revert the change first"
 msgstr ""
 
 #: crates/gui/src/widgets/displays/mirroring.rs
-msgid "Needs kanshi, which remembers each combination of displays (see above)"
+msgid "Needs kanshi, which remembers each combination of displays"
 msgstr ""
 
 #: crates/gui/src/widgets/displays/mirroring.rs
@@ -14106,7 +14150,7 @@ msgstr ""
 
 #: crates/gui/src/widgets/displays/mod.rs
 msgid ""
-"Some displays overlap or don’t touch, so the pointer can’t reach every one."
+"Some displays overlap or don’t touch, so the pointer can’t reach every one"
 msgstr ""
 
 #: crates/gui/src/widgets/displays/mod.rs
@@ -14114,11 +14158,11 @@ msgid "Arrange Side by Side"
 msgstr ""
 
 #: crates/gui/src/widgets/displays/mod.rs
-msgid "Displays can be arranged while Sway Things runs in a sway session."
+msgid "Displays can be arranged while Sway Things runs in a sway session"
 msgstr ""
 
 #: crates/gui/src/widgets/displays/mod.rs
-msgid "No display is on."
+msgid "No display is on"
 msgstr ""
 
 #: crates/gui/src/widgets/displays/mod.rs
@@ -14151,10 +14195,10 @@ msgstr ""
 #: crates/gui/src/widgets/environment/mod.rs
 #, rust-format
 msgid ""
-"Your session doesn't read environment.d: sway started without {names} from "
-"Sway Things. Run this line before sway starts, in ~/.profile or in the "
-"script that starts sway; uwsm, openSUSEway and Fedora's start-sway do it "
-"already."
+"Your session doesn't read environment.d, because sway started without "
+"{names} from Sway Things. Run this line before sway starts, in ~/.profile or "
+"in the script that starts sway. uwsm, openSUSEway and Fedora's start-sway do "
+"it already."
 msgstr ""
 
 #: crates/gui/src/widgets/environment/mod.rs
@@ -14226,20 +14270,20 @@ msgid "Decided by {file}"
 msgstr ""
 
 #: crates/gui/src/widgets/environment/portals.rs
-msgid "No configuration: the backends meant for the desktop serve, else gtk"
+msgid "No configuration, so the backends meant for the desktop serve, else gtk"
 msgstr ""
 
 #: crates/gui/src/widgets/environment/portals.rs
 #, rust-format
 msgid ""
-"{file} is your own: Sway Things doesn't change it. For screen sharing, put "
-"these lines into it:"
+"{file} is your own and stays as it is. For screen sharing, put these lines "
+"into it:"
 msgstr ""
 
 #: crates/gui/src/widgets/environment/portals.rs
 msgid ""
-"Sway Things' configuration: wlr for screen sharing and screenshots, gtk for "
-"the rest"
+"Sway Things' configuration, with wlr for screen sharing and screenshots, gtk "
+"for the rest"
 msgstr ""
 
 #: crates/gui/src/widgets/environment/portals.rs
@@ -14248,7 +14292,7 @@ msgstr ""
 
 #: crates/gui/src/widgets/environment/portals.rs
 msgid ""
-"Sway Things can write its own configuration: wlr for screen sharing and "
+"Sway Things can write its own configuration, with wlr for screen sharing and "
 "screenshots, gtk for the rest. Saving writes it and restarts the portals."
 msgstr ""
 
@@ -14261,7 +14305,7 @@ msgid "Configured"
 msgstr ""
 
 #: crates/gui/src/widgets/environment/portals.rs
-msgid "The systemd user manager didn't answer."
+msgid "The systemd user manager didn't answer"
 msgstr ""
 
 #: crates/gui/src/widgets/environment/portals.rs
@@ -14284,7 +14328,7 @@ msgid "Switch On"
 msgstr ""
 
 #: crates/gui/src/widgets/environment/portals.rs
-msgid "Sway Things passes them at each login."
+msgid "Sway Things passes them at each login"
 msgstr ""
 
 #: crates/gui/src/widgets/environment/portals.rs
@@ -14292,17 +14336,17 @@ msgid "Session variables"
 msgstr ""
 
 #: crates/gui/src/widgets/environment/portals.rs
-msgid "A portal answers on the session bus."
+msgid "A portal answers on the session bus"
 msgstr ""
 
 #: crates/gui/src/widgets/environment/portals.rs
 msgid ""
-"No portal answers yet. It starts when an app asks for it; if screen sharing "
+"No portal answers yet. It starts when an app asks for it. If screen sharing "
 "still fails, journalctl --user -u xdg-desktop-portal says why."
 msgstr ""
 
 #: crates/gui/src/widgets/environment/portals.rs
-msgid "The session bus couldn't be asked."
+msgid "The session bus couldn't be asked"
 msgstr ""
 
 #: crates/gui/src/widgets/environment/portals.rs
@@ -14314,7 +14358,7 @@ msgid "slurp isn't installed"
 msgstr ""
 
 #: crates/gui/src/widgets/environment/screencast.rs
-msgid "No launcher installed: fuzzel, wofi, rofi, bemenu or wmenu"
+msgid "No launcher is installed, such as fuzzel, wofi, rofi, bemenu or wmenu"
 msgstr ""
 
 #: crates/gui/src/widgets/environment/screencast.rs
@@ -14323,8 +14367,7 @@ msgstr ""
 
 #: crates/gui/src/widgets/environment/screencast.rs
 #, rust-format
-msgid ""
-"{file} is your own and decides how to choose: Sway Things doesn't change it."
+msgid "{file} is your own and decides how to choose. It stays as it is."
 msgstr ""
 
 #: crates/gui/src/widgets/environment/screencast.rs
@@ -14337,13 +14380,13 @@ msgstr ""
 
 #: crates/gui/src/widgets/environment/screencast.rs
 #, rust-format
-msgid "Replaces {file} of the system for xdg-desktop-portal-wlr."
+msgid "Replaces {file} of the system for xdg-desktop-portal-wlr"
 msgstr ""
 
 #: crates/gui/src/widgets/environment/screencast.rs
 msgid ""
 "XDG_CURRENT_DESKTOP doesn't name sway, so xdg-desktop-portal-wlr doesn't "
-"read Sway Things' file."
+"read Sway Things' file"
 msgstr ""
 
 #: crates/gui/src/widgets/environment/variables.rs
@@ -14359,7 +14402,7 @@ msgid "Edit Variable"
 msgstr ""
 
 #: crates/gui/src/widgets/environment/variables.rs
-msgid "You already set this variable: edit that line"
+msgid "You already set this variable, so edit that line"
 msgstr ""
 
 #: crates/gui/src/widgets/environment/variables.rs
@@ -14374,11 +14417,11 @@ msgid ""
 msgstr ""
 
 #: crates/gui/src/widgets/environment/variables.rs
-msgid "Your variables"
+msgid "Your Variables"
 msgstr ""
 
 #: crates/gui/src/widgets/environment/variables.rs
-msgid "Set elsewhere"
+msgid "Set Elsewhere"
 msgstr ""
 
 #: crates/gui/src/widgets/environment/variables.rs
@@ -14400,7 +14443,7 @@ msgid "Overrides yours"
 msgstr ""
 
 #: crates/gui/src/widgets/environment/variables.rs
-msgid "A file of the system: Sway Things doesn't change it"
+msgid "A file of the system, which stays as it is"
 msgstr ""
 
 #: crates/gui/src/widgets/environment/variables.rs
@@ -14409,17 +14452,16 @@ msgstr ""
 
 #: crates/gui/src/widgets/environment/variables.rs
 msgid ""
-"$NAME and ${NAME} expand, ${NAME:-default} where it is unset, ${NAME:"
-"+alternate} where it is set; $$ is a $. Quotes keep spaces."
+"$NAME and ${NAME} expand, ${NAME:-default} where it is unset and ${NAME:"
+"+alternate} where it is set. $$ is a $, and quotes keep spaces."
 msgstr ""
 
 #: crates/gui/src/widgets/generated.rs
-#: crates/gui/src/widgets/page_view/about.rs
-msgid "Generated config"
+msgid "Generated Config"
 msgstr ""
 
 #: crates/gui/src/widgets/generated.rs
-msgid "Show file on disk"
+msgid "Show File on Disk"
 msgstr ""
 
 #: crates/gui/src/widgets/generated.rs
@@ -14439,7 +14481,7 @@ msgstr ""
 
 #: crates/gui/src/widgets/generated.rs
 msgid ""
-"The changes made to it outside Sway Things are lost: it gets what Sway "
+"The changes made to it outside Sway Things are lost. It gets what Sway "
 "Things generates from your settings."
 msgstr ""
 
@@ -14448,7 +14490,7 @@ msgid "Overwrite"
 msgstr ""
 
 #: crates/gui/src/widgets/generated.rs
-msgid "Changed outside Sway Things: it isn’t updated until you overwrite it."
+msgid "Changed outside Sway Things, so it isn’t updated until you overwrite it"
 msgstr ""
 
 #: crates/gui/src/widgets/generated.rs
@@ -14463,11 +14505,11 @@ msgid "It can’t be read: {error}"
 msgstr ""
 
 #: crates/gui/src/widgets/generated.rs
-msgid "Not created: no setting of yours goes to this file yet."
+msgid "Not created, because no setting of yours goes to this file yet"
 msgstr ""
 
 #: crates/gui/src/widgets/generated.rs
-msgid "Not written yet."
+msgid "Not written yet"
 msgstr ""
 
 #: crates/gui/src/widgets/generated.rs
@@ -14492,7 +14534,7 @@ msgid "Active layout"
 msgstr ""
 
 #: crates/gui/src/widgets/keyboard.rs
-msgid "The layout in use now. sway starts with the first one again"
+msgid "The layout in use now. After a restart, sway starts with the first one."
 msgstr ""
 
 #: crates/gui/src/widgets/keyboard.rs
@@ -14550,21 +14592,21 @@ msgstr ""
 
 #: crates/gui/src/widgets/look.rs
 msgid ""
-"Apps can't read these settings: GSettings has no "
+"Apps can't read these settings, because GSettings has no "
 "org.gnome.desktop.interface. Install the package gsettings-desktop-schemas, "
 "then open Sway Things again."
 msgstr ""
 
 #: crates/gui/src/widgets/look.rs
 msgid ""
-"Apps can't read these settings: nothing keeps them, since dconf isn't "
-"installed. Install dconf, then log in again."
+"Apps can't read these settings, because dconf isn't installed to keep them. "
+"Install dconf, then log in again."
 msgstr ""
 
 #: crates/gui/src/widgets/look.rs
 msgid ""
-"Apps can't learn the style: no desktop portal tells them. Install xdg-"
-"desktop-portal-gtk, then log in again."
+"Apps can't learn the style, because no desktop portal tells them. Install "
+"xdg-desktop-portal-gtk, then log in again."
 msgstr ""
 
 #: crates/gui/src/widgets/message.rs crates/gui/src/widgets/toast.rs
@@ -14588,7 +14630,7 @@ msgstr ""
 
 #: crates/gui/src/widgets/network/actions.rs
 #: crates/gui/src/widgets/network/prompts.rs
-msgid "Enter the password of the Wi-Fi network."
+msgid "Enter the password of the Wi-Fi network"
 msgstr ""
 
 #: crates/gui/src/widgets/network/actions.rs
@@ -14677,7 +14719,7 @@ msgid "WPA3 Personal"
 msgstr ""
 
 #: crates/gui/src/widgets/network/dialogs.rs
-msgid "Saved for all users of this computer."
+msgid "Saved for all users of this computer"
 msgstr ""
 
 #: crates/gui/src/widgets/network/dialogs.rs
@@ -14707,8 +14749,8 @@ msgstr ""
 
 #: crates/gui/src/widgets/network/dialogs.rs
 msgid ""
-"Its password is removed from this computer, and it won't connect by itself "
-"any more."
+"Its password is removed from this computer, and it won't connect "
+"automatically anymore"
 msgstr ""
 
 #: crates/gui/src/widgets/network/dialogs.rs
@@ -14733,15 +14775,15 @@ msgid "Wi-Fi"
 msgstr ""
 
 #: crates/gui/src/widgets/network/mod.rs
-msgid "No Wi-Fi adapter. Plug one in; this page updates by itself."
+msgid "No Wi-Fi adapter. Plug one in. This page updates automatically."
 msgstr ""
 
 #: crates/gui/src/widgets/network/mod.rs
-msgid "Known networks"
+msgid "Known Networks"
 msgstr ""
 
 #: crates/gui/src/widgets/network/mod.rs
-msgid "Other networks"
+msgid "Other Networks"
 msgstr ""
 
 #: crates/gui/src/widgets/network/mod.rs
@@ -14753,7 +14795,7 @@ msgid "Open Login Page"
 msgstr ""
 
 #: crates/gui/src/widgets/network/mod.rs
-msgid "This network wants you to sign in."
+msgid "This network wants you to sign in"
 msgstr ""
 
 #: crates/gui/src/widgets/network/mod.rs
@@ -14767,7 +14809,7 @@ msgstr ""
 #: crates/gui/src/widgets/network/mod.rs
 msgid ""
 "The network service isn't running. Start it with `systemctl start "
-"NetworkManager`; this page updates by itself."
+"NetworkManager`. This page updates automatically."
 msgstr ""
 
 #: crates/gui/src/widgets/network/mod.rs
@@ -14790,7 +14832,7 @@ msgid ""
 msgstr ""
 
 #: crates/gui/src/widgets/network/mod.rs
-msgid "Turn it on with the switch above to see and connect to networks."
+msgid "Turn it on with the switch above to see and connect to networks"
 msgstr ""
 
 #: crates/gui/src/widgets/network/mod.rs
@@ -14812,7 +14854,7 @@ msgid "Wrong password for “{network}”"
 msgstr ""
 
 #: crates/gui/src/widgets/network/prompts.rs
-msgid "The password didn't work, or it has changed."
+msgid "The password didn't work, or it has changed"
 msgstr ""
 
 #: crates/gui/src/widgets/network/prompts.rs
@@ -14836,7 +14878,7 @@ msgstr ""
 
 #: crates/gui/src/widgets/network/rows.rs
 msgid ""
-"NetworkManager has networking turned off, for Wi-Fi, cables and VPNs alike."
+"NetworkManager has networking turned off, for Wi-Fi, cables and VPNs alike"
 msgstr ""
 
 #: crates/gui/src/widgets/network/rows.rs
@@ -14844,7 +14886,7 @@ msgid "No network adapter"
 msgstr ""
 
 #: crates/gui/src/widgets/network/rows.rs
-msgid "Plug in a network adapter; this page updates by itself."
+msgid "Plug in a network adapter. This page updates automatically."
 msgstr ""
 
 #: crates/gui/src/widgets/network/rows.rs
@@ -14858,11 +14900,12 @@ msgid "Connecting to “{network}”…"
 msgstr ""
 
 #: crates/gui/src/widgets/network/rows.rs
-msgid "No saved networks yet. Pick one under Other networks to connect to it."
+msgid ""
+"No saved networks yet. Pick one under “Other Networks” to connect to it."
 msgstr ""
 
 #: crates/gui/src/widgets/network/rows.rs
-msgid "No other networks found yet."
+msgid "No other networks found yet"
 msgstr ""
 
 #: crates/gui/src/widgets/network/rows.rs
@@ -15012,16 +15055,16 @@ msgstr ""
 
 #: crates/gui/src/widgets/night_light.rs
 #, rust-format
-msgid "Runs with {tool}."
+msgid "Runs with {tool}"
 msgstr ""
 
 #: crates/gui/src/widgets/night_light.rs crates/gui/src/widgets/power/idle.rs
-msgid "Starts once you stop changing the settings."
+msgid "Starts once you stop changing the settings"
 msgstr ""
 
 #: crates/gui/src/widgets/night_light.rs
 #, rust-format
-msgid "Time zone {zone}: {latitude}° {north}, {longitude}° {east}."
+msgid "Time zone {zone}: {latitude}° {north}, {longitude}° {east}"
 msgstr ""
 
 #: crates/gui/src/widgets/night_light.rs
@@ -15049,15 +15092,15 @@ msgstr ""
 #: crates/gui/src/widgets/night_light.rs
 #, rust-format
 msgid ""
-"{program} runs already (process {pid}), started outside Sway Things, by a "
-"systemd unit or by hand. Only one night light can change the colors, so the "
-"settings here wait until it ends; then turn the night light on here."
+"{program} already runs as process {pid}, started by a systemd unit or by "
+"hand. Only one night light can change the colors, so the settings here wait "
+"until it ends. Then turn the night light on here."
 msgstr ""
 
 #: crates/gui/src/widgets/night_light.rs
 #, rust-format
 msgid ""
-"Your config starts a night light itself ({place}: {line}). Only one night "
+"Your config starts a night light itself, at {place}: {line}. Only one night "
 "light can change the colors, so the settings here are off. To set the night "
 "light here, remove that line, then turn the night light on here."
 msgstr ""
@@ -15071,7 +15114,7 @@ msgid "Do Not Disturb"
 msgstr ""
 
 #: crates/gui/src/widgets/notifications.rs
-msgid "Notifications wait silently until you switch it off"
+msgid "Notifications wait silently until you turn it off"
 msgstr ""
 
 #: crates/gui/src/widgets/notifications.rs
@@ -15080,6 +15123,10 @@ msgstr ""
 
 #: crates/gui/src/widgets/notifications.rs
 msgid "Notification daemon"
+msgstr ""
+
+#: crates/gui/src/widgets/notifications.rs
+msgid "Change them on the Notifications page of Sway Things"
 msgstr ""
 
 #: crates/gui/src/widgets/notifications.rs
@@ -15119,15 +15166,15 @@ msgstr ""
 #: crates/gui/src/widgets/notifications.rs
 msgid ""
 "swaync runs with its own config. For these settings to reach it, start it "
-"like this instead, or choose it under Start with sway after removing the "
-"line that starts it:"
+"like this instead, or remove the line that starts it and choose it under "
+"“Start with sway”:"
 msgstr ""
 
 #: crates/gui/src/widgets/notifications.rs
 #, rust-format
 msgid ""
-"swaync {version} is built with GTK 3: Frosted glass and Rounded corners need "
-"swaync 0.12 or newer, and only the colors reach it."
+"swaync {version} is built with GTK 3, so only the colors reach it. “Frosted "
+"glass” and “Rounded corners” need swaync 0.12 or newer."
 msgstr ""
 
 #: crates/gui/src/widgets/notifications.rs
@@ -15159,13 +15206,17 @@ msgstr ""
 #, rust-format
 msgid ""
 "The file of Sway Things lands in {target}, where the folder of mako's config "
-"points."
+"points"
 msgstr ""
 
 #: crates/gui/src/widgets/notifications.rs
 msgid ""
-"No notification daemon runs, and none is installed. Install mako, for "
-"instance, then start it here."
+"No notification daemon runs, and none is installed. Install one, such as "
+"mako, then start it here."
+msgstr ""
+
+#: crates/gui/src/widgets/notifications.rs
+msgid "No notification daemon runs, and your sway config starts none"
 msgstr ""
 
 #: crates/gui/src/widgets/notifications.rs
@@ -15176,8 +15227,9 @@ msgstr ""
 #: crates/gui/src/widgets/notifications.rs
 #, rust-format
 msgid ""
-"Start from your own swaync config: the options of {file} that the page has "
-"go to its settings, the others are kept as they are. Your file isn't changed."
+"Start from your own swaync config. The options of {file} that the page has "
+"go to its settings, and the others are kept as they are. Your file stays as "
+"it is."
 msgstr ""
 
 #: crates/gui/src/widgets/notifications.rs
@@ -15209,7 +15261,7 @@ msgid "Microphone"
 msgstr ""
 
 #: crates/gui/src/widgets/page_view.rs
-msgid "Reset page…"
+msgid "Reset Page…"
 msgstr ""
 
 #: crates/gui/src/widgets/page_view.rs
@@ -15241,18 +15293,18 @@ msgstr ""
 
 #: crates/gui/src/widgets/page_view.rs
 msgid ""
-"Sway Things no longer sets it: your config or sway’s defaults decide again."
+"Sway Things no longer sets it. Your config or sway’s defaults decide again."
 msgid_plural ""
-"Sway Things no longer sets them: your config or sway’s defaults decide again."
+"Sway Things no longer sets them. Your config or sway’s defaults decide again."
 msgstr[0] ""
 msgstr[1] ""
 
 #: crates/gui/src/widgets/page_view.rs
 #, rust-format
 msgid ""
-"{settings} can lock you out, so it keeps its value; reset it from its row."
+"{settings} can lock you out, so it keeps its value. Reset it from its row."
 msgid_plural ""
-"{settings} can lock you out, so they keep their values; reset them from "
+"{settings} can lock you out, so they keep their values. Reset them from "
 "their rows."
 msgstr[0] ""
 msgstr[1] ""
@@ -15306,6 +15358,10 @@ msgstr ""
 #. only a running sway reports.
 #: crates/gui/src/widgets/page_view/about.rs
 msgid "No sway session"
+msgstr ""
+
+#: crates/gui/src/widgets/page_view/about.rs
+msgid "Generated config"
 msgstr ""
 
 #: crates/gui/src/widgets/page_view/about.rs
@@ -15368,11 +15424,11 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: crates/gui/src/widgets/page_view/backup.rs
-msgid "No snapshots yet: one is taken each time the settings are saved"
+msgid "No snapshots yet. One is taken each time the settings are saved."
 msgstr ""
 
 #: crates/gui/src/widgets/page_view/backup.rs
-msgid "This snapshot can’t be read."
+msgid "This snapshot can’t be read"
 msgstr ""
 
 #: crates/gui/src/widgets/page_view/backup.rs
@@ -15402,11 +15458,11 @@ msgstr[1] ""
 
 #: crates/gui/src/widgets/page_view/backup.rs
 #, rust-format
-msgid "These can lock you out: {settings}."
+msgid "These can lock you out: {settings}"
 msgstr ""
 
 #: crates/gui/src/widgets/page_view/backup.rs
-msgid "The settings are replaced at once and reverted unless you keep them."
+msgid "The settings are replaced at once and reverted unless you keep them"
 msgstr ""
 
 #: crates/gui/src/widgets/page_view/backup.rs
@@ -15428,12 +15484,12 @@ msgid "Import Settings"
 msgstr ""
 
 #: crates/gui/src/widgets/page_view/backup.rs
-msgid "The file holds the settings you have now."
+msgid "The file holds the settings you have now"
 msgstr ""
 
 #: crates/gui/src/widgets/page_view/backup.rs
 #, rust-format
-msgid "Left out, as Sway Things doesn’t know them: {entries}"
+msgid "Left out, because Sway Things doesn’t know them: {entries}"
 msgstr ""
 
 #: crates/gui/src/widgets/page_view/backup.rs
@@ -15502,11 +15558,11 @@ msgid "Not built yet"
 msgstr ""
 
 #: crates/gui/src/widgets/placeholder.rs
-msgid "This page is planned for a later version of Sway Things."
+msgid "This page is planned for a later version of Sway Things"
 msgstr ""
 
 #: crates/gui/src/widgets/power/idle.rs
-msgid "Runs with swayidle."
+msgid "Runs with swayidle"
 msgstr ""
 
 #: crates/gui/src/widgets/power/idle.rs
@@ -15524,9 +15580,9 @@ msgstr ""
 #: crates/gui/src/widgets/power/idle.rs
 #, rust-format
 msgid ""
-"swayidle runs already (process {pid}), started outside Sway Things, by a "
-"systemd unit or by hand. A second one would lock and turn off twice, so the "
-"settings here wait until it ends; then turn them on here. It does this:"
+"swayidle already runs as process {pid}, started by a systemd unit or by "
+"hand. A second one would lock and turn off twice, so the settings here wait "
+"until it ends. Then turn them on here. It does this:"
 msgstr ""
 
 #. TRANSLATORS: A time without input, such as "5 min".
@@ -15549,7 +15605,7 @@ msgstr ""
 
 #: crates/gui/src/widgets/power/idle.rs
 #, rust-format
-msgid "After {time} without input: {command}; at the next input: {resume}"
+msgid "After {time} without input: {command}. At the next input: {resume}"
 msgstr ""
 
 #: crates/gui/src/widgets/power/idle.rs
@@ -15578,18 +15634,18 @@ msgid "Tells logind it is idle after {time}"
 msgstr ""
 
 #: crates/gui/src/widgets/power/idle.rs
-msgid "It names no events."
+msgid "It names no events"
 msgstr ""
 
 #: crates/gui/src/widgets/power/idle.rs
 #, rust-format
-msgid "It reads {file} too."
+msgid "It reads {file} too"
 msgstr ""
 
 #: crates/gui/src/widgets/power/idle.rs
 #, rust-format
 msgid ""
-"Your sway config starts its own swayidle ({place}). A second one would lock "
+"Your sway config starts its own swayidle at {place}. A second one would lock "
 "and turn off twice, so the settings here are off. It does this:"
 msgstr ""
 
@@ -15604,25 +15660,23 @@ msgstr ""
 
 #: crates/gui/src/widgets/power/idle.rs
 msgid ""
-"Save the file, then log out and back in: a reload of sway leaves the "
-"swayidle that runs. Then turn on Lock and Turn Off Automatically here."
+"Save the file, then log out and back in, because a reload of sway leaves the "
+"swayidle that runs. Then turn on “Lock and Turn Off Automatically” here."
 msgstr ""
 
 #: crates/gui/src/widgets/power/idle.rs
-msgid ""
-"To set it up here, edit a line of that file; it is not a command for a "
-"terminal."
+msgid "To set it up here, edit a line of that file"
 msgstr ""
 
 #: crates/gui/src/widgets/power/limit.rs
-msgid "Charge limit"
+msgid "Charge Limit"
 msgstr ""
 
 #: crates/gui/src/widgets/power/limit.rs
 #, rust-format
 msgid ""
 "Sway Things can't change the system's charge limit itself. Run the command "
-"below in a terminal: it writes {file}, which sets the limit now and at every "
+"below in a terminal. It writes {file}, which sets the limit now and at every "
 "start."
 msgstr ""
 
@@ -15686,29 +15740,27 @@ msgstr ""
 
 #: crates/gui/src/widgets/power/logind.rs
 msgid ""
-"These are the system's settings, kept by logind. Sway Things only shows "
-"them; Change… gives you the command that changes them."
+"These are system settings, kept by logind. “Change…” shows the command that "
+"changes them."
 msgstr ""
 
 #: crates/gui/src/widgets/power/logind.rs
 #, rust-format
-msgid ""
-"These are the system's settings, kept by elogind in {dir}. Sway Things only "
-"shows them."
+msgid "These are system settings, kept by elogind in {dir}"
 msgstr ""
 
 #: crates/gui/src/widgets/power/logind.rs
 msgid ""
 "The Displays page turns the built-in display off when the lid closes with "
-"another display on, but logind also acts then: set With another display on "
-"to Do nothing, or the computer won't stay on with the lid closed."
+"another display on, but logind also acts then. Set “With another display on” "
+"to “Do nothing”, or the computer won't stay on with the lid closed."
 msgstr ""
 
 #: crates/gui/src/widgets/power/logind.rs
 #, rust-format
 msgid ""
 "Sway Things can't change the system's settings itself. Run the command below "
-"in a terminal: it writes {file}, which logind reads at once and at every "
+"in a terminal. It writes {file}, which logind reads at once and at every "
 "start."
 msgstr ""
 
@@ -15783,7 +15835,7 @@ msgstr ""
 #: crates/gui/src/widgets/power/mod.rs
 msgid ""
 "Switching the power mode needs power-profiles-daemon or tuned-ppd, which "
-"isn't running."
+"isn't running"
 msgstr ""
 
 #. TRANSLATORS: The heading of one of several batteries, with its maker and
@@ -15839,19 +15891,19 @@ msgstr[1] ""
 #: crates/gui/src/widgets/power/mod.rs
 #, rust-format
 msgid ""
-"Set by {file}. Change it there or with Change…: switching it here would undo "
-"it until the next start."
+"Set by {file}. Change it there or with “Change…”, because switching it here "
+"would undo it until the next start."
 msgstr ""
 
 #: crates/gui/src/widgets/power/mod.rs
 #, rust-format
-msgid "Set with Change… in {file}, at every start."
+msgid "Set with “Change…” in {file}, at every start"
 msgstr ""
 
 #: crates/gui/src/widgets/power/mod.rs
 msgid ""
-"Set outside Sway Things. Change it where it was set: switching it here would "
-"undo it."
+"Set outside Sway Things. Change it where it was set, because switching it "
+"here would undo it."
 msgstr ""
 
 #: crates/gui/src/widgets/power/mod.rs
@@ -15977,7 +16029,7 @@ msgid "Print Test Page"
 msgstr ""
 
 #: crates/gui/src/widgets/printers/details.rs
-msgid "Ink and toner"
+msgid "Ink and Toner"
 msgstr ""
 
 #: crates/gui/src/widgets/printers/details.rs
@@ -16022,7 +16074,7 @@ msgid "Remove Printer…"
 msgstr ""
 
 #: crates/gui/src/widgets/printers/details.rs
-msgid "Nothing is waiting to print."
+msgid "Nothing is waiting to print"
 msgstr ""
 
 #: crates/gui/src/widgets/printers/details.rs
@@ -16043,7 +16095,7 @@ msgid "Printers found"
 msgstr ""
 
 #: crates/gui/src/widgets/printers/dialogs.rs
-msgid "Or add one by its address"
+msgid "Or Add One by Its Address"
 msgstr ""
 
 #: crates/gui/src/widgets/printers/dialogs.rs
@@ -16053,8 +16105,8 @@ msgstr ""
 #: crates/gui/src/widgets/printers/dialogs.rs
 msgid ""
 "A host name, an IP address, or an ipp:// or ipps:// address. The printer "
-"must be driverless (IPP Everywhere or AirPrint); for others, use Advanced… "
-"on the page."
+"must be driverless, with IPP Everywhere or AirPrint. For other printers, use "
+"“Advanced…” on the page."
 msgstr ""
 
 #: crates/gui/src/widgets/printers/dialogs.rs
@@ -16086,7 +16138,7 @@ msgid "Add {printer}"
 msgstr ""
 
 #: crates/gui/src/widgets/printers/dialogs.rs
-msgid "Click a printer to add it."
+msgid "Click a printer to add it"
 msgstr ""
 
 #: crates/gui/src/widgets/printers/dialogs.rs
@@ -16139,7 +16191,7 @@ msgstr ""
 #: crates/gui/src/widgets/printers/mod.rs
 msgid ""
 "The printing service isn't running. Start it with `systemctl start "
-"cups.socket`; this page updates by itself."
+"cups.socket`. This page updates automatically."
 msgstr ""
 
 #: crates/gui/src/widgets/printers/mod.rs
@@ -16152,16 +16204,15 @@ msgstr ""
 
 #: crates/gui/src/widgets/printers/rows.rs
 msgid ""
-"No printers yet. Add one with Add Printer…, or plug one in: CUPS may set up "
-"a driverless printer by itself."
+"No printers yet. Add one with “Add Printer…”, or plug one in. CUPS may set "
+"up a driverless printer automatically."
 msgstr ""
 
 #: crates/gui/src/widgets/printers/rows.rs
 #, rust-format
 msgid ""
-"“{printer}” is your own default printer, which apps use: it is set in "
-"~/.cups/lpoptions (lpoptions -d). Set as Default changes the default for "
-"every user."
+"“{printer}” is your own default printer, which apps use. It is set in "
+"~/.cups/lpoptions. “Set as Default” changes the default for every user."
 msgstr ""
 
 #: crates/gui/src/widgets/printers/rows.rs
@@ -16207,7 +16258,7 @@ msgid "Preview of the scan"
 msgstr ""
 
 #: crates/gui/src/widgets/printers/scan.rs
-msgid "Put the document on the glass, then preview it here."
+msgid "Put the document on the glass, then preview it here"
 msgstr ""
 
 #: crates/gui/src/widgets/printers/scan.rs
@@ -16266,9 +16317,7 @@ msgstr ""
 
 #: crates/gui/src/widgets/printers/scan.rs
 #, rust-format
-msgid ""
-"This scanimage doesn't write {formats}: it was built without them. PDF needs "
-"JPEG."
+msgid "This scanimage was built without {formats}. PDF needs JPEG."
 msgstr ""
 
 #: crates/gui/src/widgets/printers/scan.rs
@@ -16277,12 +16326,12 @@ msgstr ""
 
 #: crates/gui/src/widgets/printers/scan.rs
 msgid ""
-"Every sheet in the feeder goes into the PDF; scan more with Scan Another "
-"Page."
+"Every sheet in the feeder goes into the PDF. Scan more with “Scan Another "
+"Page”."
 msgstr ""
 
 #: crates/gui/src/widgets/printers/scan.rs
-msgid "An image holds one page; save as PDF for several."
+msgid "An image holds one page. Save as PDF for several."
 msgstr ""
 
 #: crates/gui/src/widgets/printers/scan.rs
@@ -16328,7 +16377,7 @@ msgstr ""
 
 #: crates/gui/src/widgets/printers/scan.rs
 #, rust-format
-msgid "Saved as “{file}”."
+msgid "Saved as “{file}”"
 msgstr ""
 
 #: crates/gui/src/widgets/printers/scan.rs
@@ -16405,10 +16454,6 @@ msgstr ""
 #. TRANSLATORS: The level of a supply of a printer that isn't known.
 #: crates/gui/src/widgets/printers/supplies.rs
 msgid "Level unknown"
-msgstr ""
-
-#: crates/gui/src/widgets/region/clock.rs crates/gui/src/widgets/region/time.rs
-msgid "Date & time"
 msgstr ""
 
 #: crates/gui/src/widgets/region/clock.rs
@@ -16510,7 +16555,7 @@ msgstr ""
 #: crates/gui/src/widgets/region/time.rs
 msgid ""
 "Changing the time zone and the clock needs systemd-timedated, which this "
-"system doesn't have."
+"system doesn't have"
 msgstr ""
 
 #: crates/gui/src/widgets/region/time.rs
@@ -16523,6 +16568,10 @@ msgstr ""
 
 #: crates/gui/src/widgets/region/time.rs
 msgid "Set time automatically"
+msgstr ""
+
+#: crates/gui/src/widgets/region/time.rs
+msgid "Date & time"
 msgstr ""
 
 #: crates/gui/src/widgets/region/time.rs
@@ -16545,7 +16594,7 @@ msgid "No time service is installed, such as systemd-timesyncd or chrony"
 msgstr ""
 
 #: crates/gui/src/widgets/region/time.rs
-msgid "Off: the clock keeps the time it is set to"
+msgid "Off, so the clock keeps the time it is set to"
 msgstr ""
 
 #: crates/gui/src/widgets/region/time.rs
@@ -16561,7 +16610,7 @@ msgid "Turn off Set time automatically first"
 msgstr ""
 
 #: crates/gui/src/widgets/region/time.rs
-msgid "This date and time doesn't exist."
+msgid "This date and time doesn't exist"
 msgstr ""
 
 #: crates/gui/src/widgets/region/zones.rs
@@ -16581,7 +16630,7 @@ msgid "Search"
 msgstr ""
 
 #: crates/gui/src/widgets/setting_row.rs
-msgid "On for now: no other display was on"
+msgid "On for now, because no other display was on"
 msgstr ""
 
 #: crates/gui/src/widgets/setting_row.rs
@@ -16639,7 +16688,7 @@ msgid "Your config wins"
 msgstr ""
 
 #: crates/gui/src/widgets/setting_row/indicators.rs
-msgid "This line comes after the include line, so it decides after a reload."
+msgid "This line comes after the include line, so it decides after a reload"
 msgstr ""
 
 #: crates/gui/src/widgets/setting_row/indicators.rs
@@ -16652,7 +16701,7 @@ msgstr ""
 
 #: crates/gui/src/widgets/setting_row/indicators.rs
 msgid ""
-"Sway Things’ value comes later and wins; this line is no longer in effect."
+"Sway Things’ value comes later and wins, so this line is no longer in effect"
 msgstr ""
 
 #: crates/gui/src/widgets/setting_row/indicators.rs
@@ -16687,11 +16736,7 @@ msgstr ""
 
 #: crates/gui/src/widgets/setting_row/indicators.rs
 #: crates/gui/src/widgets/welcome.rs
-msgid "Open config in editor"
-msgstr ""
-
-#: crates/gui/src/widgets/setting_row/indicators.rs
-msgid "Copy line"
+msgid "Open Config in Editor"
 msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/editor.rs
@@ -16756,21 +16801,21 @@ msgid "Change Shortcut"
 msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/editor.rs
-msgid "Press the keys of the shortcut."
+msgid "Press the keys of the shortcut"
 msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/editor.rs
-msgid "Pick an app."
+msgid "Pick an app"
 msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/editor.rs
 msgid ""
-"Add a modifier like Super or Ctrl: bound alone, this key would no longer "
+"Add a modifier like Super or Ctrl. Bound alone, this key would no longer "
 "type in any app. Only keys like F1, Print or the media keys work alone."
 msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/editor.rs
-msgid "These keys are free."
+msgid "These keys are free"
 msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/editor.rs
@@ -16799,11 +16844,11 @@ msgid "Keys: {keys}"
 msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/editor.rs
-msgid "Hold Super, Ctrl, Alt or Shift to see which keys are taken with them."
+msgid "Hold Super, Ctrl, Alt or Shift to see which keys are taken with them"
 msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/editor.rs
-msgid "No key of this mode is taken yet."
+msgid "No key of this mode is taken yet"
 msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/editor.rs
@@ -16812,7 +16857,7 @@ msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/editor.rs
 #, rust-format
-msgid "No shortcut uses {modifiers} yet: every key is free."
+msgid "No shortcut uses {modifiers} yet, so every key is free"
 msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/editor.rs
@@ -16857,7 +16902,7 @@ msgid "No Shortcuts Yet"
 msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/mod.rs
-msgid "Neither your config nor Sway Things binds any keys yet."
+msgid "Neither your config nor Sway Things binds any keys yet"
 msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/mod.rs
@@ -16865,7 +16910,7 @@ msgid "No Shortcuts Found"
 msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/mod.rs
-msgid "Try other words, or keys like “super enter”."
+msgid "Try other words, or keys like “super enter”"
 msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/mod.rs
@@ -16879,28 +16924,28 @@ msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/mod.rs
 #, rust-format
-msgid "Its {count} shortcut is removed."
-msgid_plural "Its {count} shortcuts are removed."
+msgid "Its {count} shortcut is removed"
+msgid_plural "Its {count} shortcuts are removed"
 msgstr[0] ""
 msgstr[1] ""
 
 #: crates/gui/src/widgets/shortcuts/mod.rs
 #, rust-format
-msgid "Its {count} shortcut is removed, and the keys that enter it: {keys}."
+msgid "Its {count} shortcut is removed, and the keys that enter it: {keys}"
 msgid_plural ""
-"Its {count} shortcuts are removed, and the keys that enter it: {keys}."
+"Its {count} shortcuts are removed, and the keys that enter it: {keys}"
 msgstr[0] ""
 msgstr[1] ""
 
 #: crates/gui/src/widgets/shortcuts/mod.rs
 msgid ""
-"Your config stays as it is: each of your shortcuts can be put back from its "
-"row."
+"Your config stays as it is, and each of your shortcuts can be put back from "
+"its row"
 msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/mod.rs
 #, rust-format
-msgid "These keys can't be changed here and stay: {keys}."
+msgid "These keys can't be changed here and stay: {keys}"
 msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/mod.rs
@@ -16966,7 +17011,7 @@ msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/mod.rs
 #, rust-format
-msgid "{place}, read after Sway Things' file: change it there"
+msgid "{place}, read after Sway Things' file. Change it there."
 msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/mod.rs
@@ -16999,22 +17044,22 @@ msgid "{app}, chosen on Apps & Autostart"
 msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/mod.rs
-msgid "Read after Sway Things' file, so it can only be changed in your config."
+msgid "Read after Sway Things' file, so it can only be changed in your config"
 msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/mod.rs
 msgid ""
 "The name of its mode can't be written here, so it can only be changed in "
-"your config."
+"your config"
 msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/mod.rs
-msgid "Its keys need quotes, so it can only be changed in your config."
+msgid "Its keys need quotes, so it can only be changed in your config"
 msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/mod.rs
 #, rust-format
-msgid "Part of the {group}, switched on below."
+msgid "Part of the {group}, turned on below"
 msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/mod.rs
@@ -17028,7 +17073,7 @@ msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/mod.rs
 #, rust-format
-msgid "Not in effect: {place} binds the same keys later, to {command}"
+msgid "Not in effect, because {place} binds the same keys later, to {command}"
 msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/mod.rs
@@ -17039,7 +17084,7 @@ msgstr ""
 #: crates/gui/src/widgets/shortcuts/mod.rs
 #, rust-format
 msgid ""
-"Not in effect: the keycode binding at {place} is on the same key, to "
+"Not in effect, because the keycode binding at {place} is on the same key, to "
 "{command}"
 msgstr ""
 
@@ -17051,7 +17096,8 @@ msgstr ""
 #: crates/gui/src/widgets/shortcuts/mod.rs
 #, rust-format
 msgid ""
-"Only on the lock screen: {place} binds the same keys otherwise, to {command}"
+"Only on the lock screen, because {place} binds the same keys otherwise, to "
+"{command}"
 msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/mode_dialog.rs
@@ -17075,15 +17121,16 @@ msgid "Start with"
 msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/mode_dialog.rs
-msgid "Press the keys that enter the mode."
+msgid "Press the keys that enter the mode"
 msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/mode_dialog.rs
-msgid "Give the mode a name: not “default”, without quotes, backslashes or $."
+msgid ""
+"Give the mode a name other than “default”, without quotes, backslashes or $"
 msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/mode_dialog.rs
-msgid "There is a mode of this name already."
+msgid "There is a mode of this name already"
 msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/mode_dialog.rs
@@ -17099,14 +17146,14 @@ msgstr ""
 #, rust-format
 msgid ""
 "swayosd-server isn't running, so these keys do nothing. Your config starts "
-"it with sway at {place}: start it now with swayosd-server, or log in again."
+"it with sway at {place}. Start it now with swayosd-server, or log in again."
 msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/osd.rs
 #, rust-format
 msgid ""
 "swayosd-server isn't running, so these keys do nothing. The service {unit} "
-"should start it: see systemctl --user status {unit}."
+"should start it. Run systemctl --user status {unit} to see why it didn't."
 msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/osd.rs
@@ -17126,24 +17173,24 @@ msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/parts.rs
 msgid ""
-"Your config stays as it is: a change removes this binding in Sway Things' "
+"Your config stays as it is. A change removes this binding in Sway Things' "
 "own file with unbindsym and binds the new keys there."
 msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/parts.rs
 #, rust-format
 msgid ""
-"Taken by “{what}” ({place}), which can't be replaced here. Pick other keys."
+"Taken by “{what}” at {place}, which can't be replaced here. Pick other keys."
 msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/parts.rs
 #, rust-format
-msgid "In use by “{what}” ({place}). Saving puts this in its place."
+msgid "In use by “{what}” at {place}. Saving puts this in its place."
 msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/parts.rs
 #, rust-format
-msgid "Also on these keys: “{what}” ({place})."
+msgid "Also on these keys: “{what}” at {place}"
 msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/row.rs
@@ -17167,7 +17214,7 @@ msgid "The shortcuts couldn't be printed"
 msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/sheet.rs
-msgid "That isn't a file name."
+msgid "That isn't a file name"
 msgstr ""
 
 #: crates/gui/src/widgets/sidebar.rs
@@ -17206,7 +17253,7 @@ msgid "Speak to test the microphone"
 msgstr ""
 
 #: crates/gui/src/widgets/sound/mod.rs
-msgid "Sound cards"
+msgid "Sound Cards"
 msgstr ""
 
 #: crates/gui/src/widgets/sound/mod.rs
@@ -17278,7 +17325,7 @@ msgstr ""
 #: crates/gui/src/widgets/sound/mod.rs
 msgid ""
 "No PulseAudio-compatible sound server is running. Start PipeWire’s with "
-"`systemctl --user start pipewire-pulse`; this page updates by itself."
+"`systemctl --user start pipewire-pulse`. This page updates automatically."
 msgstr ""
 
 #: crates/gui/src/widgets/sound/mod.rs
@@ -17326,14 +17373,14 @@ msgstr ""
 
 #: crates/gui/src/widgets/sound/rows.rs
 msgid ""
-"No output device. Plug in speakers or headphones; this page updates by "
-"itself."
+"No output device. Plug in speakers or headphones. This page updates "
+"automatically."
 msgstr ""
 
 #: crates/gui/src/widgets/sound/rows.rs
 msgid ""
-"No input device. Plug in a microphone or headset; this page updates by "
-"itself."
+"No input device. Plug in a microphone or headset. This page updates "
+"automatically."
 msgstr ""
 
 #: crates/gui/src/widgets/sound/rows.rs
@@ -17503,7 +17550,7 @@ msgid "Add Folder…"
 msgstr ""
 
 #: crates/gui/src/widgets/wallpaper/collections.rs
-msgid "Click a picture or folder to remove it from the collection."
+msgid "Click a picture or folder to remove it from the collection"
 msgstr ""
 
 #: crates/gui/src/widgets/wallpaper/collections.rs
@@ -17523,11 +17570,11 @@ msgid "Pictures of the collection"
 msgstr ""
 
 #: crates/gui/src/widgets/wallpaper/collections.rs
-msgid "Needs systemd: without it, pictures change at login"
+msgid "Needs systemd. Without it, pictures change only at login."
 msgstr ""
 
 #: crates/gui/src/widgets/wallpaper/collections.rs
-msgid "Once per calendar day: after midnight, or at the first login of a day"
+msgid "Once per calendar day, after midnight or at the first login of a day"
 msgstr ""
 
 #: crates/gui/src/widgets/wallpaper/collections.rs
@@ -17624,7 +17671,7 @@ msgid "Default · from your config, {place}"
 msgstr ""
 
 #: crates/gui/src/widgets/wallpaper/mod.rs
-msgid "Default · sway draws no wallpaper, the screen stays black"
+msgid "Default · sway draws no wallpaper, so the display stays black"
 msgstr ""
 
 #: crates/gui/src/widgets/wallpaper/notices.rs
@@ -17700,7 +17747,7 @@ msgstr ""
 
 #: crates/gui/src/widgets/wallpaper/preview.rs
 #, rust-format
-msgid "{picture} doesn’t exist, so the screen stays black."
+msgid "{picture} doesn’t exist, so the display stays black"
 msgstr ""
 
 #: crates/gui/src/widgets/wallpaper/preview.rs
@@ -17718,7 +17765,7 @@ msgstr ""
 #: crates/gui/src/widgets/wallpaper/preview.rs
 msgid ""
 "The wallpapers set for single displays are removed, and every display shows "
-"the wallpaper set for all of them."
+"the wallpaper set for all of them"
 msgstr ""
 
 #: crates/gui/src/widgets/wallpaper/preview.rs
@@ -17740,7 +17787,7 @@ msgstr ""
 #: crates/gui/src/widgets/welcome.rs
 msgid ""
 "This screen closes by itself once the line is in your config. Until then you "
-"can look around: every page shows your current values, read-only."
+"can look around. Every page shows your current values, read-only."
 msgstr ""
 
 #: crates/gui/src/widgets/welcome.rs
@@ -17757,7 +17804,7 @@ msgstr ""
 
 #: crates/gui/src/widgets/window_presets.rs
 #, rust-format
-msgid "Applied the colors of “{preset}” to the windows."
+msgid "Applied the colors of “{preset}” to the windows"
 msgstr ""
 
 #: crates/gui/src/widgets/window_presets.rs
@@ -17769,7 +17816,7 @@ msgid "Sets every window color to this palette"
 msgstr ""
 
 #: crates/gui/src/widgets/workspace_gaps.rs
-msgid "Workspace name, e.g. 3 or 3: mail"
+msgid "Workspace name, for example 3 or 3: mail"
 msgstr ""
 
 #: crates/gui/src/widgets/workspace_gaps.rs
@@ -17777,7 +17824,7 @@ msgid "Name of the workspace to give gaps of its own"
 msgstr ""
 
 #: crates/gui/src/widgets/workspace_gaps.rs
-msgid "Add workspace"
+msgid "Add Workspace"
 msgstr ""
 
 #: crates/gui/src/widgets/workspace_gaps.rs
@@ -17815,23 +17862,23 @@ msgstr ""
 #: crates/gui/src/widgets/workspace_names.rs
 msgid ""
 "The bar shows the name in place of the number. With a name, $mod+number and "
-"$mod+Shift+number go to the named workspace; the order stays by number"
+"$mod+Shift+number go to the named workspace. The order stays by number."
 msgstr ""
 
 #: crates/gui/src/widgets/workspace_names.rs
 #, rust-format
 msgid ""
-"Your config's {keys} reach a named workspace by its number only: they open "
-"it without its name while it isn't open. Bind them to workspace number "
-"\"{name}\" to keep the name"
+"Your config's {keys} reach a named workspace by its number only, so they "
+"open it without its name while it isn't open. Bind them to workspace number "
+"\"{name}\" to keep the name."
 msgstr ""
 
 #: crates/gui/src/widgets/workspace_names.rs
 #, rust-format
 msgid ""
-"Your waybar shows the numbers only: its workspaces item has the format "
-"{format} ({place}). Use {{name}} there, or {{index}} {{name}} for both, to "
-"see the names"
+"Your waybar shows the numbers only, because its workspaces item has the "
+"format {format} at {place}. Use {{name}} there, or {{index}} {{name}} for "
+"both, to see the names."
 msgstr ""
 
 #: crates/gui/src/widgets/workspace_names.rs
@@ -17863,7 +17910,7 @@ msgid "Choose an emoji for workspace {number}"
 msgstr ""
 
 #: crates/gui/src/widgets/workspaces.rs
-msgid "The displays show here while Sway Things runs in a sway session."
+msgid "The displays show here while Sway Things runs in a sway session"
 msgstr ""
 
 #: crates/gui/src/widgets/workspaces.rs
@@ -17875,8 +17922,8 @@ msgstr ""
 #: crates/gui/src/widgets/workspaces.rs
 msgid ""
 "Click a number to send it to the next display, or drag it to another one. "
-"That makes the placement fixed: remembered for these displays, while other "
-"combinations start round robin."
+"That fixes the placement for these displays, while other combinations start "
+"round robin."
 msgstr ""
 
 #: crates/gui/src/widgets/workspaces.rs
@@ -17910,7 +17957,8 @@ msgstr ""
 
 #: crates/gui/src/widgets/xkb_options.rs
 msgid ""
-"Starts a sequence that types a special character, e.g. Compose, ', e for é"
+"Starts a sequence that types a special character, for example Compose, ', e "
+"for é"
 msgstr ""
 
 #: crates/gui/src/widgets/xkb_options.rs
@@ -17942,7 +17990,7 @@ msgid "Back to the pages"
 msgstr ""
 
 #: crates/gui/src/window.rs
-msgid "Not enabled yet: add one line to your sway config to change settings."
+msgid "Not set up yet. Add one line to your sway config to change settings."
 msgstr ""
 
 #: crates/gui/src/window.rs
@@ -17959,17 +18007,17 @@ msgstr ""
 
 #: crates/gui/src/window.rs
 msgid ""
-"Sway reads its config again. Open windows stay; the bars start again and "
+"Sway reads its config again. Open windows stay, the bars start again and "
 "exec_always lines run again."
 msgstr ""
 
 #: crates/gui/src/window.rs
 #, rust-format
 msgid ""
-"{settings} changed, which sway only reads at login: until you log in again, "
+"{settings} changed, which sway only reads at login. Until you log in again, "
 "sway reports its line as an error after the reload."
 msgid_plural ""
-"{settings} changed, which sway only reads at login: until you log in again, "
+"{settings} changed, which sway only reads at login. Until you log in again, "
 "sway reports their lines as an error after the reload."
 msgstr[0] ""
 msgstr[1] ""

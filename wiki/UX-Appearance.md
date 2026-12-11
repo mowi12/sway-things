@@ -16,7 +16,7 @@ The Windows page sets the borders, colors, gaps and title bars of tiled windows,
   any color.
 - **Gaps per workspace:** below _Outer gaps_, _Gaps per workspace_ lists the workspaces with gaps of their own: per
   workspace a heading (_Workspace 3_) with ✕, then its _Inner gaps_ and _Outer gaps_ rows, with the indicators of any
-  row. A field takes the name of a workspace to add (_3_, _3: mail_); _Add workspace_ gives it the gaps in effect for
+  row. A field takes the name of a workspace to add (_3_, _3: mail_); _Add Workspace_ gives it the gaps in effect for
   every workspace, so it starts from what it looks like now. A name sway would read as a keyword (`output`, `gaps`) is
   refused under the field. The workspace stays listed until ✕: the reset button of a row sets that gap to the one of
   every workspace and shows only while it differs. ✕ removes both values, and the workspace gets the gaps of every
@@ -72,18 +72,18 @@ PLACEMENT, ADVANCED   displays, reserved space, margins, spacing; your own style
   installed font, the caption says the icons need Font Awesome or a Nerd Font. Below the preview, while Waybar is the
   bar, a warning names each icon font the bar needs that no installed font covers: the items whose definitions show its
   icons (or the bar's font that names it), and the package that installs it on this distribution, else the font's home
-  (_The bar shows icons of Symbols Nerd Font, which isn't installed: battery, network show boxes. Install it: sudo
+  (_The bar shows icons of Symbols Nerd Font, which isn't installed, so battery, network show boxes. Install it: sudo
   pacman -S ttf-nerd-fonts-symbols_). A click on an item, or Enter on it, opens its settings. One caption below: _Sample
-  values; select an item to change it. Your scripts don't run here: their items show a sample or their name. 8 items: 2
-  at the start, 1 in the center, 5 at the end._, _Your stylesheet … can't be read, so the preview leaves it out._ when
-  it can't, and _Scroll sideways to see all of it._ when the bar is wider than the preview. A wide bar pans sideways
-  with a drag (mouse or touch; a press that moves less than a few pixels stays a click on the item), with the mouse
-  wheel (up and down move it across) and the touchpad, and the item that gets the keyboard focus with Tab scrolls into
-  view; a thin scrollbar of its own sits at the bottom edge of the preview, below the bar, never over the items. The bar
-  in words (_Left: Workspaces, Binding mode (resize). Center: …_) is the preview's accessible description, not shown.
-  With swaybar it shows what swaybar shows: the workspaces and the status command's text, in its look's colors.
+  values. Select an item to change it. Your scripts don't run here, so their items show a sample or their name. 8 items:
+  2 at the start, 1 in the center, 5 at the end_, _Your stylesheet … can't be read, so the preview leaves it out_ when
+  it can't, and _Scroll sideways to see all of it_ when the bar is wider than the preview. A wide bar pans sideways with
+  a drag (mouse or touch; a press that moves less than a few pixels stays a click on the item), with the mouse wheel (up
+  and down move it across) and the touchpad, and the item that gets the keyboard focus with Tab scrolls into view; a
+  thin scrollbar of its own sits at the bottom edge of the preview, below the bar, never over the items. The bar in
+  words (_Left: Workspaces, Binding mode (resize). Center: …_) is the preview's accessible description, not shown. With
+  swaybar it shows what swaybar shows: the workspaces and the status command's text, in its look's colors.
 - **Bar program:** one card: _Bar program: Waybar_ (or swaybar, or _No bar is set up here_), its state in one line
-  (_Runs with these settings._, _Not running; it starts with sway._, _Not installed: install the waybar package._, in
+  (_Runs with these settings_, _Not running. It starts with sway._, _Not installed. Install the waybar package._, in
   bold when it needs the user), _Change…_ (_Set Up a Bar…_ while none is), and _Details_ with how the bar runs, which
   open by themselves once when a line of the user's needs a change. The dialog offers _Waybar_ (with _Installed: Waybar
   0.16.0_ or _Not installed_), _swaybar_ and _None: keep your own bar_, each with what it can do, and before a switch
@@ -106,8 +106,8 @@ PLACEMENT, ADVANCED   displays, reserved space, margins, spacing; your own style
   and confirmed in a line once it ran. And what went wrong when it was last started. A `bar` block of the user's that
   starts swaybar next to ours is a warning with its line. If Waybar isn't installed, the state line says to install it.
 - **Your own bar:** where the user's sway config starts their bar in a `bar { … }` block before our include, the card
-  says _Your bar: your own Waybar, started by your sway config. Sway Things can show its bar instead: your config and
-  your own Waybar config stay untouched, and you can switch back at any time._ with _Use Sway Things' Bar_ (the
+  says _Your bar is your own Waybar, started by your sway config. Sway Things can show its bar instead. Your config and
+  your own Waybar config stay as they are, and you can switch back at any time._ with _Use Sway Things' Bar_ (the
   suggested button then). It stores the IDs of their bars, reloads sway, which shows Sway Things' Waybar as their first
   bar and nothing for the others. The banner says _Starting Sway Things' bar…_ until it runs, then asks _Keep this bar?
   Switching back in 15 s_ (15 s from when it shows) with _Keep_ and _Switch Back_. Without _Keep_ it switches back by
@@ -185,8 +185,8 @@ PLACEMENT, ADVANCED   displays, reserved space, margins, spacing; your own style
   they are. The basic rows fill in the advanced fields; _Save_ stores it, _Reset to Default_ goes back to waybar's
   default definition.
 - **Your own command:** a name, the program (typed, or _Choose…_ a file) and its arguments, one per line; how it runs
-  (_Every few seconds_ with what it costs, _Runs 60 times a minute_; _Once; it prints a line per update_; _When it gets
-  a signal_, with the `pkill -RTMIN+n waybar` that triggers it) and whether it prints plain text or JSON. Sway Things
+  (_Every few seconds_ with what it costs, _Runs 60 times a minute_; _Once, printing a line per update_; _When it gets a
+  signal_, with the `pkill -RTMIN+n waybar` that triggers it) and whether it prints plain text or JSON. Sway Things
   quotes each argument into Waybar's `exec`, so nothing in them is read by the shell. _Test_ runs it once, without a
   shell, with no input and a time limit, and shows the exit code, the time, what it printed, its errors and the JSON
   fields, with a warning where it takes longer than it runs every, isn't found or isn't executable. Nothing else runs it
@@ -219,6 +219,6 @@ PLACEMENT, ADVANCED   displays, reserved space, margins, spacing; your own style
   _Use on top of the look_ (`bar.style.extra_css_on`) for those who want both: on, it overrides the look; a look card
   turns it off and _Your style_ on again, swaybar's status command, and _Files Sway Things writes_ with _Show Files…_:
   Waybar's `config.jsonc`, `style.css` and `theme.css` read-only, a tab each with the path and _Copy Path_ (with
-  swaybar, `75-bar.conf` in _Generated config_).
+  swaybar, `75-bar.conf` in _Generated Config_).
 - **Applied:** at once, as everywhere: Waybar reads its files again (only the Waybar that runs ours), swaybar changes
   live. Handing the bar back hides swaybar until sway reloads, and ends the Waybar Sway Things started.

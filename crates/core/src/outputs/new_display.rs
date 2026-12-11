@@ -94,7 +94,9 @@ impl Question {
     /// The text of the notification.
     pub fn body(&self) -> Text {
         Text::new(msg!(
-            "Mirror shows the same picture as {source} on it, and so does a click on this notification; Extend makes it part of the desktop. Sway Things remembers your choice for these displays."
+            "“Mirror” shows the same picture as {source} on it, as does a click on this \
+             notification. “Extend” makes it part of the desktop. Sway Things remembers your \
+             choice for these displays."
         ))
         .arg("source", &self.source_label)
     }

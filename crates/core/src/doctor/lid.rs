@@ -34,7 +34,7 @@ impl<V: Validate> Checkup<'_, V> {
                 )
                 .with_hint(msg!(
                     "Remove that line to have Sway Things turn the built-in display off with the \
-                     lid, or switch it off."
+                     lid, or turn the setting off."
                 ))
                 .at(&line.file, line.line)
                 .for_setting(key, None),
@@ -57,8 +57,8 @@ impl<V: Validate> Checkup<'_, V> {
                     .text("action", action.text()),
                 )
                 .with_hint(msg!(
-                    "Set HandleLidSwitchDocked=ignore: Change… under Lid and Power Button on the \
-                     Power & Battery page gives the command."
+                    "Set HandleLidSwitchDocked=ignore. “Change…” under “Lid and Power Button” on \
+                     the Power & Battery page shows the command."
                 ))
                 .for_setting(key, None),
             );

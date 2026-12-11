@@ -91,7 +91,7 @@ impl AddDialog {
             .build();
         content.append(&scroller);
 
-        let by_address = small_heading(tr(msg!("Or add one by its address")));
+        let by_address = small_heading(tr(msg!("Or Add One by Its Address")));
         by_address.set_margin_top(8);
         content.append(&by_address);
         let address = gtk::Entry::builder()
@@ -110,7 +110,8 @@ impl AddDialog {
         content.append(&line);
         content.append(&dim(tr(msg!(
             "A host name, an IP address, or an ipp:// or ipps:// address. The printer must be \
-             driverless (IPP Everywhere or AirPrint); for others, use Advanced… on the page."
+             driverless, with IPP Everywhere or AirPrint. For other printers, use “Advanced…” on \
+             the page."
         ))));
 
         let status = crate::widgets::text::wrapped("");
@@ -321,7 +322,7 @@ impl AddDialog {
         self.state.spinner.set_visible(false);
         self.state
             .hint
-            .set_text(tr(msg!("Click a printer to add it.")));
+            .set_text(tr(msg!("Click a printer to add it")));
         rows.insert(found.key.clone(), (row, found));
     }
 

@@ -154,7 +154,7 @@ impl Model {
         let mut keyboards = sessions.keyboards();
         if !keyboards.in_session() {
             self.emit_problem(tr(msg!(
-                "The layout can only be switched in a running sway session."
+                "The layout can only be switched in a running sway session"
             )));
             return;
         }
@@ -191,7 +191,7 @@ impl Model {
         }
         if let Some(error) = errors.displays {
             self.emit_problem(&trf(
-                msg!("The displays weren\u{2019}t reset: {error}."),
+                msg!("The displays weren\u{2019}t reset: {error}"),
                 &[("error", &error.text().translated())],
             ));
         }
@@ -442,7 +442,7 @@ impl Model {
             (SessionOp::TryRestore(id), Ok(_)) => {
                 if let Err(error) = applier.try_restore(&id).await {
                     self.emit_problem(&trf(
-                        msg!("The snapshot wasn’t restored: {error}."),
+                        msg!("The snapshot wasn’t restored: {error}"),
                         &[("error", &error.text().translated())],
                     ));
                 }
@@ -450,7 +450,7 @@ impl Model {
             (SessionOp::TryImport(text), Ok(_)) => {
                 if let Err(error) = applier.try_import(&text).await {
                     self.emit_problem(&trf(
-                        msg!("The settings weren’t imported: {error}."),
+                        msg!("The settings weren’t imported: {error}"),
                         &[("error", &error.text().translated())],
                     ));
                 }
@@ -527,7 +527,7 @@ impl Model {
         match applier.reload_sway(access).await {
             Ok(persisted) => self.emit_persisted(&persisted),
             Err(error) => self.emit_problem(&trf(
-                msg!("Sway wasn’t reloaded: {error}."),
+                msg!("Sway wasn’t reloaded: {error}"),
                 &[("error", &error.text().translated())],
             )),
         }

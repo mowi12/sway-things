@@ -398,7 +398,7 @@ fn report(window: &gtk::Window, error: &str) {
 fn staged(path: &Path) -> Result<std::path::PathBuf, String> {
     let name = path
         .file_name()
-        .ok_or_else(|| tr(msg!("That isn't a file name.")).to_owned())?
+        .ok_or_else(|| tr(msg!("That isn't a file name")).to_owned())?
         .to_string_lossy();
     let process = std::process::id();
     let mut last = String::new();

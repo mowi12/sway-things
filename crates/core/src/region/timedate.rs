@@ -180,7 +180,7 @@ pub(super) async fn connect(bus: &Bus, gone: fn() -> Text) -> Result<Connection,
         Some(Ok(connection)) => Ok(connection),
         Some(Err(error)) => Err(match bus {
             Bus::Address(address) => unavailable(address, &error),
-            _ => Error::Unavailable(Text::new(msg!("no bus ({error})")).arg("error", error)),
+            _ => Error::Unavailable(Text::new(msg!("no bus: {error}")).arg("error", error)),
         }),
     }
 }
@@ -192,7 +192,7 @@ fn gone() -> Text {
 
 fn unavailable(address: &str, error: &zbus::Error) -> Error {
     Error::Unavailable(
-        Text::new(msg!("no bus at {address} ({error})"))
+        Text::new(msg!("no bus at {address}: {error}"))
             .arg("address", address)
             .arg("error", error),
     )

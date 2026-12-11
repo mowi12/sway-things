@@ -52,9 +52,9 @@
   `Applier::try_risky_reset`) and a toggle for the host overlay (`Model::move_to`). A conflict comes from
   `conflict::Report` (`Model::report`) while the value is stored: the line that wins over it (`overriding`), else the
   last one it made dead (`overridden`), shown as a badge and a ⋮ `MenuButton` whose popover has the line and _Let my
-  config win_ (`Applier::let_config_win`), _Open config in editor_ (see [Editor](Reading-Sway.md#editor)) and _Copy
+  config win_ (`Applier::let_config_win`), _Open Config in Editor_ (see [Editor](Reading-Sway.md#editor)) and _Copy
   line_. What the compositor lacks is a badge too, and so is "Applies after reload" for a setting sway only reads from
-  its config. The page header's _Reset page…_ (`Model::page_reset`, `Model::reset_page`) asks with a `gtk::AlertDialog`
+  its config. The page header's _Reset Page…_ (`Model::page_reset`, `Model::reset_page`) asks with a `gtk::AlertDialog`
   and resets every stored value of the page except those of risky settings. A page with a body of its own (Wallpaper)
   adds it with `PageView::add_page_reset`.
 - **Per-device sections:** each run of sections of one input type starts with a `DeviceSelector` row (all devices of the

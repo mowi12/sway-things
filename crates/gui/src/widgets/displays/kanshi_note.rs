@@ -75,8 +75,8 @@ fn without_kanshi(look: &crate::model::KanshiLook) -> Option<(String, bool)> {
     } else if !look.installed {
         Some((
             tr(msg!(
-                "With kanshi installed, each combination of displays is remembered and comes \
-                 back on its own."
+                "With kanshi installed, each combination of displays is remembered and comes back \
+                 automatically"
             ))
             .to_owned(),
             false,
@@ -156,9 +156,9 @@ pub(super) fn kanshi_says(
     if let Some(file) = &look.foreign {
         let text = trf(
             msg!(
-                "Nothing set here is remembered: {file} wasn\u{2019}t made by Sway Things, so \
-                 it is left alone and kanshi never sees the arrangement. Move that file away, \
-                 then change something here."
+                "Nothing set here is remembered, because {file} wasn\u{2019}t made by Sway Things \
+                 and kanshi never sees the arrangement. Move that file away, then change something \
+                 here."
             ),
             &[("file", file)],
         );
@@ -171,9 +171,9 @@ pub(super) fn kanshi_says(
             Some((
                 trf(
                     msg!(
-                        "The line of Sway Things isn\u{2019}t at the top of your kanshi config: \
-                     {name} comes before it and wins over the arrangement made here whenever \
-                     its displays are connected."
+                        "The line of Sway Things isn\u{2019}t at the top of your kanshi config. \
+                         {name} comes before it and wins over the arrangement made here whenever \
+                         its displays are connected."
                     ),
                     &[("name", &quoted(&above))],
                 ),
@@ -185,9 +185,8 @@ pub(super) fn kanshi_says(
             Some((
                 trf(
                     msg!(
-                        "Changes here don\u{2019}t last: your kanshi profile {name} sets up \
-                         these displays, as it comes before the line of Sway Things in your \
-                         kanshi config."
+                        "Changes here don\u{2019}t last, because your kanshi profile {name} comes \
+                         before the line of Sway Things and sets up these displays"
                     ),
                     &[("name", &quoted(&names))],
                 ),
@@ -202,14 +201,14 @@ pub(super) fn kanshi_says(
         sway_things_core::sway_outputs::Displays::Kanshi { start } => {
             let text = if start && !look.runs {
                 msg!(
-                    "Each combination of displays is remembered: kanshi brings this \
-                     arrangement back whenever these displays are connected together. kanshi \
-                     starts with your next login."
+                    "Each combination of displays is remembered. kanshi brings this arrangement \
+                     back whenever these displays are connected together. It starts with your next \
+                     login."
                 )
             } else {
                 msg!(
-                    "Each combination of displays is remembered: kanshi brings this \
-                     arrangement back whenever these displays are connected together."
+                    "Each combination of displays is remembered. kanshi brings this arrangement \
+                     back whenever these displays are connected together."
                 )
             };
             Some((tr(text).to_owned(), false))
