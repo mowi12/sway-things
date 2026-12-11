@@ -143,7 +143,9 @@ Setting::toggle("input.touchpad.tap", Page::MouseTouchpad, false)
   Pages are found by name whether they have settings or not.
 - **Pages:** `Page::ALL` lists every page of the app in sidebar order, each with its id, sidebar group (`Group`), title
   and one-line description. The id is what deep links and the CLI use (`sway-things open mouse-touchpad`). Every setting
-  names its page, and the registry lists the settings in page order.
+  names its page, and the registry lists the settings in page order. `Page::links` names the settings of other pages a
+  page points to (Accessibility: the cursor size, the text size, the key repeat delay); a test checks that each exists
+  and is on another page.
 - **Deep links:** `Link::parse` reads a link as a page id (`keyboard`) or the key of a setting
   (`input.keyboard.repeat_rate`), which opens the setting's page at its row; keys contain dots, page ids don't. An
   unknown page is a `LinkError` that lists the page ids, an unknown key one that lists the keys it comes closest to

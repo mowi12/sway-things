@@ -143,7 +143,8 @@ pub const XKB_VARIANT: &str = "input.keyboard.xkb_variant";
 pub const XKB_MODEL: &str = "input.keyboard.xkb_model";
 /// The XKB options.
 pub const XKB_OPTIONS: &str = "input.keyboard.xkb_options";
-const REPEAT_DELAY: &str = "input.keyboard.repeat_delay";
+/// How long a key is held before it repeats.
+pub const REPEAT_DELAY: &str = "input.keyboard.repeat_delay";
 const REPEAT_RATE: &str = "input.keyboard.repeat_rate";
 const XKB_NUMLOCK: &str = "input.keyboard.xkb_numlock";
 const XKB_CAPSLOCK: &str = "input.keyboard.xkb_capslock";

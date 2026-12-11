@@ -32,6 +32,7 @@
 //! # Ok::<(), Box<dyn std::error::Error>>(())
 //! ```
 
+pub mod accessibility;
 pub mod app;
 pub mod apps;
 pub mod bar;
@@ -117,6 +118,7 @@ static BUILTIN: LazyLock<Registry> = LazyLock::new(|| {
     settings.extend(idle::settings());
     settings.extend(lock_screen::settings());
     settings.extend(region::settings());
+    settings.extend(accessibility::settings());
     settings.extend(environment::settings());
     settings.extend(app::settings());
     Registry::new(settings)

@@ -61,7 +61,7 @@ pub use sway_things_core::apps::autostart::Start;
 use sway_things_core::conflict::{Known, Report};
 use sway_things_core::devices::Devices;
 use sway_things_core::generate::{self, GeneratedFile, Locations, OnDisk, SwayValidator};
-use sway_things_core::gsettings::{GSettingsStore, INTERFACE};
+use sway_things_core::gsettings::{A11Y_INTERFACE, GSettingsStore, INTERFACE};
 use sway_things_core::include::{IncludeStatus, IncludeWatch, ReadOnly};
 use sway_things_core::ipc::Compositor;
 use sway_things_core::live::Waiting;
@@ -258,9 +258,9 @@ mod imp {
         pub(super) save_planned: Cell<bool>,
         /// Counts the changes of the outputs, so only the last one has the pictures looked at.
         pub(super) outputs_seen: Cell<u64>,
-        /// The GSettings schema the Apps Look & Feel page shows, watched for changes made with
-        /// other tools.
-        pub(super) desktop_watch: RefCell<Option<gtk::gio::Settings>>,
+        /// The GSettings schemas Apps Look & Feel and Accessibility show, watched for changes
+        /// made with other tools.
+        pub(super) desktop_watch: RefCell<Vec<gtk::gio::Settings>>,
         /// Where programs are looked for, a list like `$PATH`: `$PATH` itself unless a test
         /// sets its own.
         pub(super) search_path: RefCell<Option<std::ffi::OsString>>,
@@ -442,24 +442,32 @@ impl Model {
         }
     }
 
-    /// Follows `org.gnome.desktop.interface`, so a theme, font or style changed with another tool
-    /// shows at once. Nothing if the schema isn't installed. Not in tests, which never read the
-    /// user's GSettings.
+    /// Follows `org.gnome.desktop.interface` and `org.gnome.desktop.a11y.interface`, so a theme,
+    /// font, style or aid changed with another tool shows at once. Nothing for a schema that isn't
+    /// installed. Not in tests, which never read the user's GSettings.
     fn watch_desktop(&self) {
-        let Some(schema) = gtk::gio::SettingsSchemaSource::default()
-            .and_then(|source| source.lookup(INTERFACE, true))
-        else {
+        let Some(source) = gtk::gio::SettingsSchemaSource::default() else {
             return;
         };
-        let settings =
-            gtk::gio::Settings::new_full(&schema, gtk::gio::SettingsBackend::NONE, None::<&str>);
-        let model = self.downgrade();
-        settings.connect_changed(None, move |_, _| {
-            if let Some(model) = model.upgrade() {
-                model.emit_changed();
-            }
-        });
-        self.imp().desktop_watch.replace(Some(settings));
+        let watches = [INTERFACE, A11Y_INTERFACE]
+            .into_iter()
+            .filter_map(|id| source.lookup(id, true))
+            .map(|schema| {
+                let settings = gtk::gio::Settings::new_full(
+                    &schema,
+                    gtk::gio::SettingsBackend::NONE,
+                    None::<&str>,
+                );
+                let model = self.downgrade();
+                settings.connect_changed(None, move |_, _| {
+                    if let Some(model) = model.upgrade() {
+                        model.emit_changed();
+                    }
+                });
+                settings
+            })
+            .collect();
+        self.imp().desktop_watch.replace(watches);
     }
 
     /// Why the settings couldn't be loaded, if they couldn't.

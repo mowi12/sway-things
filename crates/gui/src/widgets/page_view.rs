@@ -776,6 +776,18 @@ fn test_area_section(model: &Model, body: &gtk::Box) -> Section {
     section
 }
 
+/// The "On Other Pages" section of `page`, with a row per setting of another page it points
+/// to ([`Page::links`]), last on the page. `None` if it points to none.
+fn links_section(model: &Model, page: Page, body: &gtk::Box) -> Option<Section> {
+    let title = msg!("On Other Pages");
+    let list = super::links::list(page, tr(title))?;
+    let section = Section::new(model, page, title.msgid(), tr(title), false);
+    section.body.append(&list);
+    body.append(&section.header);
+    body.append(&section.body);
+    Some(section)
+}
+
 /// Adds a new section, with its `heading` and `list`, to the open group of the input type
 /// `kind`, or starts a group for it (with its hint in `body`); a section of settings for the
 /// whole session closes the open group.

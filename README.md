@@ -124,7 +124,8 @@ Battery** and **Lock Screen** (v0.8, as one page, Power & Lock). The other pages
 - **Power & Battery:** power profile, battery and charge limit, what the lid and the power button do
 - **Lock Screen:** locking, turning the screens off and suspending after a while, the lock screen's look
 - **Region & Time:** time zone, automatic time and time zone, language and formats
-- **Accessibility**
+- **Accessibility:** high contrast, status shapes, animations, scrollbars, the blinking text cursor; the way to a larger
+  cursor, larger text and key repeat
 - **Environment:** Wayland variables for older apps, environment variables, the XDG portal check, screen sharing
 - **About & Maintenance:** system details, dependency check, generated config, export / import
 

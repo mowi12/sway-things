@@ -213,7 +213,8 @@ impl Unit {
 /// A GSettings key a setting is copied to, for the apps that read it instead of asking sway: the
 /// cursor theme of GTK apps, their theme, fonts and light or dark style. A text or a choice maps
 /// to a string key (an enum key takes the choice's id), a whole number to an integer key, a
-/// decimal to a double key.
+/// decimal to a double key, a switch to a boolean key. A switch takes the key as it is: it is on
+/// when the key is true.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct GSettingsKey {
     /// The schema, e.g. `org.gnome.desktop.interface`.

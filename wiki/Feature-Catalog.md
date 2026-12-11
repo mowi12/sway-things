@@ -473,9 +473,14 @@ One switch starts swayidle for every step, so suspending after a while is here t
 
 ### Accessibility
 
-- [x] 🟢 Large cursor (→ Cursor & Tablet)
-- [x] 🟢 Larger text (→ Apps Look & Feel)
-- [x] 🟢 Slow keys / repeat tuning (→ Keyboard)
+- [x] 🟢 High contrast (`org.gnome.desktop.a11y.interface high-contrast`), for libadwaita apps
+- [x] 🟢 Status shapes on switches and other controls (`show-status-shapes`), for GTK apps
+- [x] 🟢 Animations (`org.gnome.desktop.interface enable-animations`), hidden scrollbars (`overlay-scrolling`) and the
+      blinking text cursor (`cursor-blink`), for GTK apps
+- [x] 🟢 A note when no Settings portal passes them on, which GTK 4.22 and later need
+- [x] 🟢 Large cursor (→ Cursor & Tablet), larger text (→ Apps Look & Feel), slow keys / repeat tuning (→ Keyboard):
+      rows that open them there
+- ~~🟢 Locate pointer, screen reader switch~~: only GNOME Shell acts on `locate-pointer` and `screen-reader-enabled`
 - **Not possible on sway:** sticky keys, color inversion, zoom/magnifier
 
 ### Environment

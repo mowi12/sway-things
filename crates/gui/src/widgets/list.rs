@@ -91,6 +91,15 @@ pub fn plain_row(row: &gtk::ListBoxRow) {
     row.set_focusable(false);
 }
 
+/// The sign at the end of a line that opens a dialog or another page.
+pub fn chevron() -> gtk::Image {
+    let next = gtk::Image::from_icon_name("go-next-symbolic");
+    next.set_accessible_role(gtk::AccessibleRole::Presentation);
+    next.add_css_class(style::DIM);
+    next.set_valign(gtk::Align::Center);
+    next
+}
+
 /// A row with `title` above `subtitle` on the left and `controls` on the right.
 pub fn row(title: &gtk::Label, subtitle: &gtk::Label, controls: &[&gtk::Widget]) -> gtk::Box {
     for label in [title, subtitle] {

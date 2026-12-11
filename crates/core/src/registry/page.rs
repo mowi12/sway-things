@@ -269,9 +269,24 @@ impl Page {
             }
             Self::BrightnessNightLight => msg!("Screen brightness and color temperature"),
             Self::RegionTime => msg!("Time zone, language and formats"),
-            Self::Accessibility => msg!("Larger cursor, larger text and key repeat"),
+            Self::Accessibility => {
+                msg!("High contrast, animations, scrollbars and the text cursor")
+            }
             Self::Environment => msg!("Environment variables and Wayland compatibility"),
             Self::About => msg!("Versions, config check, history and Sway Things preferences"),
+        }
+    }
+
+    /// The settings of other pages the page points to, by key: each gets a row that opens it
+    /// there. Accessibility points to the larger cursor, the larger text and the key repeat.
+    pub const fn links(self) -> &'static [&'static str] {
+        match self {
+            Self::Accessibility => &[
+                super::cursor::SIZE,
+                super::look::TEXT_SCALE,
+                super::input::REPEAT_DELAY,
+            ],
+            _ => &[],
         }
     }
 
@@ -332,7 +347,7 @@ mod tests {
     use std::collections::HashSet;
 
     use super::{Group, Page};
-    use crate::registry::Registry;
+    use crate::registry::{Registry, Setting};
 
     #[test]
     fn ids_are_unique_kebab_case_and_round_trip() {
@@ -382,5 +397,17 @@ mod tests {
             .map(|setting| position(setting.page()))
             .collect();
         assert!(positions.is_sorted(), "settings aren't in page order");
+    }
+
+    #[test]
+    fn links_open_settings_of_other_pages() {
+        for page in Page::ALL {
+            for key in page.links() {
+                let setting = Registry::builtin().get(key);
+                assert!(setting.is_some(), "{page:?} links to unknown {key}");
+                assert_ne!(setting.map(Setting::page), Some(page), "{key}");
+            }
+        }
+        assert_eq!(Page::Accessibility.links().len(), 3);
     }
 }

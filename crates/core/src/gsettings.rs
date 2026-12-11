@@ -42,11 +42,13 @@ use crate::msg;
 use crate::registry::{GSettingsKey, Kind, Setting, Value};
 use crate::state::State;
 
+pub use crate::registry::accessibility::A11Y_INTERFACE;
 pub use crate::registry::look::INTERFACE;
 
 /// Where settings are copied to.
 pub trait GSettingsStore: fmt::Debug {
-    /// Sets `key` to `value`: a text to a string key, a whole number to an integer key.
+    /// Sets `key` to `value`: a text to a string key, a whole number to an integer key, a switch
+    /// to a boolean key.
     ///
     /// # Errors
     ///
@@ -61,7 +63,8 @@ pub trait GSettingsStore: fmt::Debug {
     fn reset(&self, key: GSettingsKey) -> Result<(), GSettingsError>;
 
     /// The value `key` has now, set by anyone or its schema default: a string as a text, an
-    /// integer as a whole number, a double as a decimal. `None` if it can't be read.
+    /// integer as a whole number, a double as a decimal, a boolean as a switch's value. `None` if
+    /// it can't be read.
     fn value(&self, key: GSettingsKey) -> Option<Value>;
 
     /// Checks that `key` can take `value`, without writing it.
@@ -191,6 +194,7 @@ impl Gio {
             Value::Decimal(number) if value_type == *gio::glib::VariantTy::DOUBLE => {
                 number.to_variant()
             }
+            Value::Bool(on) if value_type == *gio::glib::VariantTy::BOOLEAN => on.to_variant(),
             _ => return Err(GSettingsError::WrongType { key }),
         };
         if !schema_key.range_check(&variant) {
@@ -239,6 +243,7 @@ impl GSettingsStore for Gio {
                     .map(|number| Value::Integer(number.into()))
             })
             .or_else(|| variant.get::<f64>().map(Value::Decimal))
+            .or_else(|| variant.get::<bool>().map(Value::Bool))
     }
 }
 
@@ -285,7 +290,9 @@ impl GSettingsStore for MemoryGSettings {
         // As GSettings keeps them: a choice is the string of an enum key.
         let value = match value {
             Value::Choice(id) => Value::Text(id.clone()),
-            Value::Text(_) | Value::Integer(_) | Value::Decimal(_) => value.clone(),
+            Value::Text(_) | Value::Integer(_) | Value::Decimal(_) | Value::Bool(_) => {
+                value.clone()
+            }
             _ => return Err(GSettingsError::WrongType { key }),
         };
         self.values

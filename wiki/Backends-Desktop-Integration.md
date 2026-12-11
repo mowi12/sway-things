@@ -9,15 +9,20 @@ Some apps don't ask sway: GTK apps take their cursor theme and size from `org.gn
 libadwaita and the browsers their theme, icons, fonts, text size and light or dark style. A setting with a GSettings key
 (`Setting::gsettings`) is copied there by `crates/core/src/gsettings.rs`, through GIO, so the schema and the backend
 (dconf) are the desktop's. The schema is looked up first, so a missing one is an error, not an abort. A text or a choice
-goes to a string key (an enum key takes the choice's id), a whole number to an integer key, a decimal to a double key.
+goes to a string key (an enum key takes the choice's id), a whole number to an integer key, a decimal to a double key. A
+setting takes its key as it is: its name says what the key turns on, and its default is the schema's. A key that is on
+by default is a switch that starts on (`enable-animations` is _Animations_, not _Reduce animations_), so the row,
+`sway-things get` and `gsettings get` always say the same.
 
-- **Only in GSettings:** the settings of Apps Look & Feel (`look.*`) have no sway directive. Without a stored value,
-  their row and `sway-things get` show what GSettings has now (`SettingView::with_desktop`, source _GSettings_), so a
-  theme picked with another tool is what the page says; the app follows changes of the schema while it runs. A change of
-  the cursor theme shows sway's value, not GTK's, since sway draws the cursor. GTK 4, libadwaita and the browsers learn
-  the style only from the Settings portal, so the page tells to install xdg-desktop-portal-gtk when no portal reports
+- **Only in GSettings:** the settings of Apps Look & Feel (`look.*`) and Accessibility (`accessibility.*`, also in
+  `org.gnome.desktop.a11y.interface`) have no sway directive. Without a stored value, their row and `sway-things get`
+  show what GSettings has now (`SettingView::with_desktop`, source _GSettings_), so a theme picked with another tool is
+  what the page says; the app follows changes of the schema while it runs. A change of the cursor theme shows sway's
+  value, not GTK's, since sway draws the cursor. GTK 4, libadwaita and the browsers learn the style only from the
+  Settings portal, so the page tells to install xdg-desktop-portal-gtk when no portal reports
   `org.freedesktop.appearance` `color-scheme` ([XDG desktop portals](#xdg-desktop-portals)), and when the schema itself
-  is missing.
+  is missing. GTK 4.22 and later read every key only from the portal, so Accessibility shows the same note, worded for
+  its settings; libadwaita still reads high contrast from GSettings without one.
 
 - **After each change** (set, reset, "Let my config win", a settings file changed on disk) the `Applier` copies the
   settings of the changed directive: a stored value is written, and once nothing is stored the key is reset to its
