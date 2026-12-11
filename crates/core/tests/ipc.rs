@@ -19,7 +19,7 @@ use sway_things_core::command::{
     Color, Criteria, CriteriaKey, SwayCmd, SwayText, behavior, effects, window,
 };
 use sway_things_core::devices::{Device, DeviceWatch};
-use sway_things_core::ipc::types::{Event, EventType, Node, NodeType};
+use sway_things_core::ipc::types::{Event, EventType, Node, NodeBorder, NodeType};
 use sway_things_core::ipc::{Client, Compositor, IpcError, Unmet};
 use sway_things_core::version::SwayVersion;
 
@@ -128,7 +128,8 @@ fn window_of<'a>(tree: &'a Node, app_id: &str) -> Option<&'a Node> {
 }
 
 /// Opens a foot window of `app_id`, returns the width of the border sway's rules gave it, and
-/// closes it again.
+/// closes it again. The rules of the tests set a `pixel` border: sway lists a new window before it
+/// commits it, and reports the border of the committed state, `none` until then.
 async fn new_window_border(sway: &mut Client, app_id: &str) -> Result<i32> {
     sway.run(&SwayCmd::exec(
         SwayText::new(format!("foot --app-id={app_id} sleep 60"))?,
@@ -136,7 +137,9 @@ async fn new_window_border(sway: &mut Client, app_id: &str) -> Result<i32> {
     ))
     .await?;
     let (id, width) = loop {
-        if let Some(window) = window_of(&sway.tree().await?, app_id) {
+        let tree = sway.tree().await?;
+        let committed = window_of(&tree, app_id).filter(|window| window.border != NodeBorder::None);
+        if let Some(window) = committed {
             break (window.id, window.current_border_width);
         }
         Timer::after(Duration::from_millis(50)).await;
