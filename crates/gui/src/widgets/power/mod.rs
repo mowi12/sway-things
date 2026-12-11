@@ -26,10 +26,10 @@ use sway_things_core::registry::{Registry, Value};
 use self::idle::IdleSection;
 use self::lock_screen::LockScreenSection;
 use self::logind::LogindSection;
-use crate::i18n::{msg, msg_plural, ntrf, tr, trf};
+use crate::i18n::{msg, msg_plural, ntrf, tr, tr_rich, trf, trf_rich};
 use crate::model::Model;
 use crate::style;
-use crate::widgets::list::{heading, hint, list_row, row, section, set_hint};
+use crate::widgets::list::{heading, hint, list_row, row, section, set_hint, set_rich_hint};
 use crate::widgets::live::follow_changes;
 use crate::widgets::message;
 
@@ -571,7 +571,7 @@ impl ProfileSection {
                 set_hint(&inner.notes, None);
             }
             Err(error) => {
-                set_hint(&inner.error, Some(&error.text().translated()));
+                set_rich_hint(&inner.error, Some(&error.text().rich()));
             }
         }
         inner.updating.set(false);
@@ -980,7 +980,7 @@ impl BatteryView {
                 .map(|file| file.display().to_string())
                 .collect();
             let elsewhere = match () {
-                () if !others.is_empty() => Some(trf(
+                () if !others.is_empty() => Some(trf_rich(
                     // TRANSLATORS: The charge limit is written by a file of the system at boot,
                     // such as /etc/tmpfiles.d/battery.conf or /etc/tlp.conf.
                     msg!(
@@ -989,20 +989,17 @@ impl BatteryView {
                     ),
                     &[("file", &others.join(", "))],
                 )),
-                () if limit.ours() => Some(trf(
+                () if limit.ours() => Some(trf_rich(
                     msg!("Set with “Change…” in {file}, at every start"),
                     &[("file", &sway_things_core::power::LIMIT_FILE)],
                 )),
-                () if limit.set_elsewhere() => Some(
-                    tr(msg!(
-                        "Set outside Sway Things. Change it where it was set, because switching it \
-                         here would undo it."
-                    ))
-                    .to_owned(),
-                ),
+                () if limit.set_elsewhere() => Some(tr_rich(msg!(
+                    "Set outside Sway Things. Change it where it was set, because switching it \
+                     here would undo it."
+                ))),
                 () => None,
             };
-            set_hint(&self.limit_note, elsewhere.as_deref());
+            set_rich_hint(&self.limit_note, elsewhere.as_ref());
             self.change.set_visible(limit.supply.is_some());
             self.current.replace(Some(limit.clone()));
             let text = match (limit.start, limit.end) {

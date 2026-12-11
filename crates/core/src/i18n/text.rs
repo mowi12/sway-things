@@ -12,7 +12,8 @@
 
 use std::fmt;
 
-use super::{Msg, MsgPlural, TRANSLATIONS, Translations, fill};
+use super::fill::{fill_with, is_verbatim};
+use super::{Msg, MsgPlural, Rich, TRANSLATIONS, Translations};
 
 /// A message with its values, in English or in the user's language when it is shown.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -95,21 +96,27 @@ impl Text {
 
     /// The English text: for logs, `--json` and ids.
     pub fn english(&self) -> String {
-        self.render(None)
+        self.render(None, false).into_text()
     }
 
     /// The text in the user's language: for display. English if there is no translation or
     /// [`init`](super::init) wasn't called.
     pub fn translated(&self) -> String {
-        self.render(TRANSLATIONS.get())
+        self.render(TRANSLATIONS.get(), false).into_text()
+    }
+
+    /// [`Text::translated`] with its verbatim parts marked and their backticks left out, for the
+    /// app to set them apart.
+    pub fn rich(&self) -> Rich {
+        self.render(TRANSLATIONS.get(), true)
     }
 
     /// The text in the languages of `translations`, English where they have none.
     pub fn translated_with(&self, translations: &Translations) -> String {
-        self.render(Some(translations))
+        self.render(Some(translations), false).into_text()
     }
 
-    fn render(&self, translations: Option<&Translations>) -> String {
+    fn render(&self, translations: Option<&Translations>, backticks: bool) -> Rich {
         let template = match &self.message {
             Message::One(msg) => translations
                 .and_then(|translations| translations.get(msg.msgid()))
@@ -119,31 +126,27 @@ impl Text {
                     translations.get_plural(msg.singular(), u64::try_from(*n).unwrap_or(u64::MAX))
                 })
                 .unwrap_or(msg.english(*n)),
-            Message::Data(text) => return text.clone(),
+            Message::Data(text) => return Rich::plain(text.clone()),
             Message::Join(texts, separator) => {
-                return texts
-                    .iter()
-                    .map(|text| text.render(translations))
-                    .collect::<Vec<_>>()
-                    .join(separator);
+                let mut joined = Rich::default();
+                for (index, text) in texts.iter().enumerate() {
+                    if index > 0 {
+                        joined.push(separator, false);
+                    }
+                    joined.append(&text.render(translations, backticks), false);
+                }
+                return joined;
             }
         };
-        let values: Vec<(&str, String)> = self
-            .args
-            .iter()
-            .map(|(name, value)| {
-                let value = match value {
-                    Value::Data(data) => data.clone(),
-                    Value::Text(text) => text.render(translations),
-                };
-                (*name, value)
-            })
-            .collect();
-        let args: Vec<(&str, &dyn fmt::Display)> = values
-            .iter()
-            .map(|(name, value)| (*name, value as &dyn fmt::Display))
-            .collect();
-        fill(template, &args)
+        fill_with(template, backticks, |name, filled, code| {
+            let (_, value) = self.args.iter().find(|(arg, _)| *arg == name)?;
+            let verbatim = code || is_verbatim(name);
+            match value {
+                Value::Data(data) => filled.push(data, verbatim),
+                Value::Text(text) => filled.append(&text.render(translations, backticks), verbatim),
+            }
+            Some(())
+        })
     }
 }
 
@@ -155,6 +158,8 @@ impl From<Msg> for Text {
 
 #[cfg(test)]
 mod tests {
+    use std::ops::Range;
+
     use super::Text;
     use crate::i18n::{DOMAIN, Msg, MsgPlural, Translations, write_mo};
 
@@ -231,6 +236,18 @@ mod tests {
             text.english(),
             "Add this line:\n\n    include ~/.config/sway/sway-things/*.conf"
         );
+    }
+
+    #[test]
+    fn nested_texts_keep_their_verbatim_parts() {
+        let cause = Text::new(Msg::new("{file} is missing")).arg("file", "a.conf");
+        let text = Text::new(Msg::new("{name}: {cause}"))
+            .arg("name", "x")
+            .text("cause", cause);
+        let rich = text.rich();
+        assert_eq!(rich.text(), "x: a.conf is missing");
+        assert_eq!(rich.verbatim(), &[Range { start: 3, end: 9 }]);
+        assert_eq!(text.english(), "x: a.conf is missing");
     }
 
     #[test]

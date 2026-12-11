@@ -17,7 +17,7 @@ use sway_things_core::registry::environment::{SCREENCAST_CHOOSER, SCREENCAST_OUT
 use sway_things_core::registry::{Kind, Setting};
 
 use super::{DIRS, tilde};
-use crate::i18n::{Msg, msg, tr, trf};
+use crate::i18n::{Msg, msg, tr, trf_rich};
 use crate::model::Model;
 use crate::style;
 use crate::widgets::{CopyBlock, SettingRow};
@@ -171,7 +171,7 @@ fn fill(notes: &gtk::Box, model: &Model) {
         .state()
         .map_or(Chooser::Default, |state| Chooser::of(&state));
     if let Some(users) = screencast::users_config(&dirs) {
-        notes.append(&line(&trf(
+        notes.append(&line(trf_rich(
             msg!("{file} is your own and decides how to choose. It stays as it is."),
             &[("file", &tilde(&users))],
         )));
@@ -202,7 +202,7 @@ fn fill(notes: &gtk::Box, model: &Model) {
         }
         if chooser != Chooser::Default {
             if let Some(system) = screencast::shadowed(&dirs) {
-                notes.append(&line(&trf(
+                notes.append(&line(trf_rich(
                     msg!("Replaces {file} of the system for xdg-desktop-portal-wlr"),
                     &[("file", &system.display())],
                 )));
@@ -223,7 +223,7 @@ fn fill(notes: &gtk::Box, model: &Model) {
 }
 
 /// A line of text, dim.
-fn line(said: &str) -> gtk::Widget {
+fn line(said: impl Into<crate::i18n::Rich>) -> gtk::Widget {
     let label = crate::widgets::text::dim(said);
     label.upcast()
 }

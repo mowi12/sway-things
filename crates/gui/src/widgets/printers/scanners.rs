@@ -308,7 +308,7 @@ impl PrintersPage {
         for hint in &found.hints {
             parts.hints.append(&message::new(
                 message::Kind::Warning,
-                &hint.text().translated(),
+                hint.text().translated(),
             ));
         }
     }

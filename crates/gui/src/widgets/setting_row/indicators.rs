@@ -14,18 +14,18 @@ use sway_things_core::view::{Locked, SettingView, Source};
 
 use super::super::device_selector::all_of_type;
 use super::SettingRow;
-use crate::i18n::{msg, tr, trf};
+use crate::i18n::{Rich, msg, tr, tr_rich, trf, trf_rich};
 use crate::style;
 use crate::widgets::values;
 use sway_things_core::registry::Setting;
 
 /// The note under the line: where the value comes from, or why it can't be changed. For one
 /// `device` without a value of its own, that it is the value of all devices of the type.
-pub(super) fn note(view: &SettingView, setting: &Setting, device: Option<&str>) -> String {
+pub(super) fn note(view: &SettingView, setting: &Setting, device: Option<&str>) -> Rich {
     let mut parts = Vec::new();
     match (&view.source, setting.scope(), device) {
         (Source::Config { file, line }, _, _) => {
-            parts.push(trf(
+            parts.push(trf_rich(
                 msg!("From {file}:{line}"),
                 &[("file", &tilde(file)), ("line", line)],
             ));
@@ -35,13 +35,13 @@ pub(super) fn note(view: &SettingView, setting: &Setting, device: Option<&str>) 
             Scope::PerDevice(kind),
             Some(_),
         ) => {
-            parts.push(trf(
+            parts.push(trf_rich(
                 msg!("Same as {devices}"),
                 &[("devices", &all_of_type(kind))],
             ));
         }
         (Source::Stored { for_type: true, .. }, Scope::PerOutput, Some(_)) => {
-            parts.push(tr(msg!("Same as all displays")).to_owned());
+            parts.push(tr_rich(msg!("Same as all displays")));
         }
         // Where sway picks a value itself: the mode, the place and the scale of an output.
         (Source::Session, _, _)
@@ -50,17 +50,17 @@ pub(super) fn note(view: &SettingView, setting: &Setting, device: Option<&str>) 
                 outputs::MODE | outputs::POSITION | outputs::SCALE
             ) =>
         {
-            parts.push(tr(msg!("Chosen by sway")).to_owned());
+            parts.push(tr_rich(msg!("Chosen by sway")));
         }
         _ => {}
     }
     // The setting this one needs ("Turn on Blur first"). What the compositor lacks is a badge,
     // and the include line is explained once for the whole window, not on every row.
     if let Some(Locked::Needs(text)) = &view.locked {
-        parts.push(text.translated());
+        parts.push(text.rich());
     }
     if let Some(other) = &view.changed_elsewhere {
-        parts.push(trf(
+        parts.push(trf_rich(
             msg!(
                 "Apps use {value} now, set by another tool. Sway Things sets its own again when \
                  sway starts or reloads."
@@ -68,7 +68,19 @@ pub(super) fn note(view: &SettingView, setting: &Setting, device: Option<&str>) 
             &[("value", &values::value_text(setting, other))],
         ));
     }
-    parts.join(" · ")
+    join(parts)
+}
+
+/// `parts` one after the other, with " · " between them.
+pub(super) fn join(parts: impl IntoIterator<Item = Rich>) -> Rich {
+    let mut joined = Rich::default();
+    for (index, part) in parts.into_iter().enumerate() {
+        if index > 0 {
+            joined.push(" \u{b7} ", false);
+        }
+        joined.append(&part, false);
+    }
+    joined
 }
 
 /// How a line of the user's config conflicts with the stored value.

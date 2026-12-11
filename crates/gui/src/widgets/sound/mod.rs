@@ -26,7 +26,7 @@ use sway_things_core::sound::{Device, Error, Meter, Snapshot, Sound};
 
 use self::volume::{Kind, VolumeControl};
 use super::Placeholder;
-use crate::i18n::{msg, tr, trf};
+use crate::i18n::{msg, tr, tr_rich, trf};
 use crate::style;
 use crate::widgets::list::{heading, hint, list_row, plain_row, row, section};
 use crate::widgets::live::follow_changes;
@@ -566,13 +566,13 @@ impl SoundPage {
             Error::Unavailable => Placeholder::new(
                 "audio-volume-muted-symbolic",
                 tr(msg!("No sound server")),
-                tr(msg!(
+                tr_rich(msg!(
                     "No PulseAudio-compatible sound server is running. Start PipeWire’s with \
                      `systemctl --user start pipewire-pulse`. This page updates automatically."
                 )),
             ),
             Error::Failed(_) => {
-                Placeholder::failed(tr(msg!("Sound can’t be read")), &error.text().translated())
+                Placeholder::failed(tr(msg!("Sound can’t be read")), error.text().translated())
             }
         };
         while let Some(child) = imp.missing.first_child() {

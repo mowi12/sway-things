@@ -72,7 +72,7 @@ use sway_things_core::paths::Layer;
 use sway_things_core::registry::{Font, Scope, Setting, Value};
 
 use super::RowLayout;
-use crate::i18n::{msg, tr};
+use crate::i18n::{msg, tr, tr_rich};
 use crate::model::Model;
 use crate::style;
 use crate::widgets::message;
@@ -651,7 +651,7 @@ impl SettingRow {
         imp.line
             .set_visible(view.line.is_some() && !imp.grouped.get() && shows_directives(model));
         self.refresh_indicators(setting, device.as_deref(), &view);
-        let mut note = note(&view, setting, device.as_deref());
+        let note = note(&view, setting, device.as_deref());
         // A display stored as off that the start of sway switched on: no other one was on.
         let on_anyway = setting.key() == outputs::ENABLED
             && view.value == Value::Bool(false)
@@ -665,14 +665,18 @@ impl SettingRow {
                     })
                     .unwrap_or(false)
             });
-        if on_anyway {
-            if !note.is_empty() {
-                note.push_str(" \u{b7} ");
+        let note = if on_anyway {
+            let on = tr_rich(msg!("On for now, because no other display was on"));
+            if note.text().is_empty() {
+                on
+            } else {
+                indicators::join([note, on])
             }
-            note.push_str(tr(msg!("On for now, because no other display was on")));
-        }
-        imp.note.set_text(&note);
-        imp.note.set_visible(!note.is_empty());
+        } else {
+            note
+        };
+        crate::widgets::verbatim::set(&imp.note, &note);
+        imp.note.set_visible(!note.text().is_empty());
         // While a display's change waits to be kept or reverted, the others' settings wait too:
         // Revert puts back only that change.
         let waits_for_other = setting.sets_up_display()

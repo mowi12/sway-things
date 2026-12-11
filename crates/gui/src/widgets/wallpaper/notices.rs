@@ -9,7 +9,7 @@ use sway_things_core::push;
 use sway_things_core::wallpaper::{self, Starter};
 
 use super::Ui;
-use crate::i18n::{msg, trf};
+use crate::i18n::{msg, trf_rich};
 use crate::model::Model;
 use crate::widgets::message;
 use crate::widgets::setting_row::tilde;
@@ -71,7 +71,7 @@ pub(super) fn starter_notice(
             file = Some(this);
         }
     }
-    let text = crate::widgets::text::wrapped(&trf(
+    let text = crate::widgets::text::wrapped(trf_rich(
         // TRANSLATORS: {program} is a wallpaper tool such as swww-daemon, {place} a file and line
         // such as ~/.config/sway/config:12.
         msg!(

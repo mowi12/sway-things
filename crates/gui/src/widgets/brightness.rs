@@ -276,7 +276,7 @@ impl Ui {
                     }
                 }
                 Ok(Err(error)) => {
-                    let text = crate::widgets::text::wrapped(&error.text().translated());
+                    let text = crate::widgets::text::wrapped(error.text().rich());
                     ui.notes
                         .append(&message::framed(message::Kind::Warning, &text, &[]));
                 }

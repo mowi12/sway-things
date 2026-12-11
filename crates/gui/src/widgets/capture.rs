@@ -38,7 +38,7 @@ use sway_things_core::sway_config::bindings::{Keymap, Line, Modifiers, keys};
 
 use super::SettingRow;
 use super::shortcuts::{self, Captured, GdkKeymap};
-use crate::i18n::{Msg, msg, tr, trf};
+use crate::i18n::{Msg, Rich, msg, tr, trf, trf_rich};
 use crate::model::Model;
 
 // Messages used inside `glib::clone!` blocks, which xgettext can't look into: they are marked
@@ -141,13 +141,13 @@ pub fn below(model: &Model, row: &SettingRow) -> Vec<gtk::Widget> {
         RECORDING => vec![recording_note(), recording_status()],
         FILE_NAME => vec![next_name(model, FILE_NAME, &shot::EXTENSIONS)],
         RECORDING_FILE_NAME => vec![next_name(model, RECORDING_FILE_NAME, &record::EXTENSIONS)],
-        AFTERWARDS => vec![note(&editor_line())],
+        AFTERWARDS => vec![note(editor_line())],
         _ => Vec::new(),
     }
 }
 
 /// A note with `text` below a row.
-fn note(text: &str) -> gtk::Widget {
+fn note(text: impl Into<Rich>) -> gtk::Widget {
     let note = crate::widgets::message::notes();
     note.append(&crate::widgets::text::dim(text));
     note.upcast()
@@ -186,19 +186,20 @@ fn clashes(model: &Model, key: &'static str) -> gtk::Widget {
 fn programs_note(programs: &[Program], fine: Option<String>) -> gtk::Widget {
     let missing = tools::missing(programs);
     let text = if missing.is_empty() {
-        fine.unwrap_or_default()
+        fine.map(Rich::from).unwrap_or_default()
     } else {
         missing_text(&missing)
     };
-    let widget = note(&text);
-    widget.set_visible(!text.is_empty());
+    let visible = !text.text().is_empty();
+    let widget = note(text);
+    widget.set_visible(visible);
     widget
 }
 
 /// That `missing` aren't installed, and which packages have them.
-fn missing_text(missing: &[Program]) -> String {
+fn missing_text(missing: &[Program]) -> Rich {
     let names: Vec<&str> = missing.iter().map(|program| program.name).collect();
-    trf(
+    trf_rich(
         msg!(
             "{programs} isn't installed. Install the packages {packages} with your package manager."
         ),
@@ -244,7 +245,7 @@ fn recording_note() -> gtk::Widget {
     });
     match fine {
         Some(fine) => programs_note(&tools::RECORDING, Some(fine)),
-        None => note(&missing_text(&[tools::WF_RECORDER])),
+        None => note(missing_text(&[tools::WF_RECORDER])),
     }
 }
 
@@ -319,7 +320,7 @@ fn history_note(model: &Model) -> gtk::Widget {
         }
     ));
     if let Some(place) = own_history(model) {
-        note.append(&crate::widgets::text::dim(&trf(
+        note.append(&crate::widgets::text::dim(trf_rich(
             msg!(
                 "Your config starts a clipboard history already, at {place}. While it runs, Sway \
                  Things starts none."
@@ -327,7 +328,7 @@ fn history_note(model: &Model) -> gtk::Widget {
             &[("place", &place)],
         )));
     } else if let Some(pid) = clipboard::foreign_watcher() {
-        note.append(&crate::widgets::text::dim(&trf(
+        note.append(&crate::widgets::text::dim(trf(
             msg!(
                 "A clipboard history of your own already runs as wl-paste, process {pid}. While it \
                  runs, Sway Things starts none."

@@ -133,7 +133,7 @@ pub fn basic(content: &gtk::Box, form: &Rc<Form>) {
         &frame,
     )));
     if !editable {
-        let note = crate::widgets::text::wrapped(&trf(SHELL, &[("command", &exec)]));
+        let note = crate::widgets::text::wrapped(trf(SHELL, &[("command", &exec)]));
         list.append(&crate::widgets::list::list_row(&note));
     }
     // The words the rows hold, into `exec`.

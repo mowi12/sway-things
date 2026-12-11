@@ -30,7 +30,7 @@ use super::SettingRow;
 use super::list::{list_row, section_list};
 use super::live::follow_changes;
 use super::rows::plain_row;
-use crate::i18n::{msg, tr, trf};
+use crate::i18n::{msg, tr, trf, trf_rich};
 use crate::model::Model;
 use crate::widgets::message;
 
@@ -520,7 +520,7 @@ fn notes(
     }) {
         notes.push(note(
             message::Kind::Warning,
-            &trf(
+            trf(
                 msg!(
                     "swaync {version} is built with GTK 3, so only the colors reach it. “Frosted \
                       glass” and “Rounded corners” need swaync 0.12 or newer."
@@ -638,7 +638,7 @@ fn offer(model: &Model) -> gtk::Widget {
 
 /// _Import My swaync Config_: the user's config as a starting point.
 fn import_note(model: &Model, files: &Files) -> gtk::Widget {
-    let text = trf(
+    let text = trf_rich(
         msg!(
             "Start from your own swaync config. The options of {file} that the page has go to its \
              settings, and the others are kept as they are. Your file stays as it is."
@@ -675,7 +675,7 @@ fn import_note(model: &Model, files: &Files) -> gtk::Widget {
 /// A note of `kind` about the page: `text`, the line `copy` in a block to copy, and `buttons`.
 fn note(
     kind: message::Kind,
-    text: &str,
+    text: impl Into<crate::i18n::Rich>,
     copy: Option<&str>,
     buttons: &[&gtk::Button],
 ) -> gtk::Widget {

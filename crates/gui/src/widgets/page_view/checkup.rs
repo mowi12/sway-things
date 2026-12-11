@@ -325,20 +325,15 @@ impl Ui {
         )]);
         let text = gtk::Box::new(gtk::Orientation::Vertical, 2);
         text.set_hexpand(true);
-        text.append(&crate::widgets::text::wrapped(
-            &finding.message.translated(),
-        ));
+        text.append(&crate::widgets::text::wrapped(finding.message.rich()));
         for detail in &finding.details {
             text.append(&crate::widgets::text::styled(
-                &detail.translated(),
+                detail.rich(),
                 &["monospace", style::DIM],
             ));
         }
         if let Some(hint) = &finding.hint {
-            text.append(&crate::widgets::text::styled(
-                &hint.translated(),
-                &[style::DIM],
-            ));
+            text.append(&crate::widgets::text::styled(hint.rich(), &[style::DIM]));
         }
         let row = gtk::Box::new(gtk::Orientation::Horizontal, 12);
         row.append(&icon);
@@ -544,7 +539,7 @@ fn all_checks(ok: &[&Finding]) -> gtk::Expander {
         icon.set_accessible_role(gtk::AccessibleRole::Presentation);
         let row = gtk::Box::new(gtk::Orientation::Horizontal, 12);
         row.append(&icon);
-        let text = crate::widgets::text::wrapped(&finding.message.translated());
+        let text = crate::widgets::text::wrapped(finding.message.rich());
         text.set_hexpand(true);
         row.append(&text);
         list.append(&row);

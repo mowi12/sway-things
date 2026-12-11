@@ -102,7 +102,7 @@ impl Placement {
 const ICON_SIZE: i32 = 16;
 
 /// An inline message of `kind` with `text`.
-pub fn new(kind: Kind, text: &str) -> gtk::Box {
+pub fn new(kind: Kind, text: impl Into<crate::i18n::Rich>) -> gtk::Box {
     wrap(kind, &crate::widgets::text::wrapped(text))
 }
 
@@ -133,7 +133,7 @@ pub fn wrap(kind: Kind, label: &gtk::Label) -> gtk::Box {
 }
 
 /// An inline message of `kind` with `text` and `buttons` at its end, centered on it.
-pub fn line(kind: Kind, text: &str, buttons: &[&gtk::Button]) -> gtk::Box {
+pub fn line(kind: Kind, text: impl Into<crate::i18n::Rich>, buttons: &[&gtk::Button]) -> gtk::Box {
     let message = gtk::Box::new(gtk::Orientation::Horizontal, 0);
     assemble(
         &message,
@@ -168,7 +168,7 @@ pub fn fill(
 }
 
 /// A framed message of `kind` on a page: `text`, then `command` to copy.
-pub fn command(kind: Kind, text: &str, command: &str) -> gtk::Box {
+pub fn command(kind: Kind, text: impl Into<crate::i18n::Rich>, command: &str) -> gtk::Box {
     let content = blocks(&[
         crate::widgets::text::wrapped(text).upcast_ref(),
         crate::widgets::CopyBlock::command(command)

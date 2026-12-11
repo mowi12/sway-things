@@ -337,9 +337,9 @@ impl TimeSection {
                 Some(now) => trf(
                     // TRANSLATORS: The time zone row: the city and region, the abbreviation and
                     // the offset, such as "Berlin, Europe · CET (UTC+01:00)".
-                    msg!("{place} · {abbreviation} ({offset})"),
+                    msg!("{city} · {abbreviation} ({offset})"),
                     &[
-                        ("place", &zone.place()),
+                        ("city", &zone.place()),
                         ("abbreviation", &now.abbreviation),
                         ("offset", &now.offset()),
                     ],

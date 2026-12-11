@@ -220,7 +220,7 @@ fn show_history(from: &gtk::Button, model: &Model) {
                 Ok(Ok(entries)) => entries,
                 Ok(Err(error)) => {
                     content.append(&crate::widgets::text::styled(
-                        &error.text().translated(),
+                        error.text().translated(),
                         &[style::DIM],
                     ));
                     return;

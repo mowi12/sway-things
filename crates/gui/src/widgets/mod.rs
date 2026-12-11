@@ -55,6 +55,7 @@ mod test_area;
 pub mod text;
 mod toast;
 mod values;
+pub(crate) mod verbatim;
 mod wallpaper;
 mod welcome;
 mod window_presets;

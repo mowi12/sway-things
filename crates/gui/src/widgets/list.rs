@@ -8,6 +8,7 @@
 
 use gtk::prelude::*;
 
+use crate::i18n::Rich;
 use crate::style;
 
 /// A section heading as on the pages built from the registry; `first` has no space above it.
@@ -67,7 +68,12 @@ pub fn hint(label: &gtk::Label) {
 
 /// Shows `text` in `label`, or hides it.
 pub fn set_hint(label: &gtk::Label, text: Option<&str>) {
-    label.set_text(text.unwrap_or_default());
+    set_rich_hint(label, text.map(Rich::plain).as_ref());
+}
+
+/// [`set_hint`] with the verbatim parts of `text`, such as paths, in monospace.
+pub fn set_rich_hint(label: &gtk::Label, text: Option<&Rich>) {
+    super::verbatim::set(label, text.unwrap_or(&Rich::default()));
     label.set_visible(text.is_some());
 }
 

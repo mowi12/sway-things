@@ -26,7 +26,7 @@ use sway_things_core::power::idle::{
 };
 use sway_things_core::registry::{Registry, Setting};
 
-use crate::i18n::{Msg, msg, tr, trf};
+use crate::i18n::{Msg, Rich, msg, tr, tr_rich, trf, trf_rich};
 use crate::model::Model;
 use crate::style;
 use crate::widgets::SettingRow;
@@ -356,7 +356,7 @@ fn note_for(model: &Model, shown: &Shown) -> Option<gtk::Widget> {
         Shown::External(line) => external_notice(model, line).upcast(),
         Shown::Foreign(foreign) => {
             let content = message::blocks(&[
-                crate::widgets::text::wrapped(&trf(
+                crate::widgets::text::wrapped(trf_rich(
                     msg!(
                         "swayidle already runs as process {pid}, started by a systemd unit or by hand. \
                      A second one would lock and turn off twice, so the settings here wait until \
@@ -388,13 +388,13 @@ fn time(seconds: u64) -> String {
 }
 
 /// What `event` does, in words; the commands are the user's, shown as written.
-fn event_text(event: &Event) -> String {
+fn event_text(event: &Event) -> Rich {
     match event {
         Event::Timeout {
             seconds,
             command,
             resume: None,
-        } => trf(
+        } => trf_rich(
             msg!("After {time} without input: {command}"),
             &[("time", &time(*seconds)), ("command", command)],
         ),
@@ -402,29 +402,29 @@ fn event_text(event: &Event) -> String {
             seconds,
             command,
             resume: Some(resume),
-        } => trf(
-            msg!("After {time} without input: {command}. At the next input: {resume}"),
+        } => trf_rich(
+            msg!("After {time} without input: {command}. At the next input: {resume_command}"),
             &[
                 ("time", &time(*seconds)),
                 ("command", command),
-                ("resume", resume),
+                ("resume_command", resume),
             ],
         ),
         Event::BeforeSleep(command) => {
-            trf(msg!("Before sleep: {command}"), &[("command", command)])
+            trf_rich(msg!("Before sleep: {command}"), &[("command", command)])
         }
         Event::AfterResume(command) => {
-            trf(msg!("After waking up: {command}"), &[("command", command)])
+            trf_rich(msg!("After waking up: {command}"), &[("command", command)])
         }
-        Event::Lock(command) => trf(
+        Event::Lock(command) => trf_rich(
             msg!("When the session is locked: {command}"),
             &[("command", command)],
         ),
-        Event::Unlock(command) => trf(
+        Event::Unlock(command) => trf_rich(
             msg!("When the session is unlocked: {command}"),
             &[("command", command)],
         ),
-        Event::IdleHint(seconds) => trf(
+        Event::IdleHint(seconds) => trf_rich(
             msg!("Tells logind it is idle after {time}"),
             &[("time", &time(*seconds))],
         ),
@@ -447,12 +447,12 @@ fn events_of(args: Vec<String>) -> gtk::Box {
             list.append(&crate::widgets::text::dim(tr(msg!("It names no events"))));
         }
         for event in &plan.events {
-            let label = crate::widgets::text::wrapped(&event_text(event));
+            let label = crate::widgets::text::wrapped(event_text(event));
             label.add_css_class(style::DIM);
             list.append(&label);
         }
         if let Some(config) = &plan.config {
-            list.append(&crate::widgets::text::dim(&trf(
+            list.append(&crate::widgets::text::dim(trf_rich(
                 msg!("It reads {file} too"),
                 &[("file", &tilde(config))],
             )));
@@ -465,7 +465,7 @@ fn events_of(args: Vec<String>) -> gtk::Box {
 /// and how to hand over, with a button that opens the line in the editor.
 fn external_notice(model: &Model, line: &StartLine) -> gtk::Box {
     let place = format!("{}:{}", tilde(&line.file), line.number);
-    let text = crate::widgets::text::wrapped(&trf(
+    let text = crate::widgets::text::wrapped(trf_rich(
         // TRANSLATORS: {place} is a file and line such as ~/.config/sway/config:12.
         msg!(
             "Your sway config starts its own swayidle at {place}. A second one would lock and turn \
@@ -477,7 +477,7 @@ fn external_notice(model: &Model, line: &StartLine) -> gtk::Box {
     let steps = message::steps(&[
         message::step(
             message::Marker::Number(1),
-            &[crate::widgets::text::wrapped(&trf(
+            &[crate::widgets::text::wrapped(trf_rich(
                 msg!("Open {place}, your sway config, at the line."),
                 &[("place", &place)],
             ))
@@ -510,7 +510,7 @@ fn external_notice(model: &Model, line: &StartLine) -> gtk::Box {
     let content = message::blocks(&[
         text.upcast_ref(),
         events_of(line.args.clone()).upcast_ref(),
-        crate::widgets::text::wrapped(tr(msg!("To set it up here, edit a line of that file")))
+        crate::widgets::text::wrapped(tr_rich(msg!("To set it up here, edit a line of that file")))
             .upcast_ref(),
         steps.upcast_ref(),
     ]);

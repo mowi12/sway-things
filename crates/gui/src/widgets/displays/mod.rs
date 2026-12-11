@@ -41,7 +41,7 @@ pub(crate) use canvas::{View, measure, short_label};
 pub use mirroring::Mirroring;
 
 use super::SettingRow;
-use crate::i18n::{Msg, msg, tr, trf};
+use crate::i18n::{Msg, msg, tr, tr_rich, trf};
 use crate::model::Model;
 use crate::style;
 use crate::widgets::message;
@@ -108,7 +108,7 @@ impl Arrangement {
         below.append(&hint);
         below.append(&identify);
 
-        let warning = crate::widgets::text::wrapped(tr(msg!(
+        let warning = crate::widgets::text::wrapped(tr_rich(msg!(
             "Some displays overlap or don\u{2019}t touch, so the pointer can\u{2019}t reach every \
              one"
         )));

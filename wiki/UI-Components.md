@@ -38,6 +38,7 @@ All of it lives in `crates/gui/src/style.css` (structure only, colors from the G
 | Text to copy | `CopyBlock` | command or line; the welcome screen keeps its labeled _Copy_; `copy_block::install_command` for the command that installs packages |
 | Open in Editor | `editor::button` | opens a file at a line in the user's editor; a failure goes to the problem banner |
 | Code view | `code_view::frame`, `code_view::text_view` | framed monospace text; the copy button in the corner where there is something to copy |
+| Text with verbatim parts | `text::wrapped`, `text::dim`, `verbatim::label`, `verbatim::set`, `list::set_rich_hint` | a `Rich` text from `trf_rich`, `tr_rich` or `Text::rich`: paths, commands and variable names in monospace, set as Pango attributes on plain text, never as markup. Every message, `dialog::text`, `Placeholder` and the notes of setting rows take one |
 
 A setting row's reset, _This machine only_ and ⋮ are small flat buttons (square, 12 px icons) on the title's line, shown
 only when they apply; the line is 28 px tall without them, so nothing moves when they appear and the control ends at the
@@ -74,7 +75,8 @@ Every placement shares one anatomy: the sign sits on the first line of the text,
 follows in `message::blocks`; buttons end the message, centered on it (`message::add_button`), and a tip ends with ✕.
 The content blocks:
 
-- **Text:** `text::wrapped`, or `text::dim` for secondary text.
+- **Text:** `text::wrapped`, or `text::dim` for secondary text; both take a `Rich` text and show its verbatim parts in
+  monospace.
 - **Lines** that belong to the text above, such as what a program does: `message::lines`, indented and close.
 - **Steps:** `message::step` with a marker, `message::steps` to stack them. The marker is a number (`Marker::Number`,
   for what the user does in order), a sign (`Marker::Sign`, for a check that passed or failed) or a question mark

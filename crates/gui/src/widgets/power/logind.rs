@@ -19,7 +19,7 @@ use sway_things_core::power::Bus;
 use sway_things_core::power::logind::{self, Action, Actions, Event, Logind};
 
 use super::{note, subtitle};
-use crate::i18n::{msg, tr, trf};
+use crate::i18n::{msg, tr, tr_rich, trf, trf_rich};
 use crate::widgets::CopyBlock;
 use crate::widgets::group_row::MEMBER;
 use crate::widgets::list::{heading, list_row, row, section};
@@ -238,18 +238,20 @@ impl Inner {
             }
         }
         let drop_in = logind::takes_drop_in();
-        self.explanation.set_text(&if drop_in {
-            tr(msg!(
-                "These are system settings, kept by logind. “Change…” shows the command that \
+        crate::widgets::verbatim::set(
+            &self.explanation,
+            if drop_in {
+                tr_rich(msg!(
+                    "These are system settings, kept by logind. “Change…” shows the command that \
                  changes them."
-            ))
-            .to_owned()
-        } else {
-            trf(
-                msg!("These are system settings, kept by elogind in {dir}"),
-                &[("dir", &logind::ELOGIND_DROP_INS)],
-            )
-        });
+                ))
+            } else {
+                trf_rich(
+                    msg!("These are system settings, kept by elogind in {dir}"),
+                    &[("dir", &logind::ELOGIND_DROP_INS)],
+                )
+            },
+        );
         self.held
             .set_text(&read.actions.power_key_long_press.text().translated());
         let docked = (self.lid_on)() && read.actions.lid_docked != Action::Ignore;
@@ -273,7 +275,7 @@ fn open(parent: Option<&gtk::Window>, read: &Read, locks: bool, closed: impl Fn(
         crate::widgets::region::dialog(parent, tr(msg!("Lid and Power Button")), false);
     window.set_default_width(560);
 
-    content.append(&crate::widgets::dialog::text(&trf(
+    content.append(&crate::widgets::dialog::text(trf_rich(
         msg!(
             "Sway Things can't change the system's settings itself. Run the command below in a \
              terminal. It writes {file}, which logind reads at once and at every start."

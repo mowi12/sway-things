@@ -2,19 +2,22 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! Text that wraps: the labels of messages, notes, steps and dialogs. Every page builds them
-//! here, so they align and wrap alike, also within long words such as paths.
+//! here, so they align and wrap alike, also within long words such as paths, and show the
+//! verbatim parts of a [`Rich`] text, such as paths and commands, in monospace.
 
 use gtk::prelude::*;
 
+use crate::i18n::Rich;
+
 /// A label with `text` that wraps, aligned to the start.
-pub fn wrapped(text: &str) -> gtk::Label {
-    let label = gtk::Label::new(Some(text));
+pub fn wrapped(text: impl Into<Rich>) -> gtk::Label {
+    let label = super::verbatim::label(text);
     wrap(&label);
     label
 }
 
 /// A label with `text` in the dimmed secondary color that wraps, aligned to the start.
-pub fn dim(text: &str) -> gtk::Label {
+pub fn dim(text: impl Into<Rich>) -> gtk::Label {
     let label = wrapped(text);
     label.add_css_class(crate::style::DIM);
     label
@@ -35,7 +38,7 @@ pub fn wrap_centered(label: &gtk::Label) {
 }
 
 /// A label with `text` that wraps, aligned to the start, with the style classes `classes`.
-pub fn styled(text: &str, classes: &[&str]) -> gtk::Label {
+pub fn styled(text: impl Into<Rich>, classes: &[&str]) -> gtk::Label {
     let label = wrapped(text);
     for class in classes {
         label.add_css_class(class);
