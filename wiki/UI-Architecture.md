@@ -30,14 +30,15 @@
   this way; custom pages can mix these rows with their own widgets.
 - **Page parts** (`crates/gui/src/widgets/page_view/parts.rs`): what a page adds to its rows, in one place, so
   `PageView::for_settings` names no page: the parts above the rows (About's system details and generated files, the list
-  of bindings on Keyboard Shortcuts, Apps Look & Feel's note, the Displays arrangement, Do Not Disturb on
-  Notifications), below them (the test area, the workspace map, the note above the default apps and the list of what
-  starts at login on Apps & Autostart; on Notifications, the sections of mako and swaync follow the daemon the page is
-  about), the choices of a row and what it follows (a Keyboard Shortcuts or Apps & Autostart setting may have no row),
-  and the widgets below a row (the Keyboard page's layouts and options, what a media key switch replaces, what keeps the
-  terminal's and launcher's keys from the choice, the notes of Screenshots & Clipboard, the lists of swaync's widgets
-  and buttons, the Bar page's parts), and the generated files a page writes to besides those of its directives. About's
-  sections are `page_view/about.rs` (with the System Details dialog in `page_view/system_details.rs`) and
+  of bindings on Keyboard Shortcuts, the notes of Apps Look & Feel and Accessibility, the Displays arrangement, Do Not
+  Disturb on Notifications), below them (the test area, the workspace map, the note above the default apps and the list
+  of what starts at login on Apps & Autostart, the _On Other Pages_ section of `Page::links` (`widgets/links.rs`), a row
+  per setting that opens it through `open_link`; on Notifications, the sections of mako and swaync follow the daemon the
+  page is about), the choices of a row and what it follows (a Keyboard Shortcuts or Apps & Autostart setting may have no
+  row), and the widgets below a row (the Keyboard page's layouts and options, what a media key switch replaces, what
+  keeps the terminal's and launcher's keys from the choice, the notes of Screenshots & Clipboard, the lists of swaync's
+  widgets and buttons, the Bar page's parts), and the generated files a page writes to besides those of its directives.
+  About's sections are `page_view/about.rs` (with the System Details dialog in `page_view/system_details.rs`) and
   `page_view/checkup.rs` (the Checkup: it runs `Checkup::for_user` with the model's state, include status and validator,
   writes through the model's queue like every other change, and runs again once the queue is done after a fix or a
   reload asked for there) and `page_view/backup.rs` (Backup & Restore with the history dialog; a restore or an import

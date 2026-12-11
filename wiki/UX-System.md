@@ -192,6 +192,44 @@ format, currency, paper size and units.
   the section with the `localectl set-locale` command and _Copy_. Without localed the button is insensitive and its
   tooltip says why.
 
+## Accessibility
+
+The page has switches for the aids apps read from GSettings, stored by Sway Things like those of Apps Look & Feel, then
+rows that open the aids on other pages. Each switch takes its key as it is, with the schema's default, so _Animations_
+and _Hide scrollbars_ start on.
+
+```text
+SEEING
+High contrast                                               [   ]
+Stronger colors and borders in apps that follow it
+Status shapes                                               [   ]
+Switches and other controls show a shape as well as a color
+Animations                                                  [  ●]
+Hide scrollbars                                             [  ●]
+
+TYPING
+Blinking text cursor                                        [  ●]
+
+ON OTHER PAGES
+Size                                                            ›
+Cursor & Tablet
+Text size                                                       ›
+Apps Look & Feel
+Repeat delay                                                    ›
+Keyboard
+```
+
+- **Seeing:** _High contrast_ (`high-contrast`, libadwaita apps), _Status shapes_ (`show-status-shapes`, GTK apps),
+  _Animations_ (`enable-animations`) and _Hide scrollbars_ (`overlay-scrolling`). **Typing:** _Blinking text cursor_
+  (`cursor-blink`).
+- **The note** at the top shows while no Settings portal runs: GTK 4.22 and later see the settings only through one, so
+  it says to install xdg-desktop-portal-gtk. As on Apps Look & Feel, it says so instead when the schema or dconf is
+  missing.
+- **On Other Pages:** a row per setting the page points to, with the setting's title, its page's title below and a
+  chevron. A click opens the setting on its page, as `sway-things open <key>` does.
+- Locate pointer and the screen reader switch are left out: only GNOME Shell acts on them. Sticky keys, slow keys, the
+  magnifier and color inversion aren't possible on sway.
+
 ## Environment
 
 The Environment page sets environment variables for the whole session. They go into Sway Things' own environment.d file
