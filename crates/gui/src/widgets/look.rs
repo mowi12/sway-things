@@ -55,6 +55,16 @@ pub fn follow(row: &SettingRow) {
 /// The note above the page's rows: that GSettings lacks the schema or keeps nothing, or else
 /// that no Settings portal reports the style (hidden unless so).
 pub fn note() -> gtk::Widget {
+    note_with(tr(msg!(
+        "Apps can't learn the style, because no desktop portal tells them. Install \
+         xdg-desktop-portal-gtk, then log in again."
+    )))
+}
+
+/// The note above the rows of a page of GSettings keys: that GSettings lacks the schema or keeps
+/// nothing, or else `portal`, the page's text for when no Settings portal runs (hidden unless
+/// so).
+pub fn note_with(portal: &str) -> gtk::Widget {
     let has_schema = gio::SettingsSchemaSource::default()
         .and_then(|source| source.lookup(INTERFACE, true))
         .is_some();
@@ -71,7 +81,7 @@ pub fn note() -> gtk::Widget {
         )))
         .upcast()
     } else {
-        portal_note()
+        portal_note(portal)
     }
 }
 
@@ -86,13 +96,10 @@ fn note_label(text: &str) -> gtk::Box {
     note
 }
 
-/// A note that the style can't reach apps, shown once it is known that no Settings portal
-/// reports it. Hidden until then, and for good if one does.
-fn portal_note() -> gtk::Widget {
-    let note = note_label(tr(msg!(
-        "Apps can't learn the style, because no desktop portal tells them. Install \
-         xdg-desktop-portal-gtk, then log in again."
-    )));
+/// A note with `text`, shown once it is known that no Settings portal reports the style, so
+/// none runs that passes GSettings on. Hidden until then, and for good if one does.
+fn portal_note(text: &str) -> gtk::Widget {
+    let note = note_label(text);
     note.set_visible(false);
     glib::spawn_future_local(glib::clone!(
         #[weak]

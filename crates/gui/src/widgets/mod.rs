@@ -3,6 +3,7 @@
 
 //! The building blocks of the app.
 
+mod accessibility;
 pub(crate) mod app_opacity;
 pub(crate) mod app_picker;
 mod apps;
@@ -24,6 +25,7 @@ mod generated;
 mod group_row;
 mod keyboard;
 mod layout_list;
+mod links;
 mod list;
 mod live;
 mod look;

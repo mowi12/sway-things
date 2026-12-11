@@ -14,13 +14,13 @@ use sway_things_core::registry::{ConfigFile, Page, Scope, Setting};
 use super::{
     Section, ShowDaemon, about_section, add_apps_parts, add_workspace_map, arrangement_section,
     backup_section, brightness_section, checkup_section, dnd_section, follow_daemon,
-    generated_section, shortcuts_section, test_area_section, window_presets_section,
+    generated_section, links_section, shortcuts_section, test_area_section, window_presets_section,
 };
 use crate::model::Model;
 use crate::widgets::displays::{self, Arrangement};
 use crate::widgets::{
-    AppOpacity, SettingRow, WorkspaceGaps, apps, bar, capture, cursor, environment, keyboard, look,
-    night_light, notifications, shortcuts, workspace_gaps,
+    AppOpacity, SettingRow, WorkspaceGaps, accessibility, apps, bar, capture, cursor, environment,
+    keyboard, look, night_light, notifications, shortcuts, workspace_gaps,
 };
 
 /// What the parts above the rows hand to the rest of the page.
@@ -34,10 +34,11 @@ pub(super) struct Before {
 }
 
 /// The parts of `page` above its rows: the system details and the generated files on About &
-/// Maintenance, the list of bindings on Keyboard Shortcuts, the notes of Apps Look & Feel and
-/// Environment, the arrangement of the displays, Do Not Disturb on Notifications, the brightness
-/// on Brightness & Night Light, the color presets on Windows. `first` says whether the next section is the first of the page; a
-/// part that is a section takes it.
+/// Maintenance, the list of bindings on Keyboard Shortcuts, the notes of Apps Look & Feel,
+/// Accessibility and Environment, the arrangement of the displays, Do Not Disturb on
+/// Notifications, the brightness on Brightness & Night Light, the color presets on Windows.
+/// `first` says whether the next section is the first of the page; a part that is a section
+/// takes it.
 pub(super) fn before_rows(
     model: &Model,
     page: Page,
@@ -61,6 +62,10 @@ pub(super) fn before_rows(
         }
         Page::AppsLookFeel => {
             body.append(&look::note());
+            Before::default()
+        }
+        Page::Accessibility => {
+            body.append(&accessibility::note());
             Before::default()
         }
         Page::Environment => {
@@ -106,15 +111,15 @@ pub(super) fn before_rows(
         | Page::ScreenshotsClipboard
         | Page::PowerBattery
         | Page::LockScreen
-        | Page::RegionTime
-        | Page::Accessibility => Before::default(),
+        | Page::RegionTime => Before::default(),
     }
 }
 
 /// The parts of `page` below its rows: the test area of Mouse & Touchpad, the map of the
 /// displays on Workspaces, the note above the default apps and the list of what starts at login
-/// on Apps & Autostart; on Notifications, the sections of mako and swaync follow the daemon the
-/// page is about (`daemon`, from [`before_rows`]).
+/// on Apps & Autostart, the rows of the settings Accessibility points to; on Notifications, the
+/// sections of mako and swaync follow the daemon the page is about (`daemon`, from
+/// [`before_rows`]).
 pub(super) fn after_rows(
     model: &Model,
     page: Page,
@@ -127,6 +132,7 @@ pub(super) fn after_rows(
         Page::Workspaces => add_workspace_map(model, sections),
         Page::AppsAutostart => add_apps_parts(model, sections),
         Page::Notifications => follow_daemon(sections, daemon),
+        Page::Accessibility => sections.extend(links_section(model, page, body)),
         Page::Keyboard
         | Page::CursorTablet
         | Page::Displays
@@ -145,7 +151,6 @@ pub(super) fn after_rows(
         | Page::LockScreen
         | Page::BrightnessNightLight
         | Page::RegionTime
-        | Page::Accessibility
         | Page::Environment
         | Page::About => {}
     }

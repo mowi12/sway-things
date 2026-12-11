@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-11 13:25+0100\n"
+"POT-Creation-Date: 2026-12-11 13:30+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -11693,6 +11693,12 @@ msgstr ""
 msgid "Sway wasn’t reloaded: {error}"
 msgstr ""
 
+#: crates/gui/src/widgets/accessibility.rs
+msgid ""
+"Newer GTK apps don't see these settings, because no desktop portal passes "
+"them on. Install xdg-desktop-portal-gtk, then log in again."
+msgstr ""
+
 #: crates/gui/src/widgets/app_opacity.rs
 msgid ""
 "The windows of these apps are see-through, matched by their app_id or class"
@@ -14701,6 +14707,12 @@ msgstr ""
 
 #: crates/gui/src/widgets/look.rs
 msgid ""
+"Apps can't learn the style, because no desktop portal tells them. Install "
+"xdg-desktop-portal-gtk, then log in again."
+msgstr ""
+
+#: crates/gui/src/widgets/look.rs
+msgid ""
 "Apps can't read these settings, because GSettings has no "
 "org.gnome.desktop.interface. Install the package gsettings-desktop-schemas, "
 "then open Sway Things again."
@@ -14710,12 +14722,6 @@ msgstr ""
 msgid ""
 "Apps can't read these settings, because dconf isn't installed to keep them. "
 "Install dconf, then log in again."
-msgstr ""
-
-#: crates/gui/src/widgets/look.rs
-msgid ""
-"Apps can't learn the style, because no desktop portal tells them. Install "
-"xdg-desktop-portal-gtk, then log in again."
 msgstr ""
 
 #: crates/gui/src/widgets/message.rs crates/gui/src/widgets/toast.rs
@@ -15398,6 +15404,10 @@ msgstr ""
 
 #: crates/gui/src/widgets/page_view.rs
 msgid "Test area"
+msgstr ""
+
+#: crates/gui/src/widgets/page_view.rs
+msgid "On Other Pages"
 msgstr ""
 
 #: crates/gui/src/widgets/page_view.rs
