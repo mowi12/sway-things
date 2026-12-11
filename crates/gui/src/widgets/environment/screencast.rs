@@ -16,7 +16,6 @@ use sway_things_core::paths::Dirs;
 use sway_things_core::registry::environment::{SCREENCAST_CHOOSER, SCREENCAST_OUTPUT};
 use sway_things_core::registry::{Kind, Setting};
 
-use super::variables::editor_button;
 use super::{DIRS, tilde};
 use crate::i18n::{Msg, msg, tr, trf};
 use crate::model::Model;
@@ -104,7 +103,6 @@ fn mark_unavailable(setting: &Setting, row: &SettingRow) {
         let reason = gtk::Label::new(None);
         reason.set_xalign(0.0);
         reason.add_css_class(style::DIM);
-        reason.add_css_class("caption");
         let content = gtk::Box::new(gtk::Orientation::Vertical, 2);
         content.append(&label);
         content.append(&reason);
@@ -146,15 +144,7 @@ pub fn below(model: &Model, row: &SettingRow) -> Vec<gtk::Widget> {
     if row.setting().map(Setting::key) != Some(SCREENCAST_CHOOSER) {
         return Vec::new();
     }
-    let notes = gtk::Box::new(gtk::Orientation::Vertical, 8);
-    notes.add_css_class("st-screencast-notes");
-    let sync = |notes: &gtk::Box| {
-        if let Some(parent) = notes.parent() {
-            parent.set_visible(notes.is_visible());
-        }
-    };
-    notes.connect_parent_notify(sync);
-    notes.connect_visible_notify(sync);
+    let notes = crate::widgets::message::notes();
     let follow = glib::clone!(
         #[weak]
         notes,
@@ -182,7 +172,7 @@ fn fill(notes: &gtk::Box, model: &Model) {
             msg!("{file} is your own and decides how to choose: Sway Things doesn't change it."),
             &[("file", &tilde(&users))],
         )));
-        let open = editor_button(model, users, 1);
+        let open = crate::editor::button(model, &users, Some(1));
         open.set_halign(gtk::Align::Start);
         notes.append(&open);
     } else {
@@ -231,11 +221,7 @@ fn fill(notes: &gtk::Box, model: &Model) {
 
 /// A line of text, dim.
 fn line(said: &str) -> gtk::Widget {
-    let label = gtk::Label::new(Some(said));
-    label.set_xalign(0.0);
-    label.set_wrap(true);
-    label.set_wrap_mode(gtk::pango::WrapMode::WordChar);
-    label.add_css_class(style::DIM);
+    let label = crate::widgets::text::dim(said);
     label.upcast()
 }
 

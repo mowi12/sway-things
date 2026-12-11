@@ -158,9 +158,7 @@ impl GroupRow {
         texts.set_hexpand(true);
         texts.set_valign(gtk::Align::Center);
         for label in [&imp.title, &imp.line] {
-            label.set_xalign(0.0);
-            label.set_wrap(true);
-            label.set_wrap_mode(gtk::pango::WrapMode::WordChar);
+            crate::widgets::text::wrap(label);
             texts.append(label);
         }
 

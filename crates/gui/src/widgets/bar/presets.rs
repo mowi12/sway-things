@@ -270,10 +270,8 @@ fn fill_thumb(ctx: &Ctx, thumb: &Thumb, modules: &Modules, lanes: [&[String]; 3]
 /// A card of a look and its parts.
 struct Card {
     button: gtk::Button,
-    /// The _In use_ pill and the check badge over the small bar.
+    /// The _In use_ pill.
     pill: gtk::Box,
-    badge: gtk::Box,
-    title: gtk::Label,
     /// Where its small bar goes, and the wallpaper under it.
     holder: gtk::Box,
     wallpaper: gtk::DrawingArea,
@@ -281,17 +279,14 @@ struct Card {
 }
 
 impl Card {
-    /// Marks the card as the look in use, or not: an accent outline, a check badge, a bold
-    /// title, an _In use_ pill, and the state for screen readers.
+    /// Marks the card as the look in use, or not: the selection ring, an _In use_ pill, and the
+    /// state for screen readers.
     fn select(&self, used: bool) {
         self.pill.set_visible(used);
-        self.badge.set_visible(used);
         if used {
             self.button.add_css_class("st-current");
-            self.title.add_css_class("st-current");
         } else {
             self.button.remove_css_class("st-current");
-            self.title.remove_css_class("st-current");
         }
         self.button
             .update_state(&[gtk::accessible::State::Pressed(if used {
@@ -305,9 +300,9 @@ impl Card {
 }
 
 /// The small bar of a card of `preset`: the box it goes in at real size, scaled down by the
-/// rule of `.st-bar-scale` and cut to the card, over the wallpaper's area; with the check badge
-/// of the look in use. Returns the thumbnail, the box, the area and the badge.
-fn thumbnail(preset: &Preset) -> (gtk::Overlay, gtk::Box, gtk::DrawingArea, gtk::Box) {
+/// rule of `.st-bar-scale` and cut to the card, over the wallpaper's area. Returns the thumbnail,
+/// the box and the area.
+fn thumbnail(preset: &Preset) -> (gtk::Overlay, gtk::Box, gtk::DrawingArea) {
     // At real size in `holder`, scaled down by the rule of `.st-bar-scale`, and cut to the
     // card by `clip`, over a slice of the wallpaper.
     let holder = gtk::Box::new(gtk::Orientation::Vertical, 0);
@@ -358,38 +353,29 @@ fn thumbnail(preset: &Preset) -> (gtk::Overlay, gtk::Box, gtk::DrawingArea, gtk:
     over.append(&clip);
     stage.add_overlay(&over);
     stage.set_measure_overlay(&over, true);
-    // The check badge of the look in use, over the small bar.
-    let badge = gtk::Box::new(gtk::Orientation::Horizontal, 0);
-    badge.add_css_class("st-bar-check");
-    badge.set_halign(gtk::Align::End);
-    badge.set_valign(gtk::Align::Start);
-    let tick = gtk::Image::from_icon_name("object-select-symbolic");
-    tick.set_accessible_role(gtk::AccessibleRole::Presentation);
-    badge.append(&tick);
-    badge.set_visible(false);
-    stage.add_overlay(&badge);
-    (stage, holder, wallpaper, badge)
+    (stage, holder, wallpaper)
 }
 
 /// The card of `preset`.
 fn card(ctx: &Rc<Ctx>, preset: &'static Preset, toast: &Toast, swayfx: bool) -> Card {
-    let (thumb, holder, wallpaper, badge) = thumbnail(preset);
+    let (thumb, holder, wallpaper) = thumbnail(preset);
     let title = gtk::Label::new(Some(tr(preset.title)));
     title.set_xalign(0.0);
     title.add_css_class("heading");
     title.set_hexpand(true);
     title.set_ellipsize(gtk::pango::EllipsizeMode::End);
-    let pill = gtk::Box::new(gtk::Orientation::Horizontal, 4);
-    pill.add_css_class("st-bar-in-use");
-    pill.set_valign(gtk::Align::Center);
-    pill.append(&gtk::Label::new(Some(tr(IN_USE))));
+    let pill = crate::widgets::badge::badge(
+        tr(IN_USE),
+        None,
+        crate::widgets::badge::Look::Outline,
+        false,
+    );
     pill.set_visible(false);
     let heading = gtk::Box::new(gtk::Orientation::Horizontal, 6);
     heading.append(&title);
     heading.append(&pill);
     let description = gtk::Label::new(Some(tr(preset.description)));
-    description.set_xalign(0.0);
-    description.set_wrap(true);
+    crate::widgets::text::wrap(&description);
     description.set_lines(2);
     description.set_max_width_chars(22);
     description.set_ellipsize(gtk::pango::EllipsizeMode::End);
@@ -428,8 +414,6 @@ fn card(ctx: &Rc<Ctx>, preset: &'static Preset, toast: &Toast, swayfx: bool) -> 
     Card {
         button,
         pill,
-        badge,
-        title,
         holder,
         wallpaper,
         description,

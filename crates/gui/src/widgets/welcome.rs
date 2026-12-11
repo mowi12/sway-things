@@ -18,6 +18,7 @@ use super::Clamp;
 use super::page_view::MARGINS;
 use crate::i18n::{msg, tr};
 use crate::style;
+use crate::widgets::message;
 
 /// The widest the welcome screen gets, in pixels, with its margins.
 const WIDTH: i32 = 560;
@@ -115,9 +116,7 @@ impl Welcome {
                 .build()
         });
         for label in [title, &imp.text, &imp.error] {
-            label.set_xalign(0.0);
-            label.set_wrap(true);
-            label.set_wrap_mode(gtk::pango::WrapMode::WordChar);
+            crate::widgets::text::wrap(label);
         }
         content.append(title);
         content.append(&imp.text);
@@ -127,10 +126,8 @@ impl Welcome {
         imp.line.set_selectable(true);
         // The copy button is the keyboard's way to it.
         imp.line.set_focusable(false);
-        imp.line.set_xalign(0.0);
         imp.line.set_hexpand(true);
-        imp.line.set_wrap(true);
-        imp.line.set_wrap_mode(gtk::pango::WrapMode::Char);
+        crate::widgets::text::wrap(&imp.line);
         imp.copy.set_label(tr(msg!("Copy")));
         imp.copy.set_valign(gtk::Align::Center);
         imp.copy
@@ -163,16 +160,14 @@ impl Welcome {
         actions.append(&waiting);
         content.append(&actions);
 
-        imp.error.add_css_class("error");
         imp.error.set_visible(false);
-        content.append(&imp.error);
+        content.append(&message::wrap(message::Kind::Error, &imp.error));
 
         let note = gtk::Label::new(Some(tr(msg!(
             "This screen closes by itself once the line is in your config. Until then you can \
              look around: every page shows your current values, read-only."
         ))));
-        note.set_xalign(0.0);
-        note.set_wrap(true);
+        crate::widgets::text::wrap(&note);
         note.add_css_class(style::DIM);
         content.append(&note);
 

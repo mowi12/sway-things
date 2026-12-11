@@ -15,6 +15,7 @@ use super::{clash_text, keycaps, labels, locked_reason, store, title_of};
 use crate::i18n::{msg, tr};
 use crate::model::Model;
 use crate::style;
+use crate::widgets::message;
 
 /// A row of the list and the box with its content.
 pub(super) struct Built {
@@ -50,7 +51,6 @@ pub(super) fn build(
     let mut said = Vec::new();
     if removed {
         let tag = gtk::Label::new(Some(tr(msg!("Removed"))));
-        tag.add_css_class("st-shortcut-tag");
         tag.add_css_class(style::DIM);
         content.append(&tag);
     } else if let Some(sign) = clash_sign(row) {
@@ -116,8 +116,7 @@ fn clash_sign(row: &Row) -> Option<gtk::Image> {
     if text.is_empty() {
         text.push(tr(msg!("Not in effect")).to_owned());
     }
-    let sign = gtk::Image::from_icon_name("dialog-warning-symbolic");
-    sign.add_css_class("st-shortcut-warning");
+    let sign = message::icon(message::Kind::Warning);
     sign.set_tooltip_text(Some(&text.join("\n")));
     Some(sign)
 }
@@ -126,7 +125,6 @@ fn clash_sign(row: &Row) -> Option<gtk::Image> {
 fn restore_button(model: &Model, index: usize, writable: bool) -> gtk::Button {
     let button = gtk::Button::from_icon_name("edit-undo-symbolic");
     button.add_css_class("flat");
-    button.add_css_class("circular");
     button.set_valign(gtk::Align::Center);
     button.set_sensitive(writable);
     let title = tr(msg!("Back to Your Config's Binding"));

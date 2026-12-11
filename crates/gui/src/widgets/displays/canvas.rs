@@ -704,11 +704,11 @@ impl Canvas {
     fn tile_button(&self, identifier: &str) -> gtk::ToggleButton {
         let number = gtk::Label::new(None);
         number.add_css_class("st-display-number");
+        number.set_halign(gtk::Align::Center);
         let name = gtk::Label::new(None);
         name.set_ellipsize(gtk::pango::EllipsizeMode::End);
-        name.set_wrap(true);
+        crate::widgets::text::wrap_centered(&name);
         name.set_lines(2);
-        name.set_justify(gtk::Justification::Center);
         name.set_max_width_chars(1);
         name.add_css_class("st-display-name");
         let details = gtk::Label::new(None);

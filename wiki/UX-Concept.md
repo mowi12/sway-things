@@ -199,10 +199,11 @@ them.
 
 ## Per-setting indicators
 
-A row stays lean: status as small badges (icon and text) under the sway line, actions behind buttons next to the
-control. Badges are labels, never buttons. The reset and _This machine only_ buttons keep their room while hidden, and
-so does the ⋮ menu in rows whose setting the user's config sets too, so a control never moves when they appear: a slider
-being dragged stays under the pointer when its first change stores a value.
+A row stays lean: status as small badges (icon and text) under the sway line, the row's own actions as small flat
+buttons beside the title. Badges are labels, never buttons. The reset, _This machine only_ and ⋮ buttons appear beside
+the title only when they apply, and the title's line is as tall as they are, so neither the control nor the row's height
+moves when they appear: a slider being dragged stays under the pointer when its first change stores a value. Every
+control ends at the row's edge, without room kept free for them.
 
 | Indicator | When | Shown as | Actions |
 | --- | --- | --- | --- |
@@ -230,7 +231,7 @@ being dragged stays under the pointer when its first change stores a value.
 - **Notices** say something about a page as a whole rather than one row: the captive portal (Network), kanshi and
   displays that overlap (Displays), apps that can't read the settings (Apps Look & Feel). Every page draws them alike,
   as a framed box like a section with an icon (information, or a warning when something keeps the page from working),
-  the text and, where there is something to do, one button.
+  the text and, where there is something to do, a button (two at most); a tip has a close button.
 - **Commands and lines to copy** (a command for a terminal, a line for a config file) are always a block of their own,
   set off from the text around them, in monospace: a command starts with a dim `$`, a line has none. The block wraps
   only between words, never with a hyphen, and puts each part of a long command (`&&`, `||`, `|`) on a line of its own
@@ -335,7 +336,10 @@ preference:
   sections, volume above 100 % on the Sound page, and whether Bluetooth and Wi-Fi search automatically or only with
   _Search_) are a "Sway Things" section at the bottom of About & Maintenance. There search, the CLI and reset work for
   them like for any setting, without a separate preferences window in a tiling window manager.
-- Our own CSS only for structure (sidebar, rows, cards, banners).
+- Our own CSS only for structure (sidebar, rows, cards, banners). Every part is drawn from one set of foundations,
+  components and construction kits: [UI Components](UI-Components.md).
+- **Warnings and errors** are never colored text, which is too faint in some themes: the icon of the kind is in the
+  theme's color, aligned with the first line, the text in the normal color.
 
 ## SwayFX
 

@@ -46,6 +46,7 @@ use sway_things_core::view::Source;
 use super::SettingRow;
 use crate::i18n::{Msg, msg, tr, trf};
 use crate::model::Model;
+use crate::widgets::message;
 
 /// One step Ctrl+Z takes back: the settings it changed with their values before, `None` where
 /// nothing was stored.
@@ -607,8 +608,7 @@ fn sizes(ctx: &Rc<Ctx>) -> gtk::Widget {
     let title = gtk::Label::new(Some(tr(msg!("Size"))));
     title.set_xalign(0.0);
     let subtitle = gtk::Label::new(Some(tr(msg!("The height and the text size together"))));
-    subtitle.set_xalign(0.0);
-    subtitle.set_wrap(true);
+    crate::widgets::text::wrap(&subtitle);
     subtitle.add_css_class(crate::style::DIM);
     subtitle.add_css_class("st-row-detail");
     let texts = gtk::Box::new(gtk::Orientation::Vertical, 2);
@@ -685,17 +685,11 @@ fn size_of(ctx: &Ctx) -> Option<(i64, u32)> {
 /// The contrast of the text on the bar's background below the text color, with a warning where
 /// it is hard to read.
 fn contrast(ctx: &Rc<Ctx>) -> gtk::Widget {
-    let icon = gtk::Image::from_icon_name("dialog-warning-symbolic");
-    icon.set_accessible_role(gtk::AccessibleRole::Presentation);
-    icon.set_valign(gtk::Align::Start);
     let label = gtk::Label::new(None);
-    label.set_xalign(0.0);
-    label.set_hexpand(true);
-    label.set_wrap(true);
-    let line = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+    let message = message::wrap(message::Kind::Warning, &label);
+    let line = gtk::Box::new(gtk::Orientation::Horizontal, 0);
     line.add_css_class("st-bar-contrast");
-    line.append(&icon);
-    line.append(&label);
+    line.append(&message);
     let weak = Rc::downgrade(ctx);
     let shown = line.clone();
     follow(ctx.model(), &line, move || {
@@ -708,7 +702,14 @@ fn contrast(ctx: &Rc<Ctx>) -> gtk::Widget {
         shown.set_visible(true);
         let ratio = format!("{:.1}", contrast_ratio(&look));
         let readable = contrast_ratio(&look) >= 4.5;
-        icon.set_visible(!readable);
+        message::show_as(
+            &label,
+            if readable {
+                message::Kind::Plain
+            } else {
+                message::Kind::Warning
+            },
+        );
         label.set_text(&if readable {
             trf(READABLE, &[("ratio", &ratio)])
         } else {

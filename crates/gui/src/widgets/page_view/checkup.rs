@@ -33,6 +33,7 @@ use crate::model::Model;
 use crate::style;
 use crate::widgets::Services;
 use crate::widgets::list::list_row;
+use crate::widgets::message;
 
 /// The label of the button that copies the report.
 const COPY_REPORT: Msg = msg!("Copy Report");
@@ -76,15 +77,12 @@ pub(super) fn checkup_section(model: &Model, body: &gtk::Box, services: &Service
     list.add_css_class("st-section");
     list.update_property(&[gtk::accessible::Property::Label(tr(title))]);
 
-    let icon = gtk::Image::new();
-    icon.set_valign(gtk::Align::Center);
-    icon.set_accessible_role(gtk::AccessibleRole::Presentation);
+    let icon = message::icon(message::Kind::Plain);
     let spinner = gtk::Spinner::new();
     spinner.set_valign(gtk::Align::Center);
     let summary = gtk::Label::new(None);
-    summary.set_xalign(0.0);
     summary.set_hexpand(true);
-    summary.set_wrap(true);
+    crate::widgets::text::wrap(&summary);
     summary.add_css_class("st-row-title");
     let again = gtk::Button::with_label(tr(msg!("Check Again")));
     again.set_valign(gtk::Align::Center);
@@ -137,8 +135,7 @@ fn reload_row() -> (gtk::Box, gtk::Button) {
     let subtitle = gtk::Label::new(Some(tr(msg!(
         "Reads your config and Sway Things’ files again"
     ))));
-    subtitle.set_xalign(0.0);
-    subtitle.set_wrap(true);
+    crate::widgets::text::wrap(&subtitle);
     subtitle.add_css_class(style::DIM);
     let text = gtk::Box::new(gtk::Orientation::Vertical, 2);
     text.set_hexpand(true);
@@ -268,8 +265,7 @@ impl Ui {
         self.again.set_sensitive(true);
         self.spinner.stop();
         self.spinner.set_visible(false);
-        self.icon
-            .set_icon_name(Some(severity_icon(done.diagnosis.severity())));
+        message::set_icon(&self.icon, severity_kind(done.diagnosis.severity()));
         self.icon.set_visible(true);
         let summary = report::plain(&[report::summary(done.diagnosis)]);
         self.summary.set_text(summary.trim_end());
@@ -290,10 +286,7 @@ impl Ui {
             if shown.is_empty() {
                 continue;
             }
-            let heading = gtk::Label::new(Some(tr(part.title())));
-            heading.set_xalign(0.0);
-            heading.add_css_class("st-checkup-part");
-            heading.add_css_class(style::DIM);
+            let heading = crate::widgets::list::heading_label(tr(part.title()));
             rows.push(list_row(&heading));
             for finding in shown {
                 rows.push(list_row(&self.finding_row(finding, done)));
@@ -325,23 +318,27 @@ impl Ui {
     /// The row of a warning or a problem: its icon, message, details, hint and place, and what
     /// can be done about it.
     fn finding_row(self: &Rc<Self>, finding: &Finding, done: &Done<'_>) -> gtk::Box {
-        let icon = gtk::Image::from_icon_name(severity_icon(finding.severity));
+        let icon = message::icon(severity_kind(finding.severity));
         icon.set_valign(gtk::Align::Start);
-        icon.add_css_class(match finding.severity {
-            Severity::Problem => "st-checkup-problem",
-            Severity::Warning | Severity::Ok => "st-checkup-warning",
-        });
         icon.update_property(&[gtk::accessible::Property::Label(
             report::status_word(finding.severity).trim_end(),
         )]);
         let text = gtk::Box::new(gtk::Orientation::Vertical, 2);
         text.set_hexpand(true);
-        text.append(&wrapped(&finding.message.translated(), &[]));
+        text.append(&crate::widgets::text::wrapped(
+            &finding.message.translated(),
+        ));
         for detail in &finding.details {
-            text.append(&wrapped(&detail.translated(), &["monospace", style::DIM]));
+            text.append(&crate::widgets::text::styled(
+                &detail.translated(),
+                &["monospace", style::DIM],
+            ));
         }
         if let Some(hint) = &finding.hint {
-            text.append(&wrapped(&hint.translated(), &[style::DIM]));
+            text.append(&crate::widgets::text::styled(
+                &hint.translated(),
+                &[style::DIM],
+            ));
         }
         let row = gtk::Box::new(gtk::Orientation::Horizontal, 12);
         row.append(&icon);
@@ -465,10 +462,7 @@ impl Ui {
             buttons.push(button);
         }
         for button in &buttons {
-            button.add_css_class("flat");
-            if let Some(label) = button.child().and_downcast::<gtk::Label>() {
-                label.set_xalign(0.0);
-            }
+            crate::widgets::menu::style_item(button);
             content.append(button);
         }
         popover.set_child(Some(&content));
@@ -531,24 +525,12 @@ fn with_known(found: Found, known: Option<Compositor>) -> Found {
 }
 
 /// The icon of `severity`.
-fn severity_icon(severity: Severity) -> &'static str {
+fn severity_kind(severity: Severity) -> message::Kind {
     match severity {
-        Severity::Ok => "object-select-symbolic",
-        Severity::Warning => "dialog-warning-symbolic",
-        Severity::Problem => "dialog-error-symbolic",
+        Severity::Ok => message::Kind::Success,
+        Severity::Warning => message::Kind::Warning,
+        Severity::Problem => message::Kind::Error,
     }
-}
-
-/// A label that wraps, also within paths, with the CSS classes `classes`.
-fn wrapped(text: &str, classes: &[&str]) -> gtk::Label {
-    let label = gtk::Label::new(Some(text));
-    label.set_xalign(0.0);
-    label.set_wrap(true);
-    label.set_wrap_mode(gtk::pango::WrapMode::WordChar);
-    for class in classes {
-        label.add_css_class(class);
-    }
-    label
 }
 
 /// _Show all checks (N)_: the ok findings, folded.
@@ -556,21 +538,21 @@ fn all_checks(ok: &[&Finding]) -> gtk::Expander {
     let list = gtk::Box::new(gtk::Orientation::Vertical, 6);
     list.set_margin_top(8);
     for finding in ok {
-        let icon = gtk::Image::from_icon_name(severity_icon(Severity::Ok));
+        let icon = gtk::Image::from_icon_name("object-select-symbolic");
         icon.set_valign(gtk::Align::Start);
         icon.add_css_class(style::DIM);
         icon.set_accessible_role(gtk::AccessibleRole::Presentation);
         let row = gtk::Box::new(gtk::Orientation::Horizontal, 12);
         row.append(&icon);
-        let text = wrapped(&finding.message.translated(), &[]);
+        let text = crate::widgets::text::wrapped(&finding.message.translated());
         text.set_hexpand(true);
         row.append(&text);
         list.append(&row);
     }
-    let expander = gtk::Expander::new(Some(&trf(
+    let expander = crate::widgets::collapse::expander(&trf(
         msg!("Show all checks ({count})"),
         &[("count", &ok.len())],
-    )));
+    ));
     expander.set_child(Some(&list));
     expander
 }

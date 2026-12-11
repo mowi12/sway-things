@@ -39,7 +39,7 @@ use crate::widgets::list::{
     heading, hint, labels_in, list_row, plain_row, row, section, style_heading,
 };
 use crate::widgets::live::follow_changes;
-use crate::widgets::notice::{self, Tone};
+use crate::widgets::message;
 
 /// How long to collect a burst of changes before reading the snapshot again.
 const THROTTLE: Duration = Duration::from_millis(200);
@@ -440,13 +440,10 @@ impl NetworkPage {
 
         self.build_portal();
         imp.controls.append(&imp.portal);
-        imp.error.set_xalign(0.0);
-        imp.error.set_wrap(true);
-        imp.error.set_wrap_mode(gtk::pango::WrapMode::WordChar);
-        imp.error.set_margin_bottom(12);
-        imp.error.add_css_class("error");
         imp.error.set_visible(false);
-        imp.controls.append(&imp.error);
+        let error = message::wrap(message::Kind::Error, &imp.error);
+        error.set_margin_bottom(12);
+        imp.controls.append(&error);
 
         imp.controls.append(&heading(tr(msg!("Wi-Fi")), true));
         self.build_wifi();
@@ -526,11 +523,11 @@ impl NetworkPage {
     fn build_portal(&self) {
         let imp = self.imp();
         imp.portal_open.set_label(tr(msg!("Open Login Page")));
-        notice::fill(
+        message::fill(
             &imp.portal,
-            Tone::Info,
-            &notice::text(tr(msg!("This network wants you to sign in."))),
-            Some(&imp.portal_open),
+            message::Kind::Info,
+            &crate::widgets::text::wrapped(tr(msg!("This network wants you to sign in."))),
+            &[&imp.portal_open],
         );
         imp.portal.set_margin_bottom(16);
         imp.portal.set_visible(false);
@@ -584,7 +581,7 @@ impl NetworkPage {
         // Its explanation of a hardware block is longer than a line.
         imp.power_subtitle
             .set_ellipsize(gtk::pango::EllipsizeMode::None);
-        imp.power_subtitle.set_wrap(true);
+        crate::widgets::text::wrap(&imp.power_subtitle);
     }
 
     /// The last row of the other networks: "Connect to Hidden Network…".

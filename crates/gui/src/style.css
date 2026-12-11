@@ -63,7 +63,7 @@ st-page-header > .title-1 {
 }
 
 /* Sections of setting rows */
-st-page .st-section-heading {
+.st-section-heading {
   font-size: 0.8em;
   font-weight: bold;
   letter-spacing: 0.06em;
@@ -80,16 +80,21 @@ st-page button.st-section-header.st-first {
   margin-top: 0;
 }
 
-st-page list.st-section {
+/* A framed list, on a page or in a dialog: regular rows, or compact ones for pickers */
+list.st-section {
   border: 1px solid @borders;
   border-radius: 10px;
 }
 
-st-page list.st-section > row {
+list.st-section > row {
   padding: 12px 16px;
 }
 
-st-page list.st-section > row:not(:last-child) {
+list.st-section.st-compact > row {
+  padding: 6px 12px;
+}
+
+list.st-section > row:not(:last-child) {
   border-bottom: 1px solid @borders;
 }
 
@@ -98,19 +103,41 @@ st-page .st-about-copy {
   margin-top: 12px;
 }
 
-/* The Checkup on About & Maintenance: the heading of a part of the findings, and the icons of a
-   warning and a problem in the theme's colors. */
-st-page .st-checkup-part {
-  font-size: 0.85em;
-  font-weight: bold;
+/* The sign of a message and a status icon (widgets/message.rs): the color of its kind, the text
+   beside it in the normal color. The accent as ink on the background: the accent from sway's focus
+   color brings its own (theme.rs), the theme's is mixed toward the text, which lightens it in dark
+   and darkens it in light, so the sign stays above 3:1. */
+@define-color st_accent_ink mix(@theme_selected_bg_color, @theme_fg_color, 0.35);
+
+image.st-sign.st-info,
+image.st-sign.st-tip {
+  color: @st_accent_ink;
 }
 
-st-page .st-checkup-warning {
+image.st-sign.st-warning {
   color: @warning_color;
 }
 
-st-page .st-checkup-problem {
+image.st-sign.st-error {
   color: @error_color;
+}
+
+image.st-sign.st-success {
+  color: @success_color;
+}
+
+/* The notes below a row (message::notes), in the row's padding */
+.st-notes {
+  padding: 0 12px 10px 12px;
+}
+
+/* Lines that belong to the text above them, and the steps of a message */
+.st-message .st-lines {
+  margin-left: 12px;
+}
+
+.st-step-number {
+  min-width: 16px;
 }
 
 st-page .st-about-links {
@@ -133,7 +160,23 @@ st-page list.st-section > row.st-highlight {
   transition: none;
 }
 
-st-setting-row .st-row-detail {
+/* The title of a setting row and the small buttons beside it (reset, this machine only, ⋮),
+   as tall as they are, so the row keeps its height when they appear; their icons at the size of
+   the text */
+.st-row-title-line {
+  min-height: 28px;
+}
+
+button.st-row-action,
+menubutton.st-row-action > button {
+  min-width: 0;
+  min-height: 0;
+  padding: 6px;
+  -gtk-icon-size: 12px;
+}
+
+/* The sway directive under a row's title, in monospace */
+.st-row-detail.monospace {
   font-size: 0.85em;
 }
 
@@ -142,23 +185,31 @@ st-page .st-section-hint {
   margin: 0 4px;
 }
 
-/* A notice about the page as a whole (widgets/notice.rs): framed like a section list */
+/* A framed message on a page (widgets/message.rs): framed like a section list */
 .st-notice {
   padding: 10px 12px;
   border: 1px solid @borders;
   border-radius: 10px;
 }
 
-/* Wallpaper page */
-/* The card with the displays, what the edited one shows, the fit and the color */
-st-page .st-wallpaper-card,
-st-page .st-wallpaper-editor {
+/* A card: framed, 16 px inside; a compact card in a grid or a lane, 10 px inside and tinted */
+.st-card {
   border: 1px solid @borders;
-  border-radius: 12px;
+  border-radius: 10px;
+  padding: 16px;
 }
 
-st-page .st-wallpaper-card {
-  padding: 18px;
+.st-card.st-compact {
+  padding: 10px;
+  background-color: alpha(currentColor, 0.04);
+}
+
+/* Wallpaper page */
+
+/* The editor of a collection: framed like a list, its parts apart by lines */
+st-page .st-wallpaper-editor {
+  border: 1px solid @borders;
+  border-radius: 10px;
 }
 
 /* The space the display tiles stand in, as the Displays canvas */
@@ -185,9 +236,13 @@ st-page .st-wallpaper-screen {
   border-radius: 4px;
 }
 
-/* The number of a display in the corner of its tile, as on the Displays page */
+/* The number of a display on its tile, on the Displays and the Wallpaper page: a pill */
 st-page .st-wallpaper-number {
   margin: 6px;
+}
+
+st-page .st-wallpaper-number,
+st-display-canvas .st-display-number {
   min-width: 18px;
   min-height: 18px;
   padding: 0 3px;
@@ -208,17 +263,45 @@ st-page .st-wallpaper-badge {
   color: @theme_fg_color;
 }
 
-st-page .st-wallpaper-caption {
-  font-size: 0.85em;
+/* Tabs: a notebook framed with the corners of every other box */
+notebook.st-tabs,
+box.st-tabs {
+  border-radius: 10px;
 }
 
-st-page .st-wallpaper-title {
-  font-weight: bold;
-  font-size: 1.1em;
+/* Tabs with the buttons of the tab shown (tabs::WithActions): one framed box drawn like a
+   notebook, its row of tabs and buttons in the color of a notebook's header, the pages below */
+box.st-tabs {
+  border: 1px solid @borders;
 }
 
-st-page .st-wallpaper-subtitle {
-  font-weight: bold;
+box.st-tabs > stack {
+  background-color: @theme_base_color;
+}
+
+.st-tab-bar {
+  background-color: mix(@theme_bg_color, @borders, 0.5);
+  border-bottom: 1px solid @borders;
+}
+
+notebook.st-tab-row,
+notebook.st-tab-row > stack {
+  background: none;
+  min-height: 0;
+}
+
+notebook.st-tab-row > header {
+  background: none;
+  border: none;
+}
+
+/* The tabs of pictures, collections and colors, with the shown tab's buttons beside them */
+st-page .st-wallpaper-tab {
+  margin: 12px;
+}
+
+st-page .st-wallpaper-actions {
+  margin: 4px;
 }
 
 /* Thumbnails of pictures and collections */
@@ -234,7 +317,6 @@ st-page .st-wallpaper-swatch {
 }
 
 /* The picture behind a collection's first, so it looks like a stack */
-/* The second picture of a collection, behind the first */
 st-page .st-wallpaper-stack {
   opacity: 0.6;
 }
@@ -251,34 +333,15 @@ st-page .st-wallpaper-unreadable {
 
 st-page .st-wallpaper-grid > flowboxchild {
   padding: 4px;
-  border-radius: 11px;
+  border-radius: 10px;
 }
 
+/* The picture or collection a display shows: the selection ring, so its picture and name stay as
+   they are */
 st-page .st-wallpaper-grid > flowboxchild:selected {
-  background-color: @theme_selected_bg_color;
-}
-
-st-page .st-wallpaper-grid > flowboxchild:selected label {
-  color: @theme_selected_fg_color;
-  opacity: 1;
-}
-
-/* The collection a display shows: a ring, so its picture and name stay as they are */
-st-page .st-wallpaper-grid.st-wallpaper-outlined > flowboxchild {
-  border: 2px solid transparent;
-}
-
-st-page .st-wallpaper-grid.st-wallpaper-outlined > flowboxchild:selected {
   background-color: transparent;
-  border-color: @theme_selected_bg_color;
-}
-
-st-page .st-wallpaper-grid.st-wallpaper-outlined > flowboxchild:selected label {
   color: inherit;
-}
-
-st-page .st-wallpaper-grid.st-wallpaper-outlined > flowboxchild:selected label.st-dim {
-  opacity: 0.75;
+  box-shadow: inset 0 0 0 2px @theme_selected_bg_color;
 }
 
 st-page .st-wallpaper-chips > flowboxchild {
@@ -326,21 +389,27 @@ st-test-area .st-test-lines {
 }
 
 /* Badges under a row's line: an icon and a short text */
-st-setting-row .st-badge {
+
+/* A badge: outlined, or filled with the accent; one that needs attention has its outline and
+   icon in the theme's warning color, the text in the normal color for contrast */
+.st-badge {
   font-size: 0.85em;
   border: 1px solid @borders;
   border-radius: 999px;
-  padding: 2px 9px 2px 7px;
-  margin-top: 2px;
+  padding: 1px 9px 1px 7px;
 }
 
-/* A badge that needs attention: the border and the icon in the theme's warning color, the text
-   in the normal color for contrast */
-st-setting-row .st-badge.st-attention {
+.st-badge.st-accent {
+  border-color: @theme_selected_bg_color;
+  background-color: @theme_selected_bg_color;
+  color: @theme_selected_fg_color;
+}
+
+.st-badge.st-attention {
   border-color: @warning_color;
 }
 
-st-setting-row .st-badge.st-attention > image {
+.st-badge.st-attention > image {
   color: @warning_color;
 }
 
@@ -359,28 +428,25 @@ st-page .st-page-footer > box > label {
 
 /* Show generated config */
 .st-generated-tabs {
-  margin: 12px 16px 4px;
+  margin: 12px 16px 16px;
 }
 
 .st-generated-page {
-  margin: 8px 16px 16px;
+  margin: 12px;
 }
 
-.st-generated-page > revealer > .st-generated-banner {
+/* A code view: framed monospace text, the copy button in its corner */
+.st-code {
   border: 1px solid @borders;
   border-radius: 10px;
 }
 
-.st-generated-code {
-  border: 1px solid @borders;
-  border-radius: 10px;
-}
-
-.st-generated-copy {
+.st-code-copy {
   margin: 6px;
 }
 
-.st-generated-text {
+.st-code-text,
+.st-bar-test-result {
   padding: 10px 12px;
 }
 
@@ -414,9 +480,18 @@ st-welcome .st-include-line {
   padding: 6px 0;
 }
 
+/* The prompt on the block's tint: the dim level of the page would fall below 4.5:1 here. */
+.st-copy-block > label.st-dim {
+  opacity: 0.8;
+}
+
 /* Placeholder for pages that aren't built yet */
 st-placeholder {
   margin-top: 48px;
+}
+
+st-placeholder.st-list {
+  margin: 36px 0 24px;
 }
 
 st-placeholder > image {
@@ -449,11 +524,6 @@ st-display-canvas > button.st-display-tile {
   border-radius: 6px;
 }
 
-st-display-canvas .st-display-number {
-  font-size: 1.5em;
-  font-weight: bold;
-}
-
 st-display-canvas .st-display-name,
 st-display-canvas .st-display-details {
   font-size: 0.85em;
@@ -478,13 +548,6 @@ st-display-canvas > .st-display-grip:hover {
 }
 
 /* A display's card on the Workspaces page, with the numbers of its workspaces */
-.st-workspace-card {
-  padding: 10px;
-  border: 1px solid @borders;
-  border-radius: 8px;
-  background-color: alpha(currentColor, 0.04);
-}
-
 .st-workspace-card > flowbox > flowboxchild > button {
   min-width: 32px;
 }
@@ -530,11 +593,6 @@ st-display-canvas.st-identifying > button.st-display-tile.st-off:not(:checked) {
   margin-bottom: 6px;
 }
 
-.st-shortcut-bar > entry,
-.st-shortcut-bar > button {
-  min-height: 34px;
-}
-
 .st-shortcuts .st-shortcut-heading {
   margin: 22px 0 8px 4px;
 }
@@ -548,8 +606,7 @@ st-page list.st-shortcut-list > row.st-shortcut-item {
 }
 
 .st-shortcut-row {
-  min-height: 30px;
-  padding: 8px 12px 8px 16px;
+  padding: 12px 16px;
 }
 
 /* The ↶ button keeps the row as high as the others. */
@@ -563,24 +620,6 @@ st-page list.st-shortcut-list > row.st-shortcut-item {
 .st-shortcut-command {
   font-family: monospace;
   font-size: 0.95em;
-}
-
-.st-shortcut-tag {
-  font-size: 0.9em;
-}
-
-.st-shortcut-warning,
-.st-shortcut-status.st-in-use > image {
-  color: @warning_color;
-}
-
-.st-shortcut-status.st-free > image {
-  color: @success_color;
-}
-
-.st-shortcut-status.st-blocked > image,
-.st-shortcut-status.st-error > image {
-  color: @error_color;
 }
 
 /* A key: a label with a raised bottom edge, readable in light and dark. */
@@ -619,34 +658,19 @@ st-page list.st-shortcut-list > row.st-shortcut-item {
   border-radius: 8px;
 }
 
-.st-shortcut-clash > image,
-.st-shortcut-group-clashes image {
-  margin-top: 2px;
-}
-
 .st-shortcut-group-clashes {
   padding: 0 12px 10px 12px;
-}
-
-.st-shortcut-empty {
-  margin: 36px 0 24px;
 }
 
 /* The dialog: the keys in a large field, outlined and tinted in the accent while it listens. */
 button.st-shortcut-capture {
   min-height: 96px;
   padding: 16px;
-  border-radius: 12px;
+  border-radius: 10px;
 }
 
 button.st-shortcut-capture.st-capturing {
   box-shadow: inset 0 0 0 2px @theme_selected_bg_color;
-  background-color: alpha(@theme_selected_bg_color, 0.08);
-}
-
-.st-shortcut-prompt {
-  font-size: 1.15em;
-  font-weight: bold;
 }
 
 .st-shortcut-capture-hint {
@@ -657,22 +681,8 @@ button.st-shortcut-capture.st-capturing {
   padding: 0;
 }
 
-.st-shortcut-taken {
-  padding: 10px 12px;
-  border: 1px solid @borders;
-  border-radius: 10px;
-}
-
 .st-shortcut-buttons {
   margin-top: 8px;
-}
-
-.st-capture-note {
-  padding: 0 12px 10px 12px;
-}
-
-.st-capture-note image {
-  margin-top: 2px;
 }
 
 button.st-capture-keys {
@@ -681,25 +691,13 @@ button.st-capture-keys {
 
 /* Apps & Autostart: the apps in the drop-downs, the notes below a row (only when something goes
    wrong), the list of what starts with the session and its dialogs. */
-.st-app-pick-detail {
-  font-size: 0.85em;
-}
-
 /* The drop-downs of apps line up in a column. */
 dropdown.st-app-dropdown > button {
   min-width: 180px;
 }
 
-.st-apps-warning > image {
-  margin-top: 2px;
-  color: @warning_color;
-}
-
 .st-apps-desktop {
   margin: 0 0 10px 0;
-  padding: 10px 12px;
-  border: 1px solid @borders;
-  border-radius: 10px;
 }
 
 .st-autostart {
@@ -714,52 +712,32 @@ st-page list.st-autostart-list > row {
   padding: 0;
 }
 
-.st-autostart-row {
-  min-height: 36px;
-  padding: 8px 16px 8px 14px;
+.st-autostart-row,
+.st-environment-row,
+.st-portals-row,
+.st-device-row {
+  padding: 12px 16px;
 }
 
-.st-autostart-subtitle {
-  font-size: 0.9em;
-}
-
-.st-autostart-command-icon {
-  min-width: 32px;
-  min-height: 32px;
-  border-radius: 8px;
-  background-color: alpha(currentColor, 0.08);
-}
-
-.st-autostart-warning {
-  color: @warning_color;
-}
-
-expander.st-autostart-more {
-  margin-top: 4px;
-}
-
-expander.st-autostart-more > title {
-  padding: 4px 4px;
-}
-
-expander.st-autostart-more > box > list {
-  margin-top: 6px;
-}
-
-.st-autostart-picker > row {
+list.st-compact .st-device-row {
   padding: 6px 12px;
 }
 
-.st-autostart-picker > row:not(:last-child) {
-  border-bottom: 1px solid @borders;
+/* The tile an item row starts with */
+.st-icon-tile {
+  border-radius: 8px;
+  background-color: alpha(currentColor, 0.06);
 }
 
-.st-autostart-note {
-  margin-top: 2px;
+/* A part that folds: the chevron at the end of its title instead of GTK's arrow in front */
+expander-widget.st-expander > box > title > expander {
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  -gtk-icon-source: none;
 }
 
-/* Environment: the list of variables like the autostart list, a note below a row whose variable
-   another file sets again. */
+/* Environment: the list of variables like the autostart list. */
 .st-environment {
   margin-bottom: 14px;
 }
@@ -776,76 +754,11 @@ st-page list.st-environment-list > row {
   padding: 0;
 }
 
-.st-environment-row {
-  min-height: 36px;
-  padding: 8px 16px 8px 14px;
-}
-
-.st-environment-subtitle {
-  font-size: 0.9em;
-}
-
-.st-environment-warning {
-  color: @warning_color;
-}
-
-.st-environment-note {
-  padding: 0 12px 10px 12px;
-}
-
-/* The Portals row like a line of the list of variables; the steps of its dialog apart, the lines
-   to copy in a frame. */
-.st-portals-row {
-  min-height: 36px;
-  padding: 8px 16px 8px 14px;
-}
-
-.st-screencast-notes {
-  padding: 0 12px 10px 12px;
-}
-
-.st-portals-step {
-  margin-bottom: 4px;
-}
-
-/* Why a variable can't be saved: in the text color, bold, as the error color is too faint in
-   some themes */
-.st-environment-error {
-  font-weight: bold;
-}
-
 /* Printers & Scanners: a line per device, its icon on a tile, its name with a badge, its state in
    words below, and a chevron to its details; the details and the pickers as dialogs. */
 st-page list.st-device-list > row,
 window.st-dialog list.st-printer-picker > row {
   padding: 0;
-}
-
-.st-device-row {
-  min-height: 40px;
-  padding: 10px 14px 10px 12px;
-}
-
-.st-device-tile {
-  min-width: 36px;
-  min-height: 36px;
-  border-radius: 9px;
-  background-color: alpha(currentColor, 0.08);
-}
-
-.st-device-subtitle {
-  font-size: 0.9em;
-}
-
-.st-device-badge {
-  font-size: 0.8em;
-  border: 1px solid @borders;
-  border-radius: 999px;
-  padding: 0 8px;
-}
-
-.st-device-warning {
-  color: @warning_color;
 }
 
 .st-printer-levels {
@@ -868,35 +781,6 @@ window.st-dialog list.st-printer-picker > row {
   margin: 2px 4px 0;
 }
 
-.st-device-hint {
-  margin: 8px 4px 0;
-}
-
-.st-device-hint > image {
-  color: @warning_color;
-}
-
-.st-section-bar {
-  margin-bottom: 8px;
-}
-
-/* The scan dialog: the preview in a frame on the left, the options and what goes on on the right */
-.st-scan-preview {
-  border: 1px solid @borders;
-  border-radius: 8px;
-  background-color: alpha(currentColor, 0.04);
-  padding: 6px;
-}
-
-/* An error in the text color, bold, as the error color is too faint in some themes */
-.st-scan-error {
-  font-weight: bold;
-}
-
-.st-scan-note {
-  font-size: 0.9em;
-}
-
 /* The Bar page */
 /* The preview: the bar on a stand-in for the desktop, a caption and the bar in words */
 st-page .st-bar-preview {
@@ -907,7 +791,7 @@ st-page .st-bar-preview {
    of the app: a dark one, the common case, in both color schemes, so the bar's own colors show
    as they will. */
 st-page .st-bar-backdrop {
-  border-radius: 12px;
+  border-radius: 10px;
   border: 1px solid @borders;
   background-color: #1d2430;
   background-image: linear-gradient(160deg, #3a4b63, #1d2430 65%);
@@ -925,9 +809,6 @@ st-page .st-bar-slice {
 
 /* The card of the bar program, framed like a notice */
 st-page .st-bar-program {
-  padding: 14px 16px;
-  border: 1px solid @borders;
-  border-radius: 12px;
   margin-bottom: 6px;
 }
 
@@ -986,19 +867,8 @@ st-page list.st-bar-lane-list > row.st-bar-group-row {
   padding: 2px 0;
 }
 
-st-page .st-bar-group-card {
-  border: 1px solid alpha(currentColor, 0.18);
-  border-radius: 12px;
-  background: alpha(currentColor, 0.04);
-  padding: 2px 4px 4px;
-}
-
 st-page .st-bar-group-header {
   padding: 4px 2px 4px 8px;
-}
-
-st-page .st-bar-group-name {
-  font-weight: bold;
 }
 
 st-page list.st-bar-group-list {
@@ -1010,14 +880,8 @@ st-page list.st-bar-group-list > row {
   padding: 3px 4px 3px 2px;
 }
 
-st-page .st-bar-member-badge {
-  font-size: 0.8em;
-  opacity: 0.7;
-}
-
 st-page .st-bar-member-badge.st-bar-always {
   font-weight: bold;
-  opacity: 0.9;
 }
 
 /* A drop into a group frames it; a drop onto an item makes a group of both */
@@ -1031,15 +895,6 @@ st-page row.st-drop-combine {
   background: alpha(@theme_selected_bg_color, 0.12);
 }
 
-st-page .st-bar-drop-hint {
-  font-size: 0.85em;
-  font-weight: bold;
-  border-radius: 999px;
-  padding: 1px 8px;
-  background: @theme_selected_bg_color;
-  color: @theme_selected_fg_color;
-}
-
 st-page list.st-bar-group-list > row.st-drop-before {
   box-shadow: inset 0 2px @theme_selected_bg_color;
 }
@@ -1048,19 +903,12 @@ st-page list.st-bar-group-list > row.st-drop-after {
   box-shadow: inset 0 -2px @theme_selected_bg_color;
 }
 
-/* The tip about groups */
-st-page .st-bar-tip {
-  border-radius: 8px;
-  padding: 6px 6px 6px 10px;
-  background: alpha(currentColor, 0.06);
-}
-
 /* The note with Undo after a removal or a preset */
 .st-toast {
   margin-top: 8px;
   padding: 8px 8px 8px 14px;
   border-radius: 10px;
-  background-color: alpha(currentColor, 0.08);
+  background-color: alpha(currentColor, 0.06);
 }
 
 .st-bar-menu {
@@ -1072,10 +920,6 @@ st-page .st-bar-tip {
 st-page button.st-bar-preset {
   padding: 8px;
   border-radius: 10px;
-}
-
-st-page button.st-bar-preset.st-current {
-  box-shadow: inset 0 0 0 2px @theme_selected_bg_color;
 }
 
 /* The window color presets */
@@ -1095,10 +939,6 @@ st-page .st-bar-thumb {
   border-radius: 8px;
 }
 
-st-page .st-bar-in-use {
-  font-size: 0.85em;
-}
-
 /* Rows of the page's own: the sizes, the contrast, the files */
 
 /* The picker, an item's settings and the bar program's dialog */
@@ -1110,55 +950,14 @@ st-page .st-bar-in-use {
   padding: 4px 20px 20px;
 }
 
-.st-bar-badge {
-  font-size: 0.85em;
-  border: 1px solid @borders;
-  border-radius: 999px;
-  padding: 1px 8px;
-}
-
-.st-bar-badge.st-attention {
-  border-color: @warning_color;
-}
-
-.st-bar-badge.st-attention > image {
-  color: @warning_color;
-}
-
 .st-bar-dialog-content {
-  padding: 20px;
+  padding: 24px 20px 16px;
 }
 
 .st-bar-dialog-buttons {
-  padding: 10px 16px;
-}
-
-/* The lists of the dialogs, framed like the sections of a page */
-window.st-dialog list.st-section {
-  border: 1px solid @borders;
-  border-radius: 10px;
-}
-
-window.st-dialog list.st-section > row {
-  padding: 12px 16px;
-}
-
-window.st-dialog list.st-section > row:not(:last-child) {
-  border-bottom: 1px solid @borders;
-}
-
-window.st-dialog .st-section-heading {
-  font-size: 0.8em;
-  font-weight: bold;
-  letter-spacing: 0.06em;
+  padding: 0 20px 16px;
 }
 
 .st-bar-advanced {
   margin-top: 8px;
-}
-
-.st-bar-test-result {
-  padding: 8px 10px;
-  border-radius: 8px;
-  background-color: alpha(currentColor, 0.06);
 }

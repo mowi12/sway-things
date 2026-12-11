@@ -19,6 +19,7 @@ use sway_things_core::printers::{
 
 use crate::i18n::{Msg, msg, tr, trf};
 use crate::style;
+use crate::widgets::message;
 
 /// What the dialog says while it looks for printers.
 const SEARCHING: Msg = msg!("Looking for driverless printers on the network and on USB…");
@@ -79,6 +80,7 @@ impl AddDialog {
         found.set_activate_on_single_click(true);
         found.add_css_class("st-section");
         found.add_css_class("st-printer-picker");
+        crate::widgets::list::compact(&found);
         found.update_property(&[gtk::accessible::Property::Label(tr(msg!("Printers found")))]);
         found.set_visible(false);
         let scroller = gtk::ScrolledWindow::builder()
@@ -111,12 +113,9 @@ impl AddDialog {
              driverless (IPP Everywhere or AirPrint); for others, use Advanced… on the page."
         ))));
 
-        let status = gtk::Label::new(None);
-        status.set_xalign(0.0);
-        status.set_wrap(true);
-        status.set_wrap_mode(gtk::pango::WrapMode::WordChar);
+        let status = crate::widgets::text::wrapped("");
         status.set_visible(false);
-        content.append(&status);
+        content.append(&message::wrap(message::Kind::Error, &status));
 
         let close = gtk::Button::with_label(tr(msg!("Close")));
         close.set_halign(gtk::Align::End);
@@ -276,7 +275,6 @@ impl AddDialog {
         );
         let subtitle = gtk::Label::new(Some(&details.join(" · ")));
         subtitle.add_css_class(style::DIM);
-        subtitle.add_css_class("st-device-subtitle");
         let text = gtk::Box::new(gtk::Orientation::Vertical, 2);
         text.set_hexpand(true);
         text.set_valign(gtk::Align::Center);
@@ -380,8 +378,7 @@ impl AddDialog {
         let taken: Vec<&str> = self.state.taken.iter().map(String::as_str).collect();
         let name = queue_name(&info, &taken);
         self.set_busy(true);
-        self.status.remove_css_class("error");
-        self.status.add_css_class(style::DIM);
+        message::show_as(&self.status, message::Kind::Plain);
         self.status.set_text(&trf(
             msg!(
                 "Adding “{printer}”… CUPS asks the printer what it can do, which can take a minute."
@@ -401,8 +398,7 @@ impl AddDialog {
                 Ok(_) => dialog.finish(true),
                 Err(error) => {
                     dialog.set_busy(false);
-                    dialog.status.remove_css_class(style::DIM);
-                    dialog.status.add_css_class("error");
+                    message::show_as(&dialog.status, message::Kind::Error);
                     dialog.status.set_text(&trf(
                         msg!("Couldn't add “{printer}”: {error}"),
                         &[("printer", &info), ("error", &error.text().translated())],
@@ -481,7 +477,7 @@ fn dialog_window(parent: Option<&gtk::Window>, title: &str) -> gtk::Window {
         .modal(true)
         .resizable(false)
         .destroy_with_parent(true)
-        .default_width(440)
+        .default_width(crate::widgets::dialog::Width::Medium.pixels())
         .title(title)
         .build();
     window.set_transient_for(parent);
@@ -491,19 +487,8 @@ fn dialog_window(parent: Option<&gtk::Window>, title: &str) -> gtk::Window {
 
 /// The content box of `window`, with the heading `title`.
 fn content(window: &gtk::Window, title: &str) -> gtk::Box {
-    let content = gtk::Box::new(gtk::Orientation::Vertical, 12);
-    content.set_margin_top(24);
-    content.set_margin_bottom(16);
-    content.set_margin_start(20);
-    content.set_margin_end(20);
-    let heading = gtk::Label::new(Some(title));
-    heading.set_wrap(true);
-    heading.set_wrap_mode(gtk::pango::WrapMode::WordChar);
-    heading.set_justify(gtk::Justification::Center);
-    heading.set_max_width_chars(40);
-    heading.add_css_class("title-2");
-    heading.set_accessible_role(gtk::AccessibleRole::Heading);
-    content.append(&heading);
+    let content = crate::widgets::dialog::content();
+    content.append(&crate::widgets::dialog::heading(title));
     window.set_child(Some(&content));
     content
 }
@@ -522,18 +507,11 @@ fn searching_line() -> (gtk::Box, gtk::Spinner, gtk::Label) {
 }
 
 fn small_heading(text: &str) -> gtk::Label {
-    let label = gtk::Label::new(Some(text));
-    label.set_xalign(0.0);
-    label.add_css_class("heading");
-    label.set_accessible_role(gtk::AccessibleRole::Heading);
-    label
+    crate::widgets::list::heading_label(text)
 }
 
 fn dim(text: &str) -> gtk::Label {
-    let label = gtk::Label::new(Some(text));
-    label.set_xalign(0.0);
-    label.set_wrap(true);
-    label.set_wrap_mode(gtk::pango::WrapMode::WordChar);
+    let label = crate::widgets::text::wrapped(text);
     label.set_max_width_chars(50);
     label.add_css_class(style::DIM);
     label

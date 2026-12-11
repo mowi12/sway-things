@@ -44,14 +44,13 @@ pub use autostart::AutostartList;
 use super::SettingRow;
 use super::setting_row::tilde;
 use super::shortcuts::{GdkKeymap, clash_line, place};
-use crate::i18n::{Msg, msg, tr, trf};
+use crate::i18n::{msg, tr, trf};
 use crate::model::{Model, Start};
 use crate::style;
+use crate::widgets::message;
 
 // Messages used inside `glib::clone!` blocks, which xgettext can't look into: they are marked
 // out here.
-/// The label of the button that opens the user's config at a line.
-const OPEN_IN_EDITOR: Msg = msg!("Open in Editor");
 
 /// The icon of an app without one, or with one the theme doesn't have.
 const FALLBACK_ICON: &str = "application-x-executable";
@@ -368,17 +367,7 @@ pub(crate) fn show_icon(image: &gtk::Image, icon: Option<&str>) {
 /// The sign of a command line: a terminal on a tile as large as an app's icon.
 fn command_tile() -> gtk::Widget {
     let image = gtk::Image::from_icon_name("utilities-terminal-symbolic");
-    image.set_pixel_size(18);
-    image.set_accessible_role(gtk::AccessibleRole::Presentation);
-    image.set_hexpand(true);
-    image.set_vexpand(true);
-    let tile = gtk::Box::new(gtk::Orientation::Horizontal, 0);
-    tile.add_css_class("st-autostart-command-icon");
-    tile.set_size_request(32, 32);
-    tile.set_hexpand(false);
-    tile.set_valign(gtk::Align::Center);
-    tile.append(&image);
-    tile.upcast()
+    crate::widgets::list::icon_tile(&image).upcast()
 }
 
 /// The factory of the items of a drop-down of apps, with the icons and lines of `picks` by
@@ -403,8 +392,7 @@ fn pick_factory(picks: &Rc<RefCell<Vec<Pick>>>, listed: bool) -> gtk::SignalList
         label.set_xalign(0.0);
         if listed {
             label.set_max_width_chars(36);
-            label.set_wrap(true);
-            label.set_wrap_mode(gtk::pango::WrapMode::WordChar);
+            crate::widgets::text::wrap(&label);
             label.set_natural_wrap_mode(gtk::NaturalWrapMode::Word);
         } else {
             label.set_ellipsize(gtk::pango::EllipsizeMode::End);
@@ -412,13 +400,10 @@ fn pick_factory(picks: &Rc<RefCell<Vec<Pick>>>, listed: bool) -> gtk::SignalList
         }
         texts.append(&label);
         let detail = gtk::Label::new(None);
-        detail.set_xalign(0.0);
         detail.set_max_width_chars(36);
-        detail.set_wrap(true);
-        detail.set_wrap_mode(gtk::pango::WrapMode::WordChar);
+        crate::widgets::text::wrap(&detail);
         detail.set_natural_wrap_mode(gtk::NaturalWrapMode::Word);
         detail.add_css_class(style::DIM);
-        detail.add_css_class("st-app-pick-detail");
         texts.append(&detail);
         content.append(&texts);
         item.set_child(Some(&content));
@@ -512,15 +497,7 @@ pub fn below(model: &Model, row: &SettingRow) -> Vec<gtk::Widget> {
 /// A box of notes that is filled again whenever `model` changes, by `fill`. The row of the list
 /// it goes into shows only while the box says something.
 fn following(model: &Model, fill: impl Fn(&Model, &gtk::Box) + 'static) -> gtk::Widget {
-    let note = gtk::Box::new(gtk::Orientation::Vertical, 6);
-    note.add_css_class("st-apps-note");
-    let sync = |note: &gtk::Box| {
-        if let Some(parent) = note.parent() {
-            parent.set_visible(note.is_visible());
-        }
-    };
-    note.connect_parent_notify(sync);
-    note.connect_visible_notify(sync);
+    let note = crate::widgets::message::notes();
     let refill = glib::clone!(
         #[weak]
         note,
@@ -544,59 +521,6 @@ fn following(model: &Model, fill: impl Fn(&Model, &gtk::Box) + 'static) -> gtk::
         }
     ));
     note.upcast()
-}
-
-/// A dim, wrapping label.
-fn note_label(text: &str) -> gtk::Label {
-    let label = gtk::Label::new(Some(text));
-    label.set_xalign(0.0);
-    label.set_wrap(true);
-    label.set_wrap_mode(gtk::pango::WrapMode::WordChar);
-    label.add_css_class(style::DIM);
-    label
-}
-
-/// A line with a warning sign.
-fn warning(text: &str) -> gtk::Box {
-    let icon = gtk::Image::from_icon_name("dialog-warning-symbolic");
-    icon.set_valign(gtk::Align::Start);
-    let line = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-    line.add_css_class("st-apps-warning");
-    line.append(&icon);
-    let label = note_label(text);
-    label.set_hexpand(true);
-    line.append(&label);
-    line
-}
-
-/// A button that opens `file` (at `line`) in the editor.
-fn editor_button(model: &Model, file: &Path, line: Option<usize>) -> gtk::Button {
-    let button = gtk::Button::with_label(tr(OPEN_IN_EDITOR));
-    button.set_valign(gtk::Align::Center);
-    let file = file.to_owned();
-    button.connect_clicked(glib::clone!(
-        #[weak]
-        model,
-        move |button| {
-            let reporter = model.clone();
-            crate::editor::open(button, Some(&model), &file, line, move |error| {
-                if let Some(error) = error {
-                    reporter.emit_problem(error);
-                }
-            });
-        }
-    ));
-    button
-}
-
-/// A line of `text`, dim, with `button` at its end.
-fn line_with(text: &str, button: &impl IsA<gtk::Widget>) -> gtk::Box {
-    let label = note_label(text);
-    label.set_hexpand(true);
-    let line = gtk::Box::new(gtk::Orientation::Horizontal, 12);
-    line.append(&label);
-    line.append(button);
-    line
 }
 
 /// What keeps the keys of the terminal or the launcher from opening the choice made here: a
@@ -632,7 +556,7 @@ fn binding_note(model: &Model, binding: Binding, row: &SettingRow, note: &gtk::B
     {
         let line = clash_line(clash);
         if clash.source.origin == Origin::User && clash.source.after_ours {
-            let button = editor_button(model, &clash.source.file, Some(clash.source.line));
+            let button = crate::editor::button(model, &clash.source.file, Some(clash.source.line));
             if let Some(label) = line.last_child() {
                 label.set_hexpand(true);
             }
@@ -653,14 +577,20 @@ fn default_note(model: &Model, kind: Kind, note: &gtk::Box) {
     };
     let apps = apps();
     match apps.iter().find(|app| app.id == id) {
-        None => note.append(&warning(&trf(
-            msg!("{id} isn't installed, so apps take another one"),
-            &[("id", &id)],
-        ))),
-        Some(app) if !kind.offers(app) => note.append(&warning(&trf(
-            msg!("{app} doesn't say it opens this, so apps take another one"),
-            &[("app", &app.name)],
-        ))),
+        None => note.append(&message::new(
+            message::Kind::Warning,
+            &trf(
+                msg!("{id} isn't installed, so apps take another one"),
+                &[("id", &id)],
+            ),
+        )),
+        Some(app) if !kind.offers(app) => note.append(&message::new(
+            message::Kind::Warning,
+            &trf(
+                msg!("{app} doesn't say it opens this, so apps take another one"),
+                &[("app", &app.name)],
+            ),
+        )),
         Some(_) => {
             let shown = mime::shown(&dirs, kind, apps);
             let Some(now) = shown.now else {
@@ -672,13 +602,16 @@ fn default_note(model: &Model, kind: Kind, note: &gtk::Box) {
             // Another list read before Sway Things' own wins over the choice, unless it names
             // the same app.
             if !shown.ours_wins && dirs.is_sway() && *path != mime::ours(&dirs) && now.id != id {
-                note.append(&warning(&trf(
-                    msg!(
-                        "Opens with {app} instead: {from} comes first and wins over the choice \
+                note.append(&message::new(
+                    message::Kind::Warning,
+                    &trf(
+                        msg!(
+                            "Opens with {app} instead: {from} comes first and wins over the choice \
                          here"
+                        ),
+                        &[("app", &app_name(&now.id)), ("from", &tilde(path))],
                     ),
-                    &[("app", &app_name(&now.id)), ("from", &tilde(path))],
-                )));
+                ));
             }
         }
     }
@@ -687,7 +620,8 @@ fn default_note(model: &Model, kind: Kind, note: &gtk::Box) {
 /// The note above the default apps while `XDG_CURRENT_DESKTOP` doesn't name sway: no app reads
 /// the choices then. Hidden otherwise.
 pub fn desktop_note() -> gtk::Widget {
-    let note = gtk::Box::new(gtk::Orientation::Vertical, 4);
+    let lines = gtk::Box::new(gtk::Orientation::Vertical, 4);
+    let note = crate::widgets::message::framed(crate::widgets::message::Kind::Warning, &lines, &[]);
     note.add_css_class("st-apps-desktop");
     if let Some(dirs) = dirs().filter(|dirs| !dirs.is_sway()) {
         let desktop = if dirs.desktops.is_empty() {
@@ -698,7 +632,7 @@ pub fn desktop_note() -> gtk::Widget {
                 &[("desktop", &dirs.desktops.join(":"))],
             )
         };
-        note.append(&warning(&trf(
+        lines.append(&crate::widgets::text::wrapped(&trf(
             msg!(
                 "Apps don't read these choices: {desktop}. Start sway with \
                  XDG_CURRENT_DESKTOP=sway: XDG_CURRENT_DESKTOP=sway sway, or DesktopNames=sway \
@@ -707,7 +641,7 @@ pub fn desktop_note() -> gtk::Widget {
             &[("desktop", &desktop)],
         )));
     }
-    note.set_visible(note.first_child().is_some());
+    note.set_visible(lines.first_child().is_some());
     note.upcast()
 }
 
@@ -765,18 +699,20 @@ fn fill_runner(model: &Model, note: &gtk::Box, systemd: Option<Systemd>) {
     let runners = runners(model, systemd);
     let writable = model.status().is_some_and(|status| status.is_active());
     if runners.twice() {
-        note.append(&warning(tr(msg!(
+        note.append(&message::new(message::Kind::Warning, tr(msg!(
             "More than one thing starts them, so each may start twice. Keep one: remove the line \
              from your config, or choose “Your session or config”"
         ))));
     }
     if runners.stale() {
-        note.append(&note_label(tr(msg!(
+        note.append(&crate::widgets::text::dim(tr(msg!(
             "systemd still runs them as before the change: the choice here takes over at the \
              next login"
         ))));
     } else if systemd.is_some_and(|systemd| systemd.active) && runners.ours.is_none() {
-        note.append(&note_label(tr(msg!("In this session systemd starts them"))));
+        note.append(&crate::widgets::text::dim(tr(msg!(
+            "In this session systemd starts them"
+        ))));
     }
     for line in &runners.lines {
         let place = format!("{}:{}", tilde(&line.file), line.line);
@@ -790,9 +726,10 @@ fn fill_runner(model: &Model, note: &gtk::Box, systemd: Option<Systemd>) {
                 &[("place", &place)],
             ),
         };
-        note.append(&line_with(
+        note.append(&message::line(
+            message::Kind::Plain,
             &text,
-            &editor_button(model, &line.file, Some(line.line)),
+            &[&crate::editor::button(model, &line.file, Some(line.line))],
         ));
     }
     if runners.ours.is_some() {
@@ -807,9 +744,10 @@ fn fill_runner(model: &Model, note: &gtk::Box, systemd: Option<Systemd>) {
             model,
             move |_| model.start_autostart(Start::All)
         ));
-        note.append(&line_with(
+        note.append(&message::line(
+            message::Kind::Plain,
             tr(msg!("Sway Things starts them at each login")),
-            &start,
+            &[&start],
         ));
         return;
     }
@@ -821,13 +759,16 @@ fn fill_runner(model: &Model, note: &gtk::Box, systemd: Option<Systemd>) {
         Some(Runner::Dex) => Some((msg!("Start Them with dex"), Runner::Dex)),
         None => None,
     };
-    let line = warning(tr(match offer {
-        Some(_) => msg!("Nothing starts them in this session"),
-        None => msg!(
-            "Nothing starts them in this session. Install dex, or use a systemd user session, to \
+    let line = message::new(
+        message::Kind::Warning,
+        tr(match offer {
+            Some(_) => msg!("Nothing starts them in this session"),
+            None => msg!(
+                "Nothing starts them in this session. Install dex, or use a systemd user session, to \
              have them started"
-        ),
-    }));
+            ),
+        }),
+    );
     if let Some((label, runner)) = offer {
         let button = gtk::Button::with_label(tr(label));
         button.add_css_class("suggested-action");

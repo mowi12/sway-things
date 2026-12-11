@@ -13,7 +13,6 @@
 //!   the user's own files.
 
 use std::cell::Cell;
-use std::path::PathBuf;
 use std::rc::Rc;
 
 use gtk::glib;
@@ -30,6 +29,7 @@ use crate::i18n::{Msg, msg, tr, trf};
 use crate::model::Model;
 use crate::style;
 use crate::widgets::list;
+use crate::widgets::message;
 
 // Messages used inside `glib::clone!` blocks, which xgettext can't look into: they are marked
 // out here.
@@ -43,8 +43,6 @@ const EDIT_VARIABLE: Msg = msg!("Edit Variable");
 const TWICE: Msg = msg!("You already set this variable: edit that line");
 /// What the value expands to, in the dialog.
 const EXPANDS_TO: Msg = msg!("Expands to: {value}");
-/// The button that opens a user's file.
-const OPEN_IN_EDITOR: Msg = msg!("Open in Editor");
 
 /// The list of environment variables, with the button that adds one.
 #[derive(Clone)]
@@ -80,8 +78,7 @@ impl VariableList {
             "Variables for every app of the session, in Sway Things' environment.d file. They \
              apply after re-login."
         ))));
-        intro.set_xalign(0.0);
-        intro.set_wrap(true);
+        crate::widgets::text::wrap(&intro);
         intro.set_hexpand(true);
         intro.add_css_class(style::DIM);
         let bar = gtk::Box::new(gtk::Orientation::Horizontal, 12);
@@ -238,20 +235,13 @@ fn line_row(
     heading.add_css_class("monospace");
     texts.append(&heading);
     for text in below {
-        let label = gtk::Label::new(Some(text));
-        label.set_xalign(0.0);
-        label.set_wrap(true);
-        label.set_wrap_mode(gtk::pango::WrapMode::WordChar);
-        label.add_css_class(style::DIM);
-        label.add_css_class("st-environment-subtitle");
+        let label = crate::widgets::text::dim(text);
         texts.append(&label);
     }
     content.append(&texts);
     let mut said = below.to_vec();
     if let Some(problem) = problem {
-        let sign = gtk::Image::from_icon_name("dialog-warning-symbolic");
-        sign.add_css_class("st-environment-warning");
-        sign.set_valign(gtk::Align::Center);
+        let sign = message::icon(message::Kind::Warning);
         sign.set_tooltip_text(Some(problem));
         content.append(&sign);
         said.push(problem.to_owned());
@@ -297,50 +287,31 @@ fn our_line(
 
 /// The ⋮ menu of the user's variable at `index`: _Edit…_ and _Remove_.
 fn menu(model: &Model, index: usize, name: &str, writable: bool) -> gtk::MenuButton {
-    let menu_box = gtk::Box::new(gtk::Orientation::Vertical, 0);
-    let popover = gtk::Popover::new();
-    popover.set_child(Some(&menu_box));
-    let edit = gtk::Button::with_label(tr(msg!("Edit…")));
-    let remove = gtk::Button::with_label(tr(msg!("Remove")));
-    for item in [&edit, &remove] {
-        item.add_css_class("flat");
-        if let Some(child) = item.child().and_downcast::<gtk::Label>() {
-            child.set_xalign(0.0);
-        }
-        menu_box.append(item);
-    }
-    edit.connect_clicked(glib::clone!(
-        #[weak]
-        model,
-        #[weak]
-        popover,
-        move |button| {
-            popover.popdown();
-            open_dialog(button.upcast_ref(), &model, Some(index));
-        }
-    ));
-    remove.connect_clicked(glib::clone!(
-        #[weak]
-        model,
-        #[weak]
-        popover,
-        move |_| {
-            popover.popdown();
-            change(&model, |items| {
-                if index < items.len() {
-                    items.remove(index);
-                }
-            });
-        }
-    ));
-    let button = gtk::MenuButton::builder()
-        .icon_name("view-more-symbolic")
-        .popover(&popover)
-        .valign(gtk::Align::Center)
-        .tooltip_text(tr(msg!("More actions")))
-        .sensitive(writable)
-        .build();
-    button.add_css_class("flat");
+    let more = crate::widgets::menu::Menu::new(tr(msg!("More actions")));
+    more.item(
+        tr(msg!("Edit…")),
+        glib::clone!(
+            #[weak]
+            model,
+            move |button| open_dialog(button.upcast_ref(), &model, Some(index))
+        ),
+    );
+    more.item(
+        tr(msg!("Remove")),
+        glib::clone!(
+            #[weak]
+            model,
+            move |_| {
+                change(&model, |items| {
+                    if index < items.len() {
+                        items.remove(index);
+                    }
+                });
+            }
+        ),
+    );
+    let button = more.button;
+    button.set_sensitive(writable);
     button.update_property(&[gtk::accessible::Property::Label(&trf(
         msg!("Actions for {name}"),
         &[("name", &name)],
@@ -366,7 +337,7 @@ fn other_line(model: &Model, listing: &Listing, index: usize) -> gtk::ListBoxRow
     }
     let replaced = listing.replaced(index);
     let control: gtk::Widget = if line.origin == Origin::User {
-        editor_button(model, line.file.clone(), line.line).upcast()
+        crate::editor::button(model, &line.file, Some(line.line)).upcast()
     } else {
         let lock = gtk::Image::from_icon_name("changes-prevent-symbolic");
         lock.add_css_class(style::DIM);
@@ -380,25 +351,6 @@ fn other_line(model: &Model, listing: &Listing, index: usize) -> gtk::ListBoxRow
         below.push(replaced.clone());
     }
     line_row(&line.name, &below, None, &[control])
-}
-
-/// A button that opens `file` at `line` in the editor.
-pub(super) fn editor_button(model: &Model, file: PathBuf, line: usize) -> gtk::Button {
-    let button = gtk::Button::with_label(tr(OPEN_IN_EDITOR));
-    button.set_valign(gtk::Align::Center);
-    button.connect_clicked(glib::clone!(
-        #[weak]
-        model,
-        move |button| {
-            let reporter = model.clone();
-            crate::editor::open(button, Some(&model), &file, Some(line), move |error| {
-                if let Some(error) = error {
-                    reporter.emit_problem(error);
-                }
-            });
-        }
-    ));
-    button
 }
 
 /// Stores `environment.variables` as `edit` changes it.
@@ -473,17 +425,14 @@ fn open_dialog(from: &gtk::Widget, model: &Model, editing: Option<usize>) {
         "$NAME and ${NAME} expand, ${NAME:-default} where it is unset, ${NAME:+alternate} where \
          it is set; $$ is a $. Quotes keep spaces."
     ))));
-    hint.set_xalign(0.0);
-    hint.set_wrap(true);
+    crate::widgets::text::wrap(&hint);
     hint.add_css_class(style::DIM);
     content.append(&hint);
-    let feedback = gtk::Label::new(None);
-    feedback.set_xalign(0.0);
-    feedback.set_wrap(true);
-    feedback.set_wrap_mode(gtk::pango::WrapMode::WordChar);
+    let feedback = crate::widgets::text::wrapped("");
     feedback.set_selectable(true);
     feedback.add_css_class("st-environment-feedback");
-    content.append(&feedback);
+    content.append(&message::wrap(message::Kind::Error, &feedback));
+    message::show_as(&feedback, message::Kind::Plain);
     let save = buttons(&window, &content);
     window.set_default_widget(Some(&save));
     value_entry.set_activates_default(true);
@@ -504,11 +453,11 @@ fn open_dialog(from: &gtk::Widget, model: &Model, editing: Option<usize>) {
             save.set_sensitive(judged.is_ok());
             match judged {
                 Ok(said) => {
-                    feedback.remove_css_class("st-environment-error");
+                    message::show_as(&feedback, message::Kind::Plain);
                     feedback.set_text(&said.join("\n"));
                 }
                 Err(error) => {
-                    feedback.add_css_class("st-environment-error");
+                    message::show_as(&feedback, message::Kind::Error);
                     feedback.set_text(&error);
                 }
             }

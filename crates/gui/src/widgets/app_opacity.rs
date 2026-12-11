@@ -50,8 +50,7 @@ impl AppOpacity {
         let hint = gtk::Label::new(Some(tr(msg!(
             "The windows of these apps are see-through, matched by their app_id or class"
         ))));
-        hint.set_xalign(0.0);
-        hint.set_wrap(true);
+        crate::widgets::text::wrap(&hint);
         hint.add_css_class(style::DIM);
         let root = gtk::Box::new(gtk::Orientation::Vertical, 8);
         root.add_css_class("st-app-opacity");

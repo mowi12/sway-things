@@ -192,10 +192,9 @@ mod imp {
                 .update_property(&[gtk::accessible::Property::Label(tr(msg!("Search results")))]);
             let nothing = gtk::Label::builder()
                 .label(tr(msg!("No settings found")))
-                .wrap(true)
-                .justify(gtk::Justification::Center)
                 .css_classes(["st-no-results", crate::style::DIM])
                 .build();
+            crate::widgets::text::wrap_centered(&nothing);
             self.results.set_placeholder(Some(&nothing));
             self.results.connect_row_activated(glib::clone!(
                 #[weak]

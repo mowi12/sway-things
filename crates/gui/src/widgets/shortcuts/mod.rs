@@ -44,7 +44,8 @@ use super::setting_row::tilde;
 use super::{Place, SettingRow};
 use crate::i18n::{Msg, msg, msg_plural, ntrf, tr, trf};
 use crate::model::Model;
-use crate::style;
+use crate::widgets::message;
+use crate::widgets::placeholder::{Placeholder, Size as PlaceholderSize};
 
 pub(crate) use editor::first_level;
 pub use editor::{Captured, Editor, capture};
@@ -114,10 +115,7 @@ pub struct ShortcutList {
     /// Its actions; those of the cheat sheet on only while a binding is in effect.
     sheet_actions: gio::SimpleActionGroup,
     lists: gtk::Box,
-    empty: gtk::Box,
-    empty_icon: gtk::Image,
-    empty_title: gtk::Label,
-    empty_text: gtk::Label,
+    empty: Placeholder,
     keymap: Rc<Option<GdkKeymap>>,
     /// The rows shown, in order, each with the index of its row in the listing and what it
     /// stands for.
@@ -202,7 +200,8 @@ impl ShortcutList {
         bar.append(&search);
         bar.append(&add);
         bar.append(&more);
-        let (empty, empty_icon, empty_title, empty_text) = empty_state();
+        let empty = Placeholder::sized(PlaceholderSize::List, "", "", "");
+        empty.set_visible(false);
         let lists = gtk::Box::new(gtk::Orientation::Vertical, 0);
         let root = gtk::Box::new(gtk::Orientation::Vertical, 0);
         root.add_css_class("st-shortcuts");
@@ -219,9 +218,6 @@ impl ShortcutList {
             sheet_actions,
             lists,
             empty,
-            empty_icon,
-            empty_title,
-            empty_text,
             keymap: Rc::new(GdkKeymap::of_default()),
             shown: Rc::default(),
             built: Rc::default(),
@@ -475,18 +471,21 @@ impl ShortcutList {
     fn show_empty(&self, nothing: bool, none_matches: bool) {
         self.empty.set_visible(none_matches);
         if nothing {
-            self.empty_icon
-                .set_icon_name(Some("input-keyboard-symbolic"));
-            self.empty_title.set_text(tr(msg!("No Shortcuts Yet")));
-            self.empty_text.set_text(tr(msg!(
-                "Neither your config nor Sway Things binds any keys yet."
-            )));
+            self.empty.set(
+                "input-keyboard-symbolic",
+                tr(msg!("No Shortcuts Yet")),
+                tr(msg!(
+                    "Neither your config nor Sway Things binds any keys yet."
+                )),
+            );
         } else {
-            self.empty_icon.set_icon_name(Some("edit-find-symbolic"));
-            self.empty_title.set_text(tr(msg!("No Shortcuts Found")));
-            self.empty_text.set_text(tr(msg!(
-                "Try other words, or keys like \u{201c}super enter\u{201d}."
-            )));
+            self.empty.set(
+                "edit-find-symbolic",
+                tr(msg!("No Shortcuts Found")),
+                tr(msg!(
+                    "Try other words, or keys like \u{201c}super enter\u{201d}."
+                )),
+            );
         }
     }
 
@@ -501,11 +500,8 @@ impl ShortcutList {
         writable: bool,
         first: bool,
     ) -> gtk::Box {
-        let label = gtk::Label::new(Some(title));
-        label.set_xalign(0.0);
+        let label = crate::widgets::list::heading_label(title);
         label.set_hexpand(true);
-        label.add_css_class("heading");
-        label.set_accessible_role(gtk::AccessibleRole::Heading);
         let heading = gtk::Box::new(gtk::Orientation::Horizontal, 8);
         heading.add_css_class("st-shortcut-heading");
         if first {
@@ -719,29 +715,6 @@ fn groups<'a>(
     groups
 }
 
-/// The box shown in place of the list when nothing matches, with its icon, title and text.
-fn empty_state() -> (gtk::Box, gtk::Image, gtk::Label, gtk::Label) {
-    let icon = gtk::Image::new();
-    icon.set_pixel_size(48);
-    icon.add_css_class(style::DIM);
-    let title = gtk::Label::new(None);
-    title.add_css_class("title-3");
-    title.set_wrap(true);
-    title.set_justify(gtk::Justification::Center);
-    let text = gtk::Label::new(None);
-    text.add_css_class(style::DIM);
-    text.set_wrap(true);
-    text.set_justify(gtk::Justification::Center);
-    let empty = gtk::Box::new(gtk::Orientation::Vertical, 8);
-    empty.add_css_class("st-shortcut-empty");
-    empty.set_halign(gtk::Align::Center);
-    empty.append(&icon);
-    empty.append(&title);
-    empty.append(&text);
-    empty.set_visible(false);
-    (empty, icon, title, text)
-}
-
 /// Stores the items `change` makes of the items stored now, for the listing of `model`.
 pub(crate) fn store(model: &Model, change: impl FnOnce(&Listing, &[String]) -> Vec<String>) {
     let keymap = GdkKeymap::of_default();
@@ -799,18 +772,6 @@ fn keycap(text: &str) -> gtk::Label {
         key.add_css_class("st-keycap-symbol");
     }
     key
-}
-
-/// A label, left-aligned and wrapping, with `classes`.
-fn label(text: &str, classes: &[&str]) -> gtk::Label {
-    let label = gtk::Label::new(Some(text));
-    label.set_xalign(0.0);
-    label.set_wrap(true);
-    label.set_wrap_mode(gtk::pango::WrapMode::WordChar);
-    for class in classes {
-        label.add_css_class(class);
-    }
-    label
 }
 
 /// Where a binding is, to show: the user's file and line, or what of Sway Things it is.
@@ -1046,13 +1007,11 @@ fn clash_text(clash: &Clash) -> String {
 
 /// The line that says how a binding clashes with another, with a warning sign.
 pub(crate) fn clash_line(clash: &Clash) -> gtk::Box {
-    let icon = gtk::Image::from_icon_name("dialog-warning-symbolic");
-    icon.set_valign(gtk::Align::Start);
-    icon.add_css_class("st-shortcut-warning");
-    let line = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+    let line = message::wrap(
+        message::Kind::Warning,
+        &crate::widgets::text::wrapped(&clash_text(clash)),
+    );
     line.add_css_class("st-shortcut-clash");
-    line.append(&icon);
-    line.append(&label(&clash_text(clash), &[]));
     line
 }
 

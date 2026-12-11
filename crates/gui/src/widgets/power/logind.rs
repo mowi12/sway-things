@@ -23,6 +23,7 @@ use crate::i18n::{msg, tr, trf};
 use crate::widgets::CopyBlock;
 use crate::widgets::group_row::MEMBER;
 use crate::widgets::list::{heading, list_row, row, section};
+use crate::widgets::message;
 
 /// What the section last read.
 #[derive(Clone)]
@@ -114,8 +115,8 @@ impl LogindSection {
         root.append(&list);
 
         let docked = note(false);
-        docked.add_css_class("warning");
-        root.append(&docked);
+        root.append(&message::wrap(message::Kind::Warning, &docked));
+        message::show_as(&docked, message::Kind::Warning);
         let explanation = note(false);
         explanation.set_visible(true);
         root.append(&explanation);
@@ -275,7 +276,7 @@ fn open(parent: Option<&gtk::Window>, read: &Read, locks: bool, closed: impl Fn(
         crate::widgets::region::dialog(parent, tr(msg!("Lid and Power Button")), false);
     window.set_default_width(560);
 
-    content.append(&text(&trf(
+    content.append(&crate::widgets::dialog::text(&trf(
         msg!(
             "Sway Things can't change the system's settings itself. Run the command below in a \
              terminal: it writes {file}, which logind reads at once and at every start."
@@ -285,20 +286,18 @@ fn open(parent: Option<&gtk::Window>, read: &Read, locks: bool, closed: impl Fn(
     let (grid, pickers) = pickers(read);
     content.append(&grid);
 
-    let lock_note = text(tr(msg!(
+    let lock_note = crate::widgets::dialog::text(tr(msg!(
         "Lock the screen only locks while Lock and Turn Off is on: logind asks the session to \
          lock, and swayidle does it."
     )));
-    lock_note.add_css_class("warning");
     lock_note.set_visible(false);
-    content.append(&lock_note);
+    content.append(&message::wrap(message::Kind::Warning, &lock_note));
 
     let block = CopyBlock::command("");
     content.append(block.widget());
-    let error = text("");
-    error.add_css_class("error");
+    let error = crate::widgets::dialog::text("");
     error.set_visible(false);
-    content.append(&error);
+    content.append(&message::wrap(message::Kind::Error, &error));
 
     let buttons = gtk::Box::new(gtk::Orientation::Horizontal, 8);
     buttons.set_margin_top(8);
@@ -436,14 +435,4 @@ fn value_row(title: &str) -> (gtk::ListBoxRow, gtk::Label) {
         &[value.upcast_ref()],
     ));
     (item, value)
-}
-
-/// A wrapped label for the text of the dialog.
-fn text(text: &str) -> gtk::Label {
-    let label = gtk::Label::new(Some(text));
-    label.set_xalign(0.0);
-    label.set_wrap(true);
-    label.set_wrap_mode(gtk::pango::WrapMode::WordChar);
-    label.set_max_width_chars(60);
-    label
 }

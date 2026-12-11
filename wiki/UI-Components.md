@@ -1,0 +1,147 @@
+# UI Components
+
+How the GUI's parts look and which helper draws them. Read it before building a page or a custom part of one: reuse a
+component, follow a construction kit, and keep the foundations. The [UX Concept](UX-Concept.md) says how the app
+behaves; the [UI Architecture](UI-Architecture.md) how the code is laid out.
+
+All of it lives in `crates/gui/src/style.css` (structure only, colors from the GTK theme) and the helpers in
+`crates/gui/src/widgets/`. The look follows Adwaita without depending on libadwaita.
+
+## Foundations
+
+| Foundation | Rule |
+| --- | --- |
+| Corner radius | 6 px for small parts (tiles on a canvas, keycaps), 8 px for inner boxes and icon tiles, 10 px for every frame, card, list and toast, a pill (`999px`) for badges and chips. Exceptions: the Identify overlay (18 px) and an inner radius derived from its frame (a 6 px tile with a 2 px border gets 4 px) |
+| Tint of a small box | 6 % of the text color (`alpha(currentColor, 0.06)`); canvases, stages and compact cards 4 % |
+| Secondary text | `style::DIM` (`.st-dim`, opacity 0.75) at full size, never a smaller font or GTK's `.caption` or `.dim-label` (too faint for 4.5:1). Only the monospace sway directive under a row's title is smaller (0.85 em) |
+| Signs | never colored text: a [message](#messages) puts its sign in the color of its kind, on the first line of the text, and the text in the normal color |
+| Text that wraps | `text::wrapped`, `text::dim`, `text::styled`, or `text::wrap` and `text::wrap_centered` on a label of its own: aligned to the start (or centered), wrapping also within long words such as paths |
+| Heading above a list | `list::heading_label` (or `list::heading` with the space around it): 0.8 em, bold, 0.06 em tracking, capitals, at full strength; screen readers get it in normal case |
+| Title inside a card or tile | GTK's `.heading` |
+| Collapse indicator | a chevron at the end of the title: `pan-end` folded, `pan-down` open. Section headers draw it; every other folding part uses `collapse::expander` instead of GTK's arrow in front |
+| Selection mark | an inset 2 px ring in the accent (`box-shadow: inset 0 0 0 2px @theme_selected_bg_color`) on every chooser: window presets, bar looks, wallpaper grids and displays, the picked display tile, the listening shortcut field. Where the state needs words, a [badge](#one-component-each) says it too (the bar look _In use_) |
+
+## One component each
+
+| Component | Helper | Options |
+| --- | --- | --- |
+| Message | `message::new`, `message::framed`, `message::banner` and the rest of [the family](#messages) | a kind and a placement: inline, framed on a page, or as a banner above it |
+| Status icon | `message::icon`, `message::set_icon` | the sign of a kind alone, centered on its line; decoration unless it gets a tooltip and an accessible label |
+| Badge | `badge::badge` | outline or accent (a hint for the moment, such as what a drop does); an optional icon; attention (warning outline and icon) |
+| Note under a row | a setting row's own note in its text column; a page's notes in `message::notes` below the row | plain secondary text or messages; the row of the notes shows only while they say something |
+| Empty state | `Placeholder::new`, `Placeholder::sized`, `Placeholder::failed` | page (64 px icon, `title-2`) or list (48 px icon, `title-3`); `failed` with the error sign for what can't be read; `set` changes what it says |
+| Framed list | `list::section_list`, `list::section` | regular rows (12 / 16 px), or compact ones (6 / 12 px) with `list::compact` for pickers in dialogs |
+| Leading icon of a row | `list::icon_tile` | a 32 px tile with 8 px corners and a 16 px icon; app icons are drawn at 32 px without a tile |
+| ⋮ menu | `menu::Menu` | items with `item`, or own buttons with `add`; `menu::style_item` styles an item of another popover |
+| Search field | `gtk::SearchEntry` | the stock height |
+| Tabs | `tabs::notebook`, `tabs::style`, `tabs::WithActions` | a `gtk::Notebook` with 10 px corners, as tall as the tab shown; with buttons for the tab shown, `WithActions`: the buttons at the end of the row of tabs, below the tabs at the start when the row is too narrow (a `RowLayout` with `set_below_at_start`) |
+| Text to copy | `CopyBlock` | command or line; the welcome screen keeps its labeled _Copy_; `copy_block::install_command` for the command that installs packages |
+| Open in Editor | `editor::button` | opens a file at a line in the user's editor; a failure goes to the problem banner |
+| Code view | `code_view::frame`, `code_view::text_view` | framed monospace text; the copy button in the corner where there is something to copy |
+
+A setting row's reset, _This machine only_ and ⋮ are small flat buttons (square, 12 px icons) on the title's line, shown
+only when they apply; the line is 28 px tall without them, so nothing moves when they appear and the control ends at the
+row's edge.
+
+The sidebar, page header and footer, back bar, setting row, grouped row, slider with its default mark and the toast are
+widgets of their own.
+
+## Messages
+
+`crates/gui/src/widgets/message.rs` is the one family for everything that tells the user about a state: notes, hints,
+tips, warnings, errors and what succeeded. A message has a kind and a placement; its sign and colors follow from the
+kind, its spacing from the placement.
+
+| Kind | Sign | Sign color | Use |
+| --- | --- | --- | --- |
+| Plain | none | — | a note; inline, the text is secondary |
+| Info | `help-about-symbolic` (i) | the accent as ink on the background | what is so, such as which program a page is about |
+| Tip | `dialog-information-symbolic` (a lightbulb in Adwaita) | the accent as ink | a hint the user can put away (`message::closable`) |
+| Warning | `dialog-warning-symbolic` | the theme's warning color | something keeps a setting from working |
+| Error | `dialog-error-symbolic` | the theme's error color | something failed |
+| Success | `object-select-symbolic` | the theme's success color | a check passed |
+
+The accent's ink is the accent made readable on the background: from sway's focus color it is computed (`theme.rs`), the
+theme's own is mixed toward the text color (`@st_accent_ink` in `style.css`).
+
+| Placement | Helper | Look |
+| --- | --- | --- |
+| Inline | `message::new`, `message::wrap` (a label of its own), `message::line` (with buttons) | the sign and the text, 8 px apart, no frame. `message::show_as` and `message::set_kind` switch the kind, for a hint that turns into an error |
+| Framed on a page | `message::framed`, `message::fill`, `message::command` (a text and a command to copy) | a neutral frame (the theme's border, no fill), 12 px apart |
+| Banner above the page | `message::banner` | the sign, the text and the buttons across the top of the page: the problem (Error), the include status (Info), the safety net (Warning), the reload (Info) |
+
+Every placement shares one anatomy: the sign sits on the first line of the text, also when the text wraps; the content
+follows in `message::blocks`; buttons end the message, centered on it (`message::add_button`), and a tip ends with ✕.
+The content blocks:
+
+- **Text:** `text::wrapped`, or `text::dim` for secondary text.
+- **Lines** that belong to the text above, such as what a program does: `message::lines`, indented and close.
+- **Steps:** `message::step` with a marker, `message::steps` to stack them. The marker is a number (`Marker::Number`,
+  for what the user does in order), a sign (`Marker::Sign`, for a check that passed or failed) or a question mark
+  (`Marker::Unknown`, while it isn't known yet); a step's button sits at its end.
+- **A command or a line to copy:** `CopyBlock`.
+
+The pieces stay in the family: the architecture rule `R8-components` ([Testing](Testing.md#architecture-tests)) fails
+when a module outside `message`, `text`, `badge` and `placeholder` makes a label wrap by hand or names a sign's icon. A
+gallery that only the GUI tests build shows every kind in every placement and every block, and its contrast is checked
+in light and dark ([GUI Tests](GUI-Tests.md)).
+
+## Construction kits
+
+Some parts hold different content each time, so they share a kit instead of one widget.
+
+### Dialog
+
+- **A question or a form:** a centered `title-2` (`dialog::heading`), its content in `dialog::content` (margins 24 at
+  the top, 20 at the sides, 16 at the bottom), its paragraphs in `dialog::text` (wrapped, at most 60 characters a line)
+  and a row of buttons: _Cancel_ and the main action at equal width, the main action `suggested-action`, a destructive
+  extra first and apart. Widths from `dialog::Width`: small 360 px (a field or two), medium 460 (a form), large 560 (a
+  form with many parts), extra large 760 (a preview beside the form).
+- **A window to read or browse** (System Details, the backup history, the generated config): a header bar with close and
+  its own actions.
+- **A confirmation:** a `gtk::AlertDialog`.
+
+### Item row
+
+A row of a framed list for a device, an app, a variable or a shortcut, with the padding of setting rows (12 / 16 px):
+
+- **Leading:** the icon tile, or nothing for text-only items.
+- **Text:** the title with an optional badge; one status line below in secondary text, with a status icon in front when
+  something is wrong.
+- **Trailing**, each optional and in this order: small facts as icons (battery, lock), one text button for the main
+  action, one control (switch, volume, keycaps), then ⋮ for more actions or › to open details, never both.
+
+### Card
+
+`list::card`: the theme's border, 10 px corners, 16 px inside (`Card::Regular`), or 10 px and a 4 % tint
+(`Card::Compact`) for small cards in a grid or a lane that hold things to drag or arrange. The title is GTK's
+`.heading`. Regular: the current wallpaper, the bar programs. Compact: the workspace cards, the bar groups, the scan
+preview.
+
+### Display stage
+
+The Displays canvas and the Wallpaper page's displays: a 4 % surface with the theme's border and 10 px corners; tiles
+with 6 px corners and the display's number in a pill; the picked tile shows the selection mark; an output that is off
+has a 1 px outline. While Identify runs, the tiles get a 3 px ring.
+
+## GTK widgets
+
+- **Buttons:** the default style for text buttons in rows and footers; flat only for icon buttons (↺, ⋮, ×, copy) and
+  menu items; `suggested-action` for the one main action of a dialog; `destructive-action` only to confirm removing
+  something; no circular buttons; a linked group for 2–3 exclusive options.
+- **On and off:** a switch for a setting that applies at once, check buttons to pick items of a list or options in a
+  dialog, toggle buttons for icon toggles and linked segments.
+- **One of several:** a drop-down for 4 or more options or long names; a linked toggle group for 2–3 short options seen
+  together; chips only as filters over a grid.
+- **Levels:** a `LevelBar` for an amount, a `ProgressBar` for the progress of a task, a bar of its own only where the
+  color carries meaning (toner and ink).
+- **Pickers:** GTK's color, font, date and emoji pickers and spin buttons as they come, without CSS of our own.
+- **Loading:** a spinner always comes with text that names the step; inside a button it replaces the icon, never the
+  label.
+
+## One-offs
+
+Parts used once keep their own look (the test area, the Identify overlay, the wallpaper grids and chips, the color
+swatches, the workspace map, keycaps, the shortcut capture field, the pairing code, the bar preview and lanes, the
+volume control, the printer supply levels, the welcome screen, the generated config window, the checkup, About, the
+device selector and the scan preview), but use the foundations and components above wherever they contain them.

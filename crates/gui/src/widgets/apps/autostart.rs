@@ -32,6 +32,7 @@ use crate::i18n::{Msg, msg, tr, trf};
 use crate::model::Model;
 use crate::style;
 use crate::widgets::list;
+use crate::widgets::message;
 
 // Messages used inside `glib::clone!` blocks, which xgettext can't look into: they are marked
 // out here.
@@ -79,8 +80,7 @@ impl AutostartList {
         let intro = gtk::Label::new(Some(tr(msg!(
             "The apps and commands that start when you log in"
         ))));
-        intro.set_xalign(0.0);
-        intro.set_wrap(true);
+        crate::widgets::text::wrap(&intro);
         intro.set_hexpand(true);
         intro.add_css_class(style::DIM);
         let bar = gtk::Box::new(gtk::Orientation::Horizontal, 12);
@@ -93,7 +93,7 @@ impl AutostartList {
         list::hint(&empty);
         let more_list = list::section_list(tr(msg!("Not started in this session")));
         more_list.add_css_class("st-autostart-list");
-        let more = gtk::Expander::new(None);
+        let more = crate::widgets::collapse::expander("");
         more.add_css_class("st-autostart-more");
         more.set_child(Some(&more_list));
         let root = gtk::Box::new(gtk::Orientation::Vertical, 10);
@@ -234,10 +234,13 @@ impl AutostartList {
                 .then(|| tr(msg!("Nothing starts with your session yet"))),
         );
         self.more.set_visible(!opens.1.is_empty());
-        self.more.set_label(Some(&trf(
-            msg!("Not started in this session ({count})"),
-            &[("count", &opens.1.len())],
-        )));
+        crate::widgets::collapse::set_title(
+            &self.more,
+            &trf(
+                msg!("Not started in this session ({count})"),
+                &[("count", &opens.1.len())],
+            ),
+        );
     }
 }
 
@@ -325,14 +328,11 @@ fn build(line: Line, model: &Model) -> (gtk::ListBoxRow, Open) {
     subtitle.set_xalign(0.0);
     subtitle.set_ellipsize(gtk::pango::EllipsizeMode::End);
     subtitle.add_css_class(style::DIM);
-    subtitle.add_css_class("st-autostart-subtitle");
     texts.append(&subtitle);
     content.append(&texts);
     let mut said = vec![line.subtitle.clone()];
     if let Some(problem) = &line.problem {
-        let sign = gtk::Image::from_icon_name("dialog-warning-symbolic");
-        sign.add_css_class("st-autostart-warning");
-        sign.set_valign(gtk::Align::Center);
+        let sign = message::icon(message::Kind::Warning);
         sign.set_tooltip_text(Some(problem));
         content.append(&sign);
         said.push(problem.clone());

@@ -72,17 +72,13 @@ impl Dialog {
             .modal(true)
             .resizable(false)
             .destroy_with_parent(true)
-            .default_width(360)
+            .default_width(crate::widgets::dialog::Width::Small.pixels())
             .title(&spec.title)
             .build();
         window.set_transient_for(parent);
         window.add_css_class("st-dialog");
 
-        let content = gtk::Box::new(gtk::Orientation::Vertical, 12);
-        content.set_margin_top(24);
-        content.set_margin_bottom(16);
-        content.set_margin_start(20);
-        content.set_margin_end(20);
+        let content = crate::widgets::dialog::content();
 
         let title = centered(&spec.title);
         title.add_css_class("title-2");
@@ -238,9 +234,7 @@ impl Dialog {
 /// A centered label that wraps, for plain text.
 fn centered(text: &str) -> gtk::Label {
     let label = gtk::Label::new(Some(text));
-    label.set_wrap(true);
-    label.set_wrap_mode(gtk::pango::WrapMode::WordChar);
-    label.set_justify(gtk::Justification::Center);
+    crate::widgets::text::wrap_centered(&label);
     label.set_max_width_chars(40);
     label
 }

@@ -427,6 +427,7 @@ impl Editor {
         let card = gtk::Box::new(gtk::Orientation::Vertical, 0);
         card.add_css_class("st-wallpaper-editor");
         let name = label("st-wallpaper-title");
+        name.add_css_class("heading");
         let changes: Vec<gtk::ToggleButton> = [msg!("At login"), msg!("Daily"), msg!("Every…")]
             .into_iter()
             .map(|text| gtk::ToggleButton::with_label(tr(text)))
@@ -449,7 +450,7 @@ impl Editor {
         for order in orders.iter().skip(1) {
             order.set_group(orders.first());
         }
-        let count = label("st-wallpaper-subtitle");
+        let count = label("heading");
         let members = grid(tr(msg!("Pictures of the collection")), 5);
         members.set_selection_mode(gtk::SelectionMode::None);
         Self {
@@ -603,7 +604,7 @@ pub(super) fn collection_card(collection: &Collection) -> gtk::Box {
     front.set_margin_bottom(8);
     cover.add_overlay(&front);
     let name = gtk::Label::new(Some(&collection.name));
-    name.add_css_class("st-wallpaper-subtitle");
+    name.add_css_class("heading");
     name.set_xalign(0.0);
     name.set_ellipsize(gtk::pango::EllipsizeMode::End);
     let count = pictures.len();
@@ -617,7 +618,6 @@ pub(super) fn collection_card(collection: &Collection) -> gtk::Box {
         when(collection.change)
     )));
     details.add_css_class(style::DIM);
-    details.add_css_class("st-wallpaper-caption");
     details.set_xalign(0.0);
     details.set_ellipsize(gtk::pango::EllipsizeMode::End);
     card.append(&cover);
@@ -645,7 +645,6 @@ pub(super) fn member_tile(entry: &str) -> gtk::Box {
     tile.append(&frame);
     let caption = gtk::Label::new(Some(&name));
     caption.add_css_class(style::DIM);
-    caption.add_css_class("st-wallpaper-caption");
     caption.set_ellipsize(gtk::pango::EllipsizeMode::Middle);
     caption.set_max_width_chars(1);
     tile.append(&caption);

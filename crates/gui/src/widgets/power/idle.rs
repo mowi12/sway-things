@@ -30,9 +30,8 @@ use crate::i18n::{Msg, msg, tr, trf};
 use crate::model::Model;
 use crate::style;
 use crate::widgets::SettingRow;
-use crate::widgets::brightness::{command_notice, install_line};
 use crate::widgets::list::{heading, list_row, section};
-use crate::widgets::notice::{self, Tone};
+use crate::widgets::message;
 use crate::widgets::setting_row::tilde;
 
 // Messages used inside closures, which xgettext can't look into: they are marked out here.
@@ -138,17 +137,16 @@ impl IdleSection {
         content.append(&heading(title, true));
         let list = gtk::ListBox::new();
         section(&list, title);
-        let notes = gtk::Box::new(gtk::Orientation::Vertical, 6);
-        notes.add_css_class("st-capture-note");
+        let notes = crate::widgets::message::notes();
         let notes_row = list_row(&notes);
         notes_row.set_visible(false);
-        let swaylock_row = list_row(&command_notice(
-            Tone::Info,
+        let swaylock_row = list_row(&crate::widgets::message::command(
+            message::Kind::Info,
             tr(msg!(
                 "Locking the screen needs swaylock. Install it to lock after a while and before \
                  sleep:"
             )),
-            &install_line(&[SWAYLOCK]),
+            &crate::widgets::copy_block::install_command(&[SWAYLOCK]),
         ));
         swaylock_row.set_visible(false);
         let mut rows = Vec::new();
@@ -346,48 +344,37 @@ impl Inner {
 /// The note for what the notes show.
 fn note_for(model: &Model, shown: &Shown) -> Option<gtk::Widget> {
     Some(match shown {
-        Shown::NoSwayidle => command_notice(
-            Tone::Warning,
+        Shown::NoSwayidle => crate::widgets::message::command(
+            message::Kind::Warning,
             tr(msg!(
                 "Locking and turning off after a while needs swayidle. Install it, and swaylock to \
                  lock the screen:"
             )),
-            &install_line(&[SWAYIDLE, SWAYLOCK]),
+            &crate::widgets::copy_block::install_command(&[SWAYIDLE, SWAYLOCK]),
         )
         .upcast(),
         Shown::External(line) => external_notice(model, line).upcast(),
         Shown::Foreign(foreign) => {
-            let content = gtk::Box::new(gtk::Orientation::Vertical, 8);
-            content.append(&notice::text(&trf(
-                msg!(
-                    "swayidle runs already (process {pid}), started outside Sway Things, by a \
-                     systemd unit or by hand. A second one would lock and turn off twice, so the \
-                     settings here wait until it ends; then turn them on here. It does this:"
-                ),
-                &[("pid", &foreign.pid)],
-            )));
-            content.append(&events_of(foreign.args.clone()));
-            notice::notice(Tone::Warning, &content, None).upcast()
+            let content = message::blocks(&[
+                crate::widgets::text::wrapped(&trf(
+                    msg!(
+                        "swayidle runs already (process {pid}), started outside Sway Things, by a \
+                         systemd unit or by hand. A second one would lock and turn off twice, so \
+                         the settings here wait until it ends; then turn them on here. It does \
+                         this:"
+                    ),
+                    &[("pid", &foreign.pid)],
+                ))
+                .upcast_ref(),
+                events_of(foreign.args.clone()).upcast_ref(),
+            ]);
+            message::framed(message::Kind::Warning, &content, &[]).upcast()
         }
-        Shown::Runs => dim(tr(RUNS)),
-        Shown::Problem(problem) => {
-            let label = dim(problem);
-            label.add_css_class("error");
-            label
-        }
-        Shown::Starts => dim(tr(STARTS)),
+        Shown::Runs => crate::widgets::text::dim(tr(RUNS)).upcast(),
+        Shown::Problem(problem) => message::new(message::Kind::Error, problem).upcast(),
+        Shown::Starts => crate::widgets::text::dim(tr(STARTS)).upcast(),
         Shown::Nothing => return None,
     })
-}
-
-/// A dim line that wraps.
-fn dim(text: &str) -> gtk::Widget {
-    let label = gtk::Label::new(Some(text));
-    label.set_xalign(0.0);
-    label.set_wrap(true);
-    label.set_wrap_mode(gtk::pango::WrapMode::WordChar);
-    label.add_css_class(style::DIM);
-    label.upcast()
 }
 
 /// `seconds` in minutes where they are whole minutes, else in seconds.
@@ -448,8 +435,7 @@ fn event_text(event: &Event) -> String {
 /// The events of a swayidle with the arguments `args`, read-only: a line each, and the config
 /// it reads. They are read off the main loop (the config is a file).
 fn events_of(args: Vec<String>) -> gtk::Box {
-    let list = gtk::Box::new(gtk::Orientation::Vertical, 4);
-    list.set_margin_start(12);
+    let list = message::lines(&[]);
     let weak = list.downgrade();
     glib::spawn_future_local(async move {
         let Ok(plan) = gtk::gio::spawn_blocking(move || handover::plan_of(&args)).await else {
@@ -459,15 +445,15 @@ fn events_of(args: Vec<String>) -> gtk::Box {
             return;
         };
         if plan.events.is_empty() {
-            list.append(&dim(tr(msg!("It names no events."))));
+            list.append(&crate::widgets::text::dim(tr(msg!("It names no events."))));
         }
         for event in &plan.events {
-            let label = notice::text(&event_text(event));
+            let label = crate::widgets::text::wrapped(&event_text(event));
             label.add_css_class(style::DIM);
             list.append(&label);
         }
         if let Some(config) = &plan.config {
-            list.append(&dim(&trf(
+            list.append(&crate::widgets::text::dim(&trf(
                 msg!("It reads {file} too."),
                 &[("file", &tilde(config))],
             )));
@@ -476,25 +462,11 @@ fn events_of(args: Vec<String>) -> gtk::Box {
     list
 }
 
-/// A step of the handover: its text and, if given, a button after it.
-fn step_line(text: &str, button: Option<&gtk::Button>) -> gtk::Box {
-    let line = gtk::Box::new(gtk::Orientation::Horizontal, 12);
-    let label = notice::text(text);
-    label.set_hexpand(true);
-    line.append(&label);
-    if let Some(button) = button {
-        button.set_valign(gtk::Align::Center);
-        line.append(button);
-    }
-    line
-}
-
 /// The notice about a line of the user's config that starts swayidle: what it does, read-only,
 /// and how to hand over, with a button that opens the line in the editor.
 fn external_notice(model: &Model, line: &StartLine) -> gtk::Box {
     let place = format!("{}:{}", tilde(&line.file), line.number);
-    let content = gtk::Box::new(gtk::Orientation::Vertical, 8);
-    let text = notice::text(&trf(
+    let text = crate::widgets::text::wrapped(&trf(
         // TRANSLATORS: {place} is a file and line such as ~/.config/sway/config:12.
         msg!(
             "Your sway config starts its own swayidle ({place}). A second one would lock and turn \
@@ -502,49 +474,48 @@ fn external_notice(model: &Model, line: &StartLine) -> gtk::Box {
         ),
         &[("place", &place)],
     ));
-    content.append(&text);
-    content.append(&events_of(line.args.clone()));
-    content.append(&notice::text(tr(msg!(
-        "To set it up here, edit a line of that file; it is not a command for a terminal."
-    ))));
-    let open = gtk::Button::with_label(tr(msg!("Open in Editor")));
-    let (file, number) = (line.file.clone(), line.number);
-    let weak_model = model.downgrade();
-    let weak_text = text.downgrade();
-    open.connect_clicked(move |button| {
-        let Some(model) = weak_model.upgrade() else {
-            return;
-        };
-        let weak_text = weak_text.clone();
-        crate::editor::open(button, Some(&model), &file, Some(number), move |message| {
-            if let (Some(message), Some(text)) = (message, weak_text.upgrade()) {
-                text.set_text(message);
-            }
-        });
-    });
-    let steps = gtk::Box::new(gtk::Orientation::Vertical, 8);
-    steps.set_margin_start(12);
-    steps.append(&step_line(
-        &trf(
-            msg!("1. Open {place}, your sway config, at the line."),
-            &[("place", &place)],
+    let open = crate::editor::button(model, &line.file, Some(line.number));
+    let steps = message::steps(&[
+        message::step(
+            message::Marker::Number(1),
+            &[crate::widgets::text::wrapped(&trf(
+                msg!("Open {place}, your sway config, at the line."),
+                &[("place", &place)],
+            ))
+            .upcast_ref()],
+            Some(open.upcast_ref()),
         ),
-        Some(&open),
-    ));
-    steps.append(&step_line(
-        &trf(
-            msg!("2. Remove that line, or put # in front of it: {line}"),
-            &[("line", &line.text)],
+        message::step(
+            message::Marker::Number(2),
+            &[
+                crate::widgets::text::wrapped(tr(msg!(
+                    "Remove that line, or put # in front of it:"
+                )))
+                .upcast_ref(),
+                crate::widgets::CopyBlock::line(&line.text)
+                    .widget()
+                    .upcast_ref(),
+            ],
+            None,
         ),
-        None,
-    ));
-    steps.append(&step_line(
-        tr(msg!(
-            "3. Save the file, then log out and back in: a reload of sway leaves the swayidle that \
-             runs. Then turn on Lock and Turn Off Automatically here."
-        )),
-        None,
-    ));
-    content.append(&steps);
-    notice::notice(Tone::Warning, &content, None)
+        message::step(
+            message::Marker::Number(3),
+            &[crate::widgets::text::wrapped(tr(msg!(
+                "Save the file, then log out and back in: a reload of sway leaves the swayidle \
+                 that runs. Then turn on Lock and Turn Off Automatically here."
+            )))
+            .upcast_ref()],
+            None,
+        ),
+    ]);
+    let content = message::blocks(&[
+        text.upcast_ref(),
+        events_of(line.args.clone()).upcast_ref(),
+        crate::widgets::text::wrapped(tr(msg!(
+            "To set it up here, edit a line of that file; it is not a command for a terminal."
+        )))
+        .upcast_ref(),
+        steps.upcast_ref(),
+    ]);
+    message::framed(message::Kind::Warning, &content, &[])
 }

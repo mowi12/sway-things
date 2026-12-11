@@ -174,6 +174,7 @@ fn stylesheet(accent: &Accent) -> String {
 @define-color accent_bg_color {fill};
 @define-color accent_fg_color {on_fill};
 @define-color accent_color {ink};
+@define-color st_accent_ink {ink};
 @define-color theme_selected_bg_color {fill};
 @define-color theme_selected_fg_color {on_fill};
 

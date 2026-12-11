@@ -40,7 +40,6 @@ use super::SettingRow;
 use super::shortcuts::{self, Captured, GdkKeymap};
 use crate::i18n::{Msg, msg, tr, trf};
 use crate::model::Model;
-use crate::style;
 
 // Messages used inside `glib::clone!` blocks, which xgettext can't look into: they are marked
 // out here.
@@ -147,41 +146,16 @@ pub fn below(model: &Model, row: &SettingRow) -> Vec<gtk::Widget> {
     }
 }
 
-/// A note below a row: dim text that wraps.
-fn note_label(text: &str) -> gtk::Label {
-    let label = gtk::Label::new(Some(text));
-    label.set_xalign(0.0);
-    label.set_wrap(true);
-    label.set_wrap_mode(gtk::pango::WrapMode::WordChar);
-    label.add_css_class(style::DIM);
-    label
-}
-
-/// A box of notes below a row. The row of the list it goes into shows only while it does, so a
-/// hidden note leaves no gap.
-fn note_box() -> gtk::Box {
-    let note = gtk::Box::new(gtk::Orientation::Vertical, 3);
-    note.add_css_class("st-capture-note");
-    let sync = |note: &gtk::Box| {
-        if let Some(parent) = note.parent() {
-            parent.set_visible(note.is_visible());
-        }
-    };
-    note.connect_parent_notify(sync);
-    note.connect_visible_notify(sync);
-    note
-}
-
 /// A note with `text` below a row.
 fn note(text: &str) -> gtk::Widget {
-    let note = note_box();
-    note.append(&note_label(text));
+    let note = crate::widgets::message::notes();
+    note.append(&crate::widgets::text::dim(text));
     note.upcast()
 }
 
 /// What takes the place of what for the keys of `key`, following the model.
 fn clashes(model: &Model, key: &'static str) -> gtk::Widget {
-    let note = note_box();
+    let note = crate::widgets::message::notes();
     let follow = glib::clone!(
         #[weak]
         note,
@@ -277,8 +251,8 @@ fn recording_note() -> gtk::Widget {
 /// The name of the next file of the pattern `key`, at the folder set, following the model and
 /// the clock.
 fn next_name(model: &Model, key: &'static str, extensions: &'static [&'static str]) -> gtk::Widget {
-    let label = note_label("");
-    let note = note_box();
+    let label = crate::widgets::text::dim("");
+    let note = crate::widgets::message::notes();
     note.append(&label);
     let text = |model: &Model, key: &str| -> String {
         let value = |key: &str| {
@@ -331,8 +305,8 @@ fn next_name(model: &Model, key: &'static str, extensions: &'static [&'static st
 /// The note about passwords, a line of the user's config that starts a history already, and
 /// _Clear History…_.
 fn history_note(model: &Model) -> gtk::Widget {
-    let note = note_box();
-    let label = note_label(tr(privacy_text(None)));
+    let note = crate::widgets::message::notes();
+    let label = crate::widgets::text::dim(tr(privacy_text(None)));
     note.append(&label);
     // Asking the tools for their versions waits for them: off the main context.
     glib::spawn_future_local(glib::clone!(
@@ -345,7 +319,7 @@ fn history_note(model: &Model) -> gtk::Widget {
         }
     ));
     if let Some(place) = own_history(model) {
-        note.append(&note_label(&trf(
+        note.append(&crate::widgets::text::dim(&trf(
             msg!(
                 "Your config starts a clipboard history already, at {place}; while it runs, Sway \
                  Things starts none."
@@ -353,7 +327,7 @@ fn history_note(model: &Model) -> gtk::Widget {
             &[("place", &place)],
         )));
     } else if let Some(pid) = clipboard::foreign_watcher() {
-        note.append(&note_label(&trf(
+        note.append(&crate::widgets::text::dim(&trf(
             msg!(
                 "A clipboard history of your own runs already (wl-paste, process {pid}); while it \
                  runs, Sway Things starts none."
@@ -440,10 +414,10 @@ fn confirm_clear(button: &gtk::Button) {
 /// The sign of a recording that runs, with _Stop_; looked for every two seconds while its
 /// section is on screen.
 fn recording_status() -> gtk::Widget {
-    let note = note_box();
+    let note = crate::widgets::message::notes();
     let line = gtk::Box::new(gtk::Orientation::Horizontal, 12);
     let icon = gtk::Image::from_icon_name("media-record-symbolic");
-    let label = note_label("");
+    let label = crate::widgets::text::dim("");
     label.set_hexpand(true);
     let stop = gtk::Button::with_label(tr(msg!("Stop")));
     line.append(&icon);

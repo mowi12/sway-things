@@ -25,12 +25,11 @@ use sway_things_core::paths::Dirs;
 use sway_things_core::registry::environment::{PORTAL_CONFIG, VARIABLES};
 use sway_things_core::registry::{EnvironmentMapping, Registry, Setting};
 
-use super::notice::{self, Tone};
 use super::setting_row::tilde;
 use super::{CopyBlock, SettingRow};
 use crate::i18n::{Msg, msg, tr, trf};
 use crate::model::Model;
-use crate::style;
+use crate::widgets::message;
 
 pub use screencast::{choices, follow};
 pub use variables::VariableList;
@@ -156,22 +155,14 @@ pub(super) fn dialog_window(from: &gtk::Widget, title: &str) -> (gtk::Window, gt
         .modal(true)
         .resizable(true)
         .destroy_with_parent(true)
-        .default_width(460)
+        .default_width(crate::widgets::dialog::Width::Medium.pixels())
         .title(title)
         .build();
     window.set_transient_for(from.root().and_downcast::<gtk::Window>().as_ref());
     window.add_css_class("st-dialog");
     window.add_css_class("st-environment-dialog");
-    let content = gtk::Box::new(gtk::Orientation::Vertical, 12);
-    content.set_margin_top(24);
-    content.set_margin_bottom(16);
-    content.set_margin_start(20);
-    content.set_margin_end(20);
-    let heading = gtk::Label::new(Some(title));
-    heading.set_wrap(true);
-    heading.add_css_class("title-2");
-    heading.set_accessible_role(gtk::AccessibleRole::Heading);
-    content.append(&heading);
+    let content = crate::widgets::dialog::content();
+    content.append(&crate::widgets::dialog::heading(title));
     let scroller = gtk::ScrolledWindow::builder()
         .hscrollbar_policy(gtk::PolicyType::Never)
         .propagate_natural_height(true)
@@ -220,22 +211,9 @@ pub fn below(model: &Model, row: &SettingRow) -> Vec<gtk::Widget> {
     if setting.key() == VARIABLES {
         return Vec::new();
     }
-    let label = notice::text("");
-    label.add_css_class(style::DIM);
-    let sign = gtk::Image::from_icon_name("dialog-warning-symbolic");
-    sign.add_css_class("st-environment-warning");
-    sign.set_valign(gtk::Align::Start);
-    let note = gtk::Box::new(gtk::Orientation::Horizontal, 6);
-    note.add_css_class("st-environment-note");
-    note.append(&sign);
-    note.append(&label);
-    let sync = |note: &gtk::Box| {
-        if let Some(parent) = note.parent() {
-            parent.set_visible(note.is_visible());
-        }
-    };
-    note.connect_parent_notify(sync);
-    note.connect_visible_notify(sync);
+    let label = gtk::Label::new(None);
+    let note = message::notes();
+    note.append(&message::wrap(message::Kind::Warning, &label));
     let turn = Rc::new(Cell::new(0));
     let follow = glib::clone!(
         #[weak]
@@ -300,12 +278,12 @@ fn not_read(model: &Model) -> Vec<String> {
 /// The notice above the page's rows that the session doesn't read environment.d, with the line
 /// to run before sway starts, to copy; hidden while the session reads it.
 pub fn note(model: &Model) -> gtk::Widget {
-    let said = notice::text("");
+    let said = crate::widgets::text::wrapped("");
     let line = CopyBlock::line(&session::import_line(&session::generator()));
     let content = gtk::Box::new(gtk::Orientation::Vertical, 8);
     content.append(&said);
     content.append(line.widget());
-    let note = notice::notice(Tone::Warning, &content, None);
+    let note = message::framed(message::Kind::Warning, &content, &[]);
     note.set_margin_bottom(12);
     let follow = glib::clone!(
         #[weak]

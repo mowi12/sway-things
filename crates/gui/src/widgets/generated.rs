@@ -21,16 +21,9 @@ use sway_things_core::manifest::Ownership;
 use sway_things_core::registry::ConfigFile;
 
 use super::setting_row::tilde;
-use crate::i18n::{Msg, msg, tr, trf};
+use crate::i18n::{msg, tr, trf};
 use crate::model::Model;
 use crate::style;
-
-/// The tooltip of the button that copies a file's contents.
-const COPY: Msg = msg!("Copy contents");
-
-/// The icon of that button, and the one it shows for a moment once it copied.
-const COPY_ICON: &str = "edit-copy-symbolic";
-const COPIED_ICON: &str = "object-select-symbolic";
 
 /// The widgets of one file's tab.
 #[derive(Debug)]
@@ -57,7 +50,7 @@ mod imp {
     #[derive(Debug, Default)]
     pub struct GeneratedWindow {
         pub(super) model: OnceCell<Model>,
-        pub(super) stack: gtk::Stack,
+        pub(super) tabs: gtk::Notebook,
         pub(super) files: RefCell<Vec<super::FileView>>,
     }
 
@@ -95,19 +88,10 @@ impl GeneratedWindow {
         self.set_title(Some(tr(msg!("Generated config"))));
         self.set_default_size(760, 560);
 
-        let switcher = gtk::StackSwitcher::new();
-        switcher.set_stack(Some(&imp.stack));
-        switcher.set_halign(gtk::Align::Center);
-        switcher.add_css_class("st-generated-tabs");
-        imp.stack.set_vexpand(true);
-        imp.stack
-            .set_transition_type(gtk::StackTransitionType::None);
-
-        let content = gtk::Box::new(gtk::Orientation::Vertical, 0);
-        content.add_css_class("view");
-        content.append(&switcher);
-        content.append(&imp.stack);
-        self.set_child(Some(&content));
+        imp.tabs.set_vexpand(true);
+        imp.tabs.add_css_class("st-generated-tabs");
+        crate::widgets::tabs::style(&imp.tabs);
+        self.set_child(Some(&imp.tabs));
 
         let files = model.generated_files().unwrap_or_default();
         let views: Vec<FileView> = files
@@ -147,7 +131,7 @@ impl GeneratedWindow {
         let view = FileView {
             file,
             path: gtk::Label::new(None),
-            copy: gtk::Button::from_icon_name(COPY_ICON),
+            copy: crate::widgets::code_view::bare_copy_button(),
             note: gtk::Label::new(None),
             banner: gtk::Revealer::new(),
             banner_text: gtk::Label::new(None),
@@ -155,44 +139,28 @@ impl GeneratedWindow {
             overwrite: gtk::Button::with_label(tr(msg!("Overwrite…"))),
             text: gtk::TextView::new(),
         };
-        view.path.set_xalign(0.0);
         view.path.set_hexpand(true);
-        view.path.set_wrap(true);
-        view.path.set_wrap_mode(gtk::pango::WrapMode::WordChar);
+        crate::widgets::text::wrap(&view.path);
         view.path.set_selectable(true);
         view.path.set_focusable(false);
         view.path.add_css_class("monospace");
-        view.copy.set_halign(gtk::Align::End);
-        view.copy.set_valign(gtk::Align::Start);
-        view.copy.set_tooltip_text(Some(tr(COPY)));
-        view.copy.add_css_class("st-generated-copy");
         view.copy
             .update_property(&[gtk::accessible::Property::Label(&trf(
                 msg!("Copy the contents of {file}"),
                 &[("file", &file.file_name())],
             ))]);
 
-        view.note.set_xalign(0.0);
-        view.note.set_wrap(true);
+        crate::widgets::text::wrap(&view.note);
         view.note.add_css_class(style::DIM);
 
-        view.banner_text.set_xalign(0.0);
         view.banner_text.set_hexpand(true);
-        view.banner_text.set_wrap(true);
-        view.banner_text
-            .set_wrap_mode(gtk::pango::WrapMode::WordChar);
-        let icon = gtk::Image::from_icon_name("dialog-warning-symbolic");
-        icon.set_valign(gtk::Align::Center);
-        icon.set_accessible_role(gtk::AccessibleRole::Presentation);
-        view.on_disk.set_valign(gtk::Align::Center);
-        view.overwrite.set_valign(gtk::Align::Center);
-        let banner = gtk::Box::new(gtk::Orientation::Horizontal, 12);
-        banner.add_css_class("st-banner");
-        banner.add_css_class("st-generated-banner");
-        banner.append(&icon);
-        banner.append(&view.banner_text);
-        banner.append(&view.on_disk);
-        banner.append(&view.overwrite);
+        crate::widgets::text::wrap(&view.banner_text);
+        let banner = crate::widgets::message::framed(
+            crate::widgets::message::Kind::Warning,
+            &view.banner_text,
+            &[view.on_disk.upcast_ref::<gtk::Button>()],
+        );
+        crate::widgets::message::add_button(&banner, &view.overwrite);
         view.banner.set_child(Some(&banner));
 
         view.text.set_editable(false);
@@ -200,18 +168,13 @@ impl GeneratedWindow {
         // Room for the copy button at the end of the first lines.
         view.text.set_right_margin(48);
         view.text.set_wrap_mode(gtk::WrapMode::None);
-        view.text.add_css_class("st-generated-text");
+        view.text.add_css_class("st-code-text");
         view.text
             .update_property(&[gtk::accessible::Property::Label(file.file_name())]);
         let scroller = gtk::ScrolledWindow::new();
         scroller.set_child(Some(&view.text));
         scroller.set_vexpand(true);
-        // The copy button floats in the corner of the contents, as on a code snippet.
-        let code = gtk::Overlay::new();
-        code.add_css_class("st-generated-code");
-        code.set_overflow(gtk::Overflow::Hidden);
-        code.set_child(Some(&scroller));
-        code.add_overlay(&view.copy);
+        let code = crate::widgets::code_view::frame(&scroller, Some(&view.copy));
 
         let page = gtk::Box::new(gtk::Orientation::Vertical, 8);
         page.add_css_class("st-generated-page");
@@ -219,9 +182,10 @@ impl GeneratedWindow {
         page.append(&view.note);
         page.append(&view.banner);
         page.append(&code);
+        page.set_widget_name(file.file_name());
         self.imp()
-            .stack
-            .add_titled(&page, Some(file.file_name()), file.file_name());
+            .tabs
+            .append_page(&page, Some(&gtk::Label::new(Some(file.file_name()))));
 
         view.copy.connect_clicked(glib::clone!(
             #[weak(rename_to = window)]
@@ -243,12 +207,20 @@ impl GeneratedWindow {
 
     /// Shows the tab of `file`.
     pub fn show_file(&self, file: ConfigFile) {
-        self.imp().stack.set_visible_child_name(file.file_name());
+        let tabs = &self.imp().tabs;
+        let index = (0..tabs.n_pages()).find(|&index| {
+            tabs.nth_page(Some(index))
+                .is_some_and(|page| page.widget_name() == file.file_name())
+        });
+        if let Some(index) = index {
+            tabs.set_current_page(Some(index));
+        }
     }
 
     /// The file whose tab is shown.
     pub fn shown_file(&self) -> Option<ConfigFile> {
-        let name = self.imp().stack.visible_child_name()?;
+        let tabs = &self.imp().tabs;
+        let name = tabs.nth_page(tabs.current_page())?.widget_name();
         ConfigFile::ALL
             .into_iter()
             .find(|file| file.file_name() == name.as_str())
@@ -315,19 +287,7 @@ impl GeneratedWindow {
             return;
         };
         self.clipboard().set_text(&text);
-        button.set_icon_name(COPIED_ICON);
-        button.set_tooltip_text(Some(tr(msg!("Copied"))));
-        glib::timeout_add_seconds_local_once(
-            2,
-            glib::clone!(
-                #[weak]
-                button,
-                move || {
-                    button.set_icon_name(COPY_ICON);
-                    button.set_tooltip_text(Some(tr(COPY)));
-                }
-            ),
-        );
+        crate::widgets::code_view::show_copied(button);
     }
 
     /// Asks whether to overwrite `file`, and has the model write it on yes.

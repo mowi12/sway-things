@@ -43,8 +43,7 @@ impl WorkspaceMap {
         let cards = gtk::Box::new(gtk::Orientation::Horizontal, 12);
         cards.set_homogeneous(true);
         let note = gtk::Label::new(None);
-        note.set_xalign(0.0);
-        note.set_wrap(true);
+        crate::widgets::text::wrap(&note);
         note.add_css_class(style::DIM);
         let root = gtk::Box::new(gtk::Orientation::Vertical, 12);
         root.add_css_class("st-workspace-map");
@@ -175,7 +174,6 @@ fn number_button(name: &str, named: &BTreeMap<u32, String>) -> gtk::Button {
         Some(label) => {
             let number = gtk::Label::new(Some(name));
             let under = gtk::Label::new(Some(label));
-            under.add_css_class("caption");
             under.add_css_class(style::DIM);
             under.set_ellipsize(gtk::pango::EllipsizeMode::End);
             under.set_max_width_chars(10);
@@ -262,6 +260,7 @@ fn card(
     }
     let card = gtk::Box::new(gtk::Orientation::Vertical, 6);
     card.add_css_class("st-workspace-card");
+    crate::widgets::list::card(&card, crate::widgets::list::Card::Compact);
     card.append(&title);
     card.append(&numbers);
     let target = gtk::DropTarget::new(glib::Type::STRING, gdk::DragAction::MOVE);

@@ -80,6 +80,7 @@ fn current(ctx: &Ctx) -> &'static str {
 pub fn card(ctx: &Rc<Ctx>) -> gtk::Box {
     let card = gtk::Box::new(gtk::Orientation::Vertical, 10);
     card.add_css_class("st-bar-program");
+    crate::widgets::list::card(&card, crate::widgets::list::Card::Regular);
     let head = gtk::Box::new(gtk::Orientation::Horizontal, 12);
     let icon = gtk::Image::from_icon_name("preferences-desktop-display-symbolic");
     icon.set_icon_size(gtk::IconSize::Large);
@@ -90,12 +91,10 @@ pub fn card(ctx: &Rc<Ctx>) -> gtk::Box {
     texts.set_hexpand(true);
     texts.set_valign(gtk::Align::Center);
     let title = gtk::Label::new(None);
-    title.set_xalign(0.0);
-    title.set_wrap(true);
+    crate::widgets::text::wrap(&title);
     title.add_css_class("heading");
     let subtitle = gtk::Label::new(None);
-    subtitle.set_xalign(0.0);
-    subtitle.set_wrap(true);
+    crate::widgets::text::wrap(&subtitle);
     subtitle.add_css_class(crate::style::DIM);
     texts.append(&title);
     texts.append(&subtitle);
@@ -112,7 +111,7 @@ pub fn card(ctx: &Rc<Ctx>) -> gtk::Box {
     card.append(&head);
     card.append(&takeover::section(ctx));
     let status = status::Status::new(ctx.model());
-    let details = gtk::Expander::new(Some(tr(msg!("Details"))));
+    let details = crate::widgets::collapse::expander(tr(msg!("Details")));
     details.add_css_class("st-bar-details");
     details.set_child(Some(status.widget()));
     card.append(&details);
@@ -172,8 +171,7 @@ pub fn open(ctx: &Rc<Ctx>, anchor: &gtk::Widget) {
     content.add_css_class("st-bar-dialog-content");
     let heading = gtk::Label::new(Some(tr(msg!("Which bar should Sway Things set up?"))));
     heading.add_css_class("title-2");
-    heading.set_xalign(0.0);
-    heading.set_wrap(true);
+    crate::widgets::text::wrap(&heading);
     heading.set_accessible_role(gtk::AccessibleRole::Heading);
     content.append(&heading);
     let list = crate::widgets::list::section_list(tr(msg!("Bar program")));
@@ -197,8 +195,7 @@ pub fn open(ctx: &Rc<Ctx>, anchor: &gtk::Widget) {
         title.set_xalign(0.0);
         title.add_css_class("heading");
         let description = gtk::Label::new(Some(tr(program.description)));
-        description.set_xalign(0.0);
-        description.set_wrap(true);
+        crate::widgets::text::wrap(&description);
         description.add_css_class(crate::style::DIM);
         texts.append(&title);
         texts.append(&description);
@@ -228,11 +225,11 @@ pub fn open(ctx: &Rc<Ctx>, anchor: &gtk::Widget) {
         radios.push((program, radio));
     }
     content.append(&list);
-    let summary = crate::widgets::notice::text("");
-    content.append(&crate::widgets::notice::notice(
-        crate::widgets::notice::Tone::Info,
+    let summary = crate::widgets::text::wrapped("");
+    content.append(&crate::widgets::message::framed(
+        crate::widgets::message::Kind::Info,
         &summary,
-        None,
+        &[],
     ));
     let buttons = gtk::Box::new(gtk::Orientation::Horizontal, 8);
     buttons.set_halign(gtk::Align::End);

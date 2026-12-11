@@ -21,7 +21,7 @@
 //! include line, a compositor too old) shows why and can't be changed.
 //!
 //! Indicators: a stored value gets a reset button and a "This machine only" toggle (which moves
-//! it between `settings.toml` and the host overlay) next to the control. A line of the user's
+//! it between `settings.toml` and the host overlay) beside the title. A line of the user's
 //! config that wins over the stored value, or that the stored value made dead, shows as a badge
 //! under the line, and a ⋮ menu with the line and what to do about it. A setting the compositor
 //! doesn't support shows what it requires as a badge and can't be changed, and so does one that
@@ -75,6 +75,7 @@ use super::RowLayout;
 use crate::i18n::{msg, tr};
 use crate::model::Model;
 use crate::style;
+use crate::widgets::message;
 
 /// The width of a slider when there is room, in pixels.
 const SLIDER_WIDTH: i32 = 200;
@@ -306,16 +307,23 @@ impl SettingRow {
         imp.subtitle.add_css_class(style::DIM);
         imp.line.add_css_class(style::DIM);
         imp.note.add_css_class(style::DIM);
-        imp.error.add_css_class("error");
         let texts = gtk::Box::new(gtk::Orientation::Vertical, 3);
         texts.set_hexpand(true);
         texts.set_valign(gtk::Align::Center);
-        for label in [&imp.title, &imp.subtitle, &imp.line, &imp.note, &imp.error] {
-            label.set_xalign(0.0);
-            label.set_wrap(true);
-            label.set_wrap_mode(gtk::pango::WrapMode::WordChar);
+        for label in [&imp.title, &imp.subtitle, &imp.line, &imp.note] {
+            crate::widgets::text::wrap(label);
+        }
+        // The title, then the reset, "This machine only" and ⋮ beside it once they apply.
+        let title_line = gtk::Box::new(gtk::Orientation::Horizontal, 4);
+        title_line.add_css_class("st-row-title-line");
+        title_line.set_halign(gtk::Align::Start);
+        title_line.append(&imp.title);
+        imp.title.set_margin_end(4);
+        texts.append(&title_line);
+        for label in [&imp.subtitle, &imp.line, &imp.note] {
             texts.append(label);
         }
+        texts.append(&message::wrap(message::Kind::Error, &imp.error));
         imp.badges.set_spacing(6);
         imp.badges.set_halign(gtk::Align::Start);
         imp.badges.set_visible(false);
@@ -325,14 +333,13 @@ impl SettingRow {
             label.add_css_class("st-row-detail");
         }
         imp.error.set_visible(false);
-
         imp.controls.set_spacing(12);
         imp.controls.set_valign(gtk::Align::Center);
         for widget in control.widgets() {
             widget.update_property(&[gtk::accessible::Property::Label(title)]);
             imp.controls.append(&widget);
         }
-        self.build_indicators(title);
+        self.build_indicators(title, &title_line);
         texts.set_parent(self);
         imp.controls.set_parent(self);
         if let (Control::Number { .. }, Some(layout)) = (&control, self.row_layout()) {
@@ -380,19 +387,19 @@ impl SettingRow {
     /// The reset button, if the value is stored.
     pub fn reset_button(&self) -> Option<gtk::Button> {
         let reset = &self.imp().reset;
-        reset.is_child_visible().then(|| reset.clone())
+        reset.is_visible().then(|| reset.clone())
     }
 
     /// The "This machine only" toggle, if the value is stored.
     pub fn machine_toggle(&self) -> Option<gtk::ToggleButton> {
         let machine = &self.imp().machine;
-        machine.is_child_visible().then(|| machine.clone())
+        machine.is_visible().then(|| machine.clone())
     }
 
     /// The ⋮ menu button, if the user's config sets the setting too.
     pub fn conflict_button(&self) -> Option<gtk::MenuButton> {
         let conflict = &self.imp().conflict;
-        conflict.is_child_visible().then(|| conflict.clone())
+        conflict.is_visible().then(|| conflict.clone())
     }
 
     /// The texts of the badges under the line.
@@ -411,7 +418,7 @@ impl SettingRow {
     /// What the ⋮ menu shows: its title, the place of the line, and the line.
     pub fn conflict_details(&self) -> Option<(String, String, String)> {
         let imp = self.imp();
-        imp.conflict.is_child_visible().then(|| {
+        imp.conflict.is_visible().then(|| {
             (
                 imp.conflict_title.text().to_string(),
                 imp.conflict_place.text().to_string(),

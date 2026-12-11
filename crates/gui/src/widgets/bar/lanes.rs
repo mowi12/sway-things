@@ -34,6 +34,7 @@ use sway_things_core::registry::{Value, bar as keys};
 use super::preview::{group_title, item_missing, item_sample, item_title, spoken};
 use super::{Ctx, dialog, follow_present, picker};
 use crate::i18n::{Msg, msg, msg_plural, ntrf, tr, trf};
+use crate::widgets::message;
 use crate::widgets::toast::Toast;
 
 /// How to move a row, for its tooltip and accessible description.
@@ -148,8 +149,7 @@ impl Lanes {
         root.add_css_class("st-bar-lanes");
         ctx.set_voice(&root);
         let note = gtk::Label::new(None);
-        note.set_xalign(0.0);
-        note.set_wrap(true);
+        crate::widgets::text::wrap(&note);
         note.add_css_class(crate::style::DIM);
         root.append(&note);
         let tip = tip();
@@ -221,34 +221,14 @@ impl Lanes {
 
 /// The tip that items combine into one pill, until there is a group or it is put away.
 fn tip() -> gtk::Box {
-    let tip = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-    tip.add_css_class("st-bar-tip");
-    let icon = gtk::Image::from_icon_name("dialog-information-symbolic");
-    icon.set_accessible_role(gtk::AccessibleRole::Presentation);
-    tip.append(&icon);
-    let label = gtk::Label::new(Some(tr(msg!(
+    let label = crate::widgets::text::wrapped(tr(msg!(
         "Tip: drag an item onto another to combine them into one pill. A group can also show \
          its other items only on hover."
-    ))));
-    label.set_xalign(0.0);
-    label.set_wrap(true);
-    label.set_hexpand(true);
-    tip.append(&label);
-    let close = gtk::Button::from_icon_name("window-close-symbolic");
-    close.add_css_class("flat");
-    close.set_valign(gtk::Align::Center);
-    close.set_tooltip_text(Some(tr(msg!("Dismiss"))));
-    close.update_property(&[gtk::accessible::Property::Label(tr(msg!(
-        "Dismiss the tip"
-    )))]);
-    let shown = tip.downgrade();
-    close.connect_clicked(move |_| {
+    )));
+    let tip = crate::widgets::message::framed(crate::widgets::message::Kind::Tip, &label, &[]);
+    crate::widgets::message::closable(&tip, || {
         TIP_DISMISSED.with(|dismissed| dismissed.set(true));
-        if let Some(tip) = shown.upgrade() {
-            tip.set_visible(false);
-        }
     });
-    tip.append(&close);
     tip
 }
 
@@ -305,7 +285,7 @@ impl Lane {
             &[("lane", &title)],
         ))]);
         let empty = gtk::Label::new(Some(tr(msg!("Empty. Drag items here or add one."))));
-        empty.set_wrap(true);
+        crate::widgets::text::wrap_centered(&empty);
         empty.add_css_class(crate::style::DIM);
         empty.add_css_class("st-bar-lane-empty");
         list.set_placeholder(Some(&empty));
@@ -509,21 +489,25 @@ impl Lane {
             let label = gtk::Label::new(Some(badge));
             label.set_xalign(0.0);
             label.add_css_class("st-bar-member-badge");
+            label.add_css_class(crate::style::DIM);
             if member == Some(0) {
                 label.add_css_class("st-bar-always");
             }
             texts.append(&label);
         }
         // Shown below the name while an item is dragged over the middle of this one.
-        let hint = gtk::Label::new(Some(tr(DROP_TO_GROUP)));
-        hint.add_css_class("st-bar-drop-hint");
+        let hint = crate::widgets::badge::badge(
+            tr(DROP_TO_GROUP),
+            None,
+            crate::widgets::badge::Look::Accent,
+            false,
+        );
         hint.set_widget_name(HINT);
         hint.set_visible(false);
-        hint.set_halign(gtk::Align::Start);
         texts.append(&hint);
         content.append(&texts);
         if missing.is_some() {
-            let warning = gtk::Image::from_icon_name("dialog-warning-symbolic");
+            let warning = message::icon(message::Kind::Warning);
             warning.set_tooltip_text(missing.as_deref());
             warning.update_property(&[gtk::accessible::Property::Label(
                 missing.as_deref().unwrap_or_default(),
@@ -601,6 +585,7 @@ impl Lane {
         let title = group_title(name);
         let card = gtk::Box::new(gtk::Orientation::Vertical, 0);
         card.add_css_class("st-bar-group-card");
+        crate::widgets::list::card(&card, crate::widgets::list::Card::Compact);
         let header = gtk::Box::new(gtk::Orientation::Horizontal, 8);
         header.add_css_class("st-bar-group-header");
         let about = tr(if drawer.is_some() {
@@ -619,6 +604,7 @@ impl Lane {
         let editable = gtk::EditableLabel::new(&title);
         editable.set_hexpand(true);
         editable.add_css_class("st-bar-group-name");
+        editable.add_css_class("heading");
         editable.set_tooltip_text(Some(tr(msg!("The group's name; click to change it"))));
         editable.update_property(&[gtk::accessible::Property::Label(&trf(
             msg!("Name of group {group}"),
@@ -886,7 +872,7 @@ fn popover(ctx: &Rc<Ctx>, entries: Vec<Option<Entry>>) -> gtk::Popover {
         line.append(&label);
         button.set_child(Some(&line));
         button.update_property(&[gtk::accessible::Property::Label(&entry.label)]);
-        button.add_css_class("flat");
+        crate::widgets::menu::style_item(&button);
         button.set_sensitive(entry.sensitive);
         let weak = Rc::downgrade(ctx);
         let weak_popover = popover.downgrade();

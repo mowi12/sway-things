@@ -30,14 +30,13 @@ impl Ui {
     pub(super) fn current_card(self: &Rc<Self>) -> gtk::Box {
         let card = gtk::Box::new(gtk::Orientation::Vertical, 14);
         card.add_css_class("st-wallpaper-card");
+        crate::widgets::list::card(&card, crate::widgets::list::Card::Regular);
 
         let header = gtk::Box::new(gtk::Orientation::Horizontal, 10);
-        let heading = gtk::Label::new(Some(tr(msg!("Displays"))));
-        heading.add_css_class("st-section-heading");
-        heading.set_xalign(0.0);
+        let heading = crate::widgets::list::heading_label(tr(msg!("Displays")));
         heading.set_hexpand(true);
         let same_label = gtk::Label::new(Some(tr(msg!("Same wallpaper on all displays"))));
-        same_label.set_wrap(true);
+        crate::widgets::text::wrap(&same_label);
         same_label.set_xalign(1.0);
         self.same
             .update_property(&[gtk::accessible::Property::Label(tr(msg!(
@@ -63,7 +62,10 @@ impl Ui {
         info.append(&self.next);
         info.append(&self.use_default);
         card.append(&info);
-        card.append(&self.warning);
+        card.append(&crate::widgets::message::wrap(
+            crate::widgets::message::Kind::Warning,
+            &self.warning,
+        ));
 
         let controls = gtk::Box::new(gtk::Orientation::Horizontal, 12);
         let fits = gtk::Box::new(gtk::Orientation::Horizontal, 0);

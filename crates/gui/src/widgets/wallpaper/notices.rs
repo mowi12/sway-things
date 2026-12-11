@@ -9,9 +9,9 @@ use sway_things_core::push;
 use sway_things_core::wallpaper::{self, Starter};
 
 use super::Ui;
-use crate::i18n::{msg, tr, trf};
+use crate::i18n::{msg, trf};
 use crate::model::Model;
-use crate::widgets::notice::{self, Tone};
+use crate::widgets::message;
 use crate::widgets::setting_row::tilde;
 
 impl Ui {
@@ -71,7 +71,7 @@ pub(super) fn starter_notice(
             file = Some(this);
         }
     }
-    let text = notice::text(&trf(
+    let text = crate::widgets::text::wrapped(&trf(
         // TRANSLATORS: {program} is a wallpaper tool such as swww-daemon, {place} a file and line
         // such as ~/.config/sway/config:12.
         msg!(
@@ -83,23 +83,10 @@ pub(super) fn starter_notice(
     let Some(external) = lines.first() else {
         return gtk::Box::new(gtk::Orientation::Horizontal, 12);
     };
-    let open = gtk::Button::with_label(tr(msg!("Open config in editor")));
-    let (file, line) = (
-        external.directive.file.to_path_buf(),
-        external.directive.line,
+    let open = crate::editor::button(
+        model,
+        &external.directive.file,
+        Some(external.directive.line),
     );
-    let weak_model = model.downgrade();
-    let weak_text = text.downgrade();
-    open.connect_clicked(move |button| {
-        let Some(model) = weak_model.upgrade() else {
-            return;
-        };
-        let weak_text = weak_text.clone();
-        crate::editor::open(button, Some(&model), &file, Some(line), move |message| {
-            if let (Some(message), Some(text)) = (message, weak_text.upgrade()) {
-                text.set_text(message);
-            }
-        });
-    });
-    notice::notice(Tone::Warning, &text, Some(&open))
+    message::framed(message::Kind::Warning, &text, &[&open])
 }

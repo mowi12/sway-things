@@ -86,8 +86,7 @@ impl CopyBlock {
         label.set_selectable(true);
         // The button is the keyboard's way to the text.
         label.set_focusable(false);
-        label.set_wrap(true);
-        label.set_wrap_mode(gtk::pango::WrapMode::WordChar);
+        crate::widgets::text::wrap(&label);
         let attributes = gtk::pango::AttrList::new();
         attributes.insert(gtk::pango::AttrInt::new_insert_hyphens(false));
         label.set_attributes(Some(&attributes));
@@ -192,6 +191,14 @@ pub fn broken(command: &str) -> String {
         rest = &rest[c.len_utf8()..];
     }
     shown
+}
+
+/// The command that installs `packages` here, or a plain list of them.
+pub fn install_command(packages: &[&str]) -> String {
+    sway_things_core::packages::Manager::detect().map_or_else(
+        || packages.join(" "),
+        |manager| manager.install_command(packages),
+    )
 }
 
 #[cfg(test)]

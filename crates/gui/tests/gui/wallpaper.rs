@@ -360,14 +360,17 @@ fn check_wallpaper_default(extension: &str) -> Outcome {
     page.shows_default("at first")?;
     // The warning that the picture can't be read comes once it was tried.
     let warned = run_until(Duration::from_secs(5), || {
-        page.labeled("warning")
+        page.labeled("st-wallpaper-warning")
             .iter()
             .any(|text| text.starts_with(&format!("{} can’t be read", page.name)))
             == (extension == "webp")
     });
     ensure(
         warned,
-        &format!("  the warning shows {:?}", page.labeled("warning")),
+        &format!(
+            "  the warning shows {:?}",
+            page.labeled("st-wallpaper-warning")
+        ),
     )?;
 
     page.pick_another("tile")?;

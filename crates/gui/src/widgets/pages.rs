@@ -154,11 +154,7 @@ fn settings_page(page: Page, model: Option<&Model>, services: &Services) -> Page
         return PageView::unbuilt(page);
     };
     if let Some(error) = model.error() {
-        let placeholder = Placeholder::new(
-            "dialog-error-symbolic",
-            tr(msg!("Settings can't be loaded")),
-            &error,
-        );
+        let placeholder = Placeholder::failed(tr(msg!("Settings can't be loaded")), &error);
         return PageView::new(tr(page.title()), tr(page.description()), &placeholder);
     }
     PageView::for_settings(model, page, services).unwrap_or_else(|| PageView::unbuilt(page))

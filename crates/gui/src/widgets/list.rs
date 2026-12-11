@@ -12,8 +12,19 @@ use crate::style;
 
 /// A section heading as on the pages built from the registry; `first` has no space above it.
 pub fn heading(title: &str, first: bool) -> gtk::Label {
-    let label = gtk::Label::new(Some(&title.to_uppercase()));
+    let label = heading_label(title);
     style_heading(&label, first);
+    label
+}
+
+/// The heading above a list or a group of rows, without the space around it: small, bold,
+/// tracked capitals. Screen readers get `title` in normal case, not spelled out.
+pub fn heading_label(title: &str) -> gtk::Label {
+    let label = gtk::Label::new(Some(&title.to_uppercase()));
+    label.set_xalign(0.0);
+    label.set_accessible_role(gtk::AccessibleRole::Heading);
+    label.add_css_class("st-section-heading");
+    label.update_property(&[gtk::accessible::Property::Label(title)]);
     label
 }
 
@@ -25,7 +36,6 @@ pub fn style_heading(label: &gtk::Label, first: bool) {
     label.set_margin_top(if first { 0 } else { 24 });
     label.set_accessible_role(gtk::AccessibleRole::Heading);
     label.add_css_class("st-section-heading");
-    label.add_css_class(style::DIM);
 }
 
 /// A bordered list for the rows of a section named `title`.
@@ -42,10 +52,14 @@ pub fn section(list: &gtk::ListBox, title: &str) {
     list.update_property(&[gtk::accessible::Property::Label(title)]);
 }
 
+/// Makes `list`, a section list, compact: smaller rows, for a picker in a dialog.
+pub fn compact(list: &gtk::ListBox) {
+    list.add_css_class("st-compact");
+}
+
 /// Styles `label` as the hint shown in place of an empty list, hidden until it has a text.
 pub fn hint(label: &gtk::Label) {
-    label.set_xalign(0.0);
-    label.set_wrap(true);
+    crate::widgets::text::wrap(label);
     label.add_css_class(style::DIM);
     label.add_css_class("st-section-hint");
     label.set_visible(false);
@@ -87,6 +101,49 @@ pub fn row(title: &gtk::Label, subtitle: &gtk::Label, controls: &[&gtk::Widget])
         line.append(*control);
     }
     line
+}
+
+/// The size of the tile in front of an item row, in pixels.
+const TILE_SIZE: i32 = 32;
+
+/// `icon` on the rounded tile an item row starts with, as large as an app's icon. The tile shows
+/// only while `icon` does. The icon is decoration: the row's text says what it stands for.
+pub fn icon_tile(icon: &gtk::Image) -> gtk::Box {
+    icon.set_pixel_size(16);
+    icon.set_hexpand(true);
+    icon.set_halign(gtk::Align::Center);
+    icon.set_valign(gtk::Align::Center);
+    icon.set_accessible_role(gtk::AccessibleRole::Presentation);
+    let tile = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+    tile.add_css_class("st-icon-tile");
+    tile.set_size_request(TILE_SIZE, TILE_SIZE);
+    // The icon's expansion centers it; the tile itself stays its size.
+    tile.set_hexpand(false);
+    tile.set_valign(gtk::Align::Center);
+    tile.append(icon);
+    icon.bind_property("visible", &tile, "visible")
+        .sync_create()
+        .build();
+    tile
+}
+
+/// How a card is drawn.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Card {
+    /// A card on a page: 16 px inside.
+    Regular,
+    /// A small card in a grid or a lane: 10 px inside, tinted, as it holds things that are
+    /// dragged or arranged.
+    Compact,
+}
+
+/// Makes `widget` a card: framed with the theme's border and 10 px corners, its title (if any)
+/// in GTK's heading style.
+pub fn card(widget: &impl IsA<gtk::Widget>, look: Card) {
+    widget.add_css_class("st-card");
+    if look == Card::Compact {
+        widget.add_css_class("st-compact");
+    }
 }
 
 /// Puts `rows` into `list` in this order, moving only what is out of place, so a row with the

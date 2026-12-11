@@ -28,6 +28,7 @@ use super::{PrintersPage, set_class, supplies};
 use crate::i18n::{Msg, msg, tr, trf};
 use crate::style;
 use crate::widgets::list::{arrange, heading, list_row, remove_row, row, section_list, set_hint};
+use crate::widgets::message;
 
 /// What the details change of a printer: `None` for what stays.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -79,7 +80,7 @@ impl std::fmt::Debug for DetailsDialog {
 /// The parts of the dialog that change.
 struct Parts {
     heading: gtk::Label,
-    badge: gtk::Label,
+    badge: gtk::Box,
     status: gtk::Label,
     problem: gtk::Image,
     error: gtk::Label,
@@ -127,17 +128,13 @@ impl DetailsDialog {
             .modal(true)
             .resizable(true)
             .destroy_with_parent(true)
-            .default_width(500)
+            .default_width(crate::widgets::dialog::Width::Large.pixels())
             .title(printer.title())
             .build();
         window.set_transient_for(parent);
         window.add_css_class("st-dialog");
         window.add_css_class("st-device-dialog");
-        let content = gtk::Box::new(gtk::Orientation::Vertical, 12);
-        content.set_margin_top(24);
-        content.set_margin_bottom(16);
-        content.set_margin_start(20);
-        content.set_margin_end(20);
+        let content = crate::widgets::dialog::content();
 
         let icon = gtk::Image::from_icon_name("printer-symbolic");
         icon.set_pixel_size(48);
@@ -145,23 +142,21 @@ impl DetailsDialog {
         icon.set_accessible_role(gtk::AccessibleRole::Presentation);
         content.append(&icon);
         let heading_label = gtk::Label::new(Some(printer.title()));
-        heading_label.set_wrap(true);
-        heading_label.set_wrap_mode(gtk::pango::WrapMode::WordChar);
-        heading_label.set_justify(gtk::Justification::Center);
+        crate::widgets::text::wrap_centered(&heading_label);
         heading_label.set_max_width_chars(36);
         heading_label.add_css_class("title-2");
         heading_label.set_accessible_role(gtk::AccessibleRole::Heading);
         content.append(&heading_label);
-        let problem = gtk::Image::from_icon_name("dialog-warning-symbolic");
-        problem.add_css_class("st-device-warning");
+        let problem = message::icon(message::Kind::Warning);
         problem.set_accessible_role(gtk::AccessibleRole::Presentation);
-        problem.set_pixel_size(14);
         let status = gtk::Label::new(None);
-        status.set_wrap(true);
-        status.set_justify(gtk::Justification::Center);
-        let badge = gtk::Label::new(Some(tr(msg!("Default"))));
-        badge.add_css_class("st-device-badge");
-        badge.set_valign(gtk::Align::Center);
+        crate::widgets::text::wrap_centered(&status);
+        let badge = crate::widgets::badge::badge(
+            tr(msg!("Default")),
+            None,
+            crate::widgets::badge::Look::Outline,
+            false,
+        );
         let status_line = gtk::Box::new(gtk::Orientation::Horizontal, 6);
         status_line.set_halign(gtk::Align::Center);
         status_line.append(&problem);
@@ -169,13 +164,9 @@ impl DetailsDialog {
         status_line.append(&badge);
         content.append(&status_line);
 
-        let error = gtk::Label::new(None);
-        error.set_wrap(true);
-        error.set_wrap_mode(gtk::pango::WrapMode::WordChar);
-        error.set_xalign(0.0);
-        error.add_css_class("error");
+        let error = crate::widgets::text::wrapped("");
         error.set_visible(false);
-        content.append(&error);
+        content.append(&message::wrap(message::Kind::Error, &error));
 
         let actions = gtk::Box::new(gtk::Orientation::Horizontal, 8);
         actions.set_halign(gtk::Align::Center);
@@ -202,7 +193,6 @@ impl DetailsDialog {
         jobs_heading.set_margin_top(8);
         jobs_heading.set_margin_bottom(0);
         let cancel_all = gtk::Button::with_label(tr(msg!("Cancel All")));
-        cancel_all.add_css_class("flat");
         cancel_all.set_halign(gtk::Align::End);
         cancel_all.set_hexpand(true);
         let jobs_line = gtk::Box::new(gtk::Orientation::Horizontal, 8);
@@ -635,10 +625,8 @@ fn fact_row(grid: &gtk::Grid, line: i32, name: &str) -> gtk::Label {
     let name = fact_name(name);
     name.set_yalign(0.0);
     let value = gtk::Label::new(None);
-    value.set_xalign(0.0);
     value.set_selectable(true);
-    value.set_wrap(true);
-    value.set_wrap_mode(gtk::pango::WrapMode::WordChar);
+    crate::widgets::text::wrap(&value);
     value.set_natural_wrap_mode(gtk::NaturalWrapMode::Word);
     value.set_hexpand(true);
     value.set_max_width_chars(40);

@@ -20,9 +20,9 @@ use sway_things_core::gsettings::{Gio, INTERFACE};
 use sway_things_core::registry::Setting;
 
 use super::SettingRow;
-use super::notice::{self, Tone};
 use crate::i18n::{msg, tr};
 use crate::theme;
+use crate::widgets::message;
 
 /// The key of the icon theme.
 const ICON_THEME: &str = sway_things_core::registry::look::ICON_THEME;
@@ -77,7 +77,11 @@ pub fn note() -> gtk::Widget {
 
 /// A note above the page's rows: a warning, since something keeps the page from reaching apps.
 fn note_label(text: &str) -> gtk::Box {
-    let note = notice::notice(Tone::Warning, &notice::text(text), None);
+    let note = message::framed(
+        message::Kind::Warning,
+        &crate::widgets::text::wrapped(text),
+        &[],
+    );
     note.set_margin_bottom(12);
     note
 }

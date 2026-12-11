@@ -15,6 +15,7 @@ use super::{PrinterRow, PrintersPage, set_class, supplies, title_of};
 use crate::i18n::{msg, msg_plural, ntrf, tr, trf};
 use crate::style;
 use crate::widgets::list::{arrange, remove_row, set_hint};
+use crate::widgets::message;
 
 impl PrintersPage {
     /// Updates the rows, and the open details dialog, from the snapshot.
@@ -89,9 +90,12 @@ impl PrintersPage {
         title.set_xalign(0.0);
         title.set_ellipsize(gtk::pango::EllipsizeMode::End);
         title.add_css_class("st-row-title");
-        let badge = gtk::Label::new(Some(tr(msg!("Default"))));
-        badge.add_css_class("st-device-badge");
-        badge.set_valign(gtk::Align::Center);
+        let badge = crate::widgets::badge::badge(
+            tr(msg!("Default")),
+            None,
+            crate::widgets::badge::Look::Outline,
+            false,
+        );
         let title_line = gtk::Box::new(gtk::Orientation::Horizontal, 8);
         title_line.append(&title);
         title_line.append(&badge);
@@ -99,11 +103,8 @@ impl PrintersPage {
         let status = gtk::Label::new(None);
         status.set_xalign(0.0);
         status.set_ellipsize(gtk::pango::EllipsizeMode::End);
-        status.add_css_class("st-device-subtitle");
-        let problem = gtk::Image::from_icon_name("dialog-warning-symbolic");
+        let problem = message::icon(message::Kind::Warning);
         problem.set_accessible_role(gtk::AccessibleRole::Presentation);
-        problem.add_css_class("st-device-warning");
-        problem.set_pixel_size(14);
         problem.set_visible(false);
         let jobs = gtk::Button::new();
         jobs.add_css_class("flat");
@@ -234,18 +235,7 @@ pub(super) fn jobs_text(jobs: usize) -> String {
 
 /// The icon `name` of a device on a rounded tile, as the lines of printers and scanners start.
 pub fn device_tile(name: &str) -> gtk::Box {
-    let icon = gtk::Image::from_icon_name(name);
-    icon.set_pixel_size(20);
-    icon.set_accessible_role(gtk::AccessibleRole::Presentation);
-    icon.set_hexpand(true);
-    let tile = gtk::Box::new(gtk::Orientation::Horizontal, 0);
-    tile.add_css_class("st-device-tile");
-    tile.set_size_request(36, 36);
-    // The icon's expansion centers it; the tile itself stays its size.
-    tile.set_hexpand(false);
-    tile.set_valign(gtk::Align::Center);
-    tile.append(&icon);
-    tile
+    crate::widgets::list::icon_tile(&gtk::Image::from_icon_name(name))
 }
 
 /// The sign at the end of a line that opens a dialog.

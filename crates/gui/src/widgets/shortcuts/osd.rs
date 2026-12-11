@@ -14,23 +14,18 @@ use sway_things_core::include::IncludeStatus;
 use sway_things_core::registry::Value;
 use sway_things_core::swayosd::{self, Server};
 
-use super::label;
 use super::tilde;
 use crate::i18n::{msg, tr, trf};
 use crate::model::Model;
+use crate::widgets::message;
 
 /// The note below the switch of the on-screen display of `group`, following `model` and checked
 /// again whenever it is shown and the window comes back to the front.
 pub(super) fn note(model: &Model, group: Group) -> gtk::Widget {
-    let icon = gtk::Image::from_icon_name("dialog-warning-symbolic");
-    icon.set_valign(gtk::Align::Start);
-    icon.add_css_class("st-shortcut-warning");
-    let text = label("", &[]);
-    let note = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-    note.add_css_class("st-shortcut-clash");
+    let text = crate::widgets::text::wrapped("");
+    let note = gtk::Box::new(gtk::Orientation::Horizontal, 0);
     note.add_css_class("st-shortcut-osd");
-    note.append(&icon);
-    note.append(&text);
+    note.append(&message::wrap(message::Kind::Warning, &text));
     note.set_visible(false);
     let turn = std::rc::Rc::new(std::cell::Cell::new(0u64));
     let follow = std::rc::Rc::new(glib::clone!(

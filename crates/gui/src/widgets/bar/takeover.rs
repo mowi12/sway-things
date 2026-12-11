@@ -151,8 +151,7 @@ fn switch(ctx: &Ctx, backend: Value, taken: Vec<String>) {
 /// A label that wraps.
 fn wrapped(text: &str) -> gtk::Label {
     let label = gtk::Label::new(Some(text));
-    label.set_xalign(0.0);
-    label.set_wrap(true);
+    crate::widgets::text::wrap(&label);
     label
 }
 
@@ -218,7 +217,7 @@ impl Part {
                 lines.add_css_class("monospace");
                 lines.add_css_class(crate::style::DIM);
                 lines.set_selectable(true);
-                let details = gtk::Expander::new(Some(tr(msg!("What Waybar said"))));
+                let details = crate::widgets::collapse::expander(tr(msg!("What Waybar said")));
                 details.set_child(Some(&lines));
                 self.root.append(&details);
             }

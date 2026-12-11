@@ -39,7 +39,6 @@ use sway_things_core::registry::{Registry, Value};
 use sway_things_core::sway_outputs::Output;
 use sway_things_core::wallpaper::{self, CHANGE, COLLECTION, INTERVAL, ORDER, PICTURES};
 
-use super::RowLayout;
 use crate::i18n::{Msg, msg, tr, trf};
 use crate::model::Model;
 use crate::model::measure::part;
@@ -56,6 +55,7 @@ mod preview;
 mod stage;
 
 use self::preview::own_outputs;
+use crate::widgets::message;
 
 /// The fits, by their choice ids, with their short names.
 const FITS: [(&str, Msg); 5] = [
@@ -247,9 +247,7 @@ impl Ui {
         let body = gtk::Box::new(gtk::Orientation::Vertical, 18);
         body.add_css_class("st-wallpaper");
         let error = gtk::Label::new(None);
-        error.set_xalign(0.0);
-        error.set_wrap(true);
-        error.add_css_class("error");
+        crate::widgets::text::wrap(&error);
         error.set_visible(false);
         let notices = gtk::Box::new(gtk::Orientation::Vertical, 6);
 
@@ -261,10 +259,11 @@ impl Ui {
         kind.set_accessible_role(gtk::AccessibleRole::Presentation);
         kind.add_css_class("st-wallpaper-kind");
         let title = label("st-wallpaper-title");
+        title.add_css_class("heading");
         let detail = label(style::DIM);
         let more = label(style::DIM);
         let origin = label(style::DIM);
-        let warning = label("warning");
+        let warning = label("st-wallpaper-warning");
         warning.set_visible(false);
         let next = gtk::Button::with_label(tr(msg!("Next Picture")));
         next.set_valign(gtk::Align::Center);
@@ -296,8 +295,6 @@ impl Ui {
         let pictures = grid(tr(msg!("Pictures")), 6);
         let pictures_empty = label(style::DIM);
         let collections = grid(tr(msg!("Collections")), 4);
-        // A selected collection is outlined, not filled.
-        collections.add_css_class("st-wallpaper-outlined");
         let collections_empty = label(style::DIM);
         collections_empty.set_text(tr(msg!(
             "No collections yet. A collection is a set of pictures and folders whose pictures \
@@ -346,52 +343,38 @@ impl Ui {
 
     /// Puts the parts together and connects their signals.
     fn build(self: &Rc<Self>) {
-        self.body.append(&self.error);
+        self.body
+            .append(&message::wrap(message::Kind::Error, &self.error));
         self.body.append(&self.notices);
         self.body.append(&self.current_card());
         self.editor_card();
         self.body.append(&self.tabs());
     }
 
-    /// The tabs: pictures, collections and colors.
+    /// The tabs: pictures, collections and colors, with the buttons of the tab shown.
     fn tabs(self: &Rc<Self>) -> gtk::Box {
-        let tabs = gtk::Box::new(gtk::Orientation::Vertical, 12);
-        let stack = gtk::Stack::new();
-        stack.set_vhomogeneous(false);
-        stack.set_transition_type(gtk::StackTransitionType::Crossfade);
-        stack.add_titled(&self.pictures_tab(), Some("pictures"), tr(msg!("Pictures")));
-        stack.add_titled(
-            &self.collections_tab(),
-            Some("collections"),
-            tr(msg!("Collections")),
-        );
-        stack.add_titled(&self.colors_tab(), Some("colors"), tr(msg!("Colors")));
-        let switcher = gtk::StackSwitcher::new();
-        switcher.set_stack(Some(&stack));
-        switcher.set_halign(gtk::Align::Start);
-
-        let actions = gtk::Stack::new();
-        actions.set_hhomogeneous(false);
-        actions.add_named(&self.picture_actions(), Some("pictures"));
-        actions.add_named(&self.collection_actions(), Some("collections"));
-        actions.add_named(
-            &gtk::Box::new(gtk::Orientation::Horizontal, 0),
-            Some("colors"),
-        );
-        stack
-            .bind_property("visible-child-name", &actions, "visible-child-name")
-            .sync_create()
-            .build();
-
-        // The tab's buttons at the end of the row of the tabs, below them when the window is
-        // narrow, as the controls of a row.
-        let bar = gtk::Box::new(gtk::Orientation::Horizontal, 0);
-        bar.set_layout_manager(Some(RowLayout::default()));
-        bar.append(&switcher);
-        bar.append(&actions);
-        tabs.append(&bar);
-        tabs.append(&stack);
-        tabs
+        let tabs = crate::widgets::tabs::WithActions::new();
+        let pages = [
+            (
+                self.pictures_tab().upcast::<gtk::Widget>(),
+                tr(msg!("Pictures")),
+                Some(self.picture_actions().upcast::<gtk::Widget>()),
+            ),
+            (
+                self.collections_tab().upcast(),
+                tr(msg!("Collections")),
+                Some(self.collection_actions().upcast()),
+            ),
+            (self.colors_tab().upcast(), tr(msg!("Colors")), None),
+        ];
+        for (page, title, actions) in &pages {
+            page.add_css_class("st-wallpaper-tab");
+            if let Some(actions) = actions {
+                actions.add_css_class("st-wallpaper-actions");
+            }
+            tabs.append(page, title, actions.as_ref());
+        }
+        tabs.widget().clone()
     }
 
     /// The output whose values are edited; `None` for every output.
@@ -689,10 +672,7 @@ impl Ui {
 
 /// A label that wraps, aligned to the start, with `class`.
 fn label(class: &str) -> gtk::Label {
-    let label = gtk::Label::new(None);
-    label.set_xalign(0.0);
-    label.set_wrap(true);
-    label.set_wrap_mode(gtk::pango::WrapMode::WordChar);
+    let label = crate::widgets::text::wrapped("");
     label.add_css_class(class);
     label
 }
@@ -702,7 +682,7 @@ fn text_block(title: &str, subtitle: &str) -> gtk::Box {
     let block = gtk::Box::new(gtk::Orientation::Vertical, 2);
     block.set_hexpand(true);
     block.set_valign(gtk::Align::Center);
-    let heading = label("st-wallpaper-subtitle");
+    let heading = label("heading");
     heading.set_text(title);
     block.append(&heading);
     if !subtitle.is_empty() {

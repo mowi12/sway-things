@@ -571,10 +571,8 @@ fn footer(model: &Model, files: BTreeSet<ConfigFile>) -> Option<gtk::Box> {
     for file in files {
         let path = tilde(&locations.path(file));
         let label = gtk::Label::new(Some(&path));
-        label.set_xalign(0.0);
         label.set_hexpand(true);
-        label.set_wrap(true);
-        label.set_wrap_mode(gtk::pango::WrapMode::WordChar);
+        crate::widgets::text::wrap(&label);
         label.set_selectable(true);
         // Selectable with the mouse, but not a stop for the keyboard, which would select it all.
         label.set_focusable(false);
@@ -585,7 +583,6 @@ fn footer(model: &Model, files: BTreeSet<ConfigFile>) -> Option<gtk::Box> {
             &[("path", &path)],
         ))]);
         let show = gtk::Button::with_label(tr(msg!("Show")));
-        show.add_css_class("flat");
         show.set_valign(gtk::Align::Center);
         show.set_tooltip_text(Some(&trf(
             msg!("Show what Sway Things writes to {file}"),
@@ -957,7 +954,6 @@ impl Section {
             .hexpand(true)
             .build();
         label.add_css_class("st-section-heading");
-        label.add_css_class(style::DIM);
         let chevron = gtk::Image::from_icon_name("pan-down-symbolic");
         chevron.add_css_class(style::DIM);
         let content = gtk::Box::new(gtk::Orientation::Horizontal, 6);

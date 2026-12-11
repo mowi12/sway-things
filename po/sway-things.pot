@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-06 12:36+0100\n"
+"POT-Creation-Date: 2026-12-10 23:13+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -11381,6 +11381,10 @@ msgstr ""
 msgid "one link at most: {usage}"
 msgstr ""
 
+#: crates/gui/src/editor.rs crates/gui/src/widgets/page_view/checkup.rs
+msgid "Open in Editor"
+msgstr ""
+
 #: crates/gui/src/editor.rs
 #, rust-format
 msgid "The editor command {error}"
@@ -11782,15 +11786,6 @@ msgstr ""
 
 #: crates/gui/src/widgets/apps/dialogs.rs
 msgid "Search apps"
-msgstr ""
-
-#: crates/gui/src/widgets/apps/mod.rs crates/gui/src/widgets/bar/status.rs
-#: crates/gui/src/widgets/displays/lid.rs
-#: crates/gui/src/widgets/environment/variables.rs
-#: crates/gui/src/widgets/page_view/checkup.rs
-#: crates/gui/src/widgets/power/idle.rs
-#: crates/gui/src/widgets/shortcuts/parts.rs
-msgid "Open in Editor"
 msgstr ""
 
 #: crates/gui/src/widgets/apps/mod.rs
@@ -12286,15 +12281,6 @@ msgstr ""
 msgid ""
 "Tip: drag an item onto another to combine them into one pill. A group can "
 "also show its other items only on hover."
-msgstr ""
-
-#: crates/gui/src/widgets/bar/lanes.rs crates/gui/src/widgets/toast.rs
-#: crates/gui/src/window.rs
-msgid "Dismiss"
-msgstr ""
-
-#: crates/gui/src/widgets/bar/lanes.rs
-msgid "Dismiss the tip"
 msgstr ""
 
 #: crates/gui/src/widgets/bar/lanes.rs
@@ -12981,8 +12967,8 @@ msgstr ""
 #: crates/gui/src/widgets/bar/status.rs
 #, rust-format
 msgid ""
-"1. Run this in a terminal. It keeps a copy of your config next to it (.bak-"
-"sway-things) and puts # in front of {what}:"
+"Run this in a terminal. It keeps a copy of your config next to it (.bak-sway-"
+"things) and puts # in front of {what}:"
 msgstr ""
 
 #: crates/gui/src/widgets/bar/status.rs
@@ -12991,17 +12977,22 @@ msgstr ""
 
 #: crates/gui/src/widgets/bar/status.rs
 #, rust-format
-msgid "2. Or open the file and put # in front of {what} yourself."
+msgid "Open the file and put # in front of {what}."
+msgstr ""
+
+#: crates/gui/src/widgets/bar/status.rs
+#, rust-format
+msgid "Or open the file and put # in front of {what} yourself."
 msgstr ""
 
 #: crates/gui/src/widgets/bar/status.rs
 msgid ""
-"3. Reload sway: with the button, or with your reload shortcut (Super+Shift+C "
-"by default)."
+"Reload sway: with the button, or with your reload shortcut (Super+Shift+C by "
+"default)."
 msgstr ""
 
 #: crates/gui/src/widgets/bar/status.rs
-msgid "3. Log out and back in: sway runs exec lines only when it starts."
+msgid "Log out and back in: sway runs exec lines only when it starts."
 msgstr ""
 
 #: crates/gui/src/widgets/bar/status.rs
@@ -13718,6 +13709,17 @@ msgstr ""
 msgid "Press the keys; Backspace for no key, Escape to keep them"
 msgstr ""
 
+#: crates/gui/src/widgets/code_view.rs
+msgid "Copy contents"
+msgstr ""
+
+#: crates/gui/src/widgets/code_view.rs crates/gui/src/widgets/copy_block.rs
+#: crates/gui/src/widgets/page_view/about.rs
+#: crates/gui/src/widgets/page_view/checkup.rs
+#: crates/gui/src/widgets/welcome.rs
+msgid "Copied"
+msgstr ""
+
 #: crates/gui/src/widgets/copy_block.rs
 msgid "Copy Command"
 msgstr ""
@@ -13725,13 +13727,6 @@ msgstr ""
 #: crates/gui/src/widgets/copy_block.rs
 #: crates/gui/src/widgets/page_view/checkup.rs
 msgid "Copy Line"
-msgstr ""
-
-#: crates/gui/src/widgets/copy_block.rs crates/gui/src/widgets/generated.rs
-#: crates/gui/src/widgets/page_view/about.rs
-#: crates/gui/src/widgets/page_view/checkup.rs
-#: crates/gui/src/widgets/welcome.rs
-msgid "Copied"
 msgstr ""
 
 #: crates/gui/src/widgets/cursor.rs
@@ -14372,10 +14367,6 @@ msgid ""
 msgstr ""
 
 #: crates/gui/src/widgets/generated.rs
-msgid "Copy contents"
-msgstr ""
-
-#: crates/gui/src/widgets/generated.rs
 #: crates/gui/src/widgets/page_view/about.rs
 msgid "Generated config"
 msgstr ""
@@ -14527,6 +14518,15 @@ msgstr ""
 msgid ""
 "Apps can't learn the style: no desktop portal tells them. Install xdg-"
 "desktop-portal-gtk, then log in again."
+msgstr ""
+
+#: crates/gui/src/widgets/message.rs crates/gui/src/widgets/toast.rs
+#: crates/gui/src/window.rs
+msgid "Dismiss"
+msgstr ""
+
+#: crates/gui/src/widgets/message.rs
+msgid "Dismiss the tip"
 msgstr ""
 
 #: crates/gui/src/widgets/network/actions.rs
@@ -15013,13 +15013,6 @@ msgid ""
 "Your config starts a night light itself ({place}: {line}). Only one night "
 "light can change the colors, so the settings here are off. To set the night "
 "light here, remove that line, then turn the night light on here."
-msgstr ""
-
-#: crates/gui/src/widgets/night_light.rs
-#: crates/gui/src/widgets/setting_row/indicators.rs
-#: crates/gui/src/widgets/wallpaper/notices.rs
-#: crates/gui/src/widgets/welcome.rs
-msgid "Open config in editor"
 msgstr ""
 
 #: crates/gui/src/widgets/notifications.rs
@@ -15554,25 +15547,24 @@ msgid ""
 msgstr ""
 
 #: crates/gui/src/widgets/power/idle.rs
+#, rust-format
+msgid "Open {place}, your sway config, at the line."
+msgstr ""
+
+#: crates/gui/src/widgets/power/idle.rs
+msgid "Remove that line, or put # in front of it:"
+msgstr ""
+
+#: crates/gui/src/widgets/power/idle.rs
+msgid ""
+"Save the file, then log out and back in: a reload of sway leaves the "
+"swayidle that runs. Then turn on Lock and Turn Off Automatically here."
+msgstr ""
+
+#: crates/gui/src/widgets/power/idle.rs
 msgid ""
 "To set it up here, edit a line of that file; it is not a command for a "
 "terminal."
-msgstr ""
-
-#: crates/gui/src/widgets/power/idle.rs
-#, rust-format
-msgid "1. Open {place}, your sway config, at the line."
-msgstr ""
-
-#: crates/gui/src/widgets/power/idle.rs
-#, rust-format
-msgid "2. Remove that line, or put # in front of it: {line}"
-msgstr ""
-
-#: crates/gui/src/widgets/power/idle.rs
-msgid ""
-"3. Save the file, then log out and back in: a reload of sway leaves the "
-"swayidle that runs. Then turn on Lock and Turn Off Automatically here."
 msgstr ""
 
 #: crates/gui/src/widgets/power/limit.rs
@@ -16644,6 +16636,11 @@ msgstr ""
 
 #: crates/gui/src/widgets/setting_row/indicators.rs
 msgid "Let my config win"
+msgstr ""
+
+#: crates/gui/src/widgets/setting_row/indicators.rs
+#: crates/gui/src/widgets/welcome.rs
+msgid "Open config in editor"
 msgstr ""
 
 #: crates/gui/src/widgets/setting_row/indicators.rs

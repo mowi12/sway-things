@@ -59,7 +59,7 @@ pub fn open(
         &[("zone", &zone)],
     )));
     note.add_css_class(style::DIM);
-    note.set_wrap(true);
+    crate::widgets::text::wrap_centered(&note);
     content.append(&note);
 
     let buttons = gtk::Box::new(gtk::Orientation::Horizontal, 8);

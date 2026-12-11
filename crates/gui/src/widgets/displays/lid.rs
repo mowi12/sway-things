@@ -26,7 +26,7 @@ use sway_things_core::sway_outputs::Output;
 
 use crate::i18n::{msg, tr, trf};
 use crate::model::Model;
-use crate::widgets::notice::{self, Tone};
+use crate::widgets::message;
 use crate::widgets::setting_row::tilde;
 use crate::widgets::{CopyBlock, SettingRow};
 
@@ -82,8 +82,7 @@ struct Ui {
 impl Ui {
     /// The notes below `row`, the switch, following `model`.
     fn widget(model: &Model, row: &SettingRow) -> gtk::Widget {
-        let notes = gtk::Box::new(gtk::Orientation::Vertical, 6);
-        notes.add_css_class("st-capture-note");
+        let notes = crate::widgets::message::notes();
         let ui = Rc::new(Self {
             model: model.downgrade(),
             row: row.downgrade(),
@@ -202,7 +201,7 @@ impl Ui {
             self.notes.append(&external_notice(&model, line));
         }
         if let Some(action) = &shown.docked {
-            let text = notice::text(&trf(
+            let text = crate::widgets::text::wrapped(&trf(
                 msg!(
                     "When the lid closes with another display on, the system also does this: \
                      {action}. Set it to Do nothing under Lid and Power Button on the Power & Lock \
@@ -211,15 +210,14 @@ impl Ui {
                 &[("action", &action.text().translated())],
             ));
             self.notes
-                .append(&notice::notice(Tone::Warning, &text, None));
+                .append(&message::framed(message::Kind::Warning, &text, &[]));
         }
         if shown.lid_off {
             let label = gtk::Label::new(Some(tr(msg!(
                 "The built-in display is off while the lid is closed. Its settings stay as they \
                  are; it comes back when the lid opens."
             ))));
-            label.set_xalign(0.0);
-            label.set_wrap(true);
+            crate::widgets::text::wrap(&label);
             label.add_css_class(crate::style::DIM);
             self.notes.append(&label);
         }
@@ -249,7 +247,7 @@ fn show_section(notes: &gtk::Box, shown: bool) {
 fn external_notice(model: &Model, line: &BindLine) -> gtk::Widget {
     let place = format!("{}:{}", tilde(&line.file), line.number);
     let content = gtk::Box::new(gtk::Orientation::Vertical, 8);
-    let text = notice::text(&trf(
+    let text = crate::widgets::text::wrapped(&trf(
         // TRANSLATORS: {place} is a file and line such as ~/.config/sway/config:12.
         msg!(
             "Your sway config binds the lid itself ({place}), and sway runs only one of the two, \
@@ -260,22 +258,8 @@ fn external_notice(model: &Model, line: &BindLine) -> gtk::Widget {
     ));
     content.append(&text);
     content.append(CopyBlock::line(&line.text).widget());
-    let open = gtk::Button::with_label(tr(msg!("Open in Editor")));
+    let open = crate::editor::button(model, &line.file, Some(line.number));
     open.set_halign(gtk::Align::Start);
-    let (file, number) = (line.file.clone(), line.number);
-    let weak_model = model.downgrade();
-    let weak_text = text.downgrade();
-    open.connect_clicked(move |button| {
-        let Some(model) = weak_model.upgrade() else {
-            return;
-        };
-        let weak_text = weak_text.clone();
-        crate::editor::open(button, Some(&model), &file, Some(number), move |message| {
-            if let (Some(message), Some(text)) = (message, weak_text.upgrade()) {
-                text.set_text(message);
-            }
-        });
-    });
     content.append(&open);
-    notice::notice(Tone::Warning, &content, None).upcast()
+    message::framed(message::Kind::Warning, &content, &[]).upcast()
 }

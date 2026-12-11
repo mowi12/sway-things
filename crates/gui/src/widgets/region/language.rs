@@ -29,7 +29,7 @@ use crate::model::Model;
 use crate::style;
 use crate::widgets::SettingRow;
 use crate::widgets::list::{heading, list_row, section};
-use crate::widgets::notice::{self, Tone};
+use crate::widgets::message;
 
 /// The widgets and state of the section. Cheap to clone; every clone shares them.
 #[derive(Clone)]
@@ -91,7 +91,6 @@ impl LanguageSection {
         label.set_valign(gtk::Align::Center);
         line.append(&label);
         let system_button = gtk::Button::with_label(tr(msg!("System Default…")));
-        system_button.add_css_class("flat");
         system_button.set_valign(gtk::Align::Center);
         system_button.set_tooltip_text(Some(tr(msg!(
             "The language and formats of every user, the login screen and the console"
@@ -431,7 +430,7 @@ fn choices(default: String, installed: &[(String, String)]) -> Vec<(String, Stri
 /// where Sway Things knows it, in a block to copy.
 fn add_notice(family: Family) -> gtk::Box {
     let command = locales::add_command(family);
-    let text = notice::text(if command.is_some() {
+    let text = crate::widgets::text::wrapped(if command.is_some() {
         tr(msg!(
             "Only installed languages are listed. To add more, run this in a terminal:"
         ))
@@ -446,7 +445,7 @@ fn add_notice(family: Family) -> gtk::Box {
     if let Some(command) = command {
         content.append(crate::widgets::CopyBlock::command(command).widget());
     }
-    let added = notice::notice(Tone::Info, &content, None);
+    let added = message::framed(message::Kind::Info, &content, &[]);
     added.set_margin_top(12);
     added
 }
@@ -472,9 +471,8 @@ fn preview_row() -> (gtk::Box, Vec<gtk::Label>) {
         name.set_xalign(0.0);
         name.add_css_class(style::DIM);
         let value = gtk::Label::new(None);
-        value.set_xalign(0.0);
         value.set_selectable(true);
-        value.set_wrap(true);
+        crate::widgets::text::wrap(&value);
         grid.attach(&name, 0, row, 1, 1);
         grid.attach(&value, 1, row, 1, 1);
         values.push(value);
@@ -557,8 +555,7 @@ fn open_system_dialog(
         "For every user, the login screen and the console, in /etc/locale.conf. Your own \
          choice on this page wins over it. Changing it needs an administrator's password."
     ))));
-    note.set_wrap(true);
-    note.set_xalign(0.0);
+    crate::widgets::text::wrap(&note);
     note.set_max_width_chars(50);
     content.append(&note);
 

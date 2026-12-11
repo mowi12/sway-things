@@ -23,6 +23,7 @@ use super::editor::{caption, first_level};
 use super::{Captured, GdkKeymap, capture, parts};
 use crate::i18n::{msg, tr, trf};
 use crate::model::Model;
+use crate::widgets::message;
 
 thread_local! {
     /// The dialog opened last, for [`ModeDialog::last_opened`].
@@ -37,7 +38,6 @@ pub struct ModeDialog {
     capture: gtk::Button,
     capture_label: gtk::Label,
     status: gtk::Box,
-    status_icon: gtk::Image,
     status_text: gtk::Label,
     leave: gtk::CheckButton,
     nothing: gtk::CheckButton,
@@ -134,14 +134,14 @@ impl ModeDialog {
     fn build(model: &Model, keymap: Rc<Option<GdkKeymap>>) -> Self {
         let window = gtk::Window::builder()
             .modal(true)
-            .default_width(440)
+            .default_width(crate::widgets::dialog::Width::Medium.pixels())
             .resizable(false)
             .destroy_with_parent(true)
             .title(tr(msg!("Add Mode")))
             .build();
         window.add_css_class("st-dialog");
         window.add_css_class("st-mode-dialog");
-        let (status, status_icon, status_text) = parts::icon_line("st-shortcut-status");
+        let (status, status_text) = parts::status_line(message::Kind::Success);
         let nothing = gtk::CheckButton::with_label(tr(msg!("Nothing")));
         let resize =
             gtk::CheckButton::with_label(tr(msg!("Resize keys: H, J, K, L and the arrows")));
@@ -152,7 +152,6 @@ impl ModeDialog {
             capture: gtk::Button::new(),
             capture_label: gtk::Label::new(None),
             status,
-            status_icon,
             status_text,
             leave: gtk::CheckButton::with_label(tr(msg!("Leave with Escape and Enter"))),
             nothing,
@@ -193,9 +192,9 @@ impl ModeDialog {
         buttons.append(&self.add);
         let content = gtk::Box::new(gtk::Orientation::Vertical, 8);
         content.set_margin_top(24);
-        content.set_margin_bottom(18);
-        content.set_margin_start(24);
-        content.set_margin_end(24);
+        content.set_margin_bottom(16);
+        content.set_margin_start(20);
+        content.set_margin_end(20);
         content.append(&heading);
         content.append(&name_caption);
         content.append(&self.name);
@@ -406,13 +405,13 @@ impl ModeDialog {
         let made = self.items();
         let (status, blocked) = match (&made, self.enter()) {
             _ if capturing || keys.is_none() => (None, false),
-            (Err(error), _) if named => (Some(("dialog-error-symbolic", error.clone())), false),
+            (Err(error), _) if named => (Some((message::Kind::Error, error.clone())), false),
             (_, Some(enter)) => {
                 let (texts, blocked) = self.conflicts(&enter);
                 let icon = if blocked {
-                    "dialog-error-symbolic"
+                    message::Kind::Error
                 } else {
-                    "dialog-warning-symbolic"
+                    message::Kind::Warning
                 };
                 (
                     (!texts.is_empty()).then(|| (icon, texts.join("\n"))),
@@ -423,7 +422,7 @@ impl ModeDialog {
         };
         self.status.set_visible(status.is_some());
         if let Some((icon, text)) = status {
-            self.status_icon.set_icon_name(Some(icon));
+            message::show_as(&self.status_text, icon);
             self.status_text.set_text(&text);
         }
         let writable = self

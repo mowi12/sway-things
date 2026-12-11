@@ -5,7 +5,7 @@
 //!
 //! The controls sit beside the text while the text keeps a readable width next to them; the
 //! controls give up the room they would like beyond their minimum first (a slider shrinks). On a
-//! narrower row they move below the text, aligned to the end, so the text never gets squeezed
+//! narrower row they move below the text, aligned to the end (or the start, if asked), so the text never gets squeezed
 //! into a few letters per line.
 
 use gtk::glib;
@@ -33,6 +33,8 @@ mod imp {
     pub struct RowLayout {
         /// How much wider than their minimum the controls would like to be, in pixels.
         pub(super) growth: Cell<i32>,
+        /// Whether the controls below the text are aligned to its start instead of its end.
+        pub(super) below_at_start: Cell<bool>,
     }
 
     #[glib::object_subclass]
@@ -102,7 +104,11 @@ mod imp {
                     height - place.text_height - super::STACKED_SPACING,
                     -1,
                     at(
-                        width - place.controls_width,
+                        if self.below_at_start.get() {
+                            0
+                        } else {
+                            width - place.controls_width
+                        },
                         place.controls_width,
                         place.text_height + super::STACKED_SPACING,
                     ),
@@ -141,6 +147,13 @@ impl RowLayout {
     /// for a slider that can shrink down to its minimum on a narrow row.
     pub fn set_growth(&self, growth: i32) {
         self.imp().growth.set(growth);
+        self.layout_changed();
+    }
+
+    /// Aligns the controls to the start of the row when they move below the text, e.g. the
+    /// buttons below a row of tabs.
+    pub fn set_below_at_start(&self, at_start: bool) {
+        self.imp().below_at_start.set(at_start);
         self.layout_changed();
     }
 

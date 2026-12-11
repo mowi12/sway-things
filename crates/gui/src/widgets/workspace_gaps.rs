@@ -21,6 +21,7 @@ use super::SettingRow;
 use crate::i18n::{msg, tr, trf};
 use crate::model::Model;
 use crate::style;
+use crate::widgets::message;
 
 /// The key of the outer gaps row the list goes below.
 pub const BELOW: &str = sway_things_core::registry::windows::GAPS_OUTER;
@@ -56,17 +57,14 @@ impl WorkspaceGaps {
         field.append(&entry);
         field.append(&add);
         let error = gtk::Label::new(None);
-        error.set_xalign(0.0);
-        error.set_wrap(true);
-        error.add_css_class("error");
+        crate::widgets::text::wrap(&error);
         error.set_visible(false);
         let title = gtk::Label::new(Some(tr(msg!("Gaps per workspace"))));
         title.set_xalign(0.0);
         let hint = gtk::Label::new(Some(tr(msg!(
             "These workspaces get their own gaps in place of the ones above"
         ))));
-        hint.set_xalign(0.0);
-        hint.set_wrap(true);
+        crate::widgets::text::wrap(&hint);
         hint.add_css_class(style::DIM);
         let root = gtk::Box::new(gtk::Orientation::Vertical, 8);
         root.add_css_class("st-workspace-gaps");
@@ -74,7 +72,7 @@ impl WorkspaceGaps {
         root.append(&hint);
         root.append(&workspaces);
         root.append(&field);
-        root.append(&error);
+        root.append(&message::wrap(message::Kind::Error, &error));
         let list = Self {
             root,
             workspaces,

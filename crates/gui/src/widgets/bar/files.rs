@@ -20,8 +20,7 @@ pub fn row(ctx: &Rc<Ctx>) -> gtk::Widget {
     let title = gtk::Label::new(Some(tr(msg!("Files Sway Things writes"))));
     title.set_xalign(0.0);
     let subtitle = gtk::Label::new(None);
-    subtitle.set_xalign(0.0);
-    subtitle.set_wrap(true);
+    crate::widgets::text::wrap(&subtitle);
     subtitle.add_css_class(crate::style::DIM);
     subtitle.add_css_class("st-row-detail");
     let texts = gtk::Box::new(gtk::Orientation::Vertical, 2);
@@ -64,7 +63,7 @@ pub fn row(ctx: &Rc<Ctx>) -> gtk::Widget {
 /// Opens Waybar's files, read-only, over the window of `anchor`.
 fn open(ctx: &Ctx, anchor: &gtk::Widget) {
     let window = super::dialog::window(anchor, tr(msg!("Waybar's Files")), 760, 620);
-    let notebook = gtk::Notebook::new();
+    let notebook = crate::widgets::tabs::notebook();
     notebook.set_vexpand(true);
     for (path, text) in ctx.model().bar().texts() {
         let name = path
@@ -75,11 +74,9 @@ fn open(ctx: &Ctx, anchor: &gtk::Widget) {
         page.add_css_class("st-bar-file");
         let head = gtk::Box::new(gtk::Orientation::Horizontal, 8);
         let location = gtk::Label::new(Some(&tilde(&path)));
-        location.set_xalign(0.0);
         location.set_hexpand(true);
         location.set_selectable(true);
-        location.set_wrap(true);
-        location.set_wrap_mode(gtk::pango::WrapMode::WordChar);
+        crate::widgets::text::wrap(&location);
         location.add_css_class("monospace");
         location.add_css_class(crate::style::DIM);
         let copy = gtk::Button::with_label(tr(msg!("Copy Path")));
@@ -88,25 +85,20 @@ fn open(ctx: &Ctx, anchor: &gtk::Widget) {
         head.append(&location);
         head.append(&copy);
         page.append(&head);
-        let buffer = gtk::TextBuffer::new(None);
-        buffer.set_text(&text);
-        let view = gtk::TextView::with_buffer(&buffer);
-        view.set_editable(false);
-        view.set_monospace(true);
-        view.add_css_class("st-generated-text");
-        view.update_property(&[gtk::accessible::Property::Label(&name)]);
+        let view = crate::widgets::code_view::text_view(&text, &name);
         let scrolled = gtk::ScrolledWindow::new();
         scrolled.set_vexpand(true);
         scrolled.set_child(Some(&view));
-        page.append(&scrolled);
+        let contents = text.clone();
+        let copy = crate::widgets::code_view::copy_button(move || contents.clone());
+        page.append(&crate::widgets::code_view::frame(&scrolled, Some(&copy)));
         notebook.append_page(&page, Some(&gtk::Label::new(Some(&name))));
     }
     let note = gtk::Label::new(Some(tr(msg!(
         "What Sway Things writes for the settings now. Change the bar on this page; hand edits \
          of these files are overwritten. Your own Waybar config is never written."
     ))));
-    note.set_xalign(0.0);
-    note.set_wrap(true);
+    crate::widgets::text::wrap(&note);
     note.add_css_class(crate::style::DIM);
     let content = gtk::Box::new(gtk::Orientation::Vertical, 10);
     content.add_css_class("st-bar-dialog-content");

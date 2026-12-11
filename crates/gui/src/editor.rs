@@ -11,8 +11,29 @@ use gtk::{gio, glib};
 use sway_things_core::editor::{self, Launch};
 use sway_things_core::registry::{Registry, Value};
 
-use crate::i18n::{msg, trf};
+use crate::i18n::{msg, tr, trf};
 use crate::model::Model;
+
+/// The _Open in Editor_ button: it opens `file` at `line`, if known, with [`open`], and shows
+/// why it can't in the banner of problems.
+pub fn button(model: &Model, file: &Path, line: Option<usize>) -> gtk::Button {
+    let button = gtk::Button::with_label(tr(msg!("Open in Editor")));
+    button.set_valign(gtk::Align::Center);
+    let file = file.to_owned();
+    button.connect_clicked(glib::clone!(
+        #[weak]
+        model,
+        move |button| {
+            let reporter = model.clone();
+            open(button, Some(&model), &file, line, move |error| {
+                if let Some(error) = error {
+                    reporter.emit_problem(error);
+                }
+            });
+        }
+    ));
+    button
+}
 
 /// Opens `file` at `line` (counted from 1), if known, with the editor of `model`'s preference:
 /// a program it names, `$VISUAL` or `$EDITOR` in a terminal, or the desktop's default application

@@ -40,6 +40,7 @@ use crate::i18n::{msg, msg_plural, ntrf, tr, trf};
 use crate::style;
 use crate::widgets::list::{heading, hint, list_row, plain_row, row, section_list};
 use crate::widgets::live::follow_changes;
+use crate::widgets::message;
 
 /// How long to collect a burst of changes before reading the snapshot again.
 const THROTTLE: Duration = Duration::from_millis(200);
@@ -443,7 +444,7 @@ impl BluetoothPage {
         // Its explanations of a block are longer than a line.
         imp.power_subtitle
             .set_ellipsize(gtk::pango::EllipsizeMode::None);
-        imp.power_subtitle.set_wrap(true);
+        crate::widgets::text::wrap(&imp.power_subtitle);
 
         self.build_visible_row(&section);
         imp.controls.append(&section);
@@ -451,13 +452,10 @@ impl BluetoothPage {
         self.build_unblock_help();
         imp.controls.append(&imp.unblock_help);
 
-        imp.error.set_xalign(0.0);
-        imp.error.set_wrap(true);
-        imp.error.set_wrap_mode(gtk::pango::WrapMode::WordChar);
-        imp.error.set_margin_top(8);
-        imp.error.add_css_class("error");
         imp.error.set_visible(false);
-        imp.controls.append(&imp.error);
+        let error = message::wrap(message::Kind::Error, &imp.error);
+        error.set_margin_top(8);
+        imp.controls.append(&error);
 
         imp.off.set_orientation(gtk::Orientation::Vertical);
         imp.off.set_margin_top(24);
@@ -541,10 +539,7 @@ impl BluetoothPage {
         let imp = self.imp();
         let popover = gtk::Popover::new();
         imp.adapter_rename.set_label(tr(msg!("Rename…")));
-        imp.adapter_rename.add_css_class("flat");
-        if let Some(child) = imp.adapter_rename.child().and_downcast::<gtk::Label>() {
-            child.set_xalign(0.0);
-        }
+        crate::widgets::menu::style_item(&imp.adapter_rename);
         popover.set_child(Some(&imp.adapter_rename));
         let weak = self.downgrade();
         imp.adapter_rename.connect_clicked(glib::clone!(
@@ -576,10 +571,7 @@ impl BluetoothPage {
             "Bluetooth is blocked, and Sway Things has no access to /dev/rfkill to lift the \
              block. Run this in a terminal:",
         ));
-        text.set_xalign(0.0);
-        text.set_wrap(true);
-        text.add_css_class("error");
-        help.append(&text);
+        help.append(&message::wrap(message::Kind::Error, &text));
         help.append(crate::widgets::CopyBlock::command(UNBLOCK_COMMAND).widget());
     }
 

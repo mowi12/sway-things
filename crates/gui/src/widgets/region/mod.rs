@@ -29,6 +29,7 @@ use self::time::TimeSection;
 use crate::i18n::{msg, tr};
 use crate::model::Model;
 use crate::style;
+use crate::widgets::message;
 use crate::widgets::{CopyBlock, SettingRow};
 
 mod imp {
@@ -199,11 +200,7 @@ impl Help {
         root.set_margin_top(8);
         root.set_visible(false);
         let text = gtk::Label::new(None);
-        text.set_xalign(0.0);
-        text.set_wrap(true);
-        text.set_wrap_mode(gtk::pango::WrapMode::WordChar);
-        text.add_css_class("error");
-        root.append(&text);
+        root.append(&message::wrap(message::Kind::Error, &text));
         let command = CopyBlock::command("");
         root.append(command.widget());
         Self {
@@ -262,11 +259,8 @@ pub(super) fn dialog(
         .build();
     window.set_transient_for(parent);
     window.add_css_class("st-dialog");
-    let content = gtk::Box::new(gtk::Orientation::Vertical, 12);
-    content.set_margin_top(16);
-    content.set_margin_bottom(16);
-    content.set_margin_start(16);
-    content.set_margin_end(16);
+    let content = crate::widgets::dialog::content();
+    content.append(&crate::widgets::dialog::heading(title));
     window.set_child(Some(&content));
     let escape = gtk::ShortcutController::new();
     escape.add_shortcut(gtk::Shortcut::new(

@@ -232,6 +232,15 @@ The rules, in `crates/architecture/src/rules.rs`:
   which waits for its result anyway. A core `async fn` that only it runs is still reported, and so is the command line's
   logic that moved into the core (`system::Details::for_user`). What the analysis can't see is left to the GUI tests'
   watch of the main context ([GUI](GUI-Tests.md#gui)).
+- **R8, components** (`R8-components`): the GUI builds its messages and wrapping labels only with their components
+  ([UI Components](UI-Components.md)). Outside `widgets::message`, `widgets::text`, `widgets::badge` and
+  `widgets::placeholder`, no module makes a label wrap (`set_wrap(true)`, `set_wrap_mode` with a mode that breaks words
+  or characters, `set_justify`) or names a sign's icon (`help-about-symbolic`, `dialog-information-symbolic`,
+  `dialog-warning-symbolic`, `dialog-error-symbolic`, `dialog-question-symbolic`): it takes `text::wrapped` or a message
+  of its kind, so every sign has the color and the place of its kind. Method calls are matched by name and the names in
+  their arguments, in code and in macro bodies (`calls.rs`); the calls that make something other than a label wrap are
+  allowed by name, each with its reason (`COMPONENT_EXCEPTIONS` in `rules.rs`: the clock's spin button that wraps
+  around, the text view of a bar script), and an entry that no longer occurs fails its own test.
 
 **Ignored tests.** A test file under `crates/*/tests/` with an `#[ignore]` test must be named in a test array of
 `scripts/check-integration.sh`, which runs the ignored tests in the containers

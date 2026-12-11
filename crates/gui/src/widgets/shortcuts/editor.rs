@@ -35,6 +35,7 @@ use super::{GdkKeymap, parts};
 use crate::i18n::{Msg, msg, tr, trf};
 use crate::model::Model;
 use crate::style;
+use crate::widgets::message;
 
 /// The kinds of action the dialog offers, in the order of its drop-down.
 const ACTIONS: [Msg; 10] = [
@@ -136,7 +137,6 @@ pub struct Editor {
     capture_keys: gtk::Box,
     capture_hint: gtk::Label,
     status: gtk::Box,
-    status_icon: gtk::Image,
     status_text: gtk::Label,
     taken: gtk::Box,
     taken_title: gtk::Label,
@@ -348,7 +348,7 @@ impl Editor {
     fn build(model: &Model, keymap: Rc<Option<GdkKeymap>>) -> Self {
         let window = gtk::Window::builder()
             .modal(true)
-            .default_width(520)
+            .default_width(crate::widgets::dialog::Width::Large.pixels())
             .resizable(true)
             .destroy_with_parent(true)
             .title(tr(msg!("Shortcut")))
@@ -359,8 +359,8 @@ impl Editor {
         let direction = gtk::DropDown::from_strings(&DIRECTIONS.map(tr));
         let workspace = gtk::SpinButton::with_range(1.0, f64::from(MAX_WORKSPACE), 1.0);
         let (app, apps) = parts::apps();
-        let (status, status_icon, status_text) = parts::icon_line("st-shortcut-status");
-        let (locked, _, locked_text) = parts::icon_line("st-shortcut-locked");
+        let (status, status_text) = parts::status_line(message::Kind::Success);
+        let (locked, locked_text) = parts::status_line(message::Kind::Info);
         let editor = Self {
             window,
             heading: gtk::Label::new(None),
@@ -368,7 +368,6 @@ impl Editor {
             capture_keys: gtk::Box::new(gtk::Orientation::Horizontal, 0),
             capture_hint: gtk::Label::new(None),
             status,
-            status_icon,
             status_text,
             taken: gtk::Box::new(gtk::Orientation::Vertical, 6),
             taken_title: gtk::Label::new(None),
@@ -390,7 +389,7 @@ impl Editor {
                 "The same key in every keyboard layout"
             ))),
             clashes: gtk::Box::new(gtk::Orientation::Vertical, 6),
-            details: gtk::Expander::new(Some(tr(msg!("Details")))),
+            details: crate::widgets::collapse::expander(tr(msg!("Details"))),
             remove: gtk::Button::with_label(tr(msg!("Remove"))),
             restore: gtk::Button::with_label(tr(msg!("Back to Your Config's Binding"))),
             owner: gtk::Button::new(),
@@ -411,9 +410,7 @@ impl Editor {
     /// Puts the widgets in the window.
     fn lay_out(&self) {
         self.heading.add_css_class("title-2");
-        self.heading.set_wrap(true);
-        self.heading.set_wrap_mode(gtk::pango::WrapMode::WordChar);
-        self.heading.set_justify(gtk::Justification::Center);
+        crate::widgets::text::wrap_centered(&self.heading);
         self.heading.set_max_width_chars(36);
         self.heading
             .set_accessible_role(gtk::AccessibleRole::Heading);
@@ -428,17 +425,23 @@ impl Editor {
         self.capture.set_child(Some(&field));
         self.capture.add_css_class("st-shortcut-capture");
         // The keys in use with the modifiers held, while the field listens.
-        self.taken_title.set_xalign(0.0);
-        self.taken_title.set_wrap(true);
+        crate::widgets::text::wrap(&self.taken_title);
         self.taken_title.add_css_class(style::DIM);
         self.taken_keys.set_selection_mode(gtk::SelectionMode::None);
         self.taken_keys.set_max_children_per_line(12);
         self.taken_keys.set_column_spacing(6);
         self.taken_keys.set_row_spacing(6);
         self.taken_keys.set_homogeneous(false);
+        let taken = gtk::Box::new(gtk::Orientation::Vertical, 6);
+        taken.append(&self.taken_title);
+        taken.append(&self.taken_keys);
         self.taken.add_css_class("st-shortcut-taken");
-        self.taken.append(&self.taken_title);
-        self.taken.append(&self.taken_keys);
+        crate::widgets::message::fill(
+            &self.taken,
+            crate::widgets::message::Kind::Info,
+            &taken,
+            &[],
+        );
         self.taken.set_visible(false);
         // What it does and the options.
         self.command.set_placeholder_text(Some("foot -e htop"));
@@ -485,9 +488,9 @@ impl Editor {
         buttons.append(&end);
         let content = gtk::Box::new(gtk::Orientation::Vertical, 12);
         content.set_margin_top(24);
-        content.set_margin_bottom(18);
-        content.set_margin_start(24);
-        content.set_margin_end(24);
+        content.set_margin_bottom(16);
+        content.set_margin_start(20);
+        content.set_margin_end(20);
         content.append(&self.heading);
         content.append(&self.capture);
         content.append(&self.taken);
@@ -992,19 +995,14 @@ impl Editor {
 
     /// Shows `status` in the line below the keys, or hides it.
     fn set_status(&self, status: Option<(Status, String)>) {
-        for class in ["st-free", "st-in-use", "st-blocked", "st-error"] {
-            self.status.remove_css_class(class);
-        }
         self.status.set_visible(status.is_some());
         if let Some((kind, text)) = &status {
-            let (icon, class) = match kind {
-                Status::Free => ("object-select-symbolic", "st-free"),
-                Status::InUse => ("dialog-warning-symbolic", "st-in-use"),
-                Status::Blocked => ("dialog-error-symbolic", "st-blocked"),
-                Status::Error => ("dialog-error-symbolic", "st-error"),
+            let kind = match kind {
+                Status::Free => message::Kind::Success,
+                Status::InUse => message::Kind::Warning,
+                Status::Blocked | Status::Error => message::Kind::Error,
             };
-            self.status_icon.set_icon_name(Some(icon));
-            self.status.add_css_class(class);
+            message::show_as(&self.status_text, kind);
             self.status_text.set_text(text);
         }
         self.state.borrow_mut().status = status;
@@ -1042,7 +1040,7 @@ impl Editor {
         });
         let (name, hint) = if editing.capturing {
             let prompt = gtk::Label::new(Some(tr(msg!("Press the new shortcut…"))));
-            prompt.add_css_class("st-shortcut-prompt");
+            prompt.add_css_class("heading");
             self.capture_keys.append(&prompt);
             self.capture.add_css_class("st-capturing");
             (
@@ -1060,7 +1058,7 @@ impl Editor {
             )
         } else {
             let prompt = gtk::Label::new(Some(tr(msg!("Click to set the shortcut"))));
-            prompt.add_css_class("st-shortcut-prompt");
+            prompt.add_css_class("heading");
             self.capture_keys.append(&prompt);
             self.capture.remove_css_class("st-capturing");
             (tr(msg!("No keys yet")).to_owned(), None)

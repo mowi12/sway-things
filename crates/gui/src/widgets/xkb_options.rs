@@ -442,7 +442,7 @@ impl OptionBrowser {
                     group: index,
                 });
             }
-            let expander = gtk::Expander::new(Some(group.item.shown()));
+            let expander = crate::widgets::collapse::expander(group.item.shown());
             expander.set_child(Some(&list));
             imp.groups_box.append(&expander);
             groups.push(Group {

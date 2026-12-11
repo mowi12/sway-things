@@ -131,10 +131,7 @@ pub fn basic(content: &gtk::Box, form: &Rc<Form>) {
         &frame,
     )));
     if !editable {
-        let note = gtk::Label::new(Some(&trf(SHELL, &[("command", &exec)])));
-        note.set_xalign(0.0);
-        note.set_wrap(true);
-        note.set_wrap_mode(gtk::pango::WrapMode::WordChar);
+        let note = crate::widgets::text::wrapped(&trf(SHELL, &[("command", &exec)]));
         list.append(&crate::widgets::list::list_row(&note));
     }
     // The words the rows hold, into `exec`.
@@ -199,8 +196,7 @@ pub fn basic(content: &gtk::Box, form: &Rc<Form>) {
         "Signal (RTMIN+n)"
     )))]);
     let cost = gtk::Label::new(None);
-    cost.set_xalign(0.0);
-    cost.set_wrap(true);
+    crate::widgets::text::wrap(&cost);
     cost.add_css_class(style::DIM);
     cost.add_css_class("st-row-detail");
     let runs = gtk::Box::new(gtk::Orientation::Vertical, 6);
@@ -306,20 +302,17 @@ pub fn basic(content: &gtk::Box, form: &Rc<Form>) {
         "Runs it once now, without a shell, and shows what it prints"
     ))));
     test.set_sensitive(editable);
-    let result = gtk::Label::new(None);
-    result.set_xalign(0.0);
-    result.set_wrap(true);
-    result.set_wrap_mode(gtk::pango::WrapMode::WordChar);
+    let result = crate::widgets::text::wrapped("");
     result.set_selectable(true);
     result.add_css_class("monospace");
     result.add_css_class("st-bar-test-result");
     result.set_visible(false);
+    let result_frame = crate::widgets::code_view::frame(&result, None);
     let test_line = gtk::Box::new(gtk::Orientation::Horizontal, 12);
     let test_note = gtk::Label::new(Some(tr(msg!(
         "Waybar runs this command, never Sway Things: only Test does, once."
     ))));
-    test_note.set_xalign(0.0);
-    test_note.set_wrap(true);
+    crate::widgets::text::wrap(&test_note);
     test_note.set_hexpand(true);
     test_note.add_css_class(style::DIM);
     test_note.add_css_class("st-row-detail");
@@ -328,7 +321,7 @@ pub fn basic(content: &gtk::Box, form: &Rc<Form>) {
     let test_box = gtk::Box::new(gtk::Orientation::Vertical, 8);
     test_box.add_css_class("st-bar-basic-row");
     test_box.append(&test_line);
-    test_box.append(&result);
+    test_box.append(&result_frame);
     list.append(&crate::widgets::list::list_row(&test_box));
     let (program, arguments) = (program.downgrade(), arguments.downgrade());
     let (mode, seconds, output) = (mode.downgrade(), seconds.downgrade(), output.downgrade());

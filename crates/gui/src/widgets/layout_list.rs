@@ -299,10 +299,8 @@ impl LayoutList {
         content.append(&handle);
 
         let name = gtk::Label::new(Some(&label));
-        name.set_xalign(0.0);
         name.set_hexpand(true);
-        name.set_wrap(true);
-        name.set_wrap_mode(gtk::pango::WrapMode::WordChar);
+        crate::widgets::text::wrap(&name);
         content.append(&name);
 
         let variants = variant_choices(layout, variant);
@@ -601,8 +599,7 @@ fn result_row(label: &str, name: &str) -> gtk::ListBoxRow {
     content.set_margin_start(8);
     content.set_margin_end(8);
     let title = gtk::Label::new(Some(label));
-    title.set_xalign(0.0);
-    title.set_wrap(true);
+    crate::widgets::text::wrap(&title);
     let detail = gtk::Label::new(Some(name));
     detail.set_xalign(0.0);
     detail.add_css_class("monospace");

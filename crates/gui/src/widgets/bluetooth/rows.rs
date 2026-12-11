@@ -3,9 +3,9 @@
 
 //! The rows of the Bluetooth page, made once per device and updated in place from each snapshot,
 //! and the placeholders while the radio is off, BlueZ is missing or fails.
+use gtk::gdk;
 use gtk::prelude::*;
 use gtk::subclass::prelude::*;
-use gtk::{gdk, glib};
 use sway_things_core::bluetooth::{Adapter, Battery, Charge, Coarse, Device, Error, Level};
 use sway_things_core::i18n::Text;
 
@@ -199,8 +199,7 @@ impl BluetoothPage {
                      bluetooth`; this page updates by itself."
                 )),
             ),
-            other => Placeholder::new(
-                "dialog-error-symbolic",
+            other => Placeholder::failed(
                 tr(msg!("Bluetooth can't be read")),
                 &other.text().translated(),
             ),
@@ -224,10 +223,7 @@ impl BluetoothPage {
     /// A new row for the device at `path`; [`update_row`] fills it.
     pub(super) fn device_row(&self, path: &str) -> DeviceRow {
         // Decorative: the name and state say it all.
-        let icon = gtk::Image::builder()
-            .pixel_size(24)
-            .accessible_role(gtk::AccessibleRole::Presentation)
-            .build();
+        let icon = gtk::Image::new();
         let name = gtk::Label::new(None);
         let status = gtk::Label::new(None);
         status.add_css_class(style::DIM);
@@ -249,46 +245,27 @@ impl BluetoothPage {
             }
         });
 
-        let menu_box = gtk::Box::new(gtk::Orientation::Vertical, 0);
-        let popover = gtk::Popover::new();
-        popover.set_child(Some(&menu_box));
+        let more = crate::widgets::menu::Menu::new(tr(msg!("More actions")));
         for (label, action) in [
             (msg!("Rename…"), Action::Rename),
             (msg!("Forget…"), Action::Forget),
         ] {
-            let item = gtk::Button::with_label(tr(label));
-            item.add_css_class("flat");
-            if let Some(child) = item.child().and_downcast::<gtk::Label>() {
-                child.set_xalign(0.0);
-            }
             let weak = self.downgrade();
             let device = path.to_owned();
-            item.connect_clicked(glib::clone!(
-                #[weak]
-                popover,
-                move |_| {
-                    popover.popdown();
-                    if let Some(page) = weak.upgrade() {
-                        page.run(action, &device);
-                    }
+            more.item(tr(label), move |_| {
+                if let Some(page) = weak.upgrade() {
+                    page.run(action, &device);
                 }
-            ));
-            menu_box.append(&item);
+            });
         }
-        let menu = gtk::MenuButton::builder()
-            .icon_name("view-more-symbolic")
-            .popover(&popover)
-            .valign(gtk::Align::Center)
-            .tooltip_text(tr(msg!("More actions")))
-            .build();
-        menu.add_css_class("flat");
+        let menu = more.button;
 
         let line = row(
             &name,
             &status,
             &[battery.upcast_ref(), button.upcast_ref(), menu.upcast_ref()],
         );
-        line.prepend(&icon);
+        line.prepend(&crate::widgets::list::icon_tile(&icon));
         DeviceRow {
             row: list_row(&line),
             icon,

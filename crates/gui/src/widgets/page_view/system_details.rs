@@ -103,12 +103,8 @@ pub(super) fn show(
 /// whether the distribution's package manager is known, so a tool without an install command
 /// isn't packaged for it.
 fn append_group(content: &gtk::Box, group: &Group, manager_known: bool) {
-    let heading = gtk::Label::new(Some(&tr(group.title).to_uppercase()));
-    heading.set_xalign(0.0);
+    let heading = crate::widgets::list::heading_label(tr(group.title));
     heading.set_margin_top(12);
-    heading.add_css_class("st-section-heading");
-    heading.add_css_class(style::DIM);
-    heading.set_accessible_role(gtk::AccessibleRole::Heading);
     content.append(&heading);
     let list = gtk::ListBox::new();
     list.set_selection_mode(gtk::SelectionMode::None);
@@ -132,8 +128,7 @@ fn tool_row(line: &Line, manager_known: bool) -> gtk::Box {
     row.append(&top);
     if let Some(purpose) = line.purpose {
         let label = gtk::Label::new(Some(tr(purpose)));
-        label.set_xalign(0.0);
-        label.set_wrap(true);
+        crate::widgets::text::wrap(&label);
         label.add_css_class(style::DIM);
         row.append(&label);
     }
@@ -141,8 +136,7 @@ fn tool_row(line: &Line, manager_known: bool) -> gtk::Box {
         row.append(crate::widgets::CopyBlock::command(command).widget());
     } else if manager_known && line.value == sway_things_core::system::Value::NotInstalled {
         let label = gtk::Label::new(Some(tr(msg!("Not packaged for this distribution"))));
-        label.set_xalign(0.0);
-        label.set_wrap(true);
+        crate::widgets::text::wrap(&label);
         label.add_css_class(style::DIM);
         row.append(&label);
     }

@@ -94,22 +94,12 @@ pub(super) fn conflict_line(report: &Report) -> Option<(Conflict, &UserLine)> {
         })
 }
 
-/// A badge under the line: an icon and a text. One that needs attention is marked as such.
-pub(super) fn badge(icon: &str, text: &str, attention: bool) -> gtk::Box {
-    let badge = gtk::Box::new(gtk::Orientation::Horizontal, 5);
-    badge.add_css_class("st-badge");
-    if attention {
-        badge.add_css_class("st-attention");
-    }
-    // The icon at the size of the text; a symbolic icon is drawn sharp at whole pixels.
-    let image = gtk::Image::builder()
-        .icon_name(icon)
-        .pixel_size(12)
-        .valign(gtk::Align::Center)
-        .accessible_role(gtk::AccessibleRole::Presentation)
-        .build();
-    badge.append(&image);
-    badge.append(&gtk::Label::new(Some(text)));
+/// A badge under the line: an icon and a text. One that needs attention is marked as such, with
+/// the warning sign unless it has an icon of its own.
+pub(super) fn badge(icon: Option<&str>, text: &str, attention: bool) -> gtk::Box {
+    let badge =
+        crate::widgets::badge::badge(text, icon, crate::widgets::badge::Look::Outline, attention);
+    badge.set_margin_top(2);
     badge
 }
 
@@ -140,7 +130,7 @@ impl SettingRow {
             .stored_in(setting, device)
             .filter(|_| !model.kanshi_sets_up(setting));
         let read_only = matches!(view.locked, Some(Locked::ReadOnly(_)));
-        imp.reset.set_child_visible(
+        imp.reset.set_visible(
             layer.is_some()
                 && super::reset_in_place(model, setting, device)
                     .is_none_or(|value| view.value != value),
@@ -160,7 +150,7 @@ impl SettingRow {
                 }
                 _ => tr(msg!("Reset to default")).to_owned(),
             }));
-        imp.machine.set_child_visible(layer.is_some());
+        imp.machine.set_visible(layer.is_some());
         imp.machine.set_sensitive(!read_only);
         imp.updating.set(true);
         imp.machine.set_active(layer == Some(Layer::Host));
@@ -177,11 +167,8 @@ impl SettingRow {
         let found = report.as_ref().and_then(conflict_line);
         match &found {
             Some((Conflict::Wins, line)) => {
-                imp.badges.append(&badge(
-                    "dialog-warning-symbolic",
-                    tr(msg!("Your config wins")),
-                    true,
-                ));
+                imp.badges
+                    .append(&badge(None, tr(msg!("Your config wins")), true));
                 imp.conflict_title.set_text(tr(msg!("Your config wins")));
                 imp.conflict_text.set_text(tr(msg!(
                     "This line comes after the include line, so it decides after a reload."
@@ -190,7 +177,7 @@ impl SettingRow {
             }
             Some((Conflict::Overridden, line)) => {
                 imp.badges.append(&badge(
-                    "action-unavailable-symbolic",
+                    Some("action-unavailable-symbolic"),
                     tr(msg!("Overridden")),
                     false,
                 ));
@@ -205,25 +192,25 @@ impl SettingRow {
         }
         if let Some(locked @ Locked::Unsupported(_)) = &view.locked {
             imp.badges.append(&badge(
-                "changes-prevent-symbolic",
+                Some("changes-prevent-symbolic"),
                 &locked.text().translated(),
                 false,
             ));
         }
         match setting.apply() {
             Apply::Reload => imp.badges.append(&badge(
-                "view-refresh-symbolic",
+                Some("view-refresh-symbolic"),
                 tr(msg!("Applies after reload")),
                 false,
             )),
             Apply::Relogin => imp.badges.append(&badge(
-                "system-log-out-symbolic",
+                Some("system-log-out-symbolic"),
                 tr(msg!("Applies after re-login")),
                 false,
             )),
             Apply::Live | Apply::ToolReload | Apply::Risky => {}
         }
-        imp.conflict.set_child_visible(found.is_some());
+        imp.conflict.set_visible(found.is_some());
         imp.conflict.set_sensitive(!read_only);
         // The user's config can't win over a setting that can lock the user out: the safety
         // net only resets it.
@@ -243,15 +230,13 @@ impl SettingRow {
 }
 
 impl SettingRow {
-    /// The reset button, the "This machine only" toggle and the ⋮ menu of a conflict, after the
-    /// control.
+    /// The reset button, the "This machine only" toggle and the ⋮ menu of a conflict, small and
+    /// flat on `line`, after the title.
     ///
-    /// They keep their room in the row while they are hidden (shown or hidden with
-    /// `set_child_visible`), so the control never moves when they appear: a slider being dragged
-    /// would otherwise shrink under the pointer once the first change stores a value. The ⋮ menu
-    /// keeps its room only in rows whose setting the user's config sets too, the only rows where
-    /// it can appear.
-    pub(super) fn build_indicators(&self, title: &str) {
+    /// Beside the title, not the control, they appear without moving the control: a slider being
+    /// dragged would otherwise shrink under the pointer once the first change stores a value. The
+    /// title's line is as tall as they are, so the row keeps its height too.
+    pub(super) fn build_indicators(&self, title: &str, line: &gtk::Box) {
         let imp = self.imp();
         imp.reset.set_icon_name("edit-undo-symbolic");
         imp.reset
@@ -283,14 +268,17 @@ impl SettingRow {
                 &[("title", &title)],
             ))]);
         imp.conflict.set_popover(Some(&self.conflict_popover()));
+        imp.conflict.set_has_frame(false);
         for button in [
             imp.reset.upcast_ref::<gtk::Widget>(),
             imp.machine.upcast_ref(),
             imp.conflict.upcast_ref(),
         ] {
             button.set_valign(gtk::Align::Center);
-            button.set_child_visible(false);
-            imp.controls.append(button);
+            button.add_css_class("flat");
+            button.add_css_class("st-row-action");
+            button.set_visible(false);
+            line.append(button);
         }
     }
 
@@ -310,9 +298,7 @@ impl SettingRow {
             &imp.conflict_line,
             &imp.conflict_text,
         ] {
-            label.set_xalign(0.0);
-            label.set_wrap(true);
-            label.set_wrap_mode(gtk::pango::WrapMode::WordChar);
+            crate::widgets::text::wrap(label);
             label.set_max_width_chars(48);
             details.append(label);
         }

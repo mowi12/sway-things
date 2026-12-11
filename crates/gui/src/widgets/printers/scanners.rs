@@ -29,6 +29,7 @@ use super::scan::ScanDialog;
 use crate::i18n::{msg, tr, trf};
 use crate::style;
 use crate::widgets::list::{heading, section, set_hint};
+use crate::widgets::message;
 use crate::widgets::search_button;
 
 /// The style class of the line of a scanner SANE doesn't list.
@@ -162,14 +163,15 @@ impl PrintersPage {
             }
         });
         parts.root.append(&parts.list);
-        parts.status.set_xalign(0.0);
-        parts.status.set_wrap(true);
+        crate::widgets::text::wrap(&parts.status);
         parts.status.set_margin_start(4);
         parts.status.add_css_class(style::DIM);
         parts.status.set_visible(false);
         parts.root.append(&parts.status);
         parts.hints.set_orientation(gtk::Orientation::Vertical);
         parts.hints.set_spacing(6);
+        parts.hints.set_margin_top(8);
+        parts.hints.add_css_class("st-section-hint");
         parts.root.append(&parts.hints);
         if let Some(app) = delegate::scan_app() {
             let label = trf(msg!("Open {app}"), &[("app", &app.name)]);
@@ -304,7 +306,10 @@ impl PrintersPage {
             parts.hints.remove(&child);
         }
         for hint in &found.hints {
-            parts.hints.append(&hint_line(&hint.text().translated()));
+            parts.hints.append(&message::new(
+                message::Kind::Warning,
+                &hint.text().translated(),
+            ));
         }
     }
 
@@ -482,7 +487,6 @@ fn device_line(icon: &str, title: &str, subtitle: &str, problem: Option<&str>) -
     title.add_css_class("st-row-title");
     let subtitle = gtk::Label::new(Some(subtitle));
     subtitle.add_css_class(style::DIM);
-    subtitle.add_css_class("st-device-subtitle");
     let texts = gtk::Box::new(gtk::Orientation::Vertical, 2);
     texts.set_hexpand(true);
     texts.set_valign(gtk::Align::Center);
@@ -496,30 +500,10 @@ fn device_line(icon: &str, title: &str, subtitle: &str, problem: Option<&str>) -
     line.append(&device_tile(icon));
     line.append(&texts);
     if let Some(problem) = problem {
-        let sign = gtk::Image::from_icon_name("dialog-warning-symbolic");
-        sign.add_css_class("st-device-warning");
-        sign.set_valign(gtk::Align::Center);
+        let sign = message::icon(message::Kind::Warning);
         sign.set_tooltip_text(Some(problem));
         sign.set_accessible_role(gtk::AccessibleRole::Presentation);
         line.append(&sign);
     }
-    line
-}
-
-/// A hint: a warning sign and its text.
-fn hint_line(text: &str) -> gtk::Box {
-    let sign = gtk::Image::from_icon_name("dialog-warning-symbolic");
-    sign.set_valign(gtk::Align::Start);
-    sign.set_accessible_role(gtk::AccessibleRole::Presentation);
-    let label = gtk::Label::new(Some(text));
-    label.set_xalign(0.0);
-    label.set_wrap(true);
-    label.set_wrap_mode(gtk::pango::WrapMode::WordChar);
-    label.set_hexpand(true);
-    label.set_selectable(true);
-    let line = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-    line.add_css_class("st-device-hint");
-    line.append(&sign);
-    line.append(&label);
     line
 }

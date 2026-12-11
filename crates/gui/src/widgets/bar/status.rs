@@ -23,7 +23,7 @@ use sway_things_core::registry::{Value, bar as keys};
 
 use crate::i18n::{Msg, msg, tr, trf};
 use crate::model::Model;
-use crate::style;
+use crate::widgets::message;
 use crate::widgets::{CopyBlock, CopyKind};
 
 // Messages used inside `glib::clone!` blocks, which xgettext can't look into.
@@ -48,8 +48,6 @@ const RELOAD_WAYBAR: Msg = msg!("Reload waybar");
 const RELOADING: Msg = msg!("Reloading…");
 /// The button that reloads sway.
 const RELOAD_SWAY: Msg = msg!("Reload Sway");
-/// The button that opens the user's sway config at the line.
-const OPEN_IN_EDITOR: Msg = msg!("Open in Editor");
 
 /// What the box shows besides the settings, read off the main context when it updates.
 #[derive(Default)]
@@ -382,15 +380,13 @@ impl Status {
         };
         let line = gtk::Box::new(gtk::Orientation::Horizontal, 12);
         if ours {
-            let icon = gtk::Image::from_icon_name("object-select-symbolic");
-            icon.add_css_class("success");
+            let icon = message::icon(message::Kind::Success);
             icon.set_accessible_role(gtk::AccessibleRole::Presentation);
             line.append(&icon);
         }
         let label = gtk::Label::new(Some(state));
-        label.set_xalign(0.0);
         label.set_hexpand(true);
-        label.set_wrap(true);
+        crate::widgets::text::wrap(&label);
         line.append(&label);
         line.append(&self.reload_button(model, ours));
         self.lines.append(&line);
@@ -409,23 +405,16 @@ impl Status {
             };
             self.dim(why);
         } else if self.waybar_reload.get().just_done() && problem.is_none() {
-            self.note_with_icon(
-                tr(msg!("waybar read the config of Sway Things again.")),
-                "object-select-symbolic",
-            );
+            self.note_done(tr(msg!("waybar read the config of Sway Things again.")));
         }
         self.import_line(model, found);
-        let written = gtk::Label::new(Some(&trf(
+        let written = crate::widgets::text::dim(&trf(
             msg!("Written to {config} and {style}"),
             &[
                 ("config", &tilde(&files.config())),
                 ("style", &tilde(&files.style())),
             ],
-        )));
-        written.set_xalign(0.0);
-        written.set_wrap(true);
-        written.set_wrap_mode(gtk::pango::WrapMode::WordChar);
-        written.add_css_class(style::DIM);
+        ));
         self.lines.append(&written);
         let state = if !installed {
             tr(msg!("Not installed: install the waybar package.")).to_owned()
@@ -509,9 +498,6 @@ impl Status {
             ),
             true,
         );
-        let steps = gtk::Box::new(gtk::Orientation::Vertical, 8);
-        steps.add_css_class("st-bar-handover");
-        steps.set_margin_start(24);
         let what = match edit.edit {
             Edit::RemoveBar => tr(msg!(
                 "the whole bar { … } block with swaybar_command waybar (sway runs that command \
@@ -520,61 +506,66 @@ impl Status {
             .to_owned(),
             Edit::Replace(_) => trf(msg!("line {line}"), &[("line", &edit.line.line)]),
         };
+        let mut steps = Vec::new();
         let commands = self.reads.borrow().handover.clone();
         if let Some(commands) = commands {
-            steps.append(&step_line(
-                &trf(
-                    msg!(
-                        "1. Run this in a terminal. It keeps a copy of your config next to it \
-                         (.bak-sway-things) and puts # in front of {what}:"
-                    ),
-                    &[("what", &what)],
-                ),
+            steps.push(message::step(
+                message::Marker::Number(steps.len() + 1),
+                &[
+                    crate::widgets::text::wrapped(&trf(
+                        msg!(
+                            "Run this in a terminal. It keeps a copy of your config next to it \
+                             (.bak-sway-things) and puts # in front of {what}:"
+                        ),
+                        &[("what", &what)],
+                    ))
+                    .upcast_ref(),
+                    CopyBlock::command(&commands.change).widget().upcast_ref(),
+                    crate::widgets::text::wrapped(tr(msg!("To take it back later, run:")))
+                        .upcast_ref(),
+                    CopyBlock::command(&commands.undo).widget().upcast_ref(),
+                ],
                 None,
             ));
-            steps.append(&copyable_line(CopyKind::Command, &commands.change));
-            steps.append(&step_line(tr(msg!("To take it back later, run:")), None));
-            steps.append(&copyable_line(CopyKind::Command, &commands.undo));
         }
-        let open = gtk::Button::with_label(tr(OPEN_IN_EDITOR));
-        let path = edit.line.file.clone();
-        let line = edit.line.line;
-        open.connect_clicked(glib::clone!(
-            #[weak]
-            model,
-            move |button| {
-                let reporter = model.clone();
-                crate::editor::open(button, Some(&model), &path, Some(line), move |error| {
-                    if let Some(error) = error {
-                        reporter.emit_problem(error);
-                    }
-                });
-            }
-        ));
-        steps.append(&step_line(
-            &trf(
-                msg!("2. Or open the file and put # in front of {what} yourself."),
+        let open = crate::editor::button(model, &edit.line.file, Some(edit.line.line));
+        let open_text = if steps.is_empty() {
+            trf(
+                msg!("Open the file and put # in front of {what}."),
                 &[("what", &what)],
-            ),
+            )
+        } else {
+            trf(
+                msg!("Or open the file and put # in front of {what} yourself."),
+                &[("what", &what)],
+            )
+        };
+        steps.push(message::step(
+            message::Marker::Number(steps.len() + 1),
+            &[crate::widgets::text::wrapped(&open_text).upcast_ref()],
             Some(open.upcast_ref()),
         ));
-        match edit.takes_effect {
-            TakesEffect::Reload => {
-                steps.append(&step_line(
-                    tr(msg!(
-                        "3. Reload sway: with the button, or with your reload shortcut \
-                         (Super+Shift+C by default)."
-                    )),
-                    Some(self.reload_sway_button(model).upcast_ref()),
-                ));
-            }
-            TakesEffect::Login => steps.append(&step_line(
+        let (last, button) = match edit.takes_effect {
+            TakesEffect::Reload => (
                 tr(msg!(
-                    "3. Log out and back in: sway runs exec lines only when it starts."
+                    "Reload sway: with the button, or with your reload shortcut (Super+Shift+C by \
+                     default)."
+                )),
+                Some(self.reload_sway_button(model).upcast::<gtk::Widget>()),
+            ),
+            TakesEffect::Login => (
+                tr(msg!(
+                    "Log out and back in: sway runs exec lines only when it starts."
                 )),
                 None,
-            )),
-        }
+            ),
+        };
+        steps.push(message::step(
+            message::Marker::Number(steps.len() + 1),
+            &[crate::widgets::text::wrapped(last).upcast_ref()],
+            button.as_ref(),
+        ));
+        let steps = message::steps(&steps);
         if self.sway_reload.get().just_done() {
             self.sway_reload.set(Reload::Idle);
         }
@@ -591,9 +582,10 @@ impl Status {
             }
             self.sway_reload.set(Reload::Idle);
         }
-        self.lines.append(&step_line(
+        self.lines.append(&message::line(
+            message::Kind::Info,
             text,
-            Some(self.reload_sway_button(model).upcast_ref()),
+            &[&self.reload_sway_button(model)],
         ));
     }
 
@@ -747,10 +739,8 @@ impl Status {
             msg!("Your waybar config: {file}"),
             &[("file", &tilde(&found.config))],
         )));
-        label.set_xalign(0.0);
         label.set_hexpand(true);
-        label.set_wrap(true);
-        label.set_wrap_mode(gtk::pango::WrapMode::WordChar);
+        crate::widgets::text::wrap(&label);
         line.append(&label);
         let button = gtk::Button::with_label(tr(msg!("Import as Starting Point…")));
         button.set_tooltip_text(Some(tr(msg!("Reads your config; changes nothing in it"))));
@@ -769,73 +759,32 @@ impl Status {
         if warning {
             self.attention.set(true);
         }
-        let line = gtk::Box::new(gtk::Orientation::Horizontal, 8);
         if warning {
-            let icon = gtk::Image::from_icon_name("dialog-warning-symbolic");
-            icon.set_valign(gtk::Align::Start);
-            icon.set_accessible_role(gtk::AccessibleRole::Presentation);
-            line.append(&icon);
+            self.lines
+                .append(&message::new(message::Kind::Warning, text));
+            return;
         }
-        let label = gtk::Label::new(Some(text));
-        label.set_xalign(0.0);
+        let label = crate::widgets::text::wrapped(text);
         label.set_hexpand(true);
-        label.set_wrap(true);
-        label.set_wrap_mode(gtk::pango::WrapMode::WordChar);
-        line.append(&label);
-        self.lines.append(&line);
+        self.lines.append(&label);
     }
 
-    /// A line of text with an icon that isn't a warning, such as a check mark.
-    fn note_with_icon(&self, text: &str, icon_name: &str) {
-        let line = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-        let icon = gtk::Image::from_icon_name(icon_name);
-        icon.set_valign(gtk::Align::Start);
-        icon.add_css_class("success");
-        icon.set_accessible_role(gtk::AccessibleRole::Presentation);
-        line.append(&icon);
-        let label = gtk::Label::new(Some(text));
-        label.set_xalign(0.0);
-        label.set_hexpand(true);
-        label.set_wrap(true);
-        line.append(&label);
-        self.lines.append(&line);
+    /// A line that says something worked, with a check mark.
+    fn note_done(&self, text: &str) {
+        self.lines
+            .append(&message::new(message::Kind::Success, text));
     }
 
     /// A dimmed line of text.
     fn dim(&self, text: &str) {
-        let label = gtk::Label::new(Some(text));
-        label.set_xalign(0.0);
-        label.set_wrap(true);
-        label.set_wrap_mode(gtk::pango::WrapMode::WordChar);
-        label.add_css_class(style::DIM);
+        let label = crate::widgets::text::dim(text);
         self.lines.append(&label);
     }
 
     /// `text`, a command or a line of `kind`, in a block to copy.
     fn copyable(&self, kind: CopyKind, text: &str) {
-        self.lines.append(&copyable_line(kind, text));
+        self.lines.append(CopyBlock::new(kind, text).widget());
     }
-}
-
-/// A step of the handover: its text and, if given, a button after it.
-fn step_line(text: &str, button: Option<&gtk::Widget>) -> gtk::Box {
-    let line = gtk::Box::new(gtk::Orientation::Horizontal, 12);
-    let label = gtk::Label::new(Some(text));
-    label.set_xalign(0.0);
-    label.set_hexpand(true);
-    label.set_wrap(true);
-    label.set_wrap_mode(gtk::pango::WrapMode::WordChar);
-    line.append(&label);
-    if let Some(button) = button {
-        button.set_valign(gtk::Align::Center);
-        line.append(button);
-    }
-    line
-}
-
-/// `text`, a command or a line of `kind`, in a block to copy.
-fn copyable_line(kind: CopyKind, text: &str) -> gtk::Box {
-    CopyBlock::new(kind, text).widget().clone()
 }
 
 /// Asks before the import, then imports.
