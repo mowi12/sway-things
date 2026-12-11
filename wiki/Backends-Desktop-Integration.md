@@ -10,6 +10,9 @@ libadwaita and the browsers their theme, icons, fonts, text size and light or da
 (`Setting::gsettings`) is copied there by `crates/core/src/gsettings.rs`, through GIO, so the schema and the backend
 (dconf) are the desktop's. The schema is looked up first, so a missing one is an error, not an abort. A text or a choice
 goes to a string key (an enum key takes the choice's id), a whole number to an integer key, a decimal to a double key.
+A setting takes its key as it is: its name says what the key turns on, and its default is the schema's. A key that is
+on by default is a switch that starts on (`enable-animations` is _Animations_, not _Reduce animations_), so the row,
+`sway-things get` and `gsettings get` always say the same.
 
 - **Only in GSettings:** the settings of Apps Look & Feel (`look.*`) have no sway directive. Without a stored value,
   their row and `sway-things get` show what GSettings has now (`SettingView::with_desktop`, source _GSettings_), so a
