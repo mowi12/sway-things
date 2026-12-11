@@ -35,8 +35,9 @@ jobs:
       - name: Check Out Repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # The changed lines are found in the last week's history.
-          fetch-depth: ${{ matrix.part == 'changed' && 0 || 1 }}
+          # The changed lines are found in the last week's history. The 0 comes last: as the middle operand of
+          # `&& … ||` it is falsy and would give 1.
+          fetch-depth: ${{ matrix.part != 'changed' && 1 || 0 }}
           persist-credentials: false
       - name: Install Build Dependencies
         run: |
@@ -129,4 +130,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: scripts/quality.sh report "$RUNNER_TEMP/quality"
+          QUALITY_SLICE: ${{ inputs.slice }}
+        # 4: the slice's parts in the matrix of the mutants job.
+        run: |
+          if [[ -z $QUALITY_SLICE ]]; then
+            unset QUALITY_SLICE
+          fi
+          scripts/quality.sh report "$RUNNER_TEMP/quality" 4
