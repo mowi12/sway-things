@@ -149,7 +149,7 @@ impl PrintersPage {
         line.append(&texts);
         line.append(&levels);
         line.append(&resume);
-        line.append(&chevron());
+        line.append(&crate::widgets::list::chevron());
         let row = gtk::ListBoxRow::new();
         row.set_child(Some(&line));
         row.set_activatable(true);
@@ -235,13 +235,4 @@ pub(super) fn jobs_text(jobs: usize) -> String {
 /// The icon `name` of a device on a rounded tile, as the lines of printers and scanners start.
 pub fn device_tile(name: &str) -> gtk::Box {
     crate::widgets::list::icon_tile(&gtk::Image::from_icon_name(name))
-}
-
-/// The sign at the end of a line that opens a dialog.
-pub fn chevron() -> gtk::Image {
-    let next = gtk::Image::from_icon_name("go-next-symbolic");
-    next.set_accessible_role(gtk::AccessibleRole::Presentation);
-    next.add_css_class(style::DIM);
-    next.set_valign(gtk::Align::Center);
-    next
 }

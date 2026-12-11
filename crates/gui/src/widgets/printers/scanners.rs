@@ -24,10 +24,11 @@ use sway_things_core::printers::{Bus, Discovered, Discovery, Found};
 use sway_things_core::scanners::{self, Error as ScanError, Look, Sane, Scanner};
 
 use super::PrintersPage;
-use super::rows::{chevron, device_tile};
+use super::rows::device_tile;
 use super::scan::ScanDialog;
 use crate::i18n::{msg, tr, trf};
 use crate::style;
+use crate::widgets::list::chevron;
 use crate::widgets::list::{heading, section, set_hint};
 use crate::widgets::message;
 use crate::widgets::search_button;
