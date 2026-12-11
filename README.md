@@ -74,36 +74,45 @@ Released so far are the pages **Mouse & Touchpad**, **Keyboard**, **Windows** (w
 Behavior** (v0.1), **Bluetooth** and **Network** (v0.2), **Cursor & Tablet**, **Displays**, **Sound**, **Apps Look &
 Feel** and **Workspaces** (v0.3), **Wallpaper** (v0.4), **Keyboard Shortcuts**, **Screenshots & Clipboard**, **Apps &
 Autostart**, **Notifications** and **Printers** (v0.5), **Bar**, **Brightness & Night Light**, **Region & Time**,
-**Environment** and scanning on **Printers & Scanners** (v0.6), and on About & Maintenance the system details for bug
-reports, the view of the generated config and the app's own preferences. The other pages below are planned.
+**Environment** and scanning on **Printers & Scanners** (v0.6), **About & Maintenance** and what are now **Power &
+Battery** and **Lock Screen** (v0.8, as one page, Power & Lock). The other pages below are planned.
 
 ### Devices
 
 - **Mouse & Touchpad:** speed, acceleration, scrolling, tap to click, per-device settings, a test area
 - **Keyboard:** layouts and variants, layout switching shortcut, Caps Lock and other XKB options, key repeat
 - **Cursor & Tablet:** cursor theme and size, hiding the cursor, mapping a tablet or touchscreen to a display
-- **Displays:** drag-and-drop arrangement, resolution, scale, rotation, mirroring, profiles (kanshi), built-in display
-  off when the lid closes at a desk
 - **Sound:** output and input devices, volume, per-app volume, device profiles
-- **Bluetooth:** turning it on and off, finding, pairing and connecting devices
+
+### Connections
+
 - **Network:** Wi-Fi networks and their passwords, hidden networks, wired and VPN connections, VPN sign-in
+- **Bluetooth:** turning it on and off, finding, pairing and connecting devices
 - **Printers & Scanners:** driverless printers added in a click, their state and ink, the default printer and the print
   queue; the scanners SANE finds, and scans into images or PDF
+
+### Screens
+
+- **Displays:** drag-and-drop arrangement, resolution, scale, rotation, mirroring, profiles (kanshi), built-in display
+  off when the lid closes at a desk
+- **Workspaces:** names and icons, placement on displays, a map of the workspaces
+- **Wallpaper:** an image, a collection whose pictures take turns (at login, daily or every few minutes), or a color,
+  for all displays or one, with a preview of the displays and a picture browser
+- **Brightness & Night Light:** screen, external monitor and keyboard brightness, a night light with wlsunset or
+  gammastep
 
 ### Appearance
 
 - **Windows:** focus colors, color presets such as Catppuccin or Nord, borders, gaps (also per workspace), title bars,
   an opacity per app, SwayFX effects (blur, shadows, rounded corners)
-- **Wallpaper:** an image, a collection whose pictures take turns (at login, daily or every few minutes), or a color,
-  for all displays or one, with a preview of the displays and a picture browser
 - **Apps Look & Feel:** light or dark style, GTK theme, icons, fonts, text size and font rendering (Qt themes planned)
 - **Bar:** waybar or swaybar, items in lanes and groups from a picker, looks, a preview over your wallpaper, templates
   such as a pomodoro timer or the usage limits of Claude Code and Codex
 
 ### Desktop
 
-- **Window Behavior**
-- **Workspaces:** names and icons, placement on displays, a map of the workspaces
+- **Window Behavior:** focus follows the mouse, focus wrapping, floating windows, dragging tiled windows, popups during
+  fullscreen, XWayland
 - **Keyboard Shortcuts:** every binding in one searchable list, editing without touching your files, conflicts, binding
   modes such as the resize mode, media keys with an on-screen display, a cheat sheet to print or export as PDF
 - **Notifications:** Do Not Disturb, the daemon that runs, look and behavior of mako and swaync
@@ -112,9 +121,8 @@ reports, the view of the generated config and the app's own preferences. The oth
 
 ### System
 
-- **Power & Lock:** idle timeouts, lock screen, power profile, battery, what the lid and the power button do
-- **Brightness & Night Light:** screen, external monitor and keyboard brightness, a night light with wlsunset or
-  gammastep
+- **Power & Battery:** power profile, battery and charge limit, what the lid and the power button do
+- **Lock Screen:** locking, turning the screens off and suspending after a while, the lock screen's look
 - **Region & Time:** time zone, automatic time and time zone, language and formats
 - **Accessibility**
 - **Environment:** Wayland variables for older apps, environment variables, the XDG portal check, screen sharing
@@ -171,7 +179,7 @@ Everything else depends on the page. A page whose tools are missing stays visibl
 ### System services, all optional
 
 - **Region & Time:** systemd-timedated and systemd-localed, and geoclue for the automatic time zone.
-- **Power & Lock:** power-profiles-daemon or tuned-ppd, UPower for the batteries, systemd-logind for the lid and the
+- **Power & Battery:** power-profiles-daemon or tuned-ppd, UPower for the batteries, systemd-logind for the lid and the
   power button, and swayidle and swaylock to lock and turn off after a while.
 - **Environment:** checks xdg-desktop-portal-wlr and xdg-desktop-portal-gtk.
 

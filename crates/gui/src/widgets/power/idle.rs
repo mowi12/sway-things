@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Sway Things contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! The Lock and Turn Off section of Power & Lock: the switch and the steps of the idle handling,
+//! The Lock and Turn Off section of Lock Screen: the switch and the steps of the idle handling,
 //! rows built from the registry, with the notes below the switch:
 //!
 //! - without swayidle, the command that installs it, the section locked; without swaylock, the

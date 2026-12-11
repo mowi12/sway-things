@@ -204,8 +204,8 @@ impl Ui {
             let text = crate::widgets::text::wrapped(&trf(
                 msg!(
                     "When the lid closes with another display on, the system also does this: \
-                     {action}. Set it to Do nothing under Lid and Power Button on the Power & Lock \
-                     page, or the computer won't stay on with the lid closed."
+                     {action}. Set it to Do nothing under Lid and Power Button on the Power & \
+                     Battery page, or the computer won't stay on with the lid closed."
                 ),
                 &[("action", &action.text().translated())],
             ));

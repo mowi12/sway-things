@@ -17,8 +17,10 @@
   { "id": "notifications", "name": "Notifications", "gallery": true },
   { "id": "apps-autostart", "name": "Apps & Autostart" },
   { "id": "screenshots-clipboard", "name": "Screenshots & Clipboard" },
-  { "id": "power-lock", "name": "Power & Lock" },
+  { "id": "power-battery", "name": "Power & Battery" },
+  { "id": "lock-screen", "name": "Lock Screen" },
   { "id": "brightness-night-light", "name": "Brightness & Night Light" },
   { "id": "region-time", "name": "Region & Time" },
-  { "id": "environment", "name": "Environment" }
+  { "id": "environment", "name": "Environment" },
+  { "id": "about", "name": "About & Maintenance" }
 ]

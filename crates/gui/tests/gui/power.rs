@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Sway Things contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! The Power & Lock page against the stand-ins for power-profiles-daemon and UPower.
+//! The Power & Battery page against the stand-ins for power-profiles-daemon and UPower.
 
 use zbus::zvariant::Value as DbusValue;
 
@@ -36,7 +36,7 @@ pub(crate) fn check_power_profiles() -> Outcome {
         .map_err(|error| format!("  the stand-in: {error}"))?;
     async_io::block_on(stand_in.start_profiles(PowerDaemon::Current))
         .map_err(|error| format!("  power-profiles-daemon's stand-in: {error}"))?;
-    let page = PowerLockPage::new(&stand_in.bus(), None);
+    let page = PowerBatteryPage::new(&stand_in.bus(), None);
     let window = gtk::Window::new();
     window.set_default_size(720, 700);
     window.set_child(Some(&scrolled(&page)));
@@ -146,7 +146,7 @@ pub(crate) fn check_power_battery() -> Outcome {
         ],
     ))
     .map_err(|error| format!("  {error}"))?;
-    let page = PowerLockPage::new(&stand_in.bus(), None);
+    let page = PowerBatteryPage::new(&stand_in.bus(), None);
     let window = gtk::Window::new();
     window.set_default_size(720, 700);
     window.set_child(Some(&scrolled(&page)));
@@ -199,7 +199,7 @@ pub(crate) fn check_power_battery() -> Outcome {
 pub(crate) fn check_power_without_daemons() -> Outcome {
     let stand_in = async_io::block_on(PowerStandIn::start())
         .map_err(|error| format!("  the stand-in: {error}"))?;
-    let page = PowerLockPage::new(&stand_in.bus(), None);
+    let page = PowerBatteryPage::new(&stand_in.bus(), None);
     let window = gtk::Window::new();
     window.set_default_size(720, 500);
     window.set_child(Some(&scrolled(&page)));
@@ -247,7 +247,7 @@ pub(crate) fn check_power_logind() -> Outcome {
         ],
     ))
     .map_err(|error| format!("  logind's stand-in: {error}"))?;
-    let page = PowerLockPage::new(&stand_in.bus(), None);
+    let page = PowerBatteryPage::new(&stand_in.bus(), None);
     let window = gtk::Window::new();
     window.set_default_size(720, 900);
     window.set_child(Some(&scrolled(&page)));

@@ -71,56 +71,6 @@ scope → host overlay by default).
   fits the Displays canvas) · 🟢 `XCURSOR_*` in our `environment.d` file for apps started outside sway (→ Environment) ·
   🟡 touchscreen calibration wizard (`calibration_matrix`)
 
-### Displays
-
-The requirements below include the proven ideas from kanshi_gui. Display profile backend: kanshi (reference); without
-kanshi, static `output` lines in our include (no profiles).
-
-#### Layout editor
-
-- [x] 🟡 Drag-and-drop arrangement on a canvas, with smart snapping (guide lines, edge/corner/center alignment, a magnet
-      that backs off)
-- [x] 🟢 Resolution and refresh rate (**risky → safety net**)
-- [x] 🟢 Scale and rotation per output
-- [x] 🟢 Enable / disable outputs (**risky**). The last enabled output is protected
-- [x] 🟢 Live apply over IPC, 15 s safety net for risky changes
-- [x] 🟢 Hotplug awareness (output events)
-- [x] 🟡 Outputs stored by make, model and serial instead of connector (stable across docks and ports); those without a
-      serial by connector
-- [x] 🟢 Never without a display: while Sway Things stores anything for a display, a hook at every start and reload of
-      sway switches one on if none is
-- [x] 🟢 Identify displays (numbers flashed on each screen)
-- [x] 🟡 Mirror one output onto another (`wl-mirror`), with a scaling mode, remembered per combination
-- [x] 🟡 A picture that went comes back by itself, without a daemon: when the app opens and when displays come and go,
-      in kanshi's hooks and at each start and reload of sway; `sway-things hook mirror` for a key binding
-- [x] 🟡 A display never seen before, plugged in to a remembered combination, asks once (a notification with _Mirror_
-      and _Extend_) and the answer is remembered for the new combination
-- [ ] 🟡 Recognize a projector again by make and model where its serial is generic (`0x00000001`, `0x01010101`) or it
-      comes through another port; needs checking with real projectors and adapters (see Sway-Reference)
-
-#### Profiles (kanshi backend)
-
-- [x] 🟡 Each combination of displays remembered on its own as a kanshi profile, without naming or picking profiles;
-      generated into our kanshi include (`~/.config/kanshi/sway-things.conf`)
-- [x] 🟢 A profile that switches on any one display alone, so no combination stays dark
-- [x] 🟢 `kanshictl reload` after saving, `SIGHUP` where kanshictl is missing (Debian)
-- [x] 🟢 Our include goes above the user's own kanshi profiles, so the arrangement made here comes first; a warning with
-      the command to move it while one of theirs wins for the displays connected
-- [x] 🟢 Generate `exec kanshi` into **our** sway include when the user's config doesn't start kanshi
-- [x] 🟡 The user's own profiles keep setting up their displays while Sway Things places the workspaces and mirrors on
-      them: a copy of each in our include, kept current, without their lines that place workspaces
-
-Workspace placement: see [Workspaces](#workspaces).
-
-#### Laptop lid (opt-in)
-
-- [x] 🟡 Lid closed with another screen active → turn off the built-in panel and move its workspaces; restore on open.
-      `bindswitch` lines in our include call `sway-things hook lid closed|open`; kanshi's profiles apply the lid too
-
-**Maybe:** 🟡 adaptive sync / VRR per output · 🟡 sway-only output options (allow tearing, 10-bit, subpixel, scale
-filter, ICC profile) · 🟡 custom modes / modelines · 🟡 show which profile is active and why · 🟡 per-profile custom
-`exec` commands · 🟡 shikane backend
-
 ### Sound
 
 Native basics, delegate advanced cases. Backend: PulseAudio API via pipewire-pulse (or PulseAudio).
@@ -134,19 +84,9 @@ Native basics, delegate advanced cases. Backend: PulseAudio API via pipewire-pul
 - [x] 🟢 "Advanced…" → pwvucontrol, else pavucontrol
 - [x] 🟢 Volume above 100 % (up to 150 %) as an app preference
 
-### Bluetooth
+---
 
-- [x] 🟡 Bluetooth on/off, scan, pair, connect, forget (BlueZ D-Bus). Device names are attacker-controlled data
-- [x] 🟡 Pairing dialogs through our own agent: compare a code, type a code or PIN, authorize
-- [x] 🟢 Cancel a connection or pairing while it runs
-- [x] 🟢 Lift an rfkill soft block when switching on; explain a hard block
-- [x] 🟢 Several adapters: pick the one the page shows
-- [x] 🟢 Battery level of connected devices, and whether they charge (UPower or the kernel)
-- [x] 🟢 Rename a device
-- [x] 🟢 Rename the adapter: the name other devices see
-- [x] 🟢 Make the computer visible to other devices for a while
-- [x] 🟢 "Advanced…" → blueman-manager
-- [x] 🟢 Search for devices automatically while the page is open, or only with a Search button (app preference)
+## Connections
 
 ### Network
 
@@ -166,6 +106,20 @@ Native basics, delegate advanced cases. Backend: PulseAudio API via pipewire-pul
 - [x] 🟡 Sign in to OpenConnect VPNs through our own dialog (`openconnect --authenticate`), also with a TOTP or a web
       sign-in
 - **Not planned:** a full network editor (delegate)
+
+### Bluetooth
+
+- [x] 🟡 Bluetooth on/off, scan, pair, connect, forget (BlueZ D-Bus). Device names are attacker-controlled data
+- [x] 🟡 Pairing dialogs through our own agent: compare a code, type a code or PIN, authorize
+- [x] 🟢 Cancel a connection or pairing while it runs
+- [x] 🟢 Lift an rfkill soft block when switching on; explain a hard block
+- [x] 🟢 Several adapters: pick the one the page shows
+- [x] 🟢 Battery level of connected devices, and whether they charge (UPower or the kernel)
+- [x] 🟢 Rename a device
+- [x] 🟢 Rename the adapter: the name other devices see
+- [x] 🟢 Make the computer visible to other devices for a while
+- [x] 🟢 "Advanced…" → blueman-manager
+- [x] 🟢 Search for devices automatically while the page is open, or only with a Search button (app preference)
 
 ### Printers & Scanners
 
@@ -216,6 +170,103 @@ Scanners (scanning is basic, see [Vision and Scope](Vision-and-Scope.md#scope-by
 
 ---
 
+## Screens
+
+### Displays
+
+The requirements below include the proven ideas from kanshi_gui. Display profile backend: kanshi (reference); without
+kanshi, static `output` lines in our include (no profiles).
+
+#### Layout editor
+
+- [x] 🟡 Drag-and-drop arrangement on a canvas, with smart snapping (guide lines, edge/corner/center alignment, a magnet
+      that backs off)
+- [x] 🟢 Resolution and refresh rate (**risky → safety net**)
+- [x] 🟢 Scale and rotation per output
+- [x] 🟢 Enable / disable outputs (**risky**). The last enabled output is protected
+- [x] 🟢 Live apply over IPC, 15 s safety net for risky changes
+- [x] 🟢 Hotplug awareness (output events)
+- [x] 🟡 Outputs stored by make, model and serial instead of connector (stable across docks and ports); those without a
+      serial by connector
+- [x] 🟢 Never without a display: while Sway Things stores anything for a display, a hook at every start and reload of
+      sway switches one on if none is
+- [x] 🟢 Identify displays (numbers flashed on each screen)
+- [x] 🟡 Mirror one output onto another (`wl-mirror`), with a scaling mode, remembered per combination
+- [x] 🟡 A picture that went comes back by itself, without a daemon: when the app opens and when displays come and go,
+      in kanshi's hooks and at each start and reload of sway; `sway-things hook mirror` for a key binding
+- [x] 🟡 A display never seen before, plugged in to a remembered combination, asks once (a notification with _Mirror_
+      and _Extend_) and the answer is remembered for the new combination
+- [ ] 🟡 Recognize a projector again by make and model where its serial is generic (`0x00000001`, `0x01010101`) or it
+      comes through another port; needs checking with real projectors and adapters (see Sway-Reference)
+
+#### Profiles (kanshi backend)
+
+- [x] 🟡 Each combination of displays remembered on its own as a kanshi profile, without naming or picking profiles;
+      generated into our kanshi include (`~/.config/kanshi/sway-things.conf`)
+- [x] 🟢 A profile that switches on any one display alone, so no combination stays dark
+- [x] 🟢 `kanshictl reload` after saving, `SIGHUP` where kanshictl is missing (Debian)
+- [x] 🟢 Our include goes above the user's own kanshi profiles, so the arrangement made here comes first; a warning with
+      the command to move it while one of theirs wins for the displays connected
+- [x] 🟢 Generate `exec kanshi` into **our** sway include when the user's config doesn't start kanshi
+- [x] 🟡 The user's own profiles keep setting up their displays while Sway Things places the workspaces and mirrors on
+      them: a copy of each in our include, kept current, without their lines that place workspaces
+
+Workspace placement: see [Workspaces](#workspaces).
+
+#### Laptop lid (opt-in)
+
+- [x] 🟡 Lid closed with another screen active → turn off the built-in panel and move its workspaces; restore on open.
+      `bindswitch` lines in our include call `sway-things hook lid closed|open`; kanshi's profiles apply the lid too
+
+**Maybe:** 🟡 adaptive sync / VRR per output · 🟡 sway-only output options (allow tearing, 10-bit, subpixel, scale
+filter, ICC profile) · 🟡 custom modes / modelines · 🟡 show which profile is active and why · 🟡 per-profile custom
+`exec` commands · 🟡 shikane backend
+
+### Workspaces
+
+- [x] 🟡 Placement on the displays by a rule worked out for the displays connected: sway's own, round robin from left to
+      right, a block per display, all on the built-in display
+- [x] 🟡 Fixed placement remembered per combination of displays: a map of the displays with the workspace numbers; click
+      a number to send it to the next display, drag it to another
+- [x] 🟢 Fallback displays: each workspace lists the other displays after its own, so it moves away when its display is
+      unplugged and back when it returns
+- [x] 🟢 Number of workspaces placed (1–20)
+- [x] 🟡 Applied at every start and reload of sway and each kanshi profile (`sway-things hook workspaces`), and at once
+      from the page
+- [x] 🟡 Also where the user's own kanshi profiles set up the displays: a copy of each runs the placement in place of
+      their own `exec swaymsg workspace` lines (see [Profiles](#profiles-kanshi-backend))
+- [x] 🟢 Layout, split and back-and-forth of new workspaces (moved from Window Behavior)
+- [ ] 🟡 Keys for workspaces 11–20 and to move a workspace to another display, with conflict detection for the user's
+      own bindings (→ shares the binding parser with Keyboard Shortcuts)
+- [x] 🟢 Workspace names / icons: a name per number (`1:web`), an emoji in front from GTK's emoji chooser, kept by
+      sway's default keys bound with the name, shown by the bars without the number and on the map
+
+### Wallpaper
+
+- [x] 🟢 Image per output or for all outputs (`output * bg`)
+- [x] 🟢 Fill mode: fill / fit / stretch / center / tile
+- [x] 🟢 Solid color background
+- [x] 🟢 Folder browser with thumbnails (`~/Pictures` by default, subfolders as filters)
+- [x] 🟢 Preview of the displays as laid out, one or all edited at a time, in the same arrangement and look as on the
+      Displays page
+- [x] 🟢 "Managed externally" detection when a custom wallpaper script runs (handover)
+- [x] 🟢 Back to the default: the user's own wallpaper as the first tile, _Use Default_ per display or for all, and
+      _Reset page…_
+- [x] 🟢 Warning for a picture that can't be read (no gdk-pixbuf loader for WebP and others)
+- [x] 🟡 Collections: named sets of pictures and folders whose pictures take turns at login, daily (with the local date,
+      at midnight) or after an interval, shuffled or in order (systemd user timer, no daemon)
+
+### Brightness & Night Light
+
+- [x] 🟡 Brightness slider (logind `SetBrightness`, from 1 %; `ddcutil` for external monitors; the keyboard light;
+      `sway-things brightness`)
+- [x] 🟡 Keyboard light in automatic mode (a ThinkPad's reads one above its maximum) shown as _Auto_, read-only, in the
+      row and as `auto` in `sway-things brightness get`
+- [x] 🟡 Night light: color temperature, schedule or location based (wlsunset / gammastep; sunset to sunrise from the
+      time zone's place or a location entered by hand, fixed times, always on; `sway-things night-light`)
+
+---
+
 ## Appearance
 
 ### Windows
@@ -245,21 +296,6 @@ Scanners (scanning is basic, see [Vision and Scope](Vision-and-Scope.md#scope-by
 - [x] 🟢 Animations (`animation_duration_ms`, SwayFX ≥ 0.6)
 - ~~🟡 Effects in the live preview~~: no live preview (see above); SwayFX applies the effects live
 - Directive names are taken from the man page of the oldest supported SwayFX release (0.5) and gated by version
-
-### Wallpaper
-
-- [x] 🟢 Image per output or for all outputs (`output * bg`)
-- [x] 🟢 Fill mode: fill / fit / stretch / center / tile
-- [x] 🟢 Solid color background
-- [x] 🟢 Folder browser with thumbnails (`~/Pictures` by default, subfolders as filters)
-- [x] 🟢 Preview of the displays as laid out, one or all edited at a time, in the same arrangement and look as on the
-      Displays page
-- [x] 🟢 "Managed externally" detection when a custom wallpaper script runs (handover)
-- [x] 🟢 Back to the default: the user's own wallpaper as the first tile, _Use Default_ per display or for all, and
-      _Reset page…_
-- [x] 🟢 Warning for a picture that can't be read (no gdk-pixbuf loader for WebP and others)
-- [x] 🟡 Collections: named sets of pictures and folders whose pictures take turns at login, daily (with the local date,
-      at midnight) or after an interval, shuffled or in order (systemd user timer, no daemon)
 
 ### Apps Look & Feel
 
@@ -345,25 +381,6 @@ include.
 - [x] 🟢 XWayland on/off (`xwayland`)
 - [x] 🟢 Inhibit idle for fullscreen apps (`for_window [...] inhibit_idle fullscreen`)
 
-### Workspaces
-
-- [x] 🟡 Placement on the displays by a rule worked out for the displays connected: sway's own, round robin from left to
-      right, a block per display, all on the built-in display
-- [x] 🟡 Fixed placement remembered per combination of displays: a map of the displays with the workspace numbers; click
-      a number to send it to the next display, drag it to another
-- [x] 🟢 Fallback displays: each workspace lists the other displays after its own, so it moves away when its display is
-      unplugged and back when it returns
-- [x] 🟢 Number of workspaces placed (1–20)
-- [x] 🟡 Applied at every start and reload of sway and each kanshi profile (`sway-things hook workspaces`), and at once
-      from the page
-- [x] 🟡 Also where the user's own kanshi profiles set up the displays: a copy of each runs the placement in place of
-      their own `exec swaymsg workspace` lines (see [Profiles](#profiles-kanshi-backend))
-- [x] 🟢 Layout, split and back-and-forth of new workspaces (moved from Window Behavior)
-- [ ] 🟡 Keys for workspaces 11–20 and to move a workspace to another display, with conflict detection for the user's
-      own bindings (→ shares the binding parser with Keyboard Shortcuts)
-- [x] 🟢 Workspace names / icons: a name per number (`1:web`), an emoji in front from GTK's emoji chooser, kept by
-      sway's default keys bound with the name, shown by the bars without the number and on the map
-
 ### Keyboard Shortcuts
 
 - [x] 🟢 Searchable list of all bindings: hand-written ones (from the parser, with file:line) and ours
@@ -416,7 +433,25 @@ include.
 
 ## System
 
-### Power & Lock
+### Power & Battery
+
+- [x] 🟡 Power profile: power saver / balanced / performance (power-profiles-daemon D-Bus, tuned-ppd too; why
+      performance is reduced and the apps that hold a profile; `sway-things power-profile`)
+- [x] 🟢 Save power on battery: power-profiles-daemon's own switch (`BatteryAware`, 0.30 and later)
+- [x] 🟡 Battery info and health (UPower D-Bus): charge, state, time left, capacity against the design, charge cycles
+- [x] 🟡 Charge limit to protect the battery: switched through UPower (1.90.5 and later, polkit), the limits changed
+      with a command to copy (a tmpfiles.d entry), and a limit set by another file (tmpfiles.d, TLP) shown read-only
+- ~~🟡 Lid action when **no** external screen is connected: lock / suspend via `bindswitch` in our include~~: it would
+  double-trigger with logind's own lid handling; replaced by logind's lid settings, read-only (#402)
+- [x] 🟡 Lid action: logind's `HandleLidSwitch*` shown **read-only** (`logind.conf` is root-owned), with an explanation
+      and a copyable drop-in (`/etc/systemd/logind.conf.d/90-sway-things.conf`, applied with `systemctl reload`)
+- [x] 🟡 Power button action: **read-only** (`logind.conf` is root-owned), with an explanation and a copyable drop-in
+
+- **Maybe:** 🟡 logout / power menu config (wlogout / nwg-bar)
+
+### Lock Screen
+
+One switch starts swayidle for every step, so suspending after a while is here too.
 
 - [x] 🟡 Lock screen after N minutes (swayidle started by `sway-things hook idle`, also on logind's lock event)
 - [x] 🟡 Turn screens off after N minutes (`output * power off`)
@@ -425,28 +460,6 @@ include.
 - [x] 🟡 Lock screen appearance: the app's theme (each display's wallpaper, the window colors and the accent) or a
       color, image, indicator and ring colors of your own (our swaylock config, `swaylock -C`); blur and a clock with
       swaylock-effects; a preview drawn in GTK and _Lock Now to Try_
-- ~~🟡 Lid action when **no** external screen is connected: lock / suspend via `bindswitch` in our include~~: it would
-  double-trigger with logind's own lid handling; replaced by logind's lid settings, read-only (#402)
-- [x] 🟡 Lid action: logind's `HandleLidSwitch*` shown **read-only** (`logind.conf` is root-owned), with an explanation
-      and a copyable drop-in (`/etc/systemd/logind.conf.d/90-sway-things.conf`, applied with `systemctl reload`)
-- [x] 🟡 Power profile: power saver / balanced / performance (power-profiles-daemon D-Bus, tuned-ppd too; why
-      performance is reduced and the apps that hold a profile; `sway-things power-profile`)
-- [x] 🟢 Save power on battery: power-profiles-daemon's own switch (`BatteryAware`, 0.30 and later)
-- [x] 🟡 Battery info and health (UPower D-Bus): charge, state, time left, capacity against the design, charge cycles
-- [x] 🟡 Charge limit to protect the battery: switched through UPower (1.90.5 and later, polkit), the limits changed
-      with a command to copy (a tmpfiles.d entry), and a limit set by another file (tmpfiles.d, TLP) shown read-only
-- [x] 🟡 Power button action: **read-only** (`logind.conf` is root-owned), with an explanation and a copyable drop-in
-
-- **Maybe:** 🟡 logout / power menu config (wlogout / nwg-bar)
-
-### Brightness & Night Light
-
-- [x] 🟡 Brightness slider (logind `SetBrightness`, from 1 %; `ddcutil` for external monitors; the keyboard light;
-      `sway-things brightness`)
-- [x] 🟡 Keyboard light in automatic mode (a ThinkPad's reads one above its maximum) shown as _Auto_, read-only, in the
-      row and as `auto` in `sway-things brightness get`
-- [x] 🟡 Night light: color temperature, schedule or location based (wlsunset / gammastep; sunset to sunrise from the
-      time zone's place or a location entered by hand, fixed times, always on; `sway-things night-light`)
 
 ### Region & Time
 
@@ -455,7 +468,7 @@ include.
       open)
 - [x] 🟡 Language and formats for the user (`LANG`/`LC_*` in our `environment.d` file, from the installed locales, with
       a preview), and the system's through localed
-- ~~🟢 Printers: launch `system-config-printer` (delegate)~~: the Printers page does it, under Devices
+- ~~🟢 Printers: launch `system-config-printer` (delegate)~~: the Printers & Scanners page does it, under Connections
 - **Maybe:** 🟡 user avatar, full name, password (AccountsService)
 
 ### Accessibility

@@ -20,22 +20,24 @@ body:
         - Mouse & Touchpad
         - Keyboard
         - Cursor & Tablet
-        - Displays
         - Sound
-        - Bluetooth
         - Network
-        - Windows (incl. SwayFX effects)
+        - Bluetooth
+        - Printers & Scanners
+        - Displays
+        - Workspaces
         - Wallpaper
+        - Brightness & Night Light
+        - Windows (incl. SwayFX effects)
         - Apps Look & Feel
         - Bar
         - Window Behavior
-        - Workspaces
         - Keyboard Shortcuts
         - Notifications
         - Apps & Autostart
         - Screenshots & Clipboard
-        - Power & Lock
-        - Brightness & Night Light
+        - Power & Battery
+        - Lock Screen
         - Region & Time
         - Accessibility
         - Environment

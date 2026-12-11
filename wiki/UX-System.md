@@ -3,107 +3,13 @@
 > Part of the [UX Concept](UX-Concept.md), which has what every page shares (window layout, rows, navigation, the apply
 > model, indicators). How the pages of the sidebar's System group behave beyond the rows of their settings.
 
-## Brightness & Night Light
+## Power & Battery
 
-The page has a live part and a part of settings: the brightness is set at once and nothing of it is stored, like the
-Sound page; the night light is settings whose tool Sway Things starts (see
-[Backends → Brightness and night light](Backends-Session-Tools.md#brightness-and-night-light)).
-
-```text
-BRIGHTNESS
-Built-in display              ☀ ───────●──── 75 %
-DELL U2720Q                   ☀ ────●─────── 40 %
-DP-1
-Keyboard backlight                [ Off | 1 | 2 ]
-┌ ⓘ External monitors are set over their cable (DDC/CI), which needs   ┐
-│   access to /dev/i2c-*. …   sudo usermod -aG i2c $USER       [Copy] │
-└──────────────────────────────────────────────────────────────────────┘
-
-NIGHT LIGHT
-Night light                                              [  ●]
-Runs with wlsunset.
-Tool                                              [ wlsunset ▾ ]
-Schedule                                 [ Sunset to sunrise ▾ ]
-Location                                [ From the time zone ▾ ]
-Time zone Europe/Berlin: 52.50° N, 13.37° E.
-Night temperature    ───●──────────────  [ 4000 ]
-Day temperature      ─────────────────●  [ 6500 ]
-```
-
-- **Brightness:** a slider for the screen's backlight (_Built-in display_; the one the firmware drives first, as systemd
-  and GNOME prefer it) from 1 % to 100 %, never to black; a slider per external monitor that answers over DDC/CI, with
-  its connector below its name, found in the background each time the page shows (_Looking for external monitors…_
-  meanwhile) and set once the slider stood still for half a second; and the keyboard light as a button per step (_Off_,
-  _1_, _2_), or a slider where it has more than three. While the keyboard light is in its automatic mode (Fn+Space on
-  ThinkPads), _Auto_ shows after _Off_, in the order the key cycles: active, not clickable, with a tooltip that it is
-  chosen on the keyboard and left by choosing a step (on a slider, _Auto_ in place of the percent). It shows only then,
-  since whether a keyboard has the mode can't be told otherwise. The sliders follow the brightness keys and bars every
-  second while the page is on screen; one just moved keeps its place. A change logind refuses shows its reason under the
-  row.
-- **Notes about external monitors** show only while an external display is connected: ddcutil missing (with the install
-  command for the distribution's package manager and _Copy_), no access to `/dev/i2c-*` (the command that adds the user
-  to the `i2c` group), the `i2c-dev` module missing (the command that loads it). Without a backlight and without
-  monitors: "Nothing here can be dimmed".
-- **Night light:** the switch, then _Tool_ only while both wlsunset and gammastep are installed (wlsunset is the
-  default; the other one runs if the chosen one is missing), _Schedule_ (_Sunset to sunrise_, _Fixed times_, _Always
-  on_), and only the rows of the schedule chosen: _Location_ (_From the time zone_, with the zone and its place below,
-  or _Entered by hand_ with latitude and longitude as number fields), _From_ and _To_ (`HH:MM`), the night temperature,
-  and the day temperature except while it is always on. The rows are locked while the switch is off.
-- **Below the switch:** whether the tool runs (_Runs with wlsunset._), _Starts once you stop changing the settings._
-  while a change waits 0.8 s, or why it can't run (no location for the time zone, fixed times that don't span midnight,
-  gammastep's config written by someone else, the tool's own error).
-- **Managed externally:** while a line of the user's config starts a night light (wlsunset, gammastep, its indicator,
-  redshift, wl-gammarelay, sunsetr), a notice names it with file:line and the line, says that only one night light can
-  change the colors, and how to hand over (remove the line, then switch it on here), with _Open config in editor_. A
-  night light that runs and wasn't started from the config or by Sway Things gets the same notice with its process. The
-  rows are locked meanwhile; the switch stays usable while it is on, so it can be switched off.
-- **No tool installed:** the section is locked and a notice gives the command that installs wlsunset (zypper, dnf, apt
-  or pacman, from os-release), with _Copy_; the page looks again every three seconds while it is on screen.
-- From a key or a bar module: `sway-things night-light toggle`; no key is bound by default.
-
-## Power & Lock
-
-The page has the idle handling first, settings Sway Things stores (with indicators and the page's reset, see
-[Backends → Idle and lock](Backends-Session-Tools.md#idle-and-lock)), then what logind does with the lid and the power
-button, read only, and the live state of power-profiles-daemon and UPower, which Sway Things doesn't store either (see
-[Backends → Power](Backends-Services.md#power)).
+The page has the live state of power-profiles-daemon and UPower, which Sway Things doesn't store (see
+[Backends → Power](Backends-Services.md#power)), then what logind does with the lid and the power button, read only.
+Locking, turning the screens off and suspending after a while are on the [Lock Screen](#lock-screen) page.
 
 ```text
-LOCK AND TURN OFF
-Lock and Turn Off Automatically                             [  ●]
-After a while without input, with swayidle. …
-Runs with swayidle.
-Lock the screen                                             [●  ]
-Lock after                                              [ 5 ] min
-Turn the screens off                                        [●  ]
-Turn off after                                         [ 10 ] min
-Suspend on battery                                          [  ●]
-Suspend on battery after                               [ 15 ] min
-Suspend when plugged in                                     [  ●]
-Suspend when plugged in after                          [ 60 ] min
-Lock before sleep                                           [●  ]
-
-LID AND POWER BUTTON
-When the Lid Closes
-    On battery                                                Suspend
-    Plugged in                                Suspend (as on battery)
-    With another display on                                Do nothing
-When the Power Button Is Pressed                            Power off
-    Held down                                              Do nothing
-These are the system's settings, kept by logind. …
-                                                            [Change…]
-
-LOCK SCREEN
-          ┌──────────────────────┐
-          │   wallpaper   ◯      │    (the preview, 16:10)
-          └──────────────────────┘
-Look                                      [Follow the app's theme ▾]
-Following the app's theme, the lock screen shows each display's wallpaper …
-  (Custom: Background color, Picture, Fit, Show the indicator, Indicator size, Ring, Inside, Line, Text,
-   Key press, Wrong password, Checking)
-Try the lock screen                                     [Lock Now to Try]
-Unlock it with your password
-
 POWER MODE
 Power mode
 Standard performance and power use
@@ -121,50 +27,18 @@ Health
 Limit charging to protect the battery          [Change…]  [  ●]
 Stops charging at 80 % and charges again below 75 %
 Set by /etc/tmpfiles.d/battery-charge-threshold.conf. Change it there or with Change…: …
+
+LID AND POWER BUTTON
+When the Lid Closes
+    On battery                                                Suspend
+    Plugged in                                Suspend (as on battery)
+    With another display on                                Do nothing
+When the Power Button Is Pressed                            Power off
+    Held down                                              Do nothing
+These are the system's settings, kept by logind. …
+                                                            [Change…]
 ```
 
-- **Lock and Turn Off:** off by default, so nothing runs until the switch is on. Each step has a switch and its minutes
-  (a timeout counts from the last input, so the order is free); suspending is per power source, both off by default;
-  lock before sleep is on. While the switch is on, logind's lock (`loginctl lock-session`) locks too. The rows are
-  locked while the switch is off; the minutes of a step are locked while its switch is off.
-- **Below the switch:** _Runs with swayidle._, _Starts once you stop changing the settings._ while a change waits 0.8 s,
-  or why it can't run (nothing set to happen, swayidle's own error). A change applies without a reload or a new login.
-- **Requires swayidle / swaylock:** without swayidle the section is locked and a notice gives the command that installs
-  swayidle and swaylock; without swaylock, a note below _Lock the screen_ gives the command that installs it, and the
-  rows that lock are locked, while turning the screens off and suspending still work. The page looks again every three
-  seconds while it is on screen.
-- **Managed externally:** while a line of the user's config starts swayidle, a notice names it with file:line, says that
-  a second swayidle would lock and turn off twice, shows what it does read-only (_After 5 min without input: swaylock
-  -f_, _Before sleep: …_, from the line and the swayidle config it reads) and the steps of the handover, as on the Bar
-  page: _1. Open ~/.config/sway/config at the line_ with _Open in Editor_, _2. Remove that line, or put # in front of
-  it_, _3. Save the file, then log out and back in_ (a reload leaves the swayidle that runs). A swayidle that runs
-  without our marker gets the notice with its process and what its arguments do. Sway Things never starts a second one.
-  The rows are locked meanwhile; the switch stays usable while it is on, so it can be switched off.
-- **Lid and Power Button** (after Lock and Turn Off; hidden without logind): what logind does _When the Lid Closes_, _On
-  battery_, _Plugged in_ (_Suspend (as on battery)_ while nothing is set for it) and _With another display on_, and
-  _When the Power Button Is Pressed_ and when it is _Held down_, in words, read only. A note says these are the system's
-  settings. _Change…_ (only where systemd-logind runs; under elogind the note names `/etc/elogind/logind.conf.d/`
-  instead) opens a dialog with a drop-down per event but holding the button down, offering do nothing, lock the screen,
-  suspend, hibernate, hybrid sleep, suspend then hibernate, sleep and power off (only the sleep states the computer has;
-  what logind does now stays a choice). Sway Things can't write the system's settings, so it shows the command that
-  does, to copy: it writes `/etc/systemd/logind.conf.d/90-sway-things.conf` and has logind read it at once, keeping the
-  session. Picking _Lock the screen_ while _Lock and Turn Off_ is off says that nothing would lock then. _Remove
-  Drop-in_ (once that file exists) gives the command that removes it. The section reads logind again when the dialog
-  closes and when the page comes back.
-- **Lock Screen preview:** drawn in GTK above the rows, from the same look the hook writes for swaylock: the focused
-  display's background (its color, its picture with the fit, blurred with swaylock-effects' blur) and the indicator as
-  it shows while typing (inside, ring with a key press, lines, and the clock with swaylock-effects), at its size on a
-  1920 px wide screen. It follows every change of this page, the Wallpaper page and the Windows page.
-- **Lock Now to Try** (last row; locked without swaylock): locks the screen with the look shown, so the look can be
-  tried; why it didn't lock shows below it.
-- **Lock Screen:** swaylock's look. _Follow the app's theme_ (the default) shows each display's wallpaper with the
-  Wallpaper page's fit (where the displays share one, else _Fill_) and the indicator in the window colors and the
-  accent, so it follows the Wallpaper and Windows pages by itself. _Custom_ shows its rows: a background color, a
-  picture for every display with its fit, the indicator on or off and its size (locked while it is off), and the colors
-  of the ring, the inside, the line, the text, a key press, a wrong password and the check; they start as swaylock's
-  own. With swaylock-effects (told apart from swaylock by its help), _Blur the background_ and _Show the clock_ show for
-  either look; the clock is locked while the custom indicator is off. Without swaylock, a note gives the command that
-  installs it, and the rows are locked.
 - **Power mode:** a slider with a stop per profile the computer offers, from the least power on the left; it snaps to
   the stops while dragged and switches when it lands on another one. The stops' names sit under it (the first at the
   left edge, the last at the right), and the line above says what the profile at the slider does. A change made
@@ -184,9 +58,86 @@ Set by /etc/tmpfiles.d/battery-charge-threshold.conf. Change it there or with Ch
   `/etc/tmpfiles.d/sway-things-battery.conf` and applies it, now and at every start. Another file that sets the limit
   too is named with a warning; _Remove Limit_ (once that file exists) gives the command that removes it. The page reads
   the limit again when the dialog closes.
+- **Lid and Power Button** (after Battery; hidden without logind): what logind does _When the Lid Closes_, _On battery_,
+  _Plugged in_ (_Suspend (as on battery)_ while nothing is set for it) and _With another display on_, and _When the
+  Power Button Is Pressed_ and when it is _Held down_, in words, read only. A note says these are the system's settings.
+  _Change…_ (only where systemd-logind runs; under elogind the note names `/etc/elogind/logind.conf.d/` instead) opens a
+  dialog with a drop-down per event but holding the button down, offering do nothing, lock the screen, suspend,
+  hibernate, hybrid sleep, suspend then hibernate, sleep and power off (only the sleep states the computer has; what
+  logind does now stays a choice). Sway Things can't write the system's settings, so it shows the command that does, to
+  copy: it writes `/etc/systemd/logind.conf.d/90-sway-things.conf` and has logind read it at once, keeping the session.
+  Picking _Lock the screen_ while _Lock and Turn Off_ on the Lock Screen page is off says that nothing would lock then.
+  _Remove Drop-in_ (once that file exists) gives the command that removes it. The section reads logind again when the
+  dialog closes and when the page comes back.
 - **A refused change** (polkit, in a session that isn't the active one) shows its reason under the section, and the
   controls go back to what the daemon has.
 - From a key or a bar module: `sway-things power-profile set power-saver`; no key is bound by default.
+
+## Lock Screen
+
+The page has the idle handling first, then the lock screen's look, settings Sway Things stores (with indicators and the
+page's reset, see [Backends → Idle and lock](Backends-Session-Tools.md#idle-and-lock)). The lock screen's look has its
+own section, _Style_, since the page is named after the lock screen. The idle handling stays on this page, suspending
+included: one switch starts swayidle for every step.
+
+```text
+LOCK AND TURN OFF
+Lock and Turn Off Automatically                             [  ●]
+After a while without input, with swayidle. …
+Runs with swayidle.
+Lock the screen                                             [●  ]
+Lock after                                              [ 5 ] min
+Turn the screens off                                        [●  ]
+Turn off after                                         [ 10 ] min
+Suspend on battery                                          [  ●]
+Suspend on battery after                               [ 15 ] min
+Suspend when plugged in                                     [  ●]
+Suspend when plugged in after                          [ 60 ] min
+Lock before sleep                                           [●  ]
+
+STYLE
+          ┌──────────────────────┐
+          │   wallpaper   ◯      │    (the preview, 16:10)
+          └──────────────────────┘
+Look                                      [Follow the app's theme ▾]
+Following the app's theme, the lock screen shows each display's wallpaper …
+  (Custom: Background color, Picture, Fit, Show the indicator, Indicator size, Ring, Inside, Line, Text,
+   Key press, Wrong password, Checking)
+Try the lock screen                                     [Lock Now to Try]
+Unlock it with your password
+```
+
+- **Lock and Turn Off:** off by default, so nothing runs until the switch is on. Each step has a switch and its minutes
+  (a timeout counts from the last input, so the order is free); suspending is per power source, both off by default;
+  lock before sleep is on. While the switch is on, logind's lock (`loginctl lock-session`) locks too. The rows are
+  locked while the switch is off; the minutes of a step are locked while its switch is off.
+- **Below the switch:** _Runs with swayidle._, _Starts once you stop changing the settings._ while a change waits 0.8 s,
+  or why it can't run (nothing set to happen, swayidle's own error). A change applies without a reload or a new login.
+- **Requires swayidle / swaylock:** without swayidle the section is locked and a notice gives the command that installs
+  swayidle and swaylock; without swaylock, a note below _Lock the screen_ gives the command that installs it, and the
+  rows that lock are locked, while turning the screens off and suspending still work. The page looks again every three
+  seconds while it is on screen.
+- **Managed externally:** while a line of the user's config starts swayidle, a notice names it with file:line, says that
+  a second swayidle would lock and turn off twice, shows what it does read-only (_After 5 min without input: swaylock
+  -f_, _Before sleep: …_, from the line and the swayidle config it reads) and the steps of the handover, as on the Bar
+  page: _1. Open ~/.config/sway/config at the line_ with _Open in Editor_, _2. Remove that line, or put # in front of
+  it_, _3. Save the file, then log out and back in_ (a reload leaves the swayidle that runs). A swayidle that runs
+  without our marker gets the notice with its process and what its arguments do. Sway Things never starts a second one.
+  The rows are locked meanwhile; the switch stays usable while it is on, so it can be switched off.
+- **Style preview:** drawn in GTK above the rows, from the same look the hook writes for swaylock: the focused display's
+  background (its color, its picture with the fit, blurred with swaylock-effects' blur) and the indicator as it shows
+  while typing (inside, ring with a key press, lines, and the clock with swaylock-effects), at its size on a 1920 px
+  wide screen. It follows every change of this page, the Wallpaper page and the Windows page.
+- **Lock Now to Try** (last row; locked without swaylock): locks the screen with the look shown, so the look can be
+  tried; why it didn't lock shows below it.
+- **Style:** swaylock's look. _Follow the app's theme_ (the default) shows each display's wallpaper with the Wallpaper
+  page's fit (where the displays share one, else _Fill_) and the indicator in the window colors and the accent, so it
+  follows the Wallpaper and Windows pages by itself. _Custom_ shows its rows: a background color, a picture for every
+  display with its fit, the indicator on or off and its size (locked while it is off), and the colors of the ring, the
+  inside, the line, the text, a key press, a wrong password and the check; they start as swaylock's own. With
+  swaylock-effects (told apart from swaylock by its help), _Blur the background_ and _Show the clock_ show for either
+  look; the clock is locked while the custom indicator is off. Without swaylock, a note gives the command that installs
+  it, and the rows are locked.
 
 ## Region & Time
 

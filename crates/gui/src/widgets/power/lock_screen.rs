@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Sway Things contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! The Lock Screen section of Power & Lock: the look of swaylock, rows built from the registry.
+//! The Style section of the Lock Screen page: the look of swaylock, rows built from the registry.
 //! A preview drawn in GTK comes first and follows every change ([`super::preview`]). _Look_
 //! always shows; the rows of the custom look only while _Custom_ is chosen, and the indicator's
 //! size only while it shows. The extras of swaylock-effects (blur, clock) show only when it is
@@ -77,7 +77,7 @@ fn look_of(model: &Model, effects: bool) -> Option<(lock_screen::Look, Option<St
 impl LockScreenSection {
     /// The section, appended to `content`, with the rows of `model`.
     pub fn new(content: &gtk::Box, model: &Model) -> Self {
-        let title = tr(msg!("Lock Screen"));
+        let title = tr(msg!("Style"));
         content.append(&heading(title, false));
         let missing = crate::widgets::message::command(
             message::Kind::Info,

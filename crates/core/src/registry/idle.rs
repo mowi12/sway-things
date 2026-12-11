@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Sway Things contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Settings of the idle handling on the Power & Lock page: whether Sway Things locks the screen,
+//! Settings of the idle handling on the Lock Screen page: whether Sway Things locks the screen,
 //! turns the screens off and suspends after a while without input, and after how many minutes.
 //!
 //! None of them has a sway directive: `sway-things hook idle` in `80-hooks.conf` starts swayidle
@@ -44,7 +44,7 @@ pub const SUSPEND_MINUTES: (i64, i64) = (5, 240);
 const SECTION: crate::i18n::Msg = msg!("Lock and Turn Off");
 
 pub(super) fn settings() -> Vec<Setting> {
-    let page = Page::PowerLock;
+    let page = Page::LockScreen;
     let minutes = |key: &'static str, default: i64, (min, max): (i64, i64), step: &'static str| {
         Setting::integer(key, page, default, min, max)
             .section(SECTION)

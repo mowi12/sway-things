@@ -2,16 +2,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! The one place a page is built: one exhaustive `match` over the pages, so a new page can't be
-//! forgotten. The live pages (Sound, Bluetooth, Network, Region & Time, Power & Lock, Printers &
-//! Scanners) are built around a handle from the core at the endpoints of [`Services`]; every
-//! other page from the registry ([`PageView::for_settings`]), with its own parts.
+//! forgotten. The live pages (Sound, Bluetooth, Network, Region & Time, Power & Battery, Printers &
+//! Scanners) are built around a handle from the core at the endpoints of [`Services`]; Lock
+//! Screen and Wallpaper around a widget of their own over the model; every other page from the
+//! registry ([`PageView::for_settings`]), with its own parts.
 
 use gtk::prelude::*;
 use sway_things_core::registry::{self, Page, Registry, Value};
 
 use super::{
-    BluetoothPage, NetworkPage, PageView, Placeholder, PowerLockPage, PrintersPage, RegionTimePage,
-    Services, SoundPage,
+    BluetoothPage, LockScreenPage, NetworkPage, PageView, Placeholder, PowerBatteryPage,
+    PrintersPage, RegionTimePage, Services, SoundPage,
 };
 use crate::i18n::{msg, tr};
 use crate::model::Model;
@@ -74,18 +75,24 @@ pub fn build_page(page: Page, model: Option<&Model>, services: &Services) -> Pag
         }
         // Live state from timedated; only the automatic time zone comes from the model.
         Page::RegionTime => region_time_page(page, model, &endpoints.region),
-        // Live state from power-profiles-daemon and UPower; the idle handling comes from the
-        // model.
-        Page::PowerLock => {
+        // Live state from power-profiles-daemon, UPower and logind; the model only says what the
+        // notes of the lid mention.
+        Page::PowerBattery => {
             let model = model.filter(|model| model.error().is_none());
-            let body = PowerLockPage::new(&endpoints.power, model);
-            let view = live_view(page, &body, None);
-            if let Some(model) = model {
+            let body = PowerBatteryPage::new(&endpoints.power, model);
+            live_view(page, &body, None)
+        }
+        // The rows of the idle handling and the lock screen's look, with their own sections.
+        Page::LockScreen => match model {
+            Some(model) if model.error().is_none() => {
+                let body = LockScreenPage::new(model);
+                let view = live_view(page, &body, None);
                 view.set_rows(body.rows());
                 view.add_page_reset(model, page);
+                view
             }
-            view
-        }
+            _ => settings_page(page, model, services),
+        },
         // Live state from CUPS and SANE: nothing of it comes from the model.
         Page::PrintersScanners => {
             let body = PrintersPage::with_scanners(&endpoints.print, &endpoints.scan);

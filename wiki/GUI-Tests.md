@@ -150,7 +150,7 @@ no new patterns for blind spots this watch covers.
   placeholder takes the section's place. Language & Formats (against the stand-in for localed): the stored language in
   its row, the preview of the C locale, polkit's refusal of the system's locale with the `localectl` command, and
   without localed _System Default…_ insensitive with the reason.
-- Power & Lock (against the stand-ins for power-profiles-daemon and UPower, `power.rs`): the slider's stops with
+- Power & Battery (against the stand-ins for power-profiles-daemon and UPower, `power.rs`): the slider's stops with
   _Balanced_ active, a move reaching the daemon, a change made elsewhere, _Save power on battery_ only once the daemon
   has it, a reduced performance explained, polkit's refusal putting the slider back; the battery's charge, time left,
   health, cycles and limit in its rows, the limit switched on through UPower, a change of the charge shown in place;

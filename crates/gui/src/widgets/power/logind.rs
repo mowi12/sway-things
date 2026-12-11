@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Sway Things contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! The Lid and Power Button section of Power & Lock: what logind does when the lid closes (on
+//! The Lid and Power Button section of Power & Battery: what logind does when the lid closes (on
 //! battery, plugged in, with another display on) and when the power button is pressed, read only,
 //! and _Change…_, a dialog that builds the drop-in for the actions picked
 //! ([`sway_things_core::power::logind`]) for the user to run in a terminal.

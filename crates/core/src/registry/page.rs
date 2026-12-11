@@ -9,9 +9,13 @@ use crate::msg;
 /// A group of pages in the sidebar.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Group {
-    /// Input devices, displays, sound and connections
+    /// Input devices and sound
     Devices,
-    /// How windows, the desktop and apps look
+    /// Networks and the devices found and connected over them
+    Connections,
+    /// The displays and what each one shows
+    Screens,
+    /// How windows, apps and the bar look
     Appearance,
     /// How the desktop behaves
     Desktop,
@@ -21,12 +25,21 @@ pub enum Group {
 
 impl Group {
     /// Every group, in sidebar order.
-    pub const ALL: [Self; 4] = [Self::Devices, Self::Appearance, Self::Desktop, Self::System];
+    pub const ALL: [Self; 6] = [
+        Self::Devices,
+        Self::Connections,
+        Self::Screens,
+        Self::Appearance,
+        Self::Desktop,
+        Self::System,
+    ];
 
     /// The heading of the group in the sidebar.
     pub const fn title(self) -> Msg {
         match self {
             Self::Devices => msg!("Devices"),
+            Self::Connections => msg!("Connections"),
+            Self::Screens => msg!("Screens"),
             Self::Appearance => msg!("Appearance"),
             Self::Desktop => msg!("Desktop"),
             Self::System => msg!("System"),
@@ -50,28 +63,30 @@ pub enum Page {
     Keyboard,
     /// Cursor & Tablet
     CursorTablet,
-    /// Displays
-    Displays,
     /// Sound
     Sound,
-    /// Bluetooth
-    Bluetooth,
     /// Network
     Network,
+    /// Bluetooth
+    Bluetooth,
     /// Printers & Scanners
     PrintersScanners,
-    /// Windows, including the SwayFX effects
-    Windows,
+    /// Displays
+    Displays,
+    /// Workspaces
+    Workspaces,
     /// Wallpaper
     Wallpaper,
+    /// Brightness & Night Light
+    BrightnessNightLight,
+    /// Windows, including the SwayFX effects
+    Windows,
     /// Apps Look & Feel
     AppsLookFeel,
     /// Bar
     Bar,
     /// Window Behavior
     WindowBehavior,
-    /// Workspaces
-    Workspaces,
     /// Keyboard Shortcuts
     KeyboardShortcuts,
     /// Notifications
@@ -80,10 +95,11 @@ pub enum Page {
     AppsAutostart,
     /// Screenshots & Clipboard
     ScreenshotsClipboard,
-    /// Power & Lock
-    PowerLock,
-    /// Brightness & Night Light
-    BrightnessNightLight,
+    /// Power & Battery: the power mode, the batteries, the lid and the power button
+    PowerBattery,
+    /// Lock Screen: locking, turning the screens off and suspending after a while, and the lock
+    /// screen's look
+    LockScreen,
     /// Region & Time
     RegionTime,
     /// Accessibility
@@ -96,27 +112,28 @@ pub enum Page {
 
 impl Page {
     /// Every page, in sidebar order: grouped as in [`Group::ALL`].
-    pub const ALL: [Self; 24] = [
+    pub const ALL: [Self; 25] = [
         Self::MouseTouchpad,
         Self::Keyboard,
         Self::CursorTablet,
-        Self::Displays,
         Self::Sound,
-        Self::Bluetooth,
         Self::Network,
+        Self::Bluetooth,
         Self::PrintersScanners,
-        Self::Windows,
+        Self::Displays,
+        Self::Workspaces,
         Self::Wallpaper,
+        Self::BrightnessNightLight,
+        Self::Windows,
         Self::AppsLookFeel,
         Self::Bar,
         Self::WindowBehavior,
-        Self::Workspaces,
         Self::KeyboardShortcuts,
         Self::Notifications,
         Self::AppsAutostart,
         Self::ScreenshotsClipboard,
-        Self::PowerLock,
-        Self::BrightnessNightLight,
+        Self::PowerBattery,
+        Self::LockScreen,
         Self::RegionTime,
         Self::Accessibility,
         Self::Environment,
@@ -153,7 +170,8 @@ impl Page {
             Self::Notifications => "notifications",
             Self::AppsAutostart => "apps-autostart",
             Self::ScreenshotsClipboard => "screenshots-clipboard",
-            Self::PowerLock => "power-lock",
+            Self::PowerBattery => "power-battery",
+            Self::LockScreen => "lock-screen",
             Self::BrightnessNightLight => "brightness-night-light",
             Self::RegionTime => "region-time",
             Self::Accessibility => "accessibility",
@@ -165,23 +183,21 @@ impl Page {
     /// The sidebar group of the page.
     pub const fn group(self) -> Group {
         match self {
-            Self::MouseTouchpad
-            | Self::Keyboard
-            | Self::CursorTablet
-            | Self::Displays
-            | Self::Sound
-            | Self::Bluetooth
-            | Self::Network
-            | Self::PrintersScanners => Group::Devices,
-            Self::Windows | Self::Wallpaper | Self::AppsLookFeel | Self::Bar => Group::Appearance,
+            Self::MouseTouchpad | Self::Keyboard | Self::CursorTablet | Self::Sound => {
+                Group::Devices
+            }
+            Self::Network | Self::Bluetooth | Self::PrintersScanners => Group::Connections,
+            Self::Displays | Self::Workspaces | Self::Wallpaper | Self::BrightnessNightLight => {
+                Group::Screens
+            }
+            Self::Windows | Self::AppsLookFeel | Self::Bar => Group::Appearance,
             Self::WindowBehavior
-            | Self::Workspaces
             | Self::KeyboardShortcuts
             | Self::Notifications
             | Self::AppsAutostart
             | Self::ScreenshotsClipboard => Group::Desktop,
-            Self::PowerLock
-            | Self::BrightnessNightLight
+            Self::PowerBattery
+            | Self::LockScreen
             | Self::RegionTime
             | Self::Accessibility
             | Self::Environment
@@ -210,7 +226,8 @@ impl Page {
             Self::Notifications => msg!("Notifications"),
             Self::AppsAutostart => msg!("Apps & Autostart"),
             Self::ScreenshotsClipboard => msg!("Screenshots & Clipboard"),
-            Self::PowerLock => msg!("Power & Lock"),
+            Self::PowerBattery => msg!("Power & Battery"),
+            Self::LockScreen => msg!("Lock Screen"),
             Self::BrightnessNightLight => msg!("Brightness & Night Light"),
             Self::RegionTime => msg!("Region & Time"),
             Self::Accessibility => msg!("Accessibility"),
@@ -244,7 +261,12 @@ impl Page {
                 msg!("Default applications and everything that starts with sway")
             }
             Self::ScreenshotsClipboard => msg!("Capturing the screen and clipboard history"),
-            Self::PowerLock => msg!("Idle timeouts, lock screen and power profile"),
+            Self::PowerBattery => msg!("Power mode, battery, the lid and the power button"),
+            Self::LockScreen => {
+                msg!(
+                    "Locking, turning off and suspending after a while, and the lock screen's look"
+                )
+            }
             Self::BrightnessNightLight => msg!("Screen brightness and color temperature"),
             Self::RegionTime => msg!("Time zone, language and formats"),
             Self::Accessibility => msg!("Larger cursor, larger text and key repeat"),
@@ -269,6 +291,18 @@ impl Page {
                 msg!("scanning"),
                 msg!("document"),
                 msg!("SANE"),
+            ],
+            Self::PowerBattery => &[
+                msg!("power mode"),
+                msg!("power profile"),
+                msg!("power saver"),
+                msg!("performance"),
+                msg!("battery"),
+                msg!("charge limit"),
+                msg!("battery health"),
+                msg!("lid"),
+                msg!("power button"),
+                msg!("logind"),
             ],
             Self::RegionTime => &[
                 msg!("time zone"),
