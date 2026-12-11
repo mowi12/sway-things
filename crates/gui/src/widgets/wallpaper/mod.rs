@@ -351,33 +351,30 @@ impl Ui {
         self.body.append(&self.tabs());
     }
 
-    /// The tabs: pictures, collections and colors.
-    fn tabs(self: &Rc<Self>) -> gtk::Notebook {
-        let tabs = crate::widgets::tabs::notebook();
-        tabs.add_css_class("st-wallpaper-tabs");
+    /// The tabs: pictures, collections and colors, with the buttons of the tab shown.
+    fn tabs(self: &Rc<Self>) -> gtk::Box {
+        let tabs = crate::widgets::tabs::WithActions::new();
         let pages = [
-            (self.pictures_tab(), tr(msg!("Pictures"))),
-            (self.collections_tab(), tr(msg!("Collections"))),
-            (self.colors_tab(), tr(msg!("Colors"))),
+            (
+                self.pictures_tab().upcast::<gtk::Widget>(),
+                tr(msg!("Pictures")),
+                Some(self.picture_actions().upcast::<gtk::Widget>()),
+            ),
+            (
+                self.collections_tab().upcast(),
+                tr(msg!("Collections")),
+                Some(self.collection_actions().upcast()),
+            ),
+            (self.colors_tab().upcast(), tr(msg!("Colors")), None),
         ];
-        for (page, title) in &pages {
+        for (page, title, actions) in &pages {
             page.add_css_class("st-wallpaper-tab");
-            tabs.append_page(page, Some(&gtk::Label::new(Some(title))));
+            if let Some(actions) = actions {
+                actions.add_css_class("st-wallpaper-actions");
+            }
+            tabs.append(page, title, actions.as_ref());
         }
-
-        // The buttons of the tab shown, at the end of the row of the tabs.
-        let actions = gtk::Stack::new();
-        actions.set_hhomogeneous(false);
-        actions.set_valign(gtk::Align::Center);
-        actions.add_css_class("st-wallpaper-actions");
-        actions.add_named(&self.picture_actions(), Some("0"));
-        actions.add_named(&self.collection_actions(), Some("1"));
-        actions.add_named(&gtk::Box::new(gtk::Orientation::Horizontal, 0), Some("2"));
-        tabs.set_action_widget(&actions, gtk::PackType::End);
-        tabs.connect_switch_page(move |_, _, index| {
-            actions.set_visible_child_name(&index.to_string());
-        });
-        tabs
+        tabs.widget().clone()
     }
 
     /// The output whose values are edited; `None` for every output.

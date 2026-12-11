@@ -264,8 +264,35 @@ st-page .st-wallpaper-badge {
 }
 
 /* Tabs: a notebook framed with the corners of every other box */
-notebook.st-tabs {
+notebook.st-tabs,
+box.st-tabs {
   border-radius: 10px;
+}
+
+/* Tabs with the buttons of the tab shown (tabs::WithActions): one framed box drawn like a
+   notebook, its row of tabs and buttons in the color of a notebook's header, the pages below */
+box.st-tabs {
+  border: 1px solid @borders;
+}
+
+box.st-tabs > stack {
+  background-color: @theme_base_color;
+}
+
+.st-tab-bar {
+  background-color: mix(@theme_bg_color, @borders, 0.5);
+  border-bottom: 1px solid @borders;
+}
+
+notebook.st-tab-row,
+notebook.st-tab-row > stack {
+  background: none;
+  min-height: 0;
+}
+
+notebook.st-tab-row > header {
+  background: none;
+  border: none;
 }
 
 /* The tabs of pictures, collections and colors, with the shown tab's buttons beside them */

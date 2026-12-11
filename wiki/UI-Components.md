@@ -34,7 +34,7 @@ All of it lives in `crates/gui/src/style.css` (structure only, colors from the G
 | Leading icon of a row | `list::icon_tile` | a 32 px tile with 8 px corners and a 16 px icon; app icons are drawn at 32 px without a tile |
 | ⋮ menu | `menu::Menu` | items with `item`, or own buttons with `add`; `menu::style_item` styles an item of another popover |
 | Search field | `gtk::SearchEntry` | the stock height |
-| Tabs | `tabs::notebook`, `tabs::style` | a `gtk::Notebook` with 10 px corners, as tall as the tab shown; action buttons of the tab shown at the end of the row of tabs (`set_action_widget`) |
+| Tabs | `tabs::notebook`, `tabs::style`, `tabs::WithActions` | a `gtk::Notebook` with 10 px corners, as tall as the tab shown; with buttons for the tab shown, `WithActions`: the buttons at the end of the row of tabs, below the tabs at the start when the row is too narrow (a `RowLayout` with `set_below_at_start`) |
 | Text to copy | `CopyBlock` | command or line; the welcome screen keeps its labeled _Copy_; `copy_block::install_command` for the command that installs packages |
 | Open in Editor | `editor::button` | opens a file at a line in the user's editor; a failure goes to the problem banner |
 | Code view | `code_view::frame`, `code_view::text_view` | framed monospace text; the copy button in the corner where there is something to copy |
