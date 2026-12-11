@@ -495,8 +495,8 @@ fn app_preferences_and_collections_have_no_sway_mapping() {
         // A workspace's name: its keys, the placement, the gaps and the bars use it, and a hook
         // renames the open workspaces.
         let is_name = setting.key() == super::workspaces::NAME;
-        // The settings of Apps Look & Feel live in GSettings only.
-        let is_gsettings_only = setting.page() == Page::AppsLookFeel;
+        // The settings of Apps Look & Feel and Accessibility live in GSettings only.
+        let is_gsettings_only = matches!(setting.page(), Page::AppsLookFeel | Page::Accessibility);
         // The settings of a wallpaper collection reach sway through the output that shows it.
         let is_collection = setting.scope() == Scope::PerCollection;
         assert_eq!(is_collection, setting.key().starts_with("collection."));
@@ -557,7 +557,11 @@ fn app_preferences_and_collections_have_no_sway_mapping() {
             assert_eq!(registry().group(setting).count(), 1);
         }
         if is_gsettings_only {
-            assert!(setting.key().starts_with("look."), "{}", setting.key());
+            assert!(
+                setting.key().starts_with("look.") || setting.key().starts_with("accessibility."),
+                "{}",
+                setting.key()
+            );
             assert!(setting.gsettings().is_some(), "{}", setting.key());
             assert_eq!(setting.scope(), Scope::Global);
             assert_eq!(registry().group(setting).count(), 1);

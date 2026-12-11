@@ -2692,6 +2692,41 @@ fn without_kanshi_the_stored_displays_stay_as_they_are() {
 }
 
 #[test]
+fn accessibility_switches_take_their_keys_as_they_are() {
+    use crate::gsettings::{self, MemoryGSettings};
+
+    let store = MemoryGSettings::default();
+    let mut setup = Setup::offline("version = 1\n");
+    setup.applier.set_gsettings(Box::new(store.clone()));
+
+    // A switch goes to its boolean key as it is: turning off animations writes false.
+    let applied = setup
+        .set("accessibility.animations", Value::Bool(false))
+        .unwrap();
+    assert_eq!(applied.effect, Effect::Preference);
+    assert_eq!(applied.not_copied, []);
+    assert_eq!(
+        store.get("org.gnome.desktop.interface", "enable-animations"),
+        Some(Value::Bool(false))
+    );
+    setup
+        .set("accessibility.high_contrast", Value::Bool(true))
+        .unwrap();
+    assert_eq!(
+        store.get("org.gnome.desktop.a11y.interface", "high-contrast"),
+        Some(Value::Bool(true))
+    );
+
+    // What GSettings has reads back as the switch's value.
+    let blink = crate::registry::Registry::builtin()
+        .get("accessibility.cursor_blink")
+        .unwrap();
+    assert_eq!(gsettings::current(&store, blink), None);
+    gsettings::copy(&store, blink, Some(&Value::Bool(false))).unwrap();
+    assert_eq!(gsettings::current(&store, blink), Some(Value::Bool(false)));
+}
+
+#[test]
 fn apps_look_and_feel_lives_in_gsettings_only() {
     use crate::gsettings::MemoryGSettings;
 

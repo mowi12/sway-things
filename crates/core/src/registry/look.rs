@@ -24,6 +24,8 @@ pub const GTK_THEME: &str = "look.gtk_theme";
 pub const ICON_THEME: &str = "look.icon_theme";
 const STYLE: &str = "look.style";
 const ANTIALIASING: &str = "look.antialiasing";
+/// The text size.
+pub const TEXT_SCALE: &str = "look.text_scale";
 
 const STYLES: &[Choice] = &[
     // TRANSLATORS: No light or dark style asked for: apps choose, most of them light.
@@ -162,7 +164,7 @@ pub(super) fn settings() -> Vec<Setting> {
             .check_text(check_font)
             .gsettings(INTERFACE, "monospace-font-name")
             .build(),
-        Setting::decimal("look.text_scale", Page::AppsLookFeel, 1.0, 0.5, 3.0)
+        Setting::decimal(TEXT_SCALE, Page::AppsLookFeel, 1.0, 0.5, 3.0)
             .section(msg!("Fonts"))
             .title(msg!("Text size"))
             .subtitle(msg!("1 is the normal size, 1.25 a quarter larger"))

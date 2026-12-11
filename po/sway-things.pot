@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-11 09:50+0100\n"
+"POT-Creation-Date: 2026-12-11 13:25+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -4149,6 +4149,139 @@ msgstr ""
 msgid "systemd-timedated failed: {error}"
 msgstr ""
 
+#: crates/core/src/registry/accessibility.rs
+msgid "Seeing"
+msgstr ""
+
+#: crates/core/src/registry/accessibility.rs
+msgid "High contrast"
+msgstr ""
+
+#: crates/core/src/registry/accessibility.rs
+msgid "Stronger colors and borders in apps that follow it"
+msgstr ""
+
+#: crates/core/src/registry/accessibility.rs crates/core/src/registry/bar.rs
+msgid "contrast"
+msgstr ""
+
+#: crates/core/src/registry/accessibility.rs crates/core/src/registry/bar.rs
+msgid "visibility"
+msgstr ""
+
+#: crates/core/src/registry/accessibility.rs
+msgid "low vision"
+msgstr ""
+
+#: crates/core/src/registry/accessibility.rs crates/core/src/registry/bar.rs
+msgid "colors"
+msgstr ""
+
+#: crates/core/src/registry/accessibility.rs
+msgid "Status shapes"
+msgstr ""
+
+#: crates/core/src/registry/accessibility.rs
+msgid "Switches and other controls show a shape as well as a color"
+msgstr ""
+
+#: crates/core/src/registry/accessibility.rs
+msgid "color blindness"
+msgstr ""
+
+#: crates/core/src/registry/accessibility.rs
+msgid "colorblind"
+msgstr ""
+
+#: crates/core/src/registry/accessibility.rs
+msgid "shapes"
+msgstr ""
+
+#: crates/core/src/registry/accessibility.rs
+msgid "switch"
+msgstr ""
+
+#: crates/core/src/registry/accessibility.rs
+#: crates/core/src/registry/effects.rs
+msgid "Animations"
+msgstr ""
+
+#: crates/core/src/registry/accessibility.rs
+msgid "Motion in apps, such as sliding pages and fading menus"
+msgstr ""
+
+#: crates/core/src/registry/accessibility.rs
+msgid "reduce animations"
+msgstr ""
+
+#: crates/core/src/registry/accessibility.rs
+msgid "reduce motion"
+msgstr ""
+
+#: crates/core/src/registry/accessibility.rs
+msgid "motion sickness"
+msgstr ""
+
+#: crates/core/src/registry/accessibility.rs
+msgid "transitions"
+msgstr ""
+
+#: crates/core/src/registry/accessibility.rs
+msgid "effects"
+msgstr ""
+
+#: crates/core/src/registry/accessibility.rs
+msgid "Hide scrollbars"
+msgstr ""
+
+#: crates/core/src/registry/accessibility.rs
+msgid "Scrollbars show only while you scroll or point at them"
+msgstr ""
+
+#: crates/core/src/registry/accessibility.rs
+msgid "always show scrollbars"
+msgstr ""
+
+#: crates/core/src/registry/accessibility.rs
+msgid "scrollbars"
+msgstr ""
+
+#: crates/core/src/registry/accessibility.rs
+msgid "overlay scrollbars"
+msgstr ""
+
+#: crates/core/src/registry/accessibility.rs crates/core/src/registry/input.rs
+msgid "scrolling"
+msgstr ""
+
+#: crates/core/src/registry/accessibility.rs crates/core/src/registry/input.rs
+msgid "Typing"
+msgstr ""
+
+#: crates/core/src/registry/accessibility.rs
+msgid "Blinking text cursor"
+msgstr ""
+
+#: crates/core/src/registry/accessibility.rs
+msgid "The cursor in text fields blinks"
+msgstr ""
+
+#: crates/core/src/registry/accessibility.rs
+msgid "cursor blinking"
+msgstr ""
+
+#: crates/core/src/registry/accessibility.rs
+msgid "caret"
+msgstr ""
+
+#: crates/core/src/registry/accessibility.rs
+msgid "text cursor"
+msgstr ""
+
+#: crates/core/src/registry/accessibility.rs
+msgid "blink"
+msgstr ""
+
 #: crates/core/src/registry/app.rs
 msgid "Sway’s focus color"
 msgstr ""
@@ -4984,10 +5117,6 @@ msgid "autohide"
 msgstr ""
 
 #: crates/core/src/registry/bar.rs
-msgid "visibility"
-msgstr ""
-
-#: crates/core/src/registry/bar.rs
 msgid "modifier"
 msgstr ""
 
@@ -5077,10 +5206,6 @@ msgstr ""
 
 #: crates/core/src/registry/bar.rs
 msgid "preset"
-msgstr ""
-
-#: crates/core/src/registry/bar.rs
-msgid "colors"
 msgstr ""
 
 #: crates/core/src/registry/bar.rs crates/core/src/registry/look.rs
@@ -5217,10 +5342,6 @@ msgstr ""
 
 #: crates/core/src/registry/bar.rs
 msgid "foreground"
-msgstr ""
-
-#: crates/core/src/registry/bar.rs
-msgid "contrast"
 msgstr ""
 
 #: crates/core/src/registry/bar.rs
@@ -6649,10 +6770,6 @@ msgid "Dim color of urgent windows"
 msgstr ""
 
 #: crates/core/src/registry/effects.rs
-msgid "Animations"
-msgstr ""
-
-#: crates/core/src/registry/effects.rs
 msgid "Animation length"
 msgstr ""
 
@@ -7333,10 +7450,6 @@ msgid ""
 msgstr ""
 
 #: crates/core/src/registry/input.rs
-msgid "scrolling"
-msgstr ""
-
-#: crates/core/src/registry/input.rs
 msgid "button scrolling"
 msgstr ""
 
@@ -7621,10 +7734,6 @@ msgstr ""
 
 #: crates/core/src/registry/input.rs
 msgid "remap"
-msgstr ""
-
-#: crates/core/src/registry/input.rs
-msgid "Typing"
 msgstr ""
 
 #: crates/core/src/registry/input.rs
@@ -9027,7 +9136,7 @@ msgid "Time zone, language and formats"
 msgstr ""
 
 #: crates/core/src/registry/page.rs
-msgid "Larger cursor, larger text and key repeat"
+msgid "High contrast, animations, scrollbars and the text cursor"
 msgstr ""
 
 #: crates/core/src/registry/page.rs

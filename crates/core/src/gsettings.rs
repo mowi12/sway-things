@@ -42,6 +42,7 @@ use crate::msg;
 use crate::registry::{GSettingsKey, Kind, Setting, Value};
 use crate::state::State;
 
+pub use crate::registry::accessibility::A11Y_INTERFACE;
 pub use crate::registry::look::INTERFACE;
 
 /// Where settings are copied to.
