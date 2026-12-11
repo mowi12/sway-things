@@ -35,8 +35,9 @@ jobs:
       - name: Check Out Repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # The changed lines are found in the last week's history.
-          fetch-depth: ${{ matrix.part == 'changed' && 0 || 1 }}
+          # The changed lines are found in the last week's history. The 0 comes last: as the middle operand of
+          # `&& … ||` it is falsy and would give 1.
+          fetch-depth: ${{ matrix.part != 'changed' && 1 || 0 }}
           persist-credentials: false
       - name: Install Build Dependencies
         run: |

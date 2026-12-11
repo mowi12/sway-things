@@ -79,7 +79,7 @@ mutants_changed() {
   mkdir -p "$dir"
   base=$(git rev-list -1 --before="$since" HEAD)
   if [[ -z $base ]]; then
-    echo "error: no commit before $since" >&2
+    echo "error: no commit before $since; a shallow clone holds only the newest ones" >&2
     exit 1
   fi
   echo "the lines of the core changed since $since (${base:0:12})" >"$dir/what"
