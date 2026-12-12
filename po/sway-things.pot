@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-13 20:28+0100\n"
+"POT-Creation-Date: 2026-12-14 07:41+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -3306,6 +3306,19 @@ msgstr ""
 msgid "sway rejected `{command}`: {message}"
 msgstr ""
 
+#: crates/core/src/look/theme/mod.rs
+msgid "The file isn’t a theme of Sway Things"
+msgstr ""
+
+#: crates/core/src/look/theme/mod.rs
+msgid "The theme was made by a newer Sway Things"
+msgstr ""
+
+#: crates/core/src/look/theme/mod.rs
+#, rust-format
+msgid "The theme has no usable value for {name}"
+msgstr ""
+
 #: crates/core/src/manifest/other.rs
 #, rust-format
 msgid ""
@@ -4516,13 +4529,13 @@ msgstr ""
 msgid "theme"
 msgstr ""
 
-#: crates/core/src/registry/app.rs
+#: crates/core/src/registry/app.rs crates/core/src/registry/look.rs
 msgid "highlight"
 msgstr ""
 
 #: crates/core/src/registry/app.rs crates/core/src/registry/bar.rs
-#: crates/core/src/registry/lock_screen.rs crates/core/src/registry/value.rs
-#: crates/core/src/registry/windows.rs
+#: crates/core/src/registry/lock_screen.rs crates/core/src/registry/look.rs
+#: crates/core/src/registry/value.rs crates/core/src/registry/windows.rs
 msgid "color"
 msgstr ""
 
@@ -5099,7 +5112,8 @@ msgstr ""
 msgid "Look"
 msgstr ""
 
-#: crates/core/src/registry/bar.rs crates/core/src/registry/notifications.rs
+#: crates/core/src/registry/bar.rs crates/core/src/registry/look.rs
+#: crates/core/src/registry/notifications.rs
 #: crates/gui/src/widgets/printers/scan.rs
 #: crates/gui/src/widgets/wallpaper/mod.rs
 msgid "Colors"
@@ -5442,7 +5456,7 @@ msgstr ""
 msgid "Rounded corners"
 msgstr ""
 
-#: crates/core/src/registry/bar.rs
+#: crates/core/src/registry/bar.rs crates/core/src/registry/look.rs
 msgid "radius"
 msgstr ""
 
@@ -5512,13 +5526,13 @@ msgid "frosted glass"
 msgstr ""
 
 #: crates/core/src/registry/bar.rs crates/core/src/registry/lock_screen.rs
-#: crates/core/src/registry/notifications.rs
+#: crates/core/src/registry/look.rs crates/core/src/registry/notifications.rs
 #: crates/core/src/registry/wallpaper.rs
 msgid "Background"
 msgstr ""
 
 #: crates/core/src/registry/bar.rs crates/core/src/registry/lock_screen.rs
-#: crates/core/src/registry/notifications.rs
+#: crates/core/src/registry/look.rs crates/core/src/registry/notifications.rs
 msgid "Text"
 msgstr ""
 
@@ -6732,7 +6746,7 @@ msgstr ""
 msgid "Shadows"
 msgstr ""
 
-#: crates/core/src/registry/effects.rs
+#: crates/core/src/registry/effects.rs crates/core/src/registry/look.rs
 msgid "Corners"
 msgstr ""
 
@@ -6744,7 +6758,7 @@ msgstr ""
 msgid "Rounded window corners, in pixels, for windows opened from now on"
 msgstr ""
 
-#: crates/core/src/registry/effects.rs
+#: crates/core/src/registry/effects.rs crates/core/src/registry/look.rs
 msgid "rounded"
 msgstr ""
 
@@ -8361,6 +8375,62 @@ msgid "Vertical BGR"
 msgstr ""
 
 #: crates/core/src/registry/look.rs
+msgid "Its own colors"
+msgstr ""
+
+#: crates/core/src/registry/look.rs
+msgid "The colors of the windows"
+msgstr ""
+
+#: crates/core/src/registry/look.rs
+msgid "Theme of Sway Things"
+msgstr ""
+
+#: crates/core/src/registry/look.rs
+msgid "Every other shade is mixed from three colors"
+msgstr ""
+
+#: crates/core/src/registry/look.rs
+msgid "palette"
+msgstr ""
+
+#: crates/core/src/registry/look.rs
+msgid "color scheme"
+msgstr ""
+
+#: crates/core/src/registry/look.rs
+msgid "The background of the apps’ windows"
+msgstr ""
+
+#: crates/core/src/registry/look.rs
+msgid "Accent"
+msgstr ""
+
+#: crates/core/src/registry/look.rs
+msgid "What is selected or switched on"
+msgstr ""
+
+#: crates/core/src/registry/look.rs
+msgid "How round buttons and fields are, in pixels"
+msgstr ""
+
+#: crates/core/src/registry/look.rs
+msgid "Also in libadwaita apps"
+msgstr ""
+
+#: crates/core/src/registry/look.rs
+msgid "Most GNOME apps take no theme, but they take the colors when they start"
+msgstr ""
+
+#: crates/core/src/registry/look.rs
+msgid "gnome"
+msgstr ""
+
+#: crates/core/src/registry/look.rs
+msgid "gtk"
+msgstr ""
+
+#: crates/core/src/registry/look.rs
 msgid "Light or dark, for the apps that follow it"
 msgstr ""
 
@@ -8381,10 +8451,6 @@ msgid "night"
 msgstr ""
 
 #: crates/core/src/registry/look.rs
-msgid "color scheme"
-msgstr ""
-
-#: crates/core/src/registry/look.rs
 msgid "prefer dark"
 msgstr ""
 
@@ -8396,10 +8462,6 @@ msgstr ""
 msgid ""
 "For GTK apps without libadwaita, which don't follow the style. Pick a dark "
 "theme for them too."
-msgstr ""
-
-#: crates/core/src/registry/look.rs
-msgid "gtk"
 msgstr ""
 
 #: crates/core/src/registry/look.rs

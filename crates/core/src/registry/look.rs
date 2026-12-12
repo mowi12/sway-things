@@ -2,14 +2,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! Settings of the Apps Look & Feel page: what GTK apps, libadwaita apps and the browsers read
-//! from GSettings (`org.gnome.desktop.interface`) instead of asking sway. None of them has a sway
-//! directive: each is copied to its GSettings key ([`crate::gsettings`]), and a row without a
+//! from GSettings (`org.gnome.desktop.interface`) instead of asking sway, and the colors of Sway
+//! Things' own theme ([`crate::look::theme`]). None of them has a sway directive: each but those
+//! colors is copied to its GSettings key ([`crate::gsettings`]), and a row without a
 //! stored value shows what GSettings has now.
 //!
 //! The defaults are those of the schema in `gsettings-desktop-schemas` 48 (Debian 13), shown
 //! only where GSettings can't be read.
 
-use super::{Choice, Font, Page, Setting, ValueError, When};
+use super::{Choice, Font, Page, Setting, SettingBuilder, ValueError, When};
+use crate::command::Color;
 use crate::msg;
 
 /// The schema of the keys GTK apps read for their look: cursor, theme, icons, fonts, style.
@@ -20,9 +22,24 @@ const MAX_LENGTH: usize = 255;
 
 /// The GTK theme.
 pub const GTK_THEME: &str = "look.gtk_theme";
+/// The directory name of Sway Things' own GTK theme ([`crate::look::theme`]).
+pub const SWAY_THINGS_THEME: &str = "Sway-Things";
+/// Where Sway Things' theme takes its colors from.
+pub const THEME_COLORS: &str = "look.theme.colors";
+/// The window background of Sway Things' theme, for colors of its own.
+pub const THEME_BACKGROUND: &str = "look.theme.background";
+/// The text of Sway Things' theme.
+pub const THEME_TEXT: &str = "look.theme.text";
+/// The accent of Sway Things' theme.
+pub const THEME_ACCENT: &str = "look.theme.accent";
+/// The radius of the corners in Sway Things' theme.
+pub const THEME_CORNERS: &str = "look.theme.corners";
+/// Whether libadwaita apps get the colors of Sway Things' theme.
+pub const THEME_LIBADWAITA: &str = "look.theme.libadwaita";
 /// The icon theme.
 pub const ICON_THEME: &str = "look.icon_theme";
-const STYLE: &str = "look.style";
+/// Whether apps look light or dark.
+pub const STYLE: &str = "look.style";
 const ANTIALIASING: &str = "look.antialiasing";
 /// The text size.
 pub const TEXT_SCALE: &str = "look.text_scale";
@@ -54,6 +71,74 @@ const SUBPIXEL_ORDERS: &[Choice] = &[
     Choice::new("vbgr", msg!("Vertical BGR")),
 ];
 
+const THEME_COLOR_CHOICES: &[Choice] = &[
+    Choice::new("own", msg!("Its own colors")),
+    Choice::new("windows", msg!("The colors of the windows")),
+];
+
+/// A setting of Sway Things' theme, which only matters while that theme is picked.
+fn theme_setting(builder: SettingBuilder) -> SettingBuilder {
+    builder
+        .section(msg!("Theme of Sway Things"))
+        .depends_on(GTK_THEME, When::OneOf(&[SWAY_THINGS_THEME]))
+}
+
+/// A color of Sway Things' theme, while it has its own.
+fn theme_color(key: &'static str, default: Color) -> SettingBuilder {
+    Setting::opaque_color(key, Page::AppsLookFeel, default)
+        .section(msg!("Theme of Sway Things"))
+        .depends_on(THEME_COLORS, When::OneOf(&["own"]))
+}
+
+/// The settings of Sway Things' theme ([`crate::look::theme`]).
+fn theme_settings() -> Vec<Setting> {
+    vec![
+        theme_setting(Setting::choice(
+            THEME_COLORS,
+            Page::AppsLookFeel,
+            "own",
+            THEME_COLOR_CHOICES,
+        ))
+        .title(msg!("Colors"))
+        .subtitle(msg!("Every other shade is mixed from three colors"))
+        .keywords(&[msg!("theme"), msg!("palette"), msg!("color scheme")])
+        .build(),
+        theme_color(THEME_BACKGROUND, Color::rgb(0x15, 0x15, 0x1a))
+            .title(msg!("Background"))
+            .subtitle(msg!("The background of the apps’ windows"))
+            .keywords(&[msg!("theme"), msg!("color")])
+            .build(),
+        theme_color(THEME_TEXT, Color::rgb(0xe8, 0xe8, 0xed))
+            .title(msg!("Text"))
+            .keywords(&[msg!("theme"), msg!("color")])
+            .build(),
+        theme_color(THEME_ACCENT, Color::rgb(0xb1, 0x62, 0xd5))
+            .title(msg!("Accent"))
+            .subtitle(msg!("What is selected or switched on"))
+            .keywords(&[msg!("theme"), msg!("color"), msg!("highlight")])
+            .build(),
+        theme_setting(Setting::integer(
+            THEME_CORNERS,
+            Page::AppsLookFeel,
+            8,
+            0,
+            16,
+        ))
+        .title(msg!("Corners"))
+        .subtitle(msg!("How round buttons and fields are, in pixels"))
+        .slider(0.0, 16.0, 1.0)
+        .keywords(&[msg!("theme"), msg!("rounded"), msg!("radius")])
+        .build(),
+        theme_setting(Setting::toggle(THEME_LIBADWAITA, Page::AppsLookFeel, true))
+            .title(msg!("Also in libadwaita apps"))
+            .subtitle(msg!(
+                "Most GNOME apps take no theme, but they take the colors when they start"
+            ))
+            .keywords(&[msg!("theme"), msg!("gnome"), msg!("gtk")])
+            .build(),
+    ]
+}
+
 /// A theme name GSettings can take and GTK looks up as a directory name.
 fn check_theme(name: &str) -> Result<(), ValueError> {
     if name.is_empty()
@@ -80,7 +165,7 @@ fn check_font(font: &str) -> Result<(), ValueError> {
     reason = "one builder per setting, read best as a list"
 )]
 pub(super) fn settings() -> Vec<Setting> {
-    vec![
+    let mut settings = vec![
         Setting::choice(STYLE, Page::AppsLookFeel, "default", STYLES)
             .section(msg!("Style"))
             .title(msg!("Style"))
@@ -120,6 +205,9 @@ pub(super) fn settings() -> Vec<Setting> {
             .check_text(check_theme)
             .gsettings(INTERFACE, "icon-theme")
             .build(),
+    ];
+    settings.extend(theme_settings());
+    settings.extend([
         Setting::text("look.font", Page::AppsLookFeel, "Adwaita Sans 11")
             .section(msg!("Fonts"))
             .title(msg!("Interface"))
@@ -228,7 +316,8 @@ pub(super) fn settings() -> Vec<Setting> {
         .depends_on(ANTIALIASING, When::OneOf(&["rgba"]))
         .gsettings(INTERFACE, "font-rgba-order")
         .build(),
-    ]
+    ]);
+    settings
 }
 
 #[cfg(test)]

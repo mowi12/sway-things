@@ -1,0 +1,307 @@
+/* SPDX-FileCopyrightText: 2026 Sway Things contributors */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+
+/* Only colors and corners: sizes, spacing and which edges have a line stay Adwaita's, so an app
+   looks as its author laid it out. No rule here gives a widget a border it doesn't have. */
+
+.background,
+.titlebar,
+headerbar,
+messagedialog .titlebar,
+stacksidebar,
+placessidebar list,
+.sidebar,
+toolbar,
+.toolbar,
+.inline-toolbar,
+searchbar > revealer > box,
+.location-bar,
+actionbar > revealer > box,
+statusbar,
+menubar,
+.menubar,
+notebook > header {
+    background-color: @st_background;
+    background-image: none;
+    border-color: @st_line;
+    box-shadow: none;
+    color: @st_text;
+}
+
+.view,
+.view text,
+iconview,
+textview text,
+list,
+notebook > stack:not(:only-child),
+treeview.view {
+    background-color: @st_surface;
+    border-color: @st_line;
+    color: @st_text;
+}
+
+treeview.view header button:not(.flat):not(.titlebutton) {
+    background-color: @st_surface;
+    background-image: none;
+    border-color: @st_line;
+    border-radius: 0;
+    color: @st_dim;
+}
+
+menu,
+.menu,
+.context-menu,
+popover.background,
+.csd popover.background,
+tooltip.background {
+    background-color: @st_raised;
+    border-color: @st_line;
+    color: @st_text;
+}
+
+tooltip.background label {
+    color: @st_text;
+}
+
+frame > border,
+.frame,
+separator,
+paned > separator,
+scrolledwindow undershoot {
+    border-color: @st_line;
+}
+
+separator,
+paned > separator {
+    background-color: @st_line;
+    background-image: none;
+}
+
+scrollbar,
+scrollbar trough {
+    background-color: transparent;
+    border-color: transparent;
+}
+
+scrollbar slider {
+    background-color: alpha(@st_text, 0.3);
+}
+
+scrollbar slider:hover {
+    background-color: alpha(@st_text, 0.5);
+}
+
+/* Controls. */
+
+button:not(.flat):not(.titlebutton),
+spinbutton:not(.vertical),
+entry {
+    background-image: none;
+    border-color: @st_line;
+    border-radius: @radius@px;
+    box-shadow: none;
+    text-shadow: none;
+    -gtk-icon-shadow: none;
+}
+
+button:not(.flat):not(.titlebutton) {
+    background-color: @st_raised;
+    color: @st_text;
+}
+
+button:not(.flat):not(.titlebutton):hover {
+    background-color: @st_hover;
+}
+
+button:not(.titlebutton):active,
+button:not(.titlebutton):checked {
+    background-color: @st_pressed;
+    background-image: none;
+    box-shadow: none;
+    color: @st_text;
+}
+
+spinbutton:not(.vertical),
+entry {
+    background-color: @st_surface;
+    color: @st_text;
+}
+
+spinbutton:not(.vertical) entry,
+spinbutton:not(.vertical) button {
+    background-color: transparent;
+    border-color: @st_line;
+    border-radius: 0;
+}
+
+entry:focus,
+spinbutton:not(.vertical):focus {
+    border-color: @st_accent;
+    box-shadow: inset 0 0 0 1px @st_accent;
+}
+
+spinbutton:not(.vertical) entry:focus {
+    box-shadow: none;
+}
+
+.linked:not(.vertical) > button:not(:first-child),
+.linked:not(.vertical) > entry:not(:first-child),
+.linked:not(.vertical) > combobox:not(:first-child) > box > button.combo {
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+}
+
+.linked:not(.vertical) > button:not(:last-child),
+.linked:not(.vertical) > entry:not(:last-child),
+.linked:not(.vertical) > combobox:not(:last-child) > box > button.combo {
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+}
+
+.linked.vertical > button:not(:first-child),
+.linked.vertical > entry:not(:first-child) {
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+}
+
+.linked.vertical > button:not(:last-child),
+.linked.vertical > entry:not(:last-child) {
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+}
+
+button:not(.flat):not(.titlebutton):disabled,
+spinbutton:not(.vertical):disabled,
+entry:disabled {
+    background-color: @st_background;
+}
+
+button:not(.flat):not(.titlebutton):disabled,
+button:not(.flat):not(.titlebutton):disabled label,
+combobox:disabled cellview,
+spinbutton:not(.vertical):disabled,
+entry:disabled,
+label:disabled {
+    color: @st_dim;
+}
+
+/* The accent: what is selected, on or the main answer. */
+
+.view:selected,
+.view text selection,
+iconview:selected,
+textview text selection,
+treeview.view:selected,
+entry selection,
+label selection,
+flowbox flowboxchild:selected,
+list row:selected,
+row.activatable:selected,
+modelbutton.flat:selected,
+menuitem:hover,
+menu menuitem:hover,
+calendar:selected {
+    background-color: @st_accent;
+    color: @st_on_accent;
+}
+
+menuitem:hover label,
+menuitem:hover accelerator,
+row:selected label,
+row:selected image {
+    color: @st_on_accent;
+}
+
+button.suggested-action:not(.flat):not(.titlebutton),
+button.suggested-action:not(.flat):not(.titlebutton):hover,
+button.suggested-action:not(.flat):not(.titlebutton):active {
+    background-color: @st_accent;
+    border-color: @st_accent;
+    color: @st_on_accent;
+}
+
+check,
+radio {
+    background-color: @st_surface;
+    background-image: none;
+    border-color: @st_edge;
+    box-shadow: none;
+}
+
+check:checked,
+check:indeterminate,
+radio:checked,
+radio:indeterminate,
+switch:checked {
+    background-color: @st_accent;
+    background-image: none;
+    border-color: @st_accent;
+    color: @st_on_accent;
+}
+
+switch,
+scale trough,
+progressbar trough,
+levelbar trough {
+    background-color: @st_pressed;
+    background-image: none;
+    border-color: transparent;
+}
+
+switch:checked {
+    background-color: @st_accent;
+}
+
+switch slider,
+scale slider {
+    background-color: @st_knob;
+    background-image: none;
+    border-color: @st_line;
+    box-shadow: none;
+}
+
+switch:disabled slider,
+scale:disabled slider,
+scale slider:disabled {
+    background-color: @st_edge;
+}
+
+scale highlight,
+scale fill,
+progressbar progress,
+levelbar trough block.filled {
+    background-color: @st_accent;
+    background-image: none;
+    border-color: @st_accent;
+}
+
+notebook > header tab {
+    color: @st_dim;
+}
+
+notebook > header tab:checked {
+    color: @st_text;
+}
+
+notebook > header.top > tabs > tab:checked {
+    box-shadow: inset 0 -3px @st_accent;
+}
+
+notebook > header.bottom > tabs > tab:checked {
+    box-shadow: inset 0 3px @st_accent;
+}
+
+notebook > header.left > tabs > tab:checked {
+    box-shadow: inset -3px 0 @st_accent;
+}
+
+notebook > header.right > tabs > tab:checked {
+    box-shadow: inset 3px 0 @st_accent;
+}
+
+*:link,
+button:link,
+button:link > label,
+button.link > label {
+    color: @st_link;
+}

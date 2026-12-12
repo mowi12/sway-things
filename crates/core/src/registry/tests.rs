@@ -80,6 +80,7 @@ fn stored(setting: &Setting, value: Value) -> BTreeMap<String, Value> {
 fn holding(key: &str, when: When) -> Value {
     let value = match (when, setting(key).kind()) {
         (When::On, _) => Value::Bool(true),
+        (When::OneOf(ids), Kind::Text { .. }) => Value::Text(ids[0].to_owned()),
         (When::OneOf(ids), _) => Value::Choice(ids[0].to_owned()),
         (When::NoneOf(ids), Kind::Choice { choices, .. }) => Value::Choice(
             choices
@@ -495,7 +496,7 @@ fn app_preferences_and_collections_have_no_sway_mapping() {
         // A workspace's name: its keys, the placement, the gaps and the bars use it, and a hook
         // renames the open workspaces.
         let is_name = setting.key() == super::workspaces::NAME;
-        // The settings of Apps Look & Feel and Accessibility live in GSettings only.
+        // The settings of Apps Look & Feel and Accessibility live in GSettings or the theme only.
         let is_gsettings_only = matches!(setting.page(), Page::AppsLookFeel | Page::Accessibility);
         // The settings of a wallpaper collection reach sway through the output that shows it.
         let is_collection = setting.scope() == Scope::PerCollection;
@@ -562,7 +563,13 @@ fn app_preferences_and_collections_have_no_sway_mapping() {
                 "{}",
                 setting.key()
             );
-            assert!(setting.gsettings().is_some(), "{}", setting.key());
+            // Those of Sway Things' own theme go to its files.
+            assert_eq!(
+                setting.gsettings().is_none(),
+                setting.key().starts_with("look.theme."),
+                "{}",
+                setting.key()
+            );
             assert_eq!(setting.scope(), Scope::Global);
             assert_eq!(registry().group(setting).count(), 1);
         }
@@ -1494,7 +1501,7 @@ fn dependencies_name_an_earlier_setting_of_the_page_with_values_it_can_take() {
             let fits = match (dependency.when, other.kind()) {
                 (When::On, Kind::Bool { .. })
                 | (When::Above(_), Kind::Integer { .. } | Kind::Decimal { .. })
-                | (When::Set, Kind::Text { .. }) => true,
+                | (When::Set | When::OneOf(_), Kind::Text { .. }) => true,
                 (When::OneOf(ids) | When::NoneOf(ids), Kind::Choice { choices, .. }) => {
                     !ids.is_empty()
                         && ids
@@ -1522,6 +1529,7 @@ fn a_dependency_holds_for_the_values_it_names() {
     assert!(!When::NoneOf(&["sway"]).holds(&Value::Choice("sway".to_owned())));
     assert!(When::OneOf(&["pixel"]).holds(&Value::Choice("pixel".to_owned())));
     assert!(!When::OneOf(&["pixel"]).holds(&Value::Choice("none".to_owned())));
+    assert!(When::OneOf(&["a"]).holds(&Value::Text("a".to_owned())));
     assert!(When::Above(0.0).holds(&Value::Integer(1)));
     assert!(!When::Above(0.0).holds(&Value::Decimal(0.0)));
     // A value of another type never meets it.

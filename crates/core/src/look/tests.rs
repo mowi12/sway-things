@@ -49,7 +49,13 @@ fn gtk_themes_need_a_stylesheet_and_include_the_built_in_ones() {
     let themes = gtk_themes(&files);
     assert_eq!(
         names(&themes),
-        ["Adwaita", "Adwaita-dark", "HighContrast", "Nordic"]
+        [
+            "Adwaita",
+            "Adwaita-dark",
+            "HighContrast",
+            "Nordic",
+            "Sway-Things"
+        ]
     );
     // The user's copy wins.
     assert_eq!(
@@ -107,6 +113,9 @@ fn themes_with_the_same_title_are_told_apart() {
 #[test]
 fn a_directory_that_cant_be_read_is_skipped() {
     let files = MemoryFiles::new().var("HOME", "/home/me");
-    assert_eq!(names(&gtk_themes(&files)), BUILTIN_GTK_THEMES);
+    assert_eq!(
+        names(&gtk_themes(&files)),
+        ["Adwaita", "HighContrast", "Sway-Things"]
+    );
     assert_eq!(icon_themes(&files), Vec::<Theme>::new());
 }

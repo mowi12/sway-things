@@ -1,0 +1,286 @@
+/* SPDX-FileCopyrightText: 2026 Sway Things contributors */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+
+/* Only colors and corners: sizes, spacing and which edges have a line stay GTK's, so an app looks
+   as its author laid it out. No rule here gives a widget a border it doesn't have. */
+
+window.background,
+headerbar,
+.titlebar:not(headerbar),
+.sidebar,
+stacksidebar,
+placessidebar,
+.toolbar,
+searchbar > revealer > box,
+actionbar > revealer > box,
+menubar,
+notebook > header {
+    background-color: @st_background;
+    background-image: none;
+    border-color: @st_line;
+    box-shadow: none;
+    color: @st_text;
+}
+
+.view,
+iconview,
+textview > text,
+list,
+listview,
+gridview,
+columnview,
+treeview.view,
+notebook > stack:not(:only-child) {
+    background-color: @st_surface;
+    border-color: @st_line;
+    color: @st_text;
+}
+
+columnview > header > button:not(.flat):not(.titlebutton),
+treeview.view > header > button:not(.flat):not(.titlebutton) {
+    background-color: @st_surface;
+    background-image: none;
+    border-color: @st_line;
+    border-radius: 0;
+    color: @st_dim;
+}
+
+popover.background > contents,
+popover.background > arrow,
+tooltip.background {
+    background-color: @st_raised;
+    border-color: @st_line;
+    color: @st_text;
+}
+
+frame,
+.frame {
+    border-color: @st_line;
+}
+
+separator {
+    background-color: @st_line;
+    background-image: none;
+}
+
+scrollbar,
+scrollbar > range > trough {
+    background-color: transparent;
+    border-color: transparent;
+}
+
+scrollbar > range > trough > slider {
+    background-color: alpha(@st_text, 0.3);
+}
+
+scrollbar > range > trough > slider:hover {
+    background-color: alpha(@st_text, 0.5);
+}
+
+/* Controls. */
+
+button:not(.flat):not(.titlebutton),
+spinbutton:not(.vertical),
+entry {
+    background-image: none;
+    border-color: @st_line;
+    border-radius: @radius@px;
+    box-shadow: none;
+    text-shadow: none;
+    -gtk-icon-shadow: none;
+}
+
+button:not(.flat):not(.titlebutton) {
+    background-color: @st_raised;
+    color: @st_text;
+}
+
+button:not(.flat):not(.titlebutton):hover {
+    background-color: @st_hover;
+}
+
+button:not(.flat):not(.titlebutton):active,
+button:not(.flat):not(.titlebutton):checked,
+button.flat:checked {
+    background-color: @st_pressed;
+    background-image: none;
+    box-shadow: none;
+    color: @st_text;
+}
+
+spinbutton:not(.vertical),
+entry {
+    background-color: @st_surface;
+    color: @st_text;
+}
+
+spinbutton:not(.vertical) > text,
+spinbutton:not(.vertical) > button:not(.flat):not(.titlebutton) {
+    background-color: transparent;
+    border-color: @st_line;
+    border-radius: 0;
+}
+
+entry:focus-within,
+spinbutton:not(.vertical):focus-within {
+    border-color: @st_accent;
+    outline-color: @st_accent;
+}
+
+.linked:not(.vertical) > button:not(.flat):not(:first-child),
+.linked:not(.vertical) > entry:not(:first-child),
+.linked:not(.vertical) > combobox:not(:first-child) > box > button.combo,
+.linked:not(.vertical) > dropdown:not(:first-child) > button {
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+}
+
+.linked:not(.vertical) > button:not(.flat):not(:last-child),
+.linked:not(.vertical) > entry:not(:last-child),
+.linked:not(.vertical) > combobox:not(:last-child) > box > button.combo,
+.linked:not(.vertical) > dropdown:not(:last-child) > button {
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+}
+
+.linked.vertical > button:not(.flat):not(:first-child),
+.linked.vertical > entry:not(:first-child) {
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+}
+
+.linked.vertical > button:not(.flat):not(:last-child),
+.linked.vertical > entry:not(:last-child) {
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+}
+
+button:not(.flat):not(.titlebutton):disabled,
+spinbutton:not(.vertical):disabled,
+entry:disabled {
+    background-color: @st_background;
+    color: @st_dim;
+}
+
+label:disabled {
+    color: @st_dim;
+}
+
+/* The accent: what is selected, on or the main answer. */
+
+.view:selected,
+iconview:selected,
+textview > text > selection,
+treeview.view:selected,
+entry > text > selection,
+spinbutton > text > selection,
+text > selection:focus-within,
+label > selection,
+flowbox > flowboxchild:selected,
+gridview > child:selected,
+listview > row:selected,
+columnview > listview > row:selected,
+list > row:selected,
+row.activatable:selected,
+modelbutton:selected,
+calendar > grid > label.day-number:selected {
+    background-color: @st_accent;
+    color: @st_on_accent;
+}
+
+modelbutton:hover,
+row.activatable:hover:not(:selected) {
+    background-color: @st_hover;
+}
+
+button.suggested-action:not(.flat):not(.titlebutton),
+button.suggested-action:not(.flat):not(.titlebutton):hover,
+button.suggested-action:not(.flat):not(.titlebutton):active {
+    background-color: @st_accent;
+    border-color: @st_accent;
+    color: @st_on_accent;
+}
+
+check,
+radio {
+    background-color: @st_surface;
+    background-image: none;
+    border-color: @st_edge;
+    box-shadow: none;
+}
+
+switch,
+scale > trough,
+progressbar > trough,
+levelbar > trough {
+    background-color: @st_pressed;
+    background-image: none;
+    border-color: transparent;
+}
+
+check:checked,
+check:indeterminate,
+radio:checked,
+radio:indeterminate,
+switch:checked,
+scale > trough > highlight,
+scale > trough > fill,
+progressbar > trough > progress,
+levelbar > trough > block.filled {
+    background-color: @st_accent;
+    background-image: none;
+    border-color: @st_accent;
+    color: @st_on_accent;
+}
+
+switch > slider,
+scale > trough > slider {
+    background-color: @st_knob;
+    background-image: none;
+    border-color: @st_line;
+    box-shadow: none;
+}
+
+switch:disabled > slider,
+scale:disabled > trough > slider {
+    background-color: @st_edge;
+}
+
+notebook > header > tabs > tab {
+    color: @st_dim;
+}
+
+notebook > header > tabs > tab:checked {
+    color: @st_text;
+}
+
+notebook > header.top > tabs > tab:checked {
+    box-shadow: inset 0 -3px @st_accent;
+}
+
+notebook > header.bottom > tabs > tab:checked {
+    box-shadow: inset 0 3px @st_accent;
+}
+
+notebook > header.left > tabs > tab:checked {
+    box-shadow: inset -3px 0 @st_accent;
+}
+
+notebook > header.right > tabs > tab:checked {
+    box-shadow: inset 3px 0 @st_accent;
+}
+
+link,
+button.link,
+button.link > label {
+    color: @st_link;
+}
+
+windowcontrols > button:not(.flat):not(.titlebutton) {
+    background-color: transparent;
+    border-color: transparent;
+}
+
+windowcontrols > button:not(.flat):not(.titlebutton):hover {
+    background-color: @st_hover;
+}

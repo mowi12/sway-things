@@ -53,6 +53,24 @@ wallpaper tool (swaybg, swww, wpaperd, hyprpaper, mpvpaper, waypaper, azote, …
 `output … bg`, so the Wallpaper page names them, one notice per program with its lines, and a button that opens the
 first in the editor. A line that runs `sway-things` itself isn't one.
 
+## Our GTK theme
+
+`look::theme` makes the theme _Sway Things_ (`Sway-Things`) from three colors and the size of the corners (`Palette`),
+its own (`look.theme.*`) or those stored for the windows; every other shade is mixed from them.
+
+- **Files:** while `look.gtk_theme` names it, the participant `GtkTheme` keeps `index.theme`, `gtk-3.0/gtk.css`,
+  `gtk-4.0/gtk.css` and `libadwaita.css` in `$XDG_DATA_HOME/themes/Sway-Things`, and removes them when another theme is
+  picked. Each stylesheet imports GTK's built-in look, light or dark after the background, and recolors it (`gtk3.css`,
+  `gtk4.css`). The rules set no borders, so no widget gets a line its app didn't ask for; a test holds them to it.
+- **libadwaita** takes no theme, only named colors from `~/.config/gtk-4.0/gtk.css`. Where there is none, Sway Things
+  creates it with one `@import` of `libadwaita.css`. A file of the user's stays as it is, and the page shows a command
+  that adds the line (`users_styles`).
+- **Running apps:** GTK loads a theme only when its name changes. After the files changed, `theme::reload` sets
+  `gtk-theme` to Adwaita for a moment and back.
+- **Export and import:** `Palette::export` writes TOML with `version`, the three colors and the corners;
+  `Palette::import` reads only these, each checked by its type and range, so a file from elsewhere can't bring CSS,
+  paths or commands.
+
 ## Wallpaper collections
 
 `crates/core/src/wallpaper/` holds the collections: named sets of pictures and folders (a folder adds the pictures in

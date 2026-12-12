@@ -146,6 +146,7 @@ pub static PARTICIPANTS: &[&dyn Participant] = &[
     &files::Environment,
     &files::Portals,
     &files::Screencast,
+    &files::GtkTheme,
 ];
 
 /// The lines of every participant, in order.

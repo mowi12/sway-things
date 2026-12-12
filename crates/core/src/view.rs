@@ -324,9 +324,12 @@ fn unmet_dependency(
 ) -> Option<Locked> {
     let dependency = setting.dependency()?;
     let other = state.registry().get(dependency.key)?;
-    let value = SettingView::build(other, device, state, status, compositor, known, desktop).value;
-    if dependency.when.holds(&value) {
-        return None;
+    let view = SettingView::build(other, device, state, status, compositor, known, desktop);
+    if dependency.when.holds(&view.value) {
+        // What it depends on may not matter itself (a color of a theme that isn't picked).
+        return view
+            .locked
+            .filter(|locked| matches!(locked, Locked::Needs(_)));
     }
     let title = other.title();
     let text = match dependency.when {

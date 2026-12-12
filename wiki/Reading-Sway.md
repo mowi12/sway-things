@@ -88,7 +88,8 @@ the lockout protection.
   with `~/.themes` or `~/.icons` after the first. A theme counts where its name is found first. A title two themes share
   gets the directory name in parentheses, so the list tells them apart.
 - **GTK themes:** a directory with `gtk-3.0/gtk.css` or `gtk-4.0/gtk.css`; one with only `gtk-keys.css` (the Emacs key
-  bindings) is no look. Adwaita and HighContrast are built into GTK 3, so they are always offered.
+  bindings) is no look. Adwaita and HighContrast are built into GTK 3, so they are always offered, and so is
+  [Sway Things' own theme](Backends-Desktop-Integration.md#our-gtk-theme).
 - **Icon themes:** a directory whose `index.theme` lists icon `Directories=`, which leaves out cursor-only themes;
   hicolor, the fallback of every theme, isn't offered. The drop-down draws a folder, a document, settings and the trash
   from each theme with its own `GtkIconTheme`.

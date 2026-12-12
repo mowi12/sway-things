@@ -63,6 +63,8 @@ pub enum FollowUp {
     RestartPortals,
     /// xdg-desktop-portal-wlr starts again with its configuration.
     RestartScreencast,
+    /// The running GTK apps read Sway Things' theme again ([`crate::look::theme::reload`]).
+    ReloadGtkTheme,
 }
 
 /// What a [`FollowUp`] did.
@@ -90,7 +92,7 @@ pub enum Done {
     Workspaces(Result<(), IpcError>),
     /// The timers of the wallpaper collections.
     Wallpaper(Result<(), wallpaper::CycleError>),
-    /// A service; the error `systemctl` reported.
+    /// A service, or the running apps; the error `systemctl` or GSettings reported.
     Service(Result<(), String>),
 }
 
@@ -142,6 +144,7 @@ impl FollowUp {
             Self::RestartScreencast => {
                 Done::Service(crate::environment::screencast::restart().await)
             }
+            Self::ReloadGtkTheme => Done::Service(crate::look::theme::reload().await),
         }
     }
 }

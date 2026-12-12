@@ -1,0 +1,197 @@
+// SPDX-FileCopyrightText: 2026 Sway Things contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+use super::*;
+
+const DARK: Palette = Palette {
+    background: Color::rgb(0x15, 0x15, 0x1a),
+    text: Color::rgb(0xe8, 0xe8, 0xed),
+    accent: Color::rgb(0xb1, 0x62, 0xd5),
+    corners: 8,
+};
+
+/// A home directory, and the settings with `stored` in it.
+fn setup(stored: &str) -> (tempfile::TempDir, State, Dirs) {
+    let home = tempfile::tempdir().unwrap();
+    let root = home.path().display().to_string();
+    let paths = crate::paths::Paths::new(
+        &home.path().join(".config/sway-things"),
+        &home.path().join(".local/state/sway-things"),
+        "host",
+    )
+    .unwrap();
+    let file = paths.path(crate::paths::Layer::Shared).to_owned();
+    std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+    std::fs::write(&file, format!("version = 1\n{stored}")).unwrap();
+    let state = State::load(Registry::builtin(), paths);
+    let dirs = Dirs::with(|name| (name == "HOME").then(|| root.clone())).unwrap();
+    (home, state, dirs)
+}
+
+const ON: &str = "\n[look]\ngtk_theme = \"Sway-Things\"\n";
+
+#[test]
+fn a_theme_survives_export_and_import() {
+    assert_eq!(Palette::import(&DARK.export()), Ok(DARK));
+    // What isn't a value of a theme is never used.
+    let more = format!("{}command = \"rm -rf ~\"\n", DARK.export());
+    assert_eq!(Palette::import(&more), Ok(DARK));
+}
+
+#[test]
+fn a_broken_theme_file_is_refused() {
+    let file = DARK.export();
+    for (text, error) in [
+        (String::new(), ImportError::NotATheme),
+        ("* { color: red; }".to_owned(), ImportError::NotATheme),
+        (
+            file.replace("version = 1", "version = 2"),
+            ImportError::Version,
+        ),
+        (
+            file.replace("#15151a", "url(http://x)"),
+            ImportError::Value("background"),
+        ),
+        (
+            file.replace("accent", "akzent"),
+            ImportError::Value("accent"),
+        ),
+        (
+            file.replace("corners = 8", "corners = 4000"),
+            ImportError::Value("corners"),
+        ),
+        (
+            file.replace("corners = 8", "corners = \"8px; }\""),
+            ImportError::Value("corners"),
+        ),
+    ] {
+        assert_eq!(Palette::import(&text), Err(error), "{text}");
+    }
+}
+
+#[test]
+fn every_text_of_the_theme_is_readable() {
+    let light = Palette {
+        background: Color::rgb(0xfa, 0xfa, 0xfa),
+        text: Color::rgb(0x22, 0x22, 0x22),
+        ..DARK
+    };
+    // Text that can't be read on the background is replaced.
+    let alike = Palette {
+        text: DARK.background,
+        ..DARK
+    };
+    for palette in [DARK, light, alike] {
+        let shades = palette.shades();
+        for (text, below) in [
+            (shades.text, shades.background),
+            (shades.text, shades.raised),
+            (shades.text, shades.pressed),
+            (shades.dim, shades.raised),
+            (shades.dim, shades.background),
+            (shades.on_accent, shades.accent),
+            (shades.link, shades.background),
+        ] {
+            assert!(
+                ratio(text, below) >= NORMAL_TEXT,
+                "{palette:?}: {text} on {below}"
+            );
+        }
+    }
+    assert!(DARK.is_dark() && !light.is_dark());
+    assert!(light.gtk3().contains("Adwaita/gtk-contained.css"));
+    assert!(light.gtk4().contains("Default/Default-light.css"));
+}
+
+#[test]
+fn every_color_the_rules_use_is_defined() {
+    for text in [DARK.gtk3(), DARK.gtk4()] {
+        assert!(!text.contains(RADIUS));
+        assert!(text.contains("border-radius: 8px;"));
+        for word in text.split(|char: char| !char.is_alphanumeric() && !"@_".contains(char)) {
+            if let Some(name) = word.strip_prefix("@st_") {
+                assert!(
+                    text.contains(&format!("@define-color st_{name} #")),
+                    "{name}"
+                );
+            }
+        }
+        // The theme recolors lines, it doesn't add any.
+        for adds in ["border:", "border-width", "border-style", "border-bottom:"] {
+            assert!(!text.contains(adds), "{adds}");
+        }
+    }
+}
+
+#[test]
+fn the_files_are_there_only_while_the_theme_is_picked() {
+    let (_home, state, dirs) = setup("");
+    assert!(wanted(&state, &dirs).iter().all(|file| file.text.is_none()));
+
+    let (home, state, dirs) = setup(ON);
+    let files = wanted(&state, &dirs);
+    assert_eq!(files.len(), 5);
+    assert!(files.iter().all(|file| file.text.is_some()));
+    let users = home.path().join(".config/gtk-4.0/gtk.css");
+    let last = files.last().unwrap();
+    assert_eq!(last.path, users);
+    let uri = format!(
+        "file://{}/.local/share/themes/Sway-Things/libadwaita.css",
+        home.path().display()
+    );
+    assert!(last.text.as_ref().unwrap().contains(&uri));
+
+    let (_home, state, dirs) = setup(&format!("{ON}\n[look.theme]\nlibadwaita = false\n"));
+    assert_eq!(wanted(&state, &dirs).last().unwrap().text, None);
+}
+
+#[test]
+fn the_window_colors_are_taken_when_asked_for() {
+    let (_home, state, _) = setup(
+        "\n[look.theme]\ncolors = \"windows\"\n\n[windows.unfocused]\nbackground = \"#101820b8\"\n\
+         \n[windows.focused]\nchild_border = \"#ff8800\"\n",
+    );
+    let palette = Palette::of(&state);
+    assert_eq!(palette.background, Color::rgb(0x10, 0x18, 0x20));
+    assert_eq!(palette.accent, Color::rgb(0xff, 0x88, 0x00));
+}
+
+#[test]
+fn the_users_own_styles_stay_and_get_a_command() {
+    let (home, state, dirs) = setup(ON);
+    assert_eq!(users_styles(&dirs), UsersStyles::default());
+    let gtk3 = home.path().join(".config/gtk-3.0/gtk.css");
+    let gtk4 = home.path().join(".config/gtk-4.0/gtk.css");
+    for file in [&gtk3, &gtk4] {
+        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+        std::fs::write(file, "* { color: red; }").unwrap();
+    }
+    assert_eq!(wanted(&state, &dirs).last().unwrap().text, None);
+    let styles = users_styles(&dirs);
+    assert_eq!(styles.gtk3, Some(gtk3));
+    let command = styles.gtk4_command.unwrap();
+    let line = include_line(&dirs);
+    assert!(command.contains(&line), "{command}");
+    assert!(command.ends_with(".config/gtk-4.0/gtk.css"), "{command}");
+    // With the line there is nothing left to do.
+    std::fs::write(&gtk4, format!("* {{ color: red; }}\n{line}\n")).unwrap();
+    assert_eq!(users_styles(&dirs).gtk4_command, None);
+    // Ours, edited: it isn't written again, so the line has to come from the command.
+    std::fs::write(&gtk4, format!("{HEADER}* {{ color: red; }}\n")).unwrap();
+    assert!(users_styles(&dirs).gtk4_command.is_some());
+}
+
+#[test]
+fn an_imported_theme_is_what_the_settings_make() {
+    let (_home, mut state, _) = setup("\n[look.theme]\ncolors = \"windows\"\n");
+    let palette = Palette {
+        corners: 3,
+        accent: Color::rgb(0x12, 0x90, 0x44),
+        ..DARK
+    };
+    for (key, value) in palette.settings() {
+        state.set(key, None, value, None).unwrap();
+    }
+    assert!(is_on(&state));
+    assert_eq!(Palette::of(&state), palette);
+}

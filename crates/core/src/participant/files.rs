@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! The participants that keep files of other programs ([`crate::manifest::keep`]): the default
-//! apps and autostart overrides, the environment.d file, the portals' configuration and that of
-//! xdg-desktop-portal-wlr.
+//! apps and autostart overrides, the environment.d file, the portals' configuration, that of
+//! xdg-desktop-portal-wlr and the GTK theme.
 
 use super::{FollowUp, Participant};
 use crate::manifest::Wanted;
@@ -46,6 +46,20 @@ impl Participant for Portals {
 
     fn when_written(&self) -> Option<FollowUp> {
         Some(FollowUp::RestartPortals)
+    }
+}
+
+/// The files of Sway Things' own GTK theme ([`crate::look::theme`]); the running apps read it
+/// again once it changed.
+pub(super) struct GtkTheme;
+
+impl Participant for GtkTheme {
+    fn other_files(&self, state: &State, dirs: &Dirs) -> Vec<Wanted> {
+        crate::look::theme::wanted(state, dirs)
+    }
+
+    fn when_written(&self) -> Option<FollowUp> {
+        Some(FollowUp::ReloadGtkTheme)
     }
 }
 

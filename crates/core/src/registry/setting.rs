@@ -150,7 +150,7 @@ pub struct Dependency {
 pub enum When {
     /// An on/off setting is on.
     On,
-    /// A choice is one of these ids.
+    /// A choice is one of these ids, or a text one of these.
     OneOf(&'static [&'static str]),
     /// A choice is none of these ids.
     NoneOf(&'static [&'static str]),
@@ -165,7 +165,7 @@ impl When {
     pub fn holds(self, value: &Value) -> bool {
         match (self, value) {
             (Self::On, Value::Bool(on)) => *on,
-            (Self::OneOf(ids), Value::Choice(id)) => ids.contains(&id.as_str()),
+            (Self::OneOf(ids), Value::Choice(id) | Value::Text(id)) => ids.contains(&id.as_str()),
             (Self::NoneOf(ids), Value::Choice(id)) => !ids.contains(&id.as_str()),
             #[expect(
                 clippy::cast_precision_loss,

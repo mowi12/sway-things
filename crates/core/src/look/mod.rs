@@ -5,7 +5,8 @@
 //!
 //! A GTK theme is a directory with `gtk-3.0/gtk.css` or `gtk-4.0/gtk.css` in one of the `themes`
 //! directories GTK searches ([`theme_dirs`]); a directory with only `gtk-keys.css` (Emacs key
-//! bindings) is no look. GTK 3 builds in Adwaita and `HighContrast`, so those are always offered.
+//! bindings) is no look. GTK 3 builds in Adwaita and `HighContrast`, so those are always offered,
+//! and so is Sway Things' own theme ([`theme`]).
 //! An icon theme is a directory in one of the `icons` directories ([`icon_dirs`]) whose
 //! `index.theme` lists icon directories, which leaves out cursor-only themes; hicolor is the
 //! fallback every theme inherits, not a look of its own. The name is the directory's, which is
@@ -27,16 +28,19 @@
 //!     )
 //!     .file("/usr/share/icons/Bibata/index.theme", "[Icon Theme]\nName=Bibata\n");
 //! let themes: Vec<String> = look::gtk_themes(&files).into_iter().map(|t| t.name).collect();
-//! assert_eq!(themes, ["Adwaita", "Arc", "HighContrast"]);
+//! assert_eq!(themes, ["Adwaita", "Arc", "HighContrast", "Sway-Things"]);
 //! let icons: Vec<String> = look::icon_themes(&files).into_iter().map(|t| t.name).collect();
 //! assert_eq!(icons, ["Papirus"]);
 //! ```
+
+pub mod theme;
 
 #[cfg(test)]
 mod tests;
 
 use std::path::{Path, PathBuf};
 
+use crate::registry::look::SWAY_THINGS_THEME;
 use crate::sway_config::{Disk, Files};
 
 /// The themes GTK 3 builds in, found without a directory.
@@ -56,7 +60,7 @@ pub struct Theme {
     /// The name it gives itself in `index.theme`, or its directory name; with the directory name
     /// in parentheses if another theme has the same.
     pub title: String,
-    /// The theme's directory, or `None` for a theme built into GTK.
+    /// The theme's directory, or `None` for a theme built into GTK or one not written yet.
     pub dir: Option<PathBuf>,
 }
 
@@ -142,7 +146,7 @@ pub fn icon_themes_on_disk() -> Vec<Theme> {
     icon_themes(&Disk)
 }
 
-/// The installed GTK themes with those GTK builds in, sorted by title (ignoring case).
+/// The installed GTK themes with those GTK builds in and Sway Things' own, sorted by title (ignoring case).
 pub fn gtk_themes(files: &impl Files) -> Vec<Theme> {
     let mut themes = find(files, &theme_dirs(files), |files, dir| {
         ["gtk-3.0", "gtk-4.0"]
@@ -158,6 +162,14 @@ pub fn gtk_themes(files: &impl Files) -> Vec<Theme> {
                 dir: None,
             });
         }
+    }
+    // Sway Things writes its own theme once it is picked.
+    if !themes.iter().any(|theme| theme.name == SWAY_THINGS_THEME) {
+        themes.push(Theme {
+            name: SWAY_THINGS_THEME.to_owned(),
+            title: theme::TITLE.to_owned(),
+            dir: None,
+        });
     }
     sort(&mut themes);
     themes
