@@ -13516,7 +13516,7 @@ msgid ""
 "read after the one of Sway Things."
 msgstr ""
 
-#: crates/gui/src/widgets/bar/status.rs
+#: crates/gui/src/widgets/bar/status.rs crates/gui/src/widgets/look_theme.rs
 #: crates/gui/src/widgets/network/add_vpn.rs
 #: crates/gui/src/widgets/network/wireguard.rs
 #: crates/gui/src/widgets/page_view/backup.rs
@@ -15204,6 +15204,73 @@ msgid ""
 "Install dconf, then log in again."
 msgstr ""
 
+#: crates/gui/src/widgets/look_theme.rs
+msgid "The colors are dark. Apps fit them best with the dark style."
+msgstr ""
+
+#: crates/gui/src/widgets/look_theme.rs
+msgid "Use Dark Style"
+msgstr ""
+
+#: crates/gui/src/widgets/look_theme.rs
+msgid "The colors are light. Apps fit them best with the light style."
+msgstr ""
+
+#: crates/gui/src/widgets/look_theme.rs
+msgid "Use Light Style"
+msgstr ""
+
+#: crates/gui/src/widgets/look_theme.rs
+#, rust-format
+msgid "Your own styles in {file} win over the theme in GTK 3 apps"
+msgstr ""
+
+#: crates/gui/src/widgets/look_theme.rs
+msgid ""
+"You have styles of your own for GTK 4 apps. This command adds the colors of "
+"the theme at their end:"
+msgstr ""
+
+#: crates/gui/src/widgets/look_theme.rs
+msgid "Import Theme…"
+msgstr ""
+
+#: crates/gui/src/widgets/look_theme.rs
+msgid "Export Theme…"
+msgstr ""
+
+#: crates/gui/src/widgets/look_theme.rs
+msgid "Themes of Sway Things"
+msgstr ""
+
+#: crates/gui/src/widgets/look_theme.rs
+msgid "Import a Theme"
+msgstr ""
+
+#: crates/gui/src/widgets/look_theme.rs
+#, rust-format
+msgid "The theme wasn’t imported: {error}"
+msgstr ""
+
+#: crates/gui/src/widgets/look_theme.rs
+msgid "Imported the theme"
+msgstr ""
+
+#: crates/gui/src/widgets/look_theme.rs
+msgid "Export the Theme"
+msgstr ""
+
+#: crates/gui/src/widgets/look_theme.rs
+#: crates/gui/src/widgets/page_view/backup.rs
+#: crates/gui/src/widgets/shortcuts/sheet.rs
+msgid "Export"
+msgstr ""
+
+#: crates/gui/src/widgets/look_theme.rs
+#, rust-format
+msgid "The theme couldn’t be exported to {file}: {error}"
+msgstr ""
+
 #: crates/gui/src/widgets/message.rs crates/gui/src/widgets/toast.rs
 #: crates/gui/src/window.rs
 msgid "Dismiss"
@@ -16469,11 +16536,6 @@ msgstr ""
 
 #: crates/gui/src/widgets/page_view/backup.rs
 msgid "Export the Settings"
-msgstr ""
-
-#: crates/gui/src/widgets/page_view/backup.rs
-#: crates/gui/src/widgets/shortcuts/sheet.rs
-msgid "Export"
 msgstr ""
 
 #: crates/gui/src/widgets/page_view/backup.rs

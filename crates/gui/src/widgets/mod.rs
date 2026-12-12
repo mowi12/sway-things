@@ -29,6 +29,7 @@ mod links;
 mod list;
 mod live;
 mod look;
+mod look_theme;
 pub(crate) mod menu;
 pub mod message;
 mod network;

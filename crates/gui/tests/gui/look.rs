@@ -18,7 +18,67 @@ pub(crate) fn check_look() -> Vec<(String, Outcome)> {
             "look: a value GSettings refuses shows under its row".to_owned(),
             check_look_refused(),
         ),
+        (
+            "look: the colors of our theme wait for it and ask for the fitting style".to_owned(),
+            check_own_theme(),
+        ),
     ]
+}
+
+/// While another theme is picked, the settings of Sway Things' own can't be changed; once it is
+/// picked they can, and with its dark colors a note offers the dark style.
+pub(crate) fn check_own_theme() -> Outcome {
+    let fixture = fixture_with_gsettings(
+        SWAY,
+        "version = 1\n",
+        USERS,
+        true,
+        None,
+        None,
+        Some(Box::new(MemoryGSettings::default())),
+    )?;
+    let window = open(&fixture, Page::AppsLookFeel)?;
+    let accent = row(&window, "look.theme.accent")?;
+    ensure(
+        accent
+            .controls()
+            .iter()
+            .all(|control| !control.is_sensitive()),
+        "the accent can be changed without the theme",
+    )?;
+    fixture.model.set(
+        "look.gtk_theme",
+        None,
+        Value::Text("Sway-Things".to_owned()),
+    );
+    wait_for_model(&fixture.model)?;
+    ensure(
+        accent
+            .controls()
+            .iter()
+            .any(gtk::prelude::WidgetExt::is_sensitive),
+        "the accent can't be changed with the theme",
+    )?;
+    let content = window.content().ok_or("  no content pane")?;
+    let button = all::<gtk::Button>(&content)
+        .into_iter()
+        .find(|button| button.label().as_deref() == Some("Use Dark Style"))
+        .ok_or("  no button for the dark style")?;
+    button.emit_clicked();
+    wait_for_model(&fixture.model)?;
+    let state = fixture.model.state().ok_or("  no state")?;
+    ensure(
+        state.get("look.style", None) == Some(&Value::Choice("prefer-dark".to_owned())),
+        "the button doesn't set the dark style",
+    )?;
+    ensure(
+        !all::<gtk::Button>(&content)
+            .iter()
+            .any(|button| button.label().as_deref() == Some("Use Dark Style")),
+        "the note stays with the dark style",
+    )?;
+    window.destroy();
+    Ok(())
 }
 
 /// GSettings without the schema: every write fails.
