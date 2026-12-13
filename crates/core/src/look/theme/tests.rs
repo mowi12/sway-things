@@ -224,6 +224,9 @@ fn the_preview_has_the_rules_of_the_theme_below_its_class_only() {
     assert!(!css.contains('@'), "{css}");
     assert!(!css.contains("/*"));
     assert!(css.contains(".here switch:checked {"));
+    // The user's styles are reset by a rule any other wins over, or a switch has no knob.
+    let reset = css.find(".here * {").unwrap();
+    assert!(reset < css.find(".here switch > slider").unwrap());
     assert!(css.contains(".here box.st-theme-second { background-color: #2aa198; }"));
     assert!(css.contains("border-radius: 8px;"));
     for line in css.lines().filter(|line| line.contains('{')) {

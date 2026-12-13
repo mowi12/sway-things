@@ -40,7 +40,7 @@ use crate::registry::{Registry, Value, windows};
 use crate::state::State;
 use crate::theme::{Accent, NORMAL_TEXT, Rgb, ratio, readable_on, text_on};
 
-use scheme::{meaning, tone};
+use scheme::{lifted, meaning, tone};
 
 /// The first line of every file of the theme.
 const HEADER: &str =
@@ -216,7 +216,18 @@ impl Palette {
         let meaning = |hue: f64| Accent::of(meaning(hue, accent.fill, dark), background);
         Shades {
             background,
-            surface: mixed(0.03),
+            // Content stands out by being lighter: a step up in a dark theme, almost white in a
+            // light one.
+            surface: if dark {
+                mixed(0.03)
+            } else {
+                lifted(background, 0.75)
+            },
+            popover: if dark {
+                raised
+            } else {
+                lifted(background, 0.75)
+            },
             raised,
             hover: mixed(0.11),
             pressed: mixed(0.17),
@@ -237,12 +248,13 @@ impl Palette {
     }
 
     /// Every color of the theme with its name in the rules, for them and for a preview.
-    pub fn colors(&self) -> [(&'static str, Rgb); 20] {
+    pub fn colors(&self) -> [(&'static str, Rgb); 21] {
         let shades = self.shades();
         [
             ("background", shades.background),
             ("surface", shades.surface),
             ("raised", shades.raised),
+            ("popover", shades.popover),
             ("hover", shades.hover),
             ("pressed", shades.pressed),
             ("line", shades.line),
@@ -335,9 +347,14 @@ impl Palette {
         ] {
             rules = rules.replace(name, &color.on_background.to_string());
         }
-        // The rule for a window, for the box that stands for one.
+        // The rule for a window, for the box that stands for one. The user's own styles reach into
+        // the preview too, and one like `* { color: white; }` isn't the theme's: whatever the
+        // rules below don't color takes the window's colors. With one class, it gives way to them.
         let mut out = format!(
-            ".{class} .st-theme-window {{ background-color: {}; color: {}; }}\n",
+            ".{class} .st-theme-window {{ background-color: {}; color: {}; }}\n\
+             .{class} * {{ color: inherit; background-color: transparent; \
+             background-image: none; border-color: transparent; box-shadow: none; \
+             text-shadow: none; }}\n",
             shades.background, shades.text
         );
         for rule in rules.split_inclusive('}') {
@@ -353,7 +370,15 @@ impl Palette {
             out.push_str(body);
             out.push('\n');
         }
-        for (name, color) in colors {
+        out.push_str(&self.swatches(class));
+        out
+    }
+
+    /// The part of [`Palette::preview`] for the boxes and labels with a color of their own,
+    /// enough for a theme in a few strokes.
+    pub fn swatches(&self, class: &str) -> String {
+        let mut out = String::new();
+        for (name, color) in self.colors() {
             for (node, property) in [("box", "background-color"), ("label", "color")] {
                 out.push_str(
                     format!(".{class} {node}.st-theme-{name} {{ {property}: {color}; }}\n")
@@ -374,9 +399,9 @@ impl Palette {
             ("headerbar", shades.background),
             ("sidebar", shades.surface),
             ("secondary_sidebar", shades.background),
-            ("card", shades.raised),
-            ("dialog", shades.raised),
-            ("popover", shades.raised),
+            ("card", shades.popover),
+            ("dialog", shades.popover),
+            ("popover", shades.popover),
             ("overview", shades.surface),
         ] {
             define(&mut out, &format!("{area}_bg_color"), color);
@@ -420,6 +445,8 @@ fn without_comments(css: &str) -> String {
 struct Shades {
     background: Rgb,
     surface: Rgb,
+    /// What floats over a window: menus, popovers, tooltips and dialogs.
+    popover: Rgb,
     raised: Rgb,
     hover: Rgb,
     pressed: Rgb,

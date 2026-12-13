@@ -18,8 +18,19 @@ use crate::theme::{Rgb, ratio, readable_on};
 
 /// Below this a color has no hue to speak of.
 const GRAY: f64 = 0.02;
-/// The least contrast of the main color with the windows: what is selected has to stand out.
-const VISIBLE: f64 = 2.0;
+/// The least contrast of the accent and the second color with the windows: what is selected has
+/// to stand out, and WCAG asks as much of controls.
+const VISIBLE: f64 = 3.0;
+/// The contrast of white text on the accent, a little above what is asked: there white is the
+/// better choice than black, which looks heavy on a strong color.
+const WHITE_READS: f64 = 4.65;
+/// From this lightness on a color is bright (yellow, lime, cyan, a pastel) and takes black text.
+const BRIGHT: f64 = 0.74;
+/// The strongest an accent gets: beyond, it flickers on a dark window and tires on a light one.
+const STRONGEST: f64 = 0.2;
+/// The hue of errors, and how far the second color stays away from it: a red link reads as a
+/// mistake.
+const ERROR: (f64, f64) = (27.0, 28.0);
 
 /// A color in OKLCH.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -148,6 +159,80 @@ impl Lch {
     }
 }
 
+/// The way from the hue `from` to the hue `to` in degrees, the shorter one around.
+fn way(from: f64, to: f64) -> f64 {
+    (to - from + 180.0).rem_euclid(360.0) - 180.0
+}
+
+/// How much of a yellow the hue is, from 0 to 1.
+fn yellowness(hue: f64) -> f64 {
+    (1.0 - way(hue, 100.0).abs() / 40.0).max(0.0)
+}
+
+/// `color` with `lightness`. A yellow that gets darker turns to amber on the way, as paint and
+/// light do: a dark yellow of the same hue is olive.
+fn at_lightness(color: Lch, lightness: f64) -> Lch {
+    let yellow = yellowness(color.hue);
+    let darker = ((color.lightness - lightness) / 0.3).clamp(0.0, 1.0);
+    Lch { lightness, ..color }.turned(-35.0 * yellow * darker)
+}
+
+/// The accent made of `main` on windows with `background`: as close to it as it can be read, with
+/// white text on it, or black on a bright one in a dark theme.
+fn accent(main: Lch, background: Rgb, dark: bool) -> Rgb {
+    let main = Lch {
+        chroma: main.chroma.min(STRONGEST),
+        ..main
+    };
+    if dark && main.lightness >= BRIGHT {
+        return at_lightness(main, main.lightness.min(0.9)).rgb();
+    }
+    let reads = |color: &Rgb| {
+        ratio(Rgb::WHITE, *color) >= WHITE_READS && ratio(*color, background) >= VISIBLE
+    };
+    // Outwards from its own lightness, so the first that reads is the closest.
+    (0..=100)
+        .map(|step| f64::from(step) / 100.0)
+        .flat_map(|off| [main.lightness - off, main.lightness + off])
+        .filter(|lightness| (0.0..=1.0).contains(lightness))
+        .map(|lightness| at_lightness(main, lightness).rgb())
+        .find(reads)
+        .unwrap_or_else(|| readable_on(main.rgb(), background, VISIBLE))
+}
+
+/// The second color, `degrees` around the color wheel from `main`: calmer than the accent, so it
+/// goes with it instead of competing, as light as the style wants it, and no red that reads as an
+/// error.
+fn companion(main: Lch, degrees: f64, dark: bool) -> Rgb {
+    let turned = main.turned(degrees);
+    let (error, clear) = ERROR;
+    let from_error = way(error, turned.hue);
+    let hue = if from_error.abs() < clear {
+        error + clear.copysign(from_error)
+    } else {
+        turned.hue
+    };
+    let (darkest, lightest) = if dark { (0.7, 0.82) } else { (0.5, 0.58) };
+    Lch {
+        lightness: main.lightness.clamp(darkest, lightest),
+        chroma: (main.chroma * 0.8).min(0.14),
+        hue: hue.rem_euclid(360.0),
+    }
+    .rgb()
+}
+
+/// `background` on the way to white by `part`, with less of its tint: where a light theme shows
+/// its content.
+pub(super) fn lifted(background: Rgb, part: f64) -> Rgb {
+    let color = Lch::from(background);
+    Lch {
+        lightness: color.lightness + (1.0 - color.lightness) * part,
+        chroma: color.chroma * (1.0 - part),
+        ..color
+    }
+    .rgb()
+}
+
 /// `color` as a setting stores it.
 fn stored(color: Rgb) -> Color {
     #[expect(
@@ -183,12 +268,13 @@ pub(super) fn meaning(hue: f64, accent: Rgb, dark: bool) -> Rgb {
     let towards = if accent.chroma < GRAY {
         0.0
     } else {
-        // The shorter way around, at most 8 degrees of it.
-        let way = (accent.hue - hue + 180.0).rem_euclid(360.0) - 180.0;
-        (way * 0.1).clamp(-8.0, 8.0)
+        // At most 8 degrees of the way.
+        (way(hue, accent.hue) * 0.1).clamp(-8.0, 8.0)
     };
+    // Red fills the button that deletes: dark enough for white text in either style.
+    let red = way(hue, ERROR.0).abs() < 1.0;
     Lch {
-        lightness: if dark { 0.68 } else { 0.55 },
+        lightness: if dark && !red { 0.68 } else { 0.55 },
         chroma: 0.17,
         hue,
     }
@@ -239,55 +325,114 @@ pub struct Recipe {
     pub corners: i64,
 }
 
+/// The lightness of the windows and of the text.
+fn lightness(dark: bool, contrast: Contrast) -> (f64, f64) {
+    match (dark, contrast) {
+        (true, Contrast::Soft) => (0.27, 0.88),
+        (true, Contrast::Normal) => (0.205, 0.93),
+        (true, Contrast::Strong) => (0.14, 0.98),
+        (false, Contrast::Soft) => (0.925, 0.34),
+        (false, Contrast::Normal) => (0.955, 0.25),
+        (false, Contrast::Strong) => (0.985, 0.15),
+    }
+}
+
+/// The chroma of the windows with all of the tint.
+fn strongest_tint(hue: f64, dark: bool) -> f64 {
+    if dark {
+        // A dark yellow is mud: much less of it.
+        let muddy = (1.0 - way(hue, 95.0).abs() / 60.0).max(0.0);
+        0.06 * (1.0 - 0.65 * muddy)
+    } else {
+        0.04
+    }
+}
+
+/// How much of a main color with `chroma` reaches the windows with all of the tint, from 0 to 1.
+/// A gray one has no hue, and it isn't to bring one in.
+fn carried(chroma: f64) -> f64 {
+    (chroma / 0.1).min(1.0)
+}
+
 impl Recipe {
+    /// The recipe closest to `palette`, to go on from a theme there is. Its colors are taken as
+    /// they are: the accent as the main color and the second one as the user's own.
+    pub fn of(palette: &Palette) -> Self {
+        let background = Lch::from(Rgb::from(palette.background));
+        let accent = Lch::from(Rgb::from(palette.accent));
+        let dark = palette.is_dark();
+        let off = |contrast: Contrast| (lightness(dark, contrast).0 - background.lightness).abs();
+        let contrast = [Contrast::Soft, Contrast::Strong].into_iter().fold(
+            Contrast::Normal,
+            |best, contrast| {
+                if off(contrast) < off(best) {
+                    contrast
+                } else {
+                    best
+                }
+            },
+        );
+        let tint = if accent.chroma < GRAY {
+            0.0
+        } else {
+            background.chroma / (strongest_tint(accent.hue, dark) * carried(accent.chroma))
+        };
+        #[expect(
+            clippy::cast_possible_truncation,
+            clippy::cast_sign_loss,
+            reason = "clamped to 0..=20 first"
+        )]
+        let tint = (tint * 20.0).round().clamp(0.0, 20.0) as u32 * 5;
+        Self {
+            main: palette.accent,
+            harmony: if palette.second == palette.accent {
+                Harmony::Same
+            } else {
+                Harmony::Own(palette.second)
+            },
+            dark,
+            tint,
+            contrast,
+            corners: palette.corners,
+        }
+    }
+
     /// The theme's colors.
     pub fn palette(&self) -> Palette {
         let main = Lch::from(Rgb::from(self.main));
-        // A gray main color has no hue, and it isn't to bring one in.
-        let strength = f64::from(self.tint.min(100)) / 100.0 * (main.chroma / 0.1).min(1.0);
-        let (window, text) = match (self.dark, self.contrast) {
-            (true, Contrast::Soft) => (0.27, 0.88),
-            (true, Contrast::Normal) => (0.205, 0.93),
-            (true, Contrast::Strong) => (0.14, 0.98),
-            (false, Contrast::Soft) => (0.93, 0.34),
-            (false, Contrast::Normal) => (0.965, 0.25),
-            (false, Contrast::Strong) => (0.995, 0.15),
-        };
+        let strength = f64::from(self.tint.min(100)) / 100.0 * carried(main.chroma);
+        let (window, text) = lightness(self.dark, self.contrast);
+        // A hint of yellow in gray looks green; of amber, warm.
+        let warm = main.turned(-30.0 * yellowness(main.hue)).hue;
         let tinted = |lightness: f64, chroma: f64| {
             Lch {
                 lightness,
                 chroma: chroma * strength,
-                hue: main.hue,
+                hue: warm,
             }
             .rgb()
         };
-        let background = tinted(window, if self.dark { 0.06 } else { 0.04 });
+        let background = tinted(window, strongest_tint(main.hue, self.dark));
+        let accent = stored(accent(main, background, self.dark));
+        let visible = |color: Rgb| stored(readable_on(color, background, VISIBLE));
         let turned = |degrees: f64| {
             if main.chroma < GRAY {
-                self.main
+                accent
             } else {
-                stored(main.turned(degrees).rgb())
-            }
-        };
-        let visible = |color: Color| {
-            let color = color.opaque();
-            if ratio(color.into(), background) >= VISIBLE {
-                color
-            } else {
-                stored(readable_on(color.into(), background, VISIBLE))
+                visible(companion(main, degrees, self.dark))
             }
         };
         Palette {
             background: stored(background),
             text: stored(tinted(text, 0.03)),
-            accent: visible(self.main),
-            second: visible(match self.harmony {
-                Harmony::Same => self.main,
+            accent,
+            second: match self.harmony {
+                Harmony::Same => accent,
                 Harmony::Neighbor => turned(40.0),
                 Harmony::Third => turned(120.0),
                 Harmony::Opposite => turned(180.0),
-                Harmony::Own(color) => color,
-            }),
+                Harmony::Own(color) => visible(color.into()),
+            },
             corners: self.corners,
         }
     }
@@ -296,7 +441,7 @@ impl Recipe {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::theme::NORMAL_TEXT;
+    use crate::theme::{NORMAL_TEXT, text_on};
 
     const MAINS: [Color; 7] = [
         Color::rgb(0xb1, 0x62, 0xd5),
@@ -359,7 +504,8 @@ mod tests {
                 ..recipe(main)
             }
             .palette();
-            assert_eq!(palette.accent, main);
+            // As the main color, a little darker for white text.
+            assert!(apart(hue(palette.accent), hue(main)) < 3.0);
             let found = apart(hue(palette.second), hue(main));
             assert!((found - degrees).abs() < 3.0, "{harmony:?}: {found}");
         }
@@ -400,6 +546,102 @@ mod tests {
                     }
                 }
             }
+        }
+    }
+
+    #[test]
+    fn a_strong_accent_takes_white_text_and_a_bright_one_black() {
+        let fill = |main: Color, dark: bool| {
+            let palette = Recipe {
+                dark,
+                ..recipe(main)
+            }
+            .palette();
+            let fill = Rgb::from(palette.accent);
+            (text_on(fill), Lch::from(fill))
+        };
+        for main in [MAINS[0], MAINS[2], MAINS[3], Color::rgb(0xff, 0, 0)] {
+            for dark in [true, false] {
+                let (text, color) = fill(main, dark);
+                assert_eq!(text, Rgb::WHITE, "{main}");
+                assert!(color.chroma < STRONGEST + 0.01, "{main}: {color:?}");
+            }
+        }
+        // Yellow stays yellow in a dark theme, and is amber, not olive, in a light one.
+        let (text, color) = fill(MAINS[1], true);
+        assert_eq!(text, Rgb::BLACK);
+        assert!(apart(color.hue, 100.0) < 10.0, "{color:?}");
+        let (text, color) = fill(MAINS[1], false);
+        assert_eq!(text, Rgb::WHITE);
+        assert!((50.0..80.0).contains(&color.hue), "{color:?}");
+    }
+
+    #[test]
+    fn the_second_color_is_never_the_red_of_errors() {
+        for degrees in 0..72 {
+            let main = Lch {
+                lightness: 0.6,
+                chroma: 0.15,
+                hue: f64::from(degrees) * 5.0,
+            };
+            for harmony in [Harmony::Neighbor, Harmony::Third, Harmony::Opposite] {
+                for dark in [true, false] {
+                    let palette = Recipe {
+                        harmony,
+                        dark,
+                        ..recipe(stored(main.rgb()))
+                    }
+                    .palette();
+                    let second = Lch::from(Rgb::from(palette.second));
+                    assert!(apart(second.hue, ERROR.0) > 20.0, "{main:?}: {second:?}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_theme_is_taken_up_where_it_is() {
+        for main in [MAINS[0], MAINS[3]] {
+            for dark in [true, false] {
+                for contrast in [Contrast::Soft, Contrast::Normal, Contrast::Strong] {
+                    let made = Recipe {
+                        dark,
+                        contrast,
+                        tint: 60,
+                        ..recipe(main)
+                    };
+                    let again = Recipe::of(&made.palette());
+                    assert_eq!((again.dark, again.contrast), (dark, contrast));
+                    assert_eq!(again.harmony, Harmony::Same);
+                    // Almost white has no room for the tint asked for.
+                    if dark || contrast != Contrast::Strong {
+                        assert!(again.tint.abs_diff(60) <= 10, "{made:?}: {again:?}");
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_muted_theme_keeps_its_tint_however_often_it_is_taken_up() {
+        // A chroma of about 0.05, half of what brings all of the tint in.
+        let muted = Color::rgb(0x70, 0x80, 0x98);
+        for dark in [true, false] {
+            let made = Recipe {
+                dark,
+                tint: 80,
+                ..recipe(muted)
+            }
+            .palette();
+            let mut palette = made;
+            for _ in 0..5 {
+                palette = Recipe::of(&palette).palette();
+            }
+            let chroma = |palette: &Palette| Lch::from(Rgb::from(palette.background)).chroma;
+            assert!(
+                (chroma(&palette) - chroma(&made)).abs() < 0.003,
+                "{made:?}: {palette:?}"
+            );
         }
     }
 

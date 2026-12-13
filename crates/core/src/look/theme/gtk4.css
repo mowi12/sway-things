@@ -48,7 +48,7 @@ treeview.view > header > button:not(.flat):not(.titlebutton) {
 popover.background > contents,
 popover.background > arrow,
 tooltip.background {
-    background-color: @st_raised;
+    background-color: @st_popover;
     border-color: @st_line;
     color: @st_text;
 }

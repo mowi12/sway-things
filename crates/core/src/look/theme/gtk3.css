@@ -54,7 +54,7 @@ menu,
 popover.background,
 .csd popover.background,
 tooltip.background {
-    background-color: @st_raised;
+    background-color: @st_popover;
     border-color: @st_line;
     color: @st_text;
 }

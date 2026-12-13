@@ -61,11 +61,17 @@ its own (`look.theme.*`) or those stored for the windows; every other shade is c
 - **The shades** (`theme::scheme`) are calculated in OKLCH, where equal steps look equal: lightness, strength and hue go
   evenly from the background to the text, so a tinted window, its raised parts and its lines keep one hue. A color sRGB
   doesn't have gets weaker, not lighter or of another hue. Red, yellow and green for errors, warnings and success are
-  turned at most 8 degrees towards the accent. Text that would be below 4.5:1 is shifted until it reaches it.
-- **A palette from one color:** `Recipe::palette` puts the second color 40, 120 or 180 degrees away on the color wheel,
-  and gives the windows and the text some of the main color's hue. A main color too close to the windows is shifted to
-  2:1, so a selection stands out.
+  turned at most 8 degrees towards the accent. Text that would be below 4.5:1 is shifted until it reaches it. In a dark
+  theme content is a step lighter than the window, in a light one almost white (`scheme::lifted`).
+- **A palette from one color:** `Recipe::palette` makes the accent as close to the main color as it works: at least 3:1
+  against the windows, with white text on it at 4.5:1, or black text on a bright one in a dark theme, and not stronger
+  than a chroma of 0.2, beyond which it flickers. A yellow that has to get darker turns to amber instead of olive. The
+  second color is 40, 120 or 180 degrees away on the color wheel, calmer than the accent, and at least 28 degrees from
+  the red of errors. The windows and the text get some of the main color's hue, less of a yellow in a dark theme, where
+  it looks muddy. `Recipe::of` finds the recipe closest to a theme there is.
 - **The preview** in the dialog uses the rules of the GTK 4 theme itself, limited to the preview (`Palette::preview`).
+  The user's `gtk.css` applies to it too, so a first rule resets the colors of everything in it: otherwise
+  `* { color: white; }`, common in dark setups, gives white text on a light theme.
 
 - **Files:** while `look.gtk_theme` names it, the participant `GtkTheme` keeps `index.theme`, `gtk-3.0/gtk.css`,
   `gtk-4.0/gtk.css` and `libadwaita.css` in `$XDG_DATA_HOME/themes/Sway-Things`, and removes them when another theme is
