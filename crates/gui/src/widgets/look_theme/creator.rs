@@ -1,9 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Sway Things contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! The dialog of _Create Theme…_: one main color, how the second one goes with it, and four
-//! choices about the windows. Beside them, real widgets and every shade show the theme as it
-//! will be ([`Recipe`]). Nothing changes before _Use Theme_.
+//! The dialog of _Create Theme…_: one main color and a few finished themes made from it, to pick
+//! one with a click ([`SUGGESTIONS`]). Below, how the second color goes with the main one, and
+//! four choices about the windows, to go on from there. Beside them, real widgets and every shade
+//! show the theme as it will be ([`Recipe`]). Nothing changes before _Use Theme_.
 
 use std::rc::Rc;
 
@@ -22,11 +23,86 @@ use crate::widgets::dialog::{self, Width};
 
 /// What the second color can be, in the order of [`Form::recipe`].
 const HARMONIES: [Msg; 5] = [
-    msg!("Same as the main color"),
+    msg!("The same"),
     msg!("Related"),
     msg!("Lively"),
     msg!("Opposite"),
-    msg!("Your own color"),
+    msg!("Your own"),
+];
+/// A finished theme to pick: what it is called, and everything about it but the main color.
+struct Suggestion {
+    name: Msg,
+    harmony: Harmony,
+    dark: bool,
+    tint: u32,
+    contrast: Contrast,
+    corners: i64,
+}
+
+impl Suggestion {
+    /// The theme made from `main`.
+    fn recipe(&self, main: Color) -> Recipe {
+        Recipe {
+            main,
+            harmony: self.harmony,
+            dark: self.dark,
+            tint: self.tint,
+            contrast: self.contrast,
+            corners: self.corners,
+        }
+    }
+}
+
+/// The finished themes: four dark ones and two light ones, each with a character of its own.
+const SUGGESTIONS: [Suggestion; 6] = [
+    Suggestion {
+        name: msg!("Calm"),
+        harmony: Harmony::Neighbor,
+        dark: true,
+        tint: 30,
+        contrast: Contrast::Normal,
+        corners: 8,
+    },
+    Suggestion {
+        name: msg!("Midnight"),
+        harmony: Harmony::Same,
+        dark: true,
+        tint: 60,
+        contrast: Contrast::Strong,
+        corners: 10,
+    },
+    Suggestion {
+        name: msg!("Dusk"),
+        harmony: Harmony::Neighbor,
+        dark: true,
+        tint: 70,
+        contrast: Contrast::Soft,
+        corners: 12,
+    },
+    Suggestion {
+        name: msg!("Vivid"),
+        harmony: Harmony::Third,
+        dark: true,
+        tint: 10,
+        contrast: Contrast::Normal,
+        corners: 6,
+    },
+    Suggestion {
+        name: msg!("Paper"),
+        harmony: Harmony::Neighbor,
+        dark: false,
+        tint: 40,
+        contrast: Contrast::Normal,
+        corners: 8,
+    },
+    Suggestion {
+        name: msg!("Fresh"),
+        harmony: Harmony::Opposite,
+        dark: false,
+        tint: 20,
+        contrast: Contrast::Strong,
+        corners: 12,
+    },
 ];
 /// The colors in the strip below the preview.
 const SHADES: [&str; 14] = [
@@ -58,6 +134,8 @@ struct Form {
     provider: gtk::CssProvider,
     /// The class of the preview.
     class: String,
+    /// The cards of [`SUGGESTIONS`] with the class of each.
+    cards: Vec<(gtk::Button, String)>,
 }
 
 /// Opens the dialog over the window of `from`, starting with the colors of `current`. `done` gets
@@ -72,6 +150,7 @@ pub fn open(from: &gtk::Button, current: &Palette, done: impl Fn(Palette) + 'sta
 
     let content = dialog::content();
     content.append(&dialog::heading(title));
+    content.append(&form.top());
     let columns = gtk::Box::new(gtk::Orientation::Horizontal, 24);
     columns.append(&form.controls());
     columns.append(&preview(&form.class));
@@ -118,13 +197,13 @@ impl Form {
             scale.set_width_request(150);
             scale
         };
-        let same = current.second == current.accent;
+        let start = Recipe::of(current);
         let form = Self {
             main: color_button(current.accent),
             harmony: choice(&HARMONIES),
             own: color_button(current.second),
             style: choice(&[msg!("Dark"), msg!("Light")]),
-            tint: scale(100.0, 5.0, 40.0),
+            tint: scale(100.0, 5.0, f64::from(start.tint)),
             contrast: choice(&[msg!("Soft"), msg!("Normal"), msg!("Strong")]),
             #[expect(
                 clippy::cast_precision_loss,
@@ -133,11 +212,33 @@ impl Form {
             corners: scale(16.0, 1.0, current.corners as f64),
             provider: provider_for(window),
             class: fresh_class("st-theme-preview"),
+            cards: SUGGESTIONS.iter().map(card).collect(),
         };
-        form.harmony.set_selected(if same { 0 } else { 4 });
-        form.style.set_selected(u32::from(!current.is_dark()));
-        form.contrast.set_selected(1);
+        form.show(&start);
         form
+    }
+
+    /// Sets every control but the main color to `recipe`.
+    fn show(&self, recipe: &Recipe) {
+        self.harmony.set_selected(match recipe.harmony {
+            Harmony::Same => 0,
+            Harmony::Neighbor => 1,
+            Harmony::Third => 2,
+            Harmony::Opposite => 3,
+            Harmony::Own(_) => 4,
+        });
+        self.style.set_selected(u32::from(!recipe.dark));
+        self.tint.set_value(f64::from(recipe.tint));
+        self.contrast.set_selected(match recipe.contrast {
+            Contrast::Soft => 0,
+            Contrast::Normal => 1,
+            Contrast::Strong => 2,
+        });
+        #[expect(
+            clippy::cast_precision_loss,
+            reason = "the radius is a small number of pixels"
+        )]
+        self.corners.set_value(recipe.corners as f64);
     }
 
     /// What the controls say.
@@ -193,13 +294,48 @@ impl Form {
             let refresh = refresh.clone();
             scale.connect_value_changed(move |_| refresh());
         }
+        for ((card, _), suggestion) in self.cards.iter().zip(&SUGGESTIONS) {
+            let form = Rc::downgrade(self);
+            card.connect_clicked(move |_| {
+                if let Some(form) = form.upgrade() {
+                    form.show(&suggestion.recipe(color_of(&form.main)));
+                }
+            });
+        }
     }
 
     /// Shows the theme of the controls in the preview.
     fn refresh(&self) {
         self.own.set_visible(self.harmony.selected() == 4);
-        self.provider
-            .load_from_string(&self.recipe().palette().preview(&self.class));
+        let mut css = self.recipe().palette().preview(&self.class);
+        let main = color_of(&self.main);
+        for ((_, class), suggestion) in self.cards.iter().zip(&SUGGESTIONS) {
+            css.push_str(&suggestion.recipe(main).palette().swatches(class));
+        }
+        self.provider.load_from_string(&css);
+    }
+
+    /// The main color, and the finished themes made from it.
+    fn top(&self) -> gtk::Box {
+        let label = gtk::Label::new(Some(tr(msg!("Main color"))));
+        label.set_mnemonic_widget(Some(&self.main));
+        name(&self.main, tr(msg!("Main color")));
+        let hint = gtk::Label::new(Some(tr(msg!("Pick a color, then a theme made from it"))));
+        hint.add_css_class(style::DIM);
+        let color = gtk::Box::new(gtk::Orientation::Horizontal, 12);
+        color.append(&label);
+        color.append(&self.main);
+        color.append(&hint);
+        let cards = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+        cards.set_homogeneous(true);
+        for (card, _) in &self.cards {
+            cards.append(card);
+        }
+        let top = gtk::Box::new(gtk::Orientation::Vertical, 12);
+        top.set_margin_bottom(8);
+        top.append(&color);
+        top.append(&cards);
+        top
     }
 
     /// The controls with their names.
@@ -208,16 +344,13 @@ impl Form {
         grid.set_row_spacing(12);
         grid.set_column_spacing(16);
         grid.set_valign(gtk::Align::Start);
+        // As wide as with any choice, so the preview doesn't move.
+        grid.set_size_request(316, -1);
         let second = gtk::Box::new(gtk::Orientation::Horizontal, 8);
         second.append(&self.harmony);
         second.append(&self.own);
         name(&self.own, tr(msg!("Your own color")));
-        let rows: [(Msg, &gtk::Widget, &gtk::Widget); 6] = [
-            (
-                msg!("Main color"),
-                self.main.upcast_ref(),
-                self.main.upcast_ref(),
-            ),
+        let rows: [(Msg, &gtk::Widget, &gtk::Widget); 5] = [
             (
                 msg!("Second color"),
                 second.upcast_ref(),
@@ -255,6 +388,43 @@ impl Form {
         }
         grid
     }
+}
+
+/// The card of `suggestion`, a window in a few strokes over its name, and the class of its colors.
+fn card(suggestion: &Suggestion) -> (gtk::Button, String) {
+    let class = fresh_class("st-theme-card");
+    let block = |color: &str, width: i32| {
+        let block = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+        block.add_css_class(&format!("st-theme-{color}"));
+        block.add_css_class("st-theme-block");
+        block.set_size_request(width, 10);
+        block
+    };
+    let letters = gtk::Label::new(Some("Aa"));
+    letters.add_css_class("st-theme-text");
+    letters.set_xalign(0.0);
+    let colors = gtk::Box::new(gtk::Orientation::Horizontal, 4);
+    colors.append(&block("accent", 30));
+    colors.append(&block("second", 14));
+    colors.append(&block("pressed", 14));
+    let sheet = gtk::Box::new(gtk::Orientation::Vertical, 8);
+    sheet.add_css_class("st-theme-background");
+    sheet.add_css_class("st-theme-sheet");
+    sheet.append(&letters);
+    sheet.append(&colors);
+    let theme = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    theme.add_css_class(&class);
+    theme.append(&sheet);
+    let title = tr(suggestion.name);
+    let content = gtk::Box::new(gtk::Orientation::Vertical, 4);
+    content.append(&theme);
+    content.append(&gtk::Label::new(Some(title)));
+    let button = gtk::Button::new();
+    button.add_css_class("flat");
+    button.add_css_class("st-theme-suggestion");
+    button.set_child(Some(&content));
+    name(&button, title);
+    (button, class)
 }
 
 /// Names `control` for screen readers.

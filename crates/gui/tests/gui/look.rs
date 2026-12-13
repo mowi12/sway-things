@@ -26,6 +26,10 @@ pub(crate) fn check_look() -> Vec<(String, Outcome)> {
             check_own_theme(),
         ),
         (
+            "look: the preview of a theme keeps the user's own styles out".to_owned(),
+            check_theme_preview(),
+        ),
+        (
             "look: a theme is created from a main color and can be undone".to_owned(),
             check_theme_creator(
                 std::env::var_os("SWAY_THINGS_SCREENSHOTS")
@@ -92,6 +96,85 @@ pub(crate) fn check_own_theme() -> Outcome {
     Ok(())
 }
 
+/// The open dialog of _Create Theme…_.
+fn creator() -> Option<gtk::Window> {
+    gtk::Window::list_toplevels()
+        .into_iter()
+        .filter_map(|window| window.downcast::<gtk::Window>().ok())
+        .find(|window| window.has_css_class("st-theme-creator"))
+}
+
+/// Opens the dialog of _Create Theme…_ from `content`, picks a light theme, and names the white
+/// texts of its preview.
+fn white_in_light_preview(content: &gtk::Widget) -> Result<Vec<String>, String> {
+    button_labeled(content, "Create Theme…")
+        .ok_or("  no button to create a theme")?
+        .emit_clicked();
+    run_until(Duration::from_secs(5), || creator().is_some());
+    let dialog = creator().ok_or("  no dialog to create a theme")?;
+    // Of the finished themes, a light one.
+    let suggestions = all::<gtk::Button>(dialog.upcast_ref())
+        .into_iter()
+        .filter(|button| button.has_css_class("st-theme-suggestion"))
+        .collect::<Vec<_>>();
+    suggestions
+        .get(4)
+        .ok_or("  no finished themes")?
+        .emit_clicked();
+    settle(&dialog)?;
+    wait_for_paint(&dialog)?;
+    let place = all::<gtk::Box>(dialog.upcast_ref())
+        .into_iter()
+        .find(|place| place.has_css_class("st-theme-window"))
+        .ok_or("  no preview")?;
+    let white = all::<gtk::Label>(place.upcast_ref())
+        .into_iter()
+        .filter(|label| {
+            let color = label.color();
+            color.red() + color.green() + color.blue() > 2.9
+        })
+        .map(|label| label.text().to_string())
+        .collect::<Vec<_>>();
+    dialog.destroy();
+    Ok(white)
+}
+
+/// The user's own styles reach into the preview of the dialog, and stay out of what it shows.
+pub(crate) fn check_theme_preview() -> Outcome {
+    let fixture = fixture_with_gsettings(
+        SWAY,
+        "version = 1\n",
+        USERS,
+        true,
+        None,
+        None,
+        Some(Box::new(MemoryGSettings::default())),
+    )?;
+    let window = open(&fixture, Page::AppsLookFeel)?;
+    let content = window.content().ok_or("  no content pane")?;
+    // Styles of the user's own that give every widget light text, as dark setups have them.
+    let users = gtk::CssProvider::new();
+    users.load_from_string("* { color: #ffffff; } button { background: #222222; }");
+    let display = gtk::gdk::Display::default().ok_or("  no display")?;
+    gtk::style_context_add_provider_for_display(
+        &display,
+        &users,
+        gtk::STYLE_PROVIDER_PRIORITY_USER,
+    );
+    let light = white_in_light_preview(&content);
+    gtk::style_context_remove_provider_for_display(&display, &users);
+    let light = light?;
+    // Only what stands on the accent or on red is white.
+    ensure(
+        light
+            .iter()
+            .all(|text| ["Music", "Save", "Delete"].contains(&text.as_str())),
+        &format!("  the user's white text reaches the light preview: {light:?}"),
+    )?;
+    window.destroy();
+    Ok(())
+}
+
 /// _Create Theme…_ makes the colors of one main color, and only _Use Theme_ stores them: then the
 /// theme is on, and _Undo_ takes it back. Saves the dialog to `screenshots`, in dark and light.
 pub(crate) fn check_theme_creator(screenshots: Option<&Path>) -> Outcome {
@@ -106,12 +189,6 @@ pub(crate) fn check_theme_creator(screenshots: Option<&Path>) -> Outcome {
     )?;
     let window = open(&fixture, Page::AppsLookFeel)?;
     let content = window.content().ok_or("  no content pane")?;
-    let creator = || {
-        gtk::Window::list_toplevels()
-            .into_iter()
-            .filter_map(|window| window.downcast::<gtk::Window>().ok())
-            .find(|window| window.has_css_class("st-theme-creator"))
-    };
     let opened = || -> Result<gtk::Window, String> {
         button_labeled(&content, "Create Theme…")
             .ok_or("  no button to create a theme")?

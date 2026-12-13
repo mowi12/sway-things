@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-14 07:41+0100\n"
+"POT-Creation-Date: 2026-12-14 07:42+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -15250,9 +15250,15 @@ msgid "Your own styles in {file} win over the theme in GTK 3 apps"
 msgstr ""
 
 #: crates/gui/src/widgets/look_theme.rs
-msgid ""
-"You have styles of your own for GTK 4 apps. This command adds the colors of "
-"the theme at their end:"
+msgid "Show Command"
+msgstr ""
+
+#: crates/gui/src/widgets/look_theme.rs
+msgid "Your own styles in gtk.css win over the theme"
+msgstr ""
+
+#: crates/gui/src/widgets/look_theme.rs
+msgid "For GTK 4 apps, this command adds the colors of the theme to them"
 msgstr ""
 
 #: crates/gui/src/widgets/look_theme.rs
@@ -15300,7 +15306,7 @@ msgid "The theme couldn’t be exported to {file}: {error}"
 msgstr ""
 
 #: crates/gui/src/widgets/look_theme/creator.rs
-msgid "Same as the main color"
+msgid "The same"
 msgstr ""
 
 #: crates/gui/src/widgets/look_theme/creator.rs
@@ -15316,7 +15322,32 @@ msgid "Opposite"
 msgstr ""
 
 #: crates/gui/src/widgets/look_theme/creator.rs
-msgid "Your own color"
+msgid "Your own"
+msgstr ""
+
+#: crates/gui/src/widgets/look_theme/creator.rs
+msgid "Calm"
+msgstr ""
+
+#: crates/gui/src/widgets/look_theme/creator.rs
+msgid "Midnight"
+msgstr ""
+
+#: crates/gui/src/widgets/look_theme/creator.rs
+msgid "Dusk"
+msgstr ""
+
+#: crates/gui/src/widgets/look_theme/creator.rs
+msgid "Vivid"
+msgstr ""
+
+#: crates/gui/src/widgets/look_theme/creator.rs
+#: crates/gui/src/widgets/region/language.rs
+msgid "Paper"
+msgstr ""
+
+#: crates/gui/src/widgets/look_theme/creator.rs
+msgid "Fresh"
 msgstr ""
 
 #: crates/gui/src/widgets/look_theme/creator.rs
@@ -15341,6 +15372,14 @@ msgstr ""
 
 #: crates/gui/src/widgets/look_theme/creator.rs
 msgid "Main color"
+msgstr ""
+
+#: crates/gui/src/widgets/look_theme/creator.rs
+msgid "Pick a color, then a theme made from it"
+msgstr ""
+
+#: crates/gui/src/widgets/look_theme/creator.rs
+msgid "Your own color"
 msgstr ""
 
 #: crates/gui/src/widgets/look_theme/creator.rs
@@ -17672,10 +17711,6 @@ msgstr ""
 
 #: crates/gui/src/widgets/region/language.rs
 msgid "Money"
-msgstr ""
-
-#: crates/gui/src/widgets/region/language.rs
-msgid "Paper"
 msgstr ""
 
 #: crates/gui/src/widgets/region/language.rs

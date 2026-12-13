@@ -40,10 +40,10 @@ pub fn below(model: &Model, row: &SettingRow) -> Vec<gtk::Widget> {
     }
     let root = gtk::Box::new(gtk::Orientation::Vertical, 8);
     root.add_css_class("st-own-theme");
-    root.append(&notes(model, &root));
     let transfer = Transfer::new(model);
     root.append(&transfer.buttons(model));
     root.append(transfer.toast.widget());
+    root.append(&notes(model, &root));
     vec![root.upcast()]
 }
 
@@ -154,7 +154,9 @@ fn fill(notes: &gtk::Box, model: &Model, shown: &Shown) {
         ));
         notes.append(&message::line(Kind::Info, tr(text), &[&button]));
     }
-    if let Some(path) = &shown.styles.gtk3 {
+    if let Some(command) = &shown.styles.gtk4_command {
+        notes.append(&own_styles(command));
+    } else if let Some(path) = &shown.styles.gtk3 {
         notes.append(&message::new(
             Kind::Info,
             trf(
@@ -163,19 +165,33 @@ fn fill(notes: &gtk::Box, model: &Model, shown: &Shown) {
             ),
         ));
     }
-    if let Some(command) = &shown.styles.gtk4_command {
-        let text = crate::widgets::text::wrapped(tr(msg!(
-            "You have styles of your own for GTK 4 apps. This command adds the colors of the \
-             theme at their end:"
-        )));
-        let block = CopyBlock::command(command);
-        notes.append(&message::framed(
-            Kind::Info,
-            &message::blocks(&[text.upcast_ref(), block.widget().upcast_ref()]),
-            &[],
-        ));
-    }
     notes.set_visible(notes.first_child().is_some());
+}
+
+/// One line about the user's own styles, and `command`, which adds the colors to them, once it is
+/// asked for.
+fn own_styles(command: &str) -> gtk::Box {
+    let show = gtk::ToggleButton::with_label(tr(msg!("Show Command")));
+    let text = msg!("Your own styles in gtk.css win over the theme");
+    let line = message::line(Kind::Info, tr(text), &[show.upcast_ref()]);
+    let about = crate::widgets::text::wrapped(tr(msg!(
+        "For GTK 4 apps, this command adds the colors of the theme to them"
+    )));
+    about.add_css_class(crate::style::DIM);
+    let more = message::blocks(&[
+        about.upcast_ref(),
+        CopyBlock::command(command).widget().upcast_ref(),
+    ]);
+    more.set_margin_top(8);
+    let revealer = gtk::Revealer::new();
+    revealer.set_child(Some(&more));
+    show.bind_property("active", &revealer, "reveal-child")
+        .sync_create()
+        .build();
+    let root = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    root.append(&line);
+    root.append(&revealer);
+    root
 }
 
 /// Creating, importing and exporting a theme.
@@ -292,9 +308,17 @@ impl Transfer {
         }
     }
 
-    /// Makes the theme `palette` and turns it on, says `done` and offers _Undo_.
+    /// Makes the theme `palette` and turns it on, with the style that fits it: apps draw what the
+    /// theme doesn't reach in that style, and light text on a light theme can't be read. Says
+    /// `done` and offers _Undo_.
     fn apply(&self, model: &Model, palette: &Palette, done: &str) {
-        let settings = palette.settings();
+        let style = if palette.is_dark() {
+            "prefer-dark"
+        } else {
+            "prefer-light"
+        };
+        let mut settings = palette.settings().to_vec();
+        settings.push((STYLE, Value::Choice(style.to_owned())));
         let before = settings
             .iter()
             .filter_map(|(key, _)| {
