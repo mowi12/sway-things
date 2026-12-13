@@ -4,7 +4,8 @@
 //! The dialog of _Create Theme…_: one main color and a few finished themes made from it, to pick
 //! one with a click ([`SUGGESTIONS`]). Below, how the second color goes with the main one, and
 //! four choices about the windows, to go on from there. Beside them, real widgets and every shade
-//! show the theme as it will be ([`Recipe`]). Nothing changes before _Use Theme_.
+//! show the theme as it will be ([`Recipe`]). The windows around the apps get its colors too,
+//! unless that is switched off. Nothing changes before _Use Theme_.
 
 use std::rc::Rc;
 
@@ -131,6 +132,8 @@ struct Form {
     tint: gtk::Scale,
     contrast: gtk::DropDown,
     corners: gtk::Scale,
+    /// Whether the title bars and borders of the windows get the colors too.
+    windows: gtk::CheckButton,
     provider: gtk::CssProvider,
     /// The class of the preview.
     class: String,
@@ -139,12 +142,19 @@ struct Form {
 }
 
 /// Opens the dialog over the window of `from`, starting with the colors of `current`. `done` gets
-/// the new theme.
-pub fn open(from: &gtk::Button, current: &Palette, done: impl Fn(Palette) + 'static) {
+/// the new theme, and whether the windows get its colors too, which is only asked with `windows`.
+pub fn open(
+    from: &gtk::Button,
+    current: &Palette,
+    windows: bool,
+    done: impl Fn(Palette, bool) + 'static,
+) {
     let title = tr(msg!("Create a Theme"));
     let window = window(from.upcast_ref(), title, Width::ExtraLarge.pixels(), -1);
     window.add_css_class("st-theme-creator");
     let form = Rc::new(Form::new(&window, current));
+    form.windows.set_active(windows);
+    form.windows.set_visible(windows);
     form.refresh();
     form.connect();
 
@@ -153,7 +163,7 @@ pub fn open(from: &gtk::Button, current: &Palette, done: impl Fn(Palette) + 'sta
     content.append(&form.top());
     let columns = gtk::Box::new(gtk::Orientation::Horizontal, 24);
     columns.append(&form.controls());
-    columns.append(&preview(&form.class));
+    columns.append(&preview(&form.class, &form.windows));
     content.append(&columns);
 
     let cancel = gtk::Button::with_label(tr(msg!("Cancel")));
@@ -171,7 +181,7 @@ pub fn open(from: &gtk::Button, current: &Palette, done: impl Fn(Palette) + 'sta
         #[strong]
         form,
         move |_| {
-            done(form.recipe().palette());
+            done(form.recipe().palette(), form.windows.is_active());
             window.close();
         }
     ));
@@ -210,6 +220,7 @@ impl Form {
                 reason = "the radius is a small number of pixels"
             )]
             corners: scale(16.0, 1.0, current.corners as f64),
+            windows: gtk::CheckButton::with_label(tr(msg!("Also color the window borders"))),
             provider: provider_for(window),
             class: fresh_class("st-theme-preview"),
             cards: SUGGESTIONS.iter().map(card).collect(),
@@ -386,6 +397,7 @@ impl Form {
             grid.attach(&label, 0, line, 1, 1);
             grid.attach(placed, 1, line, 1, 1);
         }
+        grid.attach(&self.windows, 0, 5, 2, 1);
         grid
     }
 }
@@ -456,21 +468,11 @@ fn color_of(button: &gtk::ColorDialogButton) -> Color {
     Color::rgb(byte(rgba.red()), byte(rgba.green()), byte(rgba.blue()))
 }
 
-/// A window in small with the widgets apps are made of, and the strip of shades. It only shows:
-/// nothing in it takes the pointer or the keyboard.
-fn preview(class: &str) -> gtk::Widget {
-    let list = gtk::ListBox::new();
-    for title in [msg!("Documents"), msg!("Music"), msg!("Pictures")] {
-        let label = gtk::Label::new(Some(tr(title)));
-        label.set_xalign(0.0);
-        label.set_margin_start(8);
-        label.set_margin_end(8);
-        label.set_margin_top(6);
-        label.set_margin_bottom(6);
-        list.append(&label);
-    }
-    list.select_row(list.row_at_index(1).as_ref());
-    list.set_width_request(110);
+/// A window in small with the widgets apps are made of, and the strip of shades. Its title bar and
+/// one of another window show while `windows` is checked. It only shows: nothing in it takes the
+/// pointer or the keyboard.
+fn preview(class: &str, windows: &gtk::CheckButton) -> gtk::Widget {
+    let list = places();
 
     let text = gtk::Label::new(Some(tr(msg!("Text in a window"))));
     text.set_xalign(0.0);
@@ -531,11 +533,19 @@ fn preview(class: &str) -> gtk::Widget {
     ] {
         body.append(child);
     }
-    let window = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+    let columns = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+    columns.append(&list);
+    columns.append(&body);
+    let titles = titles();
+    windows
+        .bind_property("active", &titles, "visible")
+        .sync_create()
+        .build();
+    let window = gtk::Box::new(gtk::Orientation::Vertical, 0);
     window.add_css_class("st-theme-window");
     window.set_overflow(gtk::Overflow::Hidden);
-    window.append(&list);
-    window.append(&body);
+    window.append(&titles);
+    window.append(&columns);
 
     let caption = gtk::Label::new(Some(tr(msg!("Every shade is calculated from your colors"))));
     crate::widgets::text::wrap(&caption);
@@ -556,6 +566,44 @@ fn preview(class: &str) -> gtk::Widget {
     root.append(&strip());
     root.append(&caption);
     root.upcast()
+}
+
+/// The list at the side of the window in small.
+fn places() -> gtk::ListBox {
+    let list = gtk::ListBox::new();
+    for title in [msg!("Documents"), msg!("Music"), msg!("Pictures")] {
+        let label = gtk::Label::new(Some(tr(title)));
+        label.set_xalign(0.0);
+        label.set_margin_start(8);
+        label.set_margin_end(8);
+        label.set_margin_top(6);
+        label.set_margin_bottom(6);
+        list.append(&label);
+    }
+    list.select_row(list.row_at_index(1).as_ref());
+    list.set_width_request(110);
+    list
+}
+
+/// The title bars of the focused window and of another one.
+fn titles() -> gtk::Box {
+    let titles = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+    titles.set_homogeneous(true);
+    for (title, bar, text) in [
+        (msg!("Focused window"), "accent", "on_accent"),
+        (msg!("Other window"), "raised", "dim"),
+    ] {
+        let label = gtk::Label::new(Some(tr(title)));
+        label.add_css_class(&format!("st-theme-{text}"));
+        label.set_hexpand(true);
+        label.set_margin_top(4);
+        label.set_margin_bottom(4);
+        let part = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+        part.add_css_class(&format!("st-theme-{bar}"));
+        part.append(&label);
+        titles.append(&part);
+    }
+    titles
 }
 
 /// Every shade side by side.

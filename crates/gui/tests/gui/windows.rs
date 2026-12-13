@@ -14,6 +14,15 @@ pub(crate) fn check_windows() -> Vec<(String, Outcome)> {
             check_color_presets(),
         ),
         (
+            "windows page: colors of one's own are a preset for the windows and the apps"
+                .to_owned(),
+            check_own_preset(
+                std::env::var_os("SWAY_THINGS_SCREENSHOTS")
+                    .map(PathBuf::from)
+                    .as_deref(),
+            ),
+        ),
+        (
             "windows page: workspaces get gaps of their own and lose them".to_owned(),
             check_workspace_gaps(),
         ),
@@ -458,6 +467,83 @@ pub(crate) fn check_color_presets() -> Outcome {
         state.get(FOCUSED_CHILD_BORDER, None).is_none()
             && state.get(TAB_TITLE_TEXT, None).is_none(),
         "  Undo didn't put the colors from before back",
+    )?;
+    window.destroy();
+    Ok(())
+}
+
+/// _Create Your Own…_ colors the windows and the apps. The colors stay as the first preset, and a
+/// click on it brings them back after another one. Saves the page to `screenshots`.
+pub(crate) fn check_own_preset(screenshots: Option<&Path>) -> Outcome {
+    let sway = obedient_with_inputs(SWAY_1_10, "[]");
+    let fixture = live_fixture(&sway, "version = 1\n")?;
+    let window = open(&fixture, Page::Windows)?;
+    let content = window.content().ok_or("  no content pane")?;
+    let own = || {
+        all::<gtk::Button>(&content)
+            .into_iter()
+            .find(|button| button.has_css_class("st-own-preset"))
+            .ok_or("  no button for the own colors")
+    };
+    let border = || {
+        fixture
+            .model
+            .state()
+            .and_then(|state| state.get(FOCUSED_CHILD_BORDER, None).cloned())
+    };
+    // Whether its place in the grid shows: in a narrow window, the whole page may be hidden.
+    let shown = || own().map(|button| button.parent().is_some_and(|place| place.is_visible()));
+    ensure(!shown()?, "  own colors before any were made")?;
+    button_labeled(&content, "Create Your Own…")
+        .ok_or("  no button to create colors")?
+        .emit_clicked();
+    run_until(Duration::from_secs(5), || super::look::creator().is_some());
+    let dialog = super::look::creator().ok_or("  no dialog to create colors")?;
+    let colors = all::<gtk::ColorDialogButton>(dialog.upcast_ref());
+    let main = colors.first().ok_or("  no main color")?;
+    main.set_rgba(&gtk::gdk::RGBA::new(0.0, 0.5, 0.5, 1.0));
+    button_labeled(dialog.upcast_ref(), "Use Theme")
+        .ok_or("  no Use Theme")?
+        .emit_clicked();
+    wait_for_model(&fixture.model)?;
+    let teal = Some(Value::Color(sway_things_core::command::Color::rgb(
+        0x00, 0x80, 0x80,
+    )));
+    let state = fixture.model.state().ok_or("  no state")?;
+    ensure(
+        border() == teal && state.get("look.theme.accent", None).cloned() == teal,
+        "  the windows and the apps don't have the new color",
+    )?;
+    settle(&window)?;
+    wait_for_paint(&window)?;
+    ensure(shown()?, "  the own colors aren't a preset")?;
+    ensure(
+        own()?.has_css_class("st-current"),
+        "  the own colors aren't in use",
+    )?;
+    let file = screenshots.map(|dir| dir.join("windows--own-preset.png"));
+    let problems = check_screen(&window, file)?;
+    ensure(problems.is_empty(), &problems)?;
+
+    all::<gtk::Button>(&content)
+        .into_iter()
+        .find(|button| {
+            button
+                .tooltip_text()
+                .is_some_and(|tip| tip.contains("nordtheme"))
+        })
+        .ok_or("  no Nord preset")?
+        .emit_clicked();
+    wait_for_model(&fixture.model)?;
+    ensure(
+        border() != teal && !own()?.has_css_class("st-current"),
+        "  the own colors stay in use after Nord",
+    )?;
+    own()?.emit_clicked();
+    wait_for_model(&fixture.model)?;
+    ensure(
+        border() == teal && own()?.has_css_class("st-current"),
+        "  a click on the own colors doesn't bring them back",
     )?;
     window.destroy();
     Ok(())

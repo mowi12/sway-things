@@ -66,20 +66,12 @@ pub struct Preset {
 impl Preset {
     /// Every color of the preset by its setting.
     pub fn values(&self) -> Vec<(&'static str, Value)> {
-        STATES
-            .iter()
-            .zip(&self.states)
-            .flat_map(|(state, colors)| state.keys.into_iter().zip(*colors))
-            .chain(TAB_TITLE.into_iter().zip(self.tab_title))
-            .map(|(key, color)| (key, Value::Color(color)))
-            .collect()
+        settings(&self.states, self.tab_title)
     }
 
-    /// The colors that show what the preset looks like: the focused window's border, title bar
-    /// background and text, and the unfocused window's title bar background.
+    /// The colors that show what the preset looks like ([`swatches`]).
     pub fn swatches(&self) -> [Color; 4] {
-        let [focused, _, unfocused, _] = &self.states;
-        [focused[4], focused[1], focused[2], unfocused[1]]
+        swatches(&self.states)
     }
 
     /// Whether every color of the preset is `value` of its setting.
@@ -88,6 +80,28 @@ impl Preset {
             .into_iter()
             .all(|(key, color)| value(key) == Some(color))
     }
+}
+
+/// The colors that show what `states` look like: the focused window's border, title bar background
+/// and text, and the unfocused window's title bar background.
+pub(crate) fn swatches(states: &[[Color; 5]; 4]) -> [Color; 4] {
+    let [focused, _, unfocused, _] = states;
+    [focused[4], focused[1], focused[2], unfocused[1]]
+}
+
+/// The colors `states` of the window states, each in the order of [`Preset`], and the ones of the
+/// focused tab title by their settings.
+pub(crate) fn settings(
+    states: &[[Color; 5]; 4],
+    tab_title: [Color; 3],
+) -> Vec<(&'static str, Value)> {
+    STATES
+        .iter()
+        .zip(states)
+        .flat_map(|(state, colors)| state.keys.into_iter().zip(*colors))
+        .chain(TAB_TITLE.into_iter().zip(tab_title))
+        .map(|(key, color)| (key, Value::Color(color)))
+        .collect()
 }
 
 /// The settings a preset sets: the colors of every window state and of the focused tab title.

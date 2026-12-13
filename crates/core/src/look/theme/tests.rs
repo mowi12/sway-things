@@ -236,3 +236,53 @@ fn the_preview_has_the_rules_of_the_theme_below_its_class_only() {
         }
     }
 }
+
+#[test]
+fn the_windows_get_the_colors_of_the_theme_and_stay_readable() {
+    let light = Palette {
+        background: Color::rgb(0xf6, 0xf2, 0xfa),
+        text: Color::rgb(0x20, 0x1c, 0x24),
+        ..DARK
+    };
+    let yellow = Palette {
+        accent: Color::rgb(0xff, 0xe0, 0x00),
+        ..DARK
+    };
+    for palette in [DARK, light, yellow] {
+        let values = palette.windows();
+        let keys: Vec<&str> = values.iter().map(|(key, _)| *key).collect();
+        let all: Vec<&str> = crate::registry::windows::presets::keys().collect();
+        assert_eq!(keys, all);
+        let color = |key: &str| match values.iter().find(|(name, _)| *name == key) {
+            Some((_, Value::Color(color))) => *color,
+            other => panic!("{key}: {other:?}"),
+        };
+        assert_eq!(color(FOCUSED_CHILD_BORDER), palette.accent);
+        for state in [
+            "focused",
+            "focused_inactive",
+            "unfocused",
+            "urgent",
+            "focused_tab_title",
+        ] {
+            let text = color(&format!("windows.{state}.text"));
+            let background = color(&format!("windows.{state}.background"));
+            let contrast = ratio(text.into(), background.into());
+            assert!(contrast >= NORMAL_TEXT, "{palette:?} {state}: {contrast}");
+        }
+    }
+}
+
+#[test]
+fn the_users_own_colors_stay_known_while_the_theme_takes_others() {
+    let (_home, state, _) = setup("");
+    assert_eq!(Palette::own(&state), None);
+    let stored = format!(
+        "{ON}[look.theme]\ncolors = \"windows\"\nbackground = \"{}\"\ntext = \"{}\"\n\
+         accent = \"{}\"\nsecond = \"{}\"\ncorners = 8\n",
+        DARK.background, DARK.text, DARK.accent, DARK.second
+    );
+    let (_home, state, _) = setup(&stored);
+    assert_eq!(Palette::own(&state), Some(DARK));
+    assert_ne!(Palette::of(&state), DARK);
+}

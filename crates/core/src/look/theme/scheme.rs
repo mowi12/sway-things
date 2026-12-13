@@ -234,7 +234,7 @@ pub(super) fn lifted(background: Rgb, part: f64) -> Rgb {
 }
 
 /// `color` as a setting stores it.
-fn stored(color: Rgb) -> Color {
+pub(super) fn stored(color: Rgb) -> Color {
     #[expect(
         clippy::cast_possible_truncation,
         clippy::cast_sign_loss,

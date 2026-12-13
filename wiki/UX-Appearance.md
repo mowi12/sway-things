@@ -14,6 +14,10 @@ The Windows page sets the borders, colors, gaps and title bars of tiled windows,
   _Undo_, which puts the colors from before it back. The button of the palette whose colors are in effect is checked;
   once a single color changes, none is, and the colors are the user's own. A reset of a row or of the page works as for
   any color.
+- **Colors of one's own:** _Create Your Own…_ below the palettes opens the dialog of _Create Theme…_ (see
+  [Apps Look & Feel](#apps-look--feel)). What it makes is the first button from then on, _Your Colors_. A click on it
+  colors the windows and the apps at once and offers _Undo_, also after a palette was picked or the theme was off. A
+  palette still colors only the windows.
 - **Gaps per workspace:** below _Outer gaps_, _Gaps per workspace_ lists the workspaces with gaps of their own: per
   workspace a heading (_Workspace 3_) with ✕, then its _Inner gaps_ and _Outer gaps_ rows, with the indicators of any
   row. A field takes the name of a workspace to add (_3_, _3: mail_); _Add Workspace_ gives it the gaps in effect for
@@ -49,7 +53,10 @@ The Windows page sets the borders, colors, gaps and title bars of tiled windows,
   choices below, to go on from there: how the second color goes with the main one (the same, related, lively, opposite
   or one of the user's own), dark or light, how much of the main color is in the windows, the contrast and the corners.
   Beside them, a window in small with real widgets and a strip of every shade follow each change. Nothing is stored
-  before _Use Theme_, which turns the theme on, with the dark or light style that fits it, and offers _Undo_.
+  before _Use Theme_, which turns the theme on, with the dark or light style that fits it, and offers _Undo_. With _Also
+  color the window borders_, which is on, the borders and title bars get the accent for the focused window, grays of the
+  theme for the others and its red for an urgent one. It is left out while the window colors can't be set, such as before
+  the sway config has our include line.
 - **Import Theme… and Export Theme…** read and write one small file with the four colors and the corners. An import
   turns the theme on with these colors and the style that fits them and offers _Undo_; a file that is no theme says so
   and changes nothing.

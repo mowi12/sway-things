@@ -10314,6 +10314,7 @@ msgid "Focused Window"
 msgstr ""
 
 #: crates/core/src/registry/windows.rs
+#: crates/gui/src/widgets/look_theme/creator.rs
 msgid "Focused window"
 msgstr ""
 
@@ -15225,10 +15226,6 @@ msgid ""
 msgstr ""
 
 #: crates/gui/src/widgets/look_theme.rs
-msgid "The apps use your new theme"
-msgstr ""
-
-#: crates/gui/src/widgets/look_theme.rs
 msgid "The colors are dark. Apps fit them best with the dark style."
 msgstr ""
 
@@ -15305,6 +15302,14 @@ msgstr ""
 msgid "The theme couldn’t be exported to {file}: {error}"
 msgstr ""
 
+#: crates/gui/src/widgets/look_theme/apply.rs
+msgid "The apps use your new theme"
+msgstr ""
+
+#: crates/gui/src/widgets/look_theme/apply.rs
+msgid "The windows and the apps use your colors"
+msgstr ""
+
 #: crates/gui/src/widgets/look_theme/creator.rs
 msgid "The same"
 msgstr ""
@@ -15371,6 +15376,10 @@ msgid "Strong"
 msgstr ""
 
 #: crates/gui/src/widgets/look_theme/creator.rs
+msgid "Also color the window borders"
+msgstr ""
+
+#: crates/gui/src/widgets/look_theme/creator.rs
 msgid "Main color"
 msgstr ""
 
@@ -15384,10 +15393,6 @@ msgstr ""
 
 #: crates/gui/src/widgets/look_theme/creator.rs
 msgid "Tint of the windows"
-msgstr ""
-
-#: crates/gui/src/widgets/look_theme/creator.rs
-msgid "Music"
 msgstr ""
 
 #: crates/gui/src/widgets/look_theme/creator.rs
@@ -15414,6 +15419,14 @@ msgstr ""
 #: crates/gui/src/widgets/printers/scan.rs
 #: crates/gui/src/widgets/region/language.rs
 msgid "Preview"
+msgstr ""
+
+#: crates/gui/src/widgets/look_theme/creator.rs
+msgid "Music"
+msgstr ""
+
+#: crates/gui/src/widgets/look_theme/creator.rs
+msgid "Other window"
 msgstr ""
 
 #: crates/gui/src/widgets/message.rs crates/gui/src/widgets/toast.rs
@@ -19166,11 +19179,25 @@ msgid "Applied the colors of “{preset}” to the windows"
 msgstr ""
 
 #: crates/gui/src/widgets/window_presets.rs
-msgid "Set every window color below to a known palette at once"
+msgid ""
+"Set every window color below at once, or create colors for the windows and "
+"the apps"
+msgstr ""
+
+#: crates/gui/src/widgets/window_presets.rs
+msgid "Create Your Own…"
 msgstr ""
 
 #: crates/gui/src/widgets/window_presets.rs
 msgid "Sets every window color to this palette"
+msgstr ""
+
+#: crates/gui/src/widgets/window_presets.rs
+msgid "Colors the windows and the apps"
+msgstr ""
+
+#: crates/gui/src/widgets/window_presets.rs
+msgid "Your Colors"
 msgstr ""
 
 #: crates/gui/src/widgets/workspace_gaps.rs

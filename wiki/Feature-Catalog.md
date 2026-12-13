@@ -288,7 +288,8 @@ filter, ICC profile) · 🟡 custom modes / modelines · 🟡 show which profile
 - [x] 🟢 Smart gaps (`smart_gaps`)
 - [x] 🟢 Title bar font and size (`font`)
 - [x] 🟢 Title alignment and padding (`title_align`, `titlebar_padding`, `titlebar_border_thickness`)
-- [x] 🟢 Color presets (e.g. Catppuccin, Nord, Gruvbox) applied in one click
+- [x] 🟢 Color presets (e.g. Catppuccin, Nord, Gruvbox) applied in one click, and one made from a main color that colors
+      the apps too
 - [ ] 🟡 Match the accent color to the wallpaper (palette extraction)
 - [x] 🟢 Opacity of all windows (`for_window [all] opacity`), with a note at the blur switch while every window is
       opaque

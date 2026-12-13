@@ -6,27 +6,41 @@
 //! the window states and of the focused tab title at once; a note offers _Undo_, which puts the
 //! colors from before it back. The button of the preset whose colors are in effect is checked;
 //! once a single color changes, none is. The app's accent follows the focused border as always.
+//!
+//! _Create Your Own…_ opens the dialog that creates a theme ([`Apply::create`]). The theme is the
+//! first button from then on, and a click on it colors the windows and the apps.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use gtk::glib;
 use gtk::prelude::*;
 use sway_things_core::command::Color;
-use sway_things_core::registry::windows::FOCUSED_CHILD_BORDER;
+use sway_things_core::look::theme::{self, Palette};
+use sway_things_core::registry::look::{
+    GTK_THEME, THEME_ACCENT, THEME_BACKGROUND, THEME_COLORS, THEME_CORNERS, THEME_SECOND,
+    THEME_TEXT,
+};
 use sway_things_core::registry::windows::presets::{self, PRESETS, Preset};
 use sway_things_core::registry::{Registry, Value};
-use sway_things_core::view::Source;
 
-use super::toast::Toast;
+use super::look_theme::{Apply, windows_locked};
 use crate::i18n::{Msg, msg, tr, trf};
 use crate::model::Model;
 
 /// Said once a preset is applied.
 const APPLIED: Msg = msg!("Applied the colors of “{preset}” to the windows");
 
-/// The stored value of each color before a preset, `None` where none was stored.
-type Step = Vec<(&'static str, Option<Value>)>;
+/// The settings of the user's own colors, besides the ones of the windows.
+const THEME: [&str; 7] = [
+    GTK_THEME,
+    THEME_ACCENT,
+    THEME_BACKGROUND,
+    THEME_COLORS,
+    THEME_CORNERS,
+    THEME_SECOND,
+    THEME_TEXT,
+];
 
 /// The buttons, following the colors in effect.
 #[derive(Debug, Clone)]
@@ -40,7 +54,7 @@ impl WindowPresets {
         let root = gtk::Box::new(gtk::Orientation::Vertical, 8);
         root.add_css_class("st-window-presets");
         let hint = gtk::Label::new(Some(tr(msg!(
-            "Set every window color below to a known palette at once"
+            "Set every window color below at once, or create colors for the windows and the apps"
         ))));
         crate::widgets::text::wrap(&hint);
         hint.add_css_class(crate::style::DIM);
@@ -54,28 +68,34 @@ impl WindowPresets {
         flow.set_row_spacing(8);
         flow.update_property(&[gtk::accessible::Property::Label(tr(msg!("Color presets")))]);
         root.append(&flow);
-        let before: Rc<RefCell<Option<Step>>> = Rc::default();
-        let toast = Toast::new(glib::clone!(
+        let apply = Apply::new(model);
+        let own = Own::new(model, &apply);
+        flow.append(&own.child);
+        let create = gtk::Button::with_label(tr(msg!("Create Your Own…")));
+        create.set_halign(gtk::Align::Start);
+        create.connect_clicked(glib::clone!(
             #[weak]
             model,
             #[strong]
-            before,
-            move || {
-                if let Some(step) = before.take() {
-                    for (key, value) in step {
-                        match value {
-                            Some(value) => model.set(key, None, value),
-                            None => model.reset(key, None),
-                        }
-                    }
+            apply,
+            move |button| {
+                if let Some(state) = model.state() {
+                    let current = Palette::own(&state).unwrap_or_else(|| Palette::of(&state));
+                    apply.create(button, &model, &current);
                 }
             }
         ));
-        root.append(toast.widget());
+        root.append(&create);
+        root.append(apply.note());
         let buttons: Vec<(&'static Preset, gtk::Button)> = PRESETS
             .iter()
             .map(|preset| {
-                let button = button(preset);
+                let button = button(
+                    tr(preset.title),
+                    tr(msg!("Sets every window color to this palette")),
+                    &Rc::new(Cell::new(preset.swatches())),
+                );
+                button.set_tooltip_text(Some(preset.source.url()));
                 let child = gtk::FlowBoxChild::new();
                 child.set_focusable(false);
                 child.set_child(Some(&button));
@@ -84,15 +104,10 @@ impl WindowPresets {
                     #[weak]
                     model,
                     #[strong]
-                    before,
-                    #[strong]
-                    toast,
+                    apply,
                     move |_| {
-                        before.replace(Some(snapshot(&model)));
-                        for (key, value) in preset.values() {
-                            model.set(key, None, value);
-                        }
-                        toast.show(&trf(APPLIED, &[("preset", &tr(preset.title))]));
+                        let done = trf(APPLIED, &[("preset", &tr(preset.title))]);
+                        apply.settings(&model, preset.values(), &done);
                     }
                 ));
                 (preset, button)
@@ -103,18 +118,15 @@ impl WindowPresets {
             for (preset, button) in &buttons {
                 select(button, current == Some(preset.id));
             }
-            let locked = Registry::builtin()
-                .get(FOCUSED_CHILD_BORDER)
-                .and_then(|setting| model.view(setting, None))
-                .and_then(|view| view.locked)
-                .map(|locked| locked.text().translated());
+            own.update(model);
+            let locked = windows_locked(model);
             flow.set_sensitive(locked.is_none());
             flow.set_tooltip_text(locked.as_deref());
         };
         update(model);
         let weak = root.downgrade();
         let handler = RefCell::new(Some(model.connect_changed_reading(
-            presets::keys().collect(),
+            presets::keys().chain(THEME).collect(),
             move |model| {
                 if weak.upgrade().is_some() {
                     update(model);
@@ -145,16 +157,64 @@ fn value(model: &Model, key: &'static str) -> Option<Value> {
     model.view(setting, None).map(|view| view.value)
 }
 
-/// What the colors hold now, to put them back.
-fn snapshot(model: &Model) -> Step {
-    presets::keys()
-        .filter_map(|key| {
-            let setting = Registry::builtin().get(key)?;
-            let view = model.view(setting, None)?;
-            let stored = matches!(view.source, Source::Stored { .. });
-            Some((key, stored.then_some(view.value)))
-        })
-        .collect()
+/// The button of the user's own colors, which shows once there are any.
+#[derive(Debug, Clone)]
+struct Own {
+    child: gtk::FlowBoxChild,
+    button: gtk::Button,
+    swatches: Rc<Cell<[Color; 4]>>,
+}
+
+impl Own {
+    /// The button, which colors the windows and the apps through `apply`.
+    fn new(model: &Model, apply: &Apply) -> Self {
+        let swatches = Rc::new(Cell::new([Color::rgb(0, 0, 0); 4]));
+        let about = tr(msg!("Colors the windows and the apps"));
+        let button = button(tr(msg!("Your Colors")), about, &swatches);
+        button.set_tooltip_text(Some(about));
+        button.add_css_class("st-own-preset");
+        button.connect_clicked(glib::clone!(
+            #[weak]
+            model,
+            #[strong]
+            apply,
+            move |_| {
+                if let Some(palette) = model.state().as_ref().and_then(Palette::own) {
+                    apply.theme(&model, &palette, true, None);
+                }
+            }
+        ));
+        let child = gtk::FlowBoxChild::new();
+        child.set_focusable(false);
+        child.set_child(Some(&button));
+        Self {
+            child,
+            button,
+            swatches,
+        }
+    }
+
+    /// Follows the colors in `model`. They are in use while the windows and the apps have them.
+    fn update(&self, model: &Model) {
+        let state = model.state();
+        let palette = state.as_ref().and_then(Palette::own);
+        self.child.set_visible(palette.is_some());
+        let (Some(state), Some(palette)) = (state, palette) else {
+            return;
+        };
+        if self.swatches.replace(palette.window_swatches()) != palette.window_swatches() {
+            if let Some(drawing) = self.button.child().and_then(|child| child.first_child()) {
+                drawing.queue_draw();
+            }
+        }
+        let used = theme::is_on(&state)
+            && Palette::of(&state) == palette
+            && palette
+                .windows()
+                .into_iter()
+                .all(|(key, color)| value(model, key) == Some(color));
+        select(&self.button, used);
+    }
 }
 
 /// Marks `button` as the preset in use, or not: an accent outline, a check, and the state for
@@ -179,9 +239,9 @@ fn select(button: &gtk::Button, used: bool) {
     })]);
 }
 
-/// The button of `preset`: its drawing, its name and the check of the preset in use.
-fn button(preset: &'static Preset) -> gtk::Button {
-    let title = gtk::Label::new(Some(tr(preset.title)));
+/// The button of a preset: its drawing in `swatches`, its name and the check of the preset in use.
+fn button(name: &str, about: &str, swatches: &Rc<Cell<[Color; 4]>>) -> gtk::Button {
+    let title = gtk::Label::new(Some(name));
     title.set_xalign(0.0);
     title.set_hexpand(true);
     title.set_ellipsize(gtk::pango::EllipsizeMode::End);
@@ -192,15 +252,14 @@ fn button(preset: &'static Preset) -> gtk::Button {
     heading.append(&title);
     heading.append(&check);
     let content = gtk::Box::new(gtk::Orientation::Vertical, 6);
-    content.append(&drawing(preset.swatches()));
+    content.append(&drawing(swatches));
     content.append(&heading);
     let button = gtk::Button::new();
     button.add_css_class("st-window-preset");
     button.set_child(Some(&content));
-    button.set_tooltip_text(Some(preset.source.url()));
     button.update_property(&[
-        gtk::accessible::Property::Label(tr(preset.title)),
-        gtk::accessible::Property::Description(tr(msg!("Sets every window color to this palette"))),
+        gtk::accessible::Property::Label(name),
+        gtk::accessible::Property::Description(about),
     ]);
     button
 }
@@ -217,15 +276,16 @@ fn rgb(color: Color) -> (f64, f64, f64) {
 
 /// A focused window in front of an unfocused one, in the colors `swatches` (the focused border,
 /// title bar background and text, the unfocused title bar background).
-fn drawing(swatches: [Color; 4]) -> gtk::DrawingArea {
-    let [border, title, text, unfocused] = swatches.map(rgb);
+fn drawing(swatches: &Rc<Cell<[Color; 4]>>) -> gtk::DrawingArea {
     let area = gtk::DrawingArea::builder()
         .content_width(96)
         .content_height(44)
         .hexpand(true)
         .accessible_role(gtk::AccessibleRole::Presentation)
         .build();
+    let swatches = Rc::clone(swatches);
     area.set_draw_func(move |_, cr, width, height| {
+        let [border, title, text, unfocused] = swatches.get().map(rgb);
         let (width, height) = (f64::from(width), f64::from(height));
         let half = width / 2.0;
         // The unfocused window on the right, only its title bar and a pale body.

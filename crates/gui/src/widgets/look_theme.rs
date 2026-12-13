@@ -6,6 +6,7 @@
 //! colors), the buttons that create, import and export a theme, and a note with _Undo_ after one
 //! was put in place.
 
+mod apply;
 mod creator;
 
 use std::cell::RefCell;
@@ -18,20 +19,14 @@ use sway_things_core::look::theme::{self, MAX_FILE_SIZE, Palette, UsersStyles};
 use sway_things_core::paths::Dirs;
 use sway_things_core::registry::look::{STYLE, THEME_LIBADWAITA};
 use sway_things_core::registry::{Registry, Setting, Value};
-use sway_things_core::view::Source;
 
 use super::SettingRow;
 use super::copy_block::CopyBlock;
 use super::message::{self, Kind};
-use super::toast::Toast;
-use crate::i18n::{Msg, msg, tr, trf};
+use crate::i18n::{msg, tr, trf};
 use crate::model::Model;
 
-/// Said once a created theme is on.
-const CREATED: Msg = msg!("The apps use your new theme");
-
-/// The stored value of each setting before a theme was put in place, `None` where none was stored.
-type Step = Vec<(&'static str, Option<Value>)>;
+pub use apply::{Apply, windows_locked};
 
 /// What goes below `row`: the notes and buttons below the last setting of the theme.
 pub fn below(model: &Model, row: &SettingRow) -> Vec<gtk::Widget> {
@@ -40,9 +35,9 @@ pub fn below(model: &Model, row: &SettingRow) -> Vec<gtk::Widget> {
     }
     let root = gtk::Box::new(gtk::Orientation::Vertical, 8);
     root.add_css_class("st-own-theme");
-    let transfer = Transfer::new(model);
+    let transfer = Transfer(Apply::new(model));
     root.append(&transfer.buttons(model));
-    root.append(transfer.toast.widget());
+    root.append(transfer.0.note());
     root.append(&notes(model, &root));
     vec![root.upcast()]
 }
@@ -196,53 +191,20 @@ fn own_styles(command: &str) -> gtk::Box {
 
 /// Creating, importing and exporting a theme.
 #[derive(Clone)]
-struct Transfer {
-    /// What the new theme replaced.
-    before: Rc<RefCell<Step>>,
-    toast: Toast,
-}
+struct Transfer(Apply);
 
 impl Transfer {
-    fn new(model: &Model) -> Self {
-        let before: Rc<RefCell<Step>> = Rc::default();
-        let toast = Toast::new(glib::clone!(
-            #[weak]
-            model,
-            #[strong]
-            before,
-            move || {
-                for (key, value) in before.take() {
-                    match value {
-                        Some(value) => model.set(key, None, value),
-                        None => model.reset(key, None),
-                    }
-                }
-            }
-        ));
-        Self { before, toast }
-    }
-
     /// _Create Theme…_, _Import Theme…_ and _Export Theme…_.
-    fn buttons(&self, model: &Model) -> gtk::Box {
+    fn buttons(&self, model: &Model) -> gtk::FlowBox {
         let create = gtk::Button::with_label(tr(msg!("Create Theme…")));
         let transfer = self.clone();
         create.connect_clicked(glib::clone!(
             #[weak]
             model,
             move |button| {
-                let Some(state) = model.state() else {
-                    return;
-                };
-                let transfer = transfer.clone();
-                creator::open(
-                    button,
-                    &Palette::of(&state),
-                    glib::clone!(
-                        #[weak]
-                        model,
-                        move |palette| transfer.apply(&model, &palette, tr(CREATED))
-                    ),
-                );
+                if let Some(state) = model.state() {
+                    transfer.0.create(button, &model, &Palette::of(&state));
+                }
             }
         ));
         let import = gtk::Button::with_label(tr(msg!("Import Theme…")));
@@ -258,10 +220,19 @@ impl Transfer {
             model,
             move |button| choose_export(button, &model)
         ));
-        let buttons = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-        buttons.append(&create);
-        buttons.append(&import);
-        buttons.append(&export);
+        // In a narrow window, they go below each other.
+        let buttons = gtk::FlowBox::new();
+        buttons.set_selection_mode(gtk::SelectionMode::None);
+        buttons.set_max_children_per_line(3);
+        buttons.set_column_spacing(8);
+        buttons.set_row_spacing(8);
+        buttons.set_halign(gtk::Align::Start);
+        for button in [create, import, export] {
+            let child = gtk::FlowBoxChild::new();
+            child.set_focusable(false);
+            child.set_child(Some(&button));
+            buttons.append(&child);
+        }
         buttons
     }
 
@@ -300,39 +271,15 @@ impl Transfer {
     /// Applies the exported theme `text`, or says what is wrong with it.
     fn import(&self, model: &Model, text: &str) {
         match Palette::import(text) {
-            Ok(palette) => self.apply(model, &palette, tr(msg!("Imported the theme"))),
+            Ok(palette) => {
+                self.0
+                    .theme(model, &palette, false, Some(msg!("Imported the theme")));
+            }
             Err(error) => model.emit_problem(&trf(
                 msg!("The theme wasn’t imported: {error}"),
                 &[("error", &error.text().translated())],
             )),
         }
-    }
-
-    /// Makes the theme `palette` and turns it on, with the style that fits it: apps draw what the
-    /// theme doesn't reach in that style, and light text on a light theme can't be read. Says
-    /// `done` and offers _Undo_.
-    fn apply(&self, model: &Model, palette: &Palette, done: &str) {
-        let style = if palette.is_dark() {
-            "prefer-dark"
-        } else {
-            "prefer-light"
-        };
-        let mut settings = palette.settings().to_vec();
-        settings.push((STYLE, Value::Choice(style.to_owned())));
-        let before = settings
-            .iter()
-            .filter_map(|(key, _)| {
-                let view = model.view(Registry::builtin().get(key)?, None)?;
-                // A theme another tool set lives only in GSettings: a reset would lose it.
-                let keep = matches!(view.source, Source::Stored { .. } | Source::Desktop);
-                Some((*key, keep.then_some(view.value)))
-            })
-            .collect();
-        self.before.replace(before);
-        for (key, value) in settings {
-            model.set(key, None, value);
-        }
-        self.toast.show(done);
     }
 }
 

@@ -22,6 +22,7 @@
 pub mod scheme;
 #[cfg(test)]
 mod tests;
+mod windows;
 
 use std::path::{Path, PathBuf};
 
@@ -36,7 +37,8 @@ use crate::registry::look::{
     GTK_THEME, SWAY_THINGS_THEME, THEME_ACCENT, THEME_BACKGROUND, THEME_COLORS, THEME_CORNERS,
     THEME_LIBADWAITA, THEME_SECOND, THEME_TEXT,
 };
-use crate::registry::{Registry, Value, windows};
+use crate::registry::windows::{FOCUSED_CHILD_BORDER, FOCUSED_TEXT, UNFOCUSED_BACKGROUND};
+use crate::registry::{Registry, Value};
 use crate::state::State;
 use crate::theme::{Accent, NORMAL_TEXT, Rgb, ratio, readable_on, text_on};
 
@@ -86,6 +88,25 @@ impl Palette {
         })
     }
 
+    /// The palette of the user's own colors, if they ever set one, also while the theme takes the
+    /// colors of the windows or is off.
+    pub fn own(state: &State) -> Option<Self> {
+        [THEME_BACKGROUND, THEME_TEXT, THEME_ACCENT, THEME_SECOND]
+            .iter()
+            .any(|key| state.get(key, None).is_some())
+            .then(|| {
+                Self::read(|key| {
+                    if key == THEME_COLORS {
+                        return Some(Value::Choice("own".to_owned()));
+                    }
+                    state
+                        .get(key, None)
+                        .cloned()
+                        .or_else(|| Some(Registry::builtin().get(key)?.default_value()))
+                })
+            })
+    }
+
     /// The palette of the settings' values in effect, which `value` reads.
     fn read(value: impl Fn(&str) -> Option<Value>) -> Self {
         let color = |key: &str| match value(key) {
@@ -95,10 +116,10 @@ impl Palette {
         let windows = value(THEME_COLORS) == Some(Value::Choice("windows".to_owned()));
         let [background, text, accent, second] = if windows {
             [
-                windows::UNFOCUSED_BACKGROUND,
-                windows::FOCUSED_TEXT,
-                windows::FOCUSED_CHILD_BORDER,
-                windows::FOCUSED_CHILD_BORDER,
+                UNFOCUSED_BACKGROUND,
+                FOCUSED_TEXT,
+                FOCUSED_CHILD_BORDER,
+                FOCUSED_CHILD_BORDER,
             ]
         } else {
             [THEME_BACKGROUND, THEME_TEXT, THEME_ACCENT, THEME_SECOND]

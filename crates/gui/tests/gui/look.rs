@@ -97,7 +97,7 @@ pub(crate) fn check_own_theme() -> Outcome {
 }
 
 /// The open dialog of _Create Theme…_.
-fn creator() -> Option<gtk::Window> {
+pub(crate) fn creator() -> Option<gtk::Window> {
     gtk::Window::list_toplevels()
         .into_iter()
         .filter_map(|window| window.downcast::<gtk::Window>().ok())
@@ -168,7 +168,7 @@ pub(crate) fn check_theme_preview() -> Outcome {
     ensure(
         light
             .iter()
-            .all(|text| ["Music", "Save", "Delete"].contains(&text.as_str())),
+            .all(|text| ["Focused window", "Music", "Save", "Delete"].contains(&text.as_str())),
         &format!("  the user's white text reaches the light preview: {light:?}"),
     )?;
     window.destroy();
@@ -250,13 +250,31 @@ pub(crate) fn check_theme_creator(screenshots: Option<&Path>) -> Outcome {
         stored("look.theme.accent") == teal && stored("look.theme.second") == teal,
         "the accent isn't the main color",
     )?;
+    ensure(
+        stored("windows.focused.child_border") == teal,
+        "the windows didn't get the main color",
+    )?;
     button_labeled(&content, "Undo")
         .ok_or("  no Undo after the new theme")?
         .emit_clicked();
     wait_for_model(&fixture.model)?;
     ensure(
-        stored("look.theme.accent").is_none(),
+        stored("look.theme.accent").is_none() && stored("windows.focused.child_border").is_none(),
         "Undo keeps the new theme",
+    )?;
+
+    // Without the windows, they keep their colors.
+    let dialog = opened()?;
+    all::<gtk::CheckButton>(dialog.upcast_ref())
+        .into_iter()
+        .find(|check| check.label().as_deref() == Some("Also color the window borders"))
+        .ok_or("  no choice about the windows")?
+        .set_active(false);
+    button(&dialog, "Use Theme")?.emit_clicked();
+    wait_for_model(&fixture.model)?;
+    ensure(
+        stored("look.theme.accent").is_some() && stored("windows.focused.child_border").is_none(),
+        "the windows got the colors of a theme for the apps",
     )?;
     window.destroy();
     Ok(())

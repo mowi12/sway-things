@@ -108,7 +108,8 @@ released.
 
 - **Windows:** focus colors, color presets such as Catppuccin or Nord, borders, gaps (also per workspace), title bars,
   an opacity for all windows and per app, SwayFX effects (blur, shadows, rounded corners)
-- **Apps Look & Feel:** light or dark style, GTK theme, icons, fonts, text size and font rendering (Qt themes planned)
+- **Apps Look & Feel:** light or dark style, GTK theme, a theme made from one color of your own for windows and apps,
+  icons, fonts, text size and font rendering (Qt themes planned)
 - **Bar:** waybar or swaybar, items in lanes and groups from a picker, looks, a preview over your wallpaper, templates
   such as a pomodoro timer or the usage limits of Claude Code and Codex
 
