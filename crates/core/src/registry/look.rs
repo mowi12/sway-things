@@ -32,6 +32,8 @@ pub const THEME_BACKGROUND: &str = "look.theme.background";
 pub const THEME_TEXT: &str = "look.theme.text";
 /// The accent of Sway Things' theme.
 pub const THEME_ACCENT: &str = "look.theme.accent";
+/// The second color of Sway Things' theme.
+pub const THEME_SECOND: &str = "look.theme.second";
 /// The radius of the corners in Sway Things' theme.
 pub const THEME_CORNERS: &str = "look.theme.corners";
 /// Whether libadwaita apps get the colors of Sway Things' theme.
@@ -100,7 +102,7 @@ fn theme_settings() -> Vec<Setting> {
             THEME_COLOR_CHOICES,
         ))
         .title(msg!("Colors"))
-        .subtitle(msg!("Every other shade is mixed from three colors"))
+        .subtitle(msg!("Every other shade is calculated from four colors"))
         .keywords(&[msg!("theme"), msg!("palette"), msg!("color scheme")])
         .build(),
         theme_color(THEME_BACKGROUND, Color::rgb(0x15, 0x15, 0x1a))
@@ -115,6 +117,11 @@ fn theme_settings() -> Vec<Setting> {
         theme_color(THEME_ACCENT, Color::rgb(0xb1, 0x62, 0xd5))
             .title(msg!("Accent"))
             .subtitle(msg!("What is selected or switched on"))
+            .keywords(&[msg!("theme"), msg!("color"), msg!("highlight")])
+            .build(),
+        theme_color(THEME_SECOND, Color::rgb(0xb1, 0x62, 0xd5))
+            .title(msg!("Second color"))
+            .subtitle(msg!("Links, sliders and progress bars"))
             .keywords(&[msg!("theme"), msg!("color"), msg!("highlight")])
             .build(),
         theme_setting(Setting::integer(

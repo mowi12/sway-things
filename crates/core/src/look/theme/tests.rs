@@ -7,6 +7,7 @@ const DARK: Palette = Palette {
     background: Color::rgb(0x15, 0x15, 0x1a),
     text: Color::rgb(0xe8, 0xe8, 0xed),
     accent: Color::rgb(0xb1, 0x62, 0xd5),
+    second: Color::rgb(0x2a, 0xa1, 0x98),
     corners: 8,
 };
 
@@ -36,6 +37,10 @@ fn a_theme_survives_export_and_import() {
     // What isn't a value of a theme is never used.
     let more = format!("{}command = \"rm -rf ~\"\n", DARK.export());
     assert_eq!(Palette::import(&more), Ok(DARK));
+    // One without a second color uses the accent for both.
+    let single = DARK.export().replace("second = ", "other = ");
+    let single = Palette::import(&single).unwrap();
+    assert_eq!(single.second, DARK.accent);
 }
 
 #[test]
@@ -69,6 +74,32 @@ fn a_broken_theme_file_is_refused() {
     }
 }
 
+impl Palette {
+    /// Checks that every text of the theme can be read where it stands.
+    pub(super) fn assert_readable(&self) {
+        let shades = self.shades();
+        for (text, below) in [
+            (shades.text, shades.background),
+            (shades.text, shades.raised),
+            (shades.text, shades.pressed),
+            (shades.dim, shades.raised),
+            (shades.dim, shades.background),
+            (shades.on_accent, shades.accent),
+            (shades.accent_text, shades.background),
+            (shades.link, shades.background),
+            (shades.error.on_fill, shades.error.fill),
+            (shades.error.on_background, shades.background),
+            (shades.warning.on_background, shades.background),
+            (shades.success.on_background, shades.background),
+        ] {
+            assert!(
+                ratio(text, below) >= NORMAL_TEXT,
+                "{self:?}: {text} on {below}"
+            );
+        }
+    }
+}
+
 #[test]
 fn every_text_of_the_theme_is_readable() {
     let light = Palette {
@@ -82,21 +113,7 @@ fn every_text_of_the_theme_is_readable() {
         ..DARK
     };
     for palette in [DARK, light, alike] {
-        let shades = palette.shades();
-        for (text, below) in [
-            (shades.text, shades.background),
-            (shades.text, shades.raised),
-            (shades.text, shades.pressed),
-            (shades.dim, shades.raised),
-            (shades.dim, shades.background),
-            (shades.on_accent, shades.accent),
-            (shades.link, shades.background),
-        ] {
-            assert!(
-                ratio(text, below) >= NORMAL_TEXT,
-                "{palette:?}: {text} on {below}"
-            );
-        }
+        palette.assert_readable();
     }
     assert!(DARK.is_dark() && !light.is_dark());
     assert!(light.gtk3().contains("Adwaita/gtk-contained.css"));
@@ -115,6 +132,11 @@ fn every_color_the_rules_use_is_defined() {
                     "{name}"
                 );
             }
+        }
+        // A button that can't be pressed doesn't keep the color that asks for it.
+        for kind in ["suggested", "destructive"] {
+            let always = format!("button.{kind}-action:not(.flat):not(.titlebutton),");
+            assert!(!text.contains(&always), "{kind}");
         }
         // The theme recolors lines, it doesn't add any.
         for adds in ["border:", "border-width", "border-style", "border-bottom:"] {
@@ -194,4 +216,20 @@ fn an_imported_theme_is_what_the_settings_make() {
     }
     assert!(is_on(&state));
     assert_eq!(Palette::of(&state), palette);
+}
+
+#[test]
+fn the_preview_has_the_rules_of_the_theme_below_its_class_only() {
+    let css = DARK.preview("here");
+    assert!(!css.contains('@'), "{css}");
+    assert!(!css.contains("/*"));
+    assert!(css.contains(".here switch:checked {"));
+    assert!(css.contains(".here box.st-theme-second { background-color: #2aa198; }"));
+    assert!(css.contains("border-radius: 8px;"));
+    for line in css.lines().filter(|line| line.contains('{')) {
+        let (selectors, _) = line.split_once('{').unwrap();
+        for selector in selectors.split(',') {
+            assert!(selector.trim().starts_with(".here "), "{selector}");
+        }
+    }
 }

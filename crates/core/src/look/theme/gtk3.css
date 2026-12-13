@@ -212,7 +212,7 @@ row:selected image {
     color: @st_on_accent;
 }
 
-button.suggested-action:not(.flat):not(.titlebutton),
+button.suggested-action:not(.flat):not(.titlebutton):not(:disabled),
 button.suggested-action:not(.flat):not(.titlebutton):hover,
 button.suggested-action:not(.flat):not(.titlebutton):active {
     background-color: @st_accent;
@@ -270,9 +270,9 @@ scale highlight,
 scale fill,
 progressbar progress,
 levelbar trough block.filled {
-    background-color: @st_accent;
+    background-color: @st_second;
     background-image: none;
-    border-color: @st_accent;
+    border-color: @st_second;
 }
 
 notebook > header tab {
@@ -304,4 +304,26 @@ button:link,
 button:link > label,
 button.link > label {
     color: @st_link;
+}
+
+/* What has a meaning of its own. */
+
+button.destructive-action:not(.flat):not(.titlebutton):not(:disabled),
+button.destructive-action:not(.flat):not(.titlebutton):hover,
+button.destructive-action:not(.flat):not(.titlebutton):active {
+    background-color: @st_error;
+    border-color: @st_error;
+    color: @st_on_error;
+}
+
+label.error {
+    color: @error_color;
+}
+
+label.warning {
+    color: @warning_color;
+}
+
+label.success {
+    color: @success_color;
 }

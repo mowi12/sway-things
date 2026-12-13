@@ -221,7 +221,11 @@ pub struct Accent {
 impl Accent {
     /// The accent of `color` (its alpha left out) on a window with `background`.
     pub fn new(color: Color, background: Rgb) -> Self {
-        let fill = Rgb::from(color);
+        Self::of(Rgb::from(color), background)
+    }
+
+    /// The accent that fills with `fill`, on a window with `background`.
+    pub(crate) fn of(fill: Rgb, background: Rgb) -> Self {
         Self {
             fill,
             on_fill: text_on(fill),

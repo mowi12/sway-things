@@ -4,8 +4,9 @@
 //! Sway Things' own GTK theme: GTK's built-in look with other colors, another accent and other
 //! corners.
 //!
-//! It is made of three colors and the size of the corners ([`Palette`]); every other shade is
-//! mixed from them. The rules (`gtk3.css`, `gtk4.css`) only color what GTK draws anyway and give
+//! It is made of four colors and the size of the corners ([`Palette`]); every other shade is
+//! calculated from them, in steps that look even ([`scheme`]). A [`Recipe`] makes the four from
+//! one main color. The rules (`gtk3.css`, `gtk4.css`) only color what GTK draws anyway and give
 //! no widget a line of its own, so the theme fits any app. While it is the GTK theme, these files
 //! are kept ([`wanted`]):
 //!
@@ -16,8 +17,9 @@
 //!   offers the line to add ([`include_command`]).
 //!
 //! A palette can be written to a file and read from one ([`Palette::export`],
-//! [`Palette::import`]): four values, checked one by one, and nothing that is loaded or run.
+//! [`Palette::import`]): a few values, checked one by one, and nothing that is loaded or run.
 
+pub mod scheme;
 #[cfg(test)]
 mod tests;
 
@@ -32,11 +34,13 @@ use crate::msg;
 use crate::paths::Dirs;
 use crate::registry::look::{
     GTK_THEME, SWAY_THINGS_THEME, THEME_ACCENT, THEME_BACKGROUND, THEME_COLORS, THEME_CORNERS,
-    THEME_LIBADWAITA, THEME_TEXT,
+    THEME_LIBADWAITA, THEME_SECOND, THEME_TEXT,
 };
 use crate::registry::{Registry, Value, windows};
 use crate::state::State;
 use crate::theme::{Accent, NORMAL_TEXT, Rgb, ratio, readable_on, text_on};
+
+use scheme::{meaning, tone};
 
 /// The first line of every file of the theme.
 const HEADER: &str =
@@ -64,6 +68,8 @@ pub struct Palette {
     pub text: Color,
     /// What is selected or on.
     pub accent: Color,
+    /// What is a link or shows how far something is: sliders and progress bars.
+    pub second: Color,
     /// The radius of the corners of buttons and fields, in pixels.
     pub corners: i64,
 }
@@ -87,20 +93,22 @@ impl Palette {
             _ => Color::rgb(0, 0, 0),
         };
         let windows = value(THEME_COLORS) == Some(Value::Choice("windows".to_owned()));
-        let [background, text, accent] = if windows {
+        let [background, text, accent, second] = if windows {
             [
                 windows::UNFOCUSED_BACKGROUND,
                 windows::FOCUSED_TEXT,
                 windows::FOCUSED_CHILD_BORDER,
+                windows::FOCUSED_CHILD_BORDER,
             ]
         } else {
-            [THEME_BACKGROUND, THEME_TEXT, THEME_ACCENT]
+            [THEME_BACKGROUND, THEME_TEXT, THEME_ACCENT, THEME_SECOND]
         }
         .map(color);
         Self {
             background,
             text,
             accent,
+            second,
             corners: match value(THEME_CORNERS) {
                 Some(Value::Integer(corners)) => corners,
                 _ => 0,
@@ -109,12 +117,13 @@ impl Palette {
     }
 
     /// The settings that make the theme this palette, with the theme turned on.
-    pub fn settings(&self) -> [(&'static str, Value); 6] {
+    pub fn settings(&self) -> [(&'static str, Value); 7] {
         [
             (THEME_COLORS, Value::Choice("own".to_owned())),
             (THEME_BACKGROUND, Value::Color(self.background)),
             (THEME_TEXT, Value::Color(self.text)),
             (THEME_ACCENT, Value::Color(self.accent)),
+            (THEME_SECOND, Value::Color(self.second)),
             (THEME_CORNERS, Value::Integer(self.corners)),
             (GTK_THEME, Value::Text(SWAY_THINGS_THEME.to_owned())),
         ]
@@ -133,12 +142,13 @@ impl Palette {
              background = \"{}\"\n\
              text = \"{}\"\n\
              accent = \"{}\"\n\
+             second = \"{}\"\n\
              corners = {}\n",
-            self.background, self.text, self.accent, self.corners
+            self.background, self.text, self.accent, self.second, self.corners
         )
     }
 
-    /// Reads a palette from the text of an exported file. Only its four values are used, each
+    /// Reads a palette from the text of an exported file. Only its own values are used, each
     /// checked like a value set by hand.
     ///
     /// # Errors
@@ -175,15 +185,21 @@ impl Palette {
                     .is_some_and(|setting| setting.check(&Value::Integer(*corners)).is_ok())
             })
             .ok_or(wrong("corners"))?;
+        let accent = color("accent")?;
         Ok(Self {
             background: color("background")?,
             text: color("text")?,
-            accent: color("accent")?,
+            accent,
+            // One that names no second color has only one.
+            second: match document.get("second") {
+                Some(_) => color("second")?,
+                None => accent,
+            },
             corners,
         })
     }
 
-    /// Every color the rules use, mixed from the three.
+    /// Every color the rules use, calculated from the palette's own.
     fn shades(&self) -> Shades {
         let background = Rgb::from(self.background);
         // A text color that can't be read on the background isn't used.
@@ -192,9 +208,12 @@ impl Palette {
         } else {
             text_on(background)
         };
-        let mixed = |part: f64| background.under(text, part);
+        let mixed = |part: f64| tone(background, text, part);
         let raised = mixed(0.07);
         let accent = Accent::new(self.accent, background);
+        let second = Accent::new(self.second, background);
+        let dark = self.is_dark();
+        let meaning = |hue: f64| Accent::of(meaning(hue, accent.fill, dark), background);
         Shades {
             background,
             surface: mixed(0.03),
@@ -205,19 +224,22 @@ impl Palette {
             edge: mixed(0.46),
             text,
             dim: readable_on(mixed(0.62), raised, NORMAL_TEXT),
-            knob: if self.is_dark() { text } else { Rgb::WHITE },
+            knob: if dark { text } else { Rgb::WHITE },
             accent: accent.fill,
             on_accent: accent.on_fill,
-            link: accent.on_background,
+            accent_text: accent.on_background,
+            second: second.fill,
+            link: second.on_background,
+            error: meaning(27.0),
+            warning: meaning(80.0),
+            success: meaning(148.0),
         }
     }
 
-    /// The text of the theme for GTK 3 or GTK 4: `base` is GTK's own look it starts from.
-    fn css(&self, base: &str, rules: &str) -> String {
+    /// Every color of the theme with its name in the rules, for them and for a preview.
+    pub fn colors(&self) -> [(&'static str, Rgb); 20] {
         let shades = self.shades();
-        let mut out =
-            format!("{HEADER}@import url(\"resource:///org/gtk/libgtk/theme/{base}\");\n");
-        for (name, color) in [
+        [
             ("background", shades.background),
             ("surface", shades.surface),
             ("raised", shades.raised),
@@ -225,13 +247,28 @@ impl Palette {
             ("pressed", shades.pressed),
             ("line", shades.line),
             ("edge", shades.edge),
-            ("text", shades.text),
             ("dim", shades.dim),
+            ("text", shades.text),
             ("knob", shades.knob),
             ("accent", shades.accent),
             ("on_accent", shades.on_accent),
+            ("second", shades.second),
             ("link", shades.link),
-        ] {
+            ("error", shades.error.fill),
+            ("on_error", shades.error.on_fill),
+            ("warning", shades.warning.fill),
+            ("on_warning", shades.warning.on_fill),
+            ("success", shades.success.fill),
+            ("on_success", shades.success.on_fill),
+        ]
+    }
+
+    /// The text of the theme for GTK 3 or GTK 4: `base` is GTK's own look it starts from.
+    fn css(&self, base: &str, rules: &str) -> String {
+        let shades = self.shades();
+        let mut out =
+            format!("{HEADER}@import url(\"resource:///org/gtk/libgtk/theme/{base}\");\n");
+        for (name, color) in self.colors() {
             define(&mut out, &format!("st_{name}"), color);
         }
         // The names apps use in their own styles.
@@ -243,6 +280,9 @@ impl Palette {
             ("theme_selected_bg_color", shades.accent),
             ("theme_selected_fg_color", shades.on_accent),
             ("borders", shades.line),
+            ("error_color", shades.error.on_background),
+            ("warning_color", shades.warning.on_background),
+            ("success_color", shades.success.on_background),
         ] {
             define(&mut out, name, color);
         }
@@ -275,6 +315,55 @@ impl Palette {
         )
     }
 
+    /// The rules for GTK 4 for the widgets below one with the class `class`, so a preview looks as
+    /// an app with the theme will. `st-theme-NAME` there fills a box with the color of that
+    /// name ([`Palette::colors`]) and gives it to the text of a label, and
+    /// `st-theme-window` is for what stands for a window.
+    pub fn preview(&self, class: &str) -> String {
+        let mut rules = without_comments(GTK4).replace(RADIUS, &self.corners.to_string());
+        let shades = self.shades();
+        let mut colors = self.colors().to_vec();
+        // `on_accent` is replaced whole, not its beginning.
+        colors.sort_by_key(|(name, _)| std::cmp::Reverse(name.len()));
+        for (name, color) in &colors {
+            rules = rules.replace(&format!("@st_{name}"), &color.to_string());
+        }
+        for (name, color) in [
+            ("@error_color", shades.error),
+            ("@warning_color", shades.warning),
+            ("@success_color", shades.success),
+        ] {
+            rules = rules.replace(name, &color.on_background.to_string());
+        }
+        // The rule for a window, for the box that stands for one.
+        let mut out = format!(
+            ".{class} .st-theme-window {{ background-color: {}; color: {}; }}\n",
+            shades.background, shades.text
+        );
+        for rule in rules.split_inclusive('}') {
+            let Some((selectors, body)) = rule.split_once('{') else {
+                continue;
+            };
+            let selectors: Vec<String> = selectors
+                .split(',')
+                .map(|selector| format!(".{class} {}", selector.trim()))
+                .collect();
+            out.push_str(&selectors.join(", "));
+            out.push_str(" {");
+            out.push_str(body);
+            out.push('\n');
+        }
+        for (name, color) in colors {
+            for (node, property) in [("box", "background-color"), ("label", "color")] {
+                out.push_str(
+                    format!(".{class} {node}.st-theme-{name} {{ {property}: {color}; }}\n")
+                        .as_str(),
+                );
+            }
+        }
+        out
+    }
+
     /// The colors of libadwaita apps, by the names libadwaita gives them.
     pub fn libadwaita(&self) -> String {
         let shades = self.shades();
@@ -299,12 +388,32 @@ impl Palette {
             ("secondary_sidebar_backdrop_color", shades.background),
             ("accent_bg_color", shades.accent),
             ("accent_fg_color", shades.on_accent),
-            ("accent_color", shades.link),
+            ("accent_color", shades.accent_text),
         ] {
             define(&mut out, name, color);
         }
+        for (name, color) in [
+            ("destructive", shades.error),
+            ("error", shades.error),
+            ("warning", shades.warning),
+            ("success", shades.success),
+        ] {
+            define(&mut out, &format!("{name}_bg_color"), color.fill);
+            define(&mut out, &format!("{name}_fg_color"), color.on_fill);
+            define(&mut out, &format!("{name}_color"), color.on_background);
+        }
         out
     }
+}
+
+/// `css` without its comments.
+fn without_comments(css: &str) -> String {
+    let mut parts = css.split("/*");
+    let mut out = parts.next().unwrap_or_default().to_owned();
+    for part in parts {
+        out.push_str(part.split_once("*/").map_or("", |(_, rest)| rest));
+    }
+    out
 }
 
 /// The colors the rules use.
@@ -321,7 +430,13 @@ struct Shades {
     knob: Rgb,
     accent: Rgb,
     on_accent: Rgb,
+    /// The accent as text on the background.
+    accent_text: Rgb,
+    second: Rgb,
     link: Rgb,
+    error: Accent,
+    warning: Accent,
+    success: Accent,
 }
 
 /// Adds the line that names `color`.

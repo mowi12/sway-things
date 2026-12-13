@@ -8387,7 +8387,7 @@ msgid "Theme of Sway Things"
 msgstr ""
 
 #: crates/core/src/registry/look.rs
-msgid "Every other shade is mixed from three colors"
+msgid "Every other shade is calculated from four colors"
 msgstr ""
 
 #: crates/core/src/registry/look.rs
@@ -8408,6 +8408,14 @@ msgstr ""
 
 #: crates/core/src/registry/look.rs
 msgid "What is selected or switched on"
+msgstr ""
+
+#: crates/core/src/registry/look.rs
+msgid "Second color"
+msgstr ""
+
+#: crates/core/src/registry/look.rs
+msgid "Links, sliders and progress bars"
 msgstr ""
 
 #: crates/core/src/registry/look.rs

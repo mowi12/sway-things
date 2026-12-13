@@ -193,7 +193,7 @@ row.activatable:hover:not(:selected) {
     background-color: @st_hover;
 }
 
-button.suggested-action:not(.flat):not(.titlebutton),
+button.suggested-action:not(.flat):not(.titlebutton):not(:disabled),
 button.suggested-action:not(.flat):not(.titlebutton):hover,
 button.suggested-action:not(.flat):not(.titlebutton):active {
     background-color: @st_accent;
@@ -222,15 +222,20 @@ check:checked,
 check:indeterminate,
 radio:checked,
 radio:indeterminate,
-switch:checked,
-scale > trough > highlight,
-scale > trough > fill,
-progressbar > trough > progress,
-levelbar > trough > block.filled {
+switch:checked {
     background-color: @st_accent;
     background-image: none;
     border-color: @st_accent;
     color: @st_on_accent;
+}
+
+scale > trough > highlight,
+scale > trough > fill,
+progressbar > trough > progress,
+levelbar > trough > block.filled {
+    background-color: @st_second;
+    background-image: none;
+    border-color: @st_second;
 }
 
 switch > slider,
@@ -283,4 +288,26 @@ windowcontrols > button:not(.flat):not(.titlebutton) {
 
 windowcontrols > button:not(.flat):not(.titlebutton):hover {
     background-color: @st_hover;
+}
+
+/* What has a meaning of its own. */
+
+button.destructive-action:not(.flat):not(.titlebutton):not(:disabled),
+button.destructive-action:not(.flat):not(.titlebutton):hover,
+button.destructive-action:not(.flat):not(.titlebutton):active {
+    background-color: @st_error;
+    border-color: @st_error;
+    color: @st_on_error;
+}
+
+label.error {
+    color: @error_color;
+}
+
+label.warning {
+    color: @warning_color;
+}
+
+label.success {
+    color: @success_color;
 }

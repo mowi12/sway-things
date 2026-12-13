@@ -55,8 +55,17 @@ first in the editor. A line that runs `sway-things` itself isn't one.
 
 ## Our GTK theme
 
-`look::theme` makes the theme _Sway Things_ (`Sway-Things`) from three colors and the size of the corners (`Palette`),
-its own (`look.theme.*`) or those stored for the windows; every other shade is mixed from them.
+`look::theme` makes the theme _Sway Things_ (`Sway-Things`) from four colors and the size of the corners (`Palette`),
+its own (`look.theme.*`) or those stored for the windows; every other shade is calculated from them.
+
+- **The shades** (`theme::scheme`) are calculated in OKLCH, where equal steps look equal: lightness, strength and hue go
+  evenly from the background to the text, so a tinted window, its raised parts and its lines keep one hue. A color sRGB
+  doesn't have gets weaker, not lighter or of another hue. Red, yellow and green for errors, warnings and success are
+  turned at most 8 degrees towards the accent. Text that would be below 4.5:1 is shifted until it reaches it.
+- **A palette from one color:** `Recipe::palette` puts the second color 40, 120 or 180 degrees away on the color wheel,
+  and gives the windows and the text some of the main color's hue. A main color too close to the windows is shifted to
+  2:1, so a selection stands out.
+- **The preview** in the dialog uses the rules of the GTK 4 theme itself, limited to the preview (`Palette::preview`).
 
 - **Files:** while `look.gtk_theme` names it, the participant `GtkTheme` keeps `index.theme`, `gtk-3.0/gtk.css`,
   `gtk-4.0/gtk.css` and `libadwaita.css` in `$XDG_DATA_HOME/themes/Sway-Things`, and removes them when another theme is
@@ -67,7 +76,7 @@ its own (`look.theme.*`) or those stored for the windows; every other shade is m
   that adds the line (`users_styles`).
 - **Running apps:** GTK loads a theme only when its name changes. After the files changed, `theme::reload` sets
   `gtk-theme` to Adwaita for a moment and back.
-- **Export and import:** `Palette::export` writes TOML with `version`, the three colors and the corners;
+- **Export and import:** `Palette::export` writes TOML with `version`, the four colors and the corners;
   `Palette::import` reads only these, each checked by its type and range, so a file from elsewhere can't bring CSS,
   paths or commands.
 
