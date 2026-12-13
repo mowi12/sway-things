@@ -120,7 +120,7 @@ pub(super) fn focus_ring(root: &str) -> String {
 
 /// A provider for the preview's stylesheet, above the user's own `gtk.css`, removed again when
 /// `widget` is destroyed. What GTK 4 can't parse in it is skipped without a warning.
-pub(super) fn provider_for(widget: &impl IsA<gtk::Widget>) -> gtk::CssProvider {
+pub(crate) fn provider_for(widget: &impl IsA<gtk::Widget>) -> gtk::CssProvider {
     let provider = gtk::CssProvider::new();
     provider.connect_parsing_error(|provider, _, _| {
         provider.stop_signal_emission_by_name("parsing-error");

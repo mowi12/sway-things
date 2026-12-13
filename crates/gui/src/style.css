@@ -499,6 +499,11 @@ st-placeholder > image {
 }
 
 /* Bluetooth pairing dialogs: the code to compare or type, and the digits already typed */
+.st-theme-window,
+.st-theme-strip {
+    border-radius: 8px;
+}
+
 .st-dialog .st-passkey {
   font-family: monospace;
   font-size: 2em;

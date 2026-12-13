@@ -109,7 +109,8 @@ msgstr ""
 msgid "Paste it where you need it"
 msgstr ""
 
-#: crates/cli/src/capture.rs crates/gui/src/widgets/printers/scan.rs
+#: crates/cli/src/capture.rs crates/gui/src/widgets/look_theme/creator.rs
+#: crates/gui/src/widgets/printers/scan.rs
 msgid "Open"
 msgstr ""
 
@@ -5410,6 +5411,7 @@ msgstr ""
 
 #: crates/core/src/registry/bar.rs crates/core/src/registry/lock_screen.rs
 #: crates/core/src/registry/look.rs crates/core/src/registry/notifications.rs
+#: crates/gui/src/widgets/look_theme/creator.rs
 #: crates/gui/src/widgets/power/lock_screen.rs
 msgid "Style"
 msgstr ""
@@ -6747,6 +6749,7 @@ msgid "Shadows"
 msgstr ""
 
 #: crates/core/src/registry/effects.rs crates/core/src/registry/look.rs
+#: crates/gui/src/widgets/look_theme/creator.rs
 msgid "Corners"
 msgstr ""
 
@@ -6837,6 +6840,7 @@ msgid "1 keeps the brightness"
 msgstr ""
 
 #: crates/core/src/registry/effects.rs
+#: crates/gui/src/widgets/look_theme/creator.rs
 msgid "Contrast"
 msgstr ""
 
@@ -8331,10 +8335,12 @@ msgid "No preference"
 msgstr ""
 
 #: crates/core/src/registry/look.rs
+#: crates/gui/src/widgets/look_theme/creator.rs
 msgid "Light"
 msgstr ""
 
 #: crates/core/src/registry/look.rs
+#: crates/gui/src/widgets/look_theme/creator.rs
 msgid "Dark"
 msgstr ""
 
@@ -8411,6 +8417,7 @@ msgid "What is selected or switched on"
 msgstr ""
 
 #: crates/core/src/registry/look.rs
+#: crates/gui/src/widgets/look_theme/creator.rs
 msgid "Second color"
 msgstr ""
 
@@ -8521,6 +8528,7 @@ msgid "interface font"
 msgstr ""
 
 #: crates/core/src/registry/look.rs
+#: crates/gui/src/widgets/look_theme/creator.rs
 msgid "Documents"
 msgstr ""
 
@@ -10214,6 +10222,7 @@ msgid "Collections"
 msgstr ""
 
 #: crates/core/src/registry/wallpaper.rs
+#: crates/gui/src/widgets/look_theme/creator.rs
 #: crates/gui/src/widgets/wallpaper/mod.rs
 msgid "Pictures"
 msgstr ""
@@ -11675,6 +11684,7 @@ msgid "Backspace"
 msgstr ""
 
 #: crates/core/src/sway_config/bindings/keys.rs
+#: crates/gui/src/widgets/look_theme/creator.rs
 #: crates/gui/src/widgets/wallpaper/collections.rs
 msgid "Delete"
 msgstr ""
@@ -12662,6 +12672,7 @@ msgstr ""
 #: crates/gui/src/widgets/bluetooth/mod.rs crates/gui/src/widgets/capture.rs
 #: crates/gui/src/widgets/environment/variables.rs
 #: crates/gui/src/widgets/generated.rs crates/gui/src/widgets/live.rs
+#: crates/gui/src/widgets/look_theme/creator.rs
 #: crates/gui/src/widgets/network/dialogs.rs
 #: crates/gui/src/widgets/page_view.rs
 #: crates/gui/src/widgets/page_view/backup.rs
@@ -12788,6 +12799,7 @@ msgstr ""
 
 #: crates/gui/src/widgets/bar/dialog.rs
 #: crates/gui/src/widgets/environment/variables.rs
+#: crates/gui/src/widgets/look_theme/creator.rs
 #: crates/gui/src/widgets/printers/scan.rs
 #: crates/gui/src/widgets/shortcuts/editor.rs
 #: crates/gui/src/widgets/shortcuts/gesture_dialog.rs
@@ -15213,6 +15225,10 @@ msgid ""
 msgstr ""
 
 #: crates/gui/src/widgets/look_theme.rs
+msgid "The apps use your new theme"
+msgstr ""
+
+#: crates/gui/src/widgets/look_theme.rs
 msgid "The colors are dark. Apps fit them best with the dark style."
 msgstr ""
 
@@ -15240,6 +15256,10 @@ msgid ""
 msgstr ""
 
 #: crates/gui/src/widgets/look_theme.rs
+msgid "Create Theme…"
+msgstr ""
+
+#: crates/gui/src/widgets/look_theme.rs
 msgid "Import Theme…"
 msgstr ""
 
@@ -15256,12 +15276,12 @@ msgid "Import a Theme"
 msgstr ""
 
 #: crates/gui/src/widgets/look_theme.rs
-#, rust-format
-msgid "The theme wasn’t imported: {error}"
+msgid "Imported the theme"
 msgstr ""
 
 #: crates/gui/src/widgets/look_theme.rs
-msgid "Imported the theme"
+#, rust-format
+msgid "The theme wasn’t imported: {error}"
 msgstr ""
 
 #: crates/gui/src/widgets/look_theme.rs
@@ -15277,6 +15297,84 @@ msgstr ""
 #: crates/gui/src/widgets/look_theme.rs
 #, rust-format
 msgid "The theme couldn’t be exported to {file}: {error}"
+msgstr ""
+
+#: crates/gui/src/widgets/look_theme/creator.rs
+msgid "Same as the main color"
+msgstr ""
+
+#: crates/gui/src/widgets/look_theme/creator.rs
+msgid "Related"
+msgstr ""
+
+#: crates/gui/src/widgets/look_theme/creator.rs
+msgid "Lively"
+msgstr ""
+
+#: crates/gui/src/widgets/look_theme/creator.rs
+msgid "Opposite"
+msgstr ""
+
+#: crates/gui/src/widgets/look_theme/creator.rs
+msgid "Your own color"
+msgstr ""
+
+#: crates/gui/src/widgets/look_theme/creator.rs
+msgid "Create a Theme"
+msgstr ""
+
+#: crates/gui/src/widgets/look_theme/creator.rs
+msgid "Use Theme"
+msgstr ""
+
+#: crates/gui/src/widgets/look_theme/creator.rs
+msgid "Soft"
+msgstr ""
+
+#: crates/gui/src/widgets/look_theme/creator.rs
+msgid "Normal"
+msgstr ""
+
+#: crates/gui/src/widgets/look_theme/creator.rs
+msgid "Strong"
+msgstr ""
+
+#: crates/gui/src/widgets/look_theme/creator.rs
+msgid "Main color"
+msgstr ""
+
+#: crates/gui/src/widgets/look_theme/creator.rs
+msgid "Tint of the windows"
+msgstr ""
+
+#: crates/gui/src/widgets/look_theme/creator.rs
+msgid "Music"
+msgstr ""
+
+#: crates/gui/src/widgets/look_theme/creator.rs
+msgid "Text in a window"
+msgstr ""
+
+#: crates/gui/src/widgets/look_theme/creator.rs
+msgid "Less important text"
+msgstr ""
+
+#: crates/gui/src/widgets/look_theme/creator.rs
+msgid "A link"
+msgstr ""
+
+#: crates/gui/src/widgets/look_theme/creator.rs
+msgid "A text field"
+msgstr ""
+
+#: crates/gui/src/widgets/look_theme/creator.rs
+msgid "Every shade is calculated from your colors"
+msgstr ""
+
+#: crates/gui/src/widgets/look_theme/creator.rs
+#: crates/gui/src/widgets/printers/scan.rs
+#: crates/gui/src/widgets/region/language.rs
+msgid "Preview"
 msgstr ""
 
 #: crates/gui/src/widgets/message.rs crates/gui/src/widgets/toast.rs
@@ -17368,11 +17466,6 @@ msgstr ""
 
 #: crates/gui/src/widgets/printers/scan.rs
 msgid "Show in Folder"
-msgstr ""
-
-#: crates/gui/src/widgets/printers/scan.rs
-#: crates/gui/src/widgets/region/language.rs
-msgid "Preview"
 msgstr ""
 
 #: crates/gui/src/widgets/printers/scan.rs

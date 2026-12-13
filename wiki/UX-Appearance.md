@@ -38,13 +38,17 @@ The Windows page sets the borders, colors, gaps and title bars of tiled windows,
 ## Apps Look & Feel
 
 - **Theme of Sway Things:** _Sway Things_ is always in the _GTK theme_ list. Its section holds where the colors come
-  from (_Its own colors_ or _The colors of the windows_), _Background_, _Text_, _Accent_, _Corners_ and _Also in
-  libadwaita apps_. The rows can be changed once the theme is picked. GTK 3 and GTK 4 apps that run follow a change at
-  once, libadwaita apps when they next start.
+  from (_Its own colors_ or _The colors of the windows_), _Background_, _Text_, _Accent_, _Second color_ (links, sliders
+  and progress bars), _Corners_ and _Also in libadwaita apps_. The rows can be changed once the theme is picked. GTK 3
+  and GTK 4 apps that run follow a change at once, libadwaita apps when they next start.
 - **Notes below it** say what keeps the theme from looking as set: dark colors with a light style (_Use Dark Style_) or
   the other way round, and styles of the user's own. Their `gtk.css` is never touched; for GTK 4 a command to copy adds
   our colors to it.
-- **Import Theme… and Export Theme…** read and write one small file with the three colors and the corners. An import
+- **Create Theme…** opens a dialog that makes the colors from one main color: how the second one goes with it (the same,
+  related, lively, opposite or one of the user's own), dark or light, how much of the main color is in the windows, the
+  contrast and the corners. Beside the choices, a window in small with real widgets and a strip of every shade follow
+  each change. Nothing is stored before _Use Theme_, which turns the theme on and offers _Undo_.
+- **Import Theme… and Export Theme…** read and write one small file with the four colors and the corners. An import
   turns the theme on with these colors and offers _Undo_; a file that is no theme says so and changes nothing.
 
 ## Bar

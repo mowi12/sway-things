@@ -18,14 +18,14 @@
 //! note's _Undo_, [`Toast`](super::toast::Toast)) takes back.
 
 mod backend;
-mod dialog;
+pub(super) mod dialog;
 mod files;
 mod fonts;
 mod lanes;
-mod mimic;
+pub(super) mod mimic;
 mod picker;
 mod presets;
-mod preview;
+pub(super) mod preview;
 mod script;
 mod status;
 mod takeover;

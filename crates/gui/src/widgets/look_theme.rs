@@ -3,7 +3,10 @@
 
 //! What goes below the settings of Sway Things' own theme on the Apps Look & Feel page: what
 //! keeps the theme from looking as set (styles of the user's own, a light style with dark
-//! colors), the buttons that import and export a theme, and a note with _Undo_ after an import.
+//! colors), the buttons that create, import and export a theme, and a note with _Undo_ after one
+//! was put in place.
+
+mod creator;
 
 use std::cell::RefCell;
 use std::path::Path;
@@ -21,10 +24,13 @@ use super::SettingRow;
 use super::copy_block::CopyBlock;
 use super::message::{self, Kind};
 use super::toast::Toast;
-use crate::i18n::{msg, tr, trf};
+use crate::i18n::{Msg, msg, tr, trf};
 use crate::model::Model;
 
-/// The stored value of each setting before an import, `None` where none was stored.
+/// Said once a created theme is on.
+const CREATED: Msg = msg!("The apps use your new theme");
+
+/// The stored value of each setting before a theme was put in place, `None` where none was stored.
 type Step = Vec<(&'static str, Option<Value>)>;
 
 /// What goes below `row`: the notes and buttons below the last setting of the theme.
@@ -172,10 +178,10 @@ fn fill(notes: &gtk::Box, model: &Model, shown: &Shown) {
     notes.set_visible(notes.first_child().is_some());
 }
 
-/// Importing and exporting a theme.
+/// Creating, importing and exporting a theme.
 #[derive(Clone)]
 struct Transfer {
-    /// What an import replaced.
+    /// What the new theme replaced.
     before: Rc<RefCell<Step>>,
     toast: Toast,
 }
@@ -200,8 +206,29 @@ impl Transfer {
         Self { before, toast }
     }
 
-    /// _Import Theme…_ and _Export Theme…_.
+    /// _Create Theme…_, _Import Theme…_ and _Export Theme…_.
     fn buttons(&self, model: &Model) -> gtk::Box {
+        let create = gtk::Button::with_label(tr(msg!("Create Theme…")));
+        let transfer = self.clone();
+        create.connect_clicked(glib::clone!(
+            #[weak]
+            model,
+            move |button| {
+                let Some(state) = model.state() else {
+                    return;
+                };
+                let transfer = transfer.clone();
+                creator::open(
+                    button,
+                    &Palette::of(&state),
+                    glib::clone!(
+                        #[weak]
+                        model,
+                        move |palette| transfer.apply(&model, &palette, tr(CREATED))
+                    ),
+                );
+            }
+        ));
         let import = gtk::Button::with_label(tr(msg!("Import Theme…")));
         let transfer = self.clone();
         import.connect_clicked(glib::clone!(
@@ -216,6 +243,7 @@ impl Transfer {
             move |button| choose_export(button, &model)
         ));
         let buttons = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+        buttons.append(&create);
         buttons.append(&import);
         buttons.append(&export);
         buttons
@@ -253,19 +281,19 @@ impl Transfer {
         });
     }
 
-    /// Applies the exported theme `text`, turns the theme on and offers _Undo_, or says what is
-    /// wrong with it.
+    /// Applies the exported theme `text`, or says what is wrong with it.
     fn import(&self, model: &Model, text: &str) {
-        let palette = match Palette::import(text) {
-            Ok(palette) => palette,
-            Err(error) => {
-                model.emit_problem(&trf(
-                    msg!("The theme wasn’t imported: {error}"),
-                    &[("error", &error.text().translated())],
-                ));
-                return;
-            }
-        };
+        match Palette::import(text) {
+            Ok(palette) => self.apply(model, &palette, tr(msg!("Imported the theme"))),
+            Err(error) => model.emit_problem(&trf(
+                msg!("The theme wasn’t imported: {error}"),
+                &[("error", &error.text().translated())],
+            )),
+        }
+    }
+
+    /// Makes the theme `palette` and turns it on, says `done` and offers _Undo_.
+    fn apply(&self, model: &Model, palette: &Palette, done: &str) {
         let settings = palette.settings();
         let before = settings
             .iter()
@@ -280,7 +308,7 @@ impl Transfer {
         for (key, value) in settings {
             model.set(key, None, value);
         }
-        self.toast.show(tr(msg!("Imported the theme")));
+        self.toast.show(done);
     }
 }
 

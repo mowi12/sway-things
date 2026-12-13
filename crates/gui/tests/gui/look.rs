@@ -3,7 +3,10 @@
 
 //! Apps Look & Feel with GSettings in memory.
 
+use sway_things_core::command::Color;
+
 use super::*;
+
 pub(crate) fn check_look() -> Vec<(String, Outcome)> {
     vec![
         (
@@ -21,6 +24,14 @@ pub(crate) fn check_look() -> Vec<(String, Outcome)> {
         (
             "look: the colors of our theme wait for it and ask for the fitting style".to_owned(),
             check_own_theme(),
+        ),
+        (
+            "look: a theme is created from a main color and can be undone".to_owned(),
+            check_theme_creator(
+                std::env::var_os("SWAY_THINGS_SCREENSHOTS")
+                    .map(PathBuf::from)
+                    .as_deref(),
+            ),
         ),
     ]
 }
@@ -76,6 +87,99 @@ pub(crate) fn check_own_theme() -> Outcome {
             .iter()
             .any(|button| button.label().as_deref() == Some("Use Dark Style")),
         "the note stays with the dark style",
+    )?;
+    window.destroy();
+    Ok(())
+}
+
+/// _Create Theme…_ makes the colors of one main color, and only _Use Theme_ stores them: then the
+/// theme is on, and _Undo_ takes it back. Saves the dialog to `screenshots`, in dark and light.
+pub(crate) fn check_theme_creator(screenshots: Option<&Path>) -> Outcome {
+    let fixture = fixture_with_gsettings(
+        SWAY,
+        "version = 1\n",
+        USERS,
+        true,
+        None,
+        None,
+        Some(Box::new(MemoryGSettings::default())),
+    )?;
+    let window = open(&fixture, Page::AppsLookFeel)?;
+    let content = window.content().ok_or("  no content pane")?;
+    let creator = || {
+        gtk::Window::list_toplevels()
+            .into_iter()
+            .filter_map(|window| window.downcast::<gtk::Window>().ok())
+            .find(|window| window.has_css_class("st-theme-creator"))
+    };
+    let opened = || -> Result<gtk::Window, String> {
+        button_labeled(&content, "Create Theme…")
+            .ok_or("  no button to create a theme")?
+            .emit_clicked();
+        run_until(Duration::from_secs(5), || creator().is_some());
+        let dialog = creator().ok_or("  no dialog to create a theme")?;
+        settle(&dialog)?;
+        wait_for_paint(&dialog)?;
+        Ok(dialog)
+    };
+    let button = |dialog: &gtk::Window, label: &str| {
+        button_labeled(dialog.upcast_ref(), label).ok_or(format!("  no button {label}"))
+    };
+    let stored = |key: &str| {
+        fixture
+            .model
+            .state()
+            .and_then(|state| state.get(key, None).cloned())
+    };
+
+    let dialog = opened()?;
+    let colors = all::<gtk::ColorDialogButton>(dialog.upcast_ref());
+    let main = colors.first().ok_or("  no main color")?;
+    main.set_rgba(&gtk::gdk::RGBA::new(0.0, 0.5, 0.5, 1.0));
+    // The preview has drop-downs of no kind, so these are the second color, style and contrast.
+    let choices = all::<gtk::DropDown>(dialog.upcast_ref());
+    let [harmony, style, _] = choices.as_slice() else {
+        return Err(format!("  {} drop-downs instead of three", choices.len()));
+    };
+    harmony.set_selected(3);
+    let mut problems = String::new();
+    for (selected, scheme) in [(1, "light"), (0, "dark")] {
+        style.set_selected(selected);
+        settle(&dialog)?;
+        wait_for_paint(&dialog)?;
+        let file = screenshots.map(|dir| dir.join(format!("theme-creator--{scheme}.png")));
+        problems.push_str(&check_screen(&dialog, file)?);
+    }
+    ensure(problems.is_empty(), &problems)?;
+    button(&dialog, "Cancel")?.emit_clicked();
+    run_until(Duration::from_secs(5), || creator().is_none());
+    ensure(
+        stored("look.theme.accent").is_none() && stored("look.gtk_theme").is_none(),
+        "the theme changed without Use Theme",
+    )?;
+
+    let dialog = opened()?;
+    let colors = all::<gtk::ColorDialogButton>(dialog.upcast_ref());
+    let main = colors.first().ok_or("  no main color")?;
+    main.set_rgba(&gtk::gdk::RGBA::new(0.0, 0.5, 0.5, 1.0));
+    button(&dialog, "Use Theme")?.emit_clicked();
+    wait_for_model(&fixture.model)?;
+    ensure(
+        stored("look.gtk_theme") == Some(Value::Text("Sway-Things".to_owned())),
+        "the new theme isn't on",
+    )?;
+    let teal = Some(Value::Color(Color::rgb(0x00, 0x80, 0x80)));
+    ensure(
+        stored("look.theme.accent") == teal && stored("look.theme.second") == teal,
+        "the accent isn't the main color",
+    )?;
+    button_labeled(&content, "Undo")
+        .ok_or("  no Undo after the new theme")?
+        .emit_clicked();
+    wait_for_model(&fixture.model)?;
+    ensure(
+        stored("look.theme.accent").is_none(),
+        "Undo keeps the new theme",
     )?;
     window.destroy();
     Ok(())

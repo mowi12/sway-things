@@ -310,8 +310,8 @@ filter, ICC profile) · 🟡 custom modes / modelines · 🟡 show which profile
 
 - [x] 🟢 GTK theme, icon theme, font (gsettings): the installed themes as drop-downs, the icon themes with a few of
       their icons, the interface, document and monospace fonts with GTK's font dialog
-- [x] 🟢 A GTK theme of our own for GTK 3, GTK 4 and libadwaita: three colors or those of the windows, the corners, and
-      nothing else but GTK's own look; exported to a file and imported from one
+- [x] 🟢 A GTK theme of our own for GTK 3, GTK 4 and libadwaita: four colors, made from one main color if wanted, or
+      those of the windows, the corners, and nothing else but GTK's own look; exported to a file and imported from one
 - [x] 🟢 Dark / light preference (`color-scheme`)
 - [ ] 🟡 Qt theming (`QT_QPA_PLATFORMTHEME`, qt5ct/qt6ct, Kvantum) via our `environment.d` file
 - [x] 🟢 Font rendering: antialiasing, hinting, subpixel order
