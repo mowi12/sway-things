@@ -78,6 +78,19 @@ impl HookEnv {
         self.kanshi.is_some() && outputs::kanshi_runs()
     }
 
+    /// Whether kanshi sets up the displays, also, right after sway started or reloaded, one that
+    /// doesn't run yet but whose config includes ours. Many sway configs start kanshi again at
+    /// every start and reload of sway (`pkill kanshi; sleep 0.2; exec kanshi`): in that moment no
+    /// kanshi runs, but one is about to move the displays. Reads kanshi's config.
+    fn kanshi_arranges(&self) -> bool {
+        self.kanshi_runs()
+            || (self.started
+                && self
+                    .kanshi
+                    .as_ref()
+                    .is_some_and(|files| files.inclusion() == Inclusion::Included))
+    }
+
     fn state(&self) -> Option<State> {
         self.paths
             .clone()
@@ -231,8 +244,9 @@ pub(crate) async fn workspaces(
         store(&declared);
     }
     // After a start or reload of sway, kanshi puts the displays in place a moment later: what
-    // is left and right is read once they stand.
-    if workspaces::Rule::of(&state).places() && env.kanshi_runs() {
+    // is left and right is read once they stand. Also while kanshi is started again: what sway
+    // was told from the displays as it put them would mislead it until it reloads.
+    if workspaces::Rule::of(&state).places() && env.kanshi_arranges() {
         workspaces::settled(client, profiles.as_ref()).await?;
     }
     let mut held = turn().await;
