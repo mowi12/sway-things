@@ -70,7 +70,7 @@ enum Start {
 impl Starter {
     /// How the user's sway config `config` (outside our generated files in `generated`) starts
     /// waybar, or whether a waybar runs as a unit (`running`). A line comes before a unit: the
-    /// line is what the user can change.
+    /// line is what the user can change. A running unit comes before a bar taken over.
     ///
     /// # Blocking
     ///
@@ -127,11 +127,13 @@ impl Starter {
         if let Some(line) = maybe {
             return Self::Maybe(line);
         }
-        if let Some(line) = taken {
-            return Self::TakenOver(line);
-        }
+        // Before a bar taken over: sway's waybar for it gives way to the unit's
+        // ([`super::takeover::become_bar`]), and one that came up before the unit is a second bar.
         if running.iter().any(|waybar| waybar.unit) {
             return Self::Unit;
+        }
+        if let Some(line) = taken {
+            return Self::TakenOver(line);
         }
         Self::Nothing
     }
@@ -575,14 +577,6 @@ pub fn handover_commands(edit: &Handover) -> Option<Commands> {
     })
 }
 
-/// The commands for waybar's systemd unit: disable it, and enable it again.
-pub fn unit_commands() -> Commands {
-    Commands {
-        change: "systemctl --user disable --now waybar.service".to_owned(),
-        undo: "systemctl --user enable --now waybar.service".to_owned(),
-    }
-}
-
 /// The first and last line (counted from 1) of the `bar { … }` block that holds line `line`.
 fn block_around(text: &str, line: usize) -> Option<(usize, usize)> {
     let lines: Vec<&str> = text.lines().collect();
@@ -759,6 +753,17 @@ mod tests {
         let starter = detect();
         assert!(matches!(&starter, Starter::TakenOver(line) if line.line == 2));
         assert!(starter.is_elsewhere() && !starter.starts_theirs());
+        // A waybar of a unit runs too: it is the bar, and sway's waybar for theirs a second one.
+        let unit = Waybar {
+            pid: 2,
+            start: 1,
+            config: None,
+            unit: true,
+        };
+        let config = parse(&path, &crate::sway_config::Disk);
+        let starter = Starter::detect(&config, &generated, &[unit], &files());
+        assert_eq!(starter, Starter::Unit);
+        assert!(starter.starts_theirs());
         // Their other bar shows nothing now: no swaybar next to ours.
         assert_eq!(
             swaybars(&parse(&path, &crate::sway_config::Disk), &generated),

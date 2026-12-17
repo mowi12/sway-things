@@ -340,9 +340,16 @@ pub fn launch_arguments(files: &WaybarFiles) -> Vec<OsString> {
 /// config and stylesheet of Sway Things, an argument list without a shell, its output in the log
 /// ([`log_path`]). If waybar can't be run (it was uninstalled, say), it becomes `swaybar -b <id>`,
 /// the bar sway would run without the takeover, so the user keeps a bar: why waybar couldn't
-/// run goes to the log and to `say` first, for sway's log. It returns only if neither can be run,
-/// with why swaybar couldn't either.
-pub fn become_bar(id: &str, mut say: impl FnMut(&Text)) -> Text {
+/// run goes to the log and to `say` first, for sway's log. It returns if waybar's systemd unit
+/// runs a waybar, or one comes up while sway starts and the unit is enabled
+/// ([`super::process::unit_comes_up`]): that one is the bar, and this one shows nothing, so two
+/// never show. It returns as well if neither can be run, with why swaybar couldn't either.
+///
+/// # Blocking
+///
+/// Waits for `systemctl`, and while sway starts up to [`super::unit::GRACE`] for the waybar of
+/// an enabled unit.
+pub fn become_bar(id: &str, mut say: impl FnMut(&Text)) -> Became {
     use std::os::unix::process::CommandExt as _;
     let files = crate::paths::Paths::from_env().ok().and_then(|paths| {
         paths
@@ -351,11 +358,19 @@ pub fn become_bar(id: &str, mut say: impl FnMut(&Text)) -> Text {
             .map(WaybarFiles::in_config_dir)
     });
     let Some(files) = files else {
-        return msg!(
-            "The folder of the settings of Sway Things isn't known, because HOME isn't set"
-        )
-        .into();
+        return Became::Failed(
+            msg!("The folder of the settings of Sway Things isn't known, because HOME isn't set")
+                .into(),
+        );
     };
+    let (unit, runs) = async_io::block_on(async {
+        let unit = super::process::UnitFile::read().await;
+        let runs = super::process::unit_comes_up(&unit).await;
+        (unit, runs)
+    });
+    if runs {
+        return Became::Unit(unit.enabled);
+    }
     // waybar's output goes to a log of ours, so the page can say what went wrong.
     let log = log_path().and_then(|path| std::fs::File::create(path).ok());
     let with_log = |command: &mut std::process::Command| {
@@ -383,7 +398,16 @@ pub fn become_bar(id: &str, mut say: impl FnMut(&Text)) -> Text {
     swaybar.args(fallback_arguments(id));
     with_log(&mut swaybar);
     let error = swaybar.exec();
-    Text::from(msg!("swaybar can't be started either: {error}")).arg("error", error)
+    Became::Failed(Text::from(msg!("swaybar can't be started either: {error}")).arg("error", error))
+}
+
+/// Why [`become_bar`] returned.
+#[derive(Debug)]
+pub enum Became {
+    /// waybar's systemd unit runs the bar; who enabled it, if it is enabled.
+    Unit(Option<super::process::Enabled>),
+    /// Neither waybar nor swaybar could be run: why swaybar couldn't.
+    Failed(Text),
 }
 
 /// The arguments of swaybar when the launcher can't run waybar: the bar `id` sway gave, so
