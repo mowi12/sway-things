@@ -1,0 +1,258 @@
+// SPDX-FileCopyrightText: 2026 Sway Things contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+//! waybar's systemd user unit: whether it is enabled, and by whom, so that Sway Things never runs
+//! a second waybar next to the one systemd starts.
+//!
+//! A distribution may enable `waybar.service` for every user: Debian's preset links it in
+//! `/etc/systemd/user/graphical-session.target.wants/`. systemd then starts it when the session's
+//! target is reached, a moment after sway started its bars, so at login no waybar of the unit
+//! runs yet when Sway Things looks. `systemctl --user is-enabled` says whether the unit is
+//! enabled. A link in the user's own unit folder says that the user enabled it, which
+//! `systemctl --user disable` takes back; one elsewhere (`/etc`, `/usr/lib`) only goes for the
+//! user when the unit is masked for them, which needs no root.
+
+use std::path::{Path, PathBuf};
+use std::time::Duration;
+
+use super::starter::Commands;
+
+/// The name of waybar's unit.
+pub const SERVICE: &str = "waybar.service";
+
+/// The folders where links enable a user unit for every user, in systemd's order.
+const GLOBAL_DIRS: &[&str] = &[
+    "/etc/systemd/user",
+    "/usr/local/lib/systemd/user",
+    "/usr/lib/systemd/user",
+    "/lib/systemd/user",
+];
+
+/// How long after sway started the waybar of an enabled unit may take to come up: at login
+/// systemd starts it once the session's target is reached, which sway's `exec` lines bring about
+/// right after sway started its bars.
+pub const GRACE: Duration = Duration::from_secs(10);
+
+/// Who enabled waybar's unit.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Enabled {
+    /// The user, with a link in their own unit folder only (`systemctl --user enable`).
+    ByUser,
+    /// The distribution or an administrator, for every user (`systemctl --global enable`, a
+    /// preset), or something at runtime.
+    ForAll,
+}
+
+/// waybar's systemd user unit as the user manager has it.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct UnitFile {
+    /// Who enabled it; `None` where it isn't enabled, is masked or isn't there.
+    pub enabled: Option<Enabled>,
+    /// The folder of drop-ins in the user's unit folder (`waybar.service.d`), if there is one.
+    pub drop_in: Option<PathBuf>,
+}
+
+impl UnitFile {
+    /// Asks the user manager whether waybar's unit is enabled (`systemctl --user is-enabled`,
+    /// never waiting more than two seconds), and reads the unit folders off the executor.
+    pub async fn read() -> Self {
+        let state = crate::systemd::output(&["is-enabled", SERVICE])
+            .await
+            .unwrap_or_default();
+        blocking::unblock(move || {
+            let global: Vec<PathBuf> = GLOBAL_DIRS.iter().map(PathBuf::from).collect();
+            Self::from_state(&state, user_dir().as_deref(), &global)
+        })
+        .await
+    }
+
+    /// [`Self::read`] on a thread that may block.
+    ///
+    /// # Blocking
+    ///
+    /// Waits for `systemctl` and reads the unit folders.
+    pub fn read_blocking() -> Self {
+        async_io::block_on(Self::read())
+    }
+
+    /// The unit as `systemctl --user is-enabled` printed its `state`, with the user's unit folder
+    /// `user` and the folders `global` that enable it for every user.
+    ///
+    /// # Blocking
+    ///
+    /// Reads the unit folders.
+    fn from_state(state: &str, user: Option<&Path>, global: &[PathBuf]) -> Self {
+        let enabled = matches!(state.trim(), "enabled" | "enabled-runtime").then(|| {
+            let by_user = user.is_some_and(linked_in);
+            if by_user && state.trim() == "enabled" && !global.iter().any(|dir| linked_in(dir)) {
+                Enabled::ByUser
+            } else {
+                Enabled::ForAll
+            }
+        });
+        let drop_in = user
+            .map(|user| user.join(format!("{SERVICE}.d")))
+            .filter(|dir| dir.is_dir());
+        Self { enabled, drop_in }
+    }
+}
+
+/// The user's own folder of systemd units: `$XDG_CONFIG_HOME/systemd/user`, or
+/// `~/.config/systemd/user`.
+fn user_dir() -> Option<PathBuf> {
+    std::env::var_os("XDG_CONFIG_HOME")
+        .map(PathBuf::from)
+        .filter(|dir| dir.is_absolute())
+        .or_else(|| {
+            std::env::var_os("HOME")
+                .map(PathBuf::from)
+                .map(|home| home.join(".config"))
+        })
+        .map(|config| config.join("systemd/user"))
+}
+
+/// Whether a `*.wants` or `*.requires` folder in `dir` links waybar's unit.
+///
+/// # Blocking
+///
+/// Reads `dir`.
+fn linked_in(dir: &Path) -> bool {
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return false;
+    };
+    entries.filter_map(Result::ok).any(|entry| {
+        let path = entry.path();
+        path.extension()
+            .is_some_and(|extension| extension == "wants" || extension == "requires")
+            && std::fs::symlink_metadata(path.join(SERVICE)).is_ok()
+    })
+}
+
+/// The commands that turn waybar's unit off, and on again, for the user to run: `disable` where
+/// they enabled it themselves, or where it isn't enabled and only runs; `mask` where it is
+/// enabled for every user, which `disable` can't change without root.
+pub fn commands(enabled: Option<Enabled>) -> Commands {
+    match enabled {
+        Some(Enabled::ForAll) => Commands {
+            change: format!("systemctl --user mask --now {SERVICE}"),
+            undo: format!("systemctl --user unmask {SERVICE} && systemctl --user start {SERVICE}"),
+        },
+        Some(Enabled::ByUser) | None => Commands {
+            change: format!("systemctl --user disable --now {SERVICE}"),
+            undo: format!("systemctl --user enable --now {SERVICE}"),
+        },
+    }
+}
+
+/// How long ago sway started: the age of its IPC socket (`SWAYSOCK`, or else sway's newest one
+/// in `$XDG_RUNTIME_DIR`, as hooks find it), which sway makes as it starts and never writes again:
+/// what goes over it doesn't change the file. `None` outside sway.
+///
+/// # Blocking
+///
+/// Reads `$XDG_RUNTIME_DIR` for sway's sockets where `SWAYSOCK` isn't set.
+pub fn session_age() -> Option<Duration> {
+    let socket = std::env::var_os("SWAYSOCK")
+        .filter(|socket| !socket.is_empty())
+        .map(PathBuf::from)
+        .or_else(crate::ipc::newest_socket)?;
+    std::fs::metadata(socket)
+        .ok()?
+        .modified()
+        .ok()?
+        .elapsed()
+        .ok()
+}
+
+/// Whether waybar's unit failed (`systemctl --user is-failed`): it doesn't come up then, and
+/// isn't waited for any longer.
+pub async fn failed() -> bool {
+    crate::systemd::output(&["is-failed", SERVICE])
+        .await
+        .is_some_and(|state| state.trim() == "failed")
+}
+
+/// How long to look yet for the waybar of a unit that is enabled (`enabled`), with sway started
+/// `age` ago: what is left of [`GRACE`]. Nothing where the unit isn't enabled or sway's start
+/// isn't known. Later in the session, an enabled unit that doesn't run was stopped or failed,
+/// and doesn't come by itself. A unit that comes up only after [`GRACE`] runs next to ours until
+/// the next reload of sway, whose hook ends ours ([`super::process::surplus`]).
+pub fn wait_left(enabled: bool, age: Option<Duration>) -> Duration {
+    match (enabled, age) {
+        (true, Some(age)) => GRACE.saturating_sub(age),
+        _ => Duration::ZERO,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn who_enabled_the_unit_is_told_by_its_links() -> std::io::Result<()> {
+        let dir = tempfile::tempdir()?;
+        let user = dir.path().join("user");
+        let global = dir.path().join("global");
+        let wants = |base: &Path| -> std::io::Result<()> {
+            let wants = base.join("graphical-session.target.wants");
+            std::fs::create_dir_all(&wants)?;
+            std::os::unix::fs::symlink("/usr/lib/systemd/user/waybar.service", wants.join(SERVICE))
+        };
+        let read =
+            |state: &str| UnitFile::from_state(state, Some(&user), std::slice::from_ref(&global));
+        // Enabled by a preset: no link of the user's, `disable` would do nothing.
+        wants(&global)?;
+        assert_eq!(read("enabled\n").enabled, Some(Enabled::ForAll));
+        // Masked or off: not enabled.
+        for state in ["masked\n", "disabled\n", "static\n", "", "not-found\n"] {
+            assert_eq!(read(state).enabled, None, "{state:?}");
+        }
+        // The user's link too: the global one stays after `disable`.
+        wants(&user)?;
+        assert_eq!(read("enabled\n").enabled, Some(Enabled::ForAll));
+        std::fs::remove_dir_all(&global)?;
+        assert_eq!(read("enabled\n").enabled, Some(Enabled::ByUser));
+        // Enabled at runtime only: in /run, which `disable` without `--runtime` leaves.
+        assert_eq!(read("enabled-runtime\n").enabled, Some(Enabled::ForAll));
+        Ok(())
+    }
+
+    #[test]
+    fn the_drop_in_folder_of_the_user_is_found() -> std::io::Result<()> {
+        let dir = tempfile::tempdir()?;
+        assert_eq!(
+            UnitFile::from_state("disabled", Some(dir.path()), &[]).drop_in,
+            None
+        );
+        let drop_in = dir.path().join("waybar.service.d");
+        std::fs::create_dir(&drop_in)?;
+        assert_eq!(
+            UnitFile::from_state("disabled", Some(dir.path()), &[]).drop_in,
+            Some(drop_in)
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn the_commands_fit_who_enabled_the_unit() {
+        let mine = commands(Some(Enabled::ByUser));
+        assert_eq!(mine.change, "systemctl --user disable --now waybar.service");
+        assert_eq!(mine.undo, "systemctl --user enable --now waybar.service");
+        assert_eq!(commands(None), mine);
+        let all = commands(Some(Enabled::ForAll));
+        assert_eq!(all.change, "systemctl --user mask --now waybar.service");
+        assert_eq!(
+            all.undo,
+            "systemctl --user unmask waybar.service && systemctl --user start waybar.service"
+        );
+    }
+
+    #[test]
+    fn an_enabled_unit_is_waited_for_only_while_sway_starts() {
+        let secs = Duration::from_secs;
+        assert_eq!(wait_left(true, Some(secs(1))), secs(9));
+        assert_eq!(wait_left(true, Some(secs(60))), Duration::ZERO);
+        assert_eq!(wait_left(true, None), Duration::ZERO);
+        assert_eq!(wait_left(false, Some(Duration::ZERO)), Duration::ZERO);
+    }
+}

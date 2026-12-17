@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-15 20:31+0100\n"
+"POT-Creation-Date: 2026-12-17 16:30+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -353,6 +353,14 @@ msgstr ""
 msgid ""
 "{place} may start waybar, so Sway Things doesn't start a second one. To use "
 "the bar of the Bar page there, the line is: {line}"
+msgstr ""
+
+#: crates/cli/src/hook.rs crates/cli/src/lib.rs
+#, rust-format
+msgid ""
+"waybar's systemd service {unit} runs waybar. Sway Things starts no second "
+"one. To show only the bar of the Bar page, turn the service off with: "
+"{command}"
 msgstr ""
 
 #: crates/cli/src/idle.rs

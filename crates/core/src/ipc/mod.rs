@@ -412,7 +412,7 @@ async fn version(connection: &mut Connection) -> Result<Version, IpcError> {
 /// # Blocking
 ///
 /// Reads `$XDG_RUNTIME_DIR` for sway's sockets.
-fn newest_socket() -> Option<PathBuf> {
+pub(crate) fn newest_socket() -> Option<PathBuf> {
     std::fs::read_dir(std::env::var_os("XDG_RUNTIME_DIR")?)
         .ok()?
         .filter_map(Result::ok)
