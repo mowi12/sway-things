@@ -91,7 +91,7 @@ impl<V: Validate> Checkup<'_, V> {
         }
         if backend == Backend::Swaybar {
             findings.push(Finding::new(
-                Code::BarRunning,
+                Code::BarUnitDropIn,
                 Severity::Ok,
                 msg!("swaybar is set up in 75-bar.conf."),
             ));
@@ -191,6 +191,7 @@ impl<V: Validate> Checkup<'_, V> {
                 ),
             );
         }
+        self.bar_unit(&starter, findings).await;
         if let Starter::Maybe(line) = &starter {
             findings.push(
                 Finding::new(
@@ -253,6 +254,46 @@ impl<V: Validate> Checkup<'_, V> {
             .with_hint(hint)
         };
         findings.push(finding);
+    }
+
+    /// waybar's systemd unit: a warning where it is enabled, with the command that turns it off,
+    /// since systemd then starts a waybar of its own at login and Sway Things shows that one; a note
+    /// where a drop-in for it is left while nothing starts it.
+    async fn bar_unit(&self, starter: &Starter, findings: &mut Vec<Finding>) {
+        let unit = process::UnitFile::read().await;
+        if unit.enabled.is_some() {
+            findings.push(
+                Finding::new(
+                    Code::BarUnitEnabled,
+                    Severity::Warning,
+                    Text::new(msg!(
+                        "waybar's systemd service {unit} is enabled. When systemd starts it at \
+                         login, Sway Things shows that waybar and none of its own."
+                    ))
+                    .text("unit", Text::data(crate::bar::unit::SERVICE)),
+                )
+                .with_hint(
+                    Text::new(msg!("To show only the bar of the Bar page, run {command}.")).text(
+                        "command",
+                        Text::data(process::unit_commands(unit.enabled).change),
+                    ),
+                ),
+            );
+        } else if let Some(drop_in) = unit
+            .drop_in
+            .as_ref()
+            .filter(|_| !matches!(starter, Starter::Unit | Starter::UnitStart(_)))
+        {
+            findings.push(Finding::new(
+                Code::BarRunning,
+                Severity::Ok,
+                Text::new(msg!(
+                    "The drop-in folder {folder} of waybar's systemd service is left over. \
+                     Nothing uses it while the service is off, and you can remove it."
+                ))
+                .text("folder", Text::data(drop_in.display().to_string())),
+            ));
+        }
     }
 
     /// The findings about the files for waybar, with the module definitions as read; `false` if

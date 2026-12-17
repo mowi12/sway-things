@@ -68,6 +68,8 @@ struct Reads {
     problem: Option<process::ProcessError>,
     /// The commands of the handover of the line that starts the user's waybar.
     handover: Option<process::Commands>,
+    /// waybar's systemd unit.
+    unit: process::UnitFile,
 }
 
 impl Reads {
@@ -77,7 +79,7 @@ impl Reads {
     /// # Blocking
     ///
     /// Reads `/proc`, the user's sway config files and waybar config, `PATH` and the bar's state
-    /// file.
+    /// file, and asks systemd about waybar's unit.
     fn read(
         config: Option<&sway_things_core::sway_config::SwayConfig>,
         generated: Option<&std::path::Path>,
@@ -88,6 +90,7 @@ impl Reads {
         let mut reads = Self {
             installed: process::installed(),
             problem: process::last_problem(),
+            unit: process::UnitFile::read_blocking(),
             ..Self::default()
         };
         if let (Some(config), Some(generated)) = (config, generated) {
@@ -360,7 +363,7 @@ impl Status {
         let missing = !reads.installed;
         let ours = running.iter().any(|waybar| waybar.runs(files));
         let starter = reads.starter.clone().unwrap_or(Starter::Nothing);
-        self.starter_notes(model, &starter, files, ours, reads.takeable);
+        self.starter_notes(model, &starter, files, ours, reads);
         // The user's config or a unit starts Waybar, with a line to change there.
         let elsewhere = match &starter {
             Starter::Exec(line) | Starter::SwaybarCommand(line) => !line.ours,
@@ -592,15 +595,20 @@ impl Status {
     }
 
     /// What starts waybar, with the line to change there; `ours` whether a waybar runs our
-    /// config, `takeable` whether a bar of the user's can be taken over instead.
+    /// config. `reads` says whether a bar of the user's can be taken over instead, and whether
+    /// waybar's systemd unit is enabled.
     fn starter_notes(
         &self,
         model: &Model,
         starter: &Starter,
         files: &WaybarFiles,
         ours: bool,
-        takeable: bool,
+        reads: &Reads,
     ) {
+        let (takeable, enabled) = (reads.takeable, reads.unit.enabled);
+        if enabled.is_some() && !matches!(starter, Starter::Unit | Starter::UnitStart(_)) {
+            self.unit_enabled_notes(enabled);
+        }
         match starter {
             Starter::Nothing => {
                 self.note(
@@ -682,13 +690,37 @@ impl Status {
                     self.copyable(CopyKind::Line, &text);
                 }
             }
-            Starter::Unit | Starter::UnitStart(_) => self.unit_notes(starter, files),
+            Starter::Unit | Starter::UnitStart(_) => self.unit_notes(starter, files, enabled),
         }
+    }
+
+    /// While waybar's systemd service is enabled, but no waybar of it runs: when it starts one at
+    /// login, Sway Things shows that one and none of its own. With the commands that turn it off and on again.
+    fn unit_enabled_notes(&self, enabled: Option<process::Enabled>) {
+        self.note(
+            tr(msg!(
+                "waybar's systemd service is enabled. When systemd starts it at login, Sway Things \
+                 shows that waybar and none of its own."
+            )),
+            true,
+        );
+        let commands = process::unit_commands(enabled);
+        self.dim(tr(msg!(
+            "To show only the bar set up here, turn the service off. Run the first command in a \
+             terminal yourself. The second one takes it back."
+        )));
+        self.copyable(CopyKind::Command, &commands.change);
+        self.copyable(CopyKind::Command, &commands.undo);
     }
 
     /// While waybar runs as a systemd service: the drop-in that points it at our files, or the
     /// commands that disable the service and enable it again.
-    fn unit_notes(&self, starter: &Starter, files: &WaybarFiles) {
+    fn unit_notes(
+        &self,
+        starter: &Starter,
+        files: &WaybarFiles,
+        enabled: Option<process::Enabled>,
+    ) {
         self.note(
             trf_rich(
                 msg!(
@@ -702,7 +734,7 @@ impl Status {
         if let Some(text) = process::handover(starter, files) {
             self.copyable(CopyKind::Line, &text);
         }
-        let commands = process::unit_commands();
+        let commands = process::unit_commands(enabled);
         self.dim(tr(msg!(
             "Or stop waybar's service, so Sway Things starts its own. Run the first command in a \
              terminal yourself. The second one takes it back."

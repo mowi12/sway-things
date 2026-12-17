@@ -364,6 +364,8 @@ include.
 - [x] 🟡 Use Sway Things' bar in place of the user's `bar { … }` block without editing their config
       (`bar <id> swaybar_command sway-things`), kept within 15 s or switched back by itself, and _Switch Back to My Own
       Bar_
+- [x] 🟢 One waybar where waybar's systemd service is enabled, also by the distribution: at login Sway Things waits for
+      it and starts none of its own, and the page and `doctor` give the command that turns it off
 - [x] 🟢 The files Sway Things writes for Waybar, read-only, with their paths
 - [ ] 🟡 Per-monitor bars: all screens as the base, overrides per display matched by make, model and serial
 - [ ] 🟡 Keep-or-revert after a change of the bar (15 s), and a history of the last applied bars

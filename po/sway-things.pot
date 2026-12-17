@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-15 20:31+0100\n"
+"POT-Creation-Date: 2026-12-17 16:30+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -353,6 +353,14 @@ msgstr ""
 msgid ""
 "{place} may start waybar, so Sway Things doesn't start a second one. To use "
 "the bar of the Bar page there, the line is: {line}"
+msgstr ""
+
+#: crates/cli/src/hook.rs crates/cli/src/lib.rs
+#, rust-format
+msgid ""
+"waybar's systemd service {unit} runs waybar. Sway Things starts no second "
+"one. To show only the bar of the Bar page, turn the service off with: "
+"{command}"
 msgstr ""
 
 #: crates/cli/src/idle.rs
@@ -2151,6 +2159,25 @@ msgstr ""
 
 #: crates/core/src/doctor/bar.rs
 msgid "waybar runs, but with another config than the one of Sway Things."
+msgstr ""
+
+#: crates/core/src/doctor/bar.rs
+#, rust-format
+msgid ""
+"waybar's systemd service {unit} is enabled. When systemd starts it at login, "
+"Sway Things shows that waybar and none of its own."
+msgstr ""
+
+#: crates/core/src/doctor/bar.rs
+#, rust-format
+msgid "To show only the bar of the Bar page, run {command}."
+msgstr ""
+
+#: crates/core/src/doctor/bar.rs
+#, rust-format
+msgid ""
+"The drop-in folder {folder} of waybar's systemd service is left over. "
+"Nothing uses it while the service is off, and you can remove it."
 msgstr ""
 
 #: crates/core/src/doctor/bar.rs
@@ -13737,6 +13764,18 @@ msgid ""
 "Your sway config runs something at {place} that may start waybar. Sway "
 "Things can't tell, so it doesn't start a second one. To use the bar set up "
 "here, start waybar there with:"
+msgstr ""
+
+#: crates/gui/src/widgets/bar/status.rs
+msgid ""
+"waybar's systemd service is enabled. When systemd starts it at login, Sway "
+"Things shows that waybar and none of its own."
+msgstr ""
+
+#: crates/gui/src/widgets/bar/status.rs
+msgid ""
+"To show only the bar set up here, turn the service off. Run the first "
+"command in a terminal yourself. The second one takes it back."
 msgstr ""
 
 #: crates/gui/src/widgets/bar/status.rs
