@@ -206,6 +206,10 @@ pub enum Code {
     BarRunning,
     /// A bar of the user's own sway config runs next to the one Sway Things sets up.
     BarOther,
+    /// waybar's systemd unit is enabled: at login systemd starts its waybar.
+    BarUnitEnabled,
+    /// A drop-in folder of waybar's systemd unit is left over while nothing starts the unit.
+    BarUnitDropIn,
     /// No line of the user's config sets a stored setting.
     NoConflicts,
     /// A line of the user's config comes after the generated file and wins over a stored setting.
@@ -309,6 +313,8 @@ impl Code {
             Self::BarIconFontMissing => "bar_icon_font_missing",
             Self::BarRunning => "bar_running",
             Self::BarOther => "bar_other",
+            Self::BarUnitEnabled => "bar_unit_enabled",
+            Self::BarUnitDropIn => "bar_unit_drop_in",
             Self::NoConflicts => "no_conflicts",
             Self::ConfigWins => "config_wins",
             Self::ConfigLineDead => "config_line_dead",
@@ -386,7 +392,9 @@ impl Code {
             | Self::BarWaybarMissing
             | Self::BarIconFontMissing
             | Self::BarRunning
-            | Self::BarOther => Section::Generated,
+            | Self::BarOther
+            | Self::BarUnitEnabled
+            | Self::BarUnitDropIn => Section::Generated,
             Self::NoConflicts | Self::ConfigWins | Self::ConfigLineDead => Section::Conflicts,
             Self::DesktopSway
             | Self::DesktopNotSway

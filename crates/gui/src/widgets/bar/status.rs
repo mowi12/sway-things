@@ -595,8 +595,8 @@ impl Status {
     }
 
     /// What starts waybar, with the line to change there; `ours` whether a waybar runs our
-    /// config. `reads` says whether a bar of the user's can be taken over instead, and who
-    /// enabled waybar's systemd unit.
+    /// config. `reads` says whether a bar of the user's can be taken over instead, and whether
+    /// waybar's systemd unit is enabled.
     fn starter_notes(
         &self,
         model: &Model,
@@ -606,6 +606,9 @@ impl Status {
         reads: &Reads,
     ) {
         let (takeable, enabled) = (reads.takeable, reads.unit.enabled);
+        if enabled.is_some() && !matches!(starter, Starter::Unit | Starter::UnitStart(_)) {
+            self.unit_enabled_notes(enabled);
+        }
         match starter {
             Starter::Nothing => {
                 self.note(
@@ -689,6 +692,25 @@ impl Status {
             }
             Starter::Unit | Starter::UnitStart(_) => self.unit_notes(starter, files, enabled),
         }
+    }
+
+    /// While waybar's systemd service is enabled, but no waybar of it runs: when it starts one at
+    /// login, Sway Things shows that one and none of its own. With the commands that turn it off and on again.
+    fn unit_enabled_notes(&self, enabled: Option<process::Enabled>) {
+        self.note(
+            tr(msg!(
+                "waybar's systemd service is enabled. When systemd starts it at login, Sway Things \
+                 shows that waybar and none of its own."
+            )),
+            true,
+        );
+        let commands = process::unit_commands(enabled);
+        self.dim(tr(msg!(
+            "To show only the bar set up here, turn the service off. Run the first command in a \
+             terminal yourself. The second one takes it back."
+        )));
+        self.copyable(CopyKind::Command, &commands.change);
+        self.copyable(CopyKind::Command, &commands.undo);
     }
 
     /// While waybar runs as a systemd service: the drop-in that points it at our files, or the
