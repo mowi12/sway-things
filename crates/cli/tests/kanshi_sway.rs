@@ -59,6 +59,18 @@ impl Sway {
     /// and kanshi under `config_home`, and the binary of Sway Things on its `PATH`, so kanshi
     /// started by it runs the hooks.
     fn start(runtime: &Path, config_home: &Path, state_home: &Path, config: &Path) -> Result<Self> {
+        Self::start_with(runtime, config_home, state_home, config, 1)
+    }
+
+    /// [`Sway::start`] with `outputs` headless displays from the start, as at a login with
+    /// them connected.
+    fn start_with(
+        runtime: &Path,
+        config_home: &Path,
+        state_home: &Path,
+        config: &Path,
+        outputs: u32,
+    ) -> Result<Self> {
         let bin = PathBuf::from(env!("CARGO_BIN_EXE_sway-things"));
         let bin_dir = bin.parent().ok_or("no directory of the binary")?;
         let path = std::env::var_os("PATH").unwrap_or_default();
@@ -77,6 +89,7 @@ impl Sway {
             .env_remove("SWAYSOCK")
             .env_remove("WAYLAND_DISPLAY")
             .env("WLR_BACKENDS", "headless")
+            .env("WLR_HEADLESS_OUTPUTS", outputs.to_string())
             .env("WLR_LIBINPUT_NO_DEVICES", "1")
             .envs(env.iter().map(|(key, value)| (key, value)))
             .stdin(Stdio::null())
@@ -134,6 +147,16 @@ impl Sway {
             .iter()
             .find(|output| output["name"] == name)?["scale"]
             .as_f64()
+    }
+
+    /// The left edge of the output `name`.
+    fn x(&self, name: &str) -> Option<i64> {
+        self.json("get_outputs")
+            .ok()?
+            .as_array()?
+            .iter()
+            .find(|output| output["name"] == name)?["rect"]["x"]
+            .as_i64()
     }
 
     /// Whether the output `name` is on.
@@ -403,6 +426,114 @@ fn a_workspace_opens_where_it_belongs_after_the_displays_changed() -> Result<()>
                 sway.log()
             );
         }
+    }
+    Ok(())
+}
+
+#[test]
+#[ignore = "needs sway and kanshi; run scripts/check-integration.sh"]
+fn the_workspaces_stand_left_to_right_after_a_login_whose_config_starts_kanshi_again() -> Result<()>
+{
+    assert!(installed("kanshi"), "kanshi isn't installed");
+    if swayfx()? {
+        eprintln!("Skipped: SwayFX can't apply a display setup in a container");
+        return Ok(());
+    }
+    let home = tempfile::tempdir()?;
+    let runtime = home.path().join("runtime");
+    let config_home = home.path().join("config");
+    let state_home = home.path().join("state");
+    for dir in [
+        &runtime,
+        &config_home.join("kanshi"),
+        &config_home.join("sway-things"),
+        &state_home,
+    ] {
+        fs::create_dir_all(dir)?;
+    }
+    // Wayland wants a runtime directory only its user can enter.
+    fs::set_permissions(&runtime, fs::Permissions::from_mode(0o700))?;
+    let ours = config_home.join("kanshi/sway-things.conf");
+    fs::write(
+        config_home.join("kanshi/config"),
+        format!("include \"{}\"\n", ours.display()),
+    )?;
+    // The two displays remembered the other way round than sway puts them (HEADLESS-2 left, in
+    // the order it made them): HEADLESS-1 left.
+    fs::write(
+        config_home.join("sway-things/displays.toml"),
+        "version = 1\n\n[[profile]]\n\n[profile.output.HEADLESS-1]\nenabled = true\nposition = \
+         \"0,0\"\n\n[profile.output.HEADLESS-2]\nenabled = true\nposition = \"1920,0\"\n",
+    )?;
+    // As many configs do: kanshi started again at every start and reload of sway, a moment
+    // after every kanshi was ended (`pkill -x kanshi`), here those of this session only, so the
+    // kanshi of another test lives on.
+    let restart = home.path().join("restart-kanshi");
+    fs::write(
+        &restart,
+        "#!/bin/sh\nfor process in /proc/[0-9]*; do\n  if [ \"$(cat \"$process/comm\" 2>/dev/null)\" = \
+         kanshi ] && tr '\\0' '\\n' < \"$process/environ\" | grep -qx \
+         \"XDG_RUNTIME_DIR=$XDG_RUNTIME_DIR\"; then\n    kill \"${process#/proc/}\"\n  fi\ndone\nsleep \
+         0.2\necho $$ > \"$XDG_RUNTIME_DIR/kanshi.pid\"\nexec kanshi\n",
+    )?;
+    fs::set_permissions(&restart, fs::Permissions::from_mode(0o755))?;
+    let sway_config = home.path().join("sway.conf");
+    fs::write(
+        &sway_config,
+        format!(
+            "include {}/sway/sway-things/*.conf\nexec_always {}\n",
+            config_home.display(),
+            restart.display()
+        ),
+    )?;
+    {
+        let sway = Sway::start_with(&runtime, &config_home, &state_home, &sway_config, 2)?;
+        // With kanshi running, the displays are left to it: 20-output.conf places none.
+        let started = wait_for(|| runtime.join("kanshi.pid").is_file().then_some(()));
+        assert!(started.is_some(), "kanshi didn't start\n{}", sway.log());
+        std::thread::sleep(Duration::from_secs(1));
+        let set = sway.sway_things(&["set", "workspaces.placement", "round_robin"])?;
+        assert_eq!(set.status.code(), Some(0), "{set:?}");
+    }
+    assert!(fs::read_to_string(&ours)?.contains("exec sway-things hook workspaces"));
+    let outputs = fs::read_to_string(config_home.join("sway/sway-things/20-output.conf"))?;
+    assert!(!outputs.contains("\noutput "), "{outputs}");
+
+    // The login: sway puts HEADLESS-2 left, kanshi moves it right a moment later. A new login
+    // starts without the note of what sway was told for the workspaces.
+    let note = runtime.join("sway-things-workspace-displays");
+    for file in [&note, &runtime.join("kanshi.pid")] {
+        if file.exists() {
+            fs::remove_file(file)?;
+        }
+    }
+    let sway = Sway::start_with(&runtime, &config_home, &state_home, &sway_config, 2)?;
+    let arranged = wait_for(|| (sway.x("HEADLESS-1") == Some(0)).then_some(()));
+    assert!(
+        arranged.is_some(),
+        "HEADLESS-1 stands at {:?}\n{}",
+        sway.x("HEADLESS-1"),
+        sway.log()
+    );
+    // The hooks, and the reloads they may cause, are done: the hook waits four seconds at most.
+    std::thread::sleep(Duration::from_secs(6));
+    // The first placement was right: sway wasn't reloaded to correct it. Its second line holds
+    // the times of the reloads.
+    let noted = fs::read_to_string(&note)?;
+    assert_eq!(noted.lines().nth(1), Some(""), "{noted}\n{}", sway.log());
+    for number in 1..=4_i64 {
+        sway.msg(&["workspace", &number.to_string()])?;
+        let display = if number % 2 == 1 {
+            "HEADLESS-1"
+        } else {
+            "HEADLESS-2"
+        };
+        assert_eq!(
+            sway.workspace_output(number).as_deref(),
+            Some(display),
+            "workspace {number}\n{}",
+            sway.log()
+        );
     }
     Ok(())
 }
