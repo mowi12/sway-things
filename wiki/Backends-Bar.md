@@ -123,9 +123,11 @@ its definition there.
   was stopped or failed, and isn't waited for. A unit that comes up only after the 10 s runs next to ours until the next
   reload of sway, whose hook ends ours (`process::surplus`, a running unit counts as the user's bar). Where the unit's
   waybar is the bar, the hook and `sway-things -b <id>` say so on stderr, in sway's log, with the command that turns the
-  unit off. Sway Things never removes the drop-in: it didn't write it. Where both ran, the workaround by hand is
-  `systemctl --user mask --now waybar.service` (or, for every user, `sudo systemctl --global mask waybar.service`), then
-  logging in again; `rm -r ~/.config/systemd/user/waybar.service.d` removes the drop-in the page suggested.
+  unit off. The page and `doctor` warn while the unit is enabled, with that command, and `doctor` notes a drop-in folder
+  left over while the unit is off and nothing starts it. Sway Things never removes the drop-in: it didn't write it.
+  Where both ran, the workaround by hand is `systemctl --user mask --now waybar.service` (or, for every user,
+  `sudo systemctl --global mask waybar.service`), then logging in again; `rm -r ~/.config/systemd/user/waybar.service.d`
+  removes the drop-in the page suggested.
 - **Taking over the user's bar** (`bar::takeover`): `bars` reads the bar configs of a sway config as sway makes them
   (unnamed blocks `bar-0`, `bar-1`, …, named ones, one-line `bar <id> …`, `id` in a block), with the program each runs
   in the end, and the lines of our `75-bar.conf` where our include puts them when the config comes without our files. A
@@ -225,8 +227,9 @@ its definition there.
 - **`doctor`** reports, while a bar is set up here, each file for waybar (`bar_file`: up to date, missing or out of
   date, which `--fix` writes, or someone else's), waybar missing (`bar_waybar_missing`), which waybar runs
   (`bar_running`: ours, none, or one with another config, with the line to change; a line that may start it; what went
-  wrong when ours was last started), a swaybar of the user's next to ours (`bar_other`) and an icon font the bar needs
-  that isn't installed (`bar_icon_font_missing`, below).
+  wrong when ours was last started), a swaybar of the user's next to ours (`bar_other`), waybar's systemd unit enabled
+  (`bar_unit_enabled`) or a drop-in folder of it left over (`bar_unit_drop_in`), and an icon font the bar needs that
+  isn't installed (`bar_icon_font_missing`, below).
 - **Icon fonts** (`bar::icon_fonts`): a glyph in one of Unicode's private use areas is an icon font's: U+F000–U+F8FF
   Font Awesome's (the Nerd Fonts carry those of Font Awesome 4 too), U+E000–U+EFFF and U+F0001 and up only a Nerd
   Font's. `missing` collects the glyphs of every module definition, the stored ones and those of Waybar's default

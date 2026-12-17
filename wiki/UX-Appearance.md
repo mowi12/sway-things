@@ -112,11 +112,14 @@ PLACEMENT, ADVANCED   displays, reserved space, margins, spacing; your own style
   (_Open in Editor_); then reload sway (_Reload Sway_, over IPC, or log in again for an `exec` line). Sway Things never
   runs these commands. Once the change is read, the steps give way to what starts Waybar now and, until ours runs,
   _Reload Sway_. For a Waybar that runs as a systemd service (or that a line starts with `systemctl`), the drop-in to
-  add. A line that runs a script naming waybar may start it: the card says it can't tell, starts no second bar, and
-  offers the line to use instead. Whether ours runs (with a check mark), with _Reload waybar_, which only works on a
-  Waybar of ours: insensitive otherwise, with the reason in a line below it (the user's own Waybar is never signaled),
-  and confirmed in a line once it ran. And what went wrong when it was last started. A `bar` block of the user's that
-  starts swaybar next to ours is a warning with its line. If Waybar isn't installed, the state line says to install it.
+  add, or the commands that turn the service off and on again. While waybar's service is enabled, a warning says that
+  when systemd starts it at login, Sway Things shows that waybar and none of its own, with the commands that turn the
+  service off (`disable` where the user enabled it, `mask` where it is enabled for every user) and back on. A line that
+  runs a script naming waybar may start it: the card says it can't tell, starts no second bar, and offers the line to
+  use instead. Whether ours runs (with a check mark), with _Reload waybar_, which only works on a Waybar of ours:
+  insensitive otherwise, with the reason in a line below it (the user's own Waybar is never signaled), and confirmed in
+  a line once it ran. And what went wrong when it was last started. A `bar` block of the user's that starts swaybar next
+  to ours is a warning with its line. If Waybar isn't installed, the state line says to install it.
 - **Your own bar:** where the user's sway config starts their bar in a `bar { … }` block before our include, the card
   says _Your bar is your own Waybar, started by your sway config. Sway Things can show its bar instead. Your config and
   your own Waybar config stay as they are, and you can switch back at any time._ with _Use Sway Things' Bar_ (the

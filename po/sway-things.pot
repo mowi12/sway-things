@@ -2163,6 +2163,25 @@ msgstr ""
 
 #: crates/core/src/doctor/bar.rs
 #, rust-format
+msgid ""
+"waybar's systemd service {unit} is enabled. When systemd starts it at login, "
+"Sway Things shows that waybar and none of its own."
+msgstr ""
+
+#: crates/core/src/doctor/bar.rs
+#, rust-format
+msgid "To show only the bar of the Bar page, run {command}."
+msgstr ""
+
+#: crates/core/src/doctor/bar.rs
+#, rust-format
+msgid ""
+"The drop-in folder {folder} of waybar's systemd service is left over. "
+"Nothing uses it while the service is off, and you can remove it."
+msgstr ""
+
+#: crates/core/src/doctor/bar.rs
+#, rust-format
 msgid "{file} is up to date."
 msgstr ""
 
@@ -13745,6 +13764,18 @@ msgid ""
 "Your sway config runs something at {place} that may start waybar. Sway "
 "Things can't tell, so it doesn't start a second one. To use the bar set up "
 "here, start waybar there with:"
+msgstr ""
+
+#: crates/gui/src/widgets/bar/status.rs
+msgid ""
+"waybar's systemd service is enabled. When systemd starts it at login, Sway "
+"Things shows that waybar and none of its own."
+msgstr ""
+
+#: crates/gui/src/widgets/bar/status.rs
+msgid ""
+"To show only the bar set up here, turn the service off. Run the first "
+"command in a terminal yourself. The second one takes it back."
 msgstr ""
 
 #: crates/gui/src/widgets/bar/status.rs
