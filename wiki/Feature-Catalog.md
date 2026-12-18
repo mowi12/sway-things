@@ -351,6 +351,7 @@ include.
       groups and drawers as Waybar shows them, over the wallpaper
 - [x] 🟡 Items in Start / Center / End lanes: drag, Alt and the arrow keys, or a menu; Undo for removals, moves and
       looks (Ctrl+Z)
+- [x] 🟢 Fold lanes and groups (remembered per user), a drag opens what it rests on, _Find an Item_, _Fold All Groups_
 - [x] 🟡 Item picker with search, categories, a sample per item and badges (not available here, needs a program, uses
       the network)
 - [x] 🟡 Basic settings per item in plain words (clock formats as examples, battery warning levels, …), every option
