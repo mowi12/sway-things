@@ -847,6 +847,24 @@ st-page .st-bar-lane-columns > separator {
 
 st-page .st-bar-lane-heading {
   padding: 2px 4px 6px;
+  margin-bottom: 2px;
+}
+
+/* Find an Item and the menu of the lanes */
+st-page .st-bar-finder {
+  margin: 0 8px;
+}
+
+/* A group's chevron, which folds it to its header */
+st-page .st-bar-fold {
+  min-width: 24px;
+  min-height: 24px;
+  padding: 0;
+}
+
+/* What Find an Item doesn't find */
+st-page .st-bar-unfound {
+  opacity: 0.4;
 }
 
 st-page list.st-bar-lane-list {

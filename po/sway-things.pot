@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-22 18:06+0100\n"
+"POT-Creation-Date: 2026-12-23 20:23+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -13103,6 +13103,30 @@ msgid ""
 msgstr ""
 
 #: crates/gui/src/widgets/bar/lanes.rs
+msgid "Find an Item"
+msgstr ""
+
+#: crates/gui/src/widgets/bar/lanes.rs
+msgid "Menu of the lanes"
+msgstr ""
+
+#: crates/gui/src/widgets/bar/lanes.rs
+msgid "Fold All Groups"
+msgstr ""
+
+#: crates/gui/src/widgets/bar/lanes.rs
+msgid "Unfold All"
+msgstr ""
+
+#: crates/gui/src/widgets/bar/lanes.rs
+msgid "Every group folded"
+msgstr ""
+
+#: crates/gui/src/widgets/bar/lanes.rs
+msgid "Everything unfolded"
+msgstr ""
+
+#: crates/gui/src/widgets/bar/lanes.rs
 #, rust-format
 msgid "Items on the {lane}"
 msgstr ""
@@ -13118,6 +13142,32 @@ msgstr ""
 #: crates/gui/src/widgets/bar/lanes.rs
 #, rust-format
 msgid "Add an item to the {lane}"
+msgstr ""
+
+#: crates/gui/src/widgets/bar/lanes.rs
+msgid "Unfold the group"
+msgstr ""
+
+#: crates/gui/src/widgets/bar/lanes.rs
+msgid "Fold the group"
+msgstr ""
+
+#: crates/gui/src/widgets/bar/lanes.rs
+#, rust-format
+msgid "Unfold group {group}"
+msgstr ""
+
+#: crates/gui/src/widgets/bar/lanes.rs
+#, rust-format
+msgid "Fold group {group}"
+msgstr ""
+
+#: crates/gui/src/widgets/bar/lanes.rs
+msgid "Unfold the lane"
+msgstr ""
+
+#: crates/gui/src/widgets/bar/lanes.rs
+msgid "Fold the lane"
 msgstr ""
 
 #: crates/gui/src/widgets/bar/lanes.rs
@@ -13169,6 +13219,10 @@ msgstr ""
 
 #: crates/gui/src/widgets/bar/lanes.rs
 msgid "No items. Drag items here."
+msgstr ""
+
+#: crates/gui/src/widgets/bar/lanes.rs
+msgid "Left and Right, or Minus and Plus, fold and unfold it."
 msgstr ""
 
 #: crates/gui/src/widgets/bar/lanes.rs
