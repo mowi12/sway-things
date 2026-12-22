@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-22 17:17+0100\n"
+"POT-Creation-Date: 2026-12-22 18:06+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -13913,7 +13913,31 @@ msgid "Reads your config; changes nothing in it"
 msgstr ""
 
 #: crates/gui/src/widgets/bar/takeover.rs
+msgid ""
+"Switched back to your own bar, because Sway Things' Waybar ended right after "
+"it started. What Waybar said is below."
+msgstr ""
+
+#: crates/gui/src/widgets/bar/takeover.rs
+msgid ""
+"Switched back to your own bar, because waybar's systemd service runs the bar"
+msgstr ""
+
+#: crates/gui/src/widgets/bar/takeover.rs
+msgid ""
+"Switched back to your own bar, because Sway Things' Waybar didn't start. Is "
+"waybar installed?"
+msgstr ""
+
+#: crates/gui/src/widgets/bar/takeover.rs
 msgid "What Waybar said"
+msgstr ""
+
+#: crates/gui/src/widgets/bar/takeover.rs
+msgid ""
+"To have sway start the bar of the Bar page instead, turn the service off and "
+"choose “Use Sway Things' Bar” again. Run the first command in a terminal "
+"yourself. The second one takes it back."
 msgstr ""
 
 #: crates/gui/src/widgets/bar/takeover.rs
@@ -13922,18 +13946,6 @@ msgstr ""
 
 #: crates/gui/src/widgets/bar/takeover.rs
 msgid "Switched back to your own bar, because Sway Things' bar wasn't kept"
-msgstr ""
-
-#: crates/gui/src/widgets/bar/takeover.rs
-msgid ""
-"Switched back to your own bar, because Sway Things' Waybar ended right after "
-"it started. What Waybar said is below."
-msgstr ""
-
-#: crates/gui/src/widgets/bar/takeover.rs
-msgid ""
-"Switched back to your own bar, because Sway Things' Waybar didn't start. Is "
-"waybar installed?"
 msgstr ""
 
 #: crates/gui/src/widgets/bar/takeover.rs

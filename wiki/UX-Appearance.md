@@ -156,10 +156,12 @@ PLACEMENT, ADVANCED   displays, reserved space, margins, spacing; your own style
   Switching back in 15 s_ (15 s from when it shows) with _Keep_ and _Switch Back_. Without _Keep_ it switches back by
   itself; if Sway Things' Waybar ends, ends right after it started, or doesn't run 6 s after the reload, it switches
   back at once and says why (_Sway Things' Waybar ended right after it started._, _… didn't start. Is waybar
-  installed?_), with what Waybar wrote under _What Waybar said_. While Sway Things' bar shows, _Switch Back to My Own
-  Bar_ is always there: it removes our lines and reloads, so their bar comes back exactly as before (_Your own bar is
-  back, exactly as your sway config sets it._). No editing of the config is needed; the numbered steps above remain only
-  for what can't be taken over (an `exec` line, a script, a unit, a block after our include).
+  installed?_), with what Waybar wrote under _What Waybar said_. Where waybar's systemd service runs the bar, Sway
+  Things' Waybar gives way to it: the page says so (_Switched back to your own bar, because waybar's systemd service
+  runs the bar_) with the commands that turn the service off and on again. While Sway Things' bar shows, _Switch Back to
+  My Own Bar_ is always there: it removes our lines and reloads, so their bar comes back exactly as before (_Your own
+  bar is back, exactly as your sway config sets it._). No editing of the config is needed; the numbered steps above
+  remain only for what can't be taken over (an `exec` line, a script, a unit, a block after our include).
 - **The user's files stay theirs** (hard rule 1): the takeover, the handover, the import and the preview of the user's
   stylesheet only read the user's sway config, Waybar config, stylesheet and scripts (and anything under a dotfiles
   folder they link to); they never write, move, rename or touch them. Sway Things writes only its own files:
