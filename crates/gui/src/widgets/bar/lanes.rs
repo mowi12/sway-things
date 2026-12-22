@@ -683,20 +683,21 @@ impl Lane {
     }
 
     /// Opens what hides `place` (its lane, and its group), and stores that: an item was moved
-    /// there, by a drop or the keyboard.
+    /// there, by a drop or the keyboard. What _Find an Item_ opened hides nothing, and stays
+    /// stored as folded.
     fn reveal(&self, ctx: &Ctx, place: Place) {
-        let lane = lane_fold(self.index);
-        if is_folded(ctx, lane) {
-            ctx.model().set_collapsed(Page::Bar, lane, false);
+        if !self.list.get_visible() {
+            ctx.model()
+                .set_collapsed(Page::Bar, lane_fold(self.index), false);
         }
         if let Place::Member(_, group, _) = place {
             let id = self
                 .groups
                 .borrow()
                 .iter()
-                .find(|fold| fold.index == group)
+                .find(|fold| fold.index == group && !fold.inner.get_visible())
                 .map(|fold| fold.id.clone());
-            if let Some(id) = id.filter(|id| is_folded(ctx, id)) {
+            if let Some(id) = id {
                 ctx.model().set_collapsed(Page::Bar, &id, false);
             }
         }

@@ -149,6 +149,10 @@ pub(crate) fn check_bar_pages() -> Vec<(String, Outcome)> {
             "bar: a drop into a folded group opens that group only".to_owned(),
             check_bar_fold_drop(),
         ),
+        (
+            "bar: a change to what Find an Item opened stores no fold as open".to_owned(),
+            check_bar_fold_find(),
+        ),
     ]
 }
 
@@ -247,6 +251,49 @@ fn check_bar_fold_drop() -> Outcome {
         !group_list(lane, "group/audio")?.is_visible()
             && fixture.model.is_collapsed(Page::Bar, "group/audio"),
         "  the drop opened the group beside it too",
+    )
+}
+
+/// An item removed from a folded group that _Find an Item_ opened leaves the group stored as
+/// folded, so it folds again once the field is empty.
+fn check_bar_fold_find() -> Outcome {
+    let (fixture, window) = two_groups()?;
+    let lane = &lanes(&window)?[2];
+    scroll_to(&window, lane)?;
+    fold_group(&window, lane, "group/system")?;
+    let content = window
+        .content()
+        .ok_or_else(|| "  no content pane".to_owned())?;
+    let find = all::<gtk::SearchEntry>(&content)
+        .into_iter()
+        .find(|entry| entry.placeholder_text().as_deref() == Some("Find an Item"))
+        .ok_or_else(|| "  no Find an Item".to_owned())?;
+    find.set_text("memory");
+    let opened = group_list(lane, "group/system")?;
+    ensure(
+        run_until(Duration::from_secs(2), || opened.is_visible()),
+        "  Find an Item doesn't open the group",
+    )?;
+    press(
+        &row_named(lane, "cpu")?,
+        gtk::gdk::Key::Delete,
+        gtk::gdk::ModifierType::empty(),
+    )?;
+    wait_for_model(&fixture.model)?;
+    settle(&window)?;
+    ensure(
+        members(&fixture.model, "group/system")? == strings(&["memory"]),
+        "  Delete doesn't remove the item",
+    )?;
+    ensure(
+        group_list(lane, "group/system")?.is_visible(),
+        "  the group folds although Find an Item finds something in it",
+    )?;
+    find.emit_stop_search();
+    let list = group_list(lane, "group/system")?;
+    ensure(
+        find.text().is_empty() && run_until(Duration::from_secs(2), || !list.is_visible()),
+        "  the group stays open once Escape emptied Find an Item",
     )
 }
 
