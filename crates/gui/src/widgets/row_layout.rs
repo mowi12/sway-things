@@ -12,10 +12,12 @@ use gtk::glib;
 use gtk::prelude::*;
 use gtk::subclass::prelude::*;
 
-/// The space between the text and the controls beside it, in pixels.
+/// The space between the text and the controls beside it, in pixels, unless
+/// [`RowLayout::set_spacing`] says otherwise.
 const SPACING: i32 = 24;
 
-/// The space between the text and the controls below it, in pixels.
+/// The space between the text and the controls below it, in pixels, unless
+/// [`RowLayout::set_spacing`] says otherwise.
 const STACKED_SPACING: i32 = 8;
 
 /// The width the text keeps beside the controls, in pixels, unless it needs less: below it, the
@@ -29,12 +31,26 @@ mod imp {
     use gtk::prelude::*;
     use gtk::subclass::prelude::*;
 
-    #[derive(Debug, Default)]
+    #[derive(Debug)]
     pub struct RowLayout {
         /// How much wider than their minimum the controls would like to be, in pixels.
         pub(super) growth: Cell<i32>,
         /// Whether the controls below the text are aligned to its start instead of its end.
         pub(super) below_at_start: Cell<bool>,
+        pub(super) spacing: Cell<super::Spacing>,
+    }
+
+    impl Default for RowLayout {
+        fn default() -> Self {
+            Self {
+                growth: Cell::new(0),
+                below_at_start: Cell::new(false),
+                spacing: Cell::new(super::Spacing {
+                    beside: super::SPACING,
+                    below: super::STACKED_SPACING,
+                }),
+            }
+        }
     }
 
     #[glib::object_subclass]
@@ -57,7 +73,7 @@ mod imp {
             orientation: gtk::Orientation,
             for_size: i32,
         ) -> (i32, i32, i32, i32) {
-            let Some(parts) = super::Parts::of(widget, self.growth.get()) else {
+            let Some(parts) = super::Parts::of(widget, self) else {
                 return (0, 0, -1, -1);
             };
             if orientation == gtk::Orientation::Horizontal {
@@ -65,7 +81,7 @@ mod imp {
                 let (controls_minimum, controls_natural) = parts.controls_widths();
                 (
                     text_minimum.max(controls_minimum),
-                    text_natural + super::SPACING + controls_natural,
+                    text_natural + parts.spacing.beside + controls_natural,
                     -1,
                     -1,
                 )
@@ -81,7 +97,7 @@ mod imp {
         }
 
         fn allocate(&self, widget: &gtk::Widget, width: i32, height: i32, _baseline: i32) {
-            let Some(parts) = super::Parts::of(widget, self.growth.get()) else {
+            let Some(parts) = super::Parts::of(widget, self) else {
                 return;
             };
             let place = parts.place(width);
@@ -101,7 +117,7 @@ mod imp {
                     .allocate(width, place.text_height, -1, at(0, width, 0));
                 parts.controls.allocate(
                     place.controls_width,
-                    height - place.text_height - super::STACKED_SPACING,
+                    height - place.text_height - parts.spacing.below,
                     -1,
                     at(
                         if self.below_at_start.get() {
@@ -110,11 +126,11 @@ mod imp {
                             width - place.controls_width
                         },
                         place.controls_width,
-                        place.text_height + super::STACKED_SPACING,
+                        place.text_height + parts.spacing.below,
                     ),
                 );
             } else {
-                let text_width = width - super::SPACING - place.controls_width;
+                let text_width = width - parts.spacing.beside - place.controls_width;
                 parts
                     .text
                     .allocate(text_width, height, -1, at(0, text_width, 0));
@@ -150,6 +166,13 @@ impl RowLayout {
         self.layout_changed();
     }
 
+    /// Leaves `beside` pixels between the text and the controls beside it, and `below` between the
+    /// text and the controls below it, for a row in a tight place such as a small card.
+    pub fn set_spacing(&self, beside: i32, below: i32) {
+        self.imp().spacing.set(Spacing { beside, below });
+        self.layout_changed();
+    }
+
     /// Aligns the controls to the start of the row when they move below the text, e.g. the
     /// buttons below a row of tabs.
     pub fn set_below_at_start(&self, at_start: bool) {
@@ -159,9 +182,15 @@ impl RowLayout {
 
     /// The narrowest `widget` can be with its controls beside its text, in pixels.
     pub fn beside_width(&self, widget: &impl IsA<gtk::Widget>) -> i32 {
-        Parts::of(widget.upcast_ref(), self.imp().growth.get())
-            .map_or(0, |parts| parts.beside_width())
+        Parts::of(widget.upcast_ref(), self.imp()).map_or(0, |parts| parts.beside_width())
     }
+}
+
+/// The space between the text and the controls, in pixels.
+#[derive(Debug, Clone, Copy)]
+struct Spacing {
+    beside: i32,
+    below: i32,
 }
 
 /// The text and the controls of a row.
@@ -169,6 +198,7 @@ struct Parts {
     text: gtk::Widget,
     controls: gtk::Widget,
     growth: i32,
+    spacing: Spacing,
 }
 
 /// Where the parts go in a row of a given width.
@@ -183,13 +213,14 @@ struct Place {
 }
 
 impl Parts {
-    fn of(widget: &gtk::Widget, growth: i32) -> Option<Self> {
+    fn of(widget: &gtk::Widget, layout: &imp::RowLayout) -> Option<Self> {
         let text = widget.first_child()?;
         let controls = text.next_sibling()?;
         Some(Self {
             text,
             controls,
-            growth,
+            growth: layout.growth.get(),
+            spacing: layout.spacing.get(),
         })
     }
 
@@ -213,13 +244,13 @@ impl Parts {
     /// The narrowest the row can be with the controls beside the text.
     fn beside_width(&self) -> i32 {
         let (controls_minimum, _) = self.controls_widths();
-        self.text_beside() + SPACING + controls_minimum
+        self.text_beside() + self.spacing.beside + controls_minimum
     }
 
     fn natural_width(&self) -> i32 {
         let (_, text) = self.text_widths();
         let (_, controls) = self.controls_widths();
-        text + SPACING + controls
+        text + self.spacing.beside + controls
     }
 
     fn height(widget: &gtk::Widget, width: i32) -> i32 {
@@ -229,9 +260,10 @@ impl Parts {
     fn place(&self, width: i32) -> Place {
         let (controls_minimum, controls_natural) = self.controls_widths();
         if width >= self.beside_width() {
-            let beside = width - SPACING - self.text_beside();
+            let beside = width - self.spacing.beside - self.text_beside();
             let controls_width = controls_natural.min(beside).max(controls_minimum);
-            let text_height = Self::height(&self.text, width - SPACING - controls_width);
+            let text_height =
+                Self::height(&self.text, width - self.spacing.beside - controls_width);
             let height = text_height.max(Self::height(&self.controls, controls_width));
             Place {
                 stacked: false,
@@ -243,7 +275,7 @@ impl Parts {
             let controls_width = controls_natural.min(width).max(controls_minimum);
             let text_height = Self::height(&self.text, width);
             let height =
-                text_height + STACKED_SPACING + Self::height(&self.controls, controls_width);
+                text_height + self.spacing.below + Self::height(&self.controls, controls_width);
             Place {
                 stacked: true,
                 controls_width,
