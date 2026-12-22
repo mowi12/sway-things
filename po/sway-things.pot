@@ -13222,6 +13222,10 @@ msgid "No items. Drag items here."
 msgstr ""
 
 #: crates/gui/src/widgets/bar/lanes.rs
+msgid "Right and Left, or Minus and Plus, fold and unfold it."
+msgstr ""
+
+#: crates/gui/src/widgets/bar/lanes.rs
 msgid "Left and Right, or Minus and Plus, fold and unfold it."
 msgstr ""
 

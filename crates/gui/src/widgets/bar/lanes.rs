@@ -1190,9 +1190,11 @@ impl Lane {
             gtk::accessible::Property::Description(&format!(
                 "{} {}",
                 tr(HOW_TO_MOVE),
-                tr(msg!(
-                    "Left and Right, or Minus and Plus, fold and unfold it."
-                ))
+                tr(if self.root.direction() == gtk::TextDirection::Rtl {
+                    msg!("Right and Left, or Minus and Plus, fold and unfold it.")
+                } else {
+                    msg!("Left and Right, or Minus and Plus, fold and unfold it.")
+                })
             )),
         ]);
         // Pointing at the group, or the focus in it, marks its pill in the preview and opens
