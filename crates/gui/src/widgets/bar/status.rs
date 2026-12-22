@@ -364,11 +364,11 @@ impl Status {
         let ours = running.iter().any(|waybar| waybar.runs(files));
         let starter = reads.starter.clone().unwrap_or(Starter::Nothing);
         self.starter_notes(model, &starter, files, ours, reads);
-        // The user's config or a unit starts Waybar, with a line to change there.
+        // The user's config starts Waybar, with a line to change there.
         let elsewhere = match &starter {
             Starter::Exec(line) | Starter::SwaybarCommand(line) => !line.ours,
-            Starter::Maybe(_) | Starter::Unit | Starter::UnitStart(_) => true,
-            Starter::Nothing | Starter::TakenOver(_) => false,
+            Starter::Maybe(_) | Starter::UnitStart(_) => true,
+            Starter::Nothing | Starter::Unit | Starter::TakenOver(_) => false,
         };
         let (installed, problem) = (reads.installed, reads.problem);
         if let Some(problem) = problem {
@@ -427,6 +427,11 @@ impl Status {
             .to_owned()
         } else if ours {
             tr(msg!("Runs with these settings")).to_owned()
+        } else if starter == Starter::Unit {
+            tr(msg!(
+                "waybar's systemd service runs the bar. See “Details”."
+            ))
+            .to_owned()
         } else if let Some(problem) = problem {
             problem.text().translated()
         } else if running.is_empty() {
