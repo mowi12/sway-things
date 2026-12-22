@@ -157,6 +157,10 @@ pub(crate) fn check_bar_pages() -> Vec<(String, Outcome)> {
             "bar: a change to what Find an Item opened stores no fold as open".to_owned(),
             check_bar_fold_find(),
         ),
+        (
+            "bar: a renamed group keeps its own fold".to_owned(),
+            check_bar_fold_rename(),
+        ),
     ]
 }
 
@@ -322,6 +326,38 @@ fn check_bar_fold_find() -> Outcome {
     ensure(
         find.text().is_empty() && run_until(Duration::from_secs(2), || !list.is_visible()),
         "  the group stays open once Escape emptied Find an Item",
+    )
+}
+
+/// A folded group stays folded under its new name. An open one stays open, also under a name whose
+/// fold a group left that is gone.
+fn check_bar_fold_rename() -> Outcome {
+    let (fixture, window) = two_groups()?;
+    let lane = &lanes(&window)?[2];
+    scroll_to(&window, lane)?;
+    let rename = |from: &str, to: &str| -> Outcome {
+        let editable = all::<gtk::EditableLabel>(row_named(lane, from)?.upcast_ref())
+            .into_iter()
+            .next()
+            .ok_or_else(|| "  the card has no name to edit".to_owned())?;
+        editable.start_editing();
+        editable.set_text(to);
+        editable.stop_editing(true);
+        wait_for_model(&fixture.model)?;
+        settle(&window)
+    };
+    fold_group(&window, lane, "group/audio")?;
+    rename("group/audio", "Sound")?;
+    ensure(
+        !group_list(lane, "group/sound")?.is_visible()
+            && !fixture.model.is_collapsed(Page::Bar, "group/audio"),
+        "  the folded group doesn't stay folded under its new name",
+    )?;
+    fixture.model.set_collapsed(Page::Bar, "group/load", true);
+    rename("group/system", "Load")?;
+    ensure(
+        group_list(lane, "group/load")?.is_visible(),
+        "  the open group folds under its new name",
     )
 }
 

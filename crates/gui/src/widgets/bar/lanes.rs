@@ -1845,6 +1845,8 @@ pub(crate) fn combine(ctx: &Rc<Ctx>, from: Place, onto: Place) {
     if !groups::group(&mut lists, &mut modules, lane, &[at, at + 1], &name, None) {
         return;
     }
+    // A group of this name that Ctrl+Z took back may have left its fold.
+    ctx.model().set_collapsed(Page::Bar, &name, false);
     focus_next(&lists, &modules, Place::Lane(lane, at));
     RENAME.with(|rename| rename.replace(Some(name.clone())));
     let said = trf(
@@ -1935,11 +1937,11 @@ fn rename(ctx: &Rc<Ctx>, name: &str, title: &str) {
     if let Some(place) = place {
         focus_next(&lists, &modules, place);
     }
-    // A folded group stays folded under its new name.
-    if ctx.model().is_collapsed(Page::Bar, name) {
-        ctx.model().set_collapsed(Page::Bar, name, false);
-        ctx.model().set_collapsed(Page::Bar, &new, true);
-    }
+    // A folded group stays folded under its new name, and an open one open: a group that had
+    // the new name before may have left its fold.
+    let folded = is_folded(ctx, name);
+    ctx.model().set_collapsed(Page::Bar, name, false);
+    ctx.model().set_collapsed(Page::Bar, &new, folded);
     commit(ctx, before, &lists, modules);
     ctx.announce(&trf(
         msg!("Group renamed {group}"),
@@ -2235,6 +2237,8 @@ pub(crate) fn add_item(ctx: &Rc<Ctx>, key: &'static str, name: &str) {
     let mut list = ctx.list(key);
     ctx.remember(ctx.snapshot(&[key]));
     list.push(name.to_owned());
+    // A group of this name that Ctrl+Z took back may have left its fold.
+    ctx.model().set_collapsed(Page::Bar, name, false);
     let place = Place::Lane(lane_index(key), list.len() - 1);
     FOCUS.with(|focus| focus.replace(Some((place, name.to_owned()))));
     ctx.model().set(key, None, Value::List(list));
