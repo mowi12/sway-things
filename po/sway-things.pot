@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-20 19:54+0100\n"
+"POT-Creation-Date: 2026-12-22 17:10+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2158,25 +2158,6 @@ msgstr ""
 
 #: crates/core/src/doctor/bar.rs
 #, rust-format
-msgid ""
-"waybar's systemd service {unit} is enabled. When systemd starts it at login, "
-"Sway Things shows that waybar and none of its own."
-msgstr ""
-
-#: crates/core/src/doctor/bar.rs
-#, rust-format
-msgid "To show only the bar of the Bar page, run {command}."
-msgstr ""
-
-#: crates/core/src/doctor/bar.rs
-#, rust-format
-msgid ""
-"The drop-in folder {folder} of waybar's systemd service is left over. "
-"Nothing uses it while the service is off, and you can remove it."
-msgstr ""
-
-#: crates/core/src/doctor/bar.rs
-#, rust-format
 msgid "{file} is up to date."
 msgstr ""
 
@@ -2199,6 +2180,25 @@ msgstr ""
 #: crates/core/src/doctor/bar.rs
 #, rust-format
 msgid "{file} is missing."
+msgstr ""
+
+#: crates/core/src/doctor/bar.rs
+#, rust-format
+msgid ""
+"waybar's systemd service {unit} is enabled. When systemd starts it at login, "
+"Sway Things shows that waybar and none of its own."
+msgstr ""
+
+#: crates/core/src/doctor/bar.rs
+#, rust-format
+msgid "To show only the bar of the Bar page, run {command}."
+msgstr ""
+
+#: crates/core/src/doctor/bar.rs
+#, rust-format
+msgid ""
+"The drop-in folder {folder} of waybar's systemd service is left over. "
+"Nothing uses it while the service is off, and you can remove it."
 msgstr ""
 
 #: crates/core/src/doctor/capture.rs
