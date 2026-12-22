@@ -194,7 +194,8 @@ measurement's lines.
   stay, greyed. A group folds with its keys and a lane with its heading, `ui.toml` follows, a drag that rests on a fold
   opens it until it leaves, a drop leaves a folded group folded, a move from a menu opens only the group it goes to, a
   group from another lane lands beside a group, _Find an Item_ opens what it finds without storing it, also when an item
-  is removed meanwhile, and a renamed group keeps its fold. Each part is shot in light and dark.
+  is removed meanwhile, and a renamed group keeps its fold. With a drawer, a long name, a group in a group, an empty
+  group and an item that can't work, the page fits 544 px, folded and unfolded. Each part is shot in light and dark.
 - Editor: _Open Config in Editor_ in the ⋮ menu runs the editor command with the file and the line filled in (a quoted
   argument with a space stays one), the welcome screen's runs it with the config, a command with a quote that isn't
   closed isn't stored and its row says why, and an editor that ends with an error shows it, under the row and on the

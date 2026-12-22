@@ -914,7 +914,7 @@ st-page list.st-bar-group-list {
 
 st-page list.st-bar-group-list > row {
   border-radius: 8px;
-  padding: 3px 4px 3px 2px;
+  padding: 3px 2px 3px 1px;
 }
 
 st-page .st-bar-member-badge.st-bar-always {

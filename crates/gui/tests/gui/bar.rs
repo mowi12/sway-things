@@ -151,6 +151,10 @@ pub(crate) fn check_bar_pages() -> Vec<(String, Outcome)> {
             check_bar_fold_drop(),
         ),
         (
+            "bar: the page with groups fits a third of a laptop screen".to_owned(),
+            check_bar_group_width(),
+        ),
+        (
             "bar: a group from another lane lands beside a group, not in it".to_owned(),
             check_bar_group_drop(),
         ),
@@ -309,6 +313,112 @@ fn check_bar_fold_drop() -> Outcome {
         row_named(lane, "group/audio")?.is_focus(),
         "  the group's card doesn't have the focus after the drop inside",
     )
+}
+
+/// The page fits a third of a laptop screen with a group in every lane: a drawer, a long name, a
+/// group in a group, an empty one, and members that can't work here. So it does with the groups
+/// folded and while an item is dragged onto another. There the count and the menu of a group are
+/// below its name, and the shortened name is whole in its accessible label.
+fn check_bar_group_width() -> Outcome {
+    let fixture = fixture(
+        SWAY,
+        "version = 1\n\n[bar]\nbackend = \"waybar\"\nmodules_left = [\"clock\", \"cpu\", \
+         \"group/system\"]\nmodules_center = [\"group/network-sound-and-everything-else\"]\n\
+         modules_right = [\"group/outer\", \"group/empty\"]\n",
+        USERS,
+        true,
+    )?;
+    let mut modules = sway_things_core::bar::Modules::default();
+    for (name, definition) in [
+        (
+            "group/system",
+            serde_json::json!({"modules": ["mpd", "memory", "disk"], "drawer": {}}),
+        ),
+        (
+            "group/network-sound-and-everything-else",
+            serde_json::json!({"modules": ["network", "pulseaudio", "backlight", "battery#two"]}),
+        ),
+        (
+            "group/outer",
+            serde_json::json!({"modules": ["group/inner", "tray"]}),
+        ),
+        (
+            "group/inner",
+            serde_json::json!({"modules": ["cpu#two", "memory#two"]}),
+        ),
+        ("group/empty", serde_json::json!({"modules": []})),
+    ] {
+        if let Some(definition) = definition.as_object() {
+            modules.set(name, definition.clone());
+        }
+    }
+    fixture.model.bar().set_modules(modules);
+    wait_for_model(&fixture.model)?;
+    let window = open(&fixture, Page::Bar)?;
+    let view = page_view(&window).ok_or("  no page view")?;
+    let content = window.content().ok_or("  no content pane")?;
+    let fits = |when: &str| -> Outcome {
+        let (content, _, _, _) = view.content().measure(gtk::Orientation::Horizontal, -1);
+        println!("bar with groups, {when}: {} px", view.width_for(content));
+        ensure(
+            view.fits(TILE_WIDTH),
+            &format!(
+                "  {when}, the page needs {} px, more than {TILE_WIDTH} px",
+                view.width_for(content)
+            ),
+        )
+    };
+    // mpd isn't installed: its row has a warning once that was checked.
+    ensure(
+        run_until(Duration::from_secs(5), || {
+            texts(&content)
+                .iter()
+                .any(|text| text == "Needs a program that isn't installed")
+        }),
+        "  no warning on the item that can't work",
+    )?;
+    fits("unfolded")?;
+    let lane = lanes(&window)?;
+    // Over the middle of an item, its row shows the hint of what a drop does.
+    let cpu = row_named(&lane[0], "cpu")?;
+    let drop = controller_of::<gtk::DropTarget>(&lane_box(&lane[0])?)?;
+    let (x, y) = place_in(&lane[0], &cpu)?;
+    let _: gtk::gdk::DragAction = drop.emit_by_name("motion", &[&x, &y]);
+    ensure(
+        cpu.has_css_class("st-drop-combine"),
+        "  the middle of an item doesn't offer to group",
+    )?;
+    fits("with the hint of a drop")?;
+    drop.emit_by_name::<()>("leave", &[]);
+    // A header as narrow as it gets: the count and the menu go below the name.
+    let long = row_named(&lane[1], "group/network-sound-and-everything-else")?;
+    let header = all::<gtk::Box>(long.upcast_ref())
+        .into_iter()
+        .find(|part| part.has_css_class("st-bar-group-header"))
+        .ok_or_else(|| "  the group has no header".to_owned())?;
+    let height = |width: i32| header.measure(gtk::Orientation::Vertical, width).0;
+    let (narrowest, natural, _, _) = header.measure(gtk::Orientation::Horizontal, -1);
+    ensure(
+        height(narrowest) > height(natural),
+        "  the count and the menu aren't below the name in a narrow header",
+    )?;
+    let name = all::<gtk::EditableLabel>(long.upcast_ref())
+        .into_iter()
+        .next()
+        .ok_or_else(|| "  the group has no name".to_owned())?;
+    ensure(
+        gtk::test_accessible_has_property(&name, gtk::AccessibleProperty::Label),
+        "  the name has no accessible label",
+    )?;
+    for (lane, group) in [
+        (&lane[0], "group/system"),
+        (&lane[1], "group/network-sound-and-everything-else"),
+        (&lane[2], "group/outer"),
+        (&lane[2], "group/empty"),
+    ] {
+        fold_group(&window, lane, group)?;
+    }
+    fits("folded")
 }
 
 /// A group dropped onto a group in another lane goes after it: no group goes into a group.

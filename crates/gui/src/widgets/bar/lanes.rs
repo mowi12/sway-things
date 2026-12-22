@@ -46,6 +46,7 @@ use sway_things_core::registry::{Page, Value, bar as keys};
 use super::preview::{group_title, item_missing, item_sample, item_title, spoken};
 use super::{Ctx, dialog, follow_present, picker};
 use crate::i18n::{Msg, msg, msg_plural, ntrf, tr, tr_rich, trf};
+use crate::widgets::RowLayout;
 use crate::widgets::message;
 use crate::widgets::toast::Toast;
 
@@ -944,6 +945,8 @@ impl Lane {
         if let Some(badge) = badge {
             let label = gtk::Label::new(Some(badge));
             label.set_xalign(0.0);
+            label.set_ellipsize(gtk::pango::EllipsizeMode::End);
+            label.set_tooltip_text(Some(badge));
             label.add_css_class("st-bar-member-badge");
             label.add_css_class(crate::style::DIM);
             if member == Some(0) {
@@ -958,6 +961,9 @@ impl Lane {
             crate::widgets::badge::Look::Accent,
             false,
         );
+        if let Some(label) = label_in(hint.upcast_ref()) {
+            label.set_ellipsize(gtk::pango::EllipsizeMode::End);
+        }
         hint.set_widget_name(HINT);
         hint.set_visible(false);
         texts.append(&hint);
@@ -1042,8 +1048,17 @@ impl Lane {
         let card = gtk::Box::new(gtk::Orientation::Vertical, 0);
         card.add_css_class("st-bar-group-card");
         crate::widgets::list::card(&card, crate::widgets::list::Card::Compact);
-        let header = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+        // The chevron, the symbol and the name, then the count and the menu, which move below the
+        // name where the lane is too narrow for both.
+        let header = gtk::Box::new(gtk::Orientation::Horizontal, 0);
         header.add_css_class("st-bar-group-header");
+        let layout = RowLayout::default();
+        layout.set_spacing(8, 0);
+        header.set_layout_manager(Some(layout));
+        let start = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+        let end = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+        header.append(&start);
+        header.append(&end);
         let chevron = gtk::Button::from_icon_name("pan-down-symbolic");
         chevron.add_css_class("flat");
         chevron.add_css_class("st-bar-fold");
@@ -1061,7 +1076,7 @@ impl Lane {
                 }
             });
         }
-        header.append(&chevron);
+        start.append(&chevron);
         let about = tr(if drawer.is_some() {
             msg!("A drawer, where the first item always shows and the others on hover")
         } else {
@@ -1074,12 +1089,12 @@ impl Lane {
         });
         icon.set_tooltip_text(Some(about));
         icon.update_property(&[gtk::accessible::Property::Label(about)]);
-        header.append(&icon);
+        start.append(&icon);
         let editable = gtk::EditableLabel::new(&title);
         editable.set_hexpand(true);
         editable.add_css_class("st-bar-group-name");
         editable.add_css_class("heading");
-        editable.set_tooltip_text(Some(tr(msg!("The group's name. Click to change it."))));
+        shorten(&editable, tr(msg!("The group's name. Click to change it.")));
         editable.update_property(&[gtk::accessible::Property::Label(&trf(
             msg!("Name of group {group}"),
             &[("group", &title)],
@@ -1102,7 +1117,7 @@ impl Lane {
                 }
             });
         }
-        header.append(&editable);
+        start.append(&editable);
         let items = gtk::Label::new(Some(&ntrf(
             msg_plural!("{count} item", "{count} items"),
             members.len(),
@@ -1110,7 +1125,8 @@ impl Lane {
         )));
         items.add_css_class(crate::style::DIM);
         items.add_css_class("st-row-detail");
-        header.append(&items);
+        items.set_ellipsize(gtk::pango::EllipsizeMode::End);
+        end.append(&items);
         let menu = gtk::MenuButton::new();
         menu.set_icon_name("view-more-symbolic");
         menu.set_has_frame(false);
@@ -1132,7 +1148,7 @@ impl Lane {
                 &editable,
             ),
         )));
-        header.append(&menu);
+        end.append(&menu);
         card.append(&header);
         let inner = gtk::ListBox::new();
         inner.set_selection_mode(gtk::SelectionMode::None);
@@ -1143,6 +1159,7 @@ impl Lane {
             &[("group", &title)],
         ))]);
         let empty = gtk::Label::new(Some(tr(msg!("No items. Drag items here."))));
+        crate::widgets::text::wrap_centered(&empty);
         empty.add_css_class(crate::style::DIM);
         empty.add_css_class("st-bar-lane-empty");
         inner.set_placeholder(Some(&empty));
@@ -1283,6 +1300,45 @@ impl Lane {
         });
         row.add_controller(keys);
     }
+}
+
+/// Lets the name in `editable` be shortened where there is no room for it. Its tooltip is `text`,
+/// after the whole name while that is shortened.
+fn shorten(editable: &gtk::EditableLabel, text: &'static str) {
+    editable.set_tooltip_text(Some(text));
+    let Some(label) = label_in(editable.upcast_ref()) else {
+        return;
+    };
+    label.set_ellipsize(gtk::pango::EllipsizeMode::End);
+    let label = label.downgrade();
+    editable.connect_query_tooltip(move |editable, _, _, _, tooltip| {
+        let shortened = !editable.is_editing()
+            && label
+                .upgrade()
+                .is_some_and(|label| label.layout().is_ellipsized());
+        if shortened {
+            tooltip.set_text(Some(&format!("{}\n{text}", editable.text())));
+        }
+        shortened
+    });
+}
+
+/// The first label in `widget`, but none of its popovers (an editable label has a context menu).
+fn label_in(widget: &gtk::Widget) -> Option<gtk::Label> {
+    if widget.is::<gtk::Popover>() {
+        return None;
+    }
+    if let Some(label) = widget.downcast_ref::<gtk::Label>() {
+        return Some(label.clone());
+    }
+    let mut child = widget.first_child();
+    while let Some(current) = child {
+        if let Some(label) = label_in(&current) {
+            return Some(label);
+        }
+        child = current.next_sibling();
+    }
+    None
 }
 
 /// The hint "Drop to group" of `row`, if it has one: in the texts of its content.

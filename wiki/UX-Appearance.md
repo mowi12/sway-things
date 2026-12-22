@@ -199,12 +199,13 @@ PLACEMENT, ADVANCED   displays, reserved space, margins, spacing; your own style
   shown_ and the others _Shown on hover_; an item's menu there has _Make Always Shown_ and _Move Out of the Group_.
   Items move in and out by drag (a line between a group's rows, the group's frame for its end), by Alt+↑/↓ (a step into
   a group passes into it, its first or last place; a step beyond its ends leaves it) and by the menus; a group itself
-  moves like an item and never into another group. A screen reader hears _Battery moved into group Audio, 3 of 3_, and a
-  member row is _Battery, in group Audio, 3 of 3_. Pointing at a group card, or the focus in it, marks its pill in the
-  preview with a dashed outline and opens its drawer there; the preview opens a drawer under the pointer too, and a
-  click on a group's pill opens its settings: its items, _Show the others only on hover_, where they slide out, the
-  slide time and _Open on a click instead of on hover_. Ungrouping puts the items back where the group was; removing a
-  group's last item removes the group.
+  moves like an item and never into another group. In a lane too narrow for the header, the number of items and the ⋯
+  menu are below the name, and a name that is still too long is shortened, whole in its tooltip and for a screen reader.
+  A screen reader hears _Battery moved into group Audio, 3 of 3_, and a member row is _Battery, in group Audio, 3 of 3_.
+  Pointing at a group card, or the focus in it, marks its pill in the preview with a dashed outline and opens its drawer
+  there; the preview opens a drawer under the pointer too, and a click on a group's pill opens its settings: its items,
+  _Show the others only on hover_, where they slide out, the slide time and _Open on a click instead of on hover_.
+  Ungrouping puts the items back where the group was; removing a group's last item removes the group.
 - **Folding:** a long bar folds so its lanes fit on a screen. A lane's heading (_Start_, its number of items, a chevron)
   folds the lane; a chevron at the start of a group's header folds the group to that header line, which still says its
   name, how many items it holds and whether it is a drawer. On a group's card ← folds and → unfolds (mirrored from right
