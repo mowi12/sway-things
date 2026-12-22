@@ -109,25 +109,26 @@ its definition there.
   it when the session's target is reached, a moment after sway started its bars: no waybar of the unit runs yet when
   Sway Things looks, so before this was handled both ran (#597), alike where a drop-in pointed the unit at our files.
   `UnitFile::read` asks `systemctl --user is-enabled waybar.service` (`enabled` or `enabled-runtime`; `masked` isn't),
-  and tells who enabled it from the links: one in a `*.wants` or `*.requires` folder of the user's own unit folder only
-  is `Enabled::ByUser`, anything else (`/etc/systemd/user`, `/usr/lib/systemd/user`, runtime) is `Enabled::ForAll`. It
-  also finds a drop-in folder `~/.config/systemd/user/waybar.service.d`. `unit_commands` gives
-  `systemctl --user disable --now waybar.service` (and `enable --now` back) for the user's own, and
-  `systemctl --user mask --now waybar.service` (and `unmask` with `start` back) for one enabled for every user, which
-  `disable` can't change and which needs no root that way. While sway starts (`unit::GRACE`, 10 s after its IPC socket
-  was made: `SWAYSOCK`, or sway's newest socket in `$XDG_RUNTIME_DIR`; sway never writes the file again, so its time
-  stays), an enabled unit is waited for: `process::unit_comes_up` looks every 200 ms for a waybar in a unit's control
-  group, whatever its config, and where one comes, Sway Things starts no waybar of its own. It stops early once the unit
-  failed (`systemctl --user is-failed`, asked every second). A session where the enabled unit never starts (no
-  `graphical-session.target`) gets our waybar after those 10 s. Later in the session an enabled unit that doesn't run
-  was stopped or failed, and isn't waited for. A unit that comes up only after the 10 s runs next to ours until the next
-  reload of sway, whose hook ends ours (`process::surplus`, a running unit counts as the user's bar). Where the unit's
-  waybar is the bar, the hook and `sway-things -b <id>` say so on stderr, in sway's log, with the command that turns the
-  unit off. The page and `doctor` warn while the unit is enabled, with that command, and `doctor` notes a drop-in folder
-  left over while the unit is off and nothing starts it. Sway Things never removes the drop-in: it didn't write it.
-  Where both ran, the workaround by hand is `systemctl --user mask --now waybar.service` (or, for every user,
-  `sudo systemctl --global mask waybar.service`), then logging in again; `rm -r ~/.config/systemd/user/waybar.service.d`
-  removes the drop-in the page suggested.
+  and tells who enabled it from the links: one in a `*.wants`, `*.requires` or `*.upholds` folder of the user's own unit
+  folder only is `Enabled::ByUser`, anything else (`/etc/systemd/user`, `/usr/lib/systemd/user`, runtime) is
+  `Enabled::ForAll`. A package that links the unit itself below `/usr/lib/systemd/user` counts too: `is-enabled` calls
+  that `disabled` or `static`, but systemd follows the link. It also finds a drop-in folder
+  `~/.config/systemd/user/waybar.service.d`. `unit_commands` gives `systemctl --user disable --now waybar.service` (and
+  `enable --now` back) for the user's own, and `systemctl --user mask --now waybar.service` (and `unmask` with `start`
+  back) for one enabled for every user, which `disable` can't change and which needs no root that way. While sway starts
+  (`unit::GRACE`, 10 s after its IPC socket was made: `SWAYSOCK`, or sway's newest socket in `$XDG_RUNTIME_DIR`; sway
+  never writes the file again, so its time stays), an enabled unit is waited for: `process::unit_comes_up` looks every
+  200 ms for a waybar in a unit's control group, whatever its config, and where one comes, Sway Things starts no waybar
+  of its own. It stops early once the unit failed (`systemctl --user is-failed`, asked every second). A session where
+  the enabled unit never starts (no `graphical-session.target`) gets our waybar after those 10 s. Later in the session
+  an enabled unit that doesn't run was stopped or failed, and isn't waited for. A unit that comes up only after the 10 s
+  runs next to ours until the next reload of sway, whose hook ends ours (`process::surplus`, a running unit counts as
+  the user's bar). Where the unit's waybar is the bar, the hook and `sway-things -b <id>` say so on stderr, in sway's
+  log, with the command that turns the unit off. The page and `doctor` warn while the unit is enabled, with that
+  command, and `doctor` notes a drop-in folder left over while the unit is off and nothing starts it. Sway Things never
+  removes the drop-in: it didn't write it. Where both ran, the workaround by hand is
+  `systemctl --user mask --now waybar.service` (or, for every user, `sudo systemctl --global mask waybar.service`), then
+  logging in again; `rm -r ~/.config/systemd/user/waybar.service.d` removes the drop-in the page suggested.
 - **Taking over the user's bar** (`bar::takeover`): `bars` reads the bar configs of a sway config as sway makes them
   (unnamed blocks `bar-0`, `bar-1`, …, named ones, one-line `bar <id> …`, `id` in a block), with the program each runs
   in the end, and the lines of our `75-bar.conf` where our include puts them when the config comes without our files. A

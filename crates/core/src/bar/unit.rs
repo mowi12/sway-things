@@ -8,7 +8,8 @@
 //! `/etc/systemd/user/graphical-session.target.wants/`. systemd then starts it when the session's
 //! target is reached, a moment after sway started its bars, so at login no waybar of the unit
 //! runs yet when Sway Things looks. `systemctl --user is-enabled` says whether the unit is
-//! enabled. A link in the user's own unit folder says that the user enabled it, which
+//! enabled, but not where the package itself links it below `/usr/lib/systemd/user`: it calls that
+//! `disabled` or `static`, and systemd starts the unit all the same, so the links count too. A link in the user's own unit folder says that the user enabled it, which
 //! `systemctl --user disable` takes back; one elsewhere (`/etc`, `/usr/lib`) only goes for the
 //! user when the unit is masked for them, which needs no root.
 
@@ -20,9 +21,14 @@ use super::starter::Commands;
 /// The name of waybar's unit.
 pub const SERVICE: &str = "waybar.service";
 
-/// The folders where links enable a user unit for every user, in systemd's order.
+/// The folders where links enable a user unit for every user, in systemd's order
+/// (`systemd-analyze --user unit-paths`).
 const GLOBAL_DIRS: &[&str] = &[
+    "/etc/xdg/systemd/user",
     "/etc/systemd/user",
+    "/run/systemd/user",
+    "/usr/local/share/systemd/user",
+    "/usr/share/systemd/user",
     "/usr/local/lib/systemd/user",
     "/usr/lib/systemd/user",
     "/lib/systemd/user",
@@ -82,14 +88,15 @@ impl UnitFile {
     ///
     /// Reads the unit folders.
     fn from_state(state: &str, user: Option<&Path>, global: &[PathBuf]) -> Self {
-        let enabled = matches!(state.trim(), "enabled" | "enabled-runtime").then(|| {
-            let by_user = user.is_some_and(linked_in);
-            if by_user && state.trim() == "enabled" && !global.iter().any(|dir| linked_in(dir)) {
-                Enabled::ByUser
-            } else {
-                Enabled::ForAll
-            }
-        });
+        let by_user = user.is_some_and(linked_in);
+        let for_all = global.iter().any(|dir| linked_in(dir));
+        let enabled = match state.trim() {
+            "enabled" if by_user && !for_all => Some(Enabled::ByUser),
+            "enabled" | "enabled-runtime" => Some(Enabled::ForAll),
+            // A package's own link isn't an enablement for `is-enabled`, but systemd follows it.
+            "disabled" | "static" | "indirect" if for_all => Some(Enabled::ForAll),
+            _ => None,
+        };
         let drop_in = user
             .map(|user| user.join(format!("{SERVICE}.d")))
             .filter(|dir| dir.is_dir());
@@ -111,7 +118,7 @@ fn user_dir() -> Option<PathBuf> {
         .map(|config| config.join("systemd/user"))
 }
 
-/// Whether a `*.wants` or `*.requires` folder in `dir` links waybar's unit.
+/// Whether a `*.wants`, `*.requires` or `*.upholds` folder in `dir` links waybar's unit.
 ///
 /// # Blocking
 ///
@@ -123,7 +130,8 @@ fn linked_in(dir: &Path) -> bool {
     entries.filter_map(Result::ok).any(|entry| {
         let path = entry.path();
         path.extension()
-            .is_some_and(|extension| extension == "wants" || extension == "requires")
+            .and_then(|extension| extension.to_str())
+            .is_some_and(|extension| matches!(extension, "wants" | "requires" | "upholds"))
             && std::fs::symlink_metadata(path.join(SERVICE)).is_ok()
     })
 }
@@ -203,8 +211,12 @@ mod tests {
         // Enabled by a preset: no link of the user's, `disable` would do nothing.
         wants(&global)?;
         assert_eq!(read("enabled\n").enabled, Some(Enabled::ForAll));
-        // Masked or off: not enabled.
-        for state in ["masked\n", "disabled\n", "static\n", "", "not-found\n"] {
+        // Linked by the package itself: systemd starts it, whatever `is-enabled` calls that.
+        for state in ["disabled\n", "static\n"] {
+            assert_eq!(read(state).enabled, Some(Enabled::ForAll), "{state:?}");
+        }
+        // Masked or not there, or systemctl gave no answer: not enabled.
+        for state in ["masked\n", "masked-runtime\n", "", "not-found\n"] {
             assert_eq!(read(state).enabled, None, "{state:?}");
         }
         // The user's link too: the global one stays after `disable`.
@@ -214,6 +226,11 @@ mod tests {
         assert_eq!(read("enabled\n").enabled, Some(Enabled::ByUser));
         // Enabled at runtime only: in /run, which `disable` without `--runtime` leaves.
         assert_eq!(read("enabled-runtime\n").enabled, Some(Enabled::ForAll));
+        // Off, with no link that starts it.
+        std::fs::remove_dir_all(&user)?;
+        for state in ["disabled\n", "static\n"] {
+            assert_eq!(read(state).enabled, None, "{state:?}");
+        }
         Ok(())
     }
 
