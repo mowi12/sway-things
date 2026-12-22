@@ -191,7 +191,10 @@ measurement's lines.
   adds it; the clock's dialog stores a picked format with an update every second; a command of the user's is tested
   without a shell (`$USER` stays as typed) and stored as a quoted `exec`; a look's card sets the style, not the items,
   is marked in use and its _Undo_ takes it back; _Change…_ says what swaybar can't show and switches, and the lanes
-  stay, greyed. Each part is shot in light and dark.
+  stay, greyed. A group folds with its keys and a lane with its heading, `ui.toml` follows, a drag that rests on a fold
+  opens it until it leaves, a drop into a folded group opens that group only, a group from another lane lands beside a
+  group, _Find an Item_ opens what it finds without storing it, also when an item is removed meanwhile, and a renamed
+  group keeps its fold. Each part is shot in light and dark.
 - Editor: _Open Config in Editor_ in the ⋮ menu runs the editor command with the file and the line filled in (a quoted
   argument with a space stays one), the welcome screen's runs it with the config, a command with a quote that isn't
   closed isn't stored and its row says why, and an editor that ends with an error shows it, under the row and on the

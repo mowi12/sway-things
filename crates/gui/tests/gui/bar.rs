@@ -363,10 +363,10 @@ fn check_bar_fold_rename() -> Outcome {
 
 /// A group folds with ← on its card and is remembered; a drag that rests on it opens it, and
 /// it folds again once the drag leaves; a drop onto it puts the item at its end and opens it, to
-/// show where the item went; a lane folds by its heading; _Find an Item_ opens the lane and the group of the item
-/// it finds and dims the others, a group folded by hand meanwhile folds at once, and they fold
-/// again once it is emptied; _Unfold All_ opens
-/// everything. With a screenshot of the folded lane.
+/// show where the item went; a lane folds by its heading; _Find an Item_ opens the lane and the
+/// group of the item it finds and dims the others, a group folded by hand meanwhile folds at once,
+/// and they fold again once it is emptied; _Unfold All_ opens everything. With a screenshot of the
+/// folded lane.
 #[expect(clippy::too_many_lines, reason = "one user's way through the folds")]
 fn check_bar_fold() -> Outcome {
     use gtk::gdk::{Key, ModifierType};
@@ -432,7 +432,7 @@ fn check_bar_fold() -> Outcome {
         !inner.is_visible(),
         "  the group stays open after the drag left",
     )?;
-    // A drop onto the folded group puts the item at its end, and it stays folded.
+    // A drop onto the folded group puts the item at its end, and opens it.
     let (x, y) = middle(&card)?;
     let _: gtk::gdk::DragAction = drop.emit_by_name("motion", &[&x, &y]);
     let payload = gtk::glib::value::BoxedValue("2\n1".to_value());

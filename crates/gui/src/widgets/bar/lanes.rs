@@ -23,11 +23,11 @@
 //! A long bar folds: a lane's heading folds it, and a group's chevron, or ←/→ (and −/+) on its
 //! card, folds the group to its header line. What is folded is remembered per user with the
 //! collapsed sections (`ui.toml`), never in the bar's settings. A drag that rests on a folded
-//! group or lane opens it until the drag leaves, and a drop onto a folded group puts the item at
-//! its end. A move into a folded group, by a drop or the keyboard, unfolds it, so the moved item
-//! shows and keeps the focus. _Find an Item_ above the
-//! lanes opens the lanes and groups of the items it finds and dims the others, as long as it is
-//! filled; its menu folds every group or unfolds everything.
+//! group or lane opens it until the drag leaves the lane, and a drop onto a folded group puts the
+//! item at its end. A move into a folded group, by a drop or the keyboard, unfolds it, so the moved
+//! item shows and keeps the focus. _Find an Item_ above the lanes opens the lanes and groups of the
+//! items it finds and dims the others, as long as it is filled. The menu beside it folds every
+//! group or unfolds everything.
 
 use std::cell::{Cell, RefCell};
 use std::collections::BTreeSet;
@@ -94,7 +94,7 @@ fn lane_fold(index: usize) -> &'static str {
 /// _Find an Item_.
 #[derive(Debug, Default)]
 struct Folding {
-    /// The folds a drag opened, until it leaves.
+    /// The folds a drag opened, until it leaves the lane.
     opened: RefCell<BTreeSet<String>>,
     /// The fold a drag rests on, and its timer.
     resting: RefCell<Option<(String, glib::SourceId)>>,
