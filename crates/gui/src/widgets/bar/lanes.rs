@@ -159,8 +159,10 @@ pub(crate) fn lane_toward(lane: usize, rightward: bool, rtl: bool) -> Option<usi
 }
 
 thread_local! {
-    /// The row that gets the focus once its lane is shown again, after a move.
-    static FOCUS: RefCell<Option<Place>> = const { RefCell::new(None) };
+    /// The row that gets the focus once its lane is shown again, after a move: its place, and
+    /// the name of the item there. The lists and the definitions are stored one after the other,
+    /// and until all are, another item may be at that place.
+    static FOCUS: RefCell<Option<(Place, String)>> = const { RefCell::new(None) };
     /// The group whose name is edited once it is shown, after it was made.
     static RENAME: RefCell<Option<String>> = const { RefCell::new(None) };
     /// Whether the tip about groups was put away in this session.
@@ -183,6 +185,13 @@ fn lane_index(key: &str) -> usize {
 /// The three lists of the lanes.
 fn lists(ctx: &Ctx) -> Vec<Vec<String>> {
     LANES.iter().map(|(key, _)| ctx.list(key)).collect()
+}
+
+/// Gives the focus to the item at `place` of `lists` and `modules`, as they are after a change,
+/// once its lane shows it there.
+fn focus_next(lists: &[Vec<String>], modules: &Modules, place: Place) {
+    let name = groups::at(lists, modules, place);
+    FOCUS.with(|focus| focus.replace(name.map(|name| (place, name))));
 }
 
 /// Stores a change of the lanes and the groups as one step of Ctrl+Z: `lists` and `modules`
@@ -769,13 +778,11 @@ impl Lane {
             .collect();
         signature.push(ctx.present().checked().to_string());
         let unchanged = *self.shown.borrow() == signature;
-        let wanted = FOCUS.with(|focus| match *focus.borrow() {
-            Some(place @ (Place::Lane(lane, _) | Place::Member(lane, _, _)))
-                if lane == self.index =>
-            {
-                Some(place)
-            }
-            _ => None,
+        let wanted = FOCUS.with(|focus| {
+            focus
+                .borrow()
+                .clone()
+                .filter(|(Place::Lane(lane, _) | Place::Member(lane, _, _), _)| *lane == self.index)
         });
         let rename = RENAME.with(|rename| rename.borrow().clone());
         let renaming = rename.as_ref().is_some_and(|name| names.contains(name));
@@ -805,27 +812,8 @@ impl Lane {
                 self.rows.borrow_mut().push((row, place, Kind::Item));
             }
         }
-        // A row moved into a folded group or lane opens it, to be seen.
-        match wanted {
-            Some(target) => self.reveal(ctx, target),
-            None => self.apply(ctx),
-        }
-        // The lists and the definitions are stored one after the other: a moved row may show
-        // only once both are, so the focus waits for it.
-        if let Some(target) = wanted.or(focused) {
-            let found = self
-                .rows
-                .borrow()
-                .iter()
-                .find(|(_, place, _)| *place == target)
-                .map(|(row, _, _)| row.clone());
-            if let Some(row) = found {
-                row.grab_focus();
-                if wanted.is_some() {
-                    FOCUS.with(|focus| focus.replace(None));
-                }
-            }
-        }
+        self.apply(ctx);
+        self.focus_row(ctx, wanted, focused);
         if let Some(name) = rename.filter(|_| renaming) {
             RENAME.with(|rename| rename.replace(None));
             let editable = self
@@ -839,6 +827,36 @@ impl Lane {
                 editable.start_editing();
             }
         }
+    }
+
+    /// Gives the focus to the moved row, `wanted` with the name of its item, or else to the row at
+    /// `focused`, which had it before the rows were built again. The lists and the definitions
+    /// are stored one after the other: a moved row may show only once both are, so the focus
+    /// waits for it.
+    fn focus_row(&self, ctx: &Ctx, wanted: Option<(Place, String)>, focused: Option<Place>) {
+        let moved = wanted.is_some();
+        let (target, name) = match wanted {
+            Some((place, name)) => (Some(place), Some(name)),
+            None => (focused, None),
+        };
+        let found = self
+            .rows
+            .borrow()
+            .iter()
+            .find(|(row, place, _)| {
+                Some(*place) == target
+                    && name
+                        .as_ref()
+                        .is_none_or(|name| row.widget_name() == name.as_str())
+            })
+            .map(|(row, place, _)| (row.clone(), *place));
+        let Some((row, place)) = found else { return };
+        if moved {
+            // A row moved into a folded group or lane opens it, to be seen.
+            self.reveal(ctx, place);
+            FOCUS.with(|focus| focus.replace(None));
+        }
+        row.grab_focus();
     }
 
     /// The row of item `name` at `place`, among `count` in its lane or group (`group`, its name
@@ -1736,7 +1754,7 @@ pub(crate) fn move_to(ctx: &Rc<Ctx>, from: Place, to: Place) {
     let Some(landed) = groups::move_item(&mut lists, &mut modules, from, to) else {
         return;
     };
-    FOCUS.with(|focus| focus.replace(Some(landed)));
+    focus_next(&lists, &modules, landed);
     let title = item_title(&modules, &name);
     let said = match landed {
         Place::Lane(lane, index) => trf(
@@ -1826,7 +1844,7 @@ pub(crate) fn combine(ctx: &Rc<Ctx>, from: Place, onto: Place) {
     if !groups::group(&mut lists, &mut modules, lane, &[at, at + 1], &name, None) {
         return;
     }
-    FOCUS.with(|focus| focus.replace(Some(Place::Lane(lane, at))));
+    focus_next(&lists, &modules, Place::Lane(lane, at));
     RENAME.with(|rename| rename.replace(Some(name.clone())));
     let said = trf(
         GROUPED,
@@ -1914,7 +1932,7 @@ fn rename(ctx: &Rc<Ctx>, name: &str, title: &str) {
             .map(|index| Place::Lane(lane, index))
     });
     if let Some(place) = place {
-        FOCUS.with(|focus| focus.replace(Some(place)));
+        focus_next(&lists, &modules, place);
     }
     // A folded group stays folded under its new name.
     if ctx.model().is_collapsed(Page::Bar, name) {
@@ -1954,7 +1972,7 @@ fn ungroup(ctx: &Rc<Ctx>, place: Place) {
         return;
     }
     ctx.model().set_collapsed(Page::Bar, &name, false);
-    FOCUS.with(|focus| focus.replace(Some(place)));
+    focus_next(&lists, &modules, place);
     commit(ctx, before, &lists, modules);
     ctx.announce(&trf(
         msg!("Group {group} ungrouped. Its items are in the lane again."),
@@ -1984,7 +2002,7 @@ pub(crate) fn remove(ctx: &Rc<Ctx>, place: Place, toast: &Toast) {
                 ctx.model().set_collapsed(Page::Bar, &name, false);
             }
             if let Some(last) = lists[lane].len().checked_sub(1) {
-                FOCUS.with(|focus| focus.replace(Some(Place::Lane(lane, index.min(last)))));
+                focus_next(&lists, &modules, Place::Lane(lane, index.min(last)));
             }
         }
         Place::Member(lane, group, member) => {
@@ -1993,9 +2011,11 @@ pub(crate) fn remove(ctx: &Rc<Ctx>, place: Place, toast: &Toast) {
             members.remove(member);
             if let Some(last) = members.len().checked_sub(1) {
                 groups::set_members(&mut modules, &group_name, &members);
-                FOCUS.with(|focus| {
-                    focus.replace(Some(Place::Member(lane, group, member.min(last))));
-                });
+                focus_next(
+                    &lists,
+                    &modules,
+                    Place::Member(lane, group, member.min(last)),
+                );
             } else {
                 lists[lane].remove(group);
                 modules.reset(&group_name);
@@ -2204,7 +2224,8 @@ pub(crate) fn add_item(ctx: &Rc<Ctx>, key: &'static str, name: &str) {
     let mut list = ctx.list(key);
     ctx.remember(ctx.snapshot(&[key]));
     list.push(name.to_owned());
-    FOCUS.with(|focus| focus.replace(Some(Place::Lane(lane_index(key), list.len() - 1))));
+    let place = Place::Lane(lane_index(key), list.len() - 1);
+    FOCUS.with(|focus| focus.replace(Some((place, name.to_owned()))));
     ctx.model().set(key, None, Value::List(list));
 }
 

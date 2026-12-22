@@ -145,6 +145,10 @@ pub(crate) fn check_bar_pages() -> Vec<(String, Outcome)> {
             "bar: lanes and groups fold, a drag opens them, Find an Item finds".to_owned(),
             check_bar_fold(),
         ),
+        (
+            "bar: a drop into a folded group opens that group only".to_owned(),
+            check_bar_fold_drop(),
+        ),
     ]
 }
 
@@ -162,6 +166,88 @@ fn ui_comes_to(fixture: &Fixture, holds: impl Fn(&str) -> bool) -> bool {
     run_until(Duration::from_secs(2), || {
         std::fs::read_to_string(&fixture.ui).is_ok_and(|text| holds(&text))
     })
+}
+
+/// A page with the groups Audio (sound, brightness) and System (CPU, memory) and, before them in
+/// the End lane, the clock and the battery. The Start lane has the group Net (network, tray).
+fn two_groups() -> Result<(Fixture, Window), String> {
+    let fixture = fixture(
+        SWAY,
+        "version = 1\n\n[bar]\nbackend = \"waybar\"\nmodules_left = [\"group/net\"]\n\
+         modules_right = [\"clock\", \"battery\", \"group/audio\", \"group/system\"]\n",
+        USERS,
+        true,
+    )?;
+    let mut modules = sway_things_core::bar::Modules::default();
+    for (name, members) in [
+        ("group/net", ["network", "tray"]),
+        ("group/audio", ["pulseaudio", "backlight"]),
+        ("group/system", ["cpu", "memory"]),
+    ] {
+        if let Some(definition) = serde_json::json!({ "modules": members }).as_object() {
+            modules.set(name, definition.clone());
+        }
+    }
+    fixture.model.bar().set_modules(modules);
+    wait_for_model(&fixture.model)?;
+    let window = open(&fixture, Page::Bar)?;
+    Ok((fixture, window))
+}
+
+/// Drops the item `payload` names onto `row` in `lane`, a bit below its middle.
+fn drop_on(lane: &gtk::ListBox, row: &gtk::ListBoxRow, payload: &str) -> Outcome {
+    let lane_root = lane_box(lane)?;
+    let bounds = row
+        .compute_bounds(&lane_root)
+        .ok_or_else(|| "  the row has no place".to_owned())?;
+    let (x, y) = (
+        f64::from(bounds.x() + bounds.width() / 2.0),
+        f64::from(bounds.y() + bounds.height() * 0.6),
+    );
+    let payload = gtk::glib::value::BoxedValue(payload.to_value());
+    let dropped: bool =
+        controller_of::<gtk::DropTarget>(&lane_root)?.emit_by_name("drop", &[&payload, &x, &y]);
+    ensure(dropped, "  the drop wasn't taken")
+}
+
+/// Folds group `name` in `lane` with − on its card.
+fn fold_group(window: &Window, lane: &gtk::ListBox, name: &str) -> Outcome {
+    let card = row_named(lane, name)?;
+    card.grab_focus();
+    press(&card, gtk::gdk::Key::minus, gtk::gdk::ModifierType::empty())?;
+    settle(window)?;
+    ensure(
+        !group_list(lane, name)?.is_visible(),
+        &format!("  − doesn't fold {name}"),
+    )
+}
+
+/// The clock dropped onto the folded group System opens System and has the focus there. The group
+/// Audio before it stays folded, although System's new place was Audio's until the lane was stored.
+fn check_bar_fold_drop() -> Outcome {
+    let (fixture, window) = two_groups()?;
+    let lane = &lanes(&window)?[2];
+    scroll_to(&window, lane)?;
+    fold_group(&window, lane, "group/audio")?;
+    fold_group(&window, lane, "group/system")?;
+    drop_on(lane, &row_named(lane, "group/system")?, "2\n0")?;
+    // Something else changes while the groups are stored but not the lane yet: it draws now.
+    fixture.model.emit_changed();
+    wait_for_model(&fixture.model)?;
+    settle(&window)?;
+    ensure(
+        members(&fixture.model, "group/system")? == strings(&["cpu", "memory", "clock"]),
+        "  the clock isn't at the end of the group",
+    )?;
+    ensure(
+        group_list(lane, "group/system")?.is_visible() && row_named(lane, "clock")?.is_focus(),
+        "  the group doesn't open to show the clock with the focus",
+    )?;
+    ensure(
+        !group_list(lane, "group/audio")?.is_visible()
+            && fixture.model.is_collapsed(Page::Bar, "group/audio"),
+        "  the drop opened the group beside it too",
+    )
 }
 
 /// A group folds with ← on its card and is remembered; a drag that rests on it opens it, and
