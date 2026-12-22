@@ -150,6 +150,10 @@ pub(crate) fn check_bar_pages() -> Vec<(String, Outcome)> {
             check_bar_fold_drop(),
         ),
         (
+            "bar: a group from another lane lands beside a group, not in it".to_owned(),
+            check_bar_group_drop(),
+        ),
+        (
             "bar: a change to what Find an Item opened stores no fold as open".to_owned(),
             check_bar_fold_find(),
         ),
@@ -251,6 +255,30 @@ fn check_bar_fold_drop() -> Outcome {
         !group_list(lane, "group/audio")?.is_visible()
             && fixture.model.is_collapsed(Page::Bar, "group/audio"),
         "  the drop opened the group beside it too",
+    )
+}
+
+/// A group dropped onto a group in another lane goes after it: no group goes into a group.
+fn check_bar_group_drop() -> Outcome {
+    use sway_things_core::registry::bar as keys;
+    let (fixture, window) = two_groups()?;
+    let lane = &lanes(&window)?[2];
+    scroll_to(&window, lane)?;
+    fold_group(&window, lane, "group/audio")?;
+    drop_on(lane, &row_named(lane, "group/audio")?, "0\n0")?;
+    wait_for_model(&fixture.model)?;
+    settle(&window)?;
+    let right = list_value(&fixture.model, keys::MODULES_RIGHT)?;
+    ensure(
+        right
+            == strings(&[
+                "clock",
+                "battery",
+                "group/audio",
+                "group/net",
+                "group/system",
+            ]),
+        &format!("  the drop gave {right:?}"),
     )
 }
 

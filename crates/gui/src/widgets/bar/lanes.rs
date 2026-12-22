@@ -2037,10 +2037,23 @@ enum Drop {
     Combine(Place),
 }
 
+/// Whether a group is dragged from `dragged`, which may be in another lane than the one it is
+/// dragged over.
+fn drags_group(ctx: &Ctx, dragged: Option<Place>) -> bool {
+    match dragged {
+        Some(Place::Lane(lane, index)) => LANES
+            .get(lane)
+            .and_then(|(key, _)| ctx.list(key).get(index).map(|name| groups::is_group(name)))
+            .unwrap_or(false),
+        _ => false,
+    }
+}
+
 /// Where a drop at `x`, `y` of `lane` lands for the item at `dragged`, with the row to mark and
 /// its class: before or after the row under the pointer, into a group or onto the middle of an
-/// item; else at the end of the lane.
+/// item; else at the end of the lane. A group goes into no group and onto no item.
 fn landing(
+    ctx: &Ctx,
     lane: &Lane,
     x: f64,
     y: f64,
@@ -2077,10 +2090,7 @@ fn landing(
         return end;
     };
     let fraction = f64::from(point.y()) / f64::from(row.height().max(1));
-    let dragging_group = dragged.is_some_and(|dragged| {
-        rows.iter()
-            .any(|(_, place, kind)| *place == dragged && *kind == Kind::Group)
-    });
+    let dragging_group = drags_group(ctx, dragged);
     let widget: gtk::Widget = row.upcast();
     let before = |place| (Drop::At(place), Some((widget.clone(), "st-drop-before")));
     let after = |place| (Drop::At(place), Some((widget.clone(), "st-drop-after")));
@@ -2166,7 +2176,7 @@ fn drop_onto(ctx: &Rc<Ctx>, lane: &Rc<Lane>) {
         let (Some(lane), Some(ctx)) = (motion_lane.upgrade(), motion_ctx.upgrade()) else {
             return gdk::DragAction::empty();
         };
-        let landed = landing(&lane, x, y, dragged(target));
+        let landed = landing(&ctx, &lane, x, y, dragged(target));
         // Resting on a folded group, or anywhere on a folded lane, opens it after a moment.
         let resting = match &landed {
             (_, Some((widget, "st-drop-into"))) => Some(widget.widget_name().to_string()),
@@ -2209,7 +2219,7 @@ fn drop_onto(ctx: &Rc<Ctx>, lane: &Rc<Lane>) {
         else {
             return false;
         };
-        let (drop, _) = landing(&lane, x, y, Some(from));
+        let (drop, _) = landing(&ctx, &lane, x, y, Some(from));
         lane.close_opened(&ctx);
         match drop {
             Drop::Combine(onto) => combine(&ctx, from, onto),
