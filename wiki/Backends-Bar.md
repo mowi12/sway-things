@@ -104,7 +104,8 @@ its definition there.
   `Edit::RemoveBar`: the `bar` block goes as a whole, so our include starts waybar), and when it takes effect
   (`TakesEffect::Reload` for a `bar` block or `exec_always`, `Login` for `exec`).
 - **waybar's systemd unit** (`bar::unit`): Sway Things starts waybar through sway (our `75-bar.conf` or a bar taken
-  over). Where waybar's systemd unit is enabled, the unit's waybar is the bar, and ours doesn't start next to it. A
+  over). Where waybar's systemd unit is enabled, the unit's waybar is the bar, and ours doesn't start next to it: the
+  user or the distribution turned the service on, and Sway Things doesn't end a waybar that systemd started. A
   distribution may enable `waybar.service` for every user (Debian's preset links it in
   `/etc/systemd/user/graphical-session.target.wants/`), and systemd then starts it when the session's target is reached,
   a moment after sway started its bars: no waybar of the unit runs yet when Sway Things looks. `UnitFile::read` asks
