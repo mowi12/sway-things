@@ -474,7 +474,7 @@ pub async fn start_checked(files: &WaybarFiles) -> Result<(), ProcessError> {
         }
         async_io::Timer::after(Duration::from_millis(100)).await;
     }
-    async_io::Timer::after(Duration::from_millis(700)).await;
+    async_io::Timer::after(STAYS).await;
     if seen.iter().any(Waybar::is_alive) {
         Ok(())
     } else {
@@ -600,8 +600,9 @@ pub async fn unit_comes_up(unit: &UnitFile) -> bool {
     wait_for_unit(until, running_unblocked, super::unit::failed).await
 }
 
-/// Looks with `look` until `until`, at least once, for the waybar of a unit; asks `failed` every
-/// second whether the unit failed, and stops then.
+/// Looks with `look` until `until`, at least once, for the waybar of a unit that still runs
+/// [`STAYS`] later: one that can't read its config ends at once, and systemd starts it again a few
+/// times. Asks `failed` every second whether the unit failed, and stops then.
 async fn wait_for_unit<F, L, G, D>(until: Instant, mut look: L, mut failed: D) -> bool
 where
     L: FnMut() -> F,
@@ -611,8 +612,12 @@ where
 {
     let mut looks = 0_u32;
     loop {
-        if unit_waybar(&look().await).is_some() {
-            return true;
+        if let Some(found) = unit_waybar(&look().await) {
+            async_io::Timer::after(STAYS).await;
+            let same = |waybar: &Waybar| (waybar.pid, waybar.start) == (found.pid, found.start);
+            if look().await.iter().any(same) {
+                return true;
+            }
         }
         if Instant::now() >= until {
             return false;
@@ -625,12 +630,12 @@ where
     }
 }
 
-/// The process of a waybar among `running` that a systemd unit runs.
-fn unit_waybar(running: &[Waybar]) -> Option<u32> {
-    running
-        .iter()
-        .find(|waybar| waybar.unit)
-        .map(|waybar| waybar.pid)
+/// How long the waybar of a unit has to run to be the bar, as long as [`start_checked`] gives ours.
+const STAYS: Duration = Duration::from_millis(700);
+
+/// The waybar among `running` that a systemd unit runs.
+fn unit_waybar(running: &[Waybar]) -> Option<Waybar> {
+    running.iter().find(|waybar| waybar.unit).cloned()
 }
 
 /// Looks with `look` until `until`, at least once, for the waybar `find` picks.
@@ -864,9 +869,17 @@ mod tests {
                 fine,
             )
             .await;
-            assert_eq!((found, looks), (true, 2));
+            // Once more a moment later: it stays.
+            assert_eq!((found, looks), (true, 3));
             let ours = || std::future::ready(vec![waybar(1, false)]);
             assert!(!wait_for_unit(Instant::now(), ours, fine).await);
+            // One that ends right after it started, again and again, isn't the bar.
+            let mut pid = 1;
+            let ends = || {
+                pid += 1;
+                std::future::ready(vec![waybar(pid, true)])
+            };
+            assert!(!wait_for_unit(Instant::now(), ends, fine).await);
             // A failed unit isn't waited for to the end: it is asked every fifth look.
             let mut looks = 0;
             let started = Instant::now();
