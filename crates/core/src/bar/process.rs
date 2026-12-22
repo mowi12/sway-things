@@ -18,7 +18,7 @@
 use std::os::unix::ffi::OsStrExt as _;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime};
 
 use super::WaybarFiles;
 use super::starter::is_waybar;
@@ -593,11 +593,17 @@ where
 /// Whether the waybar of a systemd unit runs, or comes up while sway is starting and waybar's
 /// unit is enabled (`unit`): at login systemd starts it a moment after sway ran its bars, and it
 /// is the bar then. Looks once where the unit isn't enabled or sway started a while ago
-/// ([`super::unit::wait_left`]), and stops looking once the unit failed.
+/// ([`super::unit::wait_left`]), and stops looking once the unit failed
+/// ([`super::unit::failed_since`], which says why an inactive unit is still waited for).
 pub async fn unit_comes_up(unit: &UnitFile) -> bool {
     let age = blocking::unblock(super::unit::session_age).await;
     let until = Instant::now() + super::unit::wait_left(unit.enabled.is_some(), age);
-    wait_for_unit(until, running_unblocked, super::unit::failed).await
+    let now = SystemTime::now();
+    let started = age.and_then(|age| now.checked_sub(age)).unwrap_or(now);
+    wait_for_unit(until, running_unblocked, || {
+        super::unit::failed_since(started)
+    })
+    .await
 }
 
 /// Looks with `look` until `until`, at least once, for the waybar of a unit that still runs

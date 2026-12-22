@@ -14,7 +14,7 @@
 //! user when the unit is masked for them, which needs no root.
 
 use std::path::{Path, PathBuf};
-use std::time::Duration;
+use std::time::{Duration, SystemTime};
 
 use super::starter::Commands;
 
@@ -172,12 +172,41 @@ pub fn session_age() -> Option<Duration> {
         .ok()
 }
 
-/// Whether waybar's unit failed (`systemctl --user is-failed`): it doesn't come up then, and
-/// isn't waited for any longer.
-pub async fn failed() -> bool {
-    crate::systemd::output(&["is-failed", SERVICE])
-        .await
-        .is_some_and(|state| state.trim() == "failed")
+/// Whether waybar's unit failed since sway started at `started`: it doesn't come up then, and isn't
+/// waited for any longer. A failure from before counts for nothing: the user manager can outlive a
+/// session, whose waybar failed when its sway went, and the unit is started again with this one.
+///
+/// Only a failure ends the wait early, not a unit that is `inactive` with no start job. At login
+/// that is every unit's state at first: sway starts its bars before it runs the `exec` lines
+/// (`load_swaybars`, then `run_deferred_commands` in sway's `main.c`), and one of those starts the
+/// session's target, which only then queues the unit. When that line comes to it isn't known, so a
+/// unit that is still to start and one that never does look the same.
+pub async fn failed_since(started: SystemTime) -> bool {
+    crate::systemd::output(&[
+        "--timestamp=unix",
+        "show",
+        "--property=ActiveState,StateChangeTimestamp",
+        SERVICE,
+    ])
+    .await
+    .is_some_and(|shown| failed_in(&shown, started))
+}
+
+/// Whether the properties `shown` (`Name=value` lines, times as `@` and seconds) are those of a
+/// unit that failed since `started`.
+fn failed_in(shown: &str, started: SystemTime) -> bool {
+    let value = |name: &str| {
+        shown
+            .lines()
+            .find_map(|line| line.strip_prefix(name)?.strip_prefix('='))
+    };
+    let changed = value("StateChangeTimestamp")
+        .and_then(|time| time.strip_prefix('@')?.trim().parse::<u64>().ok());
+    // systemd gives whole seconds, so the start counts from its whole second too.
+    let started = started
+        .duration_since(SystemTime::UNIX_EPOCH)
+        .map_or(0, |since| since.as_secs());
+    value("ActiveState") == Some("failed") && changed.is_some_and(|changed| changed >= started)
 }
 
 /// How long to look yet for the waybar of a unit that is enabled (`enabled`), with sway started
@@ -271,5 +300,21 @@ mod tests {
         assert_eq!(wait_left(true, Some(secs(60))), Duration::ZERO);
         assert_eq!(wait_left(true, None), Duration::ZERO);
         assert_eq!(wait_left(false, Some(Duration::ZERO)), Duration::ZERO);
+    }
+
+    #[test]
+    fn only_a_failure_since_sway_started_ends_the_wait() {
+        let started = SystemTime::UNIX_EPOCH + Duration::from_millis(1_000_500);
+        let shown = |state: &str, changed: &str| {
+            format!("ActiveState={state}\nStateChangeTimestamp={changed}\n")
+        };
+        assert!(failed_in(&shown("failed", "@1000"), started));
+        assert!(failed_in(&shown("failed", "@1003"), started));
+        // The waybar of the session before, which ended with its sway.
+        assert!(!failed_in(&shown("failed", "@999"), started));
+        // Not started yet, or never: both look like this.
+        assert!(!failed_in(&shown("inactive", ""), started));
+        assert!(!failed_in(&shown("activating", "@1003"), started));
+        assert!(!failed_in("", started));
     }
 }
