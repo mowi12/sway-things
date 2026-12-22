@@ -747,11 +747,15 @@ impl Lane {
     /// or follows a moved one.
     fn refresh(&self, ctx: &Rc<Ctx>, modules: &Modules) {
         let names = ctx.list(self.key);
-        self.count.set_text(&ntrf(
+        let count = ntrf(
             msg_plural!("{count} item", "{count} items"),
             names.len(),
             &[("count", &names.len())],
-        ));
+        );
+        self.count.set_text(&count);
+        // The heading's name is the lane's alone, so the count is its description.
+        self.heading
+            .update_property(&[gtk::accessible::Property::Description(&count)]);
         // Each row's name and what it shows, each group's members and drawer, and whether
         // what the items need was checked: a change shows at once.
         let mut signature: Vec<String> = names
