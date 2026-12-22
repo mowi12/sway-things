@@ -24,8 +24,9 @@
 //! card, folds the group to its header line. What is folded is remembered per user with the
 //! collapsed sections (`ui.toml`), never in the bar's settings. A drag that rests on a folded
 //! group or lane opens it until the drag leaves the lane, and a drop onto a folded group puts the
-//! item at its end. A move into a folded group, by a drop or the keyboard, unfolds it, so the moved
-//! item shows and keeps the focus. _Find an Item_ above the lanes opens the lanes and groups of the
+//! item at its end. A drop leaves the group and the lane folded, with the focus on the group's card
+//! or the lane's heading. A move with the keyboard or a menu unfolds them, so the moved item shows
+//! and keeps the focus. _Find an Item_ above the lanes opens the lanes and groups of the
 //! items it finds and dims the others, as long as it is filled. The menu beside it folds every
 //! group or unfolds everything.
 
@@ -158,11 +159,21 @@ pub(crate) fn lane_toward(lane: usize, rightward: bool, rtl: bool) -> Option<usi
     }
 }
 
-thread_local! {
-    /// The row that gets the focus once its lane is shown again, after a move: its place, and
-    /// the name of the item there. The lists and the definitions are stored one after the other,
+/// The row that gets the focus once its lane is shown again, after a move.
+#[derive(Debug, Clone)]
+struct Focus {
+    place: Place,
+    /// The name of the item there. The lists and the definitions are stored one after the other,
     /// and until all are, another item may be at that place.
-    static FOCUS: RefCell<Option<(Place, String)>> = const { RefCell::new(None) };
+    name: String,
+    /// Whether the folds that hide the row unfold. After a drop they don't, and the focus goes to
+    /// the group's card or the lane's heading.
+    unfold: bool,
+}
+
+thread_local! {
+    /// The row that gets the focus next.
+    static FOCUS: RefCell<Option<Focus>> = const { RefCell::new(None) };
     /// The group whose name is edited once it is shown, after it was made.
     static RENAME: RefCell<Option<String>> = const { RefCell::new(None) };
     /// Whether the tip about groups was put away in this session.
@@ -191,7 +202,22 @@ fn lists(ctx: &Ctx) -> Vec<Vec<String>> {
 /// once its lane shows it there.
 fn focus_next(lists: &[Vec<String>], modules: &Modules, place: Place) {
     let name = groups::at(lists, modules, place);
-    FOCUS.with(|focus| focus.replace(name.map(|name| (place, name))));
+    FOCUS.with(|focus| {
+        focus.replace(name.map(|name| Focus {
+            place,
+            name,
+            unfold: true,
+        }))
+    });
+}
+
+/// Leaves what hides the row that gets the focus next folded: it was dropped there.
+fn stay_folded() {
+    FOCUS.with(|focus| {
+        if let Some(focus) = focus.borrow_mut().as_mut() {
+            focus.unfold = false;
+        }
+    });
 }
 
 /// Stores a change of the lanes and the groups as one step of Ctrl+Z: `lists` and `modules`
@@ -683,7 +709,7 @@ impl Lane {
     }
 
     /// Opens what hides `place` (its lane, and its group), and stores that: an item was moved
-    /// there, by a drop or the keyboard. What _Find an Item_ opened hides nothing, and stays
+    /// there with the keyboard or a menu. What _Find an Item_ opened hides nothing, and stays
     /// stored as folded.
     fn reveal(&self, ctx: &Ctx, place: Place) {
         if !self.list.get_visible() {
@@ -784,10 +810,9 @@ impl Lane {
         signature.push(ctx.present().checked().to_string());
         let unchanged = *self.shown.borrow() == signature;
         let wanted = FOCUS.with(|focus| {
-            focus
-                .borrow()
-                .clone()
-                .filter(|(Place::Lane(lane, _) | Place::Member(lane, _, _), _)| *lane == self.index)
+            focus.borrow().clone().filter(|focus| match focus.place {
+                Place::Lane(lane, _) | Place::Member(lane, _, _) => lane == self.index,
+            })
         });
         let rename = RENAME.with(|rename| rename.borrow().clone());
         let renaming = rename.as_ref().is_some_and(|name| names.contains(name));
@@ -818,7 +843,7 @@ impl Lane {
             }
         }
         self.apply(ctx);
-        self.focus_row(ctx, wanted, focused);
+        self.focus_row(ctx, wanted.as_ref(), focused);
         if let Some(name) = rename.filter(|_| renaming) {
             RENAME.with(|rename| rename.replace(None));
             let editable = self
@@ -827,41 +852,38 @@ impl Lane {
                 .iter()
                 .find(|(group, _)| *group == name)
                 .map(|(_, editable)| editable.clone());
-            if let Some(editable) = editable {
+            // In a lane that folded again after a drop, the name can't be edited.
+            if let Some(editable) = editable.filter(|_| self.list.get_visible()) {
                 editable.grab_focus();
                 editable.start_editing();
             }
         }
     }
 
-    /// Gives the focus to the moved row, `wanted` with the name of its item, or else to the row at
-    /// `focused`, which had it before the rows were built again. The lists and the definitions
-    /// are stored one after the other: a moved row may show only once both are, so the focus
-    /// waits for it.
-    fn focus_row(&self, ctx: &Ctx, wanted: Option<(Place, String)>, focused: Option<Place>) {
-        let moved = wanted.is_some();
-        let (target, name) = match wanted {
-            Some((place, name)) => (Some(place), Some(name)),
-            None => (focused, None),
-        };
+    /// Gives the focus to the moved row, `wanted`, or else to the row at `focused`, which had it
+    /// before the rows were built again. The lists and the definitions are stored one after the
+    /// other: a moved row may show only once both are, so the focus waits for it.
+    fn focus_row(&self, ctx: &Ctx, wanted: Option<&Focus>, focused: Option<Place>) {
+        let target = wanted.map_or(focused, |wanted| Some(wanted.place));
         let found = self
             .rows
             .borrow()
             .iter()
             .find(|(row, place, _)| {
                 Some(*place) == target
-                    && name
-                        .as_ref()
-                        .is_none_or(|name| row.widget_name() == name.as_str())
+                    && wanted.is_none_or(|wanted| row.widget_name() == wanted.name.as_str())
             })
             .map(|(row, place, _)| (row.clone(), *place));
         let Some((row, place)) = found else { return };
-        if moved {
-            // A row moved into a folded group or lane opens it, to be seen.
-            self.reveal(ctx, place);
+        if let Some(wanted) = wanted {
+            if wanted.unfold {
+                // A row moved into a folded group or lane opens it, to be seen.
+                self.reveal(ctx, place);
+            }
             FOCUS.with(|focus| focus.replace(None));
         }
         row.grab_focus();
+        self.keep_focus(Some(row.upcast_ref()));
     }
 
     /// The row of item `name` at `place`, among `count` in its lane or group (`group`, its name
@@ -2231,6 +2253,7 @@ fn drop_onto(ctx: &Rc<Ctx>, lane: &Rc<Lane>) {
             Drop::Combine(onto) => combine(&ctx, from, onto),
             Drop::At(to) => move_to(&ctx, from, to),
         }
+        stay_folded();
         true
     });
     lane.root.add_controller(target);
@@ -2244,7 +2267,13 @@ pub(crate) fn add_item(ctx: &Rc<Ctx>, key: &'static str, name: &str) {
     // A group of this name that Ctrl+Z took back may have left its fold.
     ctx.model().set_collapsed(Page::Bar, name, false);
     let place = Place::Lane(lane_index(key), list.len() - 1);
-    FOCUS.with(|focus| focus.replace(Some((place, name.to_owned()))));
+    FOCUS.with(|focus| {
+        focus.replace(Some(Focus {
+            place,
+            name: name.to_owned(),
+            unfold: true,
+        }))
+    });
     ctx.model().set(key, None, Value::List(list));
 }
 

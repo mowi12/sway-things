@@ -210,11 +210,11 @@ PLACEMENT, ADVANCED   displays, reserved space, margins, spacing; your own style
   name, how many items it holds and whether it is a drawer. On a group's card ← folds and → unfolds (mirrored from right
   to left), − and + too, and a screen reader hears it expanded or collapsed. What is folded is remembered per user with
   the collapsed sections, never in the bar's settings. A drag that rests on a folded group or lane opens it after a
-  moment, and it folds again once the drag leaves the lane; a drop onto a folded group puts the item at its end. A move
-  into a folded group, by a drop or with Alt and the arrows, unfolds it, so the moved item shows and keeps the focus.
-  _Find an Item_ above the lanes opens the lanes and groups of the items it finds, by the title shown, and dims the
-  others while it is filled; Escape empties it. The ⋯ menu beside it has _Fold All Groups_, which leaves the lanes open,
-  and _Unfold All_.
+  moment, and it folds again once the drag leaves the lane; a drop onto a folded group puts the item at its end. A drop
+  leaves the group and the lane folded and puts the focus on the group's card or the lane's heading. A move with Alt and
+  the arrows or from a menu unfolds them, so the moved item shows and keeps the focus. _Find an Item_ above the lanes
+  opens the lanes and groups of the items it finds, by the title shown, and dims the others while it is filled; Escape
+  empties it. The ⋯ menu beside it has _Fold All Groups_, which leaves the lanes open, and _Unfold All_.
 - **Add Item…** opens the picker for its lane: a search and the items by category (_Basics_, _Sway_, _System_, _Network
   & Audio_, _Media_, _Privacy_, _Custom_), each with its icon, name, what it does, a sample (_Shows: 76%_) and badges:
   _Not available here: No battery here_ (the row can't be picked), _Needs playerctl_, _Uses the network_, _In the bar:
