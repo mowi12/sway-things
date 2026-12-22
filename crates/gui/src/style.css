@@ -867,6 +867,11 @@ st-page .st-bar-unfound {
   opacity: 0.4;
 }
 
+/* An item in a dimmed group is dimmed with it, not once more */
+st-page .st-bar-unfound .st-bar-unfound {
+  opacity: 1;
+}
+
 st-page list.st-bar-lane-list {
   background: none;
 }
