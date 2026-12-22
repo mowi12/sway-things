@@ -33,9 +33,9 @@ virtual DRM node): apply over IPC, read back, validate generated files (incl. `9
   stand round robin, also after a `reload` and after the user changed their profile (through `kanshictl`, or `SIGHUP` on
   Debian, which has none); not on SwayFX, which can't apply a display setup without a render node
 - The workspaces at a login whose sway config starts kanshi again a moment after sway
-  (`crates/cli/tests/kanshi_sway.rs`, sway started with two headless displays and a remembered profile that puts the
-  second one left): workspace 1 stands on the display kanshi put left, not on the one sway put there first; not on
-  SwayFX
+  (`crates/cli/tests/kanshi_sway.rs`, sway started with two headless displays and a remembered profile that puts them
+  the other way round than sway does): kanshi starts only once the hook found both displays on in sway's order,
+  workspace 1 stands on the display kanshi put left all the same, and sway wasn't reloaded to correct it; not on SwayFX
 - The lid's switch (`crates/cli/tests/kanshi_sway.rs`, in a headless sway of its own with two displays, not on SwayFX):
   `set lid.panel_off true` writes the `bindswitch` lines and binds them in sway at once, `hook lid closed` turns no
   headless display off (none is built in), `hook lid open` turns on the display noted as turned off for the lid and
