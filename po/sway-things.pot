@@ -2137,27 +2137,6 @@ msgstr ""
 
 #: crates/core/src/doctor/bar.rs
 #, rust-format
-msgid ""
-"Choose “Use Sway Things' Bar” on the Bar page. It shows the bar of Sway "
-"Things in place of the bar block with swaybar_command waybar at {place}, "
-"without changing your config."
-msgstr ""
-
-#: crates/core/src/doctor/bar.rs
-msgid "Start waybar with -c and -s pointing at the files of Sway Things."
-msgstr ""
-
-#: crates/core/src/doctor/bar.rs
-#, rust-format
-msgid "Change the line that starts it to: {line}"
-msgstr ""
-
-#: crates/core/src/doctor/bar.rs
-msgid "waybar runs, but with another config than the one of Sway Things."
-msgstr ""
-
-#: crates/core/src/doctor/bar.rs
-#, rust-format
 msgid "{file} is up to date."
 msgstr ""
 
@@ -2201,6 +2180,27 @@ msgstr ""
 msgid ""
 "The drop-in folder {folder} of waybar's systemd service is left over. "
 "Nothing uses it while the service is off, and you can remove it."
+msgstr ""
+
+#: crates/core/src/doctor/bar.rs
+msgid "waybar runs, but with another config than the one of Sway Things."
+msgstr ""
+
+#: crates/core/src/doctor/bar.rs
+#, rust-format
+msgid ""
+"Choose “Use Sway Things' Bar” on the Bar page. It shows the bar of Sway "
+"Things in place of the bar block with swaybar_command waybar at {place}, "
+"without changing your config."
+msgstr ""
+
+#: crates/core/src/doctor/bar.rs
+msgid "Start waybar with -c and -s pointing at the files of Sway Things."
+msgstr ""
+
+#: crates/core/src/doctor/bar.rs
+#, rust-format
+msgid "Change the line that starts it to: {line}"
 msgstr ""
 
 #: crates/core/src/doctor/capture.rs

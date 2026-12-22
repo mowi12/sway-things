@@ -191,7 +191,8 @@ impl<V: Validate> Checkup<'_, V> {
                 ),
             );
         }
-        findings.extend(unit_finding(&process::UnitFile::read().await, &starter));
+        let unit = process::UnitFile::read().await;
+        findings.extend(unit_finding(&unit, &starter));
         if let Starter::Maybe(line) = &starter {
             findings.push(
                 Finding::new(
@@ -223,35 +224,7 @@ impl<V: Validate> Checkup<'_, V> {
                     .arg("command", Hook::Waybar.command_line(&[])),
             )
         } else {
-            let hint = if let Starter::SwaybarCommand(line) = &starter {
-                Text::new(msg!(
-                    "Choose “Use Sway Things' Bar” on the Bar page. It shows the bar of Sway \
-                     Things in place of the bar block with swaybar_command waybar at {place}, \
-                     without changing your config."
-                ))
-                .text(
-                    "place",
-                    Text::data(format!("{}:{}", line.file.display(), line.line)),
-                )
-            } else {
-                process::handover(&starter, files).map_or_else(
-                    || {
-                        Text::new(msg!(
-                            "Start waybar with -c and -s pointing at the files of Sway Things."
-                        ))
-                    },
-                    |line| {
-                        Text::new(msg!("Change the line that starts it to: {line}"))
-                            .text("line", Text::data(line))
-                    },
-                )
-            };
-            Finding::new(
-                Code::BarRunning,
-                Severity::Warning,
-                msg!("waybar runs, but with another config than the one of Sway Things."),
-            )
-            .with_hint(hint)
+            other_config_finding(&unit, &starter, files)
         };
         findings.push(finding);
     }
@@ -387,6 +360,44 @@ fn unit_finding(unit: &UnitFile, starter: &Starter) -> Option<Finding> {
     ))
 }
 
+/// The finding about a waybar that runs with another config than ours, with what to change where it
+/// is started (`starter`). None is given for a unit that is enabled: [`unit_finding`] says how
+/// to have sway start ours instead.
+fn other_config_finding(unit: &UnitFile, starter: &Starter, files: &WaybarFiles) -> Finding {
+    let finding = Finding::new(
+        Code::BarRunning,
+        Severity::Warning,
+        msg!("waybar runs, but with another config than the one of Sway Things."),
+    );
+    if *starter == Starter::Unit && unit.enabled.is_some() {
+        return finding;
+    }
+    let hint = if let Starter::SwaybarCommand(line) = starter {
+        Text::new(msg!(
+            "Choose “Use Sway Things' Bar” on the Bar page. It shows the bar of Sway Things in \
+             place of the bar block with swaybar_command waybar at {place}, without changing your \
+             config."
+        ))
+        .text(
+            "place",
+            Text::data(format!("{}:{}", line.file.display(), line.line)),
+        )
+    } else {
+        process::handover(starter, files).map_or_else(
+            || {
+                Text::new(msg!(
+                    "Start waybar with -c and -s pointing at the files of Sway Things."
+                ))
+            },
+            |line| {
+                Text::new(msg!("Change the line that starts it to: {line}"))
+                    .text("line", Text::data(line))
+            },
+        )
+    };
+    finding.with_hint(hint)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -430,5 +441,23 @@ mod tests {
         // The unit runs all the same: the drop-in is in use.
         assert_eq!(unit_finding(&left, &Starter::Unit), None);
         assert_eq!(unit_finding(&UnitFile::default(), &Starter::Nothing), None);
+    }
+
+    #[test]
+    fn an_enabled_unit_has_one_remedy() {
+        let files = WaybarFiles {
+            dir: "/c/sway-things/waybar".into(),
+        };
+        let enabled = UnitFile {
+            enabled: Some(Enabled::ForAll),
+            drop_in: None,
+        };
+        // Turning the service off, which the finding about the unit says.
+        let finding = other_config_finding(&enabled, &Starter::Unit, &files);
+        assert_eq!(finding.severity, Severity::Warning);
+        assert_eq!(finding.hint, None);
+        // A unit that only runs isn't told how to be turned off elsewhere.
+        let hint = other_config_finding(&UnitFile::default(), &Starter::Unit, &files).hint;
+        assert!(hint.unwrap().english().contains("ExecStart="));
     }
 }
