@@ -469,6 +469,8 @@ impl Lane {
         name.set_hexpand(true);
         name.add_css_class("heading");
         let count = gtk::Label::new(None);
+        // Every lane is as wide as the widest, so a narrow page shortens the count.
+        count.set_ellipsize(gtk::pango::EllipsizeMode::End);
         count.add_css_class(crate::style::DIM);
         count.add_css_class("st-row-detail");
         let chevron = gtk::Image::from_icon_name("pan-down-symbolic");
