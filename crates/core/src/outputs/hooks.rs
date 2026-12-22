@@ -78,17 +78,13 @@ impl HookEnv {
         self.kanshi.is_some() && outputs::kanshi_runs()
     }
 
-    /// Whether kanshi sets up the displays, also, right after sway started or reloaded, one that
-    /// doesn't run yet but whose config includes ours. Many sway configs start kanshi again at
-    /// every start and reload of sway (`pkill kanshi; sleep 0.2; exec kanshi`): in that moment no
-    /// kanshi runs, but one is about to move the displays. Reads kanshi's config.
-    fn kanshi_arranges(&self) -> bool {
-        self.kanshi_runs()
-            || (self.started
-                && self
-                    .kanshi
-                    .as_ref()
-                    .is_some_and(|files| files.inclusion() == Inclusion::Included))
+    /// Whether kanshi's config includes ours, so a kanshi that isn't there right after sway started
+    /// or reloaded is about to come and move the displays. Many sway configs start it again at
+    /// every start and reload (`pkill kanshi; sleep 0.2; exec kanshi`). Reads kanshi's config.
+    fn kanshi_expected(&self) -> bool {
+        self.kanshi
+            .as_ref()
+            .is_some_and(|files| files.inclusion() == Inclusion::Included)
     }
 
     fn state(&self) -> Option<State> {
@@ -246,8 +242,10 @@ pub(crate) async fn workspaces(
     // After a start or reload of sway, kanshi puts the displays in place a moment later: what
     // is left and right is read once they stand. Also while kanshi is started again: what sway
     // was told from the displays as it put them would mislead it until it reloads.
-    if workspaces::Rule::of(&state).places() && env.kanshi_arranges() {
-        workspaces::settled(client, profiles.as_ref()).await?;
+    let expected = env.started && env.kanshi_expected();
+    if workspaces::Rule::of(&state).places() && (expected || env.kanshi_runs()) {
+        let to_come = || expected && !env.kanshi_runs();
+        workspaces::settled(client, profiles.as_ref(), to_come).await?;
     }
     let mut held = turn().await;
     let mut declared = load();
@@ -265,8 +263,11 @@ pub(crate) async fn workspaces(
         }
         // The reload runs this hook too, which has its turn meanwhile.
         drop(held);
-        // The config may set up the displays otherwise until kanshi applied its profile again.
-        workspaces::settled(client, profiles.as_ref()).await?;
+        // The config may set up the displays otherwise until kanshi applied its profile again,
+        // and may have ended kanshi to start it again.
+        let expected = env.kanshi_expected();
+        let to_come = || expected && !env.kanshi_runs();
+        workspaces::settled(client, profiles.as_ref(), to_come).await?;
         held = turn().await;
         declared = load();
     }

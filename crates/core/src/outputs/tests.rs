@@ -569,6 +569,33 @@ fn the_workspaces_hook_after_a_start_waits_for_the_kanshi_that_sway_starts_again
 }
 
 #[test]
+fn displays_without_a_profile_of_ours_stand_only_once_kanshi_is_there() {
+    use std::cell::Cell;
+    use std::time::{Duration, Instant};
+
+    use super::workspaces::settled;
+    // kanshi starts later than the displays must stand still for.
+    let sway = with_outputs(&[DESK]);
+    let started = Instant::now();
+    let came = Cell::new(None);
+    let to_come = || {
+        if came.get().is_none() && started.elapsed() >= Duration::from_millis(1200) {
+            came.set(Some(started.elapsed()));
+        }
+        came.get().is_none()
+    };
+    block_on(settled(&mut sway.connect(), None, to_come)).unwrap();
+    let came = came.get().expect("the hook didn't wait for kanshi");
+    // From then on they stood still for a while, in which kanshi may move them.
+    assert!(started.elapsed() >= came + Duration::from_millis(500));
+
+    // A kanshi that never starts holds the workspaces up for a few seconds only.
+    let started = Instant::now();
+    block_on(settled(&mut sway.connect(), None, || true)).unwrap();
+    assert!(started.elapsed() >= Duration::from_secs(4));
+}
+
+#[test]
 fn the_mirror_hook_does_nothing_without_a_profile_that_mirrors() {
     let dir = tempfile::tempdir().unwrap();
     let env = hook_env(dir.path(), "version = 1\n");
