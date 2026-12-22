@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-22 17:10+0100\n"
+"POT-Creation-Date: 2026-12-22 17:15+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -353,14 +353,6 @@ msgstr ""
 msgid ""
 "{place} may start waybar, so Sway Things doesn't start a second one. To use "
 "the bar of the Bar page there, the line is: {line}"
-msgstr ""
-
-#: crates/cli/src/hook.rs crates/cli/src/lib.rs
-#, rust-format
-msgid ""
-"waybar's systemd service {unit} runs waybar. Sway Things starts no second "
-"one. To show only the bar of the Bar page, turn the service off with: "
-"{command}"
 msgstr ""
 
 #: crates/cli/src/idle.rs
@@ -1657,6 +1649,14 @@ msgid ""
 "endpoint is unofficial and may change or stop working at any time."
 msgstr ""
 
+#: crates/core/src/bar/unit.rs
+#, rust-format
+msgid ""
+"waybar's systemd service {unit} runs the bar. To have sway start the bar of "
+"the Bar page instead, turn the service off with this command and reload "
+"sway: {command}"
+msgstr ""
+
 #: crates/core/src/bindings/gestures.rs crates/gui/src/widgets/shortcuts/mod.rs
 msgid "Read after Sway Things' file, so it can only be changed in your config"
 msgstr ""
@@ -2185,13 +2185,15 @@ msgstr ""
 #: crates/core/src/doctor/bar.rs
 #, rust-format
 msgid ""
-"waybar's systemd service {unit} is enabled. When systemd starts it at login, "
-"Sway Things shows that waybar and none of its own."
+"waybar's systemd service {unit} is turned on, so systemd starts the bar at "
+"login."
 msgstr ""
 
 #: crates/core/src/doctor/bar.rs
 #, rust-format
-msgid "To show only the bar of the Bar page, run {command}."
+msgid ""
+"To have sway start the bar of the Bar page instead, turn the service off "
+"with this command and reload sway: {command}"
 msgstr ""
 
 #: crates/core/src/doctor/bar.rs
@@ -13864,14 +13866,13 @@ msgstr ""
 
 #: crates/gui/src/widgets/bar/status.rs
 msgid ""
-"waybar's systemd service is enabled. When systemd starts it at login, Sway "
-"Things shows that waybar and none of its own."
+"waybar's systemd service is turned on, so systemd starts the bar at login"
 msgstr ""
 
 #: crates/gui/src/widgets/bar/status.rs
 msgid ""
-"To show only the bar set up here, turn the service off. Run the first "
-"command in a terminal yourself. The second one takes it back."
+"To have sway start the bar of the Bar page instead, turn the service off. "
+"Run the first command in a terminal yourself. The second one takes it back."
 msgstr ""
 
 #: crates/gui/src/widgets/bar/status.rs

@@ -692,24 +692,8 @@ pub fn run_bar(id: &str, err: &mut Stream<'_>) -> Exit {
     });
     match became {
         Became::Unit(enabled) => {
-            writeln!(
-                err,
-                "{}",
-                trf(
-                    msg!(
-                        "waybar's systemd service {unit} runs waybar. Sway Things starts no second \
-                         one. To show only the bar of the Bar page, turn the service off with: \
-                         {command}"
-                    ),
-                    &[
-                        ("unit", &sway_things_core::bar::unit::SERVICE),
-                        (
-                            "command",
-                            &sway_things_core::bar::process::unit_commands(enabled).change,
-                        ),
-                    ],
-                )
-            );
+            let text = sway_things_core::bar::unit::runs_the_bar(enabled);
+            writeln!(err, "{}", text.translated());
             Exit::Ok
         }
         Became::Failed(text) => fail_with(err, &text),

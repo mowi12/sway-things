@@ -346,8 +346,8 @@ fn icon_font_finding(missing: &Missing, manager: Option<Manager>) -> Finding {
 }
 
 /// The finding about waybar's systemd unit: a warning where it is enabled, with the command that
-/// turns it off, since systemd then starts a waybar of its own at login and Sway Things shows that
-/// one; a note where a drop-in for it is left while nothing starts it (`starter`).
+/// turns it off, since systemd's waybar is the bar then; a note where a drop-in for it is left
+/// while nothing starts it (`starter`).
 fn unit_finding(unit: &UnitFile, starter: &Starter) -> Option<Finding> {
     if unit.enabled.is_some() {
         return Some(
@@ -355,13 +355,17 @@ fn unit_finding(unit: &UnitFile, starter: &Starter) -> Option<Finding> {
                 Code::BarUnitEnabled,
                 Severity::Warning,
                 Text::new(msg!(
-                    "waybar's systemd service {unit} is enabled. When systemd starts it at \
-                     login, Sway Things shows that waybar and none of its own."
+                    "waybar's systemd service {unit} is turned on, so systemd starts the bar at \
+                     login."
                 ))
                 .text("unit", Text::data(crate::bar::unit::SERVICE)),
             )
             .with_hint(
-                Text::new(msg!("To show only the bar of the Bar page, run {command}.")).text(
+                Text::new(msg!(
+                    "To have sway start the bar of the Bar page instead, turn the service off with \
+                     this command and reload sway: {command}"
+                ))
+                .text(
                     "command",
                     Text::data(process::unit_commands(unit.enabled).change),
                 ),

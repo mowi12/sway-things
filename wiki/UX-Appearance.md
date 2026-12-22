@@ -141,10 +141,10 @@ PLACEMENT, ADVANCED   displays, reserved space, margins, spacing; your own style
   runs these commands. Once the change is read, the steps give way to what starts Waybar now and, until ours runs,
   _Reload Sway_. For a Waybar that runs as a systemd service (or that a line starts with `systemctl`), the drop-in to
   add, or the commands that turn the service off and on again. While waybar's service is enabled, a warning says that
-  when systemd starts it at login, Sway Things shows that waybar and none of its own, with the commands that turn the
-  service off (`disable` where the user enabled it, `mask` where it is enabled for every user) and back on. A line that
-  runs a script naming waybar may start it: the card says it can't tell, starts no second bar, and offers the line to
-  use instead. Whether ours runs (with a check mark), with _Reload waybar_, which only works on a Waybar of ours:
+  systemd starts the bar at login, with the commands that turn the service off, so sway starts the bar of the Bar page
+  instead (`disable` where the user enabled it, `mask` where it is enabled for every user) and back on. A line that runs
+  a script naming waybar may start it: the card says it can't tell, starts no second bar, and offers the line to use
+  instead. Whether ours runs (with a check mark), with _Reload waybar_, which only works on a Waybar of ours:
   insensitive otherwise, with the reason in a line below it (the user's own Waybar is never signaled), and confirmed in
   a line once it ran. And what went wrong when it was last started. A `bar` block of the user's that starts swaybar next
   to ours is a warning with its line. If Waybar isn't installed, the state line says to install it.

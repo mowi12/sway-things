@@ -412,17 +412,7 @@ pub(super) async fn hook_waybar<V: Validate>(
                 ));
             } else if matches!(starter, process::Starter::Unit | process::Starter::Nothing) {
                 // To sway's log: the unit runs the bar, not Sway Things.
-                io.warn(trf(
-                    msg!(
-                        "waybar's systemd service {unit} runs waybar. Sway Things starts no second \
-                         one. To show only the bar of the Bar page, turn the service off with: \
-                         {command}"
-                    ),
-                    &[
-                        ("unit", &bar::unit::SERVICE),
-                        ("command", &process::unit_commands(unit.enabled).change),
-                    ],
-                ));
+                io.warn(bar::unit::runs_the_bar(unit.enabled).translated());
             }
             Exit::Ok
         }

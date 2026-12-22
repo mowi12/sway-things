@@ -17,6 +17,8 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
 use super::starter::Commands;
+use crate::i18n::Text;
+use crate::msg;
 
 /// The name of waybar's unit.
 pub const SERVICE: &str = "waybar.service";
@@ -150,6 +152,18 @@ pub fn commands(enabled: Option<Enabled>) -> Commands {
             undo: format!("systemctl --user enable --now {SERVICE}"),
         },
     }
+}
+
+/// That waybar's unit, enabled by `enabled`, runs the bar, with the command that turns it off: for
+/// sway's log, where Sway Things starts no waybar for it. It says who starts the bar, not what the
+/// bar shows: a drop-in can point the unit at our files.
+pub fn runs_the_bar(enabled: Option<Enabled>) -> Text {
+    Text::new(msg!(
+        "waybar's systemd service {unit} runs the bar. To have sway start the bar of the Bar page \
+         instead, turn the service off with this command and reload sway: {command}"
+    ))
+    .text("unit", Text::data(SERVICE))
+    .text("command", Text::data(commands(enabled).change))
 }
 
 /// How long ago sway started: the age of its IPC socket (`SWAYSOCK`, or else sway's newest one
@@ -290,6 +304,16 @@ mod tests {
         assert_eq!(
             all.undo,
             "systemctl --user unmask waybar.service && systemctl --user start waybar.service"
+        );
+    }
+
+    #[test]
+    fn who_runs_the_bar_is_said_with_the_command_that_changes_it() {
+        assert_eq!(
+            runs_the_bar(Some(Enabled::ForAll)).english(),
+            "waybar's systemd service waybar.service runs the bar. To have sway start the bar of \
+             the Bar page instead, turn the service off with this command and reload sway: \
+             systemctl --user mask --now waybar.service"
         );
     }
 

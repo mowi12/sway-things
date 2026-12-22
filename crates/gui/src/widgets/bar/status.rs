@@ -694,20 +694,19 @@ impl Status {
         }
     }
 
-    /// While waybar's systemd service is enabled, but no waybar of it runs: when it starts one at
-    /// login, Sway Things shows that one and none of its own. With the commands that turn it off and on again.
+    /// While waybar's systemd service is enabled, but no waybar of it runs: it is the bar at the
+    /// next login. With the commands that turn it off and on again.
     fn unit_enabled_notes(&self, enabled: Option<process::Enabled>) {
         self.note(
             tr(msg!(
-                "waybar's systemd service is enabled. When systemd starts it at login, Sway Things \
-                 shows that waybar and none of its own."
+                "waybar's systemd service is turned on, so systemd starts the bar at login"
             )),
             true,
         );
         let commands = process::unit_commands(enabled);
         self.dim(tr(msg!(
-            "To show only the bar set up here, turn the service off. Run the first command in a \
-             terminal yourself. The second one takes it back."
+            "To have sway start the bar of the Bar page instead, turn the service off. Run the \
+             first command in a terminal yourself. The second one takes it back."
         )));
         self.copyable(CopyKind::Command, &commands.change);
         self.copyable(CopyKind::Command, &commands.undo);
