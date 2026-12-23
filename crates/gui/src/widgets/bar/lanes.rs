@@ -19,9 +19,21 @@
 //! offers _Undo_ (Ctrl+Z works too). Enter or a double click opens an item's settings; _Add
 //! Item…_ opens the picker for the lane. Pointing at a group marks its pill in the preview and
 //! opens its drawer there.
+//!
+//! A long bar folds: a lane's heading folds it, and a group's chevron, or ←/→ (and −/+) on its
+//! card, folds the group to its header line. What is folded is remembered per user with the
+//! collapsed sections (`ui.toml`), never in the bar's settings. A drag that rests on a folded
+//! group or lane opens it until the drag leaves the lane, and a drop onto a folded group puts the
+//! item at its end. A drop leaves the group and the lane folded, with the focus on the group's card
+//! or the lane's heading. A move with the keyboard or a menu unfolds them, so the moved item shows
+//! and keeps the focus. _Find an Item_ above the lanes opens the lanes and groups of the
+//! items it finds and dims the others, as long as it is filled. The menu beside it folds every
+//! group or unfolds everything.
 
 use std::cell::{Cell, RefCell};
-use std::rc::Rc;
+use std::collections::BTreeSet;
+use std::rc::{Rc, Weak};
+use std::time::Duration;
 
 use gtk::gdk;
 use gtk::glib;
@@ -29,11 +41,12 @@ use gtk::prelude::*;
 use sway_things_core::bar::groups::{self, Drawer, Place};
 use sway_things_core::bar::{Modules, catalog};
 use sway_things_core::push;
-use sway_things_core::registry::{Value, bar as keys};
+use sway_things_core::registry::{Page, Value, bar as keys};
 
 use super::preview::{group_title, item_missing, item_sample, item_title, spoken};
 use super::{Ctx, dialog, follow_present, picker};
 use crate::i18n::{Msg, msg, msg_plural, ntrf, tr, tr_rich, trf};
+use crate::widgets::RowLayout;
 use crate::widgets::message;
 use crate::widgets::toast::Toast;
 
@@ -67,6 +80,66 @@ const ON_HOVER: Msg = msg!("Shown on hover");
 const DROP_TO_GROUP: Msg = msg!("Drop to group");
 /// The name of the hint "Drop to group" in a row, to find it again.
 const HINT: &str = "st-drop-hint";
+/// How long a drag rests on a folded group or lane before it opens.
+const SPRING: Duration = Duration::from_millis(600);
+/// The class of a row _Find an Item_ doesn't find.
+const UNFOUND: &str = "st-bar-unfound";
+
+/// The id lane `index` is folded by among the collapsed sections of the Bar page. A section's
+/// id has no `/`, so it never meets one of these, nor a group's name (`group/<name>`), which is
+/// the id a group is folded by.
+fn lane_fold(index: usize) -> &'static str {
+    ["lane/start", "lane/center", "lane/end"][index.min(2)]
+}
+
+/// What opens folds for now, beyond what is stored: a drag that rests on them, and the text of
+/// _Find an Item_.
+#[derive(Debug, Default)]
+struct Folding {
+    /// The folds a drag opened, until it leaves the lane.
+    opened: RefCell<BTreeSet<String>>,
+    /// The fold a drag rests on, and its timer.
+    resting: RefCell<Option<(String, glib::SourceId)>>,
+    /// What _Find an Item_ looks for, in lowercase.
+    query: RefCell<String>,
+    /// The folds folded by hand while _Find an Item_ was filled: they stay folded although it
+    /// finds something in them, until it changes.
+    shut: RefCell<BTreeSet<String>>,
+}
+
+impl Folding {
+    /// Stops the timer of the fold a drag rests on.
+    fn stop_resting(&self) {
+        if let Some((_, timer)) = self.resting.take() {
+            timer.remove();
+        }
+    }
+}
+
+/// Gives `widget` the class `class` if `on`, else takes it away.
+fn set_class(widget: &impl IsA<gtk::Widget>, class: &str, on: bool) {
+    if on {
+        widget.add_css_class(class);
+    } else {
+        widget.remove_css_class(class);
+    }
+}
+
+/// Whether the fold `id` (a lane's or a group's) is stored as folded.
+fn is_folded(ctx: &Ctx, id: &str) -> bool {
+    ctx.model().is_collapsed(Page::Bar, id)
+}
+
+/// Whether _Find an Item_ finds an item or group titled `title` for `query`: by the title shown,
+/// never by the name in the config (`group/…`, `custom/…`), which would find them all.
+fn finds(query: &str, title: &str) -> bool {
+    title.to_lowercase().contains(query)
+}
+
+/// The widget that has the focus in the window of `widget`.
+fn focus_of(widget: &impl IsA<gtk::Widget>) -> Option<gtk::Widget> {
+    widget.root().and_then(|root| root.focus())
+}
 
 /// The lanes, from the start of the bar to its end, with their names. Waybar's `modules-left`
 /// starts the bar: on the left, but on the right in a right-to-left language, where GTK mirrors
@@ -87,9 +160,21 @@ pub(crate) fn lane_toward(lane: usize, rightward: bool, rtl: bool) -> Option<usi
     }
 }
 
+/// The row that gets the focus once its lane is shown again, after a move.
+#[derive(Debug, Clone)]
+struct Focus {
+    place: Place,
+    /// The name of the item there. The lists and the definitions are stored one after the other,
+    /// and until all are, another item may be at that place.
+    name: String,
+    /// Whether the folds that hide the row unfold. After a drop they don't, and the focus goes to
+    /// the group's card or the lane's heading.
+    unfold: bool,
+}
+
 thread_local! {
-    /// The row that gets the focus once its lane is shown again, after a move.
-    static FOCUS: RefCell<Option<Place>> = const { RefCell::new(None) };
+    /// The row that gets the focus next.
+    static FOCUS: RefCell<Option<Focus>> = const { RefCell::new(None) };
     /// The group whose name is edited once it is shown, after it was made.
     static RENAME: RefCell<Option<String>> = const { RefCell::new(None) };
     /// Whether the tip about groups was put away in this session.
@@ -112,6 +197,28 @@ fn lane_index(key: &str) -> usize {
 /// The three lists of the lanes.
 fn lists(ctx: &Ctx) -> Vec<Vec<String>> {
     LANES.iter().map(|(key, _)| ctx.list(key)).collect()
+}
+
+/// Gives the focus to the item at `place` of `lists` and `modules`, as they are after a change,
+/// once its lane shows it there.
+fn focus_next(lists: &[Vec<String>], modules: &Modules, place: Place) {
+    let name = groups::at(lists, modules, place);
+    FOCUS.with(|focus| {
+        focus.replace(name.map(|name| Focus {
+            place,
+            name,
+            unfold: true,
+        }))
+    });
+}
+
+/// Leaves what hides the row that gets the focus next folded: it was dropped there.
+fn stay_folded() {
+    FOCUS.with(|focus| {
+        if let Some(focus) = focus.borrow_mut().as_mut() {
+            focus.unfold = false;
+        }
+    });
 }
 
 /// Stores a change of the lanes and the groups as one step of Ctrl+Z: `lists` and `modules`
@@ -164,10 +271,14 @@ impl Lanes {
             }
         });
         root.append(toast.widget());
-        let lanes: Vec<Rc<Lane>> = LANES
-            .iter()
-            .map(|(key, title)| Lane::new(ctx, key, tr(*title), &toast))
-            .collect();
+        let folding = Rc::new(Folding::default());
+        let lanes: Rc<Vec<Rc<Lane>>> = Rc::new(
+            LANES
+                .iter()
+                .map(|(key, title)| Lane::new(ctx, key, tr(*title), &toast, &folding))
+                .collect(),
+        );
+        root.insert_child_after(&finder(ctx, &lanes, &folding), Some(&tip));
         let widths = gtk::SizeGroup::new(gtk::SizeGroupMode::Horizontal);
         for (index, lane) in lanes.iter().enumerate() {
             widths.add_widget(&lane.root);
@@ -184,7 +295,7 @@ impl Lanes {
             let Some(ctx) = weak.upgrade() else { return };
             let modules = ctx.shown_modules();
             let locked = ctx.locked(keys::MODULES_LEFT);
-            for lane in &lanes {
+            for lane in lanes.iter() {
                 lane.refresh(&ctx, &modules);
             }
             let grouped = lists(&ctx)
@@ -233,6 +344,115 @@ fn tip() -> gtk::Box {
     tip
 }
 
+/// _Find an Item_ and the menu that folds every group or unfolds everything, above the lanes.
+fn finder(ctx: &Rc<Ctx>, lanes: &Rc<Vec<Rc<Lane>>>, folding: &Rc<Folding>) -> gtk::Box {
+    let bar = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+    bar.add_css_class("st-bar-finder");
+    let entry = gtk::SearchEntry::new();
+    entry.set_hexpand(true);
+    entry.set_placeholder_text(Some(tr(msg!("Find an Item"))));
+    entry.update_property(&[gtk::accessible::Property::Label(tr(msg!("Find an Item")))]);
+    {
+        let weak = Rc::downgrade(ctx);
+        let lanes = Rc::downgrade(lanes);
+        let folding = folding.clone();
+        entry.connect_search_changed(move |entry| {
+            folding.query.replace(entry.text().trim().to_lowercase());
+            folding.shut.borrow_mut().clear();
+            if let (Some(ctx), Some(lanes)) = (weak.upgrade(), lanes.upgrade()) {
+                for lane in lanes.iter() {
+                    lane.apply(&ctx);
+                }
+            }
+        });
+    }
+    entry.connect_stop_search(|entry| entry.set_text(""));
+    bar.append(&entry);
+    let menu = gtk::MenuButton::new();
+    menu.set_icon_name("view-more-symbolic");
+    menu.set_has_frame(false);
+    menu.set_valign(gtk::Align::Center);
+    menu.set_tooltip_text(Some(tr(msg!("Menu of the lanes"))));
+    menu.update_property(&[gtk::accessible::Property::Label(tr(msg!(
+        "Menu of the lanes"
+    )))]);
+    let fold_all = Rc::downgrade(lanes);
+    let unfold_all = Rc::downgrade(lanes);
+    menu.set_popover(Some(&popover(
+        ctx,
+        vec![
+            Entry::new(
+                tr(msg!("Fold All Groups")),
+                true,
+                Box::new(move |ctx, _| {
+                    if let Some(lanes) = fold_all.upgrade() {
+                        fold_everything(ctx, &lanes, true);
+                    }
+                }),
+            ),
+            Entry::new(
+                tr(msg!("Unfold All")),
+                true,
+                Box::new(move |ctx, _| {
+                    if let Some(lanes) = unfold_all.upgrade() {
+                        fold_everything(ctx, &lanes, false);
+                    }
+                }),
+            ),
+        ],
+    )));
+    bar.append(&menu);
+    bar
+}
+
+/// Folds every group (`fold`), or unfolds every group and lane.
+fn fold_everything(ctx: &Rc<Ctx>, lanes: &[Rc<Lane>], fold: bool) {
+    let focus = lanes.first().and_then(|lane| focus_of(&lane.root));
+    for lane in lanes {
+        if !fold {
+            ctx.model()
+                .set_collapsed(Page::Bar, lane_fold(lane.index), false);
+        }
+        let ids: Vec<String> = lane
+            .groups
+            .borrow()
+            .iter()
+            .map(|group| group.id.clone())
+            .collect();
+        for id in ids {
+            ctx.model().set_collapsed(Page::Bar, &id, fold);
+            lane.folding.opened.borrow_mut().remove(&id);
+            if fold {
+                lane.folding.shut.borrow_mut().insert(id);
+            }
+        }
+        lane.apply(ctx);
+        lane.keep_focus(focus.as_ref());
+    }
+    ctx.announce(tr(if fold {
+        msg!("Every group folded")
+    } else {
+        msg!("Everything unfolded")
+    }));
+}
+
+/// The parts of a group's card that fold.
+#[derive(Debug, Clone)]
+struct GroupFold {
+    /// The group's name, the id it is folded by.
+    id: String,
+    /// Its title, for _Find an Item_.
+    title: String,
+    /// Its index in the lane.
+    index: usize,
+    /// The card's row, which says whether it is folded.
+    row: gtk::ListBoxRow,
+    /// The members' list, hidden while folded.
+    inner: gtk::ListBox,
+    /// The chevron that folds it.
+    chevron: gtk::Button,
+}
+
 /// What a row of a lane stands for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Kind {
@@ -246,12 +466,21 @@ enum Kind {
 
 /// One lane: its heading, its rows and _Add Item…_.
 struct Lane {
+    /// The lane itself, for the handlers of its rows.
+    me: Weak<Self>,
     key: &'static str,
     index: usize,
     root: gtk::Box,
+    /// The heading, which folds the lane.
+    heading: gtk::Button,
+    chevron: gtk::Image,
     list: gtk::ListBox,
+    add: gtk::Button,
     count: gtk::Label,
     toast: Toast,
+    folding: Rc<Folding>,
+    /// The groups' cards, to fold them.
+    groups: RefCell<Vec<GroupFold>>,
     /// What the rows show, to rebuild them only when it changed.
     shown: RefCell<Vec<String>>,
     /// The rows with what they stand for, for drops and the focus.
@@ -261,22 +490,44 @@ struct Lane {
 }
 
 impl Lane {
-    fn new(ctx: &Rc<Ctx>, key: &'static str, title: &str, toast: &Toast) -> Rc<Self> {
+    fn new(
+        ctx: &Rc<Ctx>,
+        key: &'static str,
+        title: &str,
+        toast: &Toast,
+        folding: &Rc<Folding>,
+    ) -> Rc<Self> {
         let root = gtk::Box::new(gtk::Orientation::Vertical, 0);
         root.add_css_class("st-bar-lane");
-        let heading = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-        heading.add_css_class("st-bar-lane-heading");
+        let inside = gtk::Box::new(gtk::Orientation::Horizontal, 8);
         let name = gtk::Label::new(Some(title));
         name.set_xalign(0.0);
         name.set_hexpand(true);
         name.add_css_class("heading");
-        name.set_accessible_role(gtk::AccessibleRole::Heading);
         let count = gtk::Label::new(None);
+        // Every lane is as wide as the widest, so a narrow page shortens the count.
+        count.set_ellipsize(gtk::pango::EllipsizeMode::End);
         count.add_css_class(crate::style::DIM);
         count.add_css_class("st-row-detail");
-        heading.append(&name);
-        heading.append(&count);
-        root.append(&heading);
+        let chevron = gtk::Image::from_icon_name("pan-down-symbolic");
+        chevron.add_css_class(crate::style::DIM);
+        chevron.set_accessible_role(gtk::AccessibleRole::Presentation);
+        inside.append(&name);
+        inside.append(&count);
+        inside.append(&chevron);
+        // The heading folds the lane, as a section's heading folds the section.
+        let heading = gtk::Button::builder()
+            .child(&inside)
+            .css_classes(["flat", "st-bar-lane-heading"])
+            .build();
+        heading.update_property(&[gtk::accessible::Property::Label(title)]);
+        // A heading for a screen reader, which folds the lane.
+        let heading_box = gtk::Box::builder()
+            .accessible_role(gtk::AccessibleRole::Heading)
+            .build();
+        heading.set_hexpand(true);
+        heading_box.append(&heading);
+        root.append(&heading_box);
         let list = gtk::ListBox::new();
         list.set_selection_mode(gtk::SelectionMode::None);
         list.set_activate_on_single_click(false);
@@ -315,30 +566,223 @@ impl Lane {
                 dialog::open(&ctx, row.upcast_ref(), &row.widget_name());
             }
         });
-        let lane = Rc::new(Self {
+        let lane = Rc::new_cyclic(|me| Self {
+            me: me.clone(),
             key,
             index: lane_index(key),
             root,
+            heading,
+            chevron,
             list,
+            add,
             count,
             toast: toast.clone(),
+            folding: folding.clone(),
+            groups: RefCell::new(Vec::new()),
             shown: RefCell::new(Vec::new()),
             rows: RefCell::new(Vec::new()),
             names: RefCell::new(Vec::new()),
         });
+        let weak = Rc::downgrade(ctx);
+        let me = Rc::downgrade(&lane);
+        lane.heading.connect_clicked(move |_| {
+            if let (Some(ctx), Some(lane)) = (weak.upgrade(), me.upgrade()) {
+                lane.set_folded(&ctx, lane_fold(lane.index), lane.list.is_visible());
+            }
+        });
         drop_onto(ctx, &lane);
         lane
+    }
+
+    /// Whether the fold `id` shows folded now: stored so, not opened by a drag, and not opened by
+    /// _Find an Item_ (`found`) unless it was folded by hand while it was filled.
+    fn shows_folded(&self, ctx: &Ctx, id: &str, found: bool) -> bool {
+        is_folded(ctx, id)
+            && !self.folding.opened.borrow().contains(id)
+            && (!found || self.folding.shut.borrow().contains(id))
+    }
+
+    /// Folds or unfolds `id` (the lane's or a group's) by hand and stores it; it shows so at
+    /// once, also while _Find an Item_ finds something in it.
+    fn set_folded(&self, ctx: &Ctx, id: &str, folded: bool) {
+        let focus = focus_of(&self.root);
+        ctx.model().set_collapsed(Page::Bar, id, folded);
+        self.folding.opened.borrow_mut().remove(id);
+        if folded {
+            self.folding.shut.borrow_mut().insert(id.to_owned());
+        } else {
+            self.folding.shut.borrow_mut().remove(id);
+        }
+        self.apply(ctx);
+        self.keep_focus(focus.as_ref());
+    }
+
+    /// Whether group `id` shows its items now.
+    fn shows_open(&self, id: &str) -> bool {
+        self.groups
+            .borrow()
+            .iter()
+            .find(|group| group.id == id)
+            .is_some_and(|group| group.inner.is_visible())
+    }
+
+    /// Gives the focus that was in what is folded now (`focus`, taken before) to what folded it.
+    fn keep_focus(&self, focus: Option<&gtk::Widget>) {
+        let Some(focus) = focus else { return };
+        if !self.list.is_visible() && focus.is_ancestor(&self.list) {
+            self.heading.grab_focus();
+            return;
+        }
+        for group in self.groups.borrow().iter() {
+            if !group.inner.is_visible() && focus.is_ancestor(&group.inner) {
+                group.row.grab_focus();
+            }
+        }
+    }
+
+    /// Shows the folds as they are now, and what _Find an Item_ finds: the lanes and groups of
+    /// the items it finds open, the other items dimmed.
+    fn apply(&self, ctx: &Ctx) {
+        let query = self.folding.query.borrow().clone();
+        let finding = !query.is_empty();
+        let modules = ctx.modules();
+        let mut found_groups = BTreeSet::new();
+        let mut found_any = false;
+        for (row, place, kind) in self.rows.borrow().iter() {
+            if *kind == Kind::Group {
+                continue;
+            }
+            let found = finding && finds(&query, &item_title(&modules, &row.widget_name()));
+            set_class(row, UNFOUND, finding && !found);
+            if found {
+                found_any = true;
+                if let Place::Member(_, group, _) = place {
+                    found_groups.insert(*group);
+                }
+            }
+        }
+        for group in self.groups.borrow().iter() {
+            let found =
+                finding && (found_groups.contains(&group.index) || finds(&query, &group.title));
+            found_any |= found;
+            set_class(&group.row, UNFOUND, finding && !found);
+            let folded = self.shows_folded(ctx, &group.id, found);
+            group.inner.set_visible(!folded);
+            group.chevron.set_icon_name(if folded {
+                "pan-end-symbolic"
+            } else {
+                "pan-down-symbolic"
+            });
+            group.chevron.set_tooltip_text(Some(tr(if folded {
+                msg!("Unfold the group")
+            } else {
+                msg!("Fold the group")
+            })));
+            group
+                .chevron
+                .update_property(&[gtk::accessible::Property::Label(&trf(
+                    if folded {
+                        msg!("Unfold group {group}")
+                    } else {
+                        msg!("Fold group {group}")
+                    },
+                    &[("group", &group.title)],
+                ))]);
+            group
+                .row
+                .update_state(&[gtk::accessible::State::Expanded(Some(!folded))]);
+        }
+        let folded = self.shows_folded(ctx, lane_fold(self.index), finding && found_any);
+        self.list.set_visible(!folded);
+        self.add.set_visible(!folded);
+        self.chevron.set_icon_name(Some(if folded {
+            "pan-end-symbolic"
+        } else {
+            "pan-down-symbolic"
+        }));
+        self.heading
+            .update_state(&[gtk::accessible::State::Expanded(Some(!folded))]);
+        self.heading.set_tooltip_text(Some(tr(if folded {
+            msg!("Unfold the lane")
+        } else {
+            msg!("Fold the lane")
+        })));
+    }
+
+    /// Opens what hides `place` (its lane, and its group), and stores that: an item was moved
+    /// there with the keyboard or a menu. What _Find an Item_ opened hides nothing, and stays
+    /// stored as folded.
+    fn reveal(&self, ctx: &Ctx, place: Place) {
+        if !self.list.get_visible() {
+            ctx.model()
+                .set_collapsed(Page::Bar, lane_fold(self.index), false);
+        }
+        if let Place::Member(_, group, _) = place {
+            let id = self
+                .groups
+                .borrow()
+                .iter()
+                .find(|fold| fold.index == group && !fold.inner.get_visible())
+                .map(|fold| fold.id.clone());
+            if let Some(id) = id {
+                ctx.model().set_collapsed(Page::Bar, &id, false);
+            }
+        }
+        self.apply(ctx);
+    }
+
+    /// Opens the fold `id` once a drag rested on it for [`SPRING`], if it shows folded; `None`
+    /// when the drag rests on no fold.
+    fn rest_on(&self, ctx: &Rc<Ctx>, id: Option<&str>) {
+        let resting = self
+            .folding
+            .resting
+            .borrow()
+            .as_ref()
+            .map(|(at, _)| at.clone());
+        if resting.as_deref() == id {
+            return;
+        }
+        self.folding.stop_resting();
+        let Some(id) = id.filter(|id| self.shows_folded(ctx, id, false)) else {
+            return;
+        };
+        let weak = Rc::downgrade(ctx);
+        let me = self.me.clone();
+        let opened = id.to_owned();
+        let timer = glib::timeout_add_local_once(SPRING, move || {
+            let (Some(ctx), Some(lane)) = (weak.upgrade(), me.upgrade()) else {
+                return;
+            };
+            lane.folding.resting.replace(None);
+            lane.folding.opened.borrow_mut().insert(opened);
+            lane.apply(&ctx);
+        });
+        self.folding.resting.replace(Some((id.to_owned(), timer)));
+    }
+
+    /// Folds again what a drag opened, once it left or dropped.
+    fn close_opened(&self, ctx: &Ctx) {
+        self.folding.stop_resting();
+        if !self.folding.opened.borrow().is_empty() {
+            self.folding.opened.borrow_mut().clear();
+            self.apply(ctx);
+        }
     }
 
     /// Shows the items of the lane now, rebuilt only if they changed; the focus stays on its row
     /// or follows a moved one.
     fn refresh(&self, ctx: &Rc<Ctx>, modules: &Modules) {
         let names = ctx.list(self.key);
-        self.count.set_text(&ntrf(
+        let count = ntrf(
             msg_plural!("{count} item", "{count} items"),
             names.len(),
             &[("count", &names.len())],
-        ));
+        );
+        self.count.set_text(&count);
+        // The heading's name is the lane's alone, so the count is its description.
+        self.heading
+            .update_property(&[gtk::accessible::Property::Description(&count)]);
         // Each row's name and what it shows, each group's members and drawer, and whether
         // what the items need was checked: a change shows at once.
         let mut signature: Vec<String> = names
@@ -366,17 +810,15 @@ impl Lane {
             .collect();
         signature.push(ctx.present().checked().to_string());
         let unchanged = *self.shown.borrow() == signature;
-        let wanted = FOCUS.with(|focus| match *focus.borrow() {
-            Some(place @ (Place::Lane(lane, _) | Place::Member(lane, _, _)))
-                if lane == self.index =>
-            {
-                Some(place)
-            }
-            _ => None,
+        let wanted = FOCUS.with(|focus| {
+            focus.borrow().clone().filter(|focus| match focus.place {
+                Place::Lane(lane, _) | Place::Member(lane, _, _) => lane == self.index,
+            })
         });
         let rename = RENAME.with(|rename| rename.borrow().clone());
         let renaming = rename.as_ref().is_some_and(|name| names.contains(name));
         if unchanged && wanted.is_none() && !renaming {
+            self.apply(ctx);
             return;
         }
         self.shown.replace(signature);
@@ -389,6 +831,7 @@ impl Lane {
         self.list.remove_all();
         self.rows.borrow_mut().clear();
         self.names.borrow_mut().clear();
+        self.groups.borrow_mut().clear();
         for (index, name) in names.iter().enumerate() {
             let place = Place::Lane(self.index, index);
             if groups::is_group(name) {
@@ -400,22 +843,8 @@ impl Lane {
                 self.rows.borrow_mut().push((row, place, Kind::Item));
             }
         }
-        // The lists and the definitions are stored one after the other: a moved row may show
-        // only once both are, so the focus waits for it.
-        if let Some(target) = wanted.or(focused) {
-            let found = self
-                .rows
-                .borrow()
-                .iter()
-                .find(|(_, place, _)| *place == target)
-                .map(|(row, _, _)| row.clone());
-            if let Some(row) = found {
-                row.grab_focus();
-                if wanted.is_some() {
-                    FOCUS.with(|focus| focus.replace(None));
-                }
-            }
-        }
+        self.apply(ctx);
+        self.focus_row(ctx, wanted.as_ref(), focused);
         if let Some(name) = rename.filter(|_| renaming) {
             RENAME.with(|rename| rename.replace(None));
             let editable = self
@@ -424,11 +853,38 @@ impl Lane {
                 .iter()
                 .find(|(group, _)| *group == name)
                 .map(|(_, editable)| editable.clone());
-            if let Some(editable) = editable {
+            // In a lane that folded again after a drop, the name can't be edited.
+            if let Some(editable) = editable.filter(|_| self.list.get_visible()) {
                 editable.grab_focus();
                 editable.start_editing();
             }
         }
+    }
+
+    /// Gives the focus to the moved row, `wanted`, or else to the row at `focused`, which had it
+    /// before the rows were built again. The lists and the definitions are stored one after the
+    /// other: a moved row may show only once both are, so the focus waits for it.
+    fn focus_row(&self, ctx: &Ctx, wanted: Option<&Focus>, focused: Option<Place>) {
+        let target = wanted.map_or(focused, |wanted| Some(wanted.place));
+        let found = self
+            .rows
+            .borrow()
+            .iter()
+            .find(|(row, place, _)| {
+                Some(*place) == target
+                    && wanted.is_none_or(|wanted| row.widget_name() == wanted.name.as_str())
+            })
+            .map(|(row, place, _)| (row.clone(), *place));
+        let Some((row, place)) = found else { return };
+        if let Some(wanted) = wanted {
+            if wanted.unfold {
+                // A row moved into a folded group or lane opens it, to be seen.
+                self.reveal(ctx, place);
+            }
+            FOCUS.with(|focus| focus.replace(None));
+        }
+        row.grab_focus();
+        self.keep_focus(Some(row.upcast_ref()));
     }
 
     /// The row of item `name` at `place`, among `count` in its lane or group (`group`, its name
@@ -489,6 +945,8 @@ impl Lane {
         if let Some(badge) = badge {
             let label = gtk::Label::new(Some(badge));
             label.set_xalign(0.0);
+            label.set_ellipsize(gtk::pango::EllipsizeMode::End);
+            label.set_tooltip_text(Some(badge));
             label.add_css_class("st-bar-member-badge");
             label.add_css_class(crate::style::DIM);
             if member == Some(0) {
@@ -503,6 +961,9 @@ impl Lane {
             crate::widgets::badge::Look::Accent,
             false,
         );
+        if let Some(label) = label_in(hint.upcast_ref()) {
+            label.set_ellipsize(gtk::pango::EllipsizeMode::End);
+        }
         hint.set_widget_name(HINT);
         hint.set_visible(false);
         texts.append(&hint);
@@ -587,8 +1048,35 @@ impl Lane {
         let card = gtk::Box::new(gtk::Orientation::Vertical, 0);
         card.add_css_class("st-bar-group-card");
         crate::widgets::list::card(&card, crate::widgets::list::Card::Compact);
-        let header = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+        // The chevron, the symbol and the name, then the count and the menu, which move below the
+        // name where the lane is too narrow for both.
+        let header = gtk::Box::new(gtk::Orientation::Horizontal, 0);
         header.add_css_class("st-bar-group-header");
+        let layout = RowLayout::default();
+        layout.set_spacing(8, 0);
+        header.set_layout_manager(Some(layout));
+        let start = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+        let end = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+        header.append(&start);
+        header.append(&end);
+        let chevron = gtk::Button::from_icon_name("pan-down-symbolic");
+        chevron.add_css_class("flat");
+        chevron.add_css_class("st-bar-fold");
+        chevron.set_valign(gtk::Align::Center);
+        // The card's row says whether it is folded; ←/→ fold it with the keyboard.
+        chevron.set_focusable(false);
+        {
+            let weak = Rc::downgrade(ctx);
+            let me = self.me.clone();
+            let id = name.to_owned();
+            chevron.connect_clicked(move |_| {
+                if let (Some(ctx), Some(lane)) = (weak.upgrade(), me.upgrade()) {
+                    let open = lane.shows_open(&id);
+                    lane.set_folded(&ctx, &id, open);
+                }
+            });
+        }
+        start.append(&chevron);
         let about = tr(if drawer.is_some() {
             msg!("A drawer, where the first item always shows and the others on hover")
         } else {
@@ -601,12 +1089,12 @@ impl Lane {
         });
         icon.set_tooltip_text(Some(about));
         icon.update_property(&[gtk::accessible::Property::Label(about)]);
-        header.append(&icon);
+        start.append(&icon);
         let editable = gtk::EditableLabel::new(&title);
         editable.set_hexpand(true);
         editable.add_css_class("st-bar-group-name");
         editable.add_css_class("heading");
-        editable.set_tooltip_text(Some(tr(msg!("The group's name. Click to change it."))));
+        shorten(&editable, tr(msg!("The group's name. Click to change it.")));
         editable.update_property(&[gtk::accessible::Property::Label(&trf(
             msg!("Name of group {group}"),
             &[("group", &title)],
@@ -629,7 +1117,7 @@ impl Lane {
                 }
             });
         }
-        header.append(&editable);
+        start.append(&editable);
         let items = gtk::Label::new(Some(&ntrf(
             msg_plural!("{count} item", "{count} items"),
             members.len(),
@@ -637,7 +1125,8 @@ impl Lane {
         )));
         items.add_css_class(crate::style::DIM);
         items.add_css_class("st-row-detail");
-        header.append(&items);
+        items.set_ellipsize(gtk::pango::EllipsizeMode::End);
+        end.append(&items);
         let menu = gtk::MenuButton::new();
         menu.set_icon_name("view-more-symbolic");
         menu.set_has_frame(false);
@@ -659,7 +1148,7 @@ impl Lane {
                 &editable,
             ),
         )));
-        header.append(&menu);
+        end.append(&menu);
         card.append(&header);
         let inner = gtk::ListBox::new();
         inner.set_selection_mode(gtk::SelectionMode::None);
@@ -670,6 +1159,7 @@ impl Lane {
             &[("group", &title)],
         ))]);
         let empty = gtk::Label::new(Some(tr(msg!("No items. Drag items here."))));
+        crate::widgets::text::wrap_centered(&empty);
         empty.add_css_class(crate::style::DIM);
         empty.add_css_class("st-bar-lane-empty");
         inner.set_placeholder(Some(&empty));
@@ -714,7 +1204,15 @@ impl Lane {
                     ("lane", &lane_name(self.key)),
                 ],
             )),
-            gtk::accessible::Property::Description(tr(HOW_TO_MOVE)),
+            gtk::accessible::Property::Description(&format!(
+                "{} {}",
+                tr(HOW_TO_MOVE),
+                tr(if self.root.direction() == gtk::TextDirection::Rtl {
+                    msg!("Right and Left, or Minus and Plus, fold and unfold it.")
+                } else {
+                    msg!("Left and Right, or Minus and Plus, fold and unfold it.")
+                })
+            )),
         ]);
         // Pointing at the group, or the focus in it, marks its pill in the preview and opens
         // its drawer there.
@@ -741,12 +1239,106 @@ impl Lane {
         row.add_controller(focus);
         drag_source(&row, &header, place);
         add_keys(ctx, &row, place, &self.toast);
+        self.fold_keys(ctx, &row, name);
         self.rows
             .borrow_mut()
             .push((row.clone(), place, Kind::Group));
         self.names.borrow_mut().push((name.to_owned(), editable));
+        self.groups.borrow_mut().push(GroupFold {
+            id: name.to_owned(),
+            title: title.clone(),
+            index,
+            row: row.clone(),
+            inner,
+            chevron,
+        });
         row
     }
+
+    /// The keys that fold the card of group `name` on its `row`: ← folds and → unfolds (the
+    /// other way round from right to left), − folds and + unfolds, as GTK's expanders do.
+    fn fold_keys(&self, ctx: &Rc<Ctx>, row: &gtk::ListBoxRow, name: &str) {
+        let keys = gtk::EventControllerKey::new();
+        let weak = Rc::downgrade(ctx);
+        let me = self.me.clone();
+        let id = name.to_owned();
+        keys.connect_key_pressed(move |controller, pressed, _, modifiers| {
+            let (Some(ctx), Some(lane)) = (weak.upgrade(), me.upgrade()) else {
+                return glib::Propagation::Proceed;
+            };
+            if !(modifiers
+                & gtk::accelerator_get_default_mod_mask()
+                & !gdk::ModifierType::SHIFT_MASK)
+                .is_empty()
+            {
+                return glib::Propagation::Proceed;
+            }
+            // Only on the card itself: not while its name is edited or a member has the focus.
+            let on_card = controller
+                .widget()
+                .and_then(|row| row.root())
+                .and_then(|root| root.focus())
+                .zip(controller.widget())
+                .is_some_and(|(focus, row)| focus == row);
+            if !on_card {
+                return glib::Propagation::Proceed;
+            }
+            let rtl = controller
+                .widget()
+                .is_some_and(|row| row.direction() == gtk::TextDirection::Rtl);
+            let fold = match pressed {
+                gdk::Key::minus | gdk::Key::KP_Subtract => true,
+                gdk::Key::plus | gdk::Key::KP_Add => false,
+                gdk::Key::Left | gdk::Key::KP_Left => !rtl,
+                gdk::Key::Right | gdk::Key::KP_Right => rtl,
+                _ => return glib::Propagation::Proceed,
+            };
+            if lane.shows_open(&id) == fold {
+                lane.set_folded(&ctx, &id, fold);
+            }
+            glib::Propagation::Stop
+        });
+        row.add_controller(keys);
+    }
+}
+
+/// Lets the name in `editable` be shortened where there is no room for it. Its tooltip is `text`,
+/// after the whole name while that is shortened.
+fn shorten(editable: &gtk::EditableLabel, text: &'static str) {
+    editable.set_tooltip_text(Some(text));
+    let Some(label) = label_in(editable.upcast_ref()) else {
+        return;
+    };
+    label.set_ellipsize(gtk::pango::EllipsizeMode::End);
+    let label = label.downgrade();
+    editable.connect_query_tooltip(move |editable, _, _, _, tooltip| {
+        let shortened = !editable.is_editing()
+            && label
+                .upgrade()
+                .is_some_and(|label| label.layout().is_ellipsized());
+        if shortened {
+            tooltip.set_text(Some(&format!("{}\n{text}", editable.text())));
+        }
+        shortened
+    });
+}
+
+/// The first label in `widget`, but none of its popovers (an editable label has a context menu).
+fn label_in(widget: &gtk::Widget) -> Option<gtk::Label> {
+    if widget.is::<gtk::Popover>() {
+        return None;
+    }
+    if let Some(label) = widget.downcast_ref::<gtk::Label>() {
+        return Some(label.clone());
+    }
+    let mut child = widget.first_child();
+    while let Some(current) = child {
+        if let Some(label) = label_in(&current) {
+            return Some(label);
+        }
+        child = current.next_sibling();
+    }
+    None
 }
 
 /// The hint "Drop to group" of `row`, if it has one: in the texts of its content.
@@ -1247,7 +1839,7 @@ pub(crate) fn move_to(ctx: &Rc<Ctx>, from: Place, to: Place) {
     let Some(landed) = groups::move_item(&mut lists, &mut modules, from, to) else {
         return;
     };
-    FOCUS.with(|focus| focus.replace(Some(landed)));
+    focus_next(&lists, &modules, landed);
     let title = item_title(&modules, &name);
     let said = match landed {
         Place::Lane(lane, index) => trf(
@@ -1337,7 +1929,9 @@ pub(crate) fn combine(ctx: &Rc<Ctx>, from: Place, onto: Place) {
     if !groups::group(&mut lists, &mut modules, lane, &[at, at + 1], &name, None) {
         return;
     }
-    FOCUS.with(|focus| focus.replace(Some(Place::Lane(lane, at))));
+    // A group of this name that Ctrl+Z took back may have left its fold.
+    ctx.model().set_collapsed(Page::Bar, &name, false);
+    focus_next(&lists, &modules, Place::Lane(lane, at));
     RENAME.with(|rename| rename.replace(Some(name.clone())));
     let said = trf(
         GROUPED,
@@ -1425,8 +2019,13 @@ fn rename(ctx: &Rc<Ctx>, name: &str, title: &str) {
             .map(|index| Place::Lane(lane, index))
     });
     if let Some(place) = place {
-        FOCUS.with(|focus| focus.replace(Some(place)));
+        focus_next(&lists, &modules, place);
     }
+    // A folded group stays folded under its new name, and an open one open: a group that had
+    // the new name before may have left its fold.
+    let folded = is_folded(ctx, name);
+    ctx.model().set_collapsed(Page::Bar, name, false);
+    ctx.model().set_collapsed(Page::Bar, &new, folded);
     commit(ctx, before, &lists, modules);
     ctx.announce(&trf(
         msg!("Group renamed {group}"),
@@ -1459,7 +2058,8 @@ fn ungroup(ctx: &Rc<Ctx>, place: Place) {
     if !groups::ungroup(&mut lists, &mut modules, lane, index) {
         return;
     }
-    FOCUS.with(|focus| focus.replace(Some(place)));
+    ctx.model().set_collapsed(Page::Bar, &name, false);
+    focus_next(&lists, &modules, place);
     commit(ctx, before, &lists, modules);
     ctx.announce(&trf(
         msg!("Group {group} ungrouped. Its items are in the lane again."),
@@ -1486,9 +2086,10 @@ pub(crate) fn remove(ctx: &Rc<Ctx>, place: Place, toast: &Toast) {
             lists[lane].remove(index);
             if groups::is_group(&name) {
                 modules.reset(&name);
+                ctx.model().set_collapsed(Page::Bar, &name, false);
             }
             if let Some(last) = lists[lane].len().checked_sub(1) {
-                FOCUS.with(|focus| focus.replace(Some(Place::Lane(lane, index.min(last)))));
+                focus_next(&lists, &modules, Place::Lane(lane, index.min(last)));
             }
         }
         Place::Member(lane, group, member) => {
@@ -1497,12 +2098,15 @@ pub(crate) fn remove(ctx: &Rc<Ctx>, place: Place, toast: &Toast) {
             members.remove(member);
             if let Some(last) = members.len().checked_sub(1) {
                 groups::set_members(&mut modules, &group_name, &members);
-                FOCUS.with(|focus| {
-                    focus.replace(Some(Place::Member(lane, group, member.min(last))));
-                });
+                focus_next(
+                    &lists,
+                    &modules,
+                    Place::Member(lane, group, member.min(last)),
+                );
             } else {
                 lists[lane].remove(group);
                 modules.reset(&group_name);
+                ctx.model().set_collapsed(Page::Bar, &group_name, false);
             }
         }
     }
@@ -1519,10 +2123,23 @@ enum Drop {
     Combine(Place),
 }
 
+/// Whether a group is dragged from `dragged`, which may be in another lane than the one it is
+/// dragged over.
+fn drags_group(ctx: &Ctx, dragged: Option<Place>) -> bool {
+    match dragged {
+        Some(Place::Lane(lane, index)) => LANES
+            .get(lane)
+            .and_then(|(key, _)| ctx.list(key).get(index).map(|name| groups::is_group(name)))
+            .unwrap_or(false),
+        _ => false,
+    }
+}
+
 /// Where a drop at `x`, `y` of `lane` lands for the item at `dragged`, with the row to mark and
 /// its class: before or after the row under the pointer, into a group or onto the middle of an
-/// item; else at the end of the lane.
+/// item; else at the end of the lane. A group goes into no group and onto no item.
 fn landing(
+    ctx: &Ctx,
     lane: &Lane,
     x: f64,
     y: f64,
@@ -1538,7 +2155,13 @@ fn landing(
     let point = gtk::graphene::Point::new(x as f32, y as f32);
     let under = |wanted: &dyn Fn(Kind) -> bool| {
         rows.iter()
-            .filter(|(row, _, kind)| wanted(*kind) && row.is_visible())
+            // A member of a folded group, or a row of a folded lane, is hidden with its list:
+            // the drop goes to the group's card, or the lane's end.
+            .filter(|(row, _, kind)| {
+                wanted(*kind)
+                    && row.is_visible()
+                    && row.parent().is_some_and(|list| list.is_visible())
+            })
             .find(|(row, _, _)| {
                 row.compute_bounds(&lane.root)
                     .is_some_and(|bounds| bounds.contains_point(&point))
@@ -1553,10 +2176,7 @@ fn landing(
         return end;
     };
     let fraction = f64::from(point.y()) / f64::from(row.height().max(1));
-    let dragging_group = dragged.is_some_and(|dragged| {
-        rows.iter()
-            .any(|(_, place, kind)| *place == dragged && *kind == Kind::Group)
-    });
+    let dragging_group = drags_group(ctx, dragged);
     let widget: gtk::Widget = row.upcast();
     let before = |place| (Drop::At(place), Some((widget.clone(), "st-drop-before")));
     let after = |place| (Drop::At(place), Some((widget.clone(), "st-drop-after")));
@@ -1635,13 +2255,22 @@ fn drop_onto(ctx: &Rc<Ctx>, lane: &Rc<Lane>) {
             .and_then(|payload| place_of(&payload))
     };
     let motion_lane = Rc::downgrade(lane);
+    let motion_ctx = Rc::downgrade(ctx);
     let motion_unmark = unmark.clone();
     target.connect_motion(move |target, x, y| {
         motion_unmark();
-        let Some(lane) = motion_lane.upgrade() else {
+        let (Some(lane), Some(ctx)) = (motion_lane.upgrade(), motion_ctx.upgrade()) else {
             return gdk::DragAction::empty();
         };
-        if let (_, Some((widget, class))) = landing(&lane, x, y, dragged(target)) {
+        let landed = landing(&ctx, &lane, x, y, dragged(target));
+        // Resting on a folded group, or anywhere on a folded lane, opens it after a moment.
+        let resting = match &landed {
+            (_, Some((widget, "st-drop-into"))) => Some(widget.widget_name().to_string()),
+            _ if !lane.list.is_visible() => Some(lane_fold(lane.index).to_owned()),
+            _ => None,
+        };
+        lane.rest_on(&ctx, resting.as_deref());
+        if let (_, Some((widget, class))) = landed {
             widget.add_css_class(class);
             if class == "st-drop-combine" {
                 if let Some(hint) = widget.downcast_ref::<gtk::ListBoxRow>().and_then(hint_of) {
@@ -1653,7 +2282,14 @@ fn drop_onto(ctx: &Rc<Ctx>, lane: &Rc<Lane>) {
         gdk::DragAction::MOVE
     });
     let leave_unmark = unmark.clone();
-    target.connect_leave(move |_| leave_unmark());
+    let leave_lane = Rc::downgrade(lane);
+    let leave_ctx = Rc::downgrade(ctx);
+    target.connect_leave(move |_| {
+        leave_unmark();
+        if let (Some(lane), Some(ctx)) = (leave_lane.upgrade(), leave_ctx.upgrade()) {
+            lane.close_opened(&ctx);
+        }
+    });
     let weak = Rc::downgrade(ctx);
     let drop_lane = Rc::downgrade(lane);
     target.connect_drop(move |_, value, x, y| {
@@ -1661,6 +2297,7 @@ fn drop_onto(ctx: &Rc<Ctx>, lane: &Rc<Lane>) {
         let (Some(ctx), Some(lane)) = (weak.upgrade(), drop_lane.upgrade()) else {
             return false;
         };
+        lane.folding.stop_resting();
         let Some(from) = value
             .get::<String>()
             .ok()
@@ -1668,11 +2305,13 @@ fn drop_onto(ctx: &Rc<Ctx>, lane: &Rc<Lane>) {
         else {
             return false;
         };
-        let (drop, _) = landing(&lane, x, y, Some(from));
+        let (drop, _) = landing(&ctx, &lane, x, y, Some(from));
+        lane.close_opened(&ctx);
         match drop {
             Drop::Combine(onto) => combine(&ctx, from, onto),
             Drop::At(to) => move_to(&ctx, from, to),
         }
+        stay_folded();
         true
     });
     lane.root.add_controller(target);
@@ -1683,7 +2322,16 @@ pub(crate) fn add_item(ctx: &Rc<Ctx>, key: &'static str, name: &str) {
     let mut list = ctx.list(key);
     ctx.remember(ctx.snapshot(&[key]));
     list.push(name.to_owned());
-    FOCUS.with(|focus| focus.replace(Some(Place::Lane(lane_index(key), list.len() - 1))));
+    // A group of this name that Ctrl+Z took back may have left its fold.
+    ctx.model().set_collapsed(Page::Bar, name, false);
+    let place = Place::Lane(lane_index(key), list.len() - 1);
+    FOCUS.with(|focus| {
+        focus.replace(Some(Focus {
+            place,
+            name: name.to_owned(),
+            unfold: true,
+        }))
+    });
     ctx.model().set(key, None, Value::List(list));
 }
 

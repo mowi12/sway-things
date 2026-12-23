@@ -64,17 +64,20 @@ fn lane_box(lane: &gtk::ListBox) -> Result<gtk::Widget, String> {
         .ok_or_else(|| "  a lane has no box".to_owned())
 }
 
-/// Presses `key` with `modifiers` on `row`.
+/// Presses `key` with `modifiers` on `row`: each of its key controllers in turn, until one
+/// handles it.
 fn press(row: &gtk::ListBoxRow, key: gtk::gdk::Key, modifiers: gtk::gdk::ModifierType) -> Outcome {
     use gtk::glib::translate::IntoGlib as _;
-    let controller = row
+    let controllers: Vec<gtk::EventControllerKey> = row
         .observe_controllers()
         .into_iter()
         .filter_map(Result::ok)
-        .find_map(|controller| controller.downcast::<gtk::EventControllerKey>().ok())
-        .ok_or_else(|| "  a row doesn't listen to keys".to_owned())?;
-    let handled: bool =
-        controller.emit_by_name("key-pressed", &[&key.into_glib(), &0u32, &modifiers]);
+        .filter_map(|controller| controller.downcast::<gtk::EventControllerKey>().ok())
+        .collect();
+    ensure(!controllers.is_empty(), "  a row doesn't listen to keys")?;
+    let handled = controllers.iter().any(|controller| {
+        controller.emit_by_name::<bool>("key-pressed", &[&key.into_glib(), &0u32, &modifiers])
+    });
     ensure(handled, &format!("  {key:?} isn't handled"))
 }
 
@@ -138,7 +141,545 @@ pub(crate) fn check_bar_pages() -> Vec<(String, Outcome)> {
             "bar: the lanes run from the right in a right-to-left language".to_owned(),
             check_bar_rtl(),
         ),
+        (
+            "bar: lanes and groups fold, a drag opens them, Find an Item finds".to_owned(),
+            check_bar_fold(),
+        ),
+        (
+            "bar: a drop leaves a group folded, a move from a menu opens that group only"
+                .to_owned(),
+            check_bar_fold_drop(),
+        ),
+        (
+            "bar: the page with groups fits a third of a laptop screen".to_owned(),
+            check_bar_group_width(),
+        ),
+        (
+            "bar: a group from another lane lands beside a group, not in it".to_owned(),
+            check_bar_group_drop(),
+        ),
+        (
+            "bar: a change to what Find an Item opened stores no fold as open".to_owned(),
+            check_bar_fold_find(),
+        ),
+        (
+            "bar: a renamed group keeps its own fold".to_owned(),
+            check_bar_fold_rename(),
+        ),
     ]
+}
+
+/// The list of group `name`'s items in `lane`.
+fn group_list(lane: &gtk::ListBox, name: &str) -> Result<gtk::ListBox, String> {
+    all::<gtk::ListBox>(row_named(lane, name)?.upcast_ref())
+        .into_iter()
+        .find(|list| list.has_css_class("st-bar-group-list"))
+        .ok_or_else(|| format!("  group {name} has no list"))
+}
+
+/// Whether `ui.toml` of `fixture` comes to hold what `holds` wants within 2 s: it is written off
+/// the main context.
+fn ui_comes_to(fixture: &Fixture, holds: impl Fn(&str) -> bool) -> bool {
+    run_until(Duration::from_secs(2), || {
+        std::fs::read_to_string(&fixture.ui).is_ok_and(|text| holds(&text))
+    })
+}
+
+/// A page with the groups Audio (sound, brightness) and System (CPU, memory) and, before them in
+/// the End lane, the clock and the battery. The Start lane has the group Net (network, tray).
+fn two_groups() -> Result<(Fixture, Window), String> {
+    let fixture = fixture(
+        SWAY,
+        "version = 1\n\n[bar]\nbackend = \"waybar\"\nmodules_left = [\"group/net\"]\n\
+         modules_right = [\"clock\", \"battery\", \"group/audio\", \"group/system\"]\n",
+        USERS,
+        true,
+    )?;
+    let mut modules = sway_things_core::bar::Modules::default();
+    for (name, members) in [
+        ("group/net", ["network", "tray"]),
+        ("group/audio", ["pulseaudio", "backlight"]),
+        ("group/system", ["cpu", "memory"]),
+    ] {
+        if let Some(definition) = serde_json::json!({ "modules": members }).as_object() {
+            modules.set(name, definition.clone());
+        }
+    }
+    fixture.model.bar().set_modules(modules);
+    wait_for_model(&fixture.model)?;
+    let window = open(&fixture, Page::Bar)?;
+    Ok((fixture, window))
+}
+
+/// A point on `row`, a bit below its middle, in the box of `lane`.
+fn place_in(lane: &gtk::ListBox, row: &gtk::ListBoxRow) -> Result<(f64, f64), String> {
+    let bounds = row
+        .compute_bounds(&lane_box(lane)?)
+        .ok_or_else(|| "  the row has no place".to_owned())?;
+    Ok((
+        f64::from(bounds.x() + bounds.width() / 2.0),
+        f64::from(bounds.y() + bounds.height() * 0.6),
+    ))
+}
+
+/// Drops the item `payload` names onto `row` in `lane`, a bit below its middle.
+fn drop_on(lane: &gtk::ListBox, row: &gtk::ListBoxRow, payload: &str) -> Outcome {
+    let lane_root = lane_box(lane)?;
+    let (x, y) = place_in(lane, row)?;
+    let payload = gtk::glib::value::BoxedValue(payload.to_value());
+    let dropped: bool =
+        controller_of::<gtk::DropTarget>(&lane_root)?.emit_by_name("drop", &[&payload, &x, &y]);
+    ensure(dropped, "  the drop wasn't taken")
+}
+
+/// Folds group `name` in `lane` with − on its card.
+fn fold_group(window: &Window, lane: &gtk::ListBox, name: &str) -> Outcome {
+    let card = row_named(lane, name)?;
+    card.grab_focus();
+    press(&card, gtk::gdk::Key::minus, gtk::gdk::ModifierType::empty())?;
+    settle(window)?;
+    ensure(
+        !group_list(lane, name)?.is_visible(),
+        &format!("  − doesn't fold {name}"),
+    )
+}
+
+/// The clock dropped onto the folded group Audio goes to its end, and Audio stays folded with the
+/// focus on its card, also if the drag had opened it. The battery added to System from its menu
+/// opens System and has the focus there. Audio before it stays folded, although System's new place
+/// was Audio's until the lane was stored.
+fn check_bar_fold_drop() -> Outcome {
+    let (fixture, window) = two_groups()?;
+    let lane = &lanes(&window)?[2];
+    scroll_to(&window, lane)?;
+    fold_group(&window, lane, "group/audio")?;
+    fold_group(&window, lane, "group/system")?;
+    let audio_folded = |after: &str| -> Outcome {
+        ensure(
+            !group_list(lane, "group/audio")?.is_visible()
+                && fixture.model.is_collapsed(Page::Bar, "group/audio"),
+            &format!("  {after} opened the group Audio"),
+        )
+    };
+    drop_on(lane, &row_named(lane, "group/audio")?, "2\n0")?;
+    wait_for_model(&fixture.model)?;
+    settle(&window)?;
+    ensure(
+        members(&fixture.model, "group/audio")? == strings(&["pulseaudio", "backlight", "clock"]),
+        "  the clock isn't at the end of the group",
+    )?;
+    audio_folded("the drop")?;
+    ensure(
+        row_named(lane, "group/audio")?.is_focus(),
+        "  the group's card doesn't have the focus after the drop",
+    )?;
+    // The group's menu: the battery, now first in the lane, goes into System.
+    let menu = all::<gtk::MenuButton>(row_named(lane, "battery")?.upcast_ref())
+        .into_iter()
+        .next()
+        .ok_or_else(|| "  the battery has no menu".to_owned())?;
+    menu_entry(&menu, "Group With…")?;
+    button_with(menu.upcast_ref(), "Add to System")?.emit_clicked();
+    // Something else changes while the groups are stored but not the lane yet: it draws now.
+    fixture.model.emit_changed();
+    wait_for_model(&fixture.model)?;
+    settle(&window)?;
+    ensure(
+        group_list(lane, "group/system")?.is_visible() && row_named(lane, "battery")?.is_focus(),
+        "  the group doesn't open to show the battery with the focus",
+    )?;
+    audio_folded("the move into System")?;
+    // A drag that rests on Audio opens it; the memory dropped inside leaves it stored as folded.
+    let drop = controller_of::<gtk::DropTarget>(&lane_box(lane)?)?;
+    let card = row_named(lane, "group/audio")?;
+    let (x, y) = place_in(lane, &card)?;
+    let _: gtk::gdk::DragAction = drop.emit_by_name("motion", &[&x, &y]);
+    let opened = group_list(lane, "group/audio")?;
+    ensure(
+        run_until(Duration::from_secs(3), || opened.is_visible()),
+        "  a drag that rests on the folded group doesn't open it",
+    )?;
+    settle(&window)?;
+    drop_on(lane, &row_named(lane, "backlight")?, "2\n1\n1")?;
+    wait_for_model(&fixture.model)?;
+    settle(&window)?;
+    ensure(
+        members(&fixture.model, "group/audio")?
+            == strings(&["pulseaudio", "backlight", "memory", "clock"]),
+        "  the memory isn't where it was dropped",
+    )?;
+    audio_folded("the drop inside")?;
+    ensure(
+        row_named(lane, "group/audio")?.is_focus(),
+        "  the group's card doesn't have the focus after the drop inside",
+    )
+}
+
+/// The page fits a third of a laptop screen with a group in every lane: a drawer, a long name, a
+/// group in a group, an empty one, and members that can't work here. So it does with the groups
+/// folded and while an item is dragged onto another. There the count and the menu of a group are
+/// below its name, and the shortened name is whole in its accessible label.
+fn check_bar_group_width() -> Outcome {
+    let fixture = fixture(
+        SWAY,
+        "version = 1\n\n[bar]\nbackend = \"waybar\"\nmodules_left = [\"clock\", \"cpu\", \
+         \"group/system\"]\nmodules_center = [\"group/network-sound-and-everything-else\"]\n\
+         modules_right = [\"group/outer\", \"group/empty\"]\n",
+        USERS,
+        true,
+    )?;
+    let mut modules = sway_things_core::bar::Modules::default();
+    for (name, definition) in [
+        (
+            "group/system",
+            serde_json::json!({"modules": ["mpd", "memory", "disk"], "drawer": {}}),
+        ),
+        (
+            "group/network-sound-and-everything-else",
+            serde_json::json!({"modules": ["network", "pulseaudio", "backlight", "battery#two"]}),
+        ),
+        (
+            "group/outer",
+            serde_json::json!({"modules": ["group/inner", "tray"]}),
+        ),
+        (
+            "group/inner",
+            serde_json::json!({"modules": ["cpu#two", "memory#two"]}),
+        ),
+        ("group/empty", serde_json::json!({"modules": []})),
+    ] {
+        if let Some(definition) = definition.as_object() {
+            modules.set(name, definition.clone());
+        }
+    }
+    fixture.model.bar().set_modules(modules);
+    wait_for_model(&fixture.model)?;
+    let window = open(&fixture, Page::Bar)?;
+    let view = page_view(&window).ok_or("  no page view")?;
+    let content = window.content().ok_or("  no content pane")?;
+    let fits = |when: &str| -> Outcome {
+        let (content, _, _, _) = view.content().measure(gtk::Orientation::Horizontal, -1);
+        println!("bar with groups, {when}: {} px", view.width_for(content));
+        ensure(
+            view.fits(TILE_WIDTH),
+            &format!(
+                "  {when}, the page needs {} px, more than {TILE_WIDTH} px",
+                view.width_for(content)
+            ),
+        )
+    };
+    // mpd isn't installed: its row has a warning once that was checked.
+    ensure(
+        run_until(Duration::from_secs(5), || {
+            texts(&content)
+                .iter()
+                .any(|text| text == "Needs a program that isn't installed")
+        }),
+        "  no warning on the item that can't work",
+    )?;
+    fits("unfolded")?;
+    let lane = lanes(&window)?;
+    // Over the middle of an item, its row shows the hint of what a drop does.
+    let cpu = row_named(&lane[0], "cpu")?;
+    let drop = controller_of::<gtk::DropTarget>(&lane_box(&lane[0])?)?;
+    let (x, y) = place_in(&lane[0], &cpu)?;
+    let _: gtk::gdk::DragAction = drop.emit_by_name("motion", &[&x, &y]);
+    ensure(
+        cpu.has_css_class("st-drop-combine"),
+        "  the middle of an item doesn't offer to group",
+    )?;
+    fits("with the hint of a drop")?;
+    drop.emit_by_name::<()>("leave", &[]);
+    // A header as narrow as it gets: the count and the menu go below the name.
+    let long = row_named(&lane[1], "group/network-sound-and-everything-else")?;
+    let header = all::<gtk::Box>(long.upcast_ref())
+        .into_iter()
+        .find(|part| part.has_css_class("st-bar-group-header"))
+        .ok_or_else(|| "  the group has no header".to_owned())?;
+    let height = |width: i32| header.measure(gtk::Orientation::Vertical, width).0;
+    let (narrowest, natural, _, _) = header.measure(gtk::Orientation::Horizontal, -1);
+    ensure(
+        height(narrowest) > height(natural),
+        "  the count and the menu aren't below the name in a narrow header",
+    )?;
+    let name = all::<gtk::EditableLabel>(long.upcast_ref())
+        .into_iter()
+        .next()
+        .ok_or_else(|| "  the group has no name".to_owned())?;
+    ensure(
+        gtk::test_accessible_has_property(&name, gtk::AccessibleProperty::Label),
+        "  the name has no accessible label",
+    )?;
+    for (lane, group) in [
+        (&lane[0], "group/system"),
+        (&lane[1], "group/network-sound-and-everything-else"),
+        (&lane[2], "group/outer"),
+        (&lane[2], "group/empty"),
+    ] {
+        fold_group(&window, lane, group)?;
+    }
+    fits("folded")
+}
+
+/// A group dropped onto a group in another lane goes after it: no group goes into a group.
+fn check_bar_group_drop() -> Outcome {
+    use sway_things_core::registry::bar as keys;
+    let (fixture, window) = two_groups()?;
+    let lane = &lanes(&window)?[2];
+    scroll_to(&window, lane)?;
+    fold_group(&window, lane, "group/audio")?;
+    drop_on(lane, &row_named(lane, "group/audio")?, "0\n0")?;
+    wait_for_model(&fixture.model)?;
+    settle(&window)?;
+    let right = list_value(&fixture.model, keys::MODULES_RIGHT)?;
+    ensure(
+        right
+            == strings(&[
+                "clock",
+                "battery",
+                "group/audio",
+                "group/net",
+                "group/system",
+            ]),
+        &format!("  the drop gave {right:?}"),
+    )
+}
+
+/// An item removed from a folded group that _Find an Item_ opened leaves the group stored as
+/// folded, so it folds again once the field is empty.
+fn check_bar_fold_find() -> Outcome {
+    let (fixture, window) = two_groups()?;
+    let lane = &lanes(&window)?[2];
+    scroll_to(&window, lane)?;
+    fold_group(&window, lane, "group/system")?;
+    let content = window
+        .content()
+        .ok_or_else(|| "  no content pane".to_owned())?;
+    let find = all::<gtk::SearchEntry>(&content)
+        .into_iter()
+        .find(|entry| entry.placeholder_text().as_deref() == Some("Find an Item"))
+        .ok_or_else(|| "  no Find an Item".to_owned())?;
+    find.set_text("memory");
+    let opened = group_list(lane, "group/system")?;
+    ensure(
+        run_until(Duration::from_secs(2), || opened.is_visible()),
+        "  Find an Item doesn't open the group",
+    )?;
+    press(
+        &row_named(lane, "cpu")?,
+        gtk::gdk::Key::Delete,
+        gtk::gdk::ModifierType::empty(),
+    )?;
+    wait_for_model(&fixture.model)?;
+    settle(&window)?;
+    ensure(
+        members(&fixture.model, "group/system")? == strings(&["memory"]),
+        "  Delete doesn't remove the item",
+    )?;
+    ensure(
+        group_list(lane, "group/system")?.is_visible(),
+        "  the group folds although Find an Item finds something in it",
+    )?;
+    find.emit_stop_search();
+    let list = group_list(lane, "group/system")?;
+    ensure(
+        find.text().is_empty() && run_until(Duration::from_secs(2), || !list.is_visible()),
+        "  the group stays open once Escape emptied Find an Item",
+    )
+}
+
+/// A folded group stays folded under its new name. An open one stays open, also under a name whose
+/// fold a group left that is gone.
+fn check_bar_fold_rename() -> Outcome {
+    let (fixture, window) = two_groups()?;
+    let lane = &lanes(&window)?[2];
+    scroll_to(&window, lane)?;
+    let rename = |from: &str, to: &str| -> Outcome {
+        let editable = all::<gtk::EditableLabel>(row_named(lane, from)?.upcast_ref())
+            .into_iter()
+            .next()
+            .ok_or_else(|| "  the card has no name to edit".to_owned())?;
+        editable.start_editing();
+        editable.set_text(to);
+        editable.stop_editing(true);
+        wait_for_model(&fixture.model)?;
+        settle(&window)
+    };
+    fold_group(&window, lane, "group/audio")?;
+    rename("group/audio", "Sound")?;
+    ensure(
+        !group_list(lane, "group/sound")?.is_visible()
+            && !fixture.model.is_collapsed(Page::Bar, "group/audio"),
+        "  the folded group doesn't stay folded under its new name",
+    )?;
+    fixture.model.set_collapsed(Page::Bar, "group/load", true);
+    rename("group/system", "Load")?;
+    ensure(
+        group_list(lane, "group/load")?.is_visible(),
+        "  the open group folds under its new name",
+    )
+}
+
+/// A group folds with ← on its card and is remembered; a drag that rests on it opens it, and
+/// it folds again once the drag leaves; a drop onto it puts the item at its end and leaves
+/// it folded; a lane folds by its heading; _Find an Item_ opens the lane and the
+/// group of the item it finds and dims the others, a group folded by hand meanwhile folds at once,
+/// and they fold again once it is emptied; _Unfold All_ opens everything. With a screenshot of the
+/// folded lane.
+#[expect(clippy::too_many_lines, reason = "one user's way through the folds")]
+fn check_bar_fold() -> Outcome {
+    use gtk::gdk::{Key, ModifierType};
+    use sway_things_core::registry::bar as keys;
+    let fixture = fixture(
+        SWAY,
+        "version = 1\n\n[bar]\nbackend = \"waybar\"\nmodules_right = [\"group/audio\", \
+         \"clock\", \"battery\"]\n",
+        USERS,
+        true,
+    )?;
+    let model = &fixture.model;
+    let mut modules = sway_things_core::bar::Modules::default();
+    if let Some(definition) =
+        serde_json::json!({"modules": ["pulseaudio", "backlight"]}).as_object()
+    {
+        modules.set("group/audio", definition.clone());
+    }
+    model.bar().set_modules(modules);
+    wait_for_model(model)?;
+    let window = open(&fixture, Page::Bar)?;
+    let lane = lanes(&window)?;
+    scroll_to(&window, &lane[2])?;
+    let inner = group_list(&lane[2], "group/audio")?;
+    ensure(inner.is_visible(), "  the group starts folded")?;
+    // ← on the card folds it, and it is remembered.
+    let card = row_named(&lane[2], "group/audio")?;
+    card.grab_focus();
+    press(&card, Key::Left, ModifierType::empty())?;
+    settle(&window)?;
+    ensure(!inner.is_visible(), "  ← doesn't fold the group")?;
+    ensure(
+        texts(card.upcast_ref())
+            .iter()
+            .any(|text| text == "2 items"),
+        "  the folded card doesn't count its items",
+    )?;
+    ensure(
+        ui_comes_to(&fixture, |text| text.contains("\"group/audio\"")),
+        "  the fold isn't remembered in ui.toml",
+    )?;
+    // A drag that rests on the folded group opens it, and folds it again once it leaves.
+    let lane_root = lane_box(&lane[2])?;
+    let drop = controller_of::<gtk::DropTarget>(&lane_root)?;
+    let middle = |row: &gtk::ListBoxRow| -> Result<(f64, f64), String> {
+        let bounds = row
+            .compute_bounds(&lane_root)
+            .ok_or_else(|| "  the row has no place".to_owned())?;
+        Ok((
+            f64::from(bounds.x() + bounds.width() / 2.0),
+            f64::from(bounds.y() + bounds.height() / 2.0),
+        ))
+    };
+    let (x, y) = middle(&card)?;
+    let _: gtk::gdk::DragAction = drop.emit_by_name("motion", &[&x, &y]);
+    ensure(
+        run_until(Duration::from_secs(3), || inner.is_visible()),
+        "  a drag that rests on the folded group doesn't open it",
+    )?;
+    drop.emit_by_name::<()>("leave", &[]);
+    settle(&window)?;
+    ensure(
+        !inner.is_visible(),
+        "  the group stays open after the drag left",
+    )?;
+    // A drop onto the folded group puts the item at its end, and it stays folded.
+    let (x, y) = middle(&card)?;
+    let _: gtk::gdk::DragAction = drop.emit_by_name("motion", &[&x, &y]);
+    let payload = gtk::glib::value::BoxedValue("2\n1".to_value());
+    let dropped: bool = drop.emit_by_name("drop", &[&payload, &x, &y]);
+    ensure(dropped, "  the drop wasn't taken")?;
+    wait_for_model(model)?;
+    settle(&window)?;
+    ensure(
+        members(model, "group/audio")? == strings(&["pulseaudio", "backlight", "clock"]),
+        &format!(
+            "  the drop gave the group {:?}",
+            members(model, "group/audio")?
+        ),
+    )?;
+    ensure(
+        list_value(model, keys::MODULES_RIGHT)? == strings(&["group/audio", "battery"]),
+        "  the clock is still in the lane",
+    )?;
+    let inner = group_list(&lane[2], "group/audio")?;
+    ensure(!inner.is_visible(), "  the drop opens the folded group")?;
+    let card = row_named(&lane[2], "group/audio")?;
+    card.grab_focus();
+    press(&card, Key::plus, ModifierType::empty())?;
+    settle(&window)?;
+    ensure(inner.is_visible(), "  + doesn't unfold the group")?;
+    press(&card, Key::minus, ModifierType::empty())?;
+    settle(&window)?;
+    ensure(!inner.is_visible(), "  − doesn't fold the group")?;
+    // The lane folds by its heading.
+    let heading = all::<gtk::Button>(&lane_root)
+        .into_iter()
+        .find(|button| button.has_css_class("st-bar-lane-heading"))
+        .ok_or_else(|| "  the lane has no heading to fold it".to_owned())?;
+    heading.emit_clicked();
+    settle(&window)?;
+    ensure(!lane[2].is_visible(), "  the heading doesn't fold the lane")?;
+    shoot_both(&window, "bar-fold")?;
+    // Find an Item opens the lane and the group of the clock and dims the others.
+    let content = window
+        .content()
+        .ok_or_else(|| "  no content pane".to_owned())?;
+    let find = all::<gtk::SearchEntry>(&content)
+        .into_iter()
+        .find(|entry| entry.placeholder_text().as_deref() == Some("Find an Item"))
+        .ok_or_else(|| "  no Find an Item".to_owned())?;
+    find.set_text("clock");
+    ensure(
+        run_until(Duration::from_secs(2), || {
+            lane[2].is_visible() && inner.is_visible()
+        }),
+        "  Find an Item doesn't open the lane and group of what it finds",
+    )?;
+    ensure(
+        row_named(&lane[2], "pulseaudio")?.has_css_class("st-bar-unfound")
+            && !row_named(&lane[2], "clock")?.has_css_class("st-bar-unfound"),
+        "  Find an Item doesn't dim what it doesn't find",
+    )?;
+    // A group folded by hand while Find an Item finds something in it folds at once.
+    let card = row_named(&lane[2], "group/audio")?;
+    card.grab_focus();
+    press(&card, Key::minus, ModifierType::empty())?;
+    settle(&window)?;
+    ensure(
+        !inner.is_visible(),
+        "  − doesn't fold the group while Find an Item finds in it",
+    )?;
+    find.set_text("");
+    ensure(
+        run_until(Duration::from_secs(2), || !lane[2].is_visible()),
+        "  the lane stays open once Find an Item is empty",
+    )?;
+    // Unfold All opens everything, and that is remembered.
+    let menu = all::<gtk::MenuButton>(&content)
+        .into_iter()
+        .find(|button| button.tooltip_text().as_deref() == Some("Menu of the lanes"))
+        .ok_or_else(|| "  no menu of the lanes".to_owned())?;
+    menu_entry(&menu, "Unfold All")?;
+    settle(&window)?;
+    ensure(
+        lane[2].is_visible() && inner.is_visible(),
+        "  Unfold All doesn't open the lane and the group",
+    )?;
+    ensure(
+        ui_comes_to(&fixture, |text| {
+            !text.contains("group/audio") && !text.contains("lane/end")
+        }),
+        "  ui.toml still holds the folds after Unfold All",
+    )
 }
 
 /// In a right-to-left language the lanes run from the right: Start is on the right of the page

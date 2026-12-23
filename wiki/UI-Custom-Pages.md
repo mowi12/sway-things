@@ -249,13 +249,15 @@
   not shown (`parts::is_hidden`); their widgets stand for them in deep links (`parts::anchors`). In their place the
   lanes (`lanes.rs`): three `ListBox`es side by side, the same width each; a row is dragged (`DragSource` with the lane
   and place, `DropTarget` on the lane with a line where it lands), moved with Alt and the arrows, or from its ⋯ menu;
-  the focus follows a moved row, a move is announced, and a removal shows a note with _Undo_ (`toast.rs`). _Add Item…_
-  opens the picker (`picker.rs`: a search, the catalog and the templates by category, badges for what is missing). An
-  item's dialog (`dialog.rs`) has basic rows per item that fill in the advanced form: a field per option of the catalog,
-  numbers checked against their range, drop-downs with waybar's default first, and the options the catalog doesn't know
-  (or a value of another type, like `"interval": "once"`) as JSON; a command of the user's has its own rows
-  (`script.rs`) with _Test_, which runs it off the main loop. Above the height the sizes, above the colors the looks as
-  cards (`presets.rs`: each card's bar is `mimic::mini_bar` of the first items, with the look's stylesheet from
+  the focus follows a moved row, a move is announced, and a removal shows a note with _Undo_ (`toast.rs`). A folded lane
+  or group hides its list; what is folded is kept with the collapsed sections (`Model::set_collapsed`), and `Folding`
+  holds what a drag or _Find an Item_ opens for the moment, which is never stored. _Add Item…_ opens the picker
+  (`picker.rs`: a search, the catalog and the templates by category, badges for what is missing). An item's dialog
+  (`dialog.rs`) has basic rows per item that fill in the advanced form: a field per option of the catalog, numbers
+  checked against their range, drop-downs with waybar's default first, and the options the catalog doesn't know (or a
+  value of another type, like `"interval": "once"`) as JSON; a command of the user's has its own rows (`script.rs`) with
+  _Test_, which runs it off the main loop. Above the height the sizes, above the colors the looks as cards
+  (`presets.rs`: each card's bar is `mimic::mini_bar` of the first items, with the look's stylesheet from
   `Model::bar_preset_css` confined to a class of its own in one provider, loaded again only when its text changed, at
   real size, scaled down by a CSS `transform` and cut to the card), below the text color its contrast, below the status
   command the files (`files.rs`). Module and file names, the user's config lines, Waybar's options and a command's

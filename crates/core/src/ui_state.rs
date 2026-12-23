@@ -14,6 +14,8 @@
 //! ```
 //!
 //! A page is named by its id ([`Page::id`]), a section by [`section_id`] of its English title.
+//! The Bar page also stores its folded lanes (`lane/start`) and groups (`group/audio`) here: a
+//! section id has no `/`, so they never meet.
 //! A missing or broken file means every section is expanded, and ids no page or section has
 //! (any more) are ignored.
 
