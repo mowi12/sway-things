@@ -516,6 +516,86 @@ fn the_workspaces_hook_reloads_sway_where_it_kept_the_displays_of_before() {
 }
 
 #[test]
+fn the_workspaces_hook_after_a_start_waits_for_the_kanshi_that_sway_starts_again() {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    use crate::ipc::tests::{FakeSway, SWAY_1_10, message};
+    use crate::ipc::wire;
+    use crate::outputs::profiles::{Profile, Profiles};
+    let dir = tempfile::tempdir().unwrap();
+    let mut env = hook_env(
+        dir.path(),
+        "version = 1\n\n[workspaces]\nplacement = \"round_robin\"\ncount = 2\n",
+    );
+    // The panel stands left before kanshi moved the displays, right as remembered.
+    let before = DESK
+        .replace(r#""rect": {"x": 5120,"#, r#""rect": {"x": -1476,"#)
+        .replace(r#""rect": {"x": 2560,"#, r#""rect": {"x": 1440,"#);
+    let mut profiles = Profiles::load(env.paths.as_ref().unwrap().displays()).unwrap();
+    profiles.remember(Profile::capture(&desk()).unwrap());
+    profiles.save().unwrap();
+    // The user's config includes ours, which says what the hook would write: nothing is written,
+    // so the kanshi of the machine isn't told to read its config.
+    let files = super::kanshi::KanshiFiles::in_dir(dir.path());
+    std::fs::write(&files.config, format!("include {}\n", files.ours.display())).unwrap();
+    let state = State::load(Registry::builtin(), env.paths.clone().unwrap());
+    let placing = super::workspaces::Placing::of(&state);
+    files
+        .write(&files.config_for(&profiles, placing, super::lid::is_on(&state)))
+        .unwrap();
+    env.kanshi = Some(files);
+    env.started = true;
+    // kanshi moves the displays only after sway was asked for them a few times.
+    let asked = AtomicUsize::new(0);
+    let sway = FakeSway::with_version(SWAY_1_10, move |kind, _| match kind {
+        wire::GET_OUTPUTS if asked.fetch_add(1, Ordering::SeqCst) < 3 => message(kind, &before),
+        wire::GET_OUTPUTS => message(kind, DESK),
+        wire::GET_WORKSPACES => message(kind, "[]"),
+        _ => message(kind, r#"[{"success": true}]"#),
+    });
+    block_on(super::hooks::workspaces(
+        &mut sway.connect(),
+        &env,
+        &mut Vec::new(),
+    ))
+    .unwrap();
+    assert_eq!(
+        sway.commands(),
+        [concat!(
+            r#"workspace "1" output "DP-4" "DP-5" "eDP-1"; "#,
+            r#"workspace "2" output "DP-5" "DP-4" "eDP-1""#,
+        )]
+    );
+}
+
+#[test]
+fn displays_without_a_profile_of_ours_stand_only_once_kanshi_is_there() {
+    use std::cell::Cell;
+    use std::time::{Duration, Instant};
+
+    use super::workspaces::settled;
+    // kanshi starts later than the displays must stand still for.
+    let sway = with_outputs(&[DESK]);
+    let started = Instant::now();
+    let came = Cell::new(None);
+    let to_come = || {
+        if came.get().is_none() && started.elapsed() >= Duration::from_millis(1200) {
+            came.set(Some(started.elapsed()));
+        }
+        came.get().is_none()
+    };
+    block_on(settled(&mut sway.connect(), None, to_come)).unwrap();
+    let came = came.get().expect("the hook didn't wait for kanshi");
+    // From then on they stood still for a while, in which kanshi may move them.
+    assert!(started.elapsed() >= came + Duration::from_millis(500));
+
+    // A kanshi that never starts holds the workspaces up for a few seconds only.
+    let started = Instant::now();
+    block_on(settled(&mut sway.connect(), None, || true)).unwrap();
+    assert!(started.elapsed() >= Duration::from_secs(4));
+}
+
+#[test]
 fn the_mirror_hook_does_nothing_without_a_profile_that_mirrors() {
     let dir = tempfile::tempdir().unwrap();
     let env = hook_env(dir.path(), "version = 1\n");

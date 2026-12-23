@@ -59,10 +59,24 @@ impl Sway {
     /// and kanshi under `config_home`, and the binary of Sway Things on its `PATH`, so kanshi
     /// started by it runs the hooks.
     fn start(runtime: &Path, config_home: &Path, state_home: &Path, config: &Path) -> Result<Self> {
+        Self::start_with(runtime, config_home, state_home, config, 1, None)
+    }
+
+    /// [`Sway::start`] with `outputs` headless displays from the start, as at a login with
+    /// them connected, and the programs in `programs` before all others on its `PATH`.
+    fn start_with(
+        runtime: &Path,
+        config_home: &Path,
+        state_home: &Path,
+        config: &Path,
+        outputs: u32,
+        programs: Option<&Path>,
+    ) -> Result<Self> {
         let bin = PathBuf::from(env!("CARGO_BIN_EXE_sway-things"));
         let bin_dir = bin.parent().ok_or("no directory of the binary")?;
         let path = std::env::var_os("PATH").unwrap_or_default();
-        let mut paths = vec![bin_dir.to_owned()];
+        let mut paths: Vec<PathBuf> = programs.map(Path::to_owned).into_iter().collect();
+        paths.push(bin_dir.to_owned());
         paths.extend(std::env::split_paths(&path));
         let env = vec![
             ("XDG_RUNTIME_DIR", runtime.to_owned()),
@@ -77,6 +91,7 @@ impl Sway {
             .env_remove("SWAYSOCK")
             .env_remove("WAYLAND_DISPLAY")
             .env("WLR_BACKENDS", "headless")
+            .env("WLR_HEADLESS_OUTPUTS", outputs.to_string())
             .env("WLR_LIBINPUT_NO_DEVICES", "1")
             .envs(env.iter().map(|(key, value)| (key, value)))
             .stdin(Stdio::null())
@@ -134,6 +149,16 @@ impl Sway {
             .iter()
             .find(|output| output["name"] == name)?["scale"]
             .as_f64()
+    }
+
+    /// The left edge of the output `name`.
+    fn x(&self, name: &str) -> Option<i64> {
+        self.json("get_outputs")
+            .ok()?
+            .as_array()?
+            .iter()
+            .find(|output| output["name"] == name)?["rect"]["x"]
+            .as_i64()
     }
 
     /// Whether the output `name` is on.
@@ -403,6 +428,198 @@ fn a_workspace_opens_where_it_belongs_after_the_displays_changed() -> Result<()>
                 sway.log()
             );
         }
+    }
+    Ok(())
+}
+
+/// As many sway configs do: kanshi started again at every start and reload of sway, a moment
+/// after every kanshi was ended (`pkill -x kanshi`), here those of this session only, so the
+/// kanshi of another test lives on. It starts half a second after [`HOOK`] let the hook run.
+const RESTART: &str = r#"#!/bin/sh
+for process in /proc/[0-9]*; do
+  if [ "$(cat "$process/comm" 2>/dev/null)" = kanshi ] &&
+    tr '\0' '\n' <"$process/environ" | grep -qx "XDG_RUNTIME_DIR=$XDG_RUNTIME_DIR"; then
+    kill "${process#/proc/}"
+  fi
+done
+tries=0
+while [ ! -e "$XDG_RUNTIME_DIR/hook-ran" ] && [ $tries -lt 100 ]; do
+  sleep 0.1
+  tries=$((tries + 1))
+done
+sleep 0.5
+echo $$ >"$XDG_RUNTIME_DIR/kanshi.pid"
+exec kanshi
+"#;
+
+/// `sway-things` for sway and kanshi, which runs the one named `REAL`. The hook that sway runs
+/// at its start waits until sway turned on both displays, as it has on a real machine: asked
+/// earlier, sway names none, and the hook would place nothing, right or wrong. What sway said is
+/// kept in `at-hook.json`.
+const HOOK: &str = r#"#!/bin/sh
+if [ "$*" = "hook workspaces --started" ] && [ ! -e "$XDG_RUNTIME_DIR/hook-ran" ]; then
+  tries=0
+  while [ $tries -lt 100 ]; do
+    swaymsg --raw --type get_outputs >"$XDG_RUNTIME_DIR/at-hook.json"
+    if [ "$(grep -o '"active": *true' "$XDG_RUNTIME_DIR/at-hook.json" | wc -l)" -eq 2 ]; then
+      break
+    fi
+    sleep 0.1
+    tries=$((tries + 1))
+  done
+  : >"$XDG_RUNTIME_DIR/hook-ran"
+fi
+exec "REAL" "$@"
+"#;
+
+/// Writes the script `text` to `path`, for sway to run.
+fn write_script(path: &Path, text: &str) -> Result<()> {
+    fs::write(path, text)?;
+    fs::set_permissions(path, fs::Permissions::from_mode(0o755))?;
+    Ok(())
+}
+
+#[test]
+#[ignore = "needs sway and kanshi; run scripts/check-integration.sh"]
+fn the_workspaces_stand_left_to_right_after_a_login_whose_config_starts_kanshi_again() -> Result<()>
+{
+    assert!(installed("kanshi"), "kanshi isn't installed");
+    if swayfx()? {
+        eprintln!("Skipped: SwayFX can't apply a display setup in a container");
+        return Ok(());
+    }
+    let home = tempfile::tempdir()?;
+    let runtime = home.path().join("runtime");
+    let config_home = home.path().join("config");
+    let state_home = home.path().join("state");
+    let programs = home.path().join("bin");
+    for dir in [
+        &runtime,
+        &config_home.join("kanshi"),
+        &config_home.join("sway-things"),
+        &state_home,
+        &programs,
+    ] {
+        fs::create_dir_all(dir)?;
+    }
+    // Wayland wants a runtime directory only its user can enter.
+    fs::set_permissions(&runtime, fs::Permissions::from_mode(0o700))?;
+    let login = |config: &Path| {
+        Sway::start_with(
+            &runtime,
+            &config_home,
+            &state_home,
+            config,
+            2,
+            Some(&programs),
+        )
+    };
+
+    // Which display sway puts left by itself: the profile remembers the other one there.
+    let empty = home.path().join("empty.conf");
+    fs::write(&empty, "")?;
+    let (right, left) = {
+        let sway = login(&empty)?;
+        let on = wait_for(|| {
+            ["HEADLESS-1", "HEADLESS-2"]
+                .iter()
+                .all(|name| sway.active(name) == Some(true))
+                .then_some(())
+        });
+        assert!(on.is_some(), "the displays aren't on\n{}", sway.log());
+        if sway.x("HEADLESS-1") == Some(0) {
+            ("HEADLESS-1", "HEADLESS-2")
+        } else {
+            ("HEADLESS-2", "HEADLESS-1")
+        }
+    };
+
+    let ours = config_home.join("kanshi/sway-things.conf");
+    fs::write(
+        config_home.join("kanshi/config"),
+        format!("include \"{}\"\n", ours.display()),
+    )?;
+    fs::write(
+        config_home.join("sway-things/displays.toml"),
+        format!(
+            "version = 1\n\n[[profile]]\n\n[profile.output.{left}]\nenabled = true\nposition = \
+             \"0,0\"\n\n[profile.output.{right}]\nenabled = true\nposition = \"1920,0\"\n"
+        ),
+    )?;
+    let restart = home.path().join("restart-kanshi");
+    write_script(&restart, RESTART)?;
+    write_script(
+        &programs.join("sway-things"),
+        &HOOK.replace("REAL", env!("CARGO_BIN_EXE_sway-things")),
+    )?;
+    let sway_config = home.path().join("sway.conf");
+    fs::write(
+        &sway_config,
+        format!(
+            "include {}/sway/sway-things/*.conf\nexec_always {}\n",
+            config_home.display(),
+            restart.display()
+        ),
+    )?;
+    let hook_ran = runtime.join("hook-ran");
+    let at_hook = runtime.join("at-hook.json");
+    let kanshi_pid = runtime.join("kanshi.pid");
+    {
+        // No hook of the workspaces runs before the rule is set: kanshi doesn't wait for it.
+        fs::write(&hook_ran, "")?;
+        let sway = login(&sway_config)?;
+        // With kanshi running, the displays are left to it: 20-output.conf places none.
+        let started = wait_for(|| kanshi_pid.is_file().then_some(()));
+        assert!(started.is_some(), "kanshi didn't start\n{}", sway.log());
+        std::thread::sleep(Duration::from_secs(1));
+        let set = sway.sway_things(&["set", "workspaces.placement", "round_robin"])?;
+        assert_eq!(set.status.code(), Some(0), "{set:?}");
+    }
+    assert!(fs::read_to_string(&ours)?.contains("exec sway-things hook workspaces"));
+    let outputs = fs::read_to_string(config_home.join("sway/sway-things/20-output.conf"))?;
+    assert!(!outputs.contains("\noutput "), "{outputs}");
+
+    // The login: kanshi moves the displays only after the hook asked for them. A new login
+    // starts without the note of what sway was told for the workspaces.
+    let note = runtime.join("sway-things-workspace-displays");
+    for file in [&note, &hook_ran, &at_hook, &kanshi_pid] {
+        if file.exists() {
+            fs::remove_file(file)?;
+        }
+    }
+    let sway = login(&sway_config)?;
+    let arranged = wait_for(|| {
+        (kanshi_pid.is_file() && sway.x(left) == Some(0) && sway.x(right) == Some(1920))
+            .then_some(())
+    });
+    assert!(
+        arranged.is_some(),
+        "{left} stands at {:?}\n{}",
+        sway.x(left),
+        sway.log()
+    );
+    // The hook had the wrong order before it, so placing the workspaces at once would show.
+    let seen: Value = serde_json::from_str(&fs::read_to_string(&at_hook)?)?;
+    let first = seen
+        .as_array()
+        .and_then(|outputs| outputs.iter().find(|output| output["rect"]["x"] == 0))
+        .map(|output| &output["name"]);
+    assert_eq!(first, Some(&Value::from(right)), "{seen}");
+    // The hooks, and the reloads they may cause, are done: the hook waits four seconds at most.
+    std::thread::sleep(Duration::from_secs(6));
+    // The first placement was right: sway wasn't reloaded to correct it. Its second line holds
+    // the times of the reloads.
+    let noted = fs::read_to_string(&note)?;
+    assert_eq!(noted.lines().nth(1), Some(""), "{noted}\n{}", sway.log());
+    for number in 1..=4_i64 {
+        sway.msg(&["workspace", &number.to_string()])?;
+        let display = if number % 2 == 1 { left } else { right };
+        assert_eq!(
+            sway.workspace_output(number).as_deref(),
+            Some(display),
+            "workspace {number}\n{}",
+            sway.log()
+        );
     }
     Ok(())
 }

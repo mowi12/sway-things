@@ -471,7 +471,8 @@ pub(crate) fn by_full_name(
 /// them where its profile says a moment later, and a placement worked out from where sway put
 /// them meanwhile ("left to right") would be another one, which sway then keeps until it reloads
 /// again. With a profile of ours for the displays connected, that is when they stand where it
-/// says; without, when they haven't moved for [`STILL`]. At most [`PATIENCE`], then as they are.
+/// says; without, when they haven't moved for [`STILL`], which counts only once kanshi is there:
+/// `to_come` says whether it is still to be started. At most [`PATIENCE`], then as they are.
 ///
 /// # Errors
 ///
@@ -479,6 +480,7 @@ pub(crate) fn by_full_name(
 pub(crate) async fn settled(
     client: &mut crate::ipc::Client,
     profiles: Option<&super::profiles::Profiles>,
+    to_come: impl Fn() -> bool,
 ) -> Result<(), crate::ipc::IpcError> {
     let places = |outputs: &Outputs| -> Vec<(String, Option<(i32, i32)>)> {
         outputs
@@ -519,10 +521,10 @@ pub(crate) async fn settled(
             still_since = std::time::Instant::now();
             last = Some(now);
         }
-        let done = match wanted {
-            Some(as_remembered) => as_remembered,
-            None => still_since.elapsed() >= STILL,
-        };
+        if to_come() {
+            still_since = std::time::Instant::now();
+        }
+        let done = wanted.unwrap_or_else(|| still_since.elapsed() >= STILL);
         if done || started.elapsed() >= PATIENCE {
             return Ok(());
         }
