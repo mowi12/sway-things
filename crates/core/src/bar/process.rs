@@ -18,14 +18,15 @@
 use std::os::unix::ffi::OsStrExt as _;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime};
 
 use super::WaybarFiles;
 use super::starter::is_waybar;
 pub use super::starter::{
     Commands, Edit, Handover, Line, Starter, TakesEffect, UNIT_EDIT, arguments, handover,
-    handover_commands, handover_edit, swaybars, unit_commands,
+    handover_commands, handover_edit, swaybars,
 };
+pub use super::unit::{Enabled, UnitFile, commands as unit_commands};
 use crate::i18n::Text;
 use crate::msg;
 
@@ -473,7 +474,7 @@ pub async fn start_checked(files: &WaybarFiles) -> Result<(), ProcessError> {
         }
         async_io::Timer::after(Duration::from_millis(100)).await;
     }
-    async_io::Timer::after(Duration::from_millis(700)).await;
+    async_io::Timer::after(STAYS).await;
     if seen.iter().any(Waybar::is_alive) {
         Ok(())
     } else {
@@ -488,7 +489,7 @@ pub enum Ensured {
     Runs,
     /// Ours was started.
     Started,
-    /// The user's sway config or a unit starts waybar.
+    /// The user's sway config or a unit starts waybar, or the waybar of a unit came up.
     Elsewhere,
     /// A waybar with another config runs, or came up right after ours started: ours would be a
     /// second bar.
@@ -498,7 +499,9 @@ pub enum Ensured {
 }
 
 /// Has ours run unless one runs already, `starter` says something else starts waybar, or a
-/// waybar with another config runs. Ours starts without waiting; if a waybar with another config
+/// waybar with another config runs. Where waybar's systemd unit is enabled (`unit`) and sway is
+/// just starting, ours waits for the unit's waybar first and doesn't start if it comes
+/// ([`unit_comes_up`]). Ours starts without waiting otherwise; if a waybar with another config
 /// comes up within two seconds (at login the user's own lines start theirs at the same time),
 /// ours ends again. Under a lock in `$XDG_RUNTIME_DIR`, so the app's start
 /// and the hook's at a reload never start two. Notes the outcome ([`note`]).
@@ -506,7 +509,19 @@ pub enum Ensured {
 /// # Errors
 ///
 /// What [`start_checked`] says.
-pub async fn ensure(files: &WaybarFiles, starter: &Starter) -> Result<Ensured, ProcessError> {
+pub async fn ensure(
+    files: &WaybarFiles,
+    starter: &Starter,
+    unit: &UnitFile,
+) -> Result<Ensured, ProcessError> {
+    // Outside the lock: waiting for the unit holds up no one else.
+    if !starter.is_elsewhere()
+        && ours_unblocked(files).await.is_empty()
+        && unit_comes_up(unit).await
+    {
+        note(None);
+        return Ok(Ensured::Elsewhere);
+    }
     let Some(_lock) = Lock::take().await else {
         return Ok(Ensured::Busy);
     };
@@ -567,14 +582,81 @@ fn started_by_us(running: &[Waybar], files: &WaybarFiles) -> Vec<Waybar> {
 }
 
 /// Looks with `look` until `until`, at least once, for a waybar with another config than ours.
-async fn comes_up<F, L>(files: &WaybarFiles, until: Instant, mut look: L) -> Option<u32>
+async fn comes_up<F, L>(files: &WaybarFiles, until: Instant, look: L) -> Option<u32>
+where
+    L: FnMut() -> F,
+    F: Future<Output = Vec<Waybar>>,
+{
+    look_for(until, look, |running| another(running, files)).await
+}
+
+/// Whether the waybar of a systemd unit runs, or comes up while sway is starting and waybar's
+/// unit is enabled (`unit`): at login systemd starts it a moment after sway ran its bars, and it
+/// is the bar then. Looks once where the unit isn't enabled or sway started a while ago
+/// ([`super::unit::wait_left`]), and stops looking once the unit failed
+/// ([`super::unit::failed_since`], which says why an inactive unit is still waited for).
+pub async fn unit_comes_up(unit: &UnitFile) -> bool {
+    let age = blocking::unblock(super::unit::session_age).await;
+    let until = Instant::now() + super::unit::wait_left(unit.enabled.is_some(), age);
+    let now = SystemTime::now();
+    let started = age.and_then(|age| now.checked_sub(age)).unwrap_or(now);
+    wait_for_unit(until, running_unblocked, || {
+        super::unit::failed_since(started)
+    })
+    .await
+}
+
+/// Looks with `look` until `until`, at least once, for the waybar of a unit that still runs
+/// [`STAYS`] later: one that can't read its config ends at once, and systemd starts it again a few
+/// times. Asks `failed` every second whether the unit failed, and stops then.
+async fn wait_for_unit<F, L, G, D>(until: Instant, mut look: L, mut failed: D) -> bool
+where
+    L: FnMut() -> F,
+    F: Future<Output = Vec<Waybar>>,
+    D: FnMut() -> G,
+    G: Future<Output = bool>,
+{
+    let mut looks = 0_u32;
+    loop {
+        if let Some(found) = unit_waybar(&look().await) {
+            async_io::Timer::after(STAYS).await;
+            let same = |waybar: &Waybar| (waybar.pid, waybar.start) == (found.pid, found.start);
+            if look().await.iter().any(same) {
+                return true;
+            }
+        }
+        if Instant::now() >= until {
+            return false;
+        }
+        looks = looks.wrapping_add(1);
+        if looks % 5 == 0 && failed().await {
+            return false;
+        }
+        async_io::Timer::after(Duration::from_millis(200)).await;
+    }
+}
+
+/// How long the waybar of a unit has to run to be the bar, as long as [`start_checked`] gives ours.
+const STAYS: Duration = Duration::from_millis(700);
+
+/// The waybar among `running` that a systemd unit runs.
+fn unit_waybar(running: &[Waybar]) -> Option<Waybar> {
+    running.iter().find(|waybar| waybar.unit).cloned()
+}
+
+/// Looks with `look` until `until`, at least once, for the waybar `find` picks.
+async fn look_for<F, L>(
+    until: Instant,
+    mut look: L,
+    find: impl Fn(&[Waybar]) -> Option<u32>,
+) -> Option<u32>
 where
     L: FnMut() -> F,
     F: Future<Output = Vec<Waybar>>,
 {
     loop {
-        if let Some(other) = another(&look().await, files) {
-            return Some(other);
+        if let Some(found) = find(&look().await) {
+            return Some(found);
         }
         if Instant::now() >= until {
             return None;
@@ -765,6 +847,63 @@ mod tests {
             assert_eq!(comes_up(&files(), Instant::now(), both).await, Some(2));
         });
         assert_eq!(started_by_us(&[theirs, ours.clone()], &files()), [ours]);
+    }
+
+    #[test]
+    fn the_waybar_of_a_unit_is_waited_for_also_with_our_config() {
+        // The unit's drop-in runs our config: no other config comes up, but a second bar would.
+        let waybar = |pid, unit| Waybar {
+            pid,
+            start: 1,
+            config: Some(PathBuf::from("/c/sway-things/waybar/config.jsonc")),
+            unit,
+        };
+        let fine = || std::future::ready(false);
+        async_io::block_on(async {
+            let mut looks = 0;
+            let found = wait_for_unit(
+                Instant::now() + Duration::from_secs(5),
+                || {
+                    looks += 1;
+                    let seen = if looks < 2 {
+                        vec![waybar(1, false)]
+                    } else {
+                        vec![waybar(1, false), waybar(2, true)]
+                    };
+                    std::future::ready(seen)
+                },
+                fine,
+            )
+            .await;
+            // Once more a moment later: it stays.
+            assert_eq!((found, looks), (true, 3));
+            let ours = || std::future::ready(vec![waybar(1, false)]);
+            assert!(!wait_for_unit(Instant::now(), ours, fine).await);
+            // One that ends right after it started, again and again, isn't the bar.
+            let mut pid = 1;
+            let ends = || {
+                pid += 1;
+                std::future::ready(vec![waybar(pid, true)])
+            };
+            assert!(!wait_for_unit(Instant::now(), ends, fine).await);
+            // A failed unit isn't waited for to the end: it is asked every fifth look.
+            let mut looks = 0;
+            let started = Instant::now();
+            let came = wait_for_unit(
+                Instant::now() + Duration::from_secs(30),
+                || {
+                    looks += 1;
+                    std::future::ready(vec![waybar(1, false)])
+                },
+                || std::future::ready(true),
+            )
+            .await;
+            assert!(!came);
+            assert_eq!(looks, 5);
+            assert!(started.elapsed() < Duration::from_secs(5));
+            let both = || std::future::ready(vec![waybar(1, false), waybar(2, true)]);
+            assert_eq!(comes_up(&files(), Instant::now(), both).await, None);
+        });
     }
 
     #[test]

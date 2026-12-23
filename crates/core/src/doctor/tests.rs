@@ -1199,6 +1199,14 @@ fn a_file_of_waybars_that_cant_be_written_fails_the_fix_after_the_generated_file
 }
 
 #[test]
+fn swaybar_as_the_bar_is_reported_as_the_running_bar() {
+    let setup = Setup::new("version = 1\n\n[bar]\nbackend = \"swaybar\"\n", INCLUDE);
+    let diagnosis = block_on(setup.checkup().diagnose());
+    assert_eq!(one(&diagnosis, Code::BarRunning).severity, Severity::Ok);
+    none(&diagnosis, Code::BarUnitDropIn);
+}
+
+#[test]
 fn the_lids_switch_is_checked_against_the_users_binding_and_logind() {
     let lid = "version = 1\n\n[lid]\npanel_off = true\n";
     let setup = Setup::new(

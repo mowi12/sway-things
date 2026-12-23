@@ -681,14 +681,23 @@ fn fail_with(err: &mut Stream<'_>, text: &sway_things_core::i18n::Text) -> Exit 
 
 /// `sway-things -b <id>`, run by sway as the program of a bar of the user's that Sway Things took
 /// over: becomes waybar, or swaybar if waybar can't be run ([`takeover::become_bar`]), with what
-/// went wrong on `err`, for sway's log. It returns only if neither can be run.
+/// went wrong on `err`, for sway's log. It returns if waybar's systemd unit runs the bar, saying
+/// so on `err`, or if neither can be run.
 ///
 /// [`takeover::become_bar`]: sway_things_core::bar::takeover::become_bar
 pub fn run_bar(id: &str, err: &mut Stream<'_>) -> Exit {
-    let failed = sway_things_core::bar::takeover::become_bar(id, |text| {
+    use sway_things_core::bar::takeover::{Became, become_bar};
+    let became = become_bar(id, |text| {
         writeln!(err, "{}", error_line(&text.translated()));
     });
-    fail_with(err, &failed)
+    match became {
+        Became::Unit(enabled) => {
+            let text = sway_things_core::bar::unit::runs_the_bar(enabled);
+            writeln!(err, "{}", text.translated());
+            Exit::Ok
+        }
+        Became::Failed(text) => fail_with(err, &text),
+    }
 }
 
 /// `doctor` for the user who runs `sway-things`. It works without a session and without sway,

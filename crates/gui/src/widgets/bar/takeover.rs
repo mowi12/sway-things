@@ -10,8 +10,9 @@
 //! that it starts, then, once Sway Things' waybar runs, asks to keep it for 15 seconds and
 //! switches back by itself without _Keep_. It switches back at once if Sway Things' waybar ends,
 //! or doesn't run 6 seconds after the reload, and says why, with what waybar wrote
-//! ([`takeover::log_errors`]). _Switch Back to My Own Bar_ stays while it is shown: it removes
-//! our lines and reloads, so their bar is back exactly as before.
+//! ([`takeover::log_errors`]), or with the commands that turn waybar's systemd service off where
+//! that runs the bar and ours gave way to it. _Switch Back to My Own Bar_ stays while it is
+//! shown: it removes our lines and reloads, so their bar is back exactly as before.
 
 use std::cell::RefCell;
 use std::rc::{Rc, Weak};
@@ -23,7 +24,8 @@ use sway_things_core::bar::{WaybarFiles, process, takeover};
 use sway_things_core::registry::{Value, bar as keys};
 
 use super::{Ctx, follow};
-use crate::i18n::{msg, tr, trf};
+use crate::i18n::{Msg, msg, tr, trf};
+use crate::widgets::CopyBlock;
 
 /// How long the banner waits to be kept.
 const KEEP_FOR: Duration = Duration::from_secs(15);
@@ -79,6 +81,8 @@ struct Part {
     /// What happened last, said until the next switch, and what waybar wrote about it.
     said: RefCell<Option<String>>,
     log: RefCell<Vec<String>>,
+    /// The commands for waybar's systemd service, where Sway Things' waybar gave way to it.
+    service: RefCell<Option<process::Commands>>,
     /// What the part shows now, so it is rebuilt only where that changes.
     shown: RefCell<String>,
 }
@@ -93,6 +97,7 @@ pub fn section(ctx: &Rc<Ctx>) -> gtk::Box {
         trial: RefCell::new(None),
         said: RefCell::new(None),
         log: RefCell::new(Vec::new()),
+        service: RefCell::new(None),
         shown: RefCell::new(String::new()),
     });
     let follower = Rc::downgrade(&part);
@@ -135,9 +140,47 @@ pub fn offers(ctx: &Ctx) -> bool {
     !takeable(ctx).0.is_empty()
 }
 
-/// Whether a waybar with the config `files` of Sway Things runs.
-fn ours_runs(files: Option<&WaybarFiles>) -> bool {
-    files.is_some_and(|files| !process::ours(files).is_empty())
+/// What runs while a switch waits to be kept.
+#[derive(Debug, Default)]
+struct Seen {
+    /// Whether a waybar with the config of Sway Things runs.
+    ours: bool,
+    /// Where none does and waybar's systemd service runs one: the commands that turn the service
+    /// off and on again. Sway Things' waybar gives way to that one.
+    service: Option<process::Commands>,
+}
+
+impl Seen {
+    /// Looks for waybars, ours with the config `files`.
+    ///
+    /// # Blocking
+    ///
+    /// Reads `/proc`, and asks systemd about waybar's unit where one of it runs.
+    fn read(files: Option<&WaybarFiles>) -> Self {
+        let running = process::running();
+        let ours = files.is_some_and(|files| running.iter().any(|waybar| waybar.runs(files)));
+        let service = (!ours && running.iter().any(|waybar| waybar.unit))
+            .then(|| process::unit_commands(process::UnitFile::read_blocking().enabled));
+        Self { ours, service }
+    }
+}
+
+/// Why Sway Things' waybar doesn't run after the reload: it `ended` right after it started, it
+/// gave way to waybar's systemd `service`, or it didn't start.
+fn why_not_running(ended: bool, service: bool) -> Msg {
+    if ended {
+        msg!(
+            "Switched back to your own bar, because Sway Things' Waybar ended right after it \
+             started. What Waybar said is below."
+        )
+    } else if service {
+        msg!("Switched back to your own bar, because waybar's systemd service runs the bar")
+    } else {
+        msg!(
+            "Switched back to your own bar, because Sway Things' Waybar didn't start. Is waybar \
+             installed?"
+        )
+    }
 }
 
 /// Stores `backend` with the bars `taken` over and reloads sway, which starts the bar they say.
@@ -169,22 +212,22 @@ impl Part {
         let files = ctx.model().bar().waybar_files();
         let weak = Rc::downgrade(self);
         glib::spawn_future_local(async move {
-            let runs = gtk::gio::spawn_blocking(move || ours_runs(files.as_ref()))
+            let seen = gtk::gio::spawn_blocking(move || Seen::read(files.as_ref()))
                 .await
-                .unwrap_or(false);
+                .unwrap_or_default();
             let Some(part) = weak.upgrade() else {
                 return;
             };
             if let Some(ctx) = part.ctx.upgrade() {
-                part.show(&ctx, Some(runs));
+                part.show(&ctx, Some(seen));
             }
         });
     }
 
-    /// Shows the part, after following the switch that waits with whether our waybar `runs`.
-    fn show(self: &Rc<Self>, ctx: &Rc<Ctx>, runs: Option<bool>) {
-        if let Some(runs) = runs {
-            self.check_trial(ctx, runs);
+    /// Shows the part, after following the switch that waits with what was `seen` to run.
+    fn show(self: &Rc<Self>, ctx: &Rc<Ctx>, seen: Option<Seen>) {
+        if let Some(seen) = seen {
+            self.check_trial(ctx, seen);
         }
         let backend = ctx
             .value(keys::BACKEND)
@@ -221,6 +264,18 @@ impl Part {
                 details.set_child(Some(&lines));
                 self.root.append(&details);
             }
+            if let Some(commands) = self.service.borrow().as_ref() {
+                let how = wrapped(tr(msg!(
+                    "To have sway start the bar of the Bar page instead, turn the service off and \
+                     choose “Use Sway Things' Bar” again. Run the first command in a terminal \
+                     yourself. The second one takes it back."
+                )));
+                how.add_css_class(crate::style::DIM);
+                self.root.append(&how);
+                for command in [&commands.change, &commands.undo] {
+                    self.root.append(CopyBlock::command(command).widget());
+                }
+            }
         }
         if let Some(trial) = trial {
             self.banner(&trial);
@@ -235,7 +290,8 @@ impl Part {
     /// waybar runs, and switches back when the time to keep it is up, when it ends, or when it
     /// doesn't run [`STARTS_WITHIN`] after the reload (at once if the launcher says it can't run
     /// waybar): the values before come back, and the page says why.
-    fn check_trial(&self, ctx: &Ctx, runs: bool) {
+    fn check_trial(&self, ctx: &Ctx, seen: Seen) {
+        let runs = seen.ours;
         let reason = {
             let mut trial = self.trial.borrow_mut();
             let Some(trial) = trial.as_mut() else {
@@ -274,17 +330,8 @@ impl Part {
                         return;
                     }
                     let log = errors();
-                    let reason = if ended {
-                        msg!(
-                            "Switched back to your own bar, because Sway Things' Waybar ended \
-                             right after it started. What Waybar said is below."
-                        )
-                    } else {
-                        msg!(
-                            "Switched back to your own bar, because Sway Things' Waybar didn't \
-                             start. Is waybar installed?"
-                        )
-                    };
+                    let reason = why_not_running(ended, seen.service.is_some());
+                    self.service.replace(seen.service.filter(|_| !ended));
                     self.log.replace(log);
                     reason
                 }
@@ -325,6 +372,7 @@ impl Part {
                 part.trial.replace(None);
                 part.said.replace(None);
                 part.log.replace(Vec::new());
+                part.service.replace(None);
                 part.refresh();
             }
         });
@@ -416,8 +464,24 @@ impl Part {
             part.trial.replace(Some(before));
             part.said.replace(None);
             part.log.replace(Vec::new());
+            part.service.replace(None);
             part.refresh();
         });
         self.root.append(&use_ours);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_switch_that_gave_way_to_the_service_says_so() {
+        let service = tr(why_not_running(false, true));
+        assert!(service.contains("systemd service"), "{service}");
+        // Ours started and ended: that is why, whatever else runs.
+        assert_eq!(why_not_running(true, true), why_not_running(true, false));
+        let missing = tr(why_not_running(false, false));
+        assert!(missing.contains("Is waybar installed?"), "{missing}");
     }
 }

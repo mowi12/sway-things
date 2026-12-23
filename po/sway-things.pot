@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-20 18:10+0100\n"
+"POT-Creation-Date: 2026-12-22 18:06+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1649,6 +1649,14 @@ msgid ""
 "endpoint is unofficial and may change or stop working at any time."
 msgstr ""
 
+#: crates/core/src/bar/unit.rs
+#, rust-format
+msgid ""
+"waybar's systemd service {unit} runs the bar. To have sway start the bar of "
+"the Bar page instead, turn the service off with this command and reload "
+"sway: {command}"
+msgstr ""
+
 #: crates/core/src/bindings/gestures.rs crates/gui/src/widgets/shortcuts/mod.rs
 msgid "Read after Sway Things' file, so it can only be changed in your config"
 msgstr ""
@@ -2129,27 +2137,6 @@ msgstr ""
 
 #: crates/core/src/doctor/bar.rs
 #, rust-format
-msgid ""
-"Choose “Use Sway Things' Bar” on the Bar page. It shows the bar of Sway "
-"Things in place of the bar block with swaybar_command waybar at {place}, "
-"without changing your config."
-msgstr ""
-
-#: crates/core/src/doctor/bar.rs
-msgid "Start waybar with -c and -s pointing at the files of Sway Things."
-msgstr ""
-
-#: crates/core/src/doctor/bar.rs
-#, rust-format
-msgid "Change the line that starts it to: {line}"
-msgstr ""
-
-#: crates/core/src/doctor/bar.rs
-msgid "waybar runs, but with another config than the one of Sway Things."
-msgstr ""
-
-#: crates/core/src/doctor/bar.rs
-#, rust-format
 msgid "{file} is up to date."
 msgstr ""
 
@@ -2172,6 +2159,48 @@ msgstr ""
 #: crates/core/src/doctor/bar.rs
 #, rust-format
 msgid "{file} is missing."
+msgstr ""
+
+#: crates/core/src/doctor/bar.rs
+#, rust-format
+msgid ""
+"waybar's systemd service {unit} is turned on, so systemd starts the bar at "
+"login."
+msgstr ""
+
+#: crates/core/src/doctor/bar.rs
+#, rust-format
+msgid ""
+"To have sway start the bar of the Bar page instead, turn the service off "
+"with this command and reload sway: {command}"
+msgstr ""
+
+#: crates/core/src/doctor/bar.rs
+#, rust-format
+msgid ""
+"The drop-in folder {folder} of waybar's systemd service is left over. "
+"Nothing uses it while the service is off, and you can remove it."
+msgstr ""
+
+#: crates/core/src/doctor/bar.rs
+msgid "waybar runs, but with another config than the one of Sway Things."
+msgstr ""
+
+#: crates/core/src/doctor/bar.rs
+#, rust-format
+msgid ""
+"Choose “Use Sway Things' Bar” on the Bar page. It shows the bar of Sway "
+"Things in place of the bar block with swaybar_command waybar at {place}, "
+"without changing your config."
+msgstr ""
+
+#: crates/core/src/doctor/bar.rs
+msgid "Start waybar with -c and -s pointing at the files of Sway Things."
+msgstr ""
+
+#: crates/core/src/doctor/bar.rs
+#, rust-format
+msgid "Change the line that starts it to: {line}"
 msgstr ""
 
 #: crates/core/src/doctor/capture.rs
@@ -13722,6 +13751,10 @@ msgid "Runs with these settings"
 msgstr ""
 
 #: crates/gui/src/widgets/bar/status.rs
+msgid "waybar's systemd service runs the bar. See “Details”."
+msgstr ""
+
+#: crates/gui/src/widgets/bar/status.rs
 msgid "Not running. It starts with sway."
 msgstr ""
 
@@ -13836,6 +13869,17 @@ msgid ""
 msgstr ""
 
 #: crates/gui/src/widgets/bar/status.rs
+msgid ""
+"waybar's systemd service is turned on, so systemd starts the bar at login"
+msgstr ""
+
+#: crates/gui/src/widgets/bar/status.rs
+msgid ""
+"To have sway start the bar of the Bar page instead, turn the service off. "
+"Run the first command in a terminal yourself. The second one takes it back."
+msgstr ""
+
+#: crates/gui/src/widgets/bar/status.rs
 #, rust-format
 msgid ""
 "waybar runs as a systemd service. Point it at the files of Sway Things with "
@@ -13869,7 +13913,31 @@ msgid "Reads your config; changes nothing in it"
 msgstr ""
 
 #: crates/gui/src/widgets/bar/takeover.rs
+msgid ""
+"Switched back to your own bar, because Sway Things' Waybar ended right after "
+"it started. What Waybar said is below."
+msgstr ""
+
+#: crates/gui/src/widgets/bar/takeover.rs
+msgid ""
+"Switched back to your own bar, because waybar's systemd service runs the bar"
+msgstr ""
+
+#: crates/gui/src/widgets/bar/takeover.rs
+msgid ""
+"Switched back to your own bar, because Sway Things' Waybar didn't start. Is "
+"waybar installed?"
+msgstr ""
+
+#: crates/gui/src/widgets/bar/takeover.rs
 msgid "What Waybar said"
+msgstr ""
+
+#: crates/gui/src/widgets/bar/takeover.rs
+msgid ""
+"To have sway start the bar of the Bar page instead, turn the service off and "
+"choose “Use Sway Things' Bar” again. Run the first command in a terminal "
+"yourself. The second one takes it back."
 msgstr ""
 
 #: crates/gui/src/widgets/bar/takeover.rs
@@ -13878,18 +13946,6 @@ msgstr ""
 
 #: crates/gui/src/widgets/bar/takeover.rs
 msgid "Switched back to your own bar, because Sway Things' bar wasn't kept"
-msgstr ""
-
-#: crates/gui/src/widgets/bar/takeover.rs
-msgid ""
-"Switched back to your own bar, because Sway Things' Waybar ended right after "
-"it started. What Waybar said is below."
-msgstr ""
-
-#: crates/gui/src/widgets/bar/takeover.rs
-msgid ""
-"Switched back to your own bar, because Sway Things' Waybar didn't start. Is "
-"waybar installed?"
 msgstr ""
 
 #: crates/gui/src/widgets/bar/takeover.rs

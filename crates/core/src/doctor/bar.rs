@@ -7,7 +7,7 @@
 
 use super::{Checkup, Code, Finding, Fix, Severity};
 use crate::bar::icon_fonts::{self, FcList, Missing};
-use crate::bar::process::{self, Starter};
+use crate::bar::process::{self, Starter, UnitFile};
 use crate::bar::{Backend, BarError, Modules, WaybarFiles, waybar};
 use crate::command::Hook;
 use crate::generate::Validate;
@@ -191,6 +191,8 @@ impl<V: Validate> Checkup<'_, V> {
                 ),
             );
         }
+        let unit = process::UnitFile::read().await;
+        findings.extend(unit_finding(&unit, &starter));
         if let Starter::Maybe(line) = &starter {
             findings.push(
                 Finding::new(
@@ -222,35 +224,7 @@ impl<V: Validate> Checkup<'_, V> {
                     .arg("command", Hook::Waybar.command_line(&[])),
             )
         } else {
-            let hint = if let Starter::SwaybarCommand(line) = &starter {
-                Text::new(msg!(
-                    "Choose “Use Sway Things' Bar” on the Bar page. It shows the bar of Sway \
-                     Things in place of the bar block with swaybar_command waybar at {place}, \
-                     without changing your config."
-                ))
-                .text(
-                    "place",
-                    Text::data(format!("{}:{}", line.file.display(), line.line)),
-                )
-            } else {
-                process::handover(&starter, files).map_or_else(
-                    || {
-                        Text::new(msg!(
-                            "Start waybar with -c and -s pointing at the files of Sway Things."
-                        ))
-                    },
-                    |line| {
-                        Text::new(msg!("Change the line that starts it to: {line}"))
-                            .text("line", Text::data(line))
-                    },
-                )
-            };
-            Finding::new(
-                Code::BarRunning,
-                Severity::Warning,
-                msg!("waybar runs, but with another config than the one of Sway Things."),
-            )
-            .with_hint(hint)
+            other_config_finding(&unit, &starter, files)
         };
         findings.push(finding);
     }
@@ -342,4 +316,148 @@ impl<V: Validate> Checkup<'_, V> {
 fn icon_font_finding(missing: &Missing, manager: Option<Manager>) -> Finding {
     let (message, hint) = missing.describe(manager);
     Finding::new(Code::BarIconFontMissing, Severity::Warning, message).with_hint(hint)
+}
+
+/// The finding about waybar's systemd unit: a warning where it is enabled, with the command that
+/// turns it off, since systemd's waybar is the bar then; a note where a drop-in for it is left
+/// while nothing starts it (`starter`).
+fn unit_finding(unit: &UnitFile, starter: &Starter) -> Option<Finding> {
+    if unit.enabled.is_some() {
+        return Some(
+            Finding::new(
+                Code::BarUnitEnabled,
+                Severity::Warning,
+                Text::new(msg!(
+                    "waybar's systemd service {unit} is turned on, so systemd starts the bar at \
+                     login."
+                ))
+                .text("unit", Text::data(crate::bar::unit::SERVICE)),
+            )
+            .with_hint(
+                Text::new(msg!(
+                    "To have sway start the bar of the Bar page instead, turn the service off with \
+                     this command and reload sway: {command}"
+                ))
+                .text(
+                    "command",
+                    Text::data(process::unit_commands(unit.enabled).change),
+                ),
+            ),
+        );
+    }
+    let drop_in = unit
+        .drop_in
+        .as_ref()
+        .filter(|_| !matches!(starter, Starter::Unit | Starter::UnitStart(_)))?;
+    Some(Finding::new(
+        Code::BarUnitDropIn,
+        Severity::Ok,
+        Text::new(msg!(
+            "The drop-in folder {folder} of waybar's systemd service is left over. \
+             Nothing uses it while the service is off, and you can remove it."
+        ))
+        .text("folder", Text::data(drop_in.display().to_string())),
+    ))
+}
+
+/// The finding about a waybar that runs with another config than ours, with what to change where it
+/// is started (`starter`). None is given for a unit that is enabled: [`unit_finding`] says how
+/// to have sway start ours instead.
+fn other_config_finding(unit: &UnitFile, starter: &Starter, files: &WaybarFiles) -> Finding {
+    let finding = Finding::new(
+        Code::BarRunning,
+        Severity::Warning,
+        msg!("waybar runs, but with another config than the one of Sway Things."),
+    );
+    if *starter == Starter::Unit && unit.enabled.is_some() {
+        return finding;
+    }
+    let hint = if let Starter::SwaybarCommand(line) = starter {
+        Text::new(msg!(
+            "Choose “Use Sway Things' Bar” on the Bar page. It shows the bar of Sway Things in \
+             place of the bar block with swaybar_command waybar at {place}, without changing your \
+             config."
+        ))
+        .text(
+            "place",
+            Text::data(format!("{}:{}", line.file.display(), line.line)),
+        )
+    } else {
+        process::handover(starter, files).map_or_else(
+            || {
+                Text::new(msg!(
+                    "Start waybar with -c and -s pointing at the files of Sway Things."
+                ))
+            },
+            |line| {
+                Text::new(msg!("Change the line that starts it to: {line}"))
+                    .text("line", Text::data(line))
+            },
+        )
+    };
+    finding.with_hint(hint)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::bar::process::Enabled;
+
+    #[test]
+    fn an_enabled_unit_is_a_warning_with_the_command_that_turns_it_off() {
+        for (enabled, command) in [
+            (Enabled::ByUser, "systemctl --user disable --now"),
+            (Enabled::ForAll, "systemctl --user mask --now"),
+        ] {
+            let unit = UnitFile {
+                enabled: Some(enabled),
+                drop_in: Some("/c/systemd/user/waybar.service.d".into()),
+            };
+            // Whether it runs already or not.
+            for starter in [Starter::Nothing, Starter::Unit] {
+                let finding = unit_finding(&unit, &starter).unwrap();
+                assert_eq!(finding.code, Code::BarUnitEnabled);
+                assert_eq!(finding.severity, Severity::Warning);
+                let hint = finding.hint.unwrap().english();
+                assert!(hint.contains(command), "{hint}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_drop_in_is_a_note_while_nothing_starts_the_unit() {
+        let left = UnitFile {
+            enabled: None,
+            drop_in: Some("/c/systemd/user/waybar.service.d".into()),
+        };
+        let finding = unit_finding(&left, &Starter::Nothing).unwrap();
+        assert_eq!(finding.code, Code::BarUnitDropIn);
+        assert_eq!(finding.severity, Severity::Ok);
+        let message = finding.message.english();
+        assert!(
+            message.contains("/c/systemd/user/waybar.service.d"),
+            "{message}"
+        );
+        // The unit runs all the same: the drop-in is in use.
+        assert_eq!(unit_finding(&left, &Starter::Unit), None);
+        assert_eq!(unit_finding(&UnitFile::default(), &Starter::Nothing), None);
+    }
+
+    #[test]
+    fn an_enabled_unit_has_one_remedy() {
+        let files = WaybarFiles {
+            dir: "/c/sway-things/waybar".into(),
+        };
+        let enabled = UnitFile {
+            enabled: Some(Enabled::ForAll),
+            drop_in: None,
+        };
+        // Turning the service off, which the finding about the unit says.
+        let finding = other_config_finding(&enabled, &Starter::Unit, &files);
+        assert_eq!(finding.severity, Severity::Warning);
+        assert_eq!(finding.hint, None);
+        // A unit that only runs isn't told how to be turned off elsewhere.
+        let hint = other_config_finding(&UnitFile::default(), &Starter::Unit, &files).hint;
+        assert!(hint.unwrap().english().contains("ExecStart="));
+    }
 }

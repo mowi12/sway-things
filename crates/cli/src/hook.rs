@@ -336,7 +336,8 @@ pub(super) fn hook_clipboard(history: impl FnOnce() -> (bool, u32), err: &mut St
 
 /// `hook waybar`: writes waybar's files of Sway Things (they may have come with the dotfiles
 /// from another machine) and starts waybar with them, unless one runs with them already or the
-/// user's sway config or a systemd unit starts waybar. A waybar it started goes when the user's
+/// user's sway config or a systemd unit starts waybar, also one that is enabled and comes up a
+/// moment after sway started, which it says on stderr. A waybar it started goes when the user's
 /// own waybar is back (their `bar` block, say) or the backend is no longer waybar, so two bars
 /// never show. Quiet when there is nothing to do.
 pub(super) async fn hook_waybar<V: Validate>(
@@ -379,7 +380,8 @@ pub(super) async fn hook_waybar<V: Validate>(
         &files,
     );
     let handover = process::handover(&starter, &files).unwrap_or_default();
-    match process::ensure(&files, &starter).await {
+    let unit = process::UnitFile::read().await;
+    match process::ensure(&files, &starter, &unit).await {
         Ok(process::Ensured::Other(pid)) => {
             // To sway's log: two bars would show. Ours never started, or ended again when theirs
             // came up right after.
@@ -408,6 +410,9 @@ pub(super) async fn hook_waybar<V: Validate>(
                         ("line", &handover),
                     ],
                 ));
+            } else if matches!(starter, process::Starter::Unit | process::Starter::Nothing) {
+                // To sway's log: the unit runs the bar, not Sway Things.
+                io.warn(bar::unit::runs_the_bar(unit.enabled).translated());
             }
             Exit::Ok
         }

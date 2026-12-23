@@ -140,11 +140,14 @@ PLACEMENT, ADVANCED   displays, reserved space, margins, spacing; your own style
   (_Open in Editor_); then reload sway (_Reload Sway_, over IPC, or log in again for an `exec` line). Sway Things never
   runs these commands. Once the change is read, the steps give way to what starts Waybar now and, until ours runs,
   _Reload Sway_. For a Waybar that runs as a systemd service (or that a line starts with `systemctl`), the drop-in to
-  add. A line that runs a script naming waybar may start it: the card says it can't tell, starts no second bar, and
-  offers the line to use instead. Whether ours runs (with a check mark), with _Reload waybar_, which only works on a
-  Waybar of ours: insensitive otherwise, with the reason in a line below it (the user's own Waybar is never signaled),
-  and confirmed in a line once it ran. And what went wrong when it was last started. A `bar` block of the user's that
-  starts swaybar next to ours is a warning with its line. If Waybar isn't installed, the state line says to install it.
+  add, or the commands that turn the service off and on again. While waybar's service is enabled, a warning says that
+  systemd starts the bar at login, with the commands that turn the service off, so sway starts the bar of the Bar page
+  instead (`disable` where the user enabled it, `mask` where it is enabled for every user) and back on. A line that runs
+  a script naming waybar may start it: the card says it can't tell, starts no second bar, and offers the line to use
+  instead. Whether ours runs (with a check mark), with _Reload waybar_, which only works on a Waybar of ours:
+  insensitive otherwise, with the reason in a line below it (the user's own Waybar is never signaled), and confirmed in
+  a line once it ran. And what went wrong when it was last started. A `bar` block of the user's that starts swaybar next
+  to ours is a warning with its line. If Waybar isn't installed, the state line says to install it.
 - **Your own bar:** where the user's sway config starts their bar in a `bar { … }` block before our include, the card
   says _Your bar is your own Waybar, started by your sway config. Sway Things can show its bar instead. Your config and
   your own Waybar config stay as they are, and you can switch back at any time._ with _Use Sway Things' Bar_ (the
@@ -153,10 +156,12 @@ PLACEMENT, ADVANCED   displays, reserved space, margins, spacing; your own style
   Switching back in 15 s_ (15 s from when it shows) with _Keep_ and _Switch Back_. Without _Keep_ it switches back by
   itself; if Sway Things' Waybar ends, ends right after it started, or doesn't run 6 s after the reload, it switches
   back at once and says why (_Sway Things' Waybar ended right after it started._, _… didn't start. Is waybar
-  installed?_), with what Waybar wrote under _What Waybar said_. While Sway Things' bar shows, _Switch Back to My Own
-  Bar_ is always there: it removes our lines and reloads, so their bar comes back exactly as before (_Your own bar is
-  back, exactly as your sway config sets it._). No editing of the config is needed; the numbered steps above remain only
-  for what can't be taken over (an `exec` line, a script, a unit, a block after our include).
+  installed?_), with what Waybar wrote under _What Waybar said_. Where waybar's systemd service runs the bar, Sway
+  Things' Waybar gives way to it: the page says so (_Switched back to your own bar, because waybar's systemd service
+  runs the bar_) with the commands that turn the service off and on again. While Sway Things' bar shows, _Switch Back to
+  My Own Bar_ is always there: it removes our lines and reloads, so their bar comes back exactly as before (_Your own
+  bar is back, exactly as your sway config sets it._). No editing of the config is needed; the numbered steps above
+  remain only for what can't be taken over (an `exec` line, a script, a unit, a block after our include).
 - **The user's files stay theirs** (hard rule 1): the takeover, the handover, the import and the preview of the user's
   stylesheet only read the user's sway config, Waybar config, stylesheet and scripts (and anything under a dotfiles
   folder they link to); they never write, move, rename or touch them. Sway Things writes only its own files:
