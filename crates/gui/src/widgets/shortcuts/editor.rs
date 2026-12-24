@@ -42,6 +42,7 @@ use crate::i18n::{Msg, msg, tr, trf};
 use crate::model::Model;
 use crate::style;
 use crate::widgets::message;
+use sway_things_ui::Check;
 
 /// The most keys the dialog lists as in use with the modifiers held.
 const MAX_TAKEN: usize = 48;
@@ -160,8 +161,8 @@ pub struct Editor {
     mode_caption: gtk::Label,
     mode: gtk::DropDown,
     action: ActionPicker,
-    locked_screen: gtk::CheckButton,
-    to_code: gtk::CheckButton,
+    locked_screen: Check,
+    to_code: Check,
     clashes: gtk::Box,
     details: gtk::Expander,
     remove: gtk::Button,
@@ -478,10 +479,8 @@ impl Editor {
             mode_caption: caption(msg!("Mode")),
             mode: gtk::DropDown::from_strings(&[]),
             action: ActionPicker::new(),
-            locked_screen: gtk::CheckButton::with_label(tr(msg!("Also on the lock screen"))),
-            to_code: gtk::CheckButton::with_label(tr(msg!(
-                "The same key in every keyboard layout"
-            ))),
+            locked_screen: Check::new(tr(msg!("Also on the lock screen"))),
+            to_code: Check::new(tr(msg!("The same key in every keyboard layout"))),
             clashes: gtk::Box::new(gtk::Orientation::Vertical, 6),
             details: crate::widgets::collapse::expander(tr(msg!("Details"))),
             remove: gtk::Button::with_label(tr(msg!("Remove"))),

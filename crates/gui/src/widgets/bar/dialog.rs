@@ -26,7 +26,7 @@ use serde_json::{Map, Number, Value as Json};
 use sway_things_core::bar::catalog::{self, Kind, Opt};
 use sway_things_core::bar::groups::{self, Drawer};
 use sway_things_core::bar::is_module_name;
-use sway_things_ui::Switch;
+use sway_things_ui::{Radio, Switch};
 
 use super::preview::{item_title, now};
 use super::{Ctx, lanes, script};
@@ -496,15 +496,11 @@ fn clock(form: &Rc<Form>) -> Vec<gtk::Widget> {
     let choices = gtk::Box::new(gtk::Orientation::Vertical, 4);
     choices.set_accessible_role(gtk::AccessibleRole::RadioGroup);
     choices.update_property(&[gtk::accessible::Property::Label(tr(msg!("Clock format")))]);
-    let mut group: Option<gtk::CheckButton> = None;
+    let mut group: Option<Radio> = None;
     let mut known = false;
     for format in FORMATS {
-        let button = gtk::CheckButton::with_label(&catalog::preview("clock", format, now()));
-        if let Some(first) = &group {
-            button.set_group(Some(first));
-        } else {
-            group = Some(button.clone());
-        }
+        let button = Radio::new(&catalog::preview("clock", format, now()), group.as_ref());
+        group.get_or_insert_with(|| button.clone());
         if format == current {
             button.set_active(true);
             known = true;
@@ -526,8 +522,7 @@ fn clock(form: &Rc<Form>) -> Vec<gtk::Widget> {
         choices.append(&button);
     }
     if !known {
-        let own = gtk::CheckButton::with_label(&trf(OWN_FORMAT, &[("format", &current)]));
-        own.set_group(group.as_ref());
+        let own = Radio::new(&trf(OWN_FORMAT, &[("format", &current)]), group.as_ref());
         own.set_active(true);
         choices.append(&own);
     }

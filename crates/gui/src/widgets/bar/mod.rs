@@ -47,6 +47,7 @@ use super::SettingRow;
 use crate::i18n::{Msg, msg, tr, trf};
 use crate::model::Model;
 use crate::widgets::message;
+use sway_things_ui::Check;
 
 /// One step Ctrl+Z takes back: the settings it changed with their values before, `None` where
 /// nothing was stored.
@@ -542,7 +543,7 @@ fn outputs(model: &Model, row: &SettingRow) -> gtk::Widget {
                 }
             }
             for name in names {
-                let check = gtk::CheckButton::with_label(&name);
+                let check = Check::new(&name);
                 check.set_active(chosen.contains(&name));
                 check.set_sensitive(row.locked().is_none());
                 check.connect_toggled(glib::clone!(

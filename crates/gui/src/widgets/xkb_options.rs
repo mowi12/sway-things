@@ -16,7 +16,7 @@ use gtk::glib;
 use gtk::prelude::*;
 use gtk::subclass::prelude::*;
 use sway_things_core::registry::Value;
-use sway_things_ui::Switch;
+use sway_things_ui::{Check, Radio, Switch};
 
 use super::SettingRow;
 use super::rows::{follow, plain_row};
@@ -247,10 +247,54 @@ fn lock(widgets: &[&gtk::Widget], reason: Option<&str>) {
     }
 }
 
-/// An option of the browser: its check button, its name and its group.
+/// What turns an option on: a check box, or a radio button if the options of its group exclude
+/// each other.
+#[derive(Debug, Clone)]
+pub enum Pick {
+    /// Any number of the group.
+    Any(Check),
+    /// One of the group.
+    One(Radio),
+}
+
+impl Pick {
+    /// The button itself.
+    pub fn widget(&self) -> &gtk::Widget {
+        match self {
+            Self::Any(check) => check.upcast_ref(),
+            Self::One(radio) => radio.upcast_ref(),
+        }
+    }
+
+    /// Whether it is on.
+    pub fn is_active(&self) -> bool {
+        match self {
+            Self::Any(check) => check.is_active(),
+            Self::One(radio) => radio.is_active(),
+        }
+    }
+
+    /// Turns it on or off.
+    pub fn set_active(&self, on: bool) {
+        match self {
+            Self::Any(check) => check.set_active(on),
+            Self::One(radio) => radio.set_active(on),
+        }
+    }
+
+    /// Calls `toggled` with whether it is on now, each time that changes.
+    fn connect_toggled(&self, toggled: impl Fn(bool) + 'static) {
+        match self {
+            Self::Any(check) => check.connect_toggled(move |check| toggled(check.is_active())),
+            Self::One(radio) => radio.connect_toggled(move |radio| toggled(radio.is_active())),
+        };
+    }
+}
+
+/// An option of the browser: its button, its name and its group.
 #[derive(Debug)]
 struct OptionCheck {
-    check: gtk::CheckButton,
+    check: Pick,
     name: String,
     description: String,
     extra: bool,
@@ -263,7 +307,7 @@ struct Group {
     expander: gtk::Expander,
     label: String,
     /// The "None" choice of a group whose options exclude each other.
-    none: Option<gtk::CheckButton>,
+    none: Option<Radio>,
 }
 
 mod imp {
@@ -377,7 +421,7 @@ impl OptionBrowser {
     }
 
     /// The check button of the option `name`, once the browser was opened.
-    pub fn check(&self, name: &str) -> Option<gtk::CheckButton> {
+    pub fn check(&self, name: &str) -> Option<Pick> {
         self.imp()
             .checks
             .borrow()
@@ -399,7 +443,7 @@ impl OptionBrowser {
             list.set_margin_start(18);
             list.set_margin_bottom(6);
             let none = (!group.multiple).then(|| {
-                let none = gtk::CheckButton::with_label(tr(msg!("None")));
+                let none = Radio::new(tr(msg!("None")), None);
                 none.connect_toggled(glib::clone!(
                     #[weak(rename_to = browser)]
                     self,
@@ -413,18 +457,18 @@ impl OptionBrowser {
                 none
             });
             for option in &group.options {
-                let check = gtk::CheckButton::with_label(option.shown());
-                check.set_tooltip_text(Some(&option.name));
-                if let Some(none) = &none {
-                    check.set_group(Some(none));
-                }
+                let check = match &none {
+                    Some(none) => Pick::One(Radio::new(option.shown(), Some(none))),
+                    None => Pick::Any(Check::new(option.shown())),
+                };
+                check.widget().set_tooltip_text(Some(&option.name));
                 let name = option.name.clone();
                 check.connect_toggled(glib::clone!(
                     #[weak(rename_to = browser)]
                     self,
-                    move |check| browser.toggled(index, &name, check.is_active())
+                    move |on| browser.toggled(index, &name, on)
                 ));
-                list.append(&check);
+                list.append(check.widget());
                 checks.push(OptionCheck {
                     check,
                     name: option.name.clone(),
@@ -544,7 +588,7 @@ impl OptionBrowser {
                         || check.name.to_lowercase().contains(&query)
                         || check.description.contains(&query)
                 };
-                check.check.set_visible(shown);
+                check.check.widget().set_visible(shown);
                 any |= shown;
             }
             group.expander.set_visible(any);

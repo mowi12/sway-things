@@ -69,6 +69,7 @@ state. A new component [starts there](UI-Gallery.md#from-the-idea-to-the-page) b
 A control changes its shape instead of being swapped for another one. All of them jump without animations.
 
 - **Check box** (`Check`): the tick draws itself and runs out the same way.
+- **Radio button** (`Radio`): one of a group, of which exactly one is on.
 - **One of two or three** (`Segments`) and **tabs** (`tabs`): one highlight, or one line, stretches over to the next
   one. The page of a tab (`Pages`) fades out before the next one fades in, and the height glides along. If the next page
   ends below the visible area, the area scrolls along until all of it shows, with the tabs and their heading always in

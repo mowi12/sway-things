@@ -858,10 +858,10 @@ pub(crate) fn check_network_openconnect() -> Outcome {
 }
 
 /// The choice to remember the answer of the field the sign-in `dialog` shows.
-fn remember_choice(dialog: &gtk::Window) -> Result<gtk::CheckButton, String> {
-    all::<gtk::CheckButton>(dialog.upcast_ref())
+fn remember_choice(dialog: &gtk::Window) -> Result<sway_things_ui::Check, String> {
+    all::<sway_things_ui::Check>(dialog.upcast_ref())
         .into_iter()
-        .find(|check| check.label().is_some_and(|label| label == "Remember") && check.is_mapped())
+        .find(|check| check.has_css_class("st-vpn-remember") && check.is_mapped())
         .ok_or_else(|| "  the sign-in doesn't offer to remember".to_owned())
 }
 

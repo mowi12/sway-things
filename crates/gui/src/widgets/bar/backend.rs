@@ -22,6 +22,7 @@ use sway_things_core::registry::{Value, bar as keys};
 use super::preview::item_title;
 use super::{Ctx, follow, status, takeover};
 use crate::i18n::{Msg, msg, msg_plural, tr, trf};
+use sway_things_ui::Radio;
 
 /// The version of Waybar that is installed.
 const INSTALLED: Msg = msg!("Installed: Waybar {version}");
@@ -177,16 +178,12 @@ pub fn open(ctx: &Rc<Ctx>, anchor: &gtk::Widget) {
     let list = crate::widgets::list::section_list(tr(msg!("Bar Program")));
     list.set_accessible_role(gtk::AccessibleRole::RadioGroup);
     let now = current(ctx);
-    let mut first: Option<gtk::CheckButton> = None;
+    let mut first: Option<Radio> = None;
     let mut radios = Vec::new();
     let version = gtk::Label::new(None);
     for program in &PROGRAMS {
-        let radio = gtk::CheckButton::new();
-        if let Some(first) = &first {
-            radio.set_group(Some(first));
-        } else {
-            first = Some(radio.clone());
-        }
+        let radio = Radio::new("", first.as_ref());
+        first.get_or_insert_with(|| radio.clone());
         radio.set_active(program.id == now);
         radio.set_valign(gtk::Align::Start);
         let texts = gtk::Box::new(gtk::Orientation::Vertical, 2);

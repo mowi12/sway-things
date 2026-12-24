@@ -12,7 +12,7 @@ use sway_things_ui::ask::{Question, ask};
 use sway_things_ui::glyph::Shape;
 use sway_things_ui::number::{Names, number};
 use sway_things_ui::{
-    Check, Glyph, Meter, Password, Segments, Switch, appear, choices, open_inward, tabs,
+    Check, Glyph, Meter, Password, Radio, Segments, Switch, appear, choices, open_inward, tabs,
 };
 
 use super::item::{card, content, label, row, section};
@@ -20,9 +20,8 @@ use super::page::{scale, slider};
 
 fn radios() -> gtk::Box {
     let line = gtk::Box::new(gtk::Orientation::Horizontal, 20);
-    let first = gtk::CheckButton::with_label("Every display");
-    let second = gtk::CheckButton::with_label("Only this one");
-    second.set_group(Some(&first));
+    let first = Radio::new("Every display", None);
+    let second = Radio::new("Only this one", Some(&first));
     first.set_active(true);
     line.append(&first);
     line.append(&second);

@@ -195,7 +195,7 @@ pub const COMPONENT_EXCEPTIONS: &[(&str, &str, &str)] = &[
 pub const REPLACED: &[(&str, &str)] = &[
     ("AlertDialog", "ask::ask"),
     ("Calendar", "DatePicker"),
-    ("CheckButton", "Check"),
+    ("CheckButton", "Check` or `sway_things_ui::Radio"),
     ("ColorDialog", "color_picker"),
     ("ColorDialogButton", "color_picker"),
     ("EmojiChooser", "name::emoji_button"),

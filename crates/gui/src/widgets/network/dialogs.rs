@@ -19,7 +19,7 @@ use sway_things_core::network::{Security, VpnField, check_password, check_ssid};
 use crate::i18n::{Msg, msg, tr, trf};
 use crate::style;
 use crate::widgets::message;
-use sway_things_ui::Busy;
+use sway_things_ui::{Busy, Check};
 
 /// The securities the hidden network dialog offers, with their labels.
 const HIDDEN_SECURITY: [(Security, Msg); 3] = [
@@ -282,7 +282,7 @@ pub fn vpn(
                     .collect(),
                 choices
                     .iter()
-                    .map(|choice| choice.as_ref().is_some_and(gtk::CheckButton::is_active))
+                    .map(|choice| choice.as_ref().is_some_and(CheckButtonExt::is_active))
                     .collect(),
             )));
         });
@@ -299,7 +299,7 @@ pub fn vpn(
 }
 
 /// Reads the answer of the field a sign-in dialog shows.
-type Reading = Rc<RefCell<Option<(String, Box<dyn Fn() -> String>, Option<gtk::CheckButton>)>>>;
+type Reading = Rc<RefCell<Option<(String, Box<dyn Fn() -> String>, Option<Check>)>>>;
 
 /// The sign-in to an OpenConnect VPN: one dialog that walks through the steps, showing the field
 /// openconnect asks for with the server's message, then a ring until the next one.
@@ -473,8 +473,8 @@ impl SignInDialog {
 }
 
 /// The choice to remember the answer of the field above it, on if it is `remembered`.
-fn remember_choice(remembered: bool) -> gtk::CheckButton {
-    let remember = gtk::CheckButton::with_label(tr(msg!("Remember")));
+fn remember_choice(remembered: bool) -> Check {
+    let remember = Check::new(tr(msg!("Remember")));
     remember.set_active(remembered);
     remember.add_css_class("st-vpn-remember");
     remember

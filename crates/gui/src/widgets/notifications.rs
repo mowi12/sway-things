@@ -27,6 +27,7 @@ use sway_things_core::push;
 use sway_things_core::registry::Value;
 use sway_things_core::registry::notifications::{self as keys, swaync as swaync_keys};
 use sway_things_core::sway_config::bindings::Action;
+use sway_things_ui::Check;
 
 use super::SettingRow;
 use super::list::{list_row, section_list};
@@ -801,7 +802,7 @@ fn item_row(
 ) -> gtk::Box {
     let line = gtk::Box::new(gtk::Orientation::Horizontal, 6);
     line.add_css_class("st-checklist-item");
-    let check = gtk::CheckButton::with_label(&item_label(item));
+    let check = Check::new(&item_label(item));
     check.set_active(on);
     check.set_hexpand(true);
     line.append(&check);

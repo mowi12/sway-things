@@ -24,6 +24,7 @@ use super::{Captured, GdkKeymap, capture, parts};
 use crate::i18n::{msg, tr, trf};
 use crate::model::Model;
 use crate::widgets::message;
+use sway_things_ui::{Check, Radio};
 
 thread_local! {
     /// The dialog opened last, for [`ModeDialog::last_opened`].
@@ -39,9 +40,9 @@ pub struct ModeDialog {
     capture_label: gtk::Label,
     status: gtk::Box,
     status_text: gtk::Label,
-    leave: gtk::CheckButton,
-    nothing: gtk::CheckButton,
-    resize: gtk::CheckButton,
+    leave: Check,
+    nothing: Radio,
+    resize: Radio,
     cancel: gtk::Button,
     add: gtk::Button,
     state: Rc<RefCell<Making>>,
@@ -104,12 +105,12 @@ impl ModeDialog {
     }
 
     /// The choice to start with the resize keys.
-    pub fn resize_choice(&self) -> &gtk::CheckButton {
+    pub fn resize_choice(&self) -> &Radio {
         &self.resize
     }
 
     /// The choice to leave with Escape and Enter.
-    pub fn leave_choice(&self) -> &gtk::CheckButton {
+    pub fn leave_choice(&self) -> &Check {
         &self.leave
     }
 
@@ -142,10 +143,11 @@ impl ModeDialog {
         window.add_css_class("st-dialog");
         window.add_css_class("st-mode-dialog");
         let (status, status_text) = parts::status_line(message::Kind::Success);
-        let nothing = gtk::CheckButton::with_label(tr(msg!("Nothing")));
-        let resize =
-            gtk::CheckButton::with_label(tr(msg!("Resize keys: H, J, K, L and the arrows")));
-        resize.set_group(Some(&nothing));
+        let nothing = Radio::new(tr(msg!("Nothing")), None);
+        let resize = Radio::new(
+            tr(msg!("Resize keys: H, J, K, L and the arrows")),
+            Some(&nothing),
+        );
         let dialog = Self {
             window,
             name: gtk::Entry::new(),
@@ -153,7 +155,7 @@ impl ModeDialog {
             capture_label: gtk::Label::new(None),
             status,
             status_text,
-            leave: gtk::CheckButton::with_label(tr(msg!("Leave with Escape and Enter"))),
+            leave: Check::new(tr(msg!("Leave with Escape and Enter"))),
             nothing,
             resize,
             cancel: gtk::Button::with_label(tr(msg!("Cancel"))),
@@ -213,9 +215,11 @@ impl ModeDialog {
     fn connect(&self) {
         let dialog = self.clone();
         self.name.connect_changed(move |_| dialog.refresh());
-        for check in [&self.leave, &self.nothing, &self.resize] {
+        let dialog = self.clone();
+        self.leave.connect_toggled(move |_| dialog.refresh());
+        for start in [&self.nothing, &self.resize] {
             let dialog = self.clone();
-            check.connect_toggled(move |_| dialog.refresh());
+            start.connect_toggled(move |_| dialog.refresh());
         }
         let dialog = self.clone();
         self.capture.connect_clicked(move |_| dialog.listen(true));

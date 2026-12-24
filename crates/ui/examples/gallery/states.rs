@@ -9,7 +9,7 @@
 use gtk::glib;
 use gtk::prelude::*;
 use sway_things_ui::number::{Names, number};
-use sway_things_ui::{Check, Field, Password, Slider, Switch, WaitButton, choices};
+use sway_things_ui::{Check, Field, Password, Radio, Slider, Switch, WaitButton, choices};
 
 /// The pseudo-classes of the stylesheets and the class that stands for each.
 const FORCED: [(&str, &str); 4] = [
@@ -150,10 +150,9 @@ fn check(on: bool, radio: bool) -> gtk::Widget {
         check.set_active(on);
         return check.upcast();
     }
-    let check = gtk::CheckButton::with_label("Left");
-    // A button of a group is a radio button. The other one isn't shown, but has to live.
-    let other = gtk::CheckButton::new();
-    check.set_group(Some(&other));
+    // The first one of the group isn't shown, but has to live.
+    let other = Radio::new("", None);
+    let check = Radio::new("Left", Some(&other));
     check.connect_destroy(move |_| other.set_active(false));
     check.set_active(on);
     check.upcast()
