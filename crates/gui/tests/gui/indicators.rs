@@ -258,8 +258,9 @@ pub(crate) fn check_page_reset() -> Outcome {
                   [input.touchpad]\npointer_accel = 0.3\ntap = true\n";
     let fixture = fixture(SWAYFX, stored, USERS, true)?;
     let window = open(&fixture, Page::MouseTouchpad)?;
-    let (removed, kept) = fixture.model.page_reset(Page::MouseTouchpad);
-    let kept: Vec<&str> = kept.iter().map(|setting| setting.key()).collect();
+    let plan = fixture.model.page_reset(Page::MouseTouchpad);
+    let removed = plan.removed.len();
+    let kept: Vec<&str> = plan.kept.iter().map(|setting| setting.key()).collect();
     ensure(
         removed == 2 && kept == [POINTER_EVENTS],
         &format!("  the page reset removes {removed} and keeps {kept:?}"),
@@ -272,10 +273,21 @@ pub(crate) fn check_page_reset() -> Outcome {
         .reset_button()
         .ok_or_else(|| "  no Reset page button".to_owned())?;
     ensure(button.is_sensitive(), "Reset page can't be pressed")?;
-    fixture.model.reset_page(Page::MouseTouchpad);
+    button.emit_clicked();
     wait_for_model(&fixture.model)?;
+    let note = open_note(content.upcast_ref()).ok_or("  no note after the page reset")?;
     ensure(
-        fixture.model.page_reset(Page::MouseTouchpad).0 == 0,
+        note.text()
+            == "2 settings of this page were reset\nMouse \u{203a} Enabled can lock you out and \
+                keeps its value. Reset it from its row.",
+        &format!("  the note says {:?}", note.text()),
+    )?;
+    ensure(
+        fixture
+            .model
+            .page_reset(Page::MouseTouchpad)
+            .removed
+            .is_empty(),
         "values are left after the page reset",
     )?;
     ensure(
@@ -288,6 +300,14 @@ pub(crate) fn check_page_reset() -> Outcome {
     ensure(
         !button.is_sensitive(),
         "Reset page can be pressed with only risky values left",
+    )?;
+    button_in(note.upcast_ref(), "Undo")
+        .ok_or("  no Undo")?
+        .emit_clicked();
+    wait_for_model(&fixture.model)?;
+    ensure(
+        fixture.model.page_reset(Page::MouseTouchpad).removed.len() == 2 && !note.open(),
+        "Undo didn't take the page reset back",
     )?;
     window.destroy();
     Ok(())

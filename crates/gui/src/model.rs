@@ -56,7 +56,7 @@ use gtk::glib;
 use gtk::glib::closure_local;
 use gtk::prelude::*;
 use gtk::subclass::prelude::*;
-use sway_things_core::apply::{Applier, Opened, Pending, Persisted};
+use sway_things_core::apply::{Applier, Opened, PageReset, Pending, Persisted, StoredValue};
 pub use sway_things_core::apps::autostart::Start;
 use sway_things_core::conflict::{Known, Report};
 use sway_things_core::devices::Devices;
@@ -130,6 +130,8 @@ enum Op {
     LetConfigWin(Report),
     /// Removes every stored value of a page, except those of risky settings.
     ResetPage(Page),
+    /// Puts back what the last reset of a page removed.
+    UndoPageReset(Page),
     /// Keeps the risky change that waits.
     Keep,
     /// Reverts the risky change that waits.
@@ -244,6 +246,8 @@ mod imp {
         pub(super) core: RefCell<Option<super::Core>>,
         pub(super) error: RefCell<Option<String>>,
         pub(super) queue: RefCell<VecDeque<super::Op>>,
+        /// What the last reset of each page removed, to put it back.
+        pub(super) before_reset: RefCell<Vec<(super::Page, Vec<super::StoredValue>)>>,
         pub(super) busy: Cell<bool>,
         /// What changed since the model last said `changed`, while that waits to be said.
         pub(super) gathered: RefCell<Option<super::Changed>>,
@@ -864,21 +868,24 @@ impl Model {
         self.queue(Op::LetConfigWin(report));
     }
 
-    /// What a reset of `page` does: the number of stored values it removes, and the settings
-    /// it leaves alone because they can lock the user out, by their stored values.
-    pub fn page_reset(&self, page: Page) -> (usize, Vec<&'static Setting>) {
+    /// What a reset of `page` does: the stored values it removes, and the settings it leaves
+    /// alone because they can lock the user out.
+    pub fn page_reset(&self, page: Page) -> PageReset {
         let core = self.imp().core.borrow();
-        let Some(core) = core.as_ref() else {
-            return (0, Vec::new());
-        };
-        let plan = sway_things_core::apply::PageReset::plan(&core.state, page);
-        (plan.removed.len(), plan.kept)
+        core.as_ref()
+            .map(|core| PageReset::plan(&core.state, page))
+            .unwrap_or_default()
     }
 
     /// Removes every stored value of `page`, except those of settings that can lock the user
     /// out ([`Model::page_reset`]).
     pub fn reset_page(&self, page: Page) {
         self.queue(Op::ResetPage(page));
+    }
+
+    /// Takes the last [`Model::reset_page`] of `page` back.
+    pub fn undo_page_reset(&self, page: Page) {
+        self.queue(Op::UndoPageReset(page));
     }
 
     /// Keeps the risky change that waits: stores it, to be saved like any other change.
@@ -1093,6 +1100,7 @@ impl Model {
             | Op::MoveTo { .. }
             | Op::LetConfigWin(_)
             | Op::ResetPage(_)
+            | Op::UndoPageReset(_)
             | Op::Keep
             | Op::Revert
             | Op::Persist

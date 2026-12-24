@@ -19,12 +19,10 @@
 //! gives its control the keyboard focus and tints it with the accent for a moment.
 
 use super::Services;
-use crate::widgets::dialog::{confirm, window_of};
 use std::cell::{Cell, RefCell};
 use std::collections::BTreeSet;
 use std::rc::Rc;
 use std::time::Duration;
-use sway_things_ui::ask::Weight;
 
 use gtk::glib;
 use gtk::prelude::*;
@@ -46,7 +44,7 @@ use super::setting_row::tilde;
 use super::{
     Clamp, GroupRow, PageHeader, Placeholder, SettingRow, ShortcutList, TestArea, WorkspaceMap,
 };
-use crate::i18n::{msg, msg_plural, ntr, ntrf, tr, trf};
+use crate::i18n::{msg, tr, trf};
 use crate::model::Model;
 use crate::style;
 use crate::widgets::list::{list_row, section_list};
@@ -61,6 +59,7 @@ mod backup;
 mod checkup;
 mod device_group;
 mod parts;
+mod reset;
 mod system_details;
 
 mod imp {
@@ -307,35 +306,6 @@ impl PageView {
         Some(view)
     }
 
-    /// Adds "Reset Page…" to the header: after asking, it removes every stored value of `page`
-    /// that can't lock the user out. It can only be pressed while there is such a value. Pages
-    /// with a body of their own add it themselves.
-    pub fn add_page_reset(&self, model: &Model, page: Page) {
-        let button = gtk::Button::with_label(tr(msg!("Reset Page…")));
-        button.connect_clicked(glib::clone!(
-            #[weak]
-            model,
-            move |button| confirm_page_reset(button, &model, page)
-        ));
-        let follow = glib::clone!(
-            #[weak]
-            button,
-            move |model: &Model| {
-                let writable = model.status().is_some_and(|status| status.is_active());
-                button.set_sensitive(writable && model.page_reset(page).0 > 0);
-            }
-        );
-        follow(model);
-        model.connect_changed(follow);
-        if let Some(header) = self.header() {
-            header.set_end(&button);
-        }
-        if let Some(notes) = self.imp().notes.get() {
-            notes.follow(model);
-        }
-        crate::cell::init(&self.imp().reset, button);
-    }
-
     /// The arrangement of the displays, on the Displays page.
     pub fn arrangement(&self) -> Option<Arrangement> {
         self.imp()
@@ -354,7 +324,7 @@ impl PageView {
             .map(|(picker, _)| picker.clone())
     }
 
-    /// The "Reset Page…" button, on a page that has one.
+    /// The "Reset Page" button, on a page that has one.
     pub fn reset_button(&self) -> Option<&gtk::Button> {
         self.imp().reset.get()
     }
@@ -977,67 +947,6 @@ impl Grouping {
             device_group.group_rows.push(row.clone());
         }
         self.rows.push(row);
-    }
-}
-
-/// Asks whether to reset `page`, naming what stays, and resets it on yes.
-fn confirm_page_reset(button: &gtk::Button, model: &Model, page: Page) {
-    let (removed, kept) = model.page_reset(page);
-    if removed == 0 {
-        return;
-    }
-    let names: Vec<String> = kept.iter().map(|setting| setting_name(setting)).collect();
-    let names = names.join(", ");
-    let mut detail = ntr(
-        msg_plural!(
-            "Sway Things no longer sets it. Your config or sway’s defaults decide again.",
-            "Sway Things no longer sets them. Your config or sway’s defaults decide again."
-        ),
-        removed,
-    )
-    .to_owned();
-    if !kept.is_empty() {
-        let kept_note = ntrf(
-            msg_plural!(
-                "{settings} can lock you out, so it keeps its value. Reset it from its row.",
-                "{settings} can lock you out, so they keep their values. Reset them from their \
-                 rows."
-            ),
-            kept.len(),
-            &[("settings", &names)],
-        );
-        detail = format!("{detail}\n\n{kept_note}");
-    }
-    confirm(
-        window_of(button).as_ref(),
-        (
-            &ntrf(
-                msg_plural!(
-                    "Reset {count} stored value of {page}?",
-                    "Reset {count} stored values of {page}?"
-                ),
-                removed,
-                &[("count", &removed), ("page", &tr(page.title()))],
-            ),
-            &detail,
-        ),
-        tr(msg!("Reset")),
-        Weight::Removes,
-        glib::clone!(
-            #[weak]
-            model,
-            move || model.reset_page(page)
-        ),
-    );
-}
-
-/// "Section › Title", or the title alone where they are the same.
-fn setting_name(setting: &Setting) -> String {
-    let (section, title) = (tr(setting.section()), tr(setting.title()));
-    if section == title {
-        title.to_owned()
-    } else {
-        format!("{section} › {title}")
     }
 }
 

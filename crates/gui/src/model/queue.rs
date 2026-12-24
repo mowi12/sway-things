@@ -7,7 +7,9 @@ use std::time::Instant;
 
 use gtk::glib;
 use gtk::subclass::prelude::*;
-use sway_things_core::apply::{Applier, ApplyError, Countdown, Pending, SAVE_DELAY};
+use sway_things_core::apply::{
+    Applier, ApplyError, Countdown, PageReset, Pending, SAVE_DELAY, StoredValue,
+};
 use sway_things_core::command::input::{InputSelector, XkbSwitch};
 use sway_things_core::conflict::Known;
 use sway_things_core::devices::Devices;
@@ -185,7 +187,10 @@ impl Model {
             devices: Some(&devices),
             outputs: Some(&outputs),
         };
+        let removed = PageReset::plan(applier.state(), page).removed;
         let errors = applier.reset_page(page, status, known, access).await;
+        self.take_before_reset(page);
+        self.imp().before_reset.borrow_mut().push((page, removed));
         for (key, device, error) in errors.failed {
             self.emit_failed(key, device.as_deref(), &error.text().translated());
         }
@@ -194,6 +199,21 @@ impl Model {
                 msg!("The displays weren\u{2019}t reset: {error}"),
                 &[("error", &error.text().translated())],
             ));
+        }
+    }
+
+    /// What the last reset of `page` removed; after this, there is nothing to put back.
+    fn take_before_reset(&self, page: Page) -> Vec<StoredValue> {
+        let mut before = self.imp().before_reset.borrow_mut();
+        let at = before.iter().position(|(other, _)| *other == page);
+        at.map(|at| before.swap_remove(at).1).unwrap_or_default()
+    }
+
+    /// Puts back what the last reset of `page` removed.
+    async fn undo_page_reset_now(&self, applier: &mut Applier, page: Page, access: &WriteAccess) {
+        let removed = self.take_before_reset(page);
+        for (key, device, error) in applier.put_back(removed, access).await {
+            self.emit_failed(key, device.as_deref(), &error.text().translated());
         }
     }
 
@@ -359,7 +379,7 @@ impl Model {
             (Op::LetConfigWin(report), Err(read_only)) => {
                 self.emit_failed(report.key(), report.device(), &explained(&read_only));
             }
-            (Op::ResetPage(_), Err(read_only)) => {
+            (Op::ResetPage(_) | Op::UndoPageReset(_), Err(read_only)) => {
                 self.emit_problem(&explained(&read_only));
             }
             (Op::Reset { key, device }, Ok(access)) => {
@@ -379,6 +399,9 @@ impl Model {
             (Op::ResetPage(page), Ok(access)) => {
                 self.reset_page_now(&mut applier, page, &status, &access)
                     .await;
+            }
+            (Op::UndoPageReset(page), Ok(access)) => {
+                self.undo_page_reset_now(&mut applier, page, &access).await;
             }
             (Op::Set { key, device, value }, Ok(access)) => {
                 self.set_now(
