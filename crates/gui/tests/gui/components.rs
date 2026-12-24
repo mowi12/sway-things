@@ -15,6 +15,7 @@ use sway_things_ui::ask::{Question, ask};
 use sway_things_ui::code::Language;
 use sway_things_ui::color_picker;
 use sway_things_ui::date;
+use sway_things_ui::font_picker;
 use sway_things_ui::loupe::{self, Loupe, Picture, Screen};
 use sway_things_ui::message::{Kind, Placement};
 use sway_things_ui::name;
@@ -23,9 +24,9 @@ use sway_things_ui::style::{ROOT, Sheet};
 use sway_things_ui::tile;
 use sway_things_ui::tokens::Wishes;
 use sway_things_ui::{
-    Check, Code, ColorPicker, DatePicker, Field, Glide, Glyph, Message, Meter, Pages, Password,
-    Search, Segments, Shortcut, Slider, Swap, Switch, Unfold, WaitButton, choices, copy_button,
-    glyph, reveal, tabs,
+    Check, Code, ColorPicker, DatePicker, Field, FontPicker, Glide, Glyph, Message, Meter, Pages,
+    Password, Search, Segments, Shortcut, Slider, Swap, Switch, Unfold, WaitButton, choices,
+    copy_button, glyph, reveal, tabs,
 };
 
 /// Long enough for every movement to end.
@@ -1193,6 +1194,43 @@ fn check_list_keys() -> Outcome {
     Ok(())
 }
 
+/// Picking a font says so, also one whose only style is the usual one.
+fn check_font() -> Outcome {
+    let names = font_picker::Names {
+        search: "Search",
+        clear: "Clear",
+        fonts: "Fonts",
+        style: "Style",
+        size: "Size",
+        steps: Names {
+            less: "Less",
+            more: "More",
+        },
+        sample: "Sample",
+        nothing: "Nothing",
+    };
+    let font = gtk::pango::FontDescription::from_string("No Such Font 11");
+    let picker = FontPicker::new(names, &font, false);
+    let told: Rc<RefCell<Vec<String>>> = Rc::default();
+    let list = Rc::clone(&told);
+    picker.connect_changed(move |font| list.borrow_mut().push(font.to_string()));
+    let window = shown(&picker)?;
+    let list = with_type::<gtk::ListView>(&picker);
+    let fonts = list
+        .first()
+        .and_then(gtk::ListView::model)
+        .and_downcast::<gtk::SingleSelection>()
+        .ok_or("  no list of fonts")?;
+    ensure(fonts.n_items() > 0, "there are no fonts to test with")?;
+    fonts.set_selected(0);
+    ensure(
+        told.borrow().len() == 1,
+        &format!("one pick told {:?}", told.borrow()),
+    )?;
+    window.destroy();
+    Ok(())
+}
+
 /// A row that was searched comes to the middle, upward too, and then the page rests.
 fn check_reveal() -> Outcome {
     let column = gtk::Box::new(gtk::Orientation::Vertical, 0);
@@ -1588,6 +1626,7 @@ pub(crate) fn check_components() -> Vec<(String, Outcome)> {
             "components: the keys of a list".to_owned(),
             check_list_keys(),
         ),
+        ("components: a font".to_owned(), check_font()),
         (
             "components: a row that was searched".to_owned(),
             animated(check_reveal),

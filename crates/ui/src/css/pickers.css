@@ -373,6 +373,48 @@ tooltip > box > .st-tip.st-appear {
   padding: 0;
 }
 
+/* A font (src/font_picker.rs) */
+
+.st-ui .st-font-picker {
+  border-spacing: 10px;
+  min-width: 320px;
+  padding: 8px;
+}
+
+/* As high for each font, so that nothing moves while the size changes */
+.st-ui st-sample {
+  background-color: var(--st-window);
+  border-radius: var(--st-control-radius);
+  min-height: 104px;
+  padding: 0 14px;
+}
+
+.st-ui listview.st-choices {
+  all: unset;
+}
+
+.st-ui listview.st-choices > row {
+  all: unset;
+  border-radius: var(--st-control-radius);
+  min-height: 28px;
+  padding: 4px 10px;
+  transition: background-color var(--st-state);
+}
+
+.st-ui listview.st-choices > row:hover {
+  background-color: var(--st-hover);
+}
+
+.st-ui listview.st-choices > row:selected {
+  background-color: var(--st-fill);
+  color: var(--st-on-fill);
+}
+
+.st-ui listview.st-choices > row:focus-visible {
+  outline: 2px solid var(--st-ink);
+  outline-offset: -2px;
+}
+
 /* A filter (src/tip.rs) */
 
 .st-ui button.st-chip {

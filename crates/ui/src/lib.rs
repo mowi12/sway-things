@@ -22,6 +22,8 @@
 //! - [`Field`]: the outline that closes around everything to type in.
 //! - [`choices`](choices()) and [`Swap`]: a drop-down, and a text that gives way to another one.
 //! - [`number`]: a number field whose buttons are easy to tell from it.
+//! - [`ColorPicker`], [`FontPicker`] and [`DatePicker`]: what is picked from a lot. [`date::time`] is
+//!   the time of the day, and [`Swatch`] a sample of a color.
 //! - [`loupe`]: a magnifying glass over the screens, to pick a color from them.
 //! - [`Search`], [`Shortcut`], [`name`] and [`tile`]: a search, the keys of a shortcut, a name or an
 //!   emoji to change, and pictures to pick one from.
@@ -48,6 +50,7 @@ mod detent;
 mod drain;
 pub mod field;
 mod follow;
+pub mod font_picker;
 mod glide;
 pub mod glyph;
 mod hsv;
@@ -89,6 +92,7 @@ pub use color_picker::ColorPicker;
 pub use date::DatePicker;
 pub use drain::Drain;
 pub use field::Field;
+pub use font_picker::FontPicker;
 pub use glide::Glide;
 pub use glyph::Glyph;
 pub use message::Message;
