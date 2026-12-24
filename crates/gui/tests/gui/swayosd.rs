@@ -80,8 +80,8 @@ fn check_osd_switch() -> Outcome {
     let fixture = fixture_with_path(stored, USERS, bin.path())?;
     let window = open(&fixture, Page::KeyboardShortcuts)?;
     let osd = row(&window, VOLUME_OSD)?;
-    let switch = find::<gtk::Switch>(osd.upcast_ref())
-        .ok_or_else(|| "  the display has no switch".to_owned())?;
+    let switch =
+        find::<Switch>(osd.upcast_ref()).ok_or_else(|| "  the display has no switch".to_owned())?;
     ensure(
         osd.is_sensitive() && server_note(&window).is_none(),
         "  the display's switch is off but grey or with a note",

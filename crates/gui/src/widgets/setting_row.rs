@@ -69,6 +69,7 @@ use gtk::subclass::prelude::*;
 use sway_things_core::outputs;
 use sway_things_core::paths::Layer;
 use sway_things_core::registry::{Font, Scope, Setting, Value};
+use sway_things_ui::Switch;
 
 use super::RowLayout;
 use crate::i18n::{msg, tr, tr_rich};
@@ -103,7 +104,7 @@ pub(in crate::widgets) fn reads(
 /// The control of a row.
 #[derive(Debug)]
 enum Control {
-    Toggle(gtk::Switch),
+    Toggle(Switch),
     Number {
         scale: gtk::Scale,
         spin: gtk::SpinButton,

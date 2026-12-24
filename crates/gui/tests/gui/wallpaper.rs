@@ -202,14 +202,11 @@ fn check_wallpaper_picker() -> Outcome {
     let content = window
         .content()
         .ok_or_else(|| "  no content pane".to_owned())?;
-    let same = all::<gtk::Switch>(&content)
+    let same = all::<Switch>(&content)
         .into_iter()
         .next()
         .ok_or_else(|| "  no switch for all displays".to_owned())?;
-    ensure(
-        same.is_active(),
-        "  the displays start out edited one by one",
-    )?;
+    ensure(same.active(), "  the displays start out edited one by one")?;
     let tiles = || -> Vec<gtk::Button> {
         all::<gtk::Button>(&content)
             .into_iter()

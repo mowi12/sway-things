@@ -85,7 +85,7 @@ fn check_environment_page() -> Outcome {
     let switch = sdl
         .controls()
         .into_iter()
-        .find_map(|control| control.downcast::<gtk::Switch>().ok())
+        .find_map(|control| control.downcast::<Switch>().ok())
         .ok_or_else(|| "  the SDL row has no switch".to_owned())?;
     switch.set_active(true);
     wait_for_model(&fixture.model)?;

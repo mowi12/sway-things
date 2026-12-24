@@ -16,6 +16,7 @@ use gtk::glib;
 use gtk::prelude::*;
 use gtk::subclass::prelude::*;
 use sway_things_core::registry::Value;
+use sway_things_ui::Switch;
 
 use super::SettingRow;
 use super::rows::{follow, plain_row};
@@ -199,28 +200,22 @@ fn choice_row(
 /// The row with the switch that swaps the left Ctrl and Alt keys.
 fn swap_row(model: &Model, row: &SettingRow) -> gtk::Widget {
     let title = tr(msg!("Swap left Ctrl and Alt"));
-    let switch = gtk::Switch::new();
-    switch.set_valign(gtk::Align::Center);
+    let switch = Switch::new();
     switch.update_property(&[gtk::accessible::Property::Label(title)]);
-    let updating = Rc::new(Cell::new(false));
     switch.connect_state_set(glib::clone!(
         #[weak]
         row,
-        #[strong]
-        updating,
         #[upgrade_or]
         glib::Propagation::Proceed,
         move |_, on| {
-            if !updating.get() {
-                let mut new: Vec<String> = options(&row)
-                    .into_iter()
-                    .filter(|option| option != SWAP_CTRL_ALT)
-                    .collect();
-                if on {
-                    new.push(SWAP_CTRL_ALT.to_owned());
-                }
-                set_options(&row, new);
+            let mut new: Vec<String> = options(&row)
+                .into_iter()
+                .filter(|option| option != SWAP_CTRL_ALT)
+                .collect();
+            if on {
+                new.push(SWAP_CTRL_ALT.to_owned());
             }
+            set_options(&row, new);
             glib::Propagation::Proceed
         }
     ));
@@ -231,10 +226,7 @@ fn swap_row(model: &Model, row: &SettingRow) -> gtk::Widget {
         switch,
         move || {
             let on = options(&row).iter().any(|option| option == SWAP_CTRL_ALT);
-            updating.set(true);
-            switch.set_active(on);
             switch.set_state(on);
-            updating.set(false);
             lock(&[switch.upcast_ref()], row.locked().as_deref());
         }
     );

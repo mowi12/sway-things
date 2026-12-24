@@ -26,6 +26,7 @@ use serde_json::{Map, Number, Value as Json};
 use sway_things_core::bar::catalog::{self, Kind, Opt};
 use sway_things_core::bar::groups::{self, Drawer};
 use sway_things_core::bar::is_module_name;
+use sway_things_ui::Switch;
 
 use super::preview::{item_title, now};
 use super::{Ctx, lanes, script};
@@ -648,15 +649,15 @@ fn group_rows(form: &Rc<Form>) -> Vec<gtk::Widget> {
     items.set_xalign(1.0);
     items.add_css_class(style::DIM);
     let current = drawer_of(form);
-    let drawer = gtk::Switch::new();
-    drawer.set_active(current.is_some());
+    let drawer = Switch::new();
+    drawer.set_state(current.is_some());
     let direction =
         gtk::DropDown::from_strings(&[tr(msg!("Toward the left")), tr(msg!("Toward the right"))]);
     direction.set_selected(u32::from(!current.unwrap_or_default().to_left));
     let duration = gtk::SpinButton::with_range(0.0, f64::from(groups::MAX_DURATION), 50.0);
     duration.set_value(f64::from(current.unwrap_or_default().duration));
-    let click = gtk::Switch::new();
-    click.set_active(current.is_some_and(|drawer| drawer.on_click));
+    let click = Switch::new();
+    click.set_state(current.is_some_and(|drawer| drawer.on_click));
     let dependent: Vec<gtk::Widget> = vec![
         direction.clone().upcast(),
         duration.clone().upcast(),
@@ -685,12 +686,12 @@ fn group_rows(form: &Rc<Form>) -> Vec<gtk::Widget> {
                 duration.upcast_ref(),
                 click.upcast_ref(),
             ] {
-                widget.set_sensitive(drawer.is_active());
+                widget.set_sensitive(drawer.active());
             }
-            let wanted = drawer.is_active().then(|| Drawer {
+            let wanted = drawer.active().then(|| Drawer {
                 duration: u32::try_from(duration.value_as_int()).unwrap_or(250),
                 to_left: direction.selected() == 0,
-                on_click: click.is_active(),
+                on_click: click.active(),
             });
             set_drawer(&form, wanted);
         }
@@ -748,12 +749,12 @@ fn switch(
         .choice(key)
         .and_then(|value| value.as_bool())
         .unwrap_or(if inverted { !default } else { default });
-    let switch = gtk::Switch::new();
-    switch.set_active(value != inverted);
+    let switch = Switch::new();
+    switch.set_state(value != inverted);
     let weak = Rc::downgrade(form);
     switch.connect_active_notify(move |switch| {
         if let Some(form) = weak.upgrade() {
-            form.set_choice(key, Some(&Json::Bool(switch.is_active() != inverted)));
+            form.set_choice(key, Some(&Json::Bool(switch.active() != inverted)));
         }
     });
     line(tr(title), &switch)

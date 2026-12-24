@@ -25,6 +25,7 @@ use sway_things_core::apps::autostart::{
     self as core_autostart, ENTRIES, Entry, HIDDEN, HandExec, Item, Place, Runner, Starts, XdgEntry,
 };
 use sway_things_core::registry::Value;
+use sway_things_ui::Switch;
 
 use super::dialogs::{self, Details};
 use super::{DIRS, app, command_tile, runners, show_icon, systemd};
@@ -343,9 +344,8 @@ fn build(line: Line, model: &Model) -> (gtk::ListBoxRow, Open) {
             sensitive,
             toggle,
         } => {
-            let switch = gtk::Switch::new();
-            switch.set_active(on);
-            switch.set_valign(gtk::Align::Center);
+            let switch = Switch::new();
+            switch.set_state(on);
             switch.set_sensitive(sensitive);
             switch.update_property(&[gtk::accessible::Property::Label(&trf(
                 msg!("Start {name} at login"),

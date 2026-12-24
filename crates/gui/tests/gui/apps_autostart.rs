@@ -119,14 +119,14 @@ fn check_autostart_list() -> Outcome {
     let (applet, shown) = line_with(&rows, "nm-applet --indicator")?;
     ensure(shown.contains("Command added here"), &format!("  {shown}"))?;
     let switch_of = |line: &gtk::Box| {
-        all::<gtk::Switch>(line.upcast_ref())
+        all::<Switch>(line.upcast_ref())
             .into_iter()
             .next()
             .ok_or_else(|| "  the line has no switch".to_owned())
     };
-    ensure(switch_of(&applet)?.is_active(), "  nm-applet is off")?;
+    ensure(switch_of(&applet)?.active(), "  nm-applet is off")?;
     let (idle, _) = line_with(&rows, "swayidle -w")?;
-    ensure(!switch_of(&idle)?.is_active(), "  swayidle is on")?;
+    ensure(!switch_of(&idle)?.active(), "  swayidle is on")?;
     // The config's lines are read only: a lock, no switch, where they are in plain words.
     let (kanshi, shown) = line_with(&rows, "kanshi")?;
     ensure(

@@ -82,7 +82,7 @@ impl Ui {
         let weak = Rc::downgrade(self);
         self.same.connect_active_notify(move |switch| {
             if let Some(ui) = weak.upgrade() {
-                ui.switch_same(switch.is_active());
+                ui.switch_same(switch.active());
             }
         });
         let weak = Rc::downgrade(self);

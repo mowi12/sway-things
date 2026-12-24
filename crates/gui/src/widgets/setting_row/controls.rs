@@ -9,6 +9,7 @@ use gtk::glib;
 use gtk::prelude::*;
 use sway_things_core::command::Color;
 use sway_things_core::registry::{Kind, Registry, Setting, Value};
+use sway_things_ui::Switch;
 
 use super::{Control, DIRECTIVES_KEY, SLIDER_MINIMUM_WIDTH};
 use crate::i18n::tr;
@@ -17,11 +18,7 @@ use crate::model::Model;
 /// The control for the value type of `setting`, or `None` if it has none.
 pub(super) fn control(setting: &'static Setting) -> Option<Control> {
     Some(match setting.kind() {
-        Kind::Bool { .. } => {
-            let switch = gtk::Switch::new();
-            switch.set_valign(gtk::Align::Center);
-            Control::Toggle(switch)
-        }
+        Kind::Bool { .. } => Control::Toggle(Switch::new()),
         Kind::Integer { min, max, .. } => {
             #[expect(
                 clippy::cast_precision_loss,
@@ -175,7 +172,6 @@ pub(super) fn number(value: f64, whole: bool) -> Value {
 pub(super) fn show_value(control: &Control, setting: &Setting, value: &Value) {
     match (control, value) {
         (Control::Toggle(switch), Value::Bool(on)) => {
-            switch.set_active(*on);
             switch.set_state(*on);
         }
         (Control::Number { scale, spin, .. }, Value::Integer(number)) => {

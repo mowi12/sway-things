@@ -363,9 +363,9 @@ pub(crate) fn check_change() -> Outcome {
     let switch = tap
         .controls()
         .into_iter()
-        .find_map(|control| control.downcast::<gtk::Switch>().ok())
+        .find_map(|control| control.downcast::<Switch>().ok())
         .ok_or_else(|| "  the tap row has no switch".to_owned())?;
-    ensure(!switch.is_active(), "tap is on before the change")?;
+    ensure(!switch.active(), "tap is on before the change")?;
     switch.set_active(true);
     wait_for_model(&fixture.model)?;
     let setting = Registry::builtin()

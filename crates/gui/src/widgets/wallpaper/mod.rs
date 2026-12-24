@@ -39,6 +39,7 @@ use sway_things_core::registry::wallpaper::{COLOR, FILL, IMAGE};
 use sway_things_core::registry::{Registry, Value};
 use sway_things_core::sway_outputs::Output;
 use sway_things_core::wallpaper::{CHANGE, COLLECTION, INTERVAL, ORDER, PICTURES};
+use sway_things_ui::Switch;
 
 use crate::i18n::{Msg, msg, tr, trf};
 use crate::model::Model;
@@ -207,7 +208,7 @@ struct Ui {
     body: gtk::Box,
     error: gtk::Label,
     notices: gtk::Box,
-    same: gtk::Switch,
+    same: Switch,
     preview: stage::Stage,
     /// What the edited output shows: its kind as an icon, its name, the kind with where it is,
     /// and for a collection its pictures and when they change.
@@ -276,8 +277,7 @@ impl Ui {
         error.set_visible(false);
         let notices = gtk::Box::new(gtk::Orientation::Vertical, 6);
 
-        let same = gtk::Switch::new();
-        same.set_valign(gtk::Align::Center);
+        let same = Switch::new();
         let preview = stage::Stage::default();
         let kind = gtk::Image::from_icon_name(Kind::Picture.icon());
         kind.set_valign(gtk::Align::Start);
@@ -558,7 +558,7 @@ impl Ui {
         self.syncing.set(true);
         part("wallpaper notice", || self.refresh_notice());
         let separate = self.is_separate();
-        self.same.set_active(!separate);
+        self.same.set_state(!separate);
         let outputs = part("wallpaper outputs", || self.outputs());
         if separate {
             let selected = self.selected.borrow().clone();

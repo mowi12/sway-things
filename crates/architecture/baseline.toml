@@ -11,12 +11,6 @@ why = "GTK's own part in the colors of the look. The component takes its place w
 
 [[violation]]
 rule = "R8-components"
-from = "gui::widgets::apps::autostart"
-to = "gtk::Switch"
-why = "GTK's own part in the colors of the look. The component takes its place with the other controls (#645)"
-
-[[violation]]
-rule = "R8-components"
 from = "gui::widgets::apps::dialogs"
 to = "gtk::SearchEntry"
 why = "GTK's own part in the colors of the look. The component takes its place with the other controls (#645)"
@@ -49,12 +43,6 @@ why = "GTK's own part in the colors of the look. The component takes its place w
 rule = "R8-components"
 from = "gui::widgets::bar::dialog"
 to = "gtk::CheckButton"
-why = "GTK's own part in the colors of the look. The component takes its place with the other controls (#645)"
-
-[[violation]]
-rule = "R8-components"
-from = "gui::widgets::bar::dialog"
-to = "gtk::Switch"
 why = "GTK's own part in the colors of the look. The component takes its place with the other controls (#645)"
 
 [[violation]]
@@ -414,12 +402,6 @@ why = "GTK's own part in the colors of the look. The component takes its place w
 [[violation]]
 rule = "R8-components"
 from = "gui::widgets::setting_row"
-to = "gtk::Switch"
-why = "GTK's own part in the colors of the look. The component takes its place with the other controls (#645)"
-
-[[violation]]
-rule = "R8-components"
-from = "gui::widgets::setting_row"
 to = "gtk::ToggleButton"
 why = "GTK's own part in the colors of the look. The component takes its place with the other controls (#645)"
 
@@ -439,12 +421,6 @@ why = "GTK's own part in the colors of the look. The component takes its place w
 rule = "R8-components"
 from = "gui::widgets::setting_row::controls"
 to = "gtk::Scale"
-why = "GTK's own part in the colors of the look. The component takes its place with the other controls (#645)"
-
-[[violation]]
-rule = "R8-components"
-from = "gui::widgets::setting_row::controls"
-to = "gtk::Switch"
 why = "GTK's own part in the colors of the look. The component takes its place with the other controls (#645)"
 
 [[violation]]
@@ -558,12 +534,6 @@ why = "GTK's own part in the colors of the look. The component takes its place w
 [[violation]]
 rule = "R8-components"
 from = "gui::widgets::wallpaper"
-to = "gtk::Switch"
-why = "GTK's own part in the colors of the look. The component takes its place with the other controls (#645)"
-
-[[violation]]
-rule = "R8-components"
-from = "gui::widgets::wallpaper"
 to = "gtk::ToggleButton"
 why = "GTK's own part in the colors of the look. The component takes its place with the other controls (#645)"
 
@@ -638,12 +608,6 @@ rule = "R8-components"
 from = "gui::widgets::xkb_options"
 to = "gtk::Expander"
 why = "GTK's own part in the colors of the look. The component takes its place with the rows and sections (#647)"
-
-[[violation]]
-rule = "R8-components"
-from = "gui::widgets::xkb_options"
-to = "gtk::Switch"
-why = "GTK's own part in the colors of the look. The component takes its place with the other controls (#645)"
 
 [[violation]]
 rule = "R8-components"

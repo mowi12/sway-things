@@ -398,7 +398,7 @@ pub(crate) fn check_display_last() -> Outcome {
     let switch = enabled
         .controls()
         .into_iter()
-        .find_map(|control| control.downcast::<gtk::Switch>().ok())
+        .find_map(|control| control.downcast::<Switch>().ok())
         .ok_or_else(|| "  the row has no switch".to_owned())?;
     switch.set_active(false);
     let refused = run_until(Duration::from_secs(5), || {
