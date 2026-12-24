@@ -9,6 +9,7 @@ use std::ops::Range;
 use gtk::prelude::*;
 use gtk::subclass::prelude::*;
 use gtk::{gdk, glib};
+use sway_things_core::theme::{Rgb, text_on};
 
 use crate::copy_button::{self, copy_button};
 
@@ -549,11 +550,15 @@ fn wrap(scroller: &gtk::ScrolledWindow, view: &gtk::TextView) {
 
 /// The code of a color lies on that color.
 fn shows(color: &gdk::RGBA) -> gtk::TextTag {
-    let is_light = 0.299 * color.red() + 0.587 * color.green() + 0.114 * color.blue() > 0.55;
-    let text = if is_light {
-        gdk::RGBA::BLACK
-    } else {
+    let on = Rgb {
+        r: color.red().into(),
+        g: color.green().into(),
+        b: color.blue().into(),
+    };
+    let text = if text_on(on).luminance() > 0.5 {
         gdk::RGBA::WHITE
+    } else {
+        gdk::RGBA::BLACK
     };
     gtk::TextTag::builder()
         .background_rgba(&color.with_alpha(1.0))
