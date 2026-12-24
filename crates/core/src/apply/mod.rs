@@ -65,7 +65,7 @@ mod whole;
 use crate::live::{Until, Waiting};
 use crate::participant::{Done, FollowUp};
 pub use error::ApplyError;
-pub use page::{PageReset, PageResetErrors, resets_to_users_line};
+pub use page::{PageReset, PageResetErrors, StoredValue, resets_to_users_line};
 pub use risky::{Countdown, Pending, Trial, Tried, TriedValue, Whole};
 pub use view::{InEffect, in_effect};
 

@@ -894,6 +894,52 @@ fn a_page_reset_sends_the_users_values_and_else_the_defaults() {
 }
 
 #[test]
+fn a_page_reset_can_be_taken_back() {
+    let sway = obedient(SWAY);
+    let mut setup = Setup::live(
+        &sway,
+        "version = 1\n\n[windows]\nsmart_gaps = \"on\"\n\n[windows.gaps]\ninner = 8\nouter = 2\n",
+    );
+    setup
+        .applier
+        .move_to(GAPS, None, Layer::Host, &setup.access)
+        .unwrap();
+    let windows = crate::registry::Page::Windows;
+    let removed = crate::apply::PageReset::plan(setup.applier.state(), windows).removed;
+    assert_eq!(removed.len(), 3);
+    let errors = block_on(setup.applier.reset_page(
+        windows,
+        &users_config("gaps inner 4\n"),
+        crate::conflict::Known::default(),
+        &setup.access,
+    ));
+    assert!(errors.failed.is_empty() && errors.displays.is_none());
+    // Changed after the reset, so it stays.
+    block_on(
+        setup
+            .applier
+            .set("windows.gaps.outer", None, Value::Integer(5), &setup.access),
+    )
+    .unwrap();
+    let before = sway.commands().len();
+    let failed = block_on(setup.applier.put_back(removed, &setup.access));
+    assert!(failed.is_empty());
+    let mut sent = sway.commands().split_off(before);
+    sent.sort();
+    assert_eq!(
+        sent,
+        ["gaps inner 8", "gaps inner all set 8", "smart_gaps on"]
+    );
+    let state = setup.applier.state();
+    assert_eq!(state.get(GAPS, None), Some(&Value::Integer(8)));
+    assert_eq!(state.layer(GAPS, None), Some(Layer::Host));
+    assert_eq!(
+        state.get("windows.gaps.outer", None),
+        Some(&Value::Integer(5))
+    );
+}
+
+#[test]
 fn letting_the_config_win_sends_the_users_value_and_removes_ours() {
     let sway = obedient(SWAY);
     let mut setup = Setup::live(&sway, "version = 1\n\n[windows.gaps]\ninner = 8\n");

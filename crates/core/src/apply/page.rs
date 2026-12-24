@@ -3,24 +3,38 @@
 
 //! Resetting a page: every stored value of the page goes, except those that can lock the user
 //! out, which are only ever changed through the safety net, and the wallpaper collections, which
-//! the user made rather than set. The wallpaper folder, picked on its page, goes too. The policy is here, so the app's _Reset Page_ and its
-//! confirmation say and do the same.
+//! the user made rather than set. The wallpaper folder, picked on its page, goes too. The policy is
+//! here, so what the app's _Reset Page_ says and does is the same.
 //!
 //! What comes back is what the rows then show: the value of the user's own config, sent to the
-//! session at once, else sway's default.
+//! session at once, else sway's default. [`Applier::put_back`] takes the reset back.
 
 use super::{Applied, Applier, ApplyError};
 use crate::conflict::{Known, Report};
 use crate::generate::Validate;
 use crate::include::{IncludeStatus, WriteAccess};
-use crate::registry::{Apply, Page, Scope, Setting};
+use crate::paths::Layer;
+use crate::registry::{Apply, Page, Scope, Setting, Value};
 use crate::state::State;
+
+/// A value as it was stored, to put it back.
+#[derive(Debug, Clone, PartialEq)]
+pub struct StoredValue {
+    /// The setting.
+    pub key: &'static str,
+    /// The device or output the value is for, or `None` for the whole session or input type.
+    pub device: Option<String>,
+    /// The value.
+    pub value: Value,
+    /// The file it was in.
+    pub layer: Layer,
+}
 
 /// What a reset of a page does to the stored values.
 #[derive(Debug, Clone, Default)]
 pub struct PageReset {
-    /// The stored values it removes, by key and device.
-    pub removed: Vec<(&'static str, Option<String>)>,
+    /// The stored values it removes.
+    pub removed: Vec<StoredValue>,
     /// The settings it leaves alone because they can lock the user out (risky), each once.
     pub kept: Vec<&'static Setting>,
 }
@@ -44,8 +58,12 @@ impl PageReset {
                     plan.kept.push(entry.setting);
                 }
             } else {
-                plan.removed
-                    .push((entry.setting.key(), entry.device.map(str::to_owned)));
+                plan.removed.push(StoredValue {
+                    key: entry.setting.key(),
+                    device: entry.device.map(str::to_owned),
+                    value: entry.value.clone(),
+                    layer: entry.layer,
+                });
             }
         }
         plan
@@ -78,7 +96,7 @@ impl<V: Validate> Applier<V> {
         access: &WriteAccess,
     ) -> PageResetErrors {
         let mut errors = PageResetErrors::default();
-        for (key, device) in PageReset::plan(&self.state, page).removed {
+        for StoredValue { key, device, .. } in PageReset::plan(&self.state, page).removed {
             // Gone with another setting of its directive.
             if self.state.get(key, device.as_deref()).is_none() {
                 continue;
@@ -100,6 +118,38 @@ impl<V: Validate> Applier<V> {
                 .map(ApplyError::Displays);
         }
         errors
+    }
+
+    /// Takes a reset of a page back: stores and sends each of `values`, the ones it removed
+    /// ([`PageReset::removed`]), in the file it was in. A setting that has a value again keeps it,
+    /// as the user made it after the reset. Returns the values that couldn't be put back, by key
+    /// and device, with why.
+    pub async fn put_back(
+        &mut self,
+        values: Vec<StoredValue>,
+        access: &WriteAccess,
+    ) -> Vec<(&'static str, Option<String>, ApplyError)> {
+        let missing: Vec<StoredValue> = values
+            .into_iter()
+            .filter(|was| self.state.get(was.key, was.device.as_deref()).is_none())
+            .collect();
+        let mut failed = Vec::new();
+        for StoredValue {
+            key,
+            device,
+            value,
+            layer,
+        } in missing
+        {
+            let stored = match self.set(key, device.as_deref(), value, access).await {
+                Ok(_) => self.move_to(key, device.as_deref(), layer, access),
+                Err(error) => Err(error),
+            };
+            if let Err(error) = stored {
+                failed.push((key, device, error));
+            }
+        }
+        failed
     }
 
     /// Resets `key` for `device` as a page reset does: where a line of the user's config, as
@@ -207,7 +257,7 @@ mod tests {
             Paths::new(dir.path(), dir.path(), "host").unwrap(),
         );
         let plan = PageReset::plan(&state, Page::Keyboard);
-        let mut removed: Vec<&str> = plan.removed.iter().map(|(key, _)| *key).collect();
+        let mut removed: Vec<&str> = plan.removed.iter().map(|was| was.key).collect();
         removed.sort_unstable();
         assert_eq!(
             removed,
@@ -236,7 +286,7 @@ mod tests {
             Paths::new(dir.path(), dir.path(), "host").unwrap(),
         );
         let plan = PageReset::plan(&state, Page::Wallpaper);
-        let mut removed: Vec<&str> = plan.removed.iter().map(|(key, _)| *key).collect();
+        let mut removed: Vec<&str> = plan.removed.iter().map(|was| was.key).collect();
         removed.sort_unstable();
         assert_eq!(removed, ["app.wallpaper_folder", "wallpaper.collection"]);
         assert!(plan.kept.is_empty());
