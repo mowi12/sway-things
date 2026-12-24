@@ -190,6 +190,59 @@
   background-color: transparent;
 }
 
+/* A password (src/password.rs). Its dots are drawn in `color`, over the letters. */
+
+.st-ui st-password {
+  color: var(--st-text);
+}
+
+.st-ui st-password.hidden entry > text,
+.st-ui st-password.hidden entry > text > selection {
+  color: transparent;
+}
+
+.st-ui st-password.hidden entry > text > placeholder {
+  color: var(--st-dim);
+}
+
+/* Room for the eye, and for the number before it */
+.st-ui st-password entry > text {
+  margin-right: 50px;
+}
+
+.st-ui st-password entry > text:dir(rtl) {
+  margin-left: 50px;
+  margin-right: 0;
+}
+
+.st-ui st-password > button.st-eye {
+  min-height: 18px;
+  min-width: 18px;
+  padding: 4px;
+}
+
+.st-ui st-password > button.st-eye:checked {
+  background-color: transparent;
+}
+
+.st-ui st-password > button.st-eye:hover {
+  background-color: var(--st-pressed);
+}
+
+.st-ui st-password > .st-count {
+  color: var(--st-dim);
+  font-feature-settings: "tnum";
+  font-size: 0.85em;
+}
+
+.st-ui st-password > .st-missing {
+  color: var(--st-dim);
+}
+
+.st-ui st-password > .st-marked {
+  color: var(--st-on-fill);
+}
+
 /* Icons that change their shape (src/glyph.rs), as large as the icons of GTK */
 
 .st-ui st-glyph {

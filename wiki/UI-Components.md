@@ -75,6 +75,11 @@ A control changes its shape instead of being swapped for another one. All of the
 - **Sidebar** (`Glide`): the same for the picked row of a list.
 - **Number** (`number`): a field with _less_ and _more_ side by side at its end. They go on while they are held and stop
   at the limits. The arrow keys and scrolling work as in GTK's field, so Tab stops only there.
+- **Password** (`Password`): dots that pop in, glide along with the text and are counted at the end. Toward an edge they
+  get smaller, step by step with how many more are behind it. The text stays in GTK's own entry with its protected
+  memory. Only its length is read. When the eye opens, the dots fade out and the letters fade in. `set_needed` shows a
+  small ring for each character that is still missing, exactly where its dot will be. The page says it in words too, as
+  screen readers don't hear the rings. While the letters show, the rings come right after them.
 - **What opens below the visible area** (`Unfold`, so sections and messages too): the area scrolls along until all of it
   shows, with what it belongs to always in view. If that is out of view, the area stays where the user is.
 - **Everything to type in** (`Field`): once it has the focus, an outline closes around it. Texts, numbers, passwords,

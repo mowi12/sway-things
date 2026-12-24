@@ -15,7 +15,7 @@ use sway_things_ui::number::{Names, number};
 use sway_things_ui::style::{ROOT, Sheet};
 use sway_things_ui::tokens::Wishes;
 use sway_things_ui::{
-    Glide, Glyph, Message, Pages, Segments, Switch, Unfold, WaitButton, glyph, tabs,
+    Glide, Glyph, Message, Pages, Password, Segments, Switch, Unfold, WaitButton, glyph, tabs,
 };
 
 /// Long enough for every movement to end.
@@ -443,6 +443,43 @@ fn check_list_keys() -> Outcome {
     Ok(())
 }
 
+/// A password is hidden until its eye is clicked, and its characters are counted.
+fn check_password() -> Outcome {
+    let password = Password::new();
+    password.entry().set_text("correct horse");
+    let window = shown(&password)?;
+    let find = |class: &str| {
+        let mut part = password.first_child();
+        while let Some(widget) = part {
+            if widget.has_css_class(class) {
+                return Some(widget);
+            }
+            part = widget.next_sibling();
+        }
+        None
+    };
+    let text = password
+        .entry()
+        .first_child()
+        .and_downcast::<gtk::Text>()
+        .ok_or("  no text")?;
+    let count = find("st-count").and_downcast::<gtk::Label>();
+    ensure(
+        count.is_some_and(|count| count.text() == "13"),
+        "the characters aren't counted",
+    )?;
+    ensure(!text.property::<bool>("visibility"), "it isn't hidden")?;
+    ensure(password.has_css_class("hidden"), "it doesn't look hidden")?;
+    let eye = find("st-eye")
+        .and_downcast::<gtk::ToggleButton>()
+        .ok_or("  no eye")?;
+    eye.set_active(true);
+    ensure(text.property::<bool>("visibility"), "it isn't shown")?;
+    ensure(!password.has_css_class("hidden"), "it still looks hidden")?;
+    window.destroy();
+    Ok(())
+}
+
 /// When a tab shows a page that ends below the area, it scrolls: to the end of the page, or as far
 /// as the tabs stay in view.
 fn check_tabs_scroll() -> Outcome {
@@ -655,6 +692,10 @@ pub(crate) fn check_components() -> Vec<(String, Outcome)> {
         (
             "components: the keys of a list".to_owned(),
             check_list_keys(),
+        ),
+        (
+            "components: a password that is counted and shown".to_owned(),
+            check_password(),
         ),
         (
             "components: tabs and an icon that move".to_owned(),
