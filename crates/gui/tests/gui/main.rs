@@ -121,6 +121,7 @@ use sway_things_gui::widgets::{
     SoundServer, TestArea,
 };
 use sway_things_gui::window::{NARROW_WIDTH, Window};
+use sway_things_ui::Switch;
 
 use self::about::*;
 use self::apps_autostart::*;

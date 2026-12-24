@@ -26,8 +26,8 @@ use sway_things_ui::tile;
 use sway_things_ui::tokens::Wishes;
 use sway_things_ui::{
     Check, Code, ColorPicker, DatePicker, Field, FontPicker, Glide, Glyph, Message, Meter, Pages,
-    Password, Search, Segments, Shortcut, Sidebar, Slider, Swap, Switch, Unfold, WaitButton,
-    choices, copy_button, glyph, reveal, tabs,
+    Password, Search, Segments, Shortcut, Sidebar, Slider, Swap, Unfold, WaitButton, choices,
+    copy_button, glyph, reveal, tabs,
 };
 
 /// Long enough for every movement to end.
@@ -99,6 +99,24 @@ fn check_instant() -> Outcome {
         switch.state_flags().contains(gtk::StateFlags::CHECKED),
         "it isn't :checked while it is on",
     )?;
+    window.destroy();
+    Ok(())
+}
+
+/// A change the system makes on its own: the switch waits for it without asking for it, and a
+/// click asks for the opposite.
+fn check_expected() -> Outcome {
+    let (switch, asked) = asking();
+    let window = shown(&switch)?;
+    switch.expect(true);
+    is(&switch, (true, false, true), "while the system turns it on")?;
+    ensure(asked.borrow().is_empty(), "it asked for the change itself")?;
+    switch.set_state(true);
+    is(&switch, (true, true, false), "once it is on")?;
+    switch.set_state(false);
+    switch.expect(true);
+    switch.activate();
+    ensure(*asked.borrow() == [false], "a click didn't ask for off")?;
     window.destroy();
     Ok(())
 }
@@ -1634,6 +1652,10 @@ pub(crate) fn check_components() -> Vec<(String, Outcome)> {
         (
             "components: a switch and every answer".to_owned(),
             check_answers(),
+        ),
+        (
+            "components: a switch while the system changes by itself".to_owned(),
+            check_expected(),
         ),
         (
             "components: a switch moves and rests".to_owned(),

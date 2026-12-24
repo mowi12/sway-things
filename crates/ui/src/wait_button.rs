@@ -358,6 +358,11 @@ impl WaitButton {
         self.update_property(&[gtk::accessible::Property::Label(label)]);
     }
 
+    /// What it says, or said before the work began.
+    pub fn text(&self) -> String {
+        self.imp().slot.imp().label.label().into()
+    }
+
     /// Whether the work still runs.
     pub fn is_waiting(&self) -> bool {
         self.imp().slot.imp().waiting.get()

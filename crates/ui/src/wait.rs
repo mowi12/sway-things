@@ -65,6 +65,12 @@ impl Wait {
         self.waiting = true;
     }
 
+    /// The system is on its way to `on` without being asked here.
+    pub fn expect(&mut self, on: bool) {
+        self.wanted = on;
+        self.waiting = true;
+    }
+
     /// The system's answer: it is `on` now. After a failure that is what it was before.
     pub fn settle(&mut self, on: bool) {
         *self = Self::new(on);

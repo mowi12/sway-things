@@ -227,6 +227,15 @@ mod imp {
             }
         }
 
+        pub fn expect(&self, on: bool) {
+            let mut wait = self.wait.get();
+            if !wait.is_waiting() {
+                self.waited.set(Duration::ZERO);
+            }
+            wait.expect(on);
+            self.change(wait);
+        }
+
         /// The answer of the system: ends a wait.
         pub fn settle(&self, on: bool) {
             let mut wait = self.wait.get();
@@ -496,6 +505,12 @@ impl Switch {
             false,
             glib::closure_local!(move |switch: &Self, on: bool| asked(switch, on).is_stop()),
         )
+    }
+
+    /// Shows that something else is turning it `on` or off right now, without asking for it.
+    /// [`Switch::set_state`] ends that wait too.
+    pub fn expect(&self, on: bool) {
+        self.imp().expect(on);
     }
 
     /// Whether it asks for frames now: only while something moves or it waits.
