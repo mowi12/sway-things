@@ -103,6 +103,11 @@ A control changes its shape instead of being swapped for another one. All of the
 - **Icons** (`Glyph`): an eye that opens, a chevron that turns, a loudspeaker, the strength of a Wi-Fi, a battery,
   recording, a reset, a plus that becomes a cross, a magnifying glass that becomes one too, and a pen that becomes a
   tick. `copy_button` draws a tick once something was copied.
+- **A color** (`color_button` with a `ColorPicker`): ready colors, a field with a slider for the hue and one for how
+  opaque it is, and the code to type or to copy, as Hex, RGB or HSL. Any of the three can be typed at any time, also
+  `36f` or `47 116 208`. It changes the setting at once. The color from before is the small part beside the new one, and
+  one click brings it back. The button writes the color like the picker does. While the picker is open, the button only
+  gets wider.
 - **A search** (`Search`): an outline closes around it once it has the focus, and its glass becomes the cross that
   clears it. It can go through examples of what can be found, once when it comes into view and again when the pointer
   comes to it. The rest is GTK's own search entry. `reveal` leads to a result: it brings the row to the middle of its
@@ -248,7 +253,8 @@ has a 1 px outline. While Identify runs, the tiles get a 3 px ring.
   together; chips only as filters over a grid.
 - **Levels:** a `LevelBar` for an amount, a `ProgressBar` for the progress of a task, a bar of its own only where the
   color carries meaning (toner and ink).
-- **Pickers:** GTK's color, font, date and emoji pickers and spin buttons as they come, without CSS of our own.
+- **Pickers:** GTK's color, font, date and emoji pickers and spin buttons as they come, without CSS of our own, until
+  the pages use [those of `crates/ui`](#controls-that-show-their-change).
 - **Loading:** a spinner always comes with text that names the step; inside a button it replaces the icon, never the
   label.
 

@@ -84,6 +84,107 @@ tooltip > box > .st-tip.st-appear {
   animation: st-key-comes var(--st-lead) ease-out;
 }
 
+/* A color to pick, and the button that shows it (src/color_picker.rs) */
+
+.st-ui st-swatch {
+  color: var(--st-text);
+  min-height: 28px;
+  min-width: 28px;
+}
+
+.st-ui button.st-sample {
+  background-color: transparent;
+  border-color: transparent;
+  border-radius: 9px;
+  min-height: 0;
+  min-width: 0;
+  padding: 0;
+}
+
+.st-ui button.st-sample:hover {
+  transform: scale(1.12);
+}
+
+.st-ui button.st-sample:active {
+  transform: scale(0.94);
+}
+
+.st-ui .st-color-picker {
+  border-spacing: 12px;
+  padding: 8px;
+}
+
+.st-ui .st-color-picker grid.st-ready {
+  border-spacing: 8px;
+}
+
+.st-ui st-color-field {
+  border-radius: 10px;
+  outline: 2px solid transparent;
+  outline-offset: 7px;
+  transition: outline-color var(--st-state), outline-offset var(--st-state);
+  min-height: 150px;
+  min-width: 280px;
+}
+
+.st-ui st-color-field:focus-visible {
+  outline: 2px solid var(--st-ink);
+  outline-offset: 2px;
+}
+
+.st-ui st-shade > scale {
+  padding: 0;
+}
+
+.st-ui st-shade > scale > trough,
+.st-ui st-shade > scale > trough > highlight {
+  background-color: transparent;
+}
+
+.st-ui st-shade > scale > trough > slider {
+  background-color: transparent;
+  box-shadow: inset 0 0 0 3px white, 0 0 0 1px rgb(0 0 0 / 0.28);
+}
+
+.st-ui st-shade > scale > trough > slider:hover,
+.st-ui st-shade > scale > trough > slider:active {
+  box-shadow: inset 0 0 0 4px white, 0 0 0 1px rgb(0 0 0 / 0.28);
+}
+
+/* Before and now: one shape, whose larger part is the new color */
+.st-ui .st-color-picker button.st-before:hover,
+.st-ui .st-color-picker button.st-before:active {
+  filter: brightness(1.12);
+  transform: none;
+}
+
+.st-ui .st-color-picker button.st-before st-swatch {
+  min-height: var(--st-control-height);
+  min-width: 20px;
+}
+
+.st-ui .st-color-picker st-swatch.st-now {
+  min-height: var(--st-control-height);
+  min-width: 44px;
+}
+
+.st-ui .st-color-picker entry.st-code {
+  font-family: monospace;
+}
+
+.st-ui menubutton.st-color-button > button {
+  padding: 4px 12px 4px 6px;
+}
+
+.st-ui menubutton.st-color-button > button label {
+  font-family: monospace;
+}
+
+.st-ui menubutton.st-color-button > button st-swatch {
+  min-height: 22px;
+  min-width: 22px;
+}
+
 /* A filter (src/tip.rs) */
 
 .st-ui button.st-chip {

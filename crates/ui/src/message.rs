@@ -372,6 +372,11 @@ impl Message {
         buttons.set_visible(true);
     }
 
+    /// Has the text wrap at the width of what is around, instead of asking for more.
+    pub(crate) fn keep_narrow(&self) {
+        self.imp().text.set_max_width_chars(1);
+    }
+
     /// Adds a button that closes it, which `label` names.
     pub fn set_closable(&self, label: &str) {
         let close = &self.imp().close;

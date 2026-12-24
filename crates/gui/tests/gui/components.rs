@@ -13,6 +13,7 @@ use gtk::glib::translate::IntoGlib as _;
 use sway_things_core::command::Color;
 use sway_things_ui::ask::{Question, ask};
 use sway_things_ui::code::Language;
+use sway_things_ui::color_picker;
 use sway_things_ui::message::{Kind, Placement};
 use sway_things_ui::name;
 use sway_things_ui::number::{Names, number};
@@ -20,8 +21,9 @@ use sway_things_ui::style::{ROOT, Sheet};
 use sway_things_ui::tile;
 use sway_things_ui::tokens::Wishes;
 use sway_things_ui::{
-    Check, Code, Field, Glide, Glyph, Message, Meter, Pages, Password, Search, Segments, Shortcut,
-    Slider, Swap, Switch, Unfold, WaitButton, choices, copy_button, glyph, reveal, tabs,
+    Check, Code, ColorPicker, Field, Glide, Glyph, Message, Meter, Pages, Password, Search,
+    Segments, Shortcut, Slider, Swap, Switch, Unfold, WaitButton, choices, copy_button, glyph,
+    reveal, tabs,
 };
 
 /// Long enough for every movement to end.
@@ -461,6 +463,83 @@ fn with_class<T: IsA<gtk::Widget>>(widget: &impl IsA<gtk::Widget>, class: &str) 
         .filter(|part| part.has_css_class(class))
         .filter_map(|part| part.downcast().ok())
         .collect()
+}
+
+/// A color is picked with a click or typed, what is no color changes nothing, and the one from
+/// before is a click away.
+fn check_color_picker() -> Outcome {
+    let (red, blue) = (Color::rgb(0xd0, 0x20, 0x20), Color::rgb(0x20, 0x40, 0xd0));
+    let names = color_picker::Names {
+        shade: "Shade",
+        hue: "Hue",
+        opacity: "Opacity",
+        code: "Code",
+        before: "Before",
+        copy: "Copy",
+        copied: "Copied",
+        format: "Format",
+        screen: "From the Screen",
+    };
+    let picker = ColorPicker::new(names, &[("Red", red)], blue);
+    let told: Rc<RefCell<Vec<Color>>> = Rc::default();
+    let list = Rc::clone(&told);
+    picker.connect_changed(move |color| list.borrow_mut().push(color));
+    let button = color_picker::color_button(&picker, "Color");
+    let window = shown(&button)?;
+    button.popup();
+    settle(&picker)?;
+    let samples = with_class::<gtk::Button>(&picker, "st-sample");
+    let [ready, before] = samples.as_slice() else {
+        return Err(format!("  {} colors to click", samples.len()));
+    };
+    let code = with_class::<gtk::Entry>(&picker, "st-code");
+    let code = code.first().ok_or("  no field for the code")?;
+    let formats = parts(&picker)
+        .into_iter()
+        .find_map(|part| part.downcast::<Segments>().ok())
+        .ok_or("  no choice of the format")?;
+    formats.pick(1);
+    ensure(code.text() == "rgb(32, 64, 208)", "it isn't written as RGB")?;
+    let says = || with_type::<Swap>(&button).first().map(Swap::text);
+    ensure(
+        says().as_deref() == Some("rgb(32, 64, 208)"),
+        "the button writes it in another way",
+    )?;
+    formats.pick(0);
+    ensure(
+        says().as_deref() == Some("#2040d0"),
+        "the button stays at RGB",
+    )?;
+    settle(&picker)?;
+    let popover = button.popover().ok_or("  no menu")?;
+    let (points, end) = popover.pointing_to();
+    ensure(
+        points && end.x() + end.width() == button.width(),
+        "the menu isn't at the end of its button",
+    )?;
+    ready.emit_clicked();
+    ensure(
+        says().as_deref() == Some("#d02020"),
+        "the button stays blue",
+    )?;
+    ensure(picker.color() == red, "a click doesn't pick the color")?;
+    ensure(code.text() == "#d02020", "the code is another one")?;
+    code.set_text("3c6");
+    let green = Color::rgb(0x33, 0xcc, 0x66);
+    ensure(picker.color() == green, "a typed color isn't taken")?;
+    code.set_text("3c6x");
+    ensure(picker.color() == green, "it takes what is no color")?;
+    ensure(code.has_css_class("error"), "it doesn't say that")?;
+    before.emit_clicked();
+    ensure(picker.color() == blue, "there is no way back")?;
+    ensure(!code.has_css_class("error"), "the error stays")?;
+    let told = told.borrow().clone();
+    ensure(
+        told == [red, green, blue],
+        &format!("it told about {told:?}"),
+    )?;
+    window.destroy();
+    Ok(())
 }
 
 /// The first controller of `widget` of one type.
@@ -1257,6 +1336,10 @@ pub(crate) fn check_components() -> Vec<(String, Outcome)> {
         (
             "components: a slider whose mark holds its handle".to_owned(),
             check_mark(),
+        ),
+        (
+            "components: a color that is clicked or typed".to_owned(),
+            check_color_picker(),
         ),
         (
             "components: a question with one answer".to_owned(),
