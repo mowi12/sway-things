@@ -8,7 +8,7 @@
 //!   warning levels, the workspaces of every display, the window title's length; for a command
 //!   of the user's, the program, its arguments, how often it runs and a test run ([`script`]);
 //!   else the format with what it shows.
-//! - **Advanced** (an expander): every option the catalog knows as a field (format strings with
+//! - **Advanced** (folded): every option the catalog knows as a field (format strings with
 //!   what they show, numbers checked against their range, choices with waybar's default first),
 //!   and the options it doesn't know as JSON, kept as they are.
 //!
@@ -26,6 +26,7 @@ use serde_json::{Map, Number, Value as Json};
 use sway_things_core::bar::catalog::{self, Kind, Opt};
 use sway_things_core::bar::groups::{self, Drawer};
 use sway_things_core::bar::is_module_name;
+use sway_things_ui::Folding;
 use sway_things_ui::{Radio, Switch};
 
 use super::preview::{item_title, now};
@@ -258,10 +259,9 @@ fn build(ctx: &Rc<Ctx>, anchor: &gtk::Widget, name: &str, add_to: Option<&'stati
     advanced.add_css_class("st-bar-advanced");
     let form = Rc::new(form(&advanced, &definition, name, name_entry));
     let basic = basic(&content, &form, name);
-    let expander = crate::widgets::collapse::expander(tr(msg!("Advanced: every option")));
-    expander.set_child(Some(&advanced));
-    expander.set_expanded(!basic);
-    content.append(&expander);
+    let folding = Folding::new(tr(msg!("Advanced: every option")), &advanced);
+    folding.set_open(!basic);
+    content.append(&folding);
     content.append(&message::wrap(message::Kind::Error, &form.error));
     let scrolled = gtk::ScrolledWindow::new();
     scrolled.set_hscrollbar_policy(gtk::PolicyType::Never);

@@ -50,6 +50,7 @@ use crate::model::Model;
 use crate::style;
 use crate::widgets::list::{list_row, section_list};
 use sway_things_core::notifications::Daemon;
+use sway_things_ui::Folding;
 
 /// The widest a page's content gets, in pixels, with its margins.
 pub const MAXIMUM_WIDTH: i32 = 760;
@@ -243,11 +244,10 @@ impl PageView {
                         tr(setting.section()),
                         std::mem::take(&mut first),
                     );
-                    let heading = new.header.clone().upcast::<gtk::Widget>();
+                    let whole = new.folding.clone().upcast::<gtk::Widget>();
                     let list = section_list(tr(setting.section()));
-                    body.append(&new.header);
-                    body.append(&new.body);
-                    join_device_group(&mut groups, kind, heading, &list, &new.body);
+                    body.append(&new.folding);
+                    join_device_group(&mut groups, kind, whole, &list, &new.body);
                     new.body.append(&list);
                     sections.push(new);
                     section = Some((setting.section(), list.clone()));
@@ -373,8 +373,8 @@ impl PageView {
             .map(|section| {
                 (
                     section.id.clone(),
-                    section.header.clone(),
-                    section.expanded.get(),
+                    section.folding.head().clone(),
+                    section.folding.is_open(),
                 )
             })
             .collect()
@@ -423,17 +423,11 @@ impl PageView {
             Some(group) => group.button().clone().upcast::<gtk::Widget>(),
             None => row.clone().upcast(),
         };
-        // A collapsed section counts as shown: pointing to the row opens it.
-        let sections = self.imp().sections.borrow();
-        let collapsible = |widget: &gtk::Widget| {
-            sections.iter().any(|section| {
-                section.offered.get() && section.body.upcast_ref::<gtk::Widget>() == widget
-            })
-        };
+        // A collapsed section is visible like the row in it, which pointing to it unfolds.
         let mut widget = Some(start);
         while let Some(shown) = widget {
             // Each widget's own `visible`: `is_visible` would also ask its parents.
-            if !shown.get_visible() && !collapsible(&shown) {
+            if !shown.get_visible() {
                 return None;
             }
             if shown == *self.upcast_ref::<gtk::Widget>() {
@@ -469,7 +463,7 @@ impl PageView {
             .iter()
             .find(|section| row.is_ancestor(&section.body))
         {
-            section.show(true);
+            section.folding.set_open_at_once(true);
         }
         if let Some(group) = self.group_of(row) {
             group.expand_at_once();
@@ -560,7 +554,7 @@ impl PageView {
             .iter()
             .find(|section| row.is_ancestor(&section.body))
         {
-            section.show(true);
+            section.folding.set_open_at_once(true);
         }
         self.tint(&row);
         if let Some(old) = imp.pointing.take() {
@@ -632,7 +626,7 @@ impl PageView {
             .iter()
             .find(|section| widget.is_ancestor(&section.body))
         {
-            section.show(true);
+            section.folding.set_open_at_once(true);
         }
         if let Some(old) = imp.pointing.take() {
             old.remove();
@@ -720,8 +714,7 @@ fn arrangement_section(
     section.body.append(arrangement.widget());
     // Ctrl+Z goes back to the arrangement before, wherever the focus is on the page.
     body.add_controller(arrangement.canvas().undo_shortcut());
-    body.append(&section.header);
-    body.append(&section.body);
+    body.append(&section.folding);
     sections.push(section);
     arrangement
 }
@@ -738,21 +731,19 @@ pub(super) fn brightness_section(model: &Model, body: &gtk::Box, first: bool) ->
         first,
     );
     section.body.append(&brightness::panel());
-    body.append(&section.header);
-    body.append(&section.body);
+    body.append(&section.folding);
     section
 }
 
-/// The "Color presets" section at the top of the Windows page: a palette for every window
+/// The "Color Presets" section at the top of the Windows page: a palette for every window
 /// color in one click.
 pub(super) fn window_presets_section(model: &Model, body: &gtk::Box, first: bool) -> Section {
-    let title = msg!("Color presets");
+    let title = msg!("Color Presets");
     let section = Section::new(model, Page::Windows, title.msgid(), tr(title), first);
     section
         .body
         .append(super::window_presets::WindowPresets::new(model).widget());
-    body.append(&section.header);
-    body.append(&section.body);
+    body.append(&section.folding);
     section
 }
 
@@ -778,8 +769,7 @@ pub(super) fn dnd_section(
                 show(daemon);
             }
         }));
-    body.append(&section.header);
-    body.append(&section.body);
+    body.append(&section.folding);
     sections.push(section);
     shown
 }
@@ -864,8 +854,7 @@ fn shortcuts_section(model: &Model, body: &gtk::Box, first: bool) -> Section {
         first,
     );
     section.body.append(ShortcutList::new(model).widget());
-    body.append(&section.header);
-    body.append(&section.body);
+    body.append(&section.folding);
     section
 }
 
@@ -882,18 +871,16 @@ fn gestures_section(model: &Model, body: &gtk::Box) -> Section {
     section
         .body
         .append(super::shortcuts::GestureList::new(model).widget());
-    body.append(&section.header);
-    body.append(&section.body);
+    body.append(&section.folding);
     section
 }
 
-/// The "Test area" section of Mouse & Touchpad, to try the pointer and scroll settings.
+/// The "Test Area" section of Mouse & Touchpad, to try the pointer and scroll settings.
 fn test_area_section(model: &Model, body: &gtk::Box) -> Section {
-    let title = msg!("Test area");
+    let title = msg!("Test Area");
     let section = Section::new(model, Page::MouseTouchpad, title.msgid(), tr(title), false);
     section.body.append(&TestArea::new());
-    body.append(&section.header);
-    body.append(&section.body);
+    body.append(&section.folding);
     section
 }
 
@@ -904,18 +891,17 @@ fn links_section(model: &Model, page: Page, body: &gtk::Box) -> Option<Section> 
     let list = super::links::list(page, tr(title))?;
     let section = Section::new(model, page, title.msgid(), tr(title), false);
     section.body.append(&list);
-    body.append(&section.header);
-    body.append(&section.body);
+    body.append(&section.folding);
     Some(section)
 }
 
-/// Adds a new section, with its `heading` and `list`, to the open group of the input type
+/// Adds a new section, the `whole` of it and its `list`, to the open group of the input type
 /// `kind`, or starts a group for it (with its hint in `body`); a section of settings for the
 /// whole session closes the open group.
 fn join_device_group(
     groups: &mut Vec<DeviceGroup>,
     kind: Option<InputType>,
-    heading: gtk::Widget,
+    whole: gtk::Widget,
     list: &gtk::ListBox,
     body: &gtk::Box,
 ) {
@@ -923,12 +909,12 @@ fn join_device_group(
         .last_mut()
         .filter(|group| group.open && Some(group.kind) == kind);
     match (open, kind) {
-        (Some(group), _) => group.sections.push((heading, list.clone())),
+        (Some(group), _) => group.sections.push((whole, list.clone())),
         (None, Some(kind)) => {
             if let Some(last) = groups.last_mut() {
                 last.open = false;
             }
-            let group = DeviceGroup::new(kind, heading, list);
+            let group = DeviceGroup::new(kind, whole, list);
             body.append(&group.hint);
             groups.push(group);
         }
@@ -1055,85 +1041,45 @@ fn setting_name(setting: &Setting) -> String {
     }
 }
 
-/// A section of a page: a header with its title and a chevron, which collapses and expands the
-/// body below it (a click, `Enter` or `Space`). The model remembers the choice.
+/// A section of a page: its title, and the body below it that a click on the title folds away and
+/// unfolds again. The model remembers the choice.
 #[derive(Debug, Clone)]
 pub(crate) struct Section {
     /// The id of the section (from its English title), as the model stores it.
     id: String,
-    header: gtk::Button,
-    chevron: gtk::Image,
+    folding: Folding,
     body: gtk::Box,
-    /// Whether it is expanded, also while it isn't offered.
-    expanded: Rc<Cell<bool>>,
-    /// Whether the page has it at the moment.
-    offered: Rc<Cell<bool>>,
 }
 
 impl Section {
     /// The section titled `title` (the English source title, for its id) and `shown` (the title
-    /// as shown) on `page`, collapsed if the model says so. The first one on a page has no space
+    /// as shown) on `page`, folded if the model says so. The first one on a page has no space
     /// above it.
     fn new(model: &Model, page: Page, title: &str, shown: &str, first: bool) -> Self {
-        let label = gtk::Label::builder()
-            .label(shown.to_uppercase())
-            .xalign(0.0)
-            .hexpand(true)
-            .build();
-        label.add_css_class("st-section-heading");
-        let chevron = gtk::Image::from_icon_name("pan-down-symbolic");
-        chevron.add_css_class(style::DIM);
-        let content = gtk::Box::new(gtk::Orientation::Horizontal, 6);
-        content.append(&label);
-        content.append(&chevron);
-        let header = gtk::Button::builder()
-            .child(&content)
-            .css_classes(["flat", "st-section-header"])
-            .build();
-        if first {
-            header.add_css_class("st-first");
-        }
-        header.update_property(&[gtk::accessible::Property::Label(shown)]);
         let body = gtk::Box::new(gtk::Orientation::Vertical, 0);
-        let section = Self {
-            id: ui_state::section_id(title),
-            header,
-            chevron,
-            body,
-            expanded: Rc::default(),
-            offered: Rc::new(Cell::new(true)),
-        };
-        section.show(!model.is_collapsed(page, &section.id));
-        let toggled = section.clone();
-        section.header.connect_clicked(glib::clone!(
+        let folding = Folding::section(shown, &body);
+        folding.add_css_class("st-page-section");
+        if first {
+            folding.add_css_class("st-first");
+        }
+        let id = ui_state::section_id(title);
+        folding.set_open_at_once(!model.is_collapsed(page, &id));
+        let of = id.clone();
+        folding.connect_turned(glib::clone!(
             #[weak]
             model,
-            move |_| {
-                let expanded = !toggled.expanded.get();
-                toggled.show(expanded);
-                model.set_collapsed(page, &toggled.id, !expanded);
+            move |_, open, by_user| {
+                // A link unfolds a section for the moment, which isn't the user's choice.
+                if by_user {
+                    model.set_collapsed(page, &of, !open);
+                }
             }
         ));
-        section
+        Self { id, folding, body }
     }
 
-    /// Shows the body if `expanded`, otherwise only the header.
-    fn show(&self, expanded: bool) {
-        self.expanded.set(expanded);
-        self.body.set_visible(expanded && self.offered.get());
-        self.chevron.set_icon_name(Some(if expanded {
-            "pan-down-symbolic"
-        } else {
-            "pan-end-symbolic"
-        }));
-        self.header
-            .update_state(&[gtk::accessible::State::Expanded(Some(expanded))]);
-    }
-
-    /// Puts it on the page if `offered`, as expanded as it was, or takes it away.
+    /// Puts it on the page if `offered`, as folded as it was, or takes it away.
     fn offer(&self, offered: bool) {
-        self.offered.set(offered);
-        self.header.set_visible(offered);
-        self.body.set_visible(offered && self.expanded.get());
+        self.folding.set_visible(offered);
     }
 }

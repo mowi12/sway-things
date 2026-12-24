@@ -155,7 +155,10 @@ pub(crate) fn check_xkb_options() -> Outcome {
     )?;
 
     let browser = widget::<OptionBrowser>(&window)?;
-    browser.expander().set_expanded(true);
+    browser
+        .folding()
+        .ok_or("  the browser has nothing to unfold")?
+        .set_open(true);
     if let Some(check) = browser.check("compose:ralt") {
         check.set_active(true);
         wait_for_model(&fixture.model)?;

@@ -591,7 +591,7 @@ pub(crate) fn check_shortcut_clicks() -> Outcome {
         "  the dialog of a binding of the user's can't change it",
     )?;
     ensure(
-        !dialog.details().is_expanded(),
+        !dialog.details().is_open(),
         "  the details of a binding that can be changed are expanded",
     )?;
     // A click on the field listens; holding Super lists the keys in use with it.
@@ -842,7 +842,7 @@ pub(crate) fn check_shortcut_read_only() -> Outcome {
             && !dialog.save_button().is_visible()
             && !dialog.remove_button().is_visible()
             && !dialog.capture_button().can_target()
-            && dialog.details().is_expanded(),
+            && dialog.details().is_open(),
         "  the dialog of a binding that can't be changed offers to change it",
     )?;
     dialog.window().close();
@@ -925,7 +925,7 @@ pub(crate) fn check_shortcut_screen(screenshots: Option<&Path>, scheme: &str) ->
     // A binding that clashes, with its details open.
     let index = binding_row(&fixture.model, "Super+F")?;
     let dialog = editor(&fixture, &window, Some(index));
-    dialog.details().set_expanded(true);
+    dialog.details().set_open(true);
     problems.push_str(&shot(&dialog, "shortcut-clash")?);
     dialog.window().close();
     // A new shortcut while Super is held: the keys in use with it.

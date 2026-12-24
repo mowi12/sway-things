@@ -16,6 +16,7 @@ use gtk::glib;
 use gtk::prelude::*;
 use gtk::subclass::prelude::*;
 use sway_things_core::registry::Value;
+use sway_things_ui::Folding;
 use sway_things_ui::{Check, Radio, Switch};
 
 use super::SettingRow;
@@ -295,7 +296,7 @@ struct OptionCheck {
 /// A group of the browser.
 #[derive(Debug)]
 struct Group {
-    expander: gtk::Expander,
+    folding: Folding,
     label: String,
     /// The "None" choice of a group whose options exclude each other.
     none: Option<Radio>,
@@ -308,6 +309,8 @@ mod imp {
     use gtk::prelude::*;
     use gtk::subclass::prelude::*;
 
+    use sway_things_ui::Folding;
+
     use crate::model::Model;
     use crate::widgets::SettingRow;
 
@@ -315,7 +318,7 @@ mod imp {
     pub struct OptionBrowser {
         pub(super) row: OnceCell<SettingRow>,
         pub(super) model: OnceCell<Model>,
-        pub(super) expander: gtk::Expander,
+        pub(super) folding: OnceCell<Folding>,
         pub(super) search: gtk::SearchEntry,
         pub(super) groups_box: gtk::Box,
         pub(super) groups: RefCell<Vec<super::Group>>,
@@ -379,20 +382,18 @@ impl OptionBrowser {
         content.append(&imp.search);
         content.append(&imp.groups_box);
 
-        let title = gtk::Label::new(Some(tr(msg!("All XKB options"))));
-        title.add_css_class("st-row-title");
-        imp.expander.set_label_widget(Some(&title));
-        imp.expander.set_child(Some(&content));
-        imp.expander.connect_expanded_notify(glib::clone!(
+        let folding = Folding::new(tr(msg!("All XKB options")), &content);
+        folding.connect_turned(glib::clone!(
             #[weak]
             browser,
-            move |expander| {
-                if expander.is_expanded() {
+            move |_, open, _| {
+                if open {
                     browser.build_groups();
                 }
             }
         ));
-        imp.expander.set_parent(&browser);
+        folding.set_parent(&browser);
+        crate::cell::init(&imp.folding, folding);
 
         follow(
             model,
@@ -406,9 +407,9 @@ impl OptionBrowser {
         browser
     }
 
-    /// The expander that opens the browser.
-    pub fn expander(&self) -> &gtk::Expander {
-        &self.imp().expander
+    /// The part that unfolds into the browser.
+    pub fn folding(&self) -> Option<&Folding> {
+        self.imp().folding.get()
     }
 
     /// The check button of the option `name`, once the browser was opened.
@@ -469,11 +470,10 @@ impl OptionBrowser {
                     group: index,
                 });
             }
-            let expander = crate::widgets::collapse::expander(group.item.shown());
-            expander.set_child(Some(&list));
-            imp.groups_box.append(&expander);
+            let folding = Folding::new(group.item.shown(), &list);
+            imp.groups_box.append(&folding);
             groups.push(Group {
-                expander,
+                folding,
                 label: format!("{}\n{}", group.item.label(), group.item.shown()).to_lowercase(),
                 none,
             });
@@ -582,9 +582,9 @@ impl OptionBrowser {
                 check.check.widget().set_visible(shown);
                 any |= shown;
             }
-            group.expander.set_visible(any);
+            group.folding.set_visible(any);
             if !query.is_empty() && any {
-                group.expander.set_expanded(true);
+                group.folding.set_open(true);
             }
         }
     }

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-24 18:59+0100\n"
+"POT-Creation-Date: 2026-12-24 19:41+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -15311,6 +15311,7 @@ msgid "Clear the search"
 msgstr ""
 
 #: crates/gui/src/widgets/generated.rs
+#: crates/gui/src/widgets/page_view/about.rs
 msgid "Generated Config"
 msgstr ""
 
@@ -16576,12 +16577,12 @@ msgstr ""
 msgid "Arrangement"
 msgstr ""
 
-#: crates/gui/src/widgets/page_view.rs crates/gui/src/widgets/window_presets.rs
-msgid "Color presets"
+#: crates/gui/src/widgets/page_view.rs
+msgid "Color Presets"
 msgstr ""
 
 #: crates/gui/src/widgets/page_view.rs
-msgid "Test area"
+msgid "Test Area"
 msgstr ""
 
 #: crates/gui/src/widgets/page_view.rs
@@ -19494,6 +19495,10 @@ msgstr ""
 
 #: crates/gui/src/widgets/window_presets.rs
 msgid "Set every window color below to a known palette at once"
+msgstr ""
+
+#: crates/gui/src/widgets/window_presets.rs
+msgid "Color presets"
 msgstr ""
 
 #: crates/gui/src/widgets/window_presets.rs

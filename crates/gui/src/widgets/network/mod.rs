@@ -553,8 +553,7 @@ impl NetworkPage {
         imp.off.set_visible(false);
         imp.controls.append(&imp.off);
 
-        imp.known_heading
-            .set_label(&tr(msg!("Known Networks")).to_uppercase());
+        imp.known_heading.set_label(tr(msg!("Known Networks")));
         style_heading(&imp.known_heading, false);
         imp.controls.append(&imp.known_heading);
         section(&imp.known, tr(msg!("Known Networks")));
@@ -599,8 +598,7 @@ impl NetworkPage {
         hint(&imp.others_hint);
         imp.controls.append(&imp.others_hint);
 
-        imp.wired_heading
-            .set_label(&tr(msg!("Wired")).to_uppercase());
+        imp.wired_heading.set_label(tr(msg!("Wired")));
         style_heading(&imp.wired_heading, false);
         imp.controls.append(&imp.wired_heading);
         section(&imp.wired, tr(msg!("Wired")));

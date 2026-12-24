@@ -27,6 +27,7 @@ use sway_things_core::scanners::{
     Canceler, Error as ScanError, Format, ModeKind, Options, Progress, Request, Sane, SaveAs,
     ScanDir, Scanner, SourceKind, save,
 };
+use sway_things_ui::Folding;
 
 use crate::i18n::{Msg, msg, msg_plural, ntrf, tr, trf, trf_rich};
 use crate::style;
@@ -125,7 +126,7 @@ struct Parts {
     status: gtk::Label,
     progress: Meter,
     error: gtk::Label,
-    details: gtk::Expander,
+    details: Folding,
     details_text: gtk::Label,
     /// The file saved last, with _Open_ and _Show in Folder_.
     saved: gtk::Box,
@@ -230,8 +231,7 @@ impl ScanDialog {
         details_text.set_selectable(true);
         details_text.set_max_width_chars(36);
         details_text.add_css_class("monospace");
-        let details = crate::widgets::collapse::expander(tr(msg!("Details")));
-        details.set_child(Some(&details_text));
+        let details = Folding::new(tr(msg!("Details")), &details_text);
         details.set_visible(false);
         let saved_label = crate::widgets::text::wrapped("");
         saved_label.set_max_width_chars(36);
@@ -1000,7 +1000,7 @@ impl ScanDialog {
         parts.error.set_visible(!text.is_empty());
         parts.details_text.set_text(details);
         parts.details.set_visible(!details.is_empty());
-        parts.details.set_expanded(false);
+        parts.details.set_open_at_once(false);
     }
 
     /// The error shown, and the details; for tests.

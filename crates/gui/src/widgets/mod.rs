@@ -13,7 +13,6 @@ mod bluetooth;
 mod brightness;
 mod capture;
 mod clamp;
-mod collapse;
 pub(crate) mod copy_block;
 mod cursor;
 mod device_selector;

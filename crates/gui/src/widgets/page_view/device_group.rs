@@ -21,7 +21,7 @@ pub(super) struct DeviceGroup {
     pub(super) selector: DeviceSelector,
     /// Shown in place of the rows while there is nothing to set.
     pub(super) hint: gtk::Label,
-    /// The header and the list of each section.
+    /// The whole and the list of each section.
     pub(super) sections: Vec<(gtk::Widget, gtk::ListBox)>,
     pub(super) rows: Vec<SettingRow>,
     /// The groups of settings among the rows, whose summary follows the device too.
@@ -31,9 +31,9 @@ pub(super) struct DeviceGroup {
 }
 
 impl DeviceGroup {
-    /// A group of type `kind` that starts with the section of `heading` and `list`. The selector
+    /// A group of type `kind` that starts with the section `whole` with `list`. The selector
     /// becomes the first row of the list.
-    pub(super) fn new(kind: InputType, heading: gtk::Widget, list: &gtk::ListBox) -> Self {
+    pub(super) fn new(kind: InputType, whole: gtk::Widget, list: &gtk::ListBox) -> Self {
         let selector = DeviceSelector::new(kind);
         list.append(&list_row(&selector));
         let hint = gtk::Label::new(Some(none_connected(kind)));
@@ -45,7 +45,7 @@ impl DeviceGroup {
             kind,
             selector,
             hint,
-            sections: vec![(heading, list.clone())],
+            sections: vec![(whole, list.clone())],
             rows: Vec::new(),
             group_rows: Vec::new(),
             open: true,
@@ -74,7 +74,7 @@ impl DeviceGroup {
         let sections: Vec<(glib::WeakRef<gtk::Widget>, glib::WeakRef<gtk::ListBox>)> = self
             .sections
             .iter()
-            .map(|(heading, list)| (heading.downgrade(), list.downgrade()))
+            .map(|(whole, list)| (whole.downgrade(), list.downgrade()))
             .collect();
         let kind = self.kind;
         let update = glib::clone!(
@@ -95,9 +95,9 @@ impl DeviceGroup {
                     .filter_map(|setting| model.view(setting, None))
                     .any(|view| matches!(view.source, Source::Stored { .. }));
                 let shown = !model.devices_known() || connected || stored;
-                for (index, (heading, list)) in sections.iter().enumerate() {
-                    if let Some(heading) = heading.upgrade() {
-                        heading.set_visible(shown || index == 0);
+                for (index, (whole, list)) in sections.iter().enumerate() {
+                    if let Some(whole) = whole.upgrade() {
+                        whole.set_visible(shown || index == 0);
                     }
                     if let Some(list) = list.upgrade() {
                         list.set_visible(shown);

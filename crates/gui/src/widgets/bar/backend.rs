@@ -18,6 +18,7 @@ use gtk::glib;
 use gtk::prelude::*;
 use sway_things_core::bar::process;
 use sway_things_core::registry::{Value, bar as keys};
+use sway_things_ui::Folding;
 
 use super::preview::item_title;
 use super::{Ctx, follow, status, takeover};
@@ -112,9 +113,8 @@ pub fn card(ctx: &Rc<Ctx>) -> gtk::Box {
     card.append(&head);
     card.append(&takeover::section(ctx));
     let status = status::Status::new(ctx.model());
-    let details = crate::widgets::collapse::expander(tr(msg!("Details")));
+    let details = Folding::new(tr(msg!("Details")), status.widget());
     details.add_css_class("st-bar-details");
-    details.set_child(Some(status.widget()));
     card.append(&details);
     // The state in one line under the program; details open by themselves when something needs
     // the user, once.
@@ -134,7 +134,7 @@ pub fn card(ctx: &Rc<Ctx>) -> gtk::Box {
         if let Some(details) = shown.upgrade() {
             details.set_visible(!lines.is_empty());
             if details_say_more && !opened.replace(true) {
-                details.set_expanded(true);
+                details.set_open(true);
             }
         }
     });

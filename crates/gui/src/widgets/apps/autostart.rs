@@ -25,6 +25,7 @@ use sway_things_core::apps::autostart::{
     self as core_autostart, ENTRIES, Entry, HIDDEN, HandExec, Item, Place, Runner, Starts, XdgEntry,
 };
 use sway_things_core::registry::Value;
+use sway_things_ui::Folding;
 use sway_things_ui::Switch;
 
 use super::dialogs::{self, Details};
@@ -52,7 +53,7 @@ pub struct AutostartList {
     root: gtk::Box,
     list: gtk::ListBox,
     empty: gtk::Label,
-    more: gtk::Expander,
+    more: Folding,
     more_list: gtk::ListBox,
     add: gtk::Button,
     /// What a click on each line of `list` and of `more_list` opens, by index.
@@ -94,9 +95,8 @@ impl AutostartList {
         list::hint(&empty);
         let more_list = list::section_list(tr(msg!("Not Started in This Session")));
         more_list.add_css_class("st-autostart-list");
-        let more = crate::widgets::collapse::expander("");
+        let more = Folding::new("", &more_list);
         more.add_css_class("st-autostart-more");
-        more.set_child(Some(&more_list));
         let root = gtk::Box::new(gtk::Orientation::Vertical, 10);
         root.add_css_class("st-autostart");
         root.append(&bar);
@@ -166,8 +166,8 @@ impl AutostartList {
         &self.add
     }
 
-    /// The expander of the entries that don't start in this session.
-    pub fn more(&self) -> &gtk::Expander {
+    /// The part with the entries that don't start in this session.
+    pub fn more(&self) -> &Folding {
         &self.more
     }
 
@@ -235,13 +235,10 @@ impl AutostartList {
                 .then(|| tr(msg!("Nothing starts with your session yet"))),
         );
         self.more.set_visible(!opens.1.is_empty());
-        crate::widgets::collapse::set_title(
-            &self.more,
-            &trf(
-                msg!("Not started in this session ({count})"),
-                &[("count", &opens.1.len())],
-            ),
-        );
+        self.more.set_title(&trf(
+            msg!("Not started in this session ({count})"),
+            &[("count", &opens.1.len())],
+        ));
     }
 }
 

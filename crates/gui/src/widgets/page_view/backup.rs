@@ -16,6 +16,7 @@ use gtk::prelude::*;
 use gtk::{gio, glib};
 use sway_things_core::registry::{Apply, Page, Registry, Value};
 use sway_things_core::state::{ChangedKey, Difference, State, local_time};
+use sway_things_ui::Folding;
 
 use super::Section;
 use crate::i18n::{Msg, msg, msg_plural, ntrf, tr, trf};
@@ -38,8 +39,7 @@ const LISTED: usize = 12;
 pub(super) fn backup_section(model: &Model, body: &gtk::Box) -> Section {
     let title = msg!("Backup & Restore");
     let section = Section::new(model, Page::About, title.msgid(), tr(title), false);
-    body.append(&section.header);
-    body.append(&section.body);
+    body.append(&section.folding);
     let list = gtk::ListBox::new();
     list.set_selection_mode(gtk::SelectionMode::None);
     list.add_css_class("st-section");
@@ -270,9 +270,8 @@ fn entry_row(
     for line in &lines {
         details.append(&crate::widgets::text::styled(line, &[style::DIM]));
     }
-    let expander = crate::widgets::collapse::expander(&entry.time);
-    expander.set_child(Some(&details));
-    expander.set_hexpand(true);
+    let folding = Folding::new(&entry.time, &details);
+    folding.set_hexpand(true);
     let restore = gtk::Button::with_label(tr(msg!("Restore…")));
     restore.set_valign(gtk::Align::Start);
     let differs = entry
@@ -321,7 +320,7 @@ fn entry_row(
         }
     ));
     let row = gtk::Box::new(gtk::Orientation::Horizontal, 12);
-    row.append(&expander);
+    row.append(&folding);
     row.append(&restore);
     row
 }

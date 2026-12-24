@@ -1227,11 +1227,11 @@ fn check_handover(scheme: &str) -> Outcome {
     let content = window
         .content()
         .ok_or_else(|| "  no content pane".to_owned())?;
-    let details = all::<gtk::Expander>(&content)
+    let details = all::<sway_things_ui::Folding>(&content)
         .into_iter()
-        .find(|expander| expander.has_css_class("st-bar-details"))
+        .find(|folding| folding.has_css_class("st-bar-details"))
         .ok_or_else(|| "  no details".to_owned())?;
-    ensure(details.is_expanded(), "  the details didn't open")?;
+    ensure(details.is_open(), "  the details didn't open")?;
     let said = all_texts(details.upcast_ref()).join("\n");
     ensure(
         said.contains("“Use Sway Things' Bar” above")

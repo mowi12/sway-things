@@ -23,6 +23,7 @@ use sway_things_core::power::Bus;
 use sway_things_core::power::logind::{self, Action};
 use sway_things_core::registry::{ConfigFile, Page, Setting};
 use sway_things_core::sway_outputs::Output;
+use sway_things_ui::Folding;
 
 use crate::i18n::{msg, tr, trf_rich};
 use crate::model::Model;
@@ -229,18 +230,11 @@ impl Ui {
     }
 }
 
-/// Shows or hides the section the notes are in: its list and its header before it.
+/// Shows or hides the section the notes are in.
 fn show_section(notes: &gtk::Box, shown: bool) {
-    let Some(list) = notes.parent().and_then(|item| item.parent()) else {
-        return;
-    };
-    let Some(body) = list.parent() else {
-        return;
-    };
-    if let Some(header) = body.prev_sibling() {
-        header.set_visible(shown);
+    if let Some(section) = notes.ancestor(Folding::static_type()) {
+        section.set_visible(shown);
     }
-    list.set_visible(shown);
 }
 
 /// The notice for a line of the user's config that binds the lid, with how to hand over.
