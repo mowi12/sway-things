@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-24 21:06+0100\n"
+"POT-Creation-Date: 2026-12-24 21:07+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -10643,10 +10643,6 @@ msgstr ""
 
 #: crates/core/src/registry/windows.rs
 msgid "Title bar font"
-msgstr ""
-
-#: crates/core/src/registry/windows.rs
-msgid "Font family and size, e.g. \"monospace 10\""
 msgstr ""
 
 #: crates/core/src/registry/windows.rs

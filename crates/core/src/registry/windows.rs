@@ -8,7 +8,7 @@
 
 use super::read::{self, ReadError};
 use super::{
-    Choice, ConfigFile, Context, Directive, Page, RenderError, Scope, Setting, Value, When,
+    Choice, ConfigFile, Context, Directive, Font, Page, RenderError, Scope, Setting, Value, When,
 };
 use crate::command::window::{
     self, BorderStyle, ClientClass, Gaps, GapsScope, HideEdgeBorders, SmartBorders, SmartGaps,
@@ -828,7 +828,7 @@ pub(super) fn settings() -> Vec<Setting> {
         Setting::text(FONT, Page::Windows, "monospace 10")
             .section(msg!("Title Bars"))
             .title(msg!("Title bar font"))
-            .subtitle(msg!("Font family and size, e.g. \"monospace 10\""))
+            .font(Font::Any)
             .keywords(&[msg!("typeface"), msg!("text size")])
             .sway(
                 Directive::top("font"),
