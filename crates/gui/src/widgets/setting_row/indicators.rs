@@ -171,6 +171,7 @@ impl SettingRow {
         imp.machine.set_active(layer == Some(Layer::Host));
         imp.updating.set(false);
 
+        let before = self.badges();
         while let Some(badge) = imp.badges.first_child() {
             imp.badges.remove(&badge);
         }
@@ -234,6 +235,20 @@ impl SettingRow {
         imp.report
             .replace(found.is_some().then_some(report).flatten());
         imp.badges.set_visible(imp.badges.first_child().is_some());
+        self.fade_new_badges(&before);
+    }
+
+    /// Fades the badges in that weren't there `before`. They are all made anew each time.
+    fn fade_new_badges(&self, before: &[String]) {
+        let badges = &self.imp().badges;
+        let mut badge = badges.first_child().filter(|_| self.is_mapped());
+        for text in self.badges() {
+            let Some(shown) = badge else { break };
+            if !before.contains(&text) {
+                shown.add_css_class("st-fades-in");
+            }
+            badge = shown.next_sibling();
+        }
     }
 
     pub(super) fn show_conflict(&self, line: &UserLine) {
@@ -292,6 +307,7 @@ impl SettingRow {
             button.add_css_class("flat");
             button.add_css_class("st-row-action");
             button.set_visible(false);
+            sway_things_ui::fades_in(button);
             line.append(button);
         }
     }
