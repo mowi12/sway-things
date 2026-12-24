@@ -14,32 +14,32 @@ use super::item::{card, content, label, row};
 /// The groups of the sidebar with their pages, as in the app.
 const GROUPS: [(&str, &str, &[&str]); 6] = [
     (
-        "input-mouse-symbolic",
+        "st-mouse-symbolic",
         "Devices",
         &["Mouse & Touchpad", "Keyboard", "Cursor & Tablet", "Sound"],
     ),
     (
-        "network-wireless-symbolic",
+        "st-wifi-symbolic",
         "Connections",
         &["Network", "Bluetooth", "Printers & Scanners"],
     ),
     (
-        "video-display-symbolic",
+        "st-monitor-symbolic",
         "Screens",
         &["Displays", "Workspaces", "Wallpaper", "Night Light"],
     ),
     (
-        "preferences-desktop-appearance-symbolic",
+        "st-palette-symbolic",
         "Appearance",
         &["Windows", "Apps Look & Feel", "Bar"],
     ),
     (
-        "user-desktop-symbolic",
+        "st-app-window-symbolic",
         "Desktop",
         &["Window Behavior", "Keyboard Shortcuts", "Notifications"],
     ),
     (
-        "emblem-system-symbolic",
+        "st-settings-symbolic",
         "System",
         &["Power & Battery", "Lock Screen", "Region & Time", "About"],
     ),

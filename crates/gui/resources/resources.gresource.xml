@@ -5,8 +5,14 @@ SPDX-License-Identifier: GPL-3.0-or-later
 -->
 <gresources>
   <gresource prefix="/io/github/mowi12/SwayThings">
+    <file preprocess="xml-stripblanks">icons/scalable/actions/st-app-window-symbolic.svg</file>
     <file preprocess="xml-stripblanks">icons/scalable/actions/st-bug-symbolic.svg</file>
     <file preprocess="xml-stripblanks">icons/scalable/actions/st-code-symbolic.svg</file>
     <file preprocess="xml-stripblanks">icons/scalable/actions/st-globe-symbolic.svg</file>
+    <file preprocess="xml-stripblanks">icons/scalable/actions/st-monitor-symbolic.svg</file>
+    <file preprocess="xml-stripblanks">icons/scalable/actions/st-mouse-symbolic.svg</file>
+    <file preprocess="xml-stripblanks">icons/scalable/actions/st-palette-symbolic.svg</file>
+    <file preprocess="xml-stripblanks">icons/scalable/actions/st-settings-symbolic.svg</file>
+    <file preprocess="xml-stripblanks">icons/scalable/actions/st-wifi-symbolic.svg</file>
   </gresource>
 </gresources>

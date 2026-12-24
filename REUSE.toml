@@ -68,21 +68,27 @@ precedence = "override"
 SPDX-FileCopyrightText = "2026 Sway Things contributors"
 SPDX-License-Identifier = "GPL-3.0-or-later"
 
-# Icons from Lucide (https://lucide.dev), recolored as GTK symbolic icons. The code icon is derived from Feather.
+# Icons from Lucide (https://lucide.dev), recolored as GTK symbolic icons. The code and monitor icons are derived
+# from Feather.
 [[annotations]]
-path = "crates/gui/resources/icons/scalable/actions/st-bug-symbolic.svg"
+path = [
+  "crates/gui/resources/icons/scalable/actions/st-app-window-symbolic.svg",
+  "crates/gui/resources/icons/scalable/actions/st-bug-symbolic.svg",
+  "crates/gui/resources/icons/scalable/actions/st-globe-symbolic.svg",
+  "crates/gui/resources/icons/scalable/actions/st-mouse-symbolic.svg",
+  "crates/gui/resources/icons/scalable/actions/st-palette-symbolic.svg",
+  "crates/gui/resources/icons/scalable/actions/st-settings-symbolic.svg",
+  "crates/gui/resources/icons/scalable/actions/st-wifi-symbolic.svg",
+]
 precedence = "override"
 SPDX-FileCopyrightText = "2026 Lucide Icons and Contributors"
 SPDX-License-Identifier = "ISC"
 
 [[annotations]]
-path = "crates/gui/resources/icons/scalable/actions/st-globe-symbolic.svg"
-precedence = "override"
-SPDX-FileCopyrightText = "2026 Lucide Icons and Contributors"
-SPDX-License-Identifier = "ISC"
-
-[[annotations]]
-path = "crates/gui/resources/icons/scalable/actions/st-code-symbolic.svg"
+path = [
+  "crates/gui/resources/icons/scalable/actions/st-code-symbolic.svg",
+  "crates/gui/resources/icons/scalable/actions/st-monitor-symbolic.svg",
+]
 precedence = "override"
 SPDX-FileCopyrightText = ["2013-present Cole Bemis", "2026 Lucide Icons and Contributors"]
 SPDX-License-Identifier = "ISC AND MIT"

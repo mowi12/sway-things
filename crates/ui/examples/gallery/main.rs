@@ -273,6 +273,10 @@ fn build(app: &gtk::Application) {
         answer: Cell::new(Answer::Slow),
         monitors: RefCell::default(),
     });
+    // The app's own icons, from its resources.
+    let icons =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../gui/resources/icons/scalable/actions");
+    gtk::IconTheme::for_display(&display).add_search_path(icons);
     stage.refresh();
     watch(&stage);
     add_tools_style(&display);

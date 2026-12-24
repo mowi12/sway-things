@@ -163,9 +163,10 @@
   `crates/ui`.
 - States that carry meaning (a display that is off on the canvas) are in `crates/gui/src/style-states.css`, loaded above
   the user's own `gtk.css` (`STYLE_PROVIDER_PRIORITY_USER + 1`), which otherwise styles every button alike.
-- Icons the themes don't have (the globe, code brackets and bug of the project links) are Lucide's, as symbolic SVGs in
-  `crates/gui/resources/` that GTK recolors with the text color. `build.rs` compiles them into a GResource bundle in the
-  binary, which `icons::register` adds to the icon theme at startup, so nothing extra is installed.
+- The icons of the sidebar's groups and those the themes don't have (the globe, code brackets and bug of the project
+  links) are Lucide's, as symbolic SVGs in `crates/gui/resources/` that GTK recolors with the text color. `build.rs`
+  compiles them into a GResource bundle in the binary, which `icons::register` adds to the icon theme at startup, so
+  nothing extra is installed. The gallery reads the same files.
 - **Theming** (`crates/gui/src/theme.rs`): the accent is the `windows.focused.child_border` value a row shows (stored,
   else the user's config line, else sway's `#285577`). GTK's own theme compiles its accent into literal colors, so a
   generated stylesheet above the app's own colors the accented parts (checked switches and check buttons, slider fills,
