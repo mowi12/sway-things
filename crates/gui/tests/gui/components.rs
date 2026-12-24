@@ -1335,6 +1335,82 @@ fn check_sidebar() -> Outcome {
     Ok(())
 }
 
+/// The keys in the sidebar: Tab goes to the page that is shown and then past the others, which the
+/// arrow keys go through. Keys typed on the page open the list with what is found. The list stays
+/// for whoever is in it when the window gets narrow.
+fn check_sidebar_keys() -> Outcome {
+    let groups = ["First", "Second"].map(|name| Group {
+        icon: "input-mouse-symbolic",
+        name,
+        pages: &["One", "Two"],
+    });
+    let search = Search::new(&["Search"], "Clear");
+    let control = gtk::Button::with_label("On the page");
+    let found = gtk::Label::new(Some("Found"));
+    let sidebar = Sidebar::new(&groups, &search, &found, &control, 0);
+    let told = Rc::new(Cell::new(0));
+    let count = Rc::clone(&told);
+    sidebar.connect_picked(move |_, _, _| count.set(count.get() + 1));
+    let window = shown(&sidebar)?;
+    ensure(!sidebar.is_narrow(), "it is narrow")?;
+    ensure(sidebar.marked().is_none(), "a page is marked at first")?;
+    sidebar.mark(Some((1, 0)));
+    ensure(told.get() == 0, "marking a page picks it")?;
+    let rows = with_class::<gtk::Button>(&sidebar, "st-page");
+    let row = |index: usize| rows.get(index).ok_or("  no page");
+    let tab = || window.child_focus(gtk::DirectionType::TabForward);
+    search.entry().grab_focus();
+    tab();
+    ensure(row(2)?.is_focus(), "Tab doesn't go to the marked page")?;
+    tab();
+    ensure(control.is_focus(), "Tab doesn't go past the other pages")?;
+    window.child_focus(gtk::DirectionType::TabBackward);
+    ensure(row(2)?.is_focus(), "Tab doesn't come back to it")?;
+    let list = row(0)?.ancestor(gtk::ScrolledWindow::static_type());
+    let panel = list.and_then(|area| area.parent()?.parent());
+    let panel = panel.ok_or("  no list")?;
+    press(&panel, gtk::gdk::Key::Up);
+    ensure(row(1)?.is_focus(), "Up doesn't go to the page above")?;
+    press(&panel, gtk::gdk::Key::Up);
+    press(&panel, gtk::gdk::Key::Up);
+    let in_field = || {
+        let flags = search.entry().state_flags();
+        flags.contains(gtk::StateFlags::FOCUS_WITHIN)
+    };
+    ensure(in_field(), "Up doesn't go from the first page to the field")?;
+    ensure(told.get() == 0, "the arrow keys pick a page")?;
+
+    // Narrow, with the focus in the list.
+    let narrow = |narrow: bool| {
+        sidebar.set_least(if narrow { i32::MAX } else { 0 });
+        run_until(ARRIVES, || sidebar.is_narrow() == narrow);
+        run_until(Duration::from_millis(100), || false);
+        run_until(ARRIVES, || !sidebar.is_moving())
+    };
+    row(0)?.grab_focus();
+    ensure(narrow(true) && sidebar.is_open(), "the list goes away")?;
+    ensure(row(0)?.is_focus(), "the focus goes with it")?;
+    sidebar.leave_to_page();
+    ensure(control.is_focus(), "the page doesn't get the focus")?;
+    ensure(sidebar.focus_marked(), "no icon can have the focus")?;
+    ensure(!row(2)?.is_focus(), "a page that isn't there has the focus")?;
+    control.grab_focus();
+    ensure(run_until(ARRIVES, || !sidebar.is_moving()), "no rest")?;
+    search.entry().set_text("t");
+    ensure(sidebar.is_open() && in_field(), "typing doesn't open it")?;
+    ensure(run_until(ARRIVES, || found.is_mapped()), "nothing is found")?;
+    sidebar.leave_to_page();
+
+    ensure(narrow(false), "it isn't wide again")?;
+    sidebar.set_page_needs(|| 5000);
+    ensure(
+        run_until(ARRIVES, || sidebar.is_narrow()),
+        "the list stays beside a page that needs its place",
+    )?;
+    window.destroy();
+    Ok(())
+}
+
 /// A page comes in and the one before is gone at once. Going back while it is on its way works, and
 /// a page keeps its place, so what is on it has the focus at once.
 fn check_scene() -> Outcome {
@@ -1941,6 +2017,10 @@ pub(crate) fn check_components() -> Vec<(String, Outcome)> {
         (
             "components: the sidebar".to_owned(),
             animated(check_sidebar),
+        ),
+        (
+            "components: the keys in the sidebar".to_owned(),
+            check_sidebar_keys(),
         ),
         ("components: a page that comes in".to_owned(), check_scene()),
         ("components: Enter in a field".to_owned(), check_taken()),

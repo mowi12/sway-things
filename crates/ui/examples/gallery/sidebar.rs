@@ -138,10 +138,12 @@ fn sample() -> gtk::Box {
         move |_, row| {
             if let Some((group, page)) = place_of(&name_of(row)) {
                 sidebar.pick(group, page);
-                sidebar.close();
+                sidebar.leave_to_page();
             }
         }
     ));
+    sidebar.set_name("Pages");
+    sidebar.mark(Some((0, 0)));
     sidebar.connect_picked(move |_, group, page| {
         let name = GROUPS.get(group).and_then(|(_, _, pages)| pages.get(page));
         scene.change_to(&sample_page(name.copied().unwrap_or_default()));
