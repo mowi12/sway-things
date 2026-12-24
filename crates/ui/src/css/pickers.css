@@ -127,10 +127,59 @@ tooltip > box > .st-tip.st-appear {
   animation: st-appear var(--st-move) ease-out;
 }
 
+/* A row that a search leads to (src/reveal.rs). Its color goes away once and doesn't come back. */
+
+@keyframes st-found {
+  from {
+    background-color: var(--st-selected);
+  }
+
+  50% {
+    background-color: var(--st-selected);
+  }
+}
+
+.st-ui .st-item.st-found {
+  animation: st-found 1800ms ease-out;
+}
+
+/* A search (src/search.rs) */
+
+.st-ui st-search {
+  border-radius: var(--st-control-radius);
+}
+
 .st-ui .st-outline {
   color: var(--st-ink);
   min-height: var(--st-small-radius);
   min-width: var(--st-control-radius);
+}
+
+.st-ui st-search > entry {
+  padding-left: var(--st-control-height);
+}
+
+.st-ui st-search > entry:dir(rtl) {
+  padding-left: 12px;
+  padding-right: var(--st-control-height);
+}
+
+/* The outline that closes around it says that it has the focus. */
+.st-ui st-search > entry:focus-within {
+  outline: none;
+}
+
+.st-ui st-search > button.st-glass {
+  background-color: transparent;
+  border-color: transparent;
+  color: var(--st-dim);
+  min-height: 0;
+  min-width: 0;
+  padding: 0;
+}
+
+.st-ui st-search > button.st-glass:hover {
+  color: var(--st-ink);
 }
 
 /* Enter took the text: the cursor comes back with the next key (src/taken.rs). */

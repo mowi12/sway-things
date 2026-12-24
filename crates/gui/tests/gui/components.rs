@@ -17,8 +17,8 @@ use sway_things_ui::number::{Names, number};
 use sway_things_ui::style::{ROOT, Sheet};
 use sway_things_ui::tokens::Wishes;
 use sway_things_ui::{
-    Check, Field, Glide, Glyph, Message, Meter, Pages, Password, Segments, Slider, Swap, Switch,
-    Unfold, WaitButton, choices, glyph, tabs,
+    Check, Field, Glide, Glyph, Message, Meter, Pages, Password, Search, Segments, Slider, Swap,
+    Switch, Unfold, WaitButton, choices, glyph, reveal, tabs,
 };
 
 /// Long enough for every movement to end.
@@ -468,6 +468,37 @@ fn controller<T: IsA<gtk::EventController> + IsA<glib::Object>>(
     (0..all.n_items()).find_map(|index| all.item(index).and_downcast())
 }
 
+/// The glass of a search leads into the field, and clears it once there is a text.
+fn check_search() -> Outcome {
+    let search = Search::new(&["Search"], "Clear");
+    let other = gtk::Button::with_label("Other");
+    let whole = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    whole.append(&other);
+    whole.append(&search);
+    let window = shown(&whole)?;
+    let glass = with_class::<gtk::Button>(&search, "st-glass");
+    let glass = glass.first().ok_or("  no glass")?;
+    let has_focus = || {
+        let flags = search.entry().state_flags();
+        flags.contains(gtk::StateFlags::FOCUS_WITHIN)
+    };
+    other.grab_focus();
+    glass.emit_clicked();
+    ensure(has_focus(), "the glass doesn't lead into the field")?;
+    search.entry().set_text("night");
+    ensure(
+        glass.tooltip_text().as_deref() == Some("Clear"),
+        "the glass isn't a cross over a text",
+    )?;
+    glass.emit_clicked();
+    ensure(search.entry().text().is_empty(), "the cross doesn't clear")?;
+    search.entry().set_text("night");
+    search.entry().emit_stop_search();
+    ensure(search.entry().text().is_empty(), "Escape doesn't clear it")?;
+    window.destroy();
+    Ok(())
+}
+
 /// The value on the handle of a slider can be typed.
 fn check_typed_value() -> Outcome {
     let scale = gtk::Scale::with_range(gtk::Orientation::Horizontal, -1.0, 1.0, 0.01);
@@ -543,6 +574,7 @@ fn check_choices() -> Outcome {
     let picked = with_class::<gtk::Widget>(&modes, "st-picked");
     ensure(picked.len() == 1, &format!("{} ticks", picked.len()))?;
     button.emit_clicked();
+    settle(&window)?;
     field.grab_focus();
     let has_focus = || entry.state_flags().contains(gtk::StateFlags::FOCUS_WITHIN);
     ensure(run_until(ARRIVES, has_focus), "the field takes no focus")?;
@@ -636,6 +668,46 @@ fn press(widget: &impl IsA<gtk::Widget>, key: gtk::gdk::Key) {
     }
 }
 
+/// Enter takes what was typed: the field rests, but keeps the focus until the next key. What is
+/// wrong isn't taken.
+fn check_taken() -> Outcome {
+    let entry = gtk::Entry::new();
+    let field = Field::new(&entry);
+    let search = Search::new(&["Search"], "Clear");
+    let whole = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    whole.append(&field);
+    whole.append(&search);
+    let window = shown(&whole)?;
+    let has_focus = |part: &gtk::Widget| {
+        let flags = part.state_flags();
+        flags.contains(gtk::StateFlags::FOCUS_WITHIN)
+    };
+    for (part, entry) in [
+        (
+            field.upcast_ref::<gtk::Widget>(),
+            entry.upcast_ref::<gtk::Editable>(),
+        ),
+        (search.upcast_ref(), search.entry().upcast_ref()),
+    ] {
+        let rests = || part.has_css_class("st-taken");
+        part.grab_focus();
+        entry.set_text("desk");
+        ensure(!rests(), "it rests while it is typed in")?;
+        press(part, gtk::gdk::Key::Return);
+        ensure(rests() && has_focus(part), "Enter doesn't take the text")?;
+        press(part, gtk::gdk::Key::Tab);
+        ensure(rests(), "Tab begins to type")?;
+        press(part, gtk::gdk::Key::a);
+        ensure(!rests(), "it rests after another key")?;
+    }
+    field.grab_focus();
+    entry.add_css_class("error");
+    press(&field, gtk::gdk::Key::Return);
+    ensure(!field.has_css_class("st-taken"), "it takes what is wrong")?;
+    window.destroy();
+    Ok(())
+}
+
 /// The arrow keys go through the pages of a list without picking one.
 fn check_list_keys() -> Outcome {
     let list = gtk::ListBox::new();
@@ -658,6 +730,47 @@ fn check_list_keys() -> Outcome {
     }
     row(1)?.emit_activate();
     ensure(index() == Some(1), "Enter doesn't pick the page")?;
+    window.destroy();
+    Ok(())
+}
+
+/// A row that was searched comes to the middle, upward too, and then the page rests.
+fn check_reveal() -> Outcome {
+    let column = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    column.set_margin_top(7);
+    let rows: Vec<gtk::Label> = (0..30)
+        .map(|_| {
+            let row = gtk::Label::new(Some("Row"));
+            row.set_size_request(-1, 41);
+            column.append(&row);
+            row
+        })
+        .collect();
+    let area = gtk::ScrolledWindow::builder()
+        .child(&column)
+        .height_request(300)
+        .build();
+    let window = shown(&area)?;
+    let place = area.vadjustment();
+    for index in [20, 12, 0, 29] {
+        let row = rows.get(index).ok_or("  no row")?;
+        reveal(row);
+        run_until(Duration::from_millis(1500), || false);
+        let there = place.value();
+        let moves = Cell::new(false);
+        run_until(Duration::from_millis(200), || {
+            moves.set(moves.get() || (place.value() - there).abs() > 0.0);
+            false
+        });
+        ensure(!moves.get(), &format!("row {index}: the page never rests"))?;
+        let middle = row.compute_bounds(&area).ok_or("  no place")?.center().y();
+        let off = (f64::from(middle) - place.page_size() / 2.0).abs();
+        let is_end = there <= 0.0 || there >= place.upper() - place.page_size();
+        ensure(
+            is_end || off <= 1.0,
+            &format!("row {index} is {off} px beside the middle"),
+        )?;
+    }
     window.destroy();
     Ok(())
 }
@@ -970,6 +1083,10 @@ pub(crate) fn check_components() -> Vec<(String, Outcome)> {
             check_question(),
         ),
         (
+            "components: a search and its glass".to_owned(),
+            check_search(),
+        ),
+        (
             "components: a value typed into a slider".to_owned(),
             check_typed_value(),
         ),
@@ -985,9 +1102,14 @@ pub(crate) fn check_components() -> Vec<(String, Outcome)> {
             "components: a message and its page".to_owned(),
             check_message_and_page(),
         ),
+        ("components: Enter in a field".to_owned(), check_taken()),
         (
             "components: the keys of a list".to_owned(),
             check_list_keys(),
+        ),
+        (
+            "components: a row that was searched".to_owned(),
+            animated(check_reveal),
         ),
         (
             "components: a password that is counted and shown".to_owned(),

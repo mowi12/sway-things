@@ -20,6 +20,7 @@
 //! - [`Field`]: the outline that closes around everything to type in.
 //! - [`choices`](choices()) and [`Swap`]: a drop-down, and a text that gives way to another one.
 //! - [`number`]: a number field whose buttons are easy to tell from it.
+//! - [`reveal`](reveal()): scrolls to a row that was searched, and lets it stand out.
 //! - [`tip`] and [`ask`]: tooltips, keys, filters, empty places, and questions in their own window.
 //! - [`Busy`]: the ring of such a wait alone, beside a text.
 //! - [`tokens`] and [`style`]: the colors and sizes of the look, and its stylesheet.
@@ -44,7 +45,9 @@ pub mod number;
 mod outline;
 pub mod pages;
 pub mod password;
+mod reveal;
 mod ring;
+pub mod search;
 mod segments;
 pub mod shortcut;
 mod slider;
@@ -72,6 +75,8 @@ pub use message::Message;
 pub use meter::Meter;
 pub use pages::Pages;
 pub use password::Password;
+pub use reveal::reveal;
+pub use search::Search;
 pub use segments::Segments;
 pub use shortcut::Shortcut;
 pub use slider::Slider;

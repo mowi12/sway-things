@@ -100,6 +100,10 @@ A control changes its shape instead of being swapped for another one. All of the
   go one step at a time. While the handle covers the mark, the mark looks out above and below it. A press on the handle
   moves nothing, and one beside it brings the handle to the pointer. `track.rs` follows the pointer for that, as GTK
   counts as if the handle had no width.
+- **A search** (`Search`): an outline closes around it once it has the focus, and its glass becomes the cross that
+  clears it. It can go through examples of what can be found, once when it comes into view and again when the pointer
+  comes to it. The rest is GTK's own search entry. `reveal` leads to a result: it brings the row to the middle of its
+  page, or as close to it as the page goes, and lets it stand out for a moment. If the user scrolls, it stops.
 - **A shortcut** (`Shortcut`): shows its keys, and waits for new ones after `listen`. Which keys count is up to the
   page.
 - **A filter** (`tip::chip`): its tick opens beside its name.
