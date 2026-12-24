@@ -14,6 +14,7 @@ use sway_things_core::command::Color;
 use sway_things_ui::ask::{Question, ask};
 use sway_things_ui::code::Language;
 use sway_things_ui::color_picker;
+use sway_things_ui::date;
 use sway_things_ui::loupe::{self, Loupe, Picture, Screen};
 use sway_things_ui::message::{Kind, Placement};
 use sway_things_ui::name;
@@ -22,9 +23,9 @@ use sway_things_ui::style::{ROOT, Sheet};
 use sway_things_ui::tile;
 use sway_things_ui::tokens::Wishes;
 use sway_things_ui::{
-    Check, Code, ColorPicker, Field, Glide, Glyph, Message, Meter, Pages, Password, Search,
-    Segments, Shortcut, Slider, Swap, Switch, Unfold, WaitButton, choices, copy_button, glyph,
-    reveal, tabs,
+    Check, Code, ColorPicker, DatePicker, Field, Glide, Glyph, Message, Meter, Pages, Password,
+    Search, Segments, Shortcut, Slider, Swap, Switch, Unfold, WaitButton, choices, copy_button,
+    glyph, reveal, tabs,
 };
 
 /// Long enough for every movement to end.
@@ -631,6 +632,123 @@ fn controller<T: IsA<gtk::EventController> + IsA<glib::Object>>(
 ) -> Option<T> {
     let all = widget.as_ref().observe_controllers();
     (0..all.n_items()).find_map(|index| all.item(index).and_downcast())
+}
+
+/// Presses the button of the mouse on the first day called `number`.
+fn click_day(picker: &DatePicker, number: &str) -> Outcome {
+    let calendar = parts(picker)
+        .into_iter()
+        .find_map(|part| part.downcast::<gtk::Calendar>().ok())
+        .ok_or("  no calendar")?;
+    let day = with_class::<gtk::Label>(&calendar, "day-number")
+        .into_iter()
+        .find(|day| day.label() == number)
+        .and_then(|day| day.compute_bounds(&calendar))
+        .ok_or("  no such day")?;
+    let (x, y) = (f64::from(day.center().x()), f64::from(day.center().y()));
+    let all = calendar.observe_controllers();
+    // Ours is the last one that was added, but hears it first.
+    for index in (0..all.n_items()).rev() {
+        if let Some(click) = all.item(index).and_downcast::<gtk::GestureClick>() {
+            click.emit_by_name::<()>("pressed", &[&1_i32, &x, &y]);
+        }
+    }
+    Ok(())
+}
+
+/// The heading of a calendar follows its month, and a time starts again after its end.
+fn check_date_and_time() -> Outcome {
+    let picker = DatePicker::new(date::Names {
+        previous: "Before",
+        next: "After",
+        months: "Pick a Month",
+        years: "Pick a Year",
+    });
+    let clock = date::time(
+        23,
+        59,
+        date::TimeNames {
+            hour: "Hour",
+            minute: "Minute",
+            later: "Later",
+            earlier: "Earlier",
+        },
+    );
+    let whole = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    whole.append(&picker);
+    whole.append(&clock.widget);
+    let window = shown(&whole)?;
+    let last =
+        glib::DateTime::from_local(2026, 12, 31, 12, 0, 0.0).map_err(|e| format!("  {e}"))?;
+    picker.set_date(&last);
+    let titles = with_class::<gtk::ToggleButton>(&picker, "st-month");
+    let [month, year] = titles.as_slice() else {
+        return Err("  no heading".to_owned());
+    };
+    let says = |expected: &str| year.label().is_some_and(|label| label == expected);
+    let marked = || {
+        let days = with_class::<gtk::Label>(&picker, "st-picked-day");
+        let of = |day: &gtk::Label| (day.label().to_string(), day.has_css_class("other-month"));
+        days.iter().map(of).collect::<Vec<_>>()
+    };
+    let date_of = || picker.date().map(|date| date.ymd());
+    ensure(says("2026"), "the heading doesn't follow the date")?;
+    ensure(
+        marked() == [("31".to_owned(), false)],
+        "the day isn't marked in its month",
+    )?;
+    let next = month
+        .parent()
+        .and_then(|title| title.next_sibling())
+        .and_downcast::<gtk::Button>()
+        .ok_or("  no way to the next month")?;
+    next.emit_clicked();
+    ensure(says("2027"), "January doesn't come after December")?;
+    ensure(
+        marked().iter().all(|(day, other)| day == "31" && *other),
+        "a day of another month is marked",
+    )?;
+    next.emit_clicked();
+    ensure(marked().is_empty(), "a day is marked two months later")?;
+    ensure(
+        date_of() == Some((2026, 12, 31)),
+        "looking around changes the date",
+    )?;
+    let choose = |name: &str| {
+        parts(&picker)
+            .into_iter()
+            .filter_map(|part| part.downcast::<gtk::Button>().ok())
+            .find(|button| button.label().is_some_and(|label| label == name))
+            .map(|button| button.emit_clicked())
+            .ok_or(format!("  no {name}"))
+    };
+    year.set_active(true);
+    ensure(!picker.shows_days(), "the years don't show")?;
+    choose("1996")?;
+    ensure(
+        says("1996") && picker.shows_days(),
+        "the year isn't shown after a click",
+    )?;
+    ensure(
+        date_of() == Some((2026, 12, 31)),
+        "a click on a year changes the date",
+    )?;
+    month.set_active(true);
+    ensure(!picker.shows_days(), "the months don't show")?;
+    month.set_active(false);
+    picker.set_date(&last);
+    settle(&window)?;
+    click_day(&picker, "17")?;
+    ensure(
+        run_until(ARRIVES, || date_of() == Some((2026, 12, 17))),
+        "a click on a day doesn't pick it",
+    )?;
+    for (field, expected) in [(&clock.hour, "00"), (&clock.minute, "00")] {
+        field.spin(gtk::SpinType::StepForward, 1.0);
+        ensure(field.text() == expected, "the time ends at its last number")?;
+    }
+    window.destroy();
+    Ok(())
 }
 
 /// The glass of a search leads into the field, and clears it once there is a text.
@@ -1427,6 +1545,10 @@ pub(crate) fn check_components() -> Vec<(String, Outcome)> {
         (
             "components: a color from the screen".to_owned(),
             check_loupe(),
+        ),
+        (
+            "components: a date and a time".to_owned(),
+            check_date_and_time(),
         ),
         (
             "components: a question with one answer".to_owned(),

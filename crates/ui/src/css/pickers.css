@@ -220,6 +220,159 @@ tooltip > box > .st-tip.st-appear {
   animation: st-appear var(--st-move) ease-out;
 }
 
+/* A date (src/date.rs) */
+
+.st-ui .st-date-picker {
+  border-spacing: 8px;
+}
+
+.st-ui button.st-month {
+  font-weight: 700;
+}
+
+.st-ui calendar {
+  all: unset;
+  color: var(--st-text);
+}
+
+.st-ui calendar > grid {
+  border-spacing: 2px;
+}
+
+.st-ui calendar > grid > label {
+  all: unset;
+  border-radius: var(--st-control-radius);
+  min-height: 34px;
+  min-width: 36px;
+  transition: background-color var(--st-state), color var(--st-state);
+}
+
+.st-ui calendar > grid > label.day-name {
+  color: var(--st-dim);
+  font-size: 0.88em;
+  font-weight: 600;
+  min-height: 24px;
+}
+
+.st-ui calendar > grid > label.day-number:hover:not(.st-picked-day) {
+  background-color: var(--st-hover);
+}
+
+.st-ui calendar > grid > label.other-month {
+  color: var(--st-dim);
+  opacity: 0.6;
+}
+
+.st-ui calendar > grid > label.today {
+  box-shadow: inset 0 0 0 1.5px var(--st-ink);
+  font-weight: 700;
+}
+
+/* The day that is picked. GTK's own selection moves along with the month, so it isn't shown. */
+.st-ui calendar > grid > label.st-picked-day {
+  background-color: var(--st-fill);
+  box-shadow: none;
+  color: var(--st-on-fill);
+  font-weight: 700;
+}
+
+/* Where it is seen from the month before or after */
+.st-ui calendar > grid > label.st-picked-day.other-month {
+  background-color: color-mix(in srgb, var(--st-fill) 35%, transparent);
+  color: var(--st-text);
+  opacity: 1;
+}
+
+.st-ui calendar > grid > label.st-picked-day:hover {
+  background-color: var(--st-fill-hover);
+}
+
+.st-ui calendar > grid > label.st-picked-day.other-month:hover {
+  background-color: color-mix(in srgb, var(--st-fill) 50%, transparent);
+}
+
+.st-ui calendar:focus-visible > grid > label.day-number:focus {
+  outline: 2px solid var(--st-ink);
+  outline-offset: 2px;
+}
+
+@keyframes st-from-end {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+}
+
+@keyframes st-from-end-again {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+}
+
+@keyframes st-from-start {
+  from {
+    opacity: 0;
+    transform: translateX(-28px);
+  }
+}
+
+@keyframes st-from-start-again {
+  from {
+    opacity: 0;
+    transform: translateX(-28px);
+  }
+}
+
+.st-ui calendar.st-from-end > grid {
+  animation: st-from-end var(--st-lead) ease-out;
+}
+
+.st-ui calendar.st-from-end-again > grid {
+  animation: st-from-end-again var(--st-lead) ease-out;
+}
+
+.st-ui calendar.st-from-start > grid {
+  animation: st-from-start var(--st-lead) ease-out;
+}
+
+.st-ui calendar.st-from-start-again > grid {
+  animation: st-from-start-again var(--st-lead) ease-out;
+}
+
+.st-ui grid.st-months {
+  border-spacing: 6px;
+}
+
+.st-ui button.st-month:checked {
+  background-color: var(--st-selected);
+  color: var(--st-ink);
+}
+
+.st-ui grid.st-months > button.st-picked {
+  background-color: var(--st-fill);
+  color: var(--st-on-fill);
+  font-weight: 700;
+}
+
+/* A time */
+
+.st-ui .st-time {
+  border-spacing: 8px;
+  font-size: 1.5em;
+}
+
+.st-ui .st-time spinbutton > text {
+  font-feature-settings: "tnum";
+  font-weight: 600;
+  padding: 6px 8px;
+}
+
+.st-ui .st-time button.st-arrow {
+  min-height: 18px;
+  padding: 0;
+}
+
 /* A filter (src/tip.rs) */
 
 .st-ui button.st-chip {

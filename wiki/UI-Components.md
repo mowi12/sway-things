@@ -112,6 +112,10 @@ A control changes its shape instead of being swapped for another one. All of the
   large, with the color and its code below it. The wheel, the keys 1 and 2 or the bar at the bottom choose. The arrow
   keys go one pixel, ten with Shift. The caller takes the pictures and makes the windows, and
   `ColorPicker::set_from_screen` shows the button for it.
+- **A date and a time** (`DatePicker`, `date::time`): GTK's calendar, which knows the first day of the week in every
+  country, below a heading of our own. A click on the month shows all months, one on the year a list of years. Looking
+  around doesn't change the date: only a click on a day, Space or Enter does. The picked day stays marked, also in grey
+  at the edge of the month before or after it. After 23 comes 00.
 - **A search** (`Search`): an outline closes around it once it has the focus, and its glass becomes the cross that
   clears it. It can go through examples of what can be found, once when it comes into view and again when the pointer
   comes to it. The rest is GTK's own search entry. `reveal` leads to a result: it brings the row to the middle of its
