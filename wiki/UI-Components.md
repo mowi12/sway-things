@@ -106,6 +106,14 @@ A control changes its shape instead of being swapped for another one. All of the
   page, or as close to it as the page goes, and lets it stand out for a moment. If the user scrolls, it stops.
 - **A shortcut** (`Shortcut`): shows its keys, and waits for new ones after `listen`. Which keys count is up to the
   page.
+- **A name to change** (`name::name`): the text ends at the row's edge beside a pen. A click on either makes it a field.
+  Enter, or a click elsewhere, takes the name: a tick says so for a moment, and then the pen is back. Escape keeps the
+  old name, without a tick.
+- **An emoji** (`name::emoji_button`): opens GTK's list. A button below the list takes the emoji away, as does Delete on
+  the button itself. Without an emoji it shows a faint face.
+- **A picture from several** (`tile::tile` and `tile::picks_one` for a `gtk::FlowBox`): the picked one draws in and a
+  ring closes around it. Tab and the arrow keys only go from one to the next, with a thin line around it. A click, Enter
+  or Space picks.
 - **A filter** (`tip::chip`): its tick opens beside its name.
 - **What opens over the page** (`appear`): menus, lists of choices and dialogs fade in with a slight movement.
 

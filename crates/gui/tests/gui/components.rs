@@ -13,12 +13,14 @@ use gtk::glib::translate::IntoGlib as _;
 use sway_things_core::command::Color;
 use sway_things_ui::ask::{Question, ask};
 use sway_things_ui::message::{Kind, Placement};
+use sway_things_ui::name;
 use sway_things_ui::number::{Names, number};
 use sway_things_ui::style::{ROOT, Sheet};
+use sway_things_ui::tile;
 use sway_things_ui::tokens::Wishes;
 use sway_things_ui::{
-    Check, Field, Glide, Glyph, Message, Meter, Pages, Password, Search, Segments, Slider, Swap,
-    Switch, Unfold, WaitButton, choices, glyph, reveal, tabs,
+    Check, Field, Glide, Glyph, Message, Meter, Pages, Password, Search, Segments, Shortcut,
+    Slider, Swap, Switch, Unfold, WaitButton, choices, glyph, reveal, tabs,
 };
 
 /// Long enough for every movement to end.
@@ -495,6 +497,137 @@ fn check_search() -> Outcome {
     search.entry().set_text("night");
     search.entry().emit_stop_search();
     ensure(search.entry().text().is_empty(), "Escape doesn't clear it")?;
+    window.destroy();
+    Ok(())
+}
+
+/// The pen of a name turns it into a field and takes the new one, a shortcut waits until it gets
+/// its keys, and an emoji button shows what it is given.
+fn check_small_parts() -> Outcome {
+    let text = gtk::EditableLabel::new("Desk");
+    let names = name::Names {
+        change: "Change".to_owned(),
+        done: "Done".to_owned(),
+    };
+    let field = name::name(&text, names);
+    let picked: Rc<RefCell<Vec<Option<String>>>> = Rc::default();
+    let shortcut = Shortcut::new("Shortcut", &["Super", "F"]);
+    let emoji = name::emoji_button("Emoji", "None", None, {
+        let picked = Rc::clone(&picked);
+        move |emoji| picked.borrow_mut().push(emoji.map(str::to_owned))
+    });
+    let whole = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    for part in [
+        field.upcast_ref::<gtk::Widget>(),
+        shortcut.upcast_ref(),
+        emoji.upcast_ref(),
+    ] {
+        part.set_halign(gtk::Align::End);
+        whole.append(part);
+    }
+    let window = shown(&whole)?;
+    let field = field.child().ok_or("  no field")?;
+    let pen = field
+        .last_child()
+        .and_downcast::<gtk::Button>()
+        .ok_or("  no pen")?;
+    pen.emit_clicked();
+    ensure(text.is_editing(), "the pen doesn't open the field")?;
+    text.set_text("Table");
+    pen.emit_clicked();
+    ensure(
+        !text.is_editing() && text.text() == "Table",
+        "the name isn't taken",
+    )?;
+    ensure(
+        field.has_css_class("st-saved"),
+        "no tick says that the name was taken",
+    )?;
+    ensure(
+        run_until(ARRIVES, || !field.has_css_class("st-saved")),
+        "the tick stays",
+    )?;
+    text.start_editing();
+    text.stop_editing(true);
+    ensure(
+        !field.has_css_class("st-saved"),
+        "a tick shows without a new name",
+    )?;
+    shortcut.listen("Press the keys…");
+    ensure(shortcut.listens(), "it doesn't wait")?;
+    shortcut.show_keys(&["Ctrl", "Shift", "J"]);
+    ensure(!shortcut.listens(), "it still waits")?;
+    let keys = with_class::<gtk::Label>(&shortcut, "st-key");
+    ensure(keys.len() == 3, "it doesn't show its keys")?;
+    wait_for_paint(&window)?;
+    let around = shortcut.child().and_then(|keys| {
+        let inside = keys.compute_bounds(&shortcut)?;
+        let whole = shortcut.compute_bounds(&shortcut)?;
+        // Both count from the same corner.
+        let after = whole.x() + whole.width() - inside.x() - inside.width();
+        Some((inside.x() - whole.x(), after))
+    });
+    let (before, after) = around.ok_or("  no keys")?;
+    ensure(
+        (before - after).abs() <= 1.0,
+        &format!("{before} px before the keys and {after} px after them"),
+    )?;
+    let shows = || {
+        let child = emoji.child().and_downcast::<gtk::Label>();
+        child.map(|label| label.label().to_string())
+    };
+    ensure(shows().is_none(), "it shows an emoji without one")?;
+    let none = || {
+        let list = emoji.popover()?;
+        with_class::<gtk::Button>(&list, "st-no-emoji").pop()
+    };
+    let none = none().ok_or("  an emoji can't be taken away")?;
+    ensure(!none.get_visible(), "there is one to take away")?;
+    name::show_emoji(&emoji, Some("🌲"));
+    ensure(shows().as_deref() == Some("🌲"), "it shows no emoji")?;
+    ensure(none.get_visible(), "it can't be taken away")?;
+    none.emit_clicked();
+    ensure(shows().is_none(), "it is still there")?;
+    ensure(
+        *picked.borrow() == [None],
+        "it doesn't say that it was taken away",
+    )?;
+    window.destroy();
+    Ok(())
+}
+
+/// Tab and the arrow keys only go to a picture. Enter, Space and a click pick it.
+fn check_tiles() -> Outcome {
+    let tiles = gtk::FlowBox::builder().min_children_per_line(4).build();
+    for index in 0..4 {
+        let picture = gtk::Label::new(Some("Picture"));
+        tiles.append(&tile::tile(&picture, &index.to_string()));
+    }
+    let picked: Rc<RefCell<Vec<i32>>> = Rc::default();
+    let list = Rc::clone(&picked);
+    tile::picks_one(&tiles, move |child| list.borrow_mut().push(child.index()));
+    let window = shown(&tiles)?;
+    let child = |index| tiles.child_at_index(index).ok_or("  a picture is missing");
+    child(0)?.grab_focus();
+    window.child_focus(gtk::DirectionType::TabForward);
+    tiles.emit_move_cursor(gtk::MovementStep::VisualPositions, 1, false, false);
+    ensure(
+        picked.borrow().is_empty() && tiles.selected_children().is_empty(),
+        "the focus picks a picture",
+    )?;
+    tiles.emit_activate_cursor_child();
+    ensure(picked.borrow().len() == 1, "Enter picks nothing")?;
+    child(3)?.grab_focus();
+    let keys = controller::<gtk::EventControllerKey>(&tiles).ok_or("  it hears no keys")?;
+    let none = gdk::ModifierType::empty();
+    keys.emit_by_name::<bool>(
+        "key-pressed",
+        &[&gdk::Key::space.into_glib(), &0_u32, &none],
+    );
+    ensure(
+        picked.borrow().last() == Some(&3),
+        "Space doesn't pick a picture",
+    )?;
     window.destroy();
     Ok(())
 }
@@ -1039,6 +1172,7 @@ fn check_stylesheets() -> Outcome {
 }
 
 /// The checks of this module.
+#[expect(clippy::too_many_lines, reason = "a list of checks")]
 pub(crate) fn check_components() -> Vec<(String, Outcome)> {
     vec![
         (
@@ -1085,6 +1219,14 @@ pub(crate) fn check_components() -> Vec<(String, Outcome)> {
         (
             "components: a search and its glass".to_owned(),
             check_search(),
+        ),
+        (
+            "components: a name, a shortcut and an emoji".to_owned(),
+            check_small_parts(),
+        ),
+        (
+            "components: pictures to pick one from".to_owned(),
+            check_tiles(),
         ),
         (
             "components: a value typed into a slider".to_owned(),

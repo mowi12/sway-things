@@ -20,6 +20,8 @@
 //! - [`Field`]: the outline that closes around everything to type in.
 //! - [`choices`](choices()) and [`Swap`]: a drop-down, and a text that gives way to another one.
 //! - [`number`]: a number field whose buttons are easy to tell from it.
+//! - [`Search`], [`Shortcut`], [`name`] and [`tile`]: a search, the keys of a shortcut, a name or an
+//!   emoji to change, and pictures to pick one from.
 //! - [`reveal`](reveal()): scrolls to a row that was searched, and lets it stand out.
 //! - [`tip`] and [`ask`]: tooltips, keys, filters, empty places, and questions in their own window.
 //! - [`Busy`]: the ring of such a wait alone, beside a text.
@@ -41,6 +43,7 @@ pub mod glyph;
 pub mod message;
 pub mod meter;
 pub mod motion;
+pub mod name;
 pub mod number;
 mod outline;
 pub mod pages;
@@ -56,6 +59,7 @@ pub mod swap;
 mod switch;
 mod tabs;
 mod taken;
+pub mod tile;
 pub mod tip;
 pub mod tokens;
 mod track;

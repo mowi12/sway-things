@@ -127,6 +127,51 @@ tooltip > box > .st-tip.st-appear {
   animation: st-appear var(--st-move) ease-out;
 }
 
+/* A name that a click turns into a field (src/name.rs) */
+
+.st-ui .st-name-field {
+  border-radius: var(--st-control-radius);
+  color: var(--st-text);
+  padding: 4px 4px 4px 12px;
+  transition: background-color var(--st-state);
+}
+
+.st-ui .st-name-field:hover {
+  background-color: var(--st-hover);
+}
+
+.st-ui .st-name-field.editing {
+  background-color: var(--st-control);
+}
+
+/* The field is what stands out, and its button stays within its edge. */
+.st-ui .st-name-field > button,
+.st-ui .st-name-field > button:hover,
+.st-ui .st-name-field > button:active {
+  background-color: transparent;
+  border-color: transparent;
+  color: var(--st-dim);
+  margin-left: 4px;
+  min-height: 18px;
+  min-width: 18px;
+  padding: 3px;
+  transition: color var(--st-state), opacity var(--st-state);
+}
+
+.st-ui .st-name-field:hover > button,
+.st-ui .st-name-field.editing > button {
+  color: var(--st-ink);
+}
+
+.st-ui .st-name-field.st-saved > button {
+  color: var(--st-success);
+}
+
+.st-ui editablelabel {
+  all: unset;
+  padding: 0;
+}
+
 /* A row that a search leads to (src/reveal.rs). Its color goes away once and doesn't come back. */
 
 @keyframes st-found {
@@ -141,6 +186,38 @@ tooltip > box > .st-tip.st-appear {
 
 .st-ui .st-item.st-found {
   animation: st-found 1800ms ease-out;
+}
+
+/* A button with one emoji */
+
+.st-ui menubutton.st-emoji-button > button {
+  min-width: calc(var(--st-control-height) - 2px);
+  padding: 4px 1px;
+}
+
+.st-ui menubutton.st-emoji-button image {
+  -gtk-icon-size: 18px;
+}
+
+/* Below GTK's list of them */
+.st-ui popover.emoji-picker button.st-no-emoji {
+  margin-top: 6px;
+}
+
+@keyframes st-pops {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+
+  60% {
+    opacity: 1;
+    transform: scale(1.18);
+  }
+}
+
+.st-ui .st-pops {
+  animation: st-pops var(--st-move) ease-out;
 }
 
 /* A search (src/search.rs) */
@@ -182,8 +259,94 @@ tooltip > box > .st-tip.st-appear {
   color: var(--st-ink);
 }
 
+.st-ui editablelabel text {
+  all: unset;
+  caret-color: var(--st-ink);
+}
+
 /* Enter took the text: the cursor comes back with the next key (src/taken.rs). */
 .st-ui .st-taken text,
 .st-ui .st-taken editablelabel text {
   caret-color: transparent;
+}
+
+.st-ui editablelabel text > selection {
+  background-color: var(--st-fill);
+  color: var(--st-on-fill);
+}
+
+/* Pictures and other tiles to pick one from */
+
+.st-ui flowbox {
+  all: unset;
+  border-spacing: 12px;
+}
+
+.st-ui flowbox > flowboxchild {
+  all: unset;
+  border-radius: 12px;
+  outline: 2px solid transparent;
+  outline-offset: 8px;
+  transition: outline-color var(--st-state), outline-offset var(--st-state), transform var(--st-lead);
+}
+
+.st-ui flowbox > flowboxchild:hover {
+  transform: scale(1.02);
+}
+
+.st-ui flowbox > flowboxchild:active {
+  transform: scale(0.98);
+}
+
+.st-ui flowbox > flowboxchild:focus-visible {
+  outline: 2px solid var(--st-ink);
+  outline-offset: 3px;
+}
+
+/* The ring of the one that is picked (src/tile.rs) */
+.st-ui st-tile {
+  color: var(--st-fill);
+}
+
+.st-ui st-tile > * {
+  color: var(--st-text);
+}
+
+/* GTK's emoji chooser */
+
+.st-ui popover.emoji-picker > contents {
+  padding: 8px;
+}
+
+.st-ui popover.emoji-picker .emoji-toolbar {
+  all: unset;
+  border-top: 1px solid var(--st-line);
+  padding-top: 6px;
+}
+
+.st-ui popover.emoji-picker button.emoji-section {
+  background-color: transparent;
+  border-color: transparent;
+  padding: 4px;
+}
+
+.st-ui popover.emoji-picker button.emoji-section:hover {
+  background-color: var(--st-hover);
+}
+
+.st-ui popover.emoji-picker button.emoji-section:checked {
+  background-color: var(--st-selected);
+}
+
+.st-ui popover.emoji-picker emoji {
+  border-radius: 8px;
+  font-size: 1.45em;
+  padding: 5px;
+  transition: background-color var(--st-state), transform var(--st-press);
+}
+
+.st-ui popover.emoji-picker emoji:hover,
+.st-ui popover.emoji-picker emoji:focus {
+  background-color: var(--st-hover);
+  transform: scale(1.15);
 }

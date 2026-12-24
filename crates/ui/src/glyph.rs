@@ -442,6 +442,14 @@ impl Glyph {
         self.imp().set(level);
     }
 
+    /// Has `level` at once.
+    pub(crate) fn place(&self, level: f64) {
+        let mut spring = self.imp().level.get();
+        spring.jump(level);
+        self.imp().level.set(spring);
+        self.queue_draw();
+    }
+
     /// The level it has or is on its way to.
     pub fn level(&self) -> f64 {
         self.imp().level.get().target()
