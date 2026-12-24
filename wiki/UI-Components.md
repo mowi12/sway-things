@@ -72,9 +72,9 @@ A control changes its shape instead of being swapped for another one. All of the
 - **Radio button** (`Radio`): one of a group, of which exactly one is on.
 - **Pressed button** (`Toggle`): a picture that stays pressed while it is on, such as _Mute_ beside a volume.
 - **One of two or three** (`Segments`) and **tabs** (`tabs`): one highlight, or one line, stretches over to the next
-  one. `show` shows what is set, also none of them, and `pick` is a click. The page of a tab (`Pages`) fades out before the next one fades in, and the height glides along. If the next page
-  ends below the visible area, the area scrolls along until all of it shows, with the tabs and their heading always in
-  view.
+  one. `show` shows what is set, also none of them, and `pick` is a click. The page of a tab (`Pages`) fades out before
+  the next one fades in, and the height glides along. If the next page ends below the visible area, the area scrolls
+  along until all of it shows, with the tabs and their heading always in view.
 - **Sidebar** (`Glide`): the same for the picked row of a list.
 - **Number** (`number`): a field with _less_ and _more_ side by side at its end. They go on while they are held and stop
   at the limits. The arrow keys and scrolling work as in GTK's field, so Tab stops only there.

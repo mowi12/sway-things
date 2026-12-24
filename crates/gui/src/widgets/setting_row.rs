@@ -69,7 +69,7 @@ use gtk::subclass::prelude::*;
 use sway_things_core::outputs;
 use sway_things_core::paths::Layer;
 use sway_things_core::registry::{Font, Scope, Setting, Value};
-use sway_things_ui::{Switch, Toggle};
+use sway_things_ui::{Slider, Switch, Toggle};
 
 use super::RowLayout;
 use crate::i18n::{msg, tr, tr_rich};
@@ -106,8 +106,13 @@ pub(in crate::widgets) fn reads(
 enum Control {
     Toggle(Switch),
     Number {
-        scale: gtk::Scale,
+        slider: Slider,
+        whole: bool,
+    },
+    /// A number whose range is too fine for a slider; `field` is `spin` with its buttons.
+    Field {
         spin: gtk::SpinButton,
+        field: gtk::Box,
         whole: bool,
     },
     Choice {
@@ -134,7 +139,8 @@ impl Control {
     fn widgets(&self) -> Vec<gtk::Widget> {
         match self {
             Self::Toggle(switch) => vec![switch.clone().upcast()],
-            Self::Number { scale, spin, .. } => vec![spin.clone().upcast(), scale.clone().upcast()],
+            Self::Number { slider, .. } => vec![slider.clone().upcast()],
+            Self::Field { field, .. } => vec![field.clone().upcast()],
             Self::Choice { dropdown, .. } | Self::Pick { dropdown, .. } => {
                 vec![dropdown.clone().upcast()]
             }
@@ -143,6 +149,23 @@ impl Control {
             Self::Text(entry) => vec![entry.clone().upcast()],
             Self::None => Vec::new(),
         }
+    }
+}
+
+impl Control {
+    /// The widget screen readers read out, which has the name of the setting.
+    fn spoken(&self) -> Option<gtk::Widget> {
+        match self {
+            Self::Number { slider, .. } => Some(slider.scale().clone().upcast()),
+            Self::Field { spin, .. } => Some(spin.clone().upcast()),
+            _ => self.widgets().into_iter().next(),
+        }
+    }
+}
+
+fn name_for_readers(control: &Control, name: &str) {
+    if let Some(spoken) = control.spoken() {
+        spoken.update_property(&[gtk::accessible::Property::Label(name)]);
     }
 }
 
@@ -352,8 +375,8 @@ impl SettingRow {
         imp.error.set_visible(false);
         imp.controls.set_spacing(12);
         imp.controls.set_valign(gtk::Align::Center);
+        name_for_readers(&control, title);
         for widget in control.widgets() {
-            widget.update_property(&[gtk::accessible::Property::Label(title)]);
             imp.controls.append(&widget);
         }
         self.build_indicators(title, &title_line);
@@ -592,6 +615,13 @@ impl SettingRow {
         imp.added.borrow_mut().push(widget.clone().upcast());
     }
 
+    /// Names the control `name` for screen readers, where that isn't the title of the setting.
+    pub fn set_control_name(&self, name: &str) {
+        if let Some(control) = self.imp().control.get() {
+            name_for_readers(control, name);
+        }
+    }
+
     /// Calls `callback` when the row is pointed at another device ([`SettingRow::set_device`]).
     pub fn connect_device_changed<F: Fn(&Self) + 'static>(
         &self,
@@ -737,12 +767,15 @@ impl SettingRow {
         for widget in control.widgets() {
             widget.set_sensitive(reason.is_none());
             widget.set_tooltip_text(reason.as_deref());
-            match &reason {
-                Some(reason) => {
-                    widget.update_property(&[gtk::accessible::Property::Description(reason)]);
-                }
-                None => widget.reset_property(gtk::AccessibleProperty::Description),
+        }
+        match (&reason, control.spoken()) {
+            (Some(reason), Some(spoken)) => {
+                spoken.update_property(&[gtk::accessible::Property::Description(reason)]);
             }
+            (None, Some(spoken)) => {
+                spoken.reset_property(gtk::AccessibleProperty::Description);
+            }
+            (_, None) => {}
         }
     }
 
@@ -760,7 +793,8 @@ impl SettingRow {
                     }
                 ));
             }
-            Control::Number { scale, spin, whole } => self.connect_number(scale, spin, *whole),
+            Control::Number { slider, whole } => self.connect_slider(slider, *whole),
+            Control::Field { spin, whole, .. } => self.connect_field(spin, *whole),
             Control::Choice { dropdown, ids } => {
                 let ids = ids.clone();
                 dropdown.connect_selected_notify(glib::clone!(
@@ -815,43 +849,26 @@ impl SettingRow {
         }
     }
 
-    /// Sends a number from `scale` or `spin`, which follow each other; `whole` for a whole
-    /// number.
-    fn connect_number(&self, scale: &gtk::Scale, spin: &gtk::SpinButton, whole: bool) {
-        scale.connect_value_changed(glib::clone!(
+    /// Sends the number of `slider`; `whole` for a whole number.
+    fn connect_slider(&self, slider: &Slider, whole: bool) {
+        slider.scale().connect_value_changed(glib::clone!(
             #[weak(rename_to = row)]
             self,
-            #[weak]
-            spin,
-            move |scale| {
-                if row.imp().updating.get() {
-                    return;
-                }
-                let value = scale.value();
-                row.imp().updating.set(true);
-                spin.set_value(value);
-                row.imp().updating.set(false);
-                row.send_number(number(value, whole));
-            }
+            move |scale| row.send_number(number(scale.value(), whole))
         ));
+        if self.defers() {
+            self.follow_presses(slider.upcast_ref());
+        }
+    }
+
+    /// Sends the number of `spin`; `whole` for a whole number.
+    fn connect_field(&self, spin: &gtk::SpinButton, whole: bool) {
         spin.connect_value_changed(glib::clone!(
             #[weak(rename_to = row)]
             self,
-            #[weak]
-            scale,
-            move |spin| {
-                if row.imp().updating.get() {
-                    return;
-                }
-                let value = spin.value();
-                row.imp().updating.set(true);
-                scale.set_value(value);
-                row.imp().updating.set(false);
-                row.send_number(number(value, whole));
-            }
+            move |spin| row.send_number(number(spin.value(), whole))
         ));
         if self.defers() {
-            self.follow_presses(scale.upcast_ref());
             self.follow_presses(spin.upcast_ref());
         }
     }

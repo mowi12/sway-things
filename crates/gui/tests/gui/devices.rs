@@ -91,12 +91,12 @@ pub(crate) fn check_device_rows() -> Outcome {
         note == "Same as all mice",
         &format!("  the row of one mouse says {note:?}"),
     )?;
-    let spin = accel
+    let slider = accel
         .controls()
         .into_iter()
-        .find_map(|control| control.downcast::<gtk::SpinButton>().ok())
-        .ok_or_else(|| "  the speed row has no number field".to_owned())?;
-    spin.set_value(0.5);
+        .find_map(|control| control.downcast::<sway_things_ui::Slider>().ok())
+        .ok_or_else(|| "  the speed row has no slider".to_owned())?;
+    slider.scale().set_value(0.5);
     wait_for_model(&fixture.model)?;
     let expected = format!("input \"{MOUSE_ID}\" pointer_accel 0.5");
     ensure(

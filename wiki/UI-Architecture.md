@@ -17,14 +17,14 @@
 - **Rows from the registry:** a `SettingRow` per setting, with title, subtitle, the config line in monospace below the
   subtitle while `app.show_directives` is on (off by default; every row follows a switch at once), where a value from
   the user's config comes from, an error under the title when a change failed, and the control for its value type: a
-  switch (on/off), a slider over the setting's slider range plus a number field for every value it accepts (whole and
-  decimal numbers; the slider marks the default and snaps to it within 2 % of its range while dragged with the pointer,
-  keys and the field stay exact), a drop-down (choice), a color button (color) and an entry, applied on Enter or when it
-  loses the focus (text). A text setting with known values (`SettingRow::with_choices`, the keyboard models) gets a
-  drop-down with search instead, which shows a value typed by hand at its end. A list gets a row without a control, and
-  its page shows its own widget below the row, which follows the row's device (`connect_device_changed`) and changes the
-  value through it (`SettingRow::change`), so refusals show at the row. A locked setting is insensitive, with the reason
-  as tooltip and accessible description.
+  switch (on/off), a slider over the setting's slider range with the value on its handle, in which every value the
+  setting accepts can be typed (whole and decimal numbers; a range with more than 10 000 steps gets a number field), a
+  drop-down (choice), a color button (color) and an entry, applied on Enter or when it loses the focus (text). A text
+  setting with known values (`SettingRow::with_choices`, the keyboard models) gets a drop-down with search instead,
+  which shows a value typed by hand at its end. A list gets a row without a control, and its page shows its own widget
+  below the row, which follows the row's device (`connect_device_changed`) and changes the value through it
+  (`SettingRow::change`), so refusals show at the row. A locked setting is insensitive, with the reason as tooltip and
+  accessible description.
 - **Pages from the registry:** `PageView::for_settings(model, page)` builds a page from the registry: a heading and a
   bordered list per section, and the generated files the page writes to at the bottom. Every page with settings is built
   this way; custom pages can mix these rows with their own widgets.

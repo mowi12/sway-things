@@ -227,6 +227,15 @@
   font-weight: 600;
 }
 
+/* It fades as a whole, or the mark would show through the handle. */
+.st-ui st-slider:disabled {
+  opacity: 0.45;
+}
+
+.st-ui st-slider > scale:disabled {
+  opacity: 1;
+}
+
 /* The field in the tag, while a value is typed */
 .st-ui st-slider > text.st-tag-field {
   background-color: var(--st-window);

@@ -30,7 +30,7 @@ use super::list::{self, list_row, section_list};
 use crate::i18n::{Msg, msg, tr, trf};
 use crate::style;
 use crate::widgets::message;
-use sway_things_ui::Segments;
+use sway_things_ui::{Segments, Slider};
 
 /// How long after the last move of a slider what is read doesn't move it back.
 const HOLD: Duration = Duration::from_millis(1500);
@@ -343,7 +343,7 @@ fn access_notice(access: Access) -> gtk::Box {
 }
 
 /// A row with `title` and the slider `scale` with its percent.
-fn slider_row(title: &str, subtitle: &str, scale: &gtk::Scale, percent: &gtk::Label) -> gtk::Box {
+fn slider_row(title: &str, subtitle: &str, slider: &Slider) -> gtk::Box {
     let title = gtk::Label::new(Some(title));
     let subtitle = gtk::Label::new(Some(subtitle));
     subtitle.add_css_class(style::DIM);
@@ -352,32 +352,34 @@ fn slider_row(title: &str, subtitle: &str, scale: &gtk::Scale, percent: &gtk::La
     icon.set_accessible_role(gtk::AccessibleRole::Presentation);
     let line = gtk::Box::new(gtk::Orientation::Horizontal, 6);
     line.append(&icon);
-    line.append(scale);
-    line.append(percent);
+    line.append(slider);
     list::row(&title, &subtitle, &[line.upcast_ref()])
 }
 
-/// A slider from `min` to 100 percent and the label of its percent.
-fn percent_slider(name: &str, min: f64) -> (gtk::Scale, gtk::Label) {
-    let scale = gtk::Scale::with_range(gtk::Orientation::Horizontal, min, 100.0, 1.0);
-    scale.set_draw_value(false);
-    scale.set_hexpand(true);
-    scale.set_width_request(160);
-    scale.set_valign(gtk::Align::Center);
-    scale.set_increments(5.0, 10.0);
-    scale.update_property(&[gtk::accessible::Property::Label(name)]);
-    let percent = gtk::Label::new(None);
-    percent.set_width_chars(5);
-    percent.set_xalign(1.0);
-    percent.add_css_class("numeric");
-    (scale, percent)
+/// A slider named `name` from `min` to 100 percent. While `auto` is set the light has no level of
+/// its own, and the handle says so.
+fn percent_slider(name: &str, min: f64, auto: &Rc<Cell<bool>>) -> Slider {
+    let auto = Rc::clone(auto);
+    let slider = Slider::over((min, 100.0), 1.0, move |value| {
+        if auto.get() {
+            tr(AUTO).to_owned()
+        } else {
+            percent_text(value)
+        }
+    });
+    slider.set_hexpand(true);
+    slider.set_width_request(160);
+    slider.set_valign(gtk::Align::Center);
+    slider.scale().set_increments(5.0, 10.0);
+    slider.set_name_for_readers(name);
+    slider
 }
 
-/// Shows `value` percent in `label`.
-fn show_percent(label: &gtk::Label, value: f64) {
+/// `value` percent as text.
+fn percent_text(value: f64) -> String {
     #[expect(clippy::cast_possible_truncation, reason = "a percent from 0 to 100")]
     let shown = value.round() as i64;
-    label.set_text(&trf(PERCENT, &[("percent", &shown)]));
+    trf(PERCENT, &[("percent", &shown)])
 }
 
 /// The row of a backlight or the keyboard light: a slider, or buttons for a few steps.
@@ -397,8 +399,8 @@ struct BacklightRow {
 
 /// The control of a backlight row.
 enum Control {
-    /// A slider in percent and its label.
-    Slider(gtk::Scale, gtk::Label),
+    /// A slider in percent, and whether the light sets its level by itself.
+    Slider(Slider, Rc<Cell<bool>>),
     /// An option per raw step, for a keyboard light with few steps, and _Auto_ among them, shown
     /// only while [`brightness::Level::Auto`] is read.
     Steps(Segments),
@@ -437,7 +439,8 @@ impl BacklightRow {
             } else {
                 0.0
             };
-            let (scale, percent) = percent_slider(title, min);
+            let auto = Rc::default();
+            let slider = percent_slider(title, min, &auto);
             let icon = gtk::Image::from_icon_name(if screen {
                 "display-brightness-symbolic"
             } else {
@@ -446,12 +449,8 @@ impl BacklightRow {
             icon.set_accessible_role(gtk::AccessibleRole::Presentation);
             let line = gtk::Box::new(gtk::Orientation::Horizontal, 6);
             line.append(&icon);
-            line.append(&scale);
-            line.append(&percent);
-            (
-                Control::Slider(scale, percent),
-                line.upcast::<gtk::Widget>(),
-            )
+            line.append(&slider);
+            (Control::Slider(slider, auto), line.upcast::<gtk::Widget>())
         };
         let title_label = gtk::Label::new(Some(title));
         let content = list::row(&title_label, &subtitle, &[&widget]);
@@ -483,15 +482,14 @@ impl BacklightRow {
         }
         self.updating.set(true);
         match &self.control {
-            Control::Slider(scale, percent) => {
-                if let Some(value) = device.percent() {
-                    scale.set_value(f64::from(value));
-                    show_percent(percent, scale.value());
-                    percent.set_tooltip_text(None);
-                } else {
-                    percent.set_text(tr(AUTO));
-                    percent.set_tooltip_text(Some(tr(AUTO_HINT)));
+            Control::Slider(slider, auto) => {
+                let percent = device.percent();
+                auto.set(percent.is_none());
+                slider.set_tooltip_text(percent.is_none().then(|| tr(AUTO_HINT)));
+                if let Some(value) = percent {
+                    slider.show(f64::from(value));
                 }
+                slider.say();
             }
             Control::Steps(steps) => {
                 let (auto, option) = match device.brightness {
@@ -509,19 +507,17 @@ impl BacklightRow {
 
     fn connect(self: &Rc<Self>, ui: &Rc<Ui>) {
         match &self.control {
-            Control::Slider(scale, percent) => {
+            Control::Slider(slider, auto) => {
                 let (row, ui) = (Rc::downgrade(self), Rc::downgrade(ui));
-                let percent = percent.downgrade();
-                scale.connect_value_changed(move |scale| {
+                let auto = Rc::clone(auto);
+                slider.scale().connect_value_changed(move |scale| {
                     let (Some(row), Some(ui)) = (row.upgrade(), ui.upgrade()) else {
                         return;
                     };
-                    if let Some(percent) = percent.upgrade() {
-                        show_percent(&percent, scale.value());
-                    }
                     if row.updating.get() {
                         return;
                     }
+                    auto.set(false);
                     #[expect(
                         clippy::cast_possible_truncation,
                         clippy::cast_sign_loss,
@@ -591,28 +587,23 @@ fn raw_of_option(option: u32) -> u32 {
 
 /// The row of an external monitor, with its brightness `level` or why it can't be read.
 fn monitor_row(monitor: &Monitor, level: &Result<Level, ddc::DdcError>) -> gtk::ListBoxRow {
-    let (scale, percent) = percent_slider(&monitor.name, 0.0);
+    let slider = percent_slider(&monitor.name, 0.0, &Rc::default());
     let subtitle = match level {
         Ok(_) => monitor.connector.clone().unwrap_or_default(),
         Err(error) => error.text().translated(),
     };
-    let content = slider_row(&monitor.name, &subtitle, &scale, &percent);
+    let content = slider_row(&monitor.name, &subtitle, &slider);
     let item = list_row(&content);
     let Ok(level) = *level else {
-        scale.set_sensitive(false);
+        slider.set_sensitive(false);
         return item;
     };
-    scale.set_value(f64::from(level.percent()));
-    show_percent(&percent, scale.value());
+    slider.show(f64::from(level.percent()));
     let bus = monitor.bus;
     let pending: Rc<RefCell<Option<glib::SourceId>>> = Rc::default();
     let busy = Rc::new(Cell::new(false));
     let wanted: Rc<Cell<Option<u32>>> = Rc::default();
-    let percent = percent.downgrade();
-    scale.connect_value_changed(move |scale| {
-        if let Some(percent) = percent.upgrade() {
-            show_percent(&percent, scale.value());
-        }
+    slider.scale().connect_value_changed(move |scale| {
         #[expect(
             clippy::cast_possible_truncation,
             clippy::cast_sign_loss,

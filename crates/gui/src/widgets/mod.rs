@@ -35,6 +35,7 @@ pub mod message;
 mod network;
 mod night_light;
 mod notifications;
+mod number_field;
 mod page_header;
 mod page_view;
 mod pages;

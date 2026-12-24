@@ -24,10 +24,17 @@ mod imp {
 
     pub struct Slider {
         pub scale: OnceCell<gtk::Scale>,
+        /// Makes the text of a value.
+        pub text: OnceCell<Box<dyn Fn(f64) -> String>>,
         /// The value, on the handle.
         pub tag: gtk::Label,
         /// The value of the mark.
         pub mark: Cell<Option<f64>>,
+        /// The step of a handle that is dragged, if it isn't that of the keys.
+        pub step: Cell<Option<f64>>,
+        /// The range the handle goes over, and the one of the values that can be typed.
+        pub range: Cell<(f64, f64)>,
+        pub limits: Cell<Option<(f64, f64)>>,
         /// 1 while the handle covers the mark.
         covers: Cell<Spring>,
         /// 1 while the handle is at the mark, and the ring that goes out from it then.
@@ -59,8 +66,12 @@ mod imp {
             };
             Self {
                 scale: OnceCell::new(),
+                text: OnceCell::new(),
                 tag,
                 mark: Cell::default(),
+                step: Cell::default(),
+                range: Cell::default(),
+                limits: Cell::default(),
                 covers: Cell::new(Spring::new(0.0, motion::LEAD)),
                 at_mark: Cell::new(Spring::new(0.0, motion::LEAD)),
                 ring: Cell::new(Spring::new(1.0, motion::RING)),
@@ -161,6 +172,10 @@ mod imp {
             self.settle();
             self.parent_unmap();
         }
+
+        fn grab_focus(&self) -> bool {
+            self.scale.get().is_some_and(WidgetExt::grab_focus)
+        }
     }
 
     impl Slider {
@@ -180,7 +195,12 @@ mod imp {
         /// The value at the mark, if the handle is held there instead of at `to`. All places are
         /// those on the scale.
         pub fn held(&self, taken: Option<f64>, to: f64) -> Option<f64> {
-            let (scale, mark) = (self.scale.get()?, self.mark.get()?);
+            let scale = self.scale.get()?;
+            let step = self.step.get();
+            let step = step.unwrap_or_else(|| scale.adjustment().step_increment());
+            let Some(mark) = self.mark.get() else {
+                return track::value(scale, to, step);
+            };
             let (start, end) = track::ends(scale)?;
             let detent = Detent {
                 mark: track::place(scale, mark)?,
@@ -195,7 +215,7 @@ mod imp {
             if (handle - detent.mark).abs() < 0.5 {
                 Some(mark)
             } else {
-                track::value(scale, handle)
+                track::value(scale, handle, step)
             }
         }
 
@@ -350,21 +370,94 @@ impl Slider {
         scale.set_parent(&slider);
         imp.tag.set_parent(&slider);
         imp.scale.get_or_init(|| scale.clone());
-        imp.tag.set_text(&text(scale.value()));
+        let adjustment = scale.adjustment();
+        imp.range.set((adjustment.lower(), adjustment.upper()));
+        imp.text.get_or_init(|| Box::new(text));
+        slider.say();
         slider.make_typed();
         slider.scroll_by_steps();
         slider.follow_pointer(scale);
         scale.connect_value_changed(glib::clone!(
             #[weak]
             slider,
-            move |scale| {
+            move |_| {
                 let imp = slider.imp();
                 imp.follow_mark();
                 imp.follow_cover();
-                imp.tag.set_text(&text(scale.value()));
+                slider.say();
             }
         ));
         slider
+    }
+
+    /// The same over the values from `least` to `most`, in steps of `step`. The keys and the wheel
+    /// may take larger ones: the increments of its [`scale`](Self::scale).
+    pub fn over(
+        (least, most): (f64, f64),
+        step: f64,
+        text: impl Fn(f64) -> String + 'static,
+    ) -> Self {
+        let scale = gtk::Scale::with_range(gtk::Orientation::Horizontal, least, most, step);
+        scale.set_draw_value(false);
+        let slider = Self::new(&scale, text);
+        slider.imp().step.set(Some(step));
+        slider
+    }
+
+    /// Puts the text of the value on the handle and tells it screen readers. It does so by itself
+    /// for a new value: this is for a text that depends on something else too.
+    pub fn say(&self) {
+        let imp = self.imp();
+        if let (Some(text), Some(scale)) = (imp.text.get(), imp.scale.get()) {
+            let text = text(scale.value());
+            imp.tag.set_text(&text);
+            scale.update_property(&[gtk::accessible::Property::ValueText(&text)]);
+        }
+    }
+
+    /// GTK's scale in it, which has the value and tells when it changes.
+    pub fn scale(&self) -> &gtk::Scale {
+        self.imp().scale.get_or_init(gtk::Scale::default)
+    }
+
+    /// The value.
+    pub fn value(&self) -> f64 {
+        self.scale().value()
+    }
+
+    /// Names it `name` for screen readers.
+    pub fn set_name_for_readers(&self, name: &str) {
+        self.scale()
+            .update_property(&[gtk::accessible::Property::Label(name)]);
+    }
+
+    /// Lets values from `least` to `most` be typed, which may be more than the handle goes over.
+    pub fn set_limits(&self, least: f64, most: f64) {
+        self.imp().limits.set(Some((least, most)));
+    }
+
+    /// Has the handle go from `least` to `most`, or further if the value is beyond them.
+    pub fn set_range(&self, least: f64, most: f64) {
+        self.imp().range.set((least, most));
+        self.reach(self.value());
+        self.imp().follow_mark();
+        self.queue_allocate();
+    }
+
+    /// Shows `value`. The track gets longer for one beyond its range, and is as long as before
+    /// with the next one within it. What it shows already changes nothing, so a handle that is
+    /// dragged isn't disturbed by the answer to it.
+    pub fn show(&self, value: f64) {
+        if (self.value() - value).abs() > 1e-9 {
+            self.reach(value);
+            self.scale().set_value(value);
+        }
+    }
+
+    /// Makes the track long enough for `value`.
+    fn reach(&self, value: f64) {
+        let (least, most) = self.imp().range.get();
+        self.scale().set_range(least.min(value), most.max(value));
     }
 
     /// A notch of the wheel is one step. GTK would take ten of them.
@@ -458,6 +551,11 @@ impl Slider {
         self.imp().types.get()
     }
 
+    /// Makes the handle a field with the value, as a double click on it does.
+    pub fn type_value(&self) {
+        self.begin_typing(None);
+    }
+
     /// Makes the tag a field, with the value or with the first `sign` of a new one.
     fn begin_typing(&self, sign: Option<char>) {
         let imp = self.imp();
@@ -494,15 +592,16 @@ impl Slider {
             scale.grab_focus();
         }
         if let Some(value) = number_in(&text).filter(|_| takes) {
-            scale.set_value(value);
+            let (least, most) = imp.limits.get().unwrap_or_else(|| imp.range.get());
+            self.show(value.clamp(least, most));
         }
     }
 
     /// Marks `value`, such as the default, which holds a handle that is dragged over it. The keys
     /// and the wheel don't feel it.
-    pub fn set_mark(&self, value: f64) {
+    pub fn set_mark(&self, value: impl Into<Option<f64>>) {
         let imp = self.imp();
-        imp.mark.set(Some(value));
+        imp.mark.set(value.into());
         imp.follow_mark();
         self.queue_draw();
     }

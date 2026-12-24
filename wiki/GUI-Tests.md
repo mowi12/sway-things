@@ -78,11 +78,11 @@ measurement's lines.
   collapsed in the file starts collapsed, with the preference off none does and nothing is written, and a deep link into
   a collapsed section expands it without storing that.
 - Rows: every page shows a row per setting in registry order, each control takes the focus, a change reaches the
-  settings, a slider dragged near its default lands exactly on it while one outside the zone and a key step don't, a
-  slider keeps its place when the reset buttons appear, a SwayFX setting on sway is locked and says why, a setting that
-  applies after a reload has that badge and one that applies after a re-login its own, a change without the include line
-  shows its error, and the config line shows only while `app.show_directives` is on, in rows of every page, and follows
-  a switch at once.
+  settings, a value typed on a slider is stored as typed and makes the track longer if it is beyond it, a slider keeps
+  its place when the reset buttons appear, a SwayFX setting on sway is locked and says why, a setting that applies after
+  a reload has that badge and one that applies after a re-login its own, a change without the include line shows its
+  error, and the config line shows only while `app.show_directives` is on, in rows of every page, and follows a switch
+  at once.
 - Groups: the colors of `client.focused` are the members of one collapsed group row, which shows a swatch per color and
   the line once (not in the members), follows a change, and expands and collapses with `Enter` and `Space`.
 - Safety net: switching pointers off shows the banner with _Revert_ focused and the tried value in the row, _Keep_
@@ -169,12 +169,13 @@ measurement's lines.
   placeholder takes the section's place. Language & Formats (against the stand-in for localed): the stored language in
   its row, the preview of the C locale, polkit's refusal of the system's locale with the `localectl` command, and
   without localed _System Default…_ insensitive with the reason.
-- Power & Battery (against the stand-ins for power-profiles-daemon and UPower, `power.rs`): the slider's stops with
+- Power & Battery (against the stand-ins for power-profiles-daemon and UPower, `power.rs`): the profiles offered with
   _Balanced_ active, a move reaching the daemon, a change made elsewhere, _Save power on battery_ only once the daemon
-  has it, a reduced performance explained, polkit's refusal putting the slider back; the battery's charge, time left,
-  health, cycles and limit in its rows, the limit switched on through UPower, a change of the charge shown in place;
-  logind's actions for the lid and the power button in words, plugged in _(as on battery)_ while unset, and held down;
-  and without the daemons, the line about power-profiles-daemon, no Battery section and no Lid and Power Button section.
+  has it, a reduced performance explained, polkit's refusal putting the picked profile back; the battery's charge, time
+  left, health, cycles and limit in its rows, the limit switched on through UPower, a change of the charge shown in
+  place; logind's actions for the lid and the power button in words, plugged in _(as on battery)_ while unset, and held
+  down; and without the daemons, the line about power-profiles-daemon, no Battery section and no Lid and Power Button
+  section.
 - Brightness (a keyboard light in a fake sysfs and the stand-in for logind's session, `brightness.rs`): a light that
   reads 3 of 2 shows _Off_, _Auto_, _1_, _2_ with _Auto_ active, not clickable and with its hint; choosing _1_ reaches
   logind, and once the light reads 1, _Auto_ hides again.

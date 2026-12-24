@@ -11,7 +11,7 @@
 //! and the limit, and polkit lets the active session change both without a password. Names,
 //! reasons and app IDs come from the daemons and are only ever shown as plain label text.
 
-use std::cell::{Cell, RefCell};
+use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -22,7 +22,7 @@ use sway_things_core::power::{
     Battery, Bus, Error, PowerProfiles, Profile, Profiles, State, Upower,
 };
 use sway_things_core::registry::{Registry, Value};
-use sway_things_ui::Switch;
+use sway_things_ui::{Segments, Switch};
 
 use self::idle::IdleSection;
 use self::lock_screen::LockScreenSection;
@@ -275,17 +275,14 @@ struct ProfileInner {
     list: gtk::ListBox,
     /// Shown instead of the list while the daemon isn't there.
     missing: gtk::Label,
-    /// The slider with a stop per profile the computer offers, from the least power on the left.
-    scale: gtk::Scale,
-    /// What the profile at the slider does.
+    /// Where the options are, which are made once it is known what the computer offers.
+    modes: gtk::Box,
+    /// An option per profile the computer offers, from the least power on the left.
+    options: RefCell<Option<Segments>>,
+    /// What the picked profile does.
     description: gtk::Label,
-    /// The names of the stops under the slider: the first at the left edge, the last at the
-    /// right, the others centered, so none sticks out of the row.
-    names: gtk::Box,
-    /// The profiles at the slider's stops, as last shown.
-    stops: RefCell<Vec<Profile>>,
-    /// The profile the daemon has, as last shown, so a stop moved back to it sends nothing.
-    active: Cell<Option<Profile>>,
+    /// The profiles of the options, as last shown.
+    offered: RefCell<Vec<Profile>>,
     aware_row: gtk::ListBoxRow,
     aware: SystemSwitch,
     /// Why performance is reduced, and the apps that hold a profile.
@@ -293,8 +290,6 @@ struct ProfileInner {
     /// Why the last change failed.
     error: gtk::Label,
     profiles: RefCell<Option<PowerProfiles>>,
-    /// Set while the buttons are moved to the daemon's state, so that isn't taken for a change.
-    updating: Cell<bool>,
     tasks: RefCell<Vec<glib::JoinHandle<()>>>,
 }
 
@@ -315,29 +310,14 @@ impl ProfileSection {
         section(&list, title);
         let missing = gtk::Label::new(None);
         hint(&missing);
-        let scale = gtk::Scale::with_range(gtk::Orientation::Horizontal, 0.0, 2.0, 1.0);
-        scale.set_draw_value(false);
-        // Whole numbers only: the slider snaps to the stops while it is dragged.
-        scale.set_round_digits(0);
-        scale.set_digits(0);
-        scale.set_hexpand(true);
-        scale.set_margin_start(8);
-        scale.set_margin_end(8);
-        scale.update_property(&[gtk::accessible::Property::Label(tr(msg!("Power mode")))]);
+        let modes = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+        modes.set_valign(gtk::Align::Center);
         let description = subtitle();
-        let mode = gtk::Box::new(gtk::Orientation::Vertical, 6);
-        mode.append(&row(
+        list.append(&list_row(&row(
             &gtk::Label::new(Some(tr(msg!("Power mode")))),
             &description,
-            &[],
-        ));
-        mode.append(&scale);
-        let names = gtk::Box::new(gtk::Orientation::Horizontal, 0);
-        names.set_homogeneous(true);
-        names.set_margin_start(8);
-        names.set_margin_end(8);
-        mode.append(&names);
-        list.append(&list_row(&mode));
+            &[modes.upcast_ref()],
+        )));
         let aware = SystemSwitch::default();
         let aware_title = tr(msg!("Save power on battery"));
         aware
@@ -356,37 +336,21 @@ impl ProfileSection {
         let inner = Rc::new(ProfileInner {
             list,
             missing,
-            scale,
+            modes,
+            options: RefCell::default(),
             description,
-            names,
-            stops: RefCell::default(),
-            active: Cell::new(None),
+            offered: RefCell::default(),
             aware_row,
             aware,
             notes: note(false),
             error: note(true),
             profiles: RefCell::default(),
-            updating: Cell::new(false),
             tasks: RefCell::default(),
         });
         content.append(&inner.missing);
         content.append(&inner.list);
         content.append(&inner.notes);
         content.append(&message::wrap(message::Kind::Error, &inner.error));
-        let weak = Rc::downgrade(&inner);
-        inner.scale.connect_value_changed(move |scale| {
-            let Some(inner) = weak.upgrade() else {
-                return;
-            };
-            let Some(profile) = stop(&inner.stops.borrow(), scale.value()) else {
-                return;
-            };
-            inner.description.set_text(tr(profile.description()));
-            scale.update_property(&[gtk::accessible::Property::ValueText(tr(profile.title()))]);
-            if !inner.updating.get() && inner.active.get() != Some(profile) {
-                Self { inner }.set_profile(profile);
-            }
-        });
         let changes = Rc::downgrade(&inner);
         let done = Rc::downgrade(&inner);
         inner.aware.connect(
@@ -461,62 +425,54 @@ impl ProfileSection {
         self.inner.tasks.borrow_mut().push(task);
     }
 
-    /// Puts a stop on the slider per profile in `available`, with its name under it.
-    fn set_stops(&self, available: &[Profile]) {
+    /// Offers the profiles `available`.
+    fn offer(&self, available: &[Profile]) {
         let inner = &self.inner;
-        inner.scale.clear_marks();
-        while let Some(child) = inner.names.first_child() {
-            inner.names.remove(&child);
+        if let Some(before) = inner.options.take() {
+            inner.modes.remove(&before);
         }
-        let last = available.len().saturating_sub(1);
-        for (index, profile) in available.iter().enumerate() {
-            inner
-                .scale
-                .add_mark(index_value(index), gtk::PositionType::Bottom, None);
-            let name = gtk::Label::new(Some(tr(profile.title())));
-            name.add_css_class(style::DIM);
-            name.set_ellipsize(gtk::pango::EllipsizeMode::End);
-            name.set_xalign(if index == 0 {
-                0.0
-            } else if index == last {
-                1.0
-            } else {
-                0.5
-            });
-            inner.names.append(&name);
-        }
-        inner.scale.set_range(0.0, index_value(last.max(1)));
-        inner.stops.replace(available.to_vec());
+        let titles: Vec<&str> = available
+            .iter()
+            .map(|profile| tr(profile.title()))
+            .collect();
+        let options = Segments::new(&titles);
+        options.update_property(&[gtk::accessible::Property::Label(tr(msg!("Power mode")))]);
+        let weak = Rc::downgrade(inner);
+        options.connect_picked(move |_, picked| {
+            let Some(inner) = weak.upgrade() else {
+                return;
+            };
+            let picked = usize::try_from(picked).ok();
+            let profile = picked.and_then(|picked| inner.offered.borrow().get(picked).copied());
+            if let Some(profile) = profile {
+                inner.description.set_text(tr(profile.description()));
+                Self { inner }.set_profile(profile);
+            }
+        });
+        inner.modes.append(&options);
+        inner.options.replace(Some(options));
+        inner.offered.replace(available.to_vec());
     }
 
     /// Shows what the daemon reports, or why it can't be read.
     fn show(&self, read: Result<Profiles, Error>) {
         let inner = &self.inner;
-        inner.updating.set(true);
         match read {
             Ok(profiles) => {
                 inner.list.set_visible(true);
                 set_hint(&inner.missing, None);
-                if *inner.stops.borrow() != profiles.available {
-                    self.set_stops(&profiles.available);
+                if *inner.offered.borrow() != profiles.available {
+                    self.offer(&profiles.available);
                 }
-                inner.active.set(profiles.active);
                 let at = profiles
                     .active
                     .and_then(|active| profiles.available.iter().position(|p| *p == active));
-                inner
-                    .scale
-                    .set_sensitive(at.is_some() && profiles.available.len() > 1);
-                if let Some(index) = at {
-                    inner.scale.set_value(index_value(index));
+                if let Some(options) = &*inner.options.borrow() {
+                    options.show(at);
+                    options.set_sensitive(at.is_some() && profiles.available.len() > 1);
                 }
                 if let Some(active) = profiles.active {
                     inner.description.set_text(tr(active.description()));
-                    inner
-                        .scale
-                        .update_property(&[gtk::accessible::Property::ValueText(tr(
-                            active.title()
-                        ))]);
                 }
                 inner
                     .aware_row
@@ -568,28 +524,34 @@ impl ProfileSection {
                 set_rich_hint(&inner.error, Some(&error.text().rich()));
             }
         }
-        inner.updating.set(false);
     }
 
-    /// The profiles at the slider's stops and which one it is at, for tests.
+    /// The profiles offered and which one is picked, for tests.
     pub fn shown(&self) -> Vec<(Profile, bool)> {
         if !self.inner.list.is_visible() {
             return Vec::new();
         }
-        let at = stop(&self.inner.stops.borrow(), self.inner.scale.value());
+        let options = self.inner.options.borrow();
+        let picked = options.as_ref().and_then(Segments::picked);
         self.inner
-            .stops
+            .offered
             .borrow()
             .iter()
-            .map(|profile| (*profile, Some(*profile) == at))
+            .enumerate()
+            .map(|(index, profile)| (*profile, Some(index) == picked))
             .collect()
     }
 
-    /// Moves the slider to `profile`, as a drag does, for tests.
+    /// Picks `profile`, as a click does, for tests.
     pub fn choose(&self, profile: Profile) {
-        let index = self.inner.stops.borrow().iter().position(|p| *p == profile);
-        if let Some(index) = index {
-            self.inner.scale.set_value(index_value(index));
+        let index = self
+            .inner
+            .offered
+            .borrow()
+            .iter()
+            .position(|p| *p == profile);
+        if let (Some(index), Some(options)) = (index, &*self.inner.options.borrow()) {
+            options.pick(index);
         }
     }
 
@@ -610,27 +572,6 @@ impl ProfileSection {
             .map(|label| label.text().to_string())
             .collect()
     }
-}
-
-/// The slider's value of the stop at `index`.
-#[allow(
-    clippy::cast_precision_loss,
-    reason = "a handful of stops, far below f64's exact integers"
-)]
-fn index_value(index: usize) -> f64 {
-    index as f64
-}
-
-/// The profile at the stop nearest to `value` among `stops`.
-#[allow(
-    clippy::cast_possible_truncation,
-    clippy::cast_sign_loss,
-    reason = "rounded and clamped to the stops first"
-)]
-fn stop(stops: &[Profile], value: f64) -> Option<Profile> {
-    let last = stops.len().checked_sub(1)?;
-    let index = value.round().clamp(0.0, index_value(last)) as usize;
-    stops.get(index).copied()
 }
 
 /// Reads the daemon again and shows it; false once the section is gone.

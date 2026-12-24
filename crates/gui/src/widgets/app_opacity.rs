@@ -216,12 +216,7 @@ fn app_row(model: &Model, id: &str) -> Option<gtk::ListBoxRow> {
     let row = SettingRow::new(model, setting, Some(id))?;
     let (name, _) = label(id);
     row.set_heading(&name, id);
-    for control in row.controls() {
-        control.update_property(&[gtk::accessible::Property::Label(&trf(
-            msg!("Opacity of {app}"),
-            &[("app", &name)],
-        ))]);
-    }
+    row.set_control_name(&trf(msg!("Opacity of {app}"), &[("app", &name)]));
     let remove = gtk::Button::from_icon_name("window-close-symbolic");
     remove.add_css_class("flat");
     remove.set_valign(gtk::Align::Center);

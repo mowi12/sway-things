@@ -261,9 +261,9 @@ impl SoundPage {
     }
 
     /// The output's volume slider and mute button, for tests.
-    pub fn output_volume(&self) -> Option<(gtk::Scale, sway_things_ui::Toggle)> {
+    pub fn output_volume(&self) -> Option<(sway_things_ui::Slider, sway_things_ui::Toggle)> {
         let volume = self.imp().output.volume.get()?;
-        Some((volume.scale().clone(), volume.mute_button().clone()))
+        Some((volume.slider().clone(), volume.mute_button().clone()))
     }
 
     /// The level meter of the input, for tests.
@@ -290,13 +290,13 @@ impl SoundPage {
     }
 
     /// The volume slider of the app row named `name`, for tests.
-    pub fn app_volume(&self, name: &str) -> Option<gtk::Scale> {
+    pub fn app_volume(&self, name: &str) -> Option<sway_things_ui::Slider> {
         self.imp()
             .streams
             .borrow()
             .values()
             .find(|row| row.name.text() == name)
-            .map(|row| row.volume.scale().clone())
+            .map(|row| row.volume.slider().clone())
     }
 
     /// Whether the page shows that it has no sound server (or can't read it) instead of the

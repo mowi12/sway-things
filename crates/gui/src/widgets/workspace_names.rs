@@ -263,11 +263,11 @@ fn name_row(model: &Model, number: u32, in_config: Option<&String>) -> Option<gt
         None => String::new(),
     };
     row.set_heading(&title, &subtitle);
+    row.set_control_name(&trf(
+        msg!("Name of workspace {number}"),
+        &[("number", &instance)],
+    ));
     for control in row.controls() {
-        control.update_property(&[gtk::accessible::Property::Label(&trf(
-            msg!("Name of workspace {number}"),
-            &[("number", &instance)],
-        ))]);
         if let Some(entry) = control.downcast_ref::<gtk::Entry>() {
             entry.set_placeholder_text(Some(in_config.map_or(tr(msg!("No name")), String::as_str)));
         }

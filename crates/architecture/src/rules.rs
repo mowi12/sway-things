@@ -206,7 +206,6 @@ pub const REPLACED: &[(&str, &str)] = &[
     ("Notebook", "tabs"),
     ("ProgressBar", "Meter"),
     ("Revealer", "Unfold"),
-    ("Scale", "Slider"),
     ("Spinner", "Busy"),
     ("Switch", "Switch"),
     ("ToggleButton", "Segments` or `sway_things_ui::Toggle"),
@@ -214,7 +213,11 @@ pub const REPLACED: &[(&str, &str)] = &[
 
 /// The GTK controls that a component has inside and hands out, with that component: the GUI may
 /// name their type, but not make one.
-pub const INSIDE: &[(&str, &str)] = &[("PasswordEntry", "Password"), ("SearchEntry", "Search")];
+pub const INSIDE: &[(&str, &str)] = &[
+    ("PasswordEntry", "Password"),
+    ("Scale", "Slider"),
+    ("SearchEntry", "Search"),
+];
 
 /// The GTK controls that a module of the GUI may use beside the components, each with its reason:
 /// module, type and why.

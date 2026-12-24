@@ -260,11 +260,11 @@ pub(crate) fn check_display_scale_waits() -> Outcome {
     let fixture = displays_fixture(&sway, "version = 1\n")?;
     let window = open(&fixture, Page::Displays)?;
     let scale = row(&window, "output.scale")?;
-    let spin = scale
+    let slider = scale
         .controls()
         .into_iter()
-        .find_map(|widget| widget.downcast::<gtk::SpinButton>().ok())
-        .ok_or_else(|| "  no number field".to_owned())?;
+        .find_map(|widget| widget.downcast::<sway_things_ui::Slider>().ok())
+        .ok_or_else(|| "  no slider".to_owned())?;
     let sent = || {
         sway.commands()
             .into_iter()
@@ -272,7 +272,7 @@ pub(crate) fn check_display_scale_waits() -> Outcome {
             .collect::<Vec<_>>()
     };
     for value in [1.05, 1.1, 1.15] {
-        spin.set_value(value);
+        slider.scale().set_value(value);
     }
     ensure(sent().is_empty(), &format!("  sent at once: {:?}", sent()))?;
     let done = run_until(Duration::from_secs(3), || !sent().is_empty());

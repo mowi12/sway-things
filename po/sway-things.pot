@@ -16540,6 +16540,15 @@ msgstr ""
 msgid "Microphone"
 msgstr ""
 
+#: crates/gui/src/widgets/number_field.rs
+msgid "Less"
+msgstr ""
+
+#: crates/gui/src/widgets/number_field.rs
+#: crates/gui/src/widgets/page_view/checkup.rs
+msgid "More"
+msgstr ""
+
 #: crates/gui/src/widgets/page_view.rs
 msgid "Reset Page…"
 msgstr ""
@@ -16810,10 +16819,6 @@ msgstr ""
 
 #: crates/gui/src/widgets/page_view/checkup.rs
 msgid "Go to Setting"
-msgstr ""
-
-#: crates/gui/src/widgets/page_view/checkup.rs
-msgid "More"
 msgstr ""
 
 #: crates/gui/src/widgets/page_view/checkup.rs
