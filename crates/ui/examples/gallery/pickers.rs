@@ -16,7 +16,7 @@ use sway_things_ui::name::{self, emoji_button, name};
 use sway_things_ui::tile::{keep_shape, pick, picks_one, tile, titled};
 use sway_things_ui::tip::{chip, empty, tip};
 use sway_things_ui::{
-    Code, ColorPicker, DatePicker, Field, FontPicker, Search, Shortcut, copy_button, number,
+    Code, ColorPicker, DatePicker, Field, FontPicker, Pinned, Search, Shortcut, copy_button, number,
 };
 
 use crate::item::{card, content, label, row, section};
@@ -195,6 +195,24 @@ fn tiles() -> gtk::FlowBox {
     tiles
 }
 
+/// A list that scrolls below a head that stays.
+fn pinned() -> gtk::ScrolledWindow {
+    let head = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    head.append(&gradient(2));
+    let rest = gtk::Box::new(gtk::Orientation::Vertical, 10);
+    rest.set_margin_top(10);
+    for index in 1..12 {
+        let line = gtk::Button::with_label(&format!("Row {index}"));
+        rest.append(&line);
+    }
+    let area = gtk::ScrolledWindow::builder()
+        .child(&Pinned::new(&head, &rest))
+        .height_request(300)
+        .build();
+    area.set_policy(gtk::PolicyType::Never, gtk::PolicyType::Automatic);
+    area
+}
+
 /// A name to change.
 fn named(text: &str) -> Field {
     let names = name::Names {
@@ -349,6 +367,10 @@ pub fn page() -> gtk::Box {
     content.append(&section(
         "Pictures to pick one from",
         &[tiles().upcast_ref(), titled_tiles().upcast_ref()],
+    ));
+    content.append(&section(
+        "Stays in view while the rest scrolls",
+        &[pinned().upcast_ref()],
     ));
     content.append(&section("Text of a file", &[files().upcast_ref()]));
     content.append(&section("Nothing here yet", &[nothing_yet().upcast_ref()]));

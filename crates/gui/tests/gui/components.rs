@@ -26,8 +26,8 @@ use sway_things_ui::tile;
 use sway_things_ui::tokens::Wishes;
 use sway_things_ui::{
     Check, Code, ColorPicker, DatePicker, Field, Folding, FontPicker, Glide, Glyph, Message, Meter,
-    Pages, Password, Scene, Search, Segments, Shortcut, Sidebar, Slider, Swap, Unfold, WaitButton,
-    choices, copy_button, glyph, reveal, tabs,
+    Pages, Password, Pinned, Scene, Search, Segments, Shortcut, Sidebar, Slider, Swap, Unfold,
+    WaitButton, choices, copy_button, glyph, reveal, tabs,
 };
 
 /// Long enough for every movement to end.
@@ -1048,6 +1048,72 @@ fn check_small_parts() -> Outcome {
     Ok(())
 }
 
+/// The head of a page stays while the rest scrolls below it, unless it is too high, and what gets
+/// the focus isn't left behind it.
+fn check_pinned() -> Outcome {
+    let head = gtk::Button::with_label("Head");
+    head.set_height_request(60);
+    let rest = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    let rows: Vec<gtk::Button> = (0..20)
+        .map(|index| {
+            let row = gtk::Button::with_label(&index.to_string());
+            row.set_height_request(50);
+            rest.append(&row);
+            row
+        })
+        .collect();
+    let above = gtk::Label::new(Some("Title"));
+    above.set_height_request(100);
+    let page = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    page.append(&above);
+    let pinned = Pinned::new(&head, &rest);
+    page.append(&pinned);
+    let area = gtk::ScrolledWindow::builder()
+        .child(&page)
+        .width_request(300)
+        .height_request(400)
+        .build();
+    let window = shown(&area)?;
+    let top = |widget: &gtk::Button| widget.compute_bounds(&area).map_or(-1.0, |place| place.y());
+    ensure(
+        !pinned.is_away() && (top(&head) - 100.0).abs() < 1.0,
+        &format!(
+            "  the head is at {} at first, away: {}",
+            top(&head),
+            pinned.is_away()
+        ),
+    )?;
+    ensure(
+        (top(&rows[0]) - 160.0).abs() < 1.0,
+        "  the rest isn't below the head",
+    )?;
+    area.vadjustment().set_value(500.0);
+    let stays = run_until(Duration::from_secs(5), || pinned.is_away());
+    ensure(
+        stays && (0.0..20.0).contains(&top(&head)),
+        &format!("  scrolled, the head is at {}", top(&head)),
+    )?;
+    ensure(
+        (top(&rows[0]) + 340.0).abs() < 1.0,
+        "  the rest doesn't scroll as far as the page",
+    )?;
+    // The page would scroll it to its edge, behind the head.
+    rows[4].grab_focus();
+    let out = run_until(Duration::from_secs(5), || top(&rows[4]) >= 60.0);
+    ensure(
+        out,
+        &format!(
+            "  what has the focus is at {}, behind the head",
+            top(&rows[4])
+        ),
+    )?;
+    head.set_height_request(300);
+    let along = run_until(Duration::from_secs(5), || !pinned.is_away());
+    ensure(along, "  a head that takes most of the page stays")?;
+    window.destroy();
+    Ok(())
+}
+
 /// Tab and the arrow keys only go to a picture. Enter, Space and a click pick it.
 fn check_tiles() -> Outcome {
     let tiles = gtk::FlowBox::builder().min_children_per_line(4).build();
@@ -2058,6 +2124,10 @@ pub(crate) fn check_components() -> Vec<(String, Outcome)> {
         (
             "components: pictures to pick one from".to_owned(),
             check_tiles(),
+        ),
+        (
+            "components: a head that stays while the rest scrolls".to_owned(),
+            check_pinned(),
         ),
         (
             "components: a value typed into a slider".to_owned(),
