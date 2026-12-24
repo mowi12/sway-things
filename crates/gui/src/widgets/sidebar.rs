@@ -1,22 +1,18 @@
 // SPDX-FileCopyrightText: 2026 Sway Things contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! The sidebar: the search field, and every page grouped under headings, or the results of a
-//! search.
+//! The sidebar beside the page that is shown: every page under its group, and the search over the
+//! settings, whose results take the place of the pages. How it looks and moves, also as a column of
+//! icons in a narrow window, is the library's [`sway_things_ui::Sidebar`].
 
 use gtk::glib;
 use gtk::glib::closure_local;
+use gtk::pango;
 use gtk::prelude::*;
 use gtk::subclass::prelude::*;
-use sway_things_core::registry::{Hit, Link, Page, Registry, Setting};
+use sway_things_core::registry::{Group, Hit, Link, Page, Registry, Setting};
 
 use crate::i18n::{msg, msg_plural, ntrf, tr};
-
-/// The name of the list of pages in the sidebar's stack.
-const PAGES: &str = "pages";
-
-/// The name of the search results in the sidebar's stack.
-const RESULTS: &str = "results";
 
 mod imp {
     use std::cell::{OnceCell, RefCell};
@@ -26,24 +22,20 @@ mod imp {
     use gtk::glib::subclass::Signal;
     use gtk::prelude::*;
     use gtk::subclass::prelude::*;
-    use sway_things_core::registry::{Link, Page, SearchIndex};
+    use sway_things_core::registry::{Link, SearchIndex};
+    use sway_things_ui::Search;
 
     use crate::i18n::{msg, tr};
 
-    #[derive(Debug, Default)]
+    #[derive(Default)]
     pub struct Sidebar {
-        pub layout: gtk::Box,
-        pub entry: gtk::SearchEntry,
-        /// The line below the search field, once the list below it scrolls.
-        pub line: crate::widgets::ScrollLine,
-        pub stack: gtk::Stack,
-        pub scroller: gtk::ScrolledWindow,
-        pub list: gtk::ListBox,
-        pub results_scroller: gtk::ScrolledWindow,
+        /// What is beside the list: the page, with the banners above it.
+        pub content: gtk::Box,
+        pub view: OnceCell<sway_things_ui::Sidebar>,
         pub results: gtk::ListBox,
         /// The texts of the pages and settings, built on the first search.
         pub index: OnceCell<SearchIndex<'static>>,
-        /// The query the results are for.
+        /// The words the results are for.
         pub query: RefCell<String>,
         /// What the rows of the results open, in their order.
         pub hits: RefCell<Vec<Link<'static>>>,
@@ -56,9 +48,8 @@ mod imp {
         type ParentType = gtk::Widget;
 
         fn class_init(klass: &mut Self::Class) {
-            klass.set_css_name("st-sidebar");
+            klass.set_css_name("st-shell");
             klass.set_layout_manager_type::<gtk::BinLayout>();
-            klass.set_accessible_role(gtk::AccessibleRole::Navigation);
         }
     }
 
@@ -66,60 +57,15 @@ mod imp {
         fn constructed(&self) {
             self.parent_constructed();
             let sidebar = self.obj();
-            sidebar.update_property(&[gtk::accessible::Property::Label("Settings pages")]);
-
-            self.list.add_css_class("navigation-sidebar");
-            // Arrow keys move the focus, Enter or a click opens the page.
-            self.list.set_selection_mode(gtk::SelectionMode::Single);
-            self.list.set_activate_on_single_click(true);
-            self.list
-                .update_property(&[gtk::accessible::Property::Label("Settings pages")]);
-            for page in Page::ALL {
-                self.list.append(&row(page));
-            }
-            self.list.set_header_func(|row, _| {
-                row.set_header(group_heading(row.index()).as_ref());
-            });
-            self.list.connect_row_activated(glib::clone!(
-                #[weak]
-                sidebar,
-                move |list, row| {
-                    list.select_row(Some(row));
-                    if let Some(page) = page_at(row.index()) {
-                        sidebar.emit_by_name::<()>("page-activated", &[&page.id()]);
-                    }
-                }
-            ));
-            self.scroller
-                .set_policy(gtk::PolicyType::Never, gtk::PolicyType::Automatic);
-            self.scroller.set_child(Some(&self.list));
-
-            self.build_search();
-
-            self.stack.add_named(&self.scroller, Some(super::PAGES));
-            self.stack
-                .add_named(&self.results_scroller, Some(super::RESULTS));
-            // The rows ellipsize, and neither list asks for the width of its texts: the sidebar is
-            // as wide with any results, or none, as with the pages.
-            self.stack.set_vexpand(true);
-            self.line.follow(Some(&self.scroller));
-            self.stack.connect_visible_child_notify(glib::clone!(
-                #[weak(rename_to = line)]
-                self.line,
-                move |stack| {
-                    let scroller = stack.visible_child().and_downcast::<gtk::ScrolledWindow>();
-                    line.follow(scroller.as_ref());
-                }
-            ));
-            self.layout.set_orientation(gtk::Orientation::Vertical);
-            self.layout.append(&self.entry);
-            self.layout.append(&self.line);
-            self.layout.append(&self.stack);
-            self.layout.set_parent(&*sidebar);
+            self.content.set_orientation(gtk::Orientation::Vertical);
+            self.build_results();
+            sidebar.view().set_parent(&*sidebar);
         }
 
         fn dispose(&self) {
-            self.layout.unparent();
+            if let Some(view) = self.view.get() {
+                view.unparent();
+            }
         }
 
         fn signals() -> &'static [Signal] {
@@ -143,55 +89,56 @@ mod imp {
     impl WidgetImpl for Sidebar {}
 
     impl Sidebar {
-        /// The search field and the list of results that replaces the pages while searching.
-        fn build_search(&self) {
+        /// The library's sidebar with every page, the search and what is beside them.
+        pub fn build_view(&self) -> sway_things_ui::Sidebar {
             let sidebar = self.obj();
-            self.entry
-                .set_placeholder_text(Some(tr(msg!("Search settings…"))));
-            self.entry
-                .update_property(&[gtk::accessible::Property::Label(tr(msg!(
-                    "Search settings"
-                )))]);
-            self.entry.connect_search_changed(glib::clone!(
+            let texts = [
+                msg!("Search settings"),
+                msg!("Try “wallpaper”"),
+                msg!("Try “caps lock”"),
+                msg!("Try “battery”"),
+            ];
+            let search = Search::new(&texts.map(tr), tr(msg!("Clear the search")));
+            let view = super::view(&search, &self.results, &self.content);
+            view.connect_picked(glib::clone!(
+                #[weak]
+                sidebar,
+                move |_, group, place| {
+                    if let Some(page) = super::page_at(group, place) {
+                        sidebar.emit_by_name::<()>("page-activated", &[&page.id()]);
+                    }
+                }
+            ));
+            search.entry().connect_changed(glib::clone!(
                 #[weak]
                 sidebar,
                 move |entry| sidebar.show_results(&entry.text())
             ));
-            // Esc clears the search.
-            self.entry.connect_stop_search(|entry| entry.set_text(""));
             // Enter opens the best result.
-            self.entry.connect_activate(glib::clone!(
+            search.entry().connect_activate(glib::clone!(
                 #[weak]
                 sidebar,
-                move |entry| {
-                    sidebar.show_results(&entry.text());
-                    sidebar.open_result(0);
-                }
-            ));
-            // Down goes from the field to the results, or to the pages.
-            let keys = gtk::EventControllerKey::new();
-            keys.connect_key_pressed(glib::clone!(
-                #[weak]
-                sidebar,
-                #[upgrade_or]
-                glib::Propagation::Proceed,
-                move |_, key, _, _| {
-                    if key == gtk::gdk::Key::Down && sidebar.focus_list() {
-                        glib::Propagation::Stop
-                    } else {
-                        glib::Propagation::Proceed
+                move |_| {
+                    if sidebar.is_searching() {
+                        sidebar.open_result(0);
                     }
                 }
             ));
-            self.entry.add_controller(keys);
+            view
+        }
 
-            self.results.add_css_class("navigation-sidebar");
+        /// The list of what was found.
+        fn build_results(&self) {
+            let sidebar = self.obj();
+            self.results.add_css_class("st-nav");
+            // The one opened last stays marked, and `Esc` on its page goes back to it.
             self.results.set_selection_mode(gtk::SelectionMode::Single);
             self.results.set_activate_on_single_click(true);
             self.results
                 .update_property(&[gtk::accessible::Property::Label(tr(msg!("Search results")))]);
             let nothing = gtk::Label::builder()
                 .label(tr(msg!("No settings found")))
+                .valign(gtk::Align::Start)
                 .css_classes(["st-no-results", crate::style::DIM])
                 .build();
             crate::widgets::text::wrap_centered(&nothing);
@@ -201,17 +148,8 @@ mod imp {
                 sidebar,
                 move |_, row| sidebar.open_result(row.index())
             ));
-            self.up_to_entry(&self.list);
-            self.up_to_entry(&self.results);
-            self.results_scroller
-                .set_policy(gtk::PolicyType::Never, gtk::PolicyType::Automatic);
-            self.results_scroller.set_child(Some(&self.results));
-        }
-
-        /// Up from the first row of `list` goes back to the search field.
-        fn up_to_entry(&self, list: &gtk::ListBox) {
-            let sidebar = self.obj();
-            list.connect_keynav_failed(glib::clone!(
+            // Up from the first result goes back to the search field.
+            self.results.connect_keynav_failed(glib::clone!(
                 #[weak]
                 sidebar,
                 #[upgrade_or]
@@ -233,64 +171,21 @@ mod imp {
             })
         }
     }
-
-    /// The page of the row at `index`: the rows follow [`Page::ALL`].
-    pub fn page_at(index: i32) -> Option<Page> {
-        usize::try_from(index)
-            .ok()
-            .and_then(|index| Page::ALL.get(index).copied())
-    }
-
-    fn row(page: Page) -> gtk::ListBoxRow {
-        let label = gtk::Label::builder()
-            .label(tr(page.title()))
-            .xalign(0.0)
-            .ellipsize(gtk::pango::EllipsizeMode::End)
-            .build();
-        gtk::ListBoxRow::builder().child(&label).build()
-    }
-
-    /// The group heading above the row at `index`, if it is the first page of its group, below a
-    /// separator line unless it is the first group.
-    fn group_heading(index: i32) -> Option<gtk::Widget> {
-        let page = page_at(index)?;
-        let previous = index.checked_sub(1).and_then(page_at);
-        if previous.is_some_and(|previous| previous.group() == page.group()) {
-            return None;
-        }
-        let title = tr(page.group().title());
-        let heading = gtk::Label::builder()
-            .label(title.to_uppercase())
-            .xalign(0.0)
-            .accessible_role(gtk::AccessibleRole::Heading)
-            .css_classes(["st-group-heading", crate::style::DIM])
-            .build();
-        // Screen readers get the heading in normal case, not spelled out letter by letter.
-        heading.update_property(&[gtk::accessible::Property::Label(title)]);
-        if previous.is_none() {
-            heading.add_css_class("st-first");
-            return Some(heading.upcast());
-        }
-        // Every later group starts below a line, indented to the rows' text. A header is never
-        // focusable, so the arrow keys skip the line like the heading.
-        let header = gtk::Box::new(gtk::Orientation::Vertical, 0);
-        header.append(
-            &gtk::Separator::builder()
-                .css_classes(["st-group-separator"])
-                .build(),
-        );
-        header.append(&heading);
-        Some(header.upcast())
-    }
 }
 
 glib::wrapper! {
-    /// The search field above every page under its group heading. Arrow keys move through the
-    /// pages, Enter or a click opens one. While the field has text, the results of the search
-    /// replace the pages.
+    /// The search field above every page under its group heading, and the page beside them. Arrow
+    /// keys move through the pages, Enter or a click opens one. While the field has text, the
+    /// results of the search take the place of the pages.
     pub struct Sidebar(ObjectSubclass<imp::Sidebar>)
         @extends gtk::Widget,
         @implements gtk::Accessible, gtk::Buildable, gtk::ConstraintTarget;
+}
+
+impl std::fmt::Debug for imp::Sidebar {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str("Sidebar")
+    }
 }
 
 impl Default for Sidebar {
@@ -299,66 +194,103 @@ impl Default for Sidebar {
     }
 }
 
+/// The icon of a group, from the app's own resources.
+const fn icon(group: Group) -> &'static str {
+    match group {
+        Group::Devices => "st-mouse-symbolic",
+        Group::Connections => "st-wifi-symbolic",
+        Group::Screens => "st-monitor-symbolic",
+        Group::Appearance => "st-palette-symbolic",
+        Group::Desktop => "st-app-window-symbolic",
+        Group::System => "st-settings-symbolic",
+    }
+}
+
+/// The library's sidebar with every page.
+fn view(
+    search: &sway_things_ui::Search,
+    results: &gtk::ListBox,
+    content: &gtk::Box,
+) -> sway_things_ui::Sidebar {
+    let pages = Group::ALL.map(|group| {
+        let titles = group.pages().map(|page| tr(page.title()));
+        titles.collect::<Vec<_>>()
+    });
+    let groups: Vec<_> = Group::ALL
+        .into_iter()
+        .zip(&pages)
+        .map(|(group, pages)| sway_things_ui::sidebar::Group {
+            icon: icon(group),
+            name: tr(group.title()),
+            pages,
+        })
+        .collect();
+    let view = sway_things_ui::Sidebar::new(&groups, search, results, content, 0);
+    view.set_name(tr(msg!("Settings pages")));
+    view
+}
+
+/// The page at a place in a group of the sidebar.
+fn page_at(group: usize, place: usize) -> Option<Page> {
+    Group::ALL.get(group)?.pages().nth(place)
+}
+
+/// The group of `page`, and its place in it.
+fn place_of(page: Page) -> Option<(usize, usize)> {
+    let group = Group::ALL.iter().position(|group| *group == page.group())?;
+    let place = page.group().pages().position(|other| other == page)?;
+    Some((group, place))
+}
+
 impl Sidebar {
-    /// A sidebar with every page.
+    /// A sidebar with every page, and nothing beside it yet.
     pub fn new() -> Self {
         glib::Object::new()
     }
 
-    /// Marks `page` as the open one, without emitting `page-activated`.
-    pub fn select(&self, page: Page) {
-        let list = &self.imp().list;
-        let row = Page::ALL
-            .iter()
-            .position(|p| *p == page)
-            .and_then(|index| i32::try_from(index).ok())
-            .and_then(|index| list.row_at_index(index));
-        list.select_row(row.as_ref());
+    /// The library's sidebar, which knows its widths and whether it is open.
+    pub fn view(&self) -> &sway_things_ui::Sidebar {
+        let imp = self.imp();
+        imp.view.get_or_init(|| imp.build_view())
     }
 
-    /// Marks no page as open, while something else fills the content pane.
+    /// What is beside the list.
+    pub fn content(&self) -> &gtk::Box {
+        &self.imp().content
+    }
+
+    /// Marks `page` as the open one, without emitting `page-activated`.
+    pub fn select(&self, page: Page) {
+        self.view().mark(place_of(page));
+    }
+
+    /// Marks no page as open, while something else is beside the list.
     pub fn unselect(&self) {
-        self.imp().list.unselect_all();
+        self.view().mark(None);
     }
 
     /// The page marked as open.
     pub fn selected(&self) -> Option<Page> {
-        let row = self.imp().list.selected_row()?;
-        imp::page_at(row.index())
+        let (group, place) = self.view().marked()?;
+        page_at(group, place)
     }
 
-    /// Moves the keyboard focus to the open page's row, or the first row. While searching, to
-    /// the result opened last, or the first result, or the search field if nothing was found.
+    /// Moves the keyboard focus to the open page, or its group's icon in a narrow window. While
+    /// searching, to the result opened last, or the first result, or the search field if nothing
+    /// was found.
     pub fn focus_selected(&self) -> bool {
-        self.focus_list() || self.focus_search()
-    }
-
-    /// Moves the keyboard focus to the open page's row, or the first row, or while searching, to
-    /// the result opened last or the first result. Returns whether there was a row to focus.
-    fn focus_list(&self) -> bool {
-        let imp = self.imp();
-        if self.is_searching() {
-            let results = &imp.results;
-            return results
-                .selected_row()
-                .or_else(|| results.row_at_index(0))
-                .is_some_and(|row| row.grab_focus());
+        if !self.is_searching() {
+            return self.view().focus_marked();
         }
-        let list = &imp.list;
-        list.selected_row()
-            .or_else(|| list.row_at_index(0))
-            .is_some_and(|row| row.grab_focus())
-    }
-
-    /// The list of pages, for keyboard tests.
-    pub fn list(&self) -> &gtk::ListBox {
-        &self.imp().list
+        let results = &self.imp().results;
+        let row = results.selected_row().or_else(|| results.row_at_index(0));
+        row.is_some_and(|row| row.grab_focus()) || self.focus_search()
     }
 
     /// The search field. Typing while the focus is elsewhere goes to it once it captures the
     /// keys of the window ([`gtk::SearchEntry::set_key_capture_widget`]).
-    pub fn search_entry(&self) -> &gtk::SearchEntry {
-        &self.imp().entry
+    pub fn search_entry(&self) -> gtk::SearchEntry {
+        self.view().search().entry().clone()
     }
 
     /// The list of search results.
@@ -366,25 +298,22 @@ impl Sidebar {
         &self.imp().results
     }
 
-    /// Whether the results of a search replace the pages.
+    /// Whether the results of a search take the place of the pages.
     pub fn is_searching(&self) -> bool {
-        self.imp().stack.visible_child_name().as_deref() == Some(RESULTS)
+        !self.search_entry().text().trim().is_empty()
     }
 
-    /// Moves the keyboard focus to the search field.
+    /// Moves the keyboard focus to the search field, which comes out in a narrow window.
     pub fn focus_search(&self) -> bool {
-        self.imp().entry.grab_focus()
+        self.view().search_now();
+        self.search_entry()
+            .state_flags()
+            .contains(gtk::StateFlags::FOCUS_WITHIN)
     }
 
-    /// Searches for `query` at once, as if it had been typed into the search field.
+    /// Searches for `query`, as if it had been typed into the search field.
     pub fn search(&self, query: &str) {
-        self.imp().entry.set_text(query);
-        self.show_results(query);
-    }
-
-    /// The line below the search field.
-    pub fn line(&self) -> &crate::widgets::ScrollLine {
-        &self.imp().line
+        self.search_entry().set_text(query);
     }
 
     /// Ends the search: clears the field, shows the pages again and gives the field the focus.
@@ -398,29 +327,35 @@ impl Sidebar {
         true
     }
 
-    /// Shows the results for `query`, or the pages if it has no words.
+    /// Lists what `query` finds. Without words the list stays as it is while the pages come back.
     fn show_results(&self, query: &str) {
         let imp = self.imp();
+        let query = query.trim();
+        if query.is_empty() {
+            imp.query.replace(String::new());
+            return;
+        }
         if *imp.query.borrow() == query {
             return;
         }
         imp.query.replace(query.to_owned());
-        if query.trim().is_empty() {
-            imp.stack.set_visible_child_name(PAGES);
-            return;
-        }
         let hits: Vec<Link<'static>> = imp.index().search(query).iter().map(Hit::link).collect();
         // Row by row: `remove_all` would remove the placeholder too.
         while let Some(row) = imp.results.row_at_index(0) {
             imp.results.remove(&row);
         }
         for link in &hits {
-            imp.results.append(&result_row(link));
+            imp.results.append(&result_row(link, query));
         }
         let count = hits.len();
         imp.hits.replace(hits);
-        imp.stack.set_visible_child_name(RESULTS);
-        imp.results_scroller.vadjustment().set_value(0.0);
+        if let Some(area) = imp
+            .results
+            .ancestor(gtk::ScrolledWindow::static_type())
+            .and_downcast::<gtk::ScrolledWindow>()
+        {
+            area.vadjustment().set_value(0.0);
+        }
         let announcement = match count {
             0 => tr(msg!("No settings found")).to_owned(),
             n => ntrf(
@@ -433,7 +368,8 @@ impl Sidebar {
             .announce(&announcement, gtk::AccessibleAnnouncementPriority::Medium);
     }
 
-    /// Opens the result at `index`, marks it, and emits `link-activated`.
+    /// Opens the result at `index`, marks it, and emits `link-activated`. The results stay after a
+    /// setting, so that the next one is a click away, but a page is where a search ends.
     fn open_result(&self, index: i32) {
         let imp = self.imp();
         let link = usize::try_from(index)
@@ -442,8 +378,20 @@ impl Sidebar {
         let Some(link) = link else { return };
         imp.results
             .select_row(imp.results.row_at_index(index).as_ref());
+        // Whoever opens the page takes the list away from over it.
+        let was_open = self.view().is_open();
+        let had_focus = imp
+            .results
+            .state_flags()
+            .contains(gtk::StateFlags::FOCUS_WITHIN);
         let text = link.setting().map_or(link.page().id(), Setting::key);
         self.emit_by_name::<()>("link-activated", &[&text]);
+        if link.setting().is_none() && !was_open {
+            self.search("");
+            if had_focus {
+                self.view().focus_marked();
+            }
+        }
     }
 
     /// Calls `callback` with the page the user opened.
@@ -479,9 +427,28 @@ impl Sidebar {
     }
 }
 
-/// The row of a search result: the title of the setting or page, and under it where it is
-/// ("Mouse & Touchpad › Touchpad" for a setting, the sidebar group for a page).
-fn result_row(link: &Link) -> gtk::ListBoxRow {
+/// Where the words of `query` are in `title`, as pairs of byte offsets. None if lowercase letters
+/// have other places than those they stand for.
+fn found_in(title: &str, query: &str) -> Vec<(usize, usize)> {
+    let small = title.to_lowercase();
+    if small.len() != title.len() {
+        return Vec::new();
+    }
+    query
+        .to_lowercase()
+        .split_whitespace()
+        .filter_map(|word| {
+            let start = small.find(word)?;
+            Some((start, start + word.len()))
+        })
+        .filter(|(start, end)| title.is_char_boundary(*start) && title.is_char_boundary(*end))
+        .collect()
+}
+
+/// The row of a search result: the title of the setting or page with the words of `query` in it
+/// marked, and under it where it is ("Mouse & Touchpad › Touchpad" for a setting, the sidebar group
+/// for a page).
+fn result_row(link: &Link, query: &str) -> gtk::ListBoxRow {
     let page = link.page();
     let (title, place) = match link.setting() {
         Some(setting) => {
@@ -495,19 +462,60 @@ fn result_row(link: &Link) -> gtk::ListBoxRow {
         }
         None => (tr(page.title()), tr(page.group().title()).to_owned()),
     };
+    let marks = pango::AttrList::new();
+    for (start, end) in found_in(title, query) {
+        let (Ok(start), Ok(end)) = (u32::try_from(start), u32::try_from(end)) else {
+            continue;
+        };
+        let mut weight = pango::AttrInt::new_weight(pango::Weight::Ultrabold);
+        let mut below = pango::AttrInt::new_underline(pango::Underline::Single);
+        for mark in [&mut weight, &mut below] {
+            mark.set_start_index(start);
+            mark.set_end_index(end);
+        }
+        marks.insert(weight);
+        marks.insert(below);
+    }
     let title = gtk::Label::builder()
         .label(title)
+        .attributes(&marks)
         .xalign(0.0)
-        .ellipsize(gtk::pango::EllipsizeMode::End)
+        .ellipsize(pango::EllipsizeMode::End)
         .build();
     let place = gtk::Label::builder()
         .label(place)
         .xalign(0.0)
-        .ellipsize(gtk::pango::EllipsizeMode::End)
+        .ellipsize(pango::EllipsizeMode::End)
         .css_classes(["st-result-place", crate::style::DIM])
         .build();
     let labels = gtk::Box::new(gtk::Orientation::Vertical, 2);
     labels.append(&title);
     labels.append(&place);
     gtk::ListBoxRow::builder().child(&labels).build()
+}
+
+#[cfg(test)]
+mod tests {
+    use sway_things_core::registry::Page;
+
+    use super::{found_in, page_at, place_of};
+
+    #[test]
+    fn every_page_has_its_place() {
+        for page in Page::ALL {
+            let (group, place) = place_of(page).unwrap_or((usize::MAX, 0));
+            assert_eq!(page_at(group, place), Some(page));
+        }
+        assert_eq!(page_at(0, 100), None);
+        assert_eq!(page_at(100, 0), None);
+    }
+
+    #[test]
+    fn the_words_are_marked_where_they_are() {
+        assert_eq!(found_in("Pointer speed", "SPEED po"), [(8, 13), (0, 2)]);
+        assert_eq!(found_in("Größe", "öß"), [(2, 6)]);
+        assert_eq!(found_in("Pointer speed", "dpi"), []);
+        // The small letter is longer than the capital one here.
+        assert_eq!(found_in("İzmir", "zm"), []);
+    }
 }

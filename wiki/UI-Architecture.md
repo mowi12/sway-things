@@ -143,11 +143,12 @@
   line. Once active, a banner tells how many of the user's lines come after the include, until dismissed.
 - Custom pages are GObject subclasses.
 - **Components:** every building block is a widget in `crates/gui/src/widgets/`, a GObject subclass written in Rust (no
-  `.ui` files) with its own CSS node name (`st-sidebar`, `st-page-header`, …). The shell is made of them: `Sidebar` (the
-  pages of `Page::ALL` under their group headings), `Panes` (the sidebar and the content pane side by side, or below
-  `NARROW_WIDTH` in `window.rs` or the width both need, one at a time; the other pane is unmapped), and per page a
-  `PageView` (header, body, scrolled, at most 760 px wide through `Clamp`); a page without settings that isn't built yet
-  shows a `Placeholder`.
+  `.ui` files) with its own CSS node name (`st-page`, `st-page-header`, …). The shell is made of them: `Sidebar`
+  (`st-shell`) fills the library's `Sidebar` with the pages of `Page::ALL`, the search and what is beside them: the
+  banners and the library's `Scene`, which shows one page and lets the next one fade in. Below `NARROW_WIDTH` in
+  `window.rs`, or the width both need, the library's sidebar leaves only its icons. Per page there is a `PageView`
+  (header, body, scrolled, at most 760 px wide through `Clamp`); a page without settings that isn't built yet shows a
+  `Placeholder`.
 - **Pages out of sight cost nothing:** a page is built when it is first opened and kept, but only the page shown is in
   the window. The others are parked outside it (`window.rs`, `open_page`) and come back as they were left: GTK restyles
   and measures every widget in a window again when the text size, the theme or a stylesheet for the whole display

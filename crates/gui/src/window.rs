@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Sway Things contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! The main window: the sidebar and the content pane.
+//! The main window: the sidebar and the page beside it.
 
 use std::time::Duration;
 
@@ -16,23 +16,17 @@ use crate::i18n::{msg, msg_plural, ntrf, tr, trf};
 use crate::model::Model;
 use crate::widgets::dialog::confirm;
 use crate::widgets::{
-    BluetoothBus, Endpoints, GeneratedWindow, NetworkBus, OPEN_LINK, PageView, Panes, PrintService,
+    BluetoothBus, Endpoints, GeneratedWindow, NetworkBus, OPEN_LINK, PageView, PrintService,
     RELOAD_SWAY, SHOW_BINDING, SHOW_GENERATED, SHOW_INSTRUCTIONS, ScanService, Sidebar,
     SoundServer, Welcome,
 };
 use sway_things_ui::ask::Weight;
 
-/// The width of the sidebar, in pixels.
-const SIDEBAR_WIDTH: i32 = 240;
-
-/// The width below which the window shows one pane at a time, in pixels: the sidebar and the
+/// The width below which only the icons of the sidebar stay, in pixels: the sidebar and the
 /// widest of the pages side by side, wide enough that every row of the page has its controls
 /// beside its text with the default fonts of Debian and of Arch Linux, which are
 /// wider than most.
 pub const NARROW_WIDTH: i32 = 960;
-
-/// The name of the welcome screen in the content pane.
-const WELCOME: &str = "welcome";
 
 mod imp {
     use std::cell::{Cell, OnceCell, RefCell};
@@ -42,22 +36,19 @@ mod imp {
     use sway_things_core::registry::Page;
 
     use crate::model::Model;
-    use crate::widgets::{Panes, Services, Sidebar, Welcome};
+    use crate::widgets::{PageView, Services, Sidebar, Welcome};
 
     #[derive(Debug, Default)]
     pub struct Window {
         pub sidebar: Sidebar,
-        pub panes: OnceCell<Panes>,
-        /// The bar above the page with the button back to the sidebar, while narrow.
-        pub back_bar: gtk::Box,
-        pub back: gtk::Button,
-        /// The line below the back bar, once the page below it scrolls.
-        pub back_line: crate::widgets::ScrollLine,
-        pub pages: gtk::Stack,
-        /// The pages built before and not shown now, out of the window: GTK restyles and measures
-        /// every widget in it again when the text size or the theme changes, the hidden pages of
-        /// a stack too, which took most of a second with every page built.
-        pub parked: RefCell<Vec<(Page, gtk::Widget)>>,
+        /// The page that is shown, or the welcome screen.
+        pub scene: sway_things_ui::Scene,
+        /// The pages built so far. Only the one shown is in the window: GTK restyles and measures
+        /// every widget in it again when the text size or the theme changes, hidden ones too, which
+        /// took most of a second with every page built.
+        pub pages: RefCell<Vec<(Page, PageView)>>,
+        /// The page that is shown. None while the welcome screen is.
+        pub page: Cell<Option<Page>>,
         pub model: OnceCell<Model>,
         pub banner: gtk::Revealer,
         pub banner_text: gtk::Label,
@@ -143,7 +134,6 @@ impl Window {
         self.set_default_size(980, 700);
 
         let imp = self.imp();
-        imp.sidebar.set_size_request(SIDEBAR_WIDTH, -1);
         imp.sidebar.connect_page_activated(glib::clone!(
             #[weak(rename_to = window)]
             self,
@@ -158,16 +148,9 @@ impl Window {
         imp.sidebar
             .search_entry()
             .set_key_capture_widget(Some(self));
-        // While narrow, typing on the page shows the sidebar with the results.
-        imp.sidebar.search_entry().connect_changed(glib::clone!(
-            #[weak(rename_to = window)]
-            self,
-            move |entry| window.follow_typing(entry)
-        ));
-
         crate::cell::init(&imp.model, model.clone());
-        imp.pages.set_hexpand(true);
-        imp.pages.set_vexpand(true);
+        imp.scene.set_hexpand(true);
+        imp.scene.set_vexpand(true);
 
         // Problems that aren't one setting's: a generated file that couldn't be written, …
         let dismiss = gtk::Button::with_label(tr(msg!("Dismiss")));
@@ -212,14 +195,13 @@ impl Window {
             self,
             move |_| window.look_around()
         ));
-        imp.pages.add_named(&imp.welcome, Some(WELCOME));
         model.connect_changed(glib::clone!(
             #[weak(rename_to = window)]
             self,
             move |_| window.follow_status()
         ));
 
-        self.build_panes();
+        self.build_content();
 
         self.add_shortcuts();
         // The window of the generated files goes with the main window, which is unrealized when
@@ -236,51 +218,32 @@ impl Window {
         self.follow_status();
     }
 
-    /// The sidebar and the content pane: the page, with the banners and, while narrow, the back
-    /// button above it.
-    fn build_panes(&self) {
+    /// The sidebar, and beside it the page with the banners above it.
+    fn build_content(&self) {
         let imp = self.imp();
-        self.build_back();
-        let content = gtk::Box::new(gtk::Orientation::Vertical, 0);
-        content.set_hexpand(true);
-        content.append(&imp.back_bar);
-        content.append(&imp.back_line);
-        content.append(&imp.safety);
-        content.append(&imp.status);
-        content.append(&imp.reload);
-        content.append(&imp.banner);
-        content.append(&imp.pages);
-
-        let panes = Panes::new(&imp.sidebar, &content, NARROW_WIDTH);
-        // A page scrolls sideways where it is narrower than its content, but beside the sidebar
-        // it is only shown where its content fits, e.g. with a larger font.
-        let stack = imp.pages.downgrade();
-        panes.set_content_minimum(move || {
-            stack
+        let content = imp.sidebar.content();
+        for banner in [&imp.safety, &imp.status, &imp.reload, &imp.banner] {
+            content.append(banner);
+        }
+        content.append(&imp.scene);
+        let view = imp.sidebar.view();
+        view.set_least(NARROW_WIDTH);
+        // A page scrolls sideways where it is narrower than its content, but beside the whole
+        // sidebar it is only shown where its content fits, e.g. with a larger font.
+        let scene = imp.scene.downgrade();
+        view.set_page_needs(move || {
+            scene
                 .upgrade()
-                .and_then(|stack| stack.visible_child())
+                .and_then(|scene| scene.page())
                 .and_downcast::<PageView>()
-                .map_or(0, |view| view.content_minimum())
+                .map_or(0, |page| page.content_minimum())
         });
-        panes.connect_narrow_changed(glib::clone!(
-            #[weak(rename_to = window)]
-            self,
-            move |_, narrow| {
-                let imp = window.imp();
-                imp.back_bar.set_visible(narrow);
-                imp.back_line.set_visible(narrow);
-            }
-        ));
-        self.set_child(Some(&panes));
-        crate::cell::init(&imp.panes, panes);
-        // While narrow, the pane the keyboard focus moves to is shown: the search field on
-        // Ctrl+F, the sidebar on Esc, the page on the welcome screen or a deep link.
-        self.connect_focus_widget_notify(Self::follow_focus);
+        self.set_child(Some(&imp.sidebar));
     }
 
     /// The shortcuts of the window: Esc and Ctrl+F.
     fn add_shortcuts(&self) {
-        // Esc in the content pane goes back to the sidebar, in the sidebar it ends the search.
+        // Esc on the page goes back to the sidebar, in the sidebar it ends the search.
         let escape = gtk::Shortcut::new(
             gtk::ShortcutTrigger::parse_string("Escape"),
             Some(gtk::CallbackAction::new(|widget, _| {
@@ -297,10 +260,7 @@ impl Window {
             Some(gtk::CallbackAction::new(|widget, _| {
                 widget
                     .downcast_ref::<Self>()
-                    .is_some_and(|window| {
-                        window.show_sidebar();
-                        window.sidebar().focus_search()
-                    })
+                    .is_some_and(|window| window.sidebar().focus_search())
                     .into()
             })),
         );
@@ -315,120 +275,21 @@ impl Window {
     pub fn show_binding(&self, key: &str) {
         let page = Page::KeyboardShortcuts;
         self.show_page(page);
-        if let Some(view) = self
-            .imp()
-            .pages
-            .child_by_name(page.id())
-            .and_downcast::<PageView>()
-        {
+        if let Some(view) = self.view_of(page) {
             view.point_to_binding(key);
         }
     }
 
     /// Opens `page` and marks it in the sidebar. Opening a page from the welcome screen counts as
-    /// looking around. While narrow, the page replaces the sidebar and gets the keyboard focus.
+    /// looking around. If the list of pages lies over the page in a narrow window, it goes back to
+    /// its icons, and the page gets the keyboard focus.
     pub fn show_page(&self, page: Page) {
         if self.is_welcome_shown() {
             self.imp().welcome_dismissed.set(true);
         }
         self.open_page(page);
         self.follow_status();
-        self.show_content();
-    }
-
-    /// The bar above the page with the button back to the sidebar, shown while narrow.
-    fn build_back(&self) {
-        let imp = self.imp();
-        imp.back.set_icon_name("go-previous-symbolic");
-        imp.back.add_css_class("flat");
-        imp.back
-            .set_tooltip_text(Some(tr(msg!("Back to the pages"))));
-        imp.back
-            .update_property(&[gtk::accessible::Property::Label(tr(msg!(
-                "Back to the pages"
-            )))]);
-        imp.back.connect_clicked(glib::clone!(
-            #[weak(rename_to = window)]
-            self,
-            move |_| {
-                window.back_to_sidebar();
-            }
-        ));
-        imp.back_bar.add_css_class("st-back-bar");
-        imp.back_bar.append(&imp.back);
-        imp.back_bar.set_visible(false);
-        imp.back_line.set_visible(false);
-        imp.pages.connect_visible_child_notify(glib::clone!(
-            #[weak(rename_to = line)]
-            imp.back_line,
-            move |pages| {
-                let scroller = pages
-                    .visible_child()
-                    .and_then(|page| crate::widgets::scroller_in(&page));
-                line.follow(scroller.as_ref());
-            }
-        ));
-    }
-
-    /// While narrow, shows the content pane instead of the sidebar, and moves the keyboard focus
-    /// into it: to the first control of the page, or the back button.
-    fn show_content(&self) {
-        let imp = self.imp();
-        let Some(panes) = imp.panes.get() else { return };
-        if panes.is_content_shown() {
-            return;
-        }
-        panes.show_content();
-        let focus = GtkWindowExt::focus(self);
-        if focus.is_some_and(|focus| focus.is_ancestor(&imp.pages)) {
-            return;
-        }
-        let focused = imp
-            .pages
-            .visible_child()
-            .is_some_and(|page| page.child_focus(gtk::DirectionType::TabForward));
-        if !focused {
-            imp.back.grab_focus();
-        }
-    }
-
-    /// While narrow, shows the sidebar instead of the content pane.
-    fn show_sidebar(&self) {
-        if let Some(panes) = self.imp().panes.get() {
-            panes.show_sidebar();
-        }
-    }
-
-    /// While narrow, shows the sidebar when text is typed into the search field from the page, and
-    /// gives the field the focus, which is still on the page.
-    fn follow_typing(&self, entry: &gtk::SearchEntry) {
-        let Some(panes) = self.imp().panes.get() else {
-            return;
-        };
-        if !panes.is_narrow() || !panes.is_content_shown() || entry.text().is_empty() {
-            return;
-        }
-        panes.show_sidebar();
-        if !GtkWindowExt::focus(self).is_some_and(|focus| focus.is_ancestor(entry)) {
-            entry.grab_focus();
-            entry.set_position(-1);
-        }
-    }
-
-    /// While narrow, shows the pane the keyboard focus moved to.
-    fn follow_focus(&self) {
-        let imp = self.imp();
-        let (Some(panes), Some(focus)) = (imp.panes.get(), GtkWindowExt::focus(self)) else {
-            return;
-        };
-        if !panes.is_narrow() {
-            return;
-        }
-        if focus.is_ancestor(&imp.sidebar) {
-            panes.show_sidebar();
-        } else if focus.is_ancestor(panes) {
-            panes.show_content();
-        }
+        self.imp().sidebar.view().leave_to_page();
     }
 
     /// Opens what `link` points to: its page, and with a setting, the setting's row, scrolled into
@@ -440,55 +301,43 @@ impl Window {
         let Some(setting) = link.setting() else {
             return;
         };
-        let view = self
-            .imp()
-            .pages
-            .child_by_name(page.id())
-            .and_downcast::<PageView>();
-        if let Some((view, row)) =
-            view.and_then(|view| Some((view.clone(), view.row(setting.key())?)))
-        {
-            view.point_to(&row);
+        if let Some(view) = self.view_of(page) {
+            if let Some(row) = view.row(setting.key()) {
+                view.point_to(&row);
+            }
         }
     }
 
-    /// Opens `page` and marks it in the sidebar. A page built before comes back as it was left;
-    /// the page shown before is parked outside the window ([`imp::Window::parked`]).
+    /// Opens `page` and marks it in the sidebar. A page built before comes back as it was left.
     fn open_page(&self, page: Page) {
         let imp = self.imp();
-        if imp.pages.child_by_name(page.id()).is_none() {
-            let parked = {
-                let mut parked = imp.parked.borrow_mut();
-                parked
-                    .iter()
-                    .position(|(kept, _)| *kept == page)
-                    .map(|index| parked.remove(index).1)
-            };
-            let widget = parked.unwrap_or_else(|| {
-                crate::stalls::part(
-                    || format!("building the page {}", page.id()),
-                    || self.build_page(page).upcast(),
-                )
-            });
-            imp.pages.add_named(&widget, Some(page.id()));
-        }
-        imp.pages.set_visible_child_name(page.id());
+        let view = self.view_of(page).unwrap_or_else(|| {
+            let view = crate::stalls::part(
+                || format!("building the page {}", page.id()),
+                || self.build_page(page),
+            );
+            imp.pages.borrow_mut().push((page, view.clone()));
+            view
+        });
+        imp.scene.change_to(&view);
+        imp.page.set(Some(page));
         if let Some(model) = imp.model.get() {
             model.showing(page);
-        }
-        for other in Page::ALL.into_iter().filter(|other| *other != page) {
-            if let Some(child) = imp.pages.child_by_name(other.id()) {
-                imp.pages.remove(&child);
-                imp.parked.borrow_mut().push((other, child));
-            }
         }
         imp.sidebar.select(page);
         imp.last_page.set(Some(page));
     }
 
-    /// Whether the welcome screen fills the content pane.
+    /// The widget of `page`, if it was built.
+    fn view_of(&self, page: Page) -> Option<PageView> {
+        let pages = self.imp().pages.borrow();
+        let (_, view) = pages.iter().find(|(built, _)| *built == page)?;
+        Some(view.clone())
+    }
+
+    /// Whether the welcome screen takes the place of the page.
     pub fn is_welcome_shown(&self) -> bool {
-        self.imp().pages.visible_child_name().as_deref() == Some(WELCOME)
+        self.imp().scene.page().as_ref() == Some(self.imp().welcome.upcast_ref())
     }
 
     /// The welcome screen.
@@ -554,8 +403,7 @@ impl Window {
                 // The line is there: on to the page that was open.
                 imp.welcome_dismissed.set(true);
                 if let Some(page) = imp.last_page.get().or_else(|| Page::ALL.first().copied()) {
-                    imp.pages.set_visible_child_name(page.id());
-                    imp.sidebar.select(page);
+                    self.open_page(page);
                 }
             }
             let note = !status.is_last() && !imp.note_dismissed.get();
@@ -576,9 +424,9 @@ impl Window {
         } else {
             imp.status.set_reveal_child(false);
             if !self.is_welcome_shown() {
-                imp.pages.set_visible_child_name(WELCOME);
-                // The keyboard starts on the welcome screen, which also keeps the sidebar from
-                // marking the row it would focus.
+                imp.scene.change_to(&imp.welcome);
+                imp.page.set(None);
+                // The keyboard starts on the welcome screen.
                 GtkWindowExt::set_focus(self, Some(&imp.welcome.first_button()));
                 imp.sidebar.unselect();
             }
@@ -988,15 +836,7 @@ impl Window {
 
     /// The open page.
     pub fn page(&self) -> Option<Page> {
-        self.imp()
-            .pages
-            .visible_child_name()
-            .and_then(|id| Page::from_id(&id))
-    }
-
-    /// The line below the back bar.
-    pub fn back_line(&self) -> &crate::widgets::ScrollLine {
-        &self.imp().back_line
+        self.imp().page.get()
     }
 
     /// The sidebar.
@@ -1004,38 +844,23 @@ impl Window {
         &self.imp().sidebar
     }
 
-    /// The open page's widget in the content pane.
+    /// The widget beside the sidebar: the open page, or the welcome screen.
     pub fn content(&self) -> Option<gtk::Widget> {
-        self.imp().pages.visible_child()
+        self.imp().scene.page()
     }
 
-    /// The sidebar and the content pane, side by side or one at a time.
-    pub fn panes(&self) -> Option<&Panes> {
-        self.imp().panes.get()
+    /// Whether a page is still on its way.
+    pub fn is_page_moving(&self) -> bool {
+        self.imp().scene.is_moving()
     }
 
-    /// The button back to the sidebar, shown above the page while narrow.
-    pub fn back_button(&self) -> &gtk::Button {
-        &self.imp().back
-    }
-
-    /// What Esc and the back button do: move the focus from the content pane back to the open
-    /// page in the sidebar, and while narrow, show the sidebar instead of the page. Returns
-    /// whether it went back: whether the focus was in the content pane, or while narrow, whether
-    /// the page was shown.
+    /// What Esc on the page does: moves the focus back to the open page in the sidebar, or to its
+    /// group's icon in a narrow window, or to the search result that was opened. Returns whether
+    /// the focus was on the page.
     pub fn back_to_sidebar(&self) -> bool {
         let imp = self.imp();
-        if let Some(panes) = imp.panes.get().filter(|panes| panes.is_narrow()) {
-            if !panes.is_content_shown() {
-                return false;
-            }
-            panes.show_sidebar();
-            imp.sidebar.focus_selected();
-            return true;
-        }
-        let in_content = gtk::prelude::GtkWindowExt::focus(self)
-            .is_some_and(|focus| focus.is_ancestor(&imp.pages));
-        in_content && imp.sidebar.focus_selected()
+        let on_page = GtkWindowExt::focus(self).is_some_and(|focus| focus.is_ancestor(&imp.scene));
+        on_page && imp.sidebar.focus_selected()
     }
 }
 

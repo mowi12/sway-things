@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-24 18:30+0100\n"
+"POT-Creation-Date: 2026-12-24 18:59+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -15306,6 +15306,7 @@ msgid "Show the password"
 msgstr ""
 
 #: crates/gui/src/widgets/fields.rs crates/gui/src/widgets/pickers.rs
+#: crates/gui/src/widgets/sidebar.rs
 msgid "Clear the search"
 msgstr ""
 
@@ -18804,11 +18805,19 @@ msgid "That isn't a file name"
 msgstr ""
 
 #: crates/gui/src/widgets/sidebar.rs
-msgid "Search settings…"
+msgid "Search settings"
 msgstr ""
 
 #: crates/gui/src/widgets/sidebar.rs
-msgid "Search settings"
+msgid "Try “wallpaper”"
+msgstr ""
+
+#: crates/gui/src/widgets/sidebar.rs
+msgid "Try “caps lock”"
+msgstr ""
+
+#: crates/gui/src/widgets/sidebar.rs
+msgid "Try “battery”"
 msgstr ""
 
 #: crates/gui/src/widgets/sidebar.rs
@@ -18817,6 +18826,10 @@ msgstr ""
 
 #: crates/gui/src/widgets/sidebar.rs
 msgid "No settings found"
+msgstr ""
+
+#: crates/gui/src/widgets/sidebar.rs
+msgid "Settings pages"
 msgstr ""
 
 #: crates/gui/src/widgets/sidebar.rs
@@ -19693,10 +19706,6 @@ msgstr ""
 
 #: crates/gui/src/widgets/xkb_options.rs
 msgid "All XKB options"
-msgstr ""
-
-#: crates/gui/src/window.rs
-msgid "Back to the pages"
 msgstr ""
 
 #: crates/gui/src/window.rs

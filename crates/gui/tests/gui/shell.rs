@@ -1,101 +1,103 @@
 // SPDX-FileCopyrightText: 2026 Sway Things contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! The window around the pages: the sidebar from the keyboard, links, search, narrow mode and the
-//! scroll lines.
+//! The window around the pages: the sidebar from the keyboard, links, search, the page change and
+//! narrow windows.
 
+use gtk::glib::translate::IntoGlib;
 use sway_things_core::pushln;
 
 use super::*;
 
-/// Arrow keys move the focus through the sidebar without opening pages; Enter opens one.
+/// The button of `page` in the sidebar.
+pub(crate) fn sidebar_row(window: &Window, page: Page) -> Result<gtk::Button, String> {
+    let index = Page::ALL.iter().position(|other| *other == page);
+    all::<gtk::Button>(window.sidebar().upcast_ref())
+        .into_iter()
+        .filter(|button| button.has_css_class("st-page"))
+        .nth(index.unwrap_or(usize::MAX))
+        .ok_or_else(|| format!("  no {} in the sidebar", page.id()))
+}
+
+/// Presses `key` in the list of the sidebar of `window`.
+pub(crate) fn press_in_sidebar(window: &Window, key: gtk::gdk::Key) -> Outcome {
+    let panel = all::<gtk::Box>(window.sidebar().upcast_ref())
+        .into_iter()
+        .find(|part| part.has_css_class("st-sidebar"))
+        .ok_or("  the sidebar has no list")?;
+    let controllers = panel.observe_controllers();
+    for index in 0..controllers.n_items() {
+        if let Some(keys) = controllers
+            .item(index)
+            .and_downcast::<gtk::EventControllerKey>()
+        {
+            let none = gtk::gdk::ModifierType::empty();
+            let _: bool = keys.emit_by_name("key-pressed", &[&key.into_glib(), &0_u32, &none]);
+        }
+    }
+    Ok(())
+}
+
+/// Every page is in the sidebar, and every group has its heading and its icon. Arrow keys move the
+/// focus without opening pages, also from one group to the next; a click or Enter opens one.
 pub(crate) fn check_sidebar_keyboard() -> Outcome {
     let fixture = fixture(SWAYFX, STORED, USERS, true)?;
     let window = Window::with_model(&fixture.model);
     window.present();
     settle(&window)?;
     let sidebar = window.sidebar();
-    let list = sidebar.list();
-
-    ensure(
-        window.page() == Page::ALL.first().copied(),
-        "the first page isn't open",
-    )?;
+    let first = Page::ALL[0];
+    ensure(window.page() == Some(first), "the first page isn't open")?;
+    ensure(sidebar.selected() == Some(first), "it isn't marked")?;
     ensure(sidebar.focus_selected(), "the sidebar can't take the focus")?;
-
-    list.emit_move_cursor(gtk::MovementStep::DisplayLines, 1, false, false);
-    let focused = list.focus_child().and_downcast::<gtk::ListBoxRow>();
     ensure(
-        focused.as_ref().map(gtk::ListBoxRow::index) == Some(1),
-        "Down doesn't move the focus to the second page",
+        sidebar_row(&window, first)?.is_focus(),
+        "the focus isn't on the open page",
     )?;
-    ensure(
-        window.page() == Page::ALL.first().copied(),
-        "moving the focus opened a page",
-    )?;
-
-    list.emit_activate_cursor_row();
-    ensure(
-        window.page() == Page::ALL.get(1).copied(),
-        "Enter doesn't open the focused page",
-    )?;
-    ensure(
-        sidebar.selected() == Page::ALL.get(1).copied(),
-        "the opened page isn't marked in the sidebar",
-    )?;
-
-    // Down from the last page of a group lands on the first page of the next, past the line and
-    // the heading; only the groups after the first start below a line.
-    let boundary = Page::ALL
-        .windows(2)
-        .position(|pair| pair[0].group() != pair[1].group())
-        .and_then(|index| i32::try_from(index).ok())
-        .ok_or_else(|| "the sidebar has only one group".to_owned())?;
-    ensure(
-        list.row_at_index(boundary)
-            .is_some_and(|row| row.grab_focus()),
-        "the last page of the first group can't take the focus",
-    )?;
-    list.emit_move_cursor(gtk::MovementStep::DisplayLines, 1, false, false);
-    let focused = list.focus_child().and_downcast::<gtk::ListBoxRow>();
-    ensure(
-        focused.as_ref().map(gtk::ListBoxRow::index) == Some(boundary + 1),
-        "Down doesn't skip the group separator and heading",
-    )?;
-    let has_separator = |index: i32| {
-        list.row_at_index(index)
-            .and_then(|row| row.header())
-            .and_then(|header| header.first_child())
-            .is_some_and(|child| child.is::<gtk::Separator>())
-    };
-    ensure(!has_separator(0), "the first group starts below a line")?;
-    ensure(
-        has_separator(boundary + 1),
-        "the second group doesn't start below a line",
-    )?;
-    ensure(
-        !has_separator(1),
-        "a line separates two pages of the same group",
-    )?;
-
-    let mut unnamed = Vec::new();
-    let mut index = 0;
-    while let Some(row) = list.row_at_index(index) {
-        if !row.is_focusable() {
-            unnamed.push(format!("row {index} can't take the focus"));
-        }
-        index += 1;
+    for page in Page::ALL.into_iter().skip(1) {
+        press_in_sidebar(&window, gtk::gdk::Key::Down)?;
+        ensure(
+            sidebar_row(&window, page)?.is_focus(),
+            &format!("Down doesn't move the focus to {}", page.id()),
+        )?;
+        let title = all::<gtk::Label>(sidebar_row(&window, page)?.upcast_ref());
+        ensure(
+            title
+                .iter()
+                .any(|label| label.text() == sway_things_gui::i18n::tr(page.title())),
+            &format!("{} has another name", page.id()),
+        )?;
     }
     ensure(
-        usize::try_from(index).ok() == Some(Page::ALL.len()),
-        "the sidebar doesn't list every page",
+        window.page() == Some(first),
+        "moving the focus opened a page",
     )?;
-    ensure(unnamed.is_empty(), &unnamed.join(", "))?;
+    let headings: Vec<_> = all::<gtk::Button>(sidebar.upcast_ref())
+        .into_iter()
+        .filter(|button| button.has_css_class("st-group"))
+        .collect();
+    let theme = gtk::IconTheme::for_display(&gtk::prelude::WidgetExt::display(&window));
+    ensure(
+        headings.len() == sway_things_core::registry::Group::ALL.len()
+            && headings.iter().all(|heading| {
+                all::<gtk::Image>(heading.upcast_ref())
+                    .iter()
+                    .any(|icon| icon.icon_name().is_some_and(|name| theme.has_icon(&name)))
+            }),
+        "a group has no heading, or no icon that exists",
+    )?;
+
+    let second = Page::ALL[1];
+    sidebar_row(&window, second)?.emit_clicked();
+    ensure(
+        window.page() == Some(second) && sidebar.selected() == Some(second),
+        "a click doesn't open the page and mark it",
+    )?;
     window.destroy();
     Ok(())
 }
 
-/// Esc in the content pane moves the focus back to the open page in the sidebar.
+/// Esc on the page moves the focus back to the open page in the sidebar.
 pub(crate) fn check_escape() -> Outcome {
     let fixture = fixture(SWAYFX, STORED, USERS, true)?;
     let window = Window::with_model(&fixture.model);
@@ -120,14 +122,8 @@ pub(crate) fn check_escape() -> Outcome {
         window.back_to_sidebar(),
         "Esc didn't go back to the sidebar",
     )?;
-    let focused = gtk::prelude::GtkWindowExt::focus(&window);
-    let row = focused.and_downcast::<gtk::ListBoxRow>();
     ensure(
-        row.map(|row| row.index())
-            == Page::ALL
-                .iter()
-                .position(|p| *p == Page::Keyboard)
-                .and_then(|i| i32::try_from(i).ok()),
+        sidebar_row(&window, Page::Keyboard)?.is_focus(),
         "the focus isn't on the open page's row",
     )?;
     window.destroy();
@@ -343,7 +339,7 @@ pub(crate) fn check_search() -> Outcome {
     )?;
     ensure(
         gtk::prelude::GtkWindowExt::focus(&window)
-            .is_some_and(|focus| focus.is_ancestor(sidebar.search_entry())),
+            .is_some_and(|focus| focus.is_ancestor(&sidebar.search_entry())),
         "  the search field doesn't have the focus",
     )?;
     ensure(
@@ -378,6 +374,10 @@ pub(crate) fn check_search_pages() -> Outcome {
         window.page() == Some(Page::Bluetooth),
         "  Enter didn't open the page",
     )?;
+    ensure(
+        !sidebar.is_searching() && sidebar.selected() == Some(Page::Bluetooth),
+        "  the pages don't come back once one is found",
+    )?;
     window.destroy();
     Ok(())
 }
@@ -400,17 +400,21 @@ pub(crate) fn search_widths() -> Outcome {
     window.present();
     settle(&window)?;
     let sidebar = window.sidebar();
-    let pages = sidebar.width();
+    let list = all::<gtk::Box>(sidebar.upcast_ref())
+        .into_iter()
+        .find(|part| part.has_css_class("st-sidebar"))
+        .ok_or("  the sidebar has no list")?;
+    let pages = list.width();
     let mut problems = String::new();
     for query in ["", "trackpoint", "", "no such setting anywhere"] {
         sidebar.search(query);
         settle(&window)?;
-        let width = sidebar.width();
-        let (_, natural, _, _) = sidebar.measure(gtk::Orientation::Horizontal, -1);
-        if width != pages || natural != pages {
+        let width = list.width();
+        let (least, _, _, _) = list.measure(gtk::Orientation::Horizontal, -1);
+        if width != pages || least > pages {
             pushln!(
                 problems,
-                "    the sidebar is {width} px wide and asks for {natural} px after searching \
+                "    the sidebar is {width} px wide and needs {least} px after searching \
                  \"{query}\", {pages} px with the pages"
             );
         }
@@ -494,8 +498,8 @@ pub(crate) fn check_narrow() -> Vec<(String, Outcome)> {
             check_row_wide_text(),
         ),
         (
-            "narrow: one pane at a time, Esc and the back button".to_owned(),
-            check_narrow_panes(),
+            "narrow: icons, the list over the page, and Esc".to_owned(),
+            check_narrow_icons(),
         ),
         (
             "narrow: switching keeps the page and the focus".to_owned(),
@@ -506,8 +510,12 @@ pub(crate) fn check_narrow() -> Vec<(String, Outcome)> {
             check_narrow_search(),
         ),
         (
-            "narrow: the lines below the search field and the back bar".to_owned(),
-            check_scroll_lines(),
+            "narrow: the list and the results can be read in light".to_owned(),
+            check_shell_look(false),
+        ),
+        (
+            "narrow: the list and the results can be read in dark".to_owned(),
+            check_shell_look(true),
         ),
     ]
 }
@@ -520,14 +528,12 @@ pub(crate) const REAL_PAGES: [Page; 4] = [
     Page::WindowBehavior,
 ];
 
-/// Makes the panes of `window` narrow or wide, as resizing the window across the threshold
-/// does, and waits for the new layout.
+/// Makes `window` narrow or wide, as resizing it across the threshold does, and waits for the new
+/// layout.
 pub(crate) fn set_narrow(window: &Window, narrow: bool) -> Outcome {
-    let panes = window.panes().ok_or("  the window has no panes")?;
-    panes.set_threshold(if narrow { i32::MAX } else { 0 });
-    let switched = run_until(Duration::from_secs(5), || {
-        panes.is_narrow() == narrow && window.back_button().is_visible() == narrow
-    });
+    let view = window.sidebar().view();
+    view.set_least(if narrow { i32::MAX } else { 0 });
+    let switched = run_until(Duration::from_secs(5), || view.is_narrow() == narrow);
     ensure(
         switched,
         if narrow {
@@ -536,16 +542,20 @@ pub(crate) fn set_narrow(window: &Window, narrow: bool) -> Outcome {
             "  the window didn't get wide"
         },
     )?;
-    settle(window)
+    rest(window)
 }
 
-/// Which panes of `window` are shown (mapped): the sidebar, and the content pane.
-pub(crate) fn shown_panes(window: &Window) -> (bool, bool) {
-    let content = window.back_button().parent().and_then(|bar| bar.parent());
-    (
-        window.sidebar().is_mapped(),
-        content.is_some_and(|content| content.is_mapped()),
-    )
+/// Waits until the list of pages and the page of `window` have their places.
+pub(crate) fn rest(window: &Window) -> Outcome {
+    settle(window)?;
+    let view = window.sidebar().view();
+    ensure(
+        run_until(Duration::from_secs(5), || {
+            !view.is_moving() && !window.is_page_moving()
+        }),
+        "  the window never rests",
+    )?;
+    settle(window)
 }
 
 /// The widget with the keyboard focus in `window`.
@@ -554,7 +564,7 @@ pub(crate) fn focus(window: &Window) -> Option<gtk::Widget> {
 }
 
 /// A third of a laptop screen 1646 px wide (2880 px at 175 %), less the borders of a tiled window:
-/// every page fits in it without scrolling sideways.
+/// every page fits in it, beside the icons of the sidebar, without scrolling sideways.
 pub(crate) const TILE_WIDTH: i32 = 544;
 
 /// Every real page, with its groups expanded, fits next to the sidebar in a window as wide as
@@ -569,7 +579,7 @@ pub(crate) fn check_narrow_threshold() -> Outcome {
     let window = Window::with_model(&fixture.model);
     window.present();
     settle(&window)?;
-    let (_, sidebar, _, _) = window.sidebar().measure(gtk::Orientation::Horizontal, -1);
+    let sidebar = sway_things_ui::sidebar::WIDTHS.1;
     let mut problems = String::new();
     for page in REAL_PAGES {
         window.show_page(page);
@@ -598,8 +608,7 @@ pub(crate) fn check_narrow_threshold() -> Outcome {
             continue;
         };
         let width = view.width_for(needed);
-        // The separator between the panes is 1 px wide.
-        if sidebar + 1 + width > NARROW_WIDTH {
+        if sidebar + width > NARROW_WIDTH {
             pushln!(
                 problems,
                 "    {} needs {width} px next to the {sidebar} px sidebar for the controls of {} \
@@ -609,8 +618,7 @@ pub(crate) fn check_narrow_threshold() -> Outcome {
             );
         }
     }
-    let panes = window.panes().ok_or("  the window has no panes")?;
-    let (minimum, _, _, _) = panes.measure(gtk::Orientation::Horizontal, -1);
+    let (minimum, _, _, _) = window.sidebar().measure(gtk::Orientation::Horizontal, -1);
     if minimum >= NARROW_WIDTH {
         pushln!(
             problems,
@@ -660,13 +668,13 @@ pub(crate) fn check_tile_width() -> Outcome {
             run_until(Duration::from_secs(5), || false);
             settle(&window)?;
         }
-        if !view.fits(TILE_WIDTH) {
+        if !view.fits(TILE_WIDTH - sway_things_ui::sidebar::WIDTHS.0) {
             let (content, _, _, _) = view.content().measure(gtk::Orientation::Horizontal, -1);
             pushln!(
                 problems,
-                "    {} needs {} px, more than {TILE_WIDTH} px",
+                "    {} needs {} px beside the icons, more than {TILE_WIDTH} px",
                 page.id(),
-                view.width_for(content)
+                view.width_for(content) + sway_things_ui::sidebar::WIDTHS.0
             );
         }
         let scroller = find::<gtk::ScrolledWindow>(view.upcast_ref()).ok_or("  no scroller")?;
@@ -674,11 +682,9 @@ pub(crate) fn check_tile_width() -> Outcome {
             pushln!(problems, "    {} can't scroll sideways", page.id());
         }
     }
-    let (minimum, _, _, _) = window
-        .panes()
-        .ok_or("  the window has no panes")?
-        .measure(gtk::Orientation::Horizontal, -1);
-    if minimum > TILE_WIDTH / 2 {
+    let (minimum, _, _, _) = window.sidebar().measure(gtk::Orientation::Horizontal, -1);
+    // Half as wide, beside the icons.
+    if minimum > TILE_WIDTH / 2 + sway_things_ui::sidebar::WIDTHS.0 {
         pushln!(
             problems,
             "    the window can't get narrower than {minimum} px, so a narrower tile cuts it off"
@@ -805,84 +811,61 @@ pub(crate) fn check_row_wide_text() -> Outcome {
     }
 }
 
-/// Narrow, the window shows the sidebar, then the page with the back button; Esc and the back
-/// button go back to the sidebar, at the open page.
-pub(crate) fn check_narrow_panes() -> Outcome {
+/// Narrow, the icons of the groups stay beside the page. One opens the list over the page, and a
+/// page picked there takes it away again and has the focus. Esc closes the list, and goes from the
+/// page to the icon of its group.
+pub(crate) fn check_narrow_icons() -> Outcome {
     let fixture = fixture(SWAYFX, STORED, USERS, true)?;
-    let window = Window::with_model(&fixture.model);
-    window.present();
-    settle(&window)?;
-    ensure(
-        shown_panes(&window) == (true, true) && !window.back_button().is_visible(),
-        "  the window doesn't start with both panes and no back button",
-    )?;
-    let sidebar = window.sidebar();
-    ensure(
-        sidebar.focus_selected(),
-        "  the sidebar can't take the focus",
-    )?;
+    let window = window_at(&fixture, Page::Keyboard)?;
+    let view = window.sidebar().view();
     set_narrow(&window, true)?;
+    let content = window.content().ok_or("  no page")?;
     ensure(
-        shown_panes(&window) == (true, false),
-        "  with the focus in the sidebar, narrow doesn't show only the sidebar",
-    )?;
-
-    let list = sidebar.list();
-    list.emit_move_cursor(gtk::MovementStep::DisplayLines, 1, false, false);
-    list.emit_activate_cursor_row();
-    settle(&window)?;
-    ensure(
-        window.page() == Page::ALL.get(1).copied(),
-        "  Enter doesn't open the page",
+        content.is_mapped() && !view.is_open(),
+        "  the page isn't beside the icons",
     )?;
     ensure(
-        shown_panes(&window) == (false, true),
-        "  the page doesn't replace the sidebar",
+        !sidebar_row(&window, Page::Keyboard)?.is_mapped(),
+        "  the names of the pages show beside the icons",
     )?;
-    let content = window.content().ok_or("  no content pane")?;
-    let back = window.back_button();
+    let icons: Vec<_> = all::<gtk::Button>(window.sidebar().upcast_ref())
+        .into_iter()
+        .filter(|button| button.has_css_class("st-group"))
+        .collect();
+    let icon = |index: usize| icons.get(index).ok_or("  no icon");
+    icon(1)?.emit_clicked();
+    rest(&window)?;
     ensure(
-        focus(&window).is_some_and(|focus| {
-            focus.is_ancestor(&content) || focus == *back.upcast_ref::<gtk::Widget>()
-        }),
-        "  the focus didn't move to the page",
-    )?;
-
-    ensure(window.back_to_sidebar(), "  Esc didn't go back")?;
-    settle(&window)?;
-    ensure(
-        shown_panes(&window) == (true, false),
-        "  Esc doesn't show the sidebar instead of the page",
-    )?;
-    let focused = focus(&window)
-        .and_downcast::<gtk::ListBoxRow>()
-        .map(|row| row.index());
-    ensure(
-        focused == Some(1),
-        "  the focus isn't on the open page's row",
+        view.is_open() && sidebar_row(&window, Page::Network)?.is_mapped(),
+        "  an icon doesn't open the list",
     )?;
     ensure(
-        !window.back_to_sidebar(),
-        "  Esc went back from the sidebar",
+        content.is_mapped() && window.page() == Some(Page::Keyboard),
+        "  the page below the list goes away",
     )?;
-
-    window.show_page(Page::Keyboard);
-    settle(&window)?;
+    // In a window without a display that draws, no page needs a service.
+    sidebar_row(&window, Page::Windows)?.emit_clicked();
+    rest(&window)?;
     ensure(
-        shown_panes(&window) == (false, true),
-        "  opening a page doesn't show it",
+        window.page() == Some(Page::Windows) && !view.is_open(),
+        "  the page doesn't open, or the list stays over it",
     )?;
-    back.emit_clicked();
-    settle(&window)?;
+    let content = window.content().ok_or("  no page")?;
     ensure(
-        shown_panes(&window) == (true, false) && sidebar.selected() == Some(Page::Keyboard),
-        "  the back button doesn't show the sidebar at the open page",
+        focus(&window).is_some_and(|focus| focus.is_ancestor(&content)),
+        "  the focus isn't on the page",
     )?;
+    ensure(window.back_to_sidebar(), "  Esc doesn't leave the page")?;
+    ensure(
+        icon(3)?.is_focus(),
+        "  Esc doesn't go to the icon of the page's group",
+    )?;
+    ensure(!window.back_to_sidebar(), "  Esc goes on from the sidebar")?;
 
     set_narrow(&window, false)?;
     ensure(
-        shown_panes(&window) == (true, true) && window.page() == Some(Page::Keyboard),
-        "  wide again, the window doesn't show both panes with the open page",
+        sidebar_row(&window, Page::Windows)?.is_mapped() && window.page() == Some(Page::Windows),
+        "  wide again, the list isn't beside the page",
     )?;
     window.destroy();
     Ok(())
@@ -898,7 +881,8 @@ pub(crate) fn window_at(fixture: &Fixture, page: Page) -> Result<Window, String>
     Ok(window)
 }
 
-/// Switching between narrow and wide keeps the open page, the pane with the focus and the focus.
+/// Switching between narrow and wide keeps the open page and the focus, on the page and in the
+/// list, which lies over the page then.
 pub(crate) fn check_narrow_switch() -> Outcome {
     let fixture = fixture(SWAYFX, STORED, USERS, true)?;
     let window = window_at(&fixture, Page::Keyboard)?;
@@ -908,203 +892,187 @@ pub(crate) fn check_narrow_switch() -> Outcome {
         "  the row's control can't take the focus",
     )?;
     let focused = focus(&window).ok_or("  nothing has the focus")?;
-
+    for (narrow, name) in [(true, "narrow"), (false, "wide")] {
+        set_narrow(&window, narrow)?;
+        ensure(
+            window.page() == Some(Page::Keyboard) && !window.sidebar().view().is_open(),
+            &format!("  getting {name} changes the page or opens the list"),
+        )?;
+        ensure(
+            focus(&window).as_ref() == Some(&focused),
+            &format!("  getting {name} moved the focus"),
+        )?;
+    }
+    window.sidebar().focus_selected();
     set_narrow(&window, true)?;
     ensure(
-        shown_panes(&window) == (false, true) && window.page() == Some(Page::Keyboard),
-        "  with the focus on the page, narrow doesn't show the page",
-    )?;
-    ensure(
-        focus(&window).as_ref() == Some(&focused),
-        "  getting narrow moved the focus",
-    )?;
-    set_narrow(&window, false)?;
-    ensure(
-        shown_panes(&window) == (true, true) && window.page() == Some(Page::Keyboard),
-        "  wide again, the window doesn't show both panes with the open page",
-    )?;
-    ensure(
-        focus(&window).as_ref() == Some(&focused),
-        "  getting wide moved the focus",
+        window.sidebar().view().is_open() && sidebar_row(&window, Page::Keyboard)?.is_focus(),
+        "  the list doesn't stay for whoever is in it",
     )?;
     window.destroy();
     Ok(())
 }
 
-/// Narrow, a search typed on the page shows the sidebar with the results, a result opens its
-/// page and points to its row, Esc goes back to the result, the search field shows the sidebar,
-/// and a deep link opens its page from the sidebar.
+/// Narrow, a search typed on the page opens the list with the results, a result opens its page and
+/// points to its row, Ctrl+F opens the field, and a deep link opens its page below the list, which
+/// goes away.
 pub(crate) fn check_narrow_search() -> Outcome {
     let fixture = fixture(SWAYFX, STORED, USERS, true)?;
     let window = window_at(&fixture, Page::Keyboard)?;
     set_narrow(&window, true)?;
-    window.show_page(Page::Keyboard);
-    settle(&window)?;
-    ensure(
-        shown_panes(&window) == (false, true),
-        "  opening a page doesn't show it",
-    )?;
     let sidebar = window.sidebar();
+    let view = sidebar.view();
+    let in_field =
+        || focus(&window).is_some_and(|focus| focus.is_ancestor(&sidebar.search_entry()));
     sidebar.search("DPI");
-    settle(&window)?;
+    rest(&window)?;
     ensure(
-        shown_panes(&window) == (true, false) && sidebar.is_searching(),
-        "  a search doesn't show the sidebar with the results",
+        view.is_open() && sidebar.is_searching() && sidebar.results().is_mapped(),
+        "  a search doesn't show the results",
     )?;
-    ensure(
-        focus(&window).is_some_and(|focus| focus.is_ancestor(sidebar.search_entry())),
-        "  the search field doesn't have the focus",
-    )?;
-    let results = sidebar.results();
+    ensure(in_field(), "  the search field doesn't have the focus")?;
     ensure(
         sidebar.focus_selected(),
         "  the results can't take the focus",
     )?;
-    results.emit_activate_cursor_row();
-    settle(&window)?;
+    sidebar.results().emit_activate_cursor_row();
     ensure(
-        window.page() == Some(Page::MouseTouchpad) && shown_panes(&window) == (false, true),
+        window.page() == Some(Page::MouseTouchpad) && !view.is_open(),
         "  the result doesn't show its page",
     )?;
-    let accel = row(&window, "input.pointer.pointer_accel")?;
-    let pointed = run_until(Duration::from_secs(5), || {
-        focus(&window).is_some_and(|focus| focus.is_ancestor(&accel))
-    });
-    ensure(pointed, "  the setting's control didn't get the focus")?;
-    ensure(window.back_to_sidebar(), "  Esc didn't go back")?;
-    settle(&window)?;
+    let points_to = |key: &str| -> Result<bool, String> {
+        let row = row(&window, key)?;
+        Ok(run_until(Duration::from_secs(5), || {
+            focus(&window).is_some_and(|focus| focus.is_ancestor(&row))
+        }))
+    };
     ensure(
-        shown_panes(&window) == (true, false)
-            && focus(&window)
-                .and_downcast::<gtk::ListBoxRow>()
-                .is_some_and(|row| row.index() == 0 && row.is_ancestor(results)),
-        "  Esc doesn't show the results with the focus on the opened one",
+        points_to("input.pointer.pointer_accel")?,
+        "  the setting's control didn't get the focus",
     )?;
-    ensure(sidebar.stop_search(), "  Esc didn't end the search")?;
+    rest(&window)?;
+    ensure(
+        !sidebar.is_searching(),
+        "  the search stays behind the icons",
+    )?;
 
     // Ctrl+F on the page.
-    window.show_page(Page::Keyboard);
-    settle(&window)?;
     ensure(
-        sidebar.focus_search(),
-        "  the search field can't take the focus",
+        sidebar.focus_search() && view.is_open() && in_field(),
+        "  the search field doesn't come out",
     )?;
-    settle(&window)?;
-    ensure(
-        shown_panes(&window) == (true, false),
-        "  the search field with the focus doesn't show the sidebar",
-    )?;
-
     let key = "windows.focused.indicator";
     let link = Link::parse(key, Registry::builtin()).map_err(|error| error.to_string())?;
     window.open_link(&link);
-    settle(&window)?;
     ensure(
-        window.page() == Some(Page::Windows) && shown_panes(&window) == (false, true),
+        window.page() == Some(Page::Windows) && !view.is_open(),
         "  a deep link doesn't show its page",
     )?;
-    let row = row(&window, key)?;
-    let pointed = run_until(Duration::from_secs(5), || {
-        focus(&window).is_some_and(|focus| focus.is_ancestor(&row))
-    });
-    ensure(pointed, "  the deep link's row didn't get the focus")?;
+    ensure(
+        points_to(key)?,
+        "  the deep link's row didn't get the focus",
+    )?;
     window.destroy();
     Ok(())
 }
 
-/// The lines below the search field and the back bar grow from the center as the list or page
-/// below them scrolls, keep their height, and the one below the back bar shows only while
-/// narrow.
-pub(crate) fn check_scroll_lines() -> Outcome {
-    let shoot = |window: &Window, name: &str| -> Outcome {
-        if let Some(directory) = std::env::var_os("SWAY_THINGS_SCREENSHOTS") {
-            check_screen(
-                window,
-                Some(PathBuf::from(directory).join(format!("{name}.png"))),
-            )?;
-        }
-        Ok(())
-    };
-    let fixture = fixture(SWAYFX, &format!("{STORED}{DIRECTIVES}"), USERS, true)?;
-    let window = Window::with_model(&fixture.model);
-    window.set_default_size(1100, 300);
-    window.present();
-    settle(&window)?;
-    let line = window.sidebar().line();
-    let height = line.height();
+/// A page comes in when another one is picked, also when it is the one from before that was still on
+/// its way. A window nobody uses draws no frames, on a page or with the list open, and sway draws
+/// its title bar.
+pub(crate) fn check_window_rests() -> Outcome {
+    let fixture = fixture(SWAYFX, STORED, USERS, true)?;
+    let window = window_at(&fixture, Page::Keyboard)?;
     ensure(
-        line.fraction() == 0.0 && line.line_width() == 0 && height >= 1,
-        "  the line below the search field shows at the top, or takes no height",
+        window.is_decorated() && window.titlebar().is_none(),
+        "  the window draws a title bar of its own",
     )?;
-    let scroller = find::<gtk::ScrolledWindow>(window.sidebar().upcast_ref())
-        .ok_or("  the sidebar has no scrolled window")?;
-    let adjustment = scroller.vadjustment();
-    ensure(
-        adjustment.upper() - adjustment.page_size() > FULL_OFFSET,
-        "  the page list doesn't scroll far enough to test",
-    )?;
-    shoot(&window, "line-sidebar-top")?;
-    adjustment.set_value(FULL_OFFSET / 2.0);
-    wait_for_paint(&window)?;
-    shoot(&window, "line-sidebar-half")?;
-    let half = line.line_width();
-    ensure(
-        (line.fraction() - 0.5).abs() < 0.01 && (half - line.width() / 2).abs() <= 1,
-        &format!("  half way, the line is {half} of {} px wide", line.width()),
-    )?;
-    adjustment.set_value(FULL_OFFSET * 2.0);
-    wait_for_paint(&window)?;
-    shoot(&window, "line-sidebar-full")?;
-    ensure(
-        line.line_width() == line.width() && line.height() == height,
-        "  scrolled past the offset, the line doesn't span the width at the same height",
-    )?;
-    adjustment.set_value(0.0);
-    wait_for_paint(&window)?;
-    ensure(
-        line.line_width() == 0,
-        &format!(
-            "  back at the top, the line stays: {} px, fraction {}, offset {}",
-            line.line_width(),
-            line.fraction(),
-            adjustment.value()
-        ),
-    )?;
+    let settings = gtk::Settings::default().ok_or("  no GTK settings")?;
+    settings.set_gtk_enable_animations(true);
+    let outcome = moves_and_rests(&window);
+    settings.set_gtk_enable_animations(false);
+    window.destroy();
+    outcome
+}
 
-    let back = window.back_line();
-    ensure(
-        !back.is_visible(),
-        "  the line below the back bar shows while wide",
-    )?;
-    window.show_page(Page::Keyboard);
+/// The problems of [`check_window_rests`], while things move.
+fn moves_and_rests(window: &Window) -> Outcome {
+    for page in [Page::Windows, Page::Keyboard] {
+        window.show_page(page);
+        ensure(
+            window.is_page_moving() && window.page() == Some(page),
+            "  a page doesn't come in",
+        )?;
+        ensure(
+            window.content().is_some_and(|page| page.is_mapped()),
+            "  the page isn't there from the start",
+        )?;
+    }
+    let clock = window.frame_clock().ok_or("  no frame clock")?;
+    // The examples in the search field have their time, and then nothing is left to do.
+    let quiet = |what: &str| -> Outcome {
+        let frames = std::rc::Rc::new(std::cell::Cell::new(0));
+        let count = std::rc::Rc::clone(&frames);
+        let handler = clock.connect_after_paint(move |_| count.set(count.get() + 1));
+        let rests = (0..15).any(|_| {
+            frames.set(0);
+            run_until(Duration::from_secs(1), || false);
+            frames.get() == 0
+        });
+        clock.disconnect(handler);
+        ensure(
+            rests,
+            &format!("  {what} it still draws {} frames a second", frames.get()),
+        )
+    };
+    let row = row(window, "input.keyboard.repeat_rate")?;
+    row.child_focus(gtk::DirectionType::TabForward);
+    quiet("on a page")?;
+    set_narrow(window, true)?;
+    quiet("beside the icons")?;
+    window.sidebar().view().open(2);
+    quiet("with the list open")
+}
+
+/// The sidebar in each of its states, wide and narrow: every text has enough contrast.
+pub(crate) fn check_shell_look(dark: bool) -> Outcome {
+    let settings = gtk::Settings::default().ok_or("  no GTK settings")?;
+    set_dark(&settings, dark);
+    let outcome = shell_states(if dark { "dark" } else { "light" });
+    set_dark(&settings, false);
+    outcome
+}
+
+/// Shows the states of [`check_shell_look`] one after the other.
+fn shell_states(scheme: &str) -> Outcome {
+    let fixture = fixture(SWAYFX, STORED, USERS, true)?;
+    let window = window_at(&fixture, Page::Keyboard)?;
+    let sidebar = window.sidebar();
+    let look = |state: &str| -> Outcome {
+        rest(&window)?;
+        shoot(window.upcast_ref(), &format!("shell-{state}-{scheme}"))?;
+        // What is under the open list and its shade isn't there to be read.
+        let covered = window.content().filter(|_| sidebar.view().is_open());
+        if let Some(page) = &covered {
+            page.set_opacity(0.0);
+        }
+        let problems = check_screen(&window, None)?;
+        if let Some(page) = &covered {
+            page.set_opacity(1.0);
+        }
+        ensure(problems.is_empty(), &format!("  {state}:\n{problems}"))
+    };
+    look("wide")?;
+    sidebar.search("speed");
+    look("wide-results")?;
+    sidebar.search("qwertz uiop");
+    look("wide-nothing")?;
+    sidebar.search("");
     set_narrow(&window, true)?;
-    window.show_page(Page::Keyboard);
-    wait_for_paint(&window)?;
-    let view = page_view(&window).ok_or("  no page view")?;
-    let page = find::<gtk::ScrolledWindow>(view.upcast_ref()).ok_or("  no page scroller")?;
-    ensure(
-        back.is_visible() && back.line_width() == 0 && back.height() >= 1,
-        &format!(
-            "  narrow at the top, the line below the back bar shows or takes no height: \
-             visible {}, {} px wide, {} px high, offset {}",
-            back.is_visible(),
-            back.line_width(),
-            back.height(),
-            page.vadjustment().value()
-        ),
-    )?;
-    shoot(&window, "line-back-top")?;
-    page.vadjustment().set_value(FULL_OFFSET * 2.0);
-    wait_for_paint(&window)?;
-    shoot(&window, "line-back-full")?;
-    ensure(
-        back.line_width() == back.width(),
-        "  the line below the back bar doesn't follow the page",
-    )?;
-    set_narrow(&window, false)?;
-    ensure(
-        !back.is_visible(),
-        "  the line below the back bar stays while wide",
-    )?;
+    look("icons")?;
+    sidebar.view().open(3);
+    look("list")?;
+    sidebar.search("speed");
+    look("list-results")?;
+    window.destroy();
     Ok(())
 }
