@@ -3,9 +3,9 @@
 
 //! The Sway Things wallpaper photos on the Collections tab. Until the collection "Sway Things"
 //! exists, the grid ends with its tile, marked for download; opened, the download panel takes
-//! the place of the collection editor: how many photos there are and how large, where they are
+//! the place of an open collection: how many photos there are and how large, where they are
 //! saved, _Download_ and the progress, and _Remove Downloaded Photos…_ for photos on disk. Once
-//! they are downloaded, the collection opens in the editor like any other, which offers _Download
+//! they are downloaded, the collection opens like any other, and offers _Download
 //! New Photos_ beside _Delete Collection…_ when a later release brings more. Nothing is
 //! downloaded without a click.
 
@@ -19,7 +19,7 @@ use sway_things_core::registry::Value;
 use sway_things_core::wallpaper::photos::{self, COLLECTION_NAME, Failure, Index, Photo};
 use sway_things_core::wallpaper::{Collection, PICTURES};
 
-use super::images::frame;
+use super::collections::back_button;
 use super::{TILE, Ui, label, row};
 use crate::i18n::{msg, msg_plural, ntrf, tr, trf};
 use crate::style;
@@ -27,12 +27,14 @@ use crate::widgets::dialog::{is_confirmed, window_of};
 use crate::widgets::setting_row::tilde;
 use sway_things_ui::Meter;
 use sway_things_ui::ask::Weight;
+use sway_things_ui::tile;
 
 /// The parts of the page for the photos.
 pub(super) struct Photos {
-    /// The download panel, in place of the editor while the photos are opened and their
-    /// collection doesn't exist, or while they download.
+    /// The download panel, in place of the open collection while the photos are opened and
+    /// their collection doesn't exist, or while they download.
     pub(super) panel: gtk::Box,
+    pub(super) back: gtk::Button,
     detail: gtk::Label,
     activity: gtk::Box,
     progress: Meter,
@@ -66,8 +68,6 @@ struct OnDisk {
 impl Photos {
     pub(super) fn new() -> Self {
         let panel = gtk::Box::new(gtk::Orientation::Vertical, 0);
-        panel.add_css_class("st-wallpaper-editor");
-        panel.set_visible(false);
         let detail = label(style::DIM);
         let activity = gtk::Box::new(gtk::Orientation::Vertical, 8);
         let progress = Meter::new();
@@ -83,6 +83,7 @@ impl Photos {
         let source = Index::builtin().ok().zip(photos::folder());
         Self {
             panel,
+            back: back_button(),
             detail,
             activity,
             progress,
@@ -147,6 +148,7 @@ impl Ui {
         title.set_text(COLLECTION_NAME);
         text.append(&title);
         text.append(&photos.detail);
+        head.append(&photos.back);
         head.append(&text);
         head.append(&photos.remove);
         head.append(&photos.download);
@@ -197,25 +199,16 @@ impl Ui {
     }
 
     /// The tile of the photos at the end of the collections, while their collection doesn't
-    /// exist: a download mark on the background color, the name, the count and size.
-    pub(super) fn photos_tile(&self) -> Option<gtk::Box> {
+    /// exist: a download mark, the name, the count and size.
+    pub(super) fn photos_tile(&self) -> Option<gtk::FlowBoxChild> {
         let (index, _) = self.photos.source.as_ref()?;
-        let card = gtk::Box::new(gtk::Orientation::Vertical, 6);
-        let cover = gtk::Box::new(gtk::Orientation::Horizontal, 0);
-        cover.set_size_request(TILE.0 + 10, TILE.1 + 8);
-        let (front, inside) = frame(None);
-        front.set_margin_end(10);
-        front.set_margin_bottom(8);
+        let cover = gtk::CenterBox::new();
+        cover.add_css_class("st-wallpaper-offer");
         let mark = gtk::Image::from_icon_name("folder-download-symbolic");
         mark.set_pixel_size(32);
-        mark.add_css_class("st-wallpaper-download");
-        inside.add_overlay(&mark);
-        cover.append(&front);
-        let name = gtk::Label::new(Some(COLLECTION_NAME));
-        name.add_css_class("heading");
-        name.set_xalign(0.0);
+        cover.set_center_widget(Some(&mark));
         let count = index.photos.len();
-        let details = gtk::Label::new(Some(&ntrf(
+        let details = ntrf(
             msg_plural!(
                 "{count} photo · {megabytes} MB",
                 "{count} photos · {megabytes} MB"
@@ -225,13 +218,9 @@ impl Ui {
                 ("count", &count),
                 ("megabytes", &photos::megabytes(index.bytes())),
             ],
-        )));
-        details.add_css_class(style::DIM);
-        details.set_xalign(0.0);
-        details.set_ellipsize(gtk::pango::EllipsizeMode::End);
-        card.append(&cover);
-        card.append(&name);
-        card.append(&details);
+        );
+        let card = tile::titled(&cover, COLLECTION_NAME, &details);
+        tile::keep_shape(&card, TILE);
         let label = trf(msg!("Download {name}"), &[("name", &COLLECTION_NAME)]);
         card.set_tooltip_text(Some(&label));
         card.update_property(&[gtk::accessible::Property::Label(&label)]);

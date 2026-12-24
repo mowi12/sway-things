@@ -13,11 +13,12 @@ use sway_things_core::registry::wallpaper::{FOLDER, IMAGE};
 use sway_things_core::registry::{Registry, Value};
 use sway_things_core::wallpaper::{self, EXTENSIONS};
 use sway_things_ui::Toggle;
+use sway_things_ui::tile::{pick, picks_one};
 use sway_things_ui::tip::chip;
 
 use super::colors::solid;
 use super::images::frame;
-use super::{Listing, Look, MAX_PICTURES, Ui, index};
+use super::{Listing, Look, MAX_PICTURES, Ui, index, shaped};
 use crate::i18n::{msg, tr, trf};
 use crate::widgets::setting_row::tilde;
 
@@ -73,7 +74,7 @@ impl Ui {
         tab.append(&self.pictures);
         tab.append(&self.pictures_empty);
         let weak = Rc::downgrade(self);
-        self.pictures.connect_child_activated(move |_, child| {
+        picks_one(&self.pictures, move |child| {
             let Some(ui) = weak.upgrade() else { return };
             if is_default(child) {
                 ui.use_default();
@@ -232,32 +233,38 @@ impl Ui {
 
     /// Puts the _Default_ tile for `target` first in the grid, in place of the one there.
     pub(super) fn refresh_default(&self, target: Option<&str>) {
-        if let Some(first) = self.pictures.child_at_index(0).filter(is_default) {
+        let first = self.pictures.child_at_index(0).filter(is_default);
+        let (picture, color) = self.fallback_look(target);
+        let shown = (picture, color, self.fallback_origin(target));
+        // The tile stays if it says the same, with its focus and its ring.
+        if first.is_some() && self.shown_default.borrow().as_ref() == Some(&shown) {
+            return;
+        }
+        if let Some(first) = first {
             self.pictures.remove(&first);
         }
         self.pictures.insert(&self.default_tile(target), 0);
+        self.shown_default.replace(Some(shown));
     }
 
     /// The tile of what `target` shows once Sway Things stores no wallpaper for it.
-    fn default_tile(&self, target: Option<&str>) -> gtk::Box {
+    fn default_tile(&self, target: Option<&str>) -> gtk::FlowBoxChild {
         let (picture, color) = self.fallback_look(target);
-        let tile = gtk::Box::new(gtk::Orientation::Vertical, 0);
-        tile.set_widget_name(DEFAULT);
-        let (frame, inside) = frame(picture.as_deref());
+        let frame = frame(picture.as_deref());
         if picture.is_none() {
             let solid = gtk::Picture::for_paintable(&solid(color));
             solid.set_content_fit(gtk::ContentFit::Fill);
-            inside.set_child(Some(&solid));
+            frame.set_child(Some(&solid));
         }
         let origin = self.fallback_origin(target);
-        frame.update_property(&[gtk::accessible::Property::Label(&origin)]);
         // The name on the picture, as a collection's on a display tile.
         let badge = gtk::Label::new(Some(tr(msg!("Default"))));
         badge.add_css_class("st-wallpaper-badge");
         badge.set_halign(gtk::Align::Start);
         badge.set_valign(gtk::Align::End);
-        inside.add_overlay(&badge);
-        tile.append(&frame);
+        frame.add_overlay(&badge);
+        let tile = shaped(&frame, &origin);
+        tile.set_widget_name(DEFAULT);
         tile.set_tooltip_text(Some(&origin));
         tile
     }
@@ -266,10 +273,8 @@ impl Ui {
     /// wallpaper for it.
     pub(super) fn select_picture(&self, target: Option<&str>) {
         if self.own_keys(target).is_empty() {
-            match self.pictures.child_at_index(0).filter(is_default) {
-                Some(child) => self.pictures.select_child(&child),
-                None => self.pictures.unselect_all(),
-            }
+            let default = self.pictures.child_at_index(0).filter(is_default);
+            pick(&self.pictures, default.as_ref());
             return;
         }
         let current = match self.look(target) {
@@ -282,13 +287,10 @@ impl Ui {
                 .iter()
                 .position(|picture| *picture == current)
         });
-        match index
+        let child = index
             .and_then(|index| i32::try_from(index + 1).ok())
-            .and_then(|index| self.pictures.child_at_index(index))
-        {
-            Some(child) => self.pictures.select_child(&child),
-            None => self.pictures.unselect_all(),
-        }
+            .and_then(|index| self.pictures.child_at_index(index));
+        pick(&self.pictures, child.as_ref());
     }
 
     /// Shows `picture` on the edited output.
@@ -321,21 +323,16 @@ const DEFAULT: &str = "st-wallpaper-default";
 
 /// Whether `child` of the grid is the _Default_ tile.
 fn is_default(child: &gtk::FlowBoxChild) -> bool {
-    child
-        .child()
-        .is_some_and(|tile| tile.widget_name() == DEFAULT)
+    child.widget_name() == DEFAULT
 }
 
 /// A picture of the folder in the grid; its path shows on hover.
-pub(super) fn picture_tile(picture: &Path) -> gtk::Box {
-    let tile = gtk::Box::new(gtk::Orientation::Vertical, 0);
+pub(super) fn picture_tile(picture: &Path) -> gtk::FlowBoxChild {
     let name = picture
         .file_name()
         .map(|name| name.to_string_lossy().into_owned())
         .unwrap_or_default();
-    let (frame, _) = frame(Some(picture));
-    frame.update_property(&[gtk::accessible::Property::Label(&name)]);
-    tile.append(&frame);
+    let tile = shaped(&frame(Some(picture)), &name);
     tile.set_tooltip_text(Some(&tilde(picture)));
     tile
 }

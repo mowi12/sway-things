@@ -11,9 +11,10 @@ use sway_things_core::command::Color;
 use sway_things_core::registry::Value;
 use sway_things_core::registry::wallpaper::{COLOR, IMAGE};
 
-use super::{COLORS, Ui, index};
+use super::{COLORS, Look, SWATCH, Ui, index};
 use crate::i18n::{msg, tr};
 use crate::widgets::pickers::ColorPick;
+use sway_things_ui::tile::{keep_shape, pick, picks_one, tile};
 
 impl Ui {
     /// The colors to pick.
@@ -21,22 +22,35 @@ impl Ui {
         let tab = gtk::Box::new(gtk::Orientation::Vertical, 10);
         for color in COLORS {
             let swatch = gtk::Picture::for_paintable(&solid(color));
-            swatch.set_size_request(56, 36);
             swatch.set_content_fit(gtk::ContentFit::Fill);
+            swatch.set_can_shrink(true);
             swatch.add_css_class("st-wallpaper-swatch");
-            swatch.set_tooltip_text(Some(&color.to_string()));
-            swatch.set_alternative_text(Some(&color.to_string()));
-            self.colors.append(&swatch);
+            let child = tile(&swatch, &color.to_string());
+            keep_shape(&child, SWATCH);
+            child.set_tooltip_text(Some(&color.to_string()));
+            self.colors.append(&child);
         }
         tab.append(&self.colors);
         let weak = Rc::downgrade(self);
-        self.colors.connect_child_activated(move |_, child| {
+        picks_one(&self.colors, move |child| {
             let color = index(child).and_then(|index| COLORS.get(index).copied());
             if let (Some(ui), Some(color)) = (weak.upgrade(), color) {
                 ui.pick_color(color);
             }
         });
         tab
+    }
+
+    /// Marks the color `target` shows, if it is one of those offered and shows without a picture.
+    pub(super) fn refresh_colors(&self, target: Option<&str>) {
+        let shown = (self.look(target) == Look::Color && !self.own_keys(target).is_empty())
+            .then(|| self.color_value(target));
+        let child = COLORS
+            .iter()
+            .position(|color| Some(*color) == shown)
+            .and_then(|index| i32::try_from(index).ok())
+            .and_then(|index| self.colors.child_at_index(index));
+        pick(&self.colors, child.as_ref());
     }
 
     /// _Other Color…_, beside the tabs.

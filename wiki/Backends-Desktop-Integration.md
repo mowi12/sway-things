@@ -111,18 +111,18 @@ This is the one network access of Sway Things ([rule 7](../CONTRIBUTING.md#engin
   megabytes it fetches to which folder and asks on the terminal, unless `--yes`; without a terminal it refuses. It names
   each photo that failed and keeps the others.
 - **The page:** until the collection _Sway Things_ exists, the Collections tab ends with its tile, marked for download,
-  with the number and size of the photos. Opened, a download panel takes the place of the collection editor: how many
-  photos there are and their size from github.com, or how many are on disk, the folder they are saved in, _Download_ and
+  with the number and size of the photos. Opened, a download panel takes the place of the collections: how many photos
+  there are and their size from github.com, or how many are on disk, the folder they are saved in, _Download_ and
   _Remove Downloaded Photos…_ (asks first). Which are on disk is checked off the main context. _Download_ shows the
   progress per photo in the panel, then adds the collection _Sway Things_ with the download folder as its member and
-  opens it in the editor, unless a collection by that name exists; the folder is read each time, so photos of a later
-  tag join it. The folder stays in the collection _Sway Things_ (`photos::is_fixed`, by its path, with `~/` or without):
-  its tile there has no remove button, while the user's own pictures and folders in it can be removed as in any other.
-  _Remove Downloaded Photos…_ is the way to take the photos away. Nothing is shown as a wallpaper until the user picks
-  the collection. Photos that failed are named in the panel, and _Download_ tries them again. When a later release
-  brings photos that aren't on disk, the editor of the collection offers _Download N New Photos_ beside _Delete
-  Collection…_. A downloaded photo shown on a display names its title and photographer in the line below, and so does
-  its tooltip in the grid. Without curl, _Download_ is off and its tooltip says it needs curl.
+  opens it, unless a collection by that name exists; the folder is read each time, so photos of a later tag join it. The
+  folder stays in the collection _Sway Things_ (`photos::is_fixed`, by its path, with `~/` or without): its tile there
+  has no remove button, while the user's own pictures and folders in it can be removed as in any other. _Remove
+  Downloaded Photos…_ is the way to take the photos away. Nothing is shown as a wallpaper until the user picks the
+  collection. Photos that failed are named in the panel, and _Download_ tries them again. When a later release brings
+  photos that aren't on disk, the open collection offers _Download N New Photos_. A downloaded photo shown on a display
+  names its title and photographer in the line below, and so does its tooltip in the grid. Without curl, _Download_ is
+  off and its tooltip says it needs curl.
 
 ## Apps and autostart
 

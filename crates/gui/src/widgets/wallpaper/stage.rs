@@ -16,7 +16,7 @@ use crate::widgets::displays::{View, extent};
 const PADDING: f64 = 12.0;
 
 /// The least and the most height of the preview, in pixels.
-const HEIGHTS: (i32, i32) = (120, 280);
+const HEIGHTS: (i32, i32) = (120, 220);
 
 mod imp {
     use std::cell::RefCell;

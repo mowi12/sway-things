@@ -69,10 +69,18 @@ impl Ui {
             &self.warning,
         ));
 
-        // The fits in the middle below the preview, the color at the end.
-        let controls = gtk::CenterBox::new();
-        controls.set_center_widget(Some(&self.fits));
-        controls.set_end_widget(Some(&self.color.button));
+        // The fits below the preview, the color at the end.
+        let color = gtk::Box::new(gtk::Orientation::Horizontal, 10);
+        let color_label = gtk::Label::new(Some(tr(msg!("Background color"))));
+        color.append(&color_label);
+        color.append(&self.color.button);
+        self.fits.set_halign(gtk::Align::Start);
+        let controls = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+        let layout = crate::widgets::RowLayout::default();
+        layout.set_below_at_start(true);
+        controls.set_layout_manager(Some(layout));
+        controls.append(&self.fits);
+        controls.append(&color);
         card.append(&controls);
 
         let weak = Rc::downgrade(self);

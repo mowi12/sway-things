@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Sway Things contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! The Collections tab: the collections as cards, and the editor of the open one with its
-//! pictures and folders, when it changes and in which order.
+//! The Collections tab: the collections as cards, or the one that is open with its pictures and
+//! folders, when it changes and in which order.
 
 use std::cell::RefCell;
 use std::path::{Path, PathBuf};
@@ -19,13 +19,18 @@ use sway_things_core::wallpaper::{
 use super::images::frame;
 use super::pictures::picture_filter;
 use super::{
-    Editor, Look, PER_ROW, TILE, Ui, grid, index, index_of, label, row, segments, text_block,
+    Editor, Filled, Look, PER_ROW, TILE, Ui, grid, index, index_of, label, line, row, segments,
+    shaped,
 };
 use crate::i18n::{msg, msg_plural, ntrf, tr, trf};
 use crate::style;
 use crate::widgets::dialog::{confirm, window_of};
+use crate::widgets::menu::Menu;
 use crate::widgets::setting_row::tilde;
 use sway_things_ui::ask::Weight;
+use sway_things_ui::glyph::Shape;
+use sway_things_ui::tile::{self, pick, picks_one};
+use sway_things_ui::{Glyph, Scene, Unfold};
 
 impl Ui {
     /// _New Collection…_: a name, then _Create_.
@@ -106,29 +111,67 @@ impl Ui {
         button
     }
 
-    /// The settings and pictures of the open collection, then the collections.
-    pub(super) fn collections_tab(self: &Rc<Self>) -> gtk::Box {
-        let tab = gtk::Box::new(gtk::Orientation::Vertical, 14);
-        tab.append(&self.editor.card);
-        tab.append(&self.photos.panel);
-        tab.append(&self.collections);
-        tab.append(&self.collections_empty);
+    /// All collections, or the one that is open: a click on one shows it on the edited display,
+    /// and its pen opens it.
+    pub(super) fn collections_tab(self: &Rc<Self>) -> Scene {
+        self.overview.append(&self.collections);
+        self.overview.append(&self.collections_empty);
         let weak = Rc::downgrade(self);
-        self.collections.connect_child_activated(move |_, child| {
-            let Some(ui) = weak.upgrade() else { return };
-            ui.photos.clear_failures();
-            let Some(index) = index(child) else { return };
-            let name = ui.shown_collections.borrow().get(index).cloned();
-            if let Some(name) = name {
-                ui.pick_collection(&name);
-            } else {
+        picks_one(&self.collections, move |child| {
+            let (Some(ui), Some(index)) = (weak.upgrade(), index(child)) else {
+                return;
+            };
+            let picked = ui
+                .shown_collections
+                .borrow()
+                .get(index)
+                .map(|(collection, pictures)| (collection.name.clone(), pictures.is_empty()));
+            match picked {
+                // There is nothing to show yet, but something to add.
+                Some((name, true)) => ui.open_collection(&name),
+                Some((name, false)) => ui.pick_collection(&name),
                 // The tile after the collections: the photos to download.
-                ui.open.replace(Some(COLLECTION_NAME.to_owned()));
-                ui.refresh();
+                None => ui.open_collection(COLLECTION_NAME),
             }
         });
+        for back in [&self.editor.back, &self.photos.back] {
+            let weak = Rc::downgrade(self);
+            back.connect_clicked(move |_| {
+                if let Some(ui) = weak.upgrade() {
+                    ui.close_collection();
+                }
+            });
+        }
         self.connect_editor();
-        tab
+        self.views.clone()
+    }
+
+    /// Opens the collection `name` on the tab, or the photos to download.
+    pub(super) fn open_collection(self: &Rc<Self>, name: &str) {
+        self.open.replace(Some(name.to_owned()));
+        self.refresh();
+        let back = if self.views.page().as_ref() == Some(self.photos.panel.upcast_ref()) {
+            &self.photos.back
+        } else {
+            &self.editor.back
+        };
+        back.grab_focus();
+    }
+
+    /// Goes back to all collections, to the one that was open.
+    fn close_collection(self: &Rc<Self>) {
+        let left = self.open.take();
+        self.photos.clear_failures();
+        self.refresh();
+        let index = left.and_then(|left| {
+            let shown = self.shown_collections.borrow();
+            let index = shown.iter().position(|(other, _)| other.name == left);
+            // The photos to download come last.
+            i32::try_from(index.unwrap_or(shown.len())).ok()
+        });
+        if let Some(child) = index.and_then(|index| self.collections.child_at_index(index)) {
+            child.grab_focus();
+        }
     }
 
     /// Connects the controls of the collection editor.
@@ -159,7 +202,7 @@ impl Ui {
         });
         editor.unit.connect_selected_notify(move |_| interval());
         let weak = Rc::downgrade(self);
-        editor.members.connect_child_activated(move |_, child| {
+        picks_one(&editor.members, move |child| {
             let Some(ui) = weak.upgrade() else { return };
             if let Some((entry, _)) = ui.member(child) {
                 ui.show_entry(&entry);
@@ -226,84 +269,136 @@ impl Ui {
         self.model.show_picture(output.as_deref(), &path);
     }
 
-    /// The collections, selected the one `target` shows, and the editor of the open one.
+    /// The collections, picked the one `target` shows, or the one that is open.
     pub(super) fn refresh_collections(self: &Rc<Self>, target: Option<&str>) {
         let Some(state) = self.model.state() else {
             return;
         };
         let names = Collection::names(&state);
-        let in_use = match self.look(target) {
-            Look::Collection(name, _) => Some(name),
-            Look::Picture(_) | Look::Color => None,
+        let (in_use, current) = match self.look(target) {
+            Look::Collection(name, current) => (Some(name), current),
+            Look::Picture(_) | Look::Color => (None, None),
         };
         let has_photos = names.iter().any(|name| name == COLLECTION_NAME);
-        {
-            // The photos stay open while their tile is there.
-            let mut open = self.open.borrow_mut();
-            let stays = open.as_ref().is_some_and(|open| {
-                names.contains(open) || (open == COLLECTION_NAME && !has_photos)
-            });
-            if !stays {
-                *open = in_use.clone().filter(|name| names.contains(name));
-            }
-        }
-        if *self.shown_collections.borrow() != names || self.collections.first_child().is_none() {
-            self.collections.remove_all();
-            for name in &names {
+        // The photos stay open while their tile is there.
+        let is_there = |open: &String| {
+            names.contains(open) || (open.as_str() == COLLECTION_NAME && !has_photos)
+        };
+        let open = self.open.take().filter(is_there);
+        self.open.replace(open.clone());
+
+        let home = glib::home_dir();
+        let collections: Vec<Filled> = names
+            .iter()
+            .map(|name| {
                 let collection = Collection::load(&state, name);
-                self.collections.append(&collection_card(&collection));
-            }
-            if !has_photos {
-                if let Some(tile) = self.photos_tile() {
-                    self.collections.append(&tile);
-                }
-            }
-            self.shown_collections.replace(names.clone());
-        } else {
-            // The details below each name may have changed.
-            for (index, name) in names.iter().enumerate() {
-                let child = i32::try_from(index)
-                    .ok()
-                    .and_then(|index| self.collections.child_at_index(index));
-                if let Some(child) = child {
-                    child.set_child(Some(&collection_card(&Collection::load(&state, name))));
-                }
-            }
-        }
+                let pictures = collection.pictures(Some(&home));
+                (collection, pictures)
+            })
+            .collect();
+        self.show_cards(&collections, has_photos);
         self.collections_empty
-            .set_visible(names.is_empty() && self.collections.first_child().is_none());
-        let index = in_use
-            .and_then(|name| names.iter().position(|other| *other == name))
+            .set_visible(self.collections.first_child().is_none());
+        let child = in_use
+            .as_ref()
+            .and_then(|name| names.iter().position(|other| other == name))
             .and_then(|index| i32::try_from(index).ok())
             .and_then(|index| self.collections.child_at_index(index));
-        match index {
-            Some(child) => self.collections.select_child(&child),
-            None => self.collections.unselect_all(),
-        }
-        let panel = self.shows_photos_panel(has_photos);
-        self.photos.panel.set_visible(panel);
+        pick(&self.collections, child.as_ref());
+
         self.show_photos(has_photos);
-        let open = self.open.borrow().clone();
         match open {
-            Some(name) if !panel => {
+            None => self.views.change_to(&self.overview),
+            Some(_) if self.shows_photos_panel(has_photos) => {
+                self.views.change_to(&self.photos.panel);
+            }
+            Some(name) => {
                 self.editor.show(self, &Collection::load(&state, &name));
                 // The tile of the picture the edited output shows, or of its folder.
-                let current = match self.look(target) {
-                    Look::Collection(shown, current) if shown == name => current,
-                    Look::Collection(..) | Look::Picture(_) | Look::Color => None,
-                };
+                let current = current.filter(|_| in_use.as_ref() == Some(&name));
                 self.editor.select(current.as_deref());
-                self.editor.card.set_visible(true);
+                self.views.change_to(&self.editor.page);
             }
-            _ => self.editor.card.set_visible(false),
         }
     }
 
-    /// Shows the collection `name` on the edited output, and opens it.
-    pub(super) fn pick_collection(self: &Rc<Self>, name: &str) {
-        self.open.replace(Some(name.to_owned()));
+    /// Brings the cards to `collections`, and touches only those that changed.
+    fn show_cards(self: &Rc<Self>, collections: &[Filled], has_photos: bool) {
+        let shown = self.shown_collections.replace(collections.to_vec());
+        let names = |all: &[Filled]| -> Vec<String> {
+            all.iter().map(|(one, _)| one.name.clone()).collect()
+        };
+        if names(&shown) == names(collections) && self.collections.first_child().is_some() {
+            for (index, (new, old)) in (0..).zip(collections.iter().zip(&shown)) {
+                if new == old {
+                    continue;
+                }
+                if let Some(child) = self.collections.child_at_index(index) {
+                    self.collections.remove(&child);
+                }
+                self.collections
+                    .insert(&self.collection_card(&new.0, &new.1), index);
+            }
+            return;
+        }
+        self.collections.remove_all();
+        for (collection, pictures) in collections {
+            self.collections
+                .append(&self.collection_card(collection, pictures));
+        }
+        if !has_photos {
+            if let Some(tile) = self.photos_tile() {
+                self.collections.append(&tile);
+            }
+        }
+    }
+
+    /// The card of a collection in the grid: its first pictures, the pen that opens it, its name
+    /// and details.
+    fn collection_card(
+        self: &Rc<Self>,
+        collection: &Collection,
+        pictures: &[PathBuf],
+    ) -> gtk::FlowBoxChild {
+        let cover = gtk::Overlay::new();
+        cover.set_child(Some(&mosaic(pictures)));
+        let pen = gtk::Button::new();
+        pen.set_child(Some(&Glyph::new(Shape::Pen, 0.0)));
+        pen.add_css_class("osd");
+        pen.add_css_class("st-wallpaper-mark");
+        pen.set_halign(gtk::Align::End);
+        pen.set_valign(gtk::Align::Start);
+        pen.set_tooltip_text(Some(tr(msg!("Edit Collection"))));
+        pen.update_property(&[gtk::accessible::Property::Label(&trf(
+            msg!("Edit {name}"),
+            &[("name", &collection.name)],
+        ))]);
+        let weak = Rc::downgrade(self);
+        let name = collection.name.clone();
+        pen.connect_clicked(move |_| {
+            if let Some(ui) = weak.upgrade() {
+                ui.open_collection(&name);
+            }
+        });
+        cover.add_overlay(&pen);
+        let count = pictures.len();
+        let details = format!(
+            "{} · {}",
+            ntrf(
+                msg_plural!("{count} picture", "{count} pictures"),
+                count,
+                &[("count", &count)]
+            ),
+            when(collection.change)
+        );
+        let card = tile::titled(&cover, &collection.name, &details);
+        tile::keep_shape(&card, TILE);
+        card
+    }
+
+    /// Shows the collection `name` on the edited output.
+    pub(super) fn pick_collection(&self, name: &str) {
         self.set(COLLECTION, Value::Text(name.to_owned()));
-        self.refresh();
     }
 
     /// Stops showing a collection on the edited output, if it does.
@@ -426,54 +521,46 @@ impl Ui {
         );
     }
 
-    /// Builds the editor card; its buttons need the page.
-    pub(super) fn editor_card(self: &Rc<Self>) {
+    /// Builds the page of the open collection; its buttons need the page of the wallpaper.
+    pub(super) fn editor_page(self: &Rc<Self>) {
         let editor = &self.editor;
-        let card = &editor.card;
+        let page = &editor.page;
         let head = gtk::Box::new(gtk::Orientation::Horizontal, 8);
         editor.name.set_hexpand(true);
-        let delete = gtk::Button::with_label(tr(msg!("Delete Collection…")));
-        delete.add_css_class("destructive-action");
+        editor.name.set_valign(gtk::Align::Center);
+        let more = Menu::new(tr(msg!("More actions")));
+        head.append(&editor.back);
         head.append(&editor.name);
         head.append(&self.photos.update);
-        head.append(&delete);
-        card.append(&row(&head));
+        head.append(&more.button);
+        page.append(&row(&head));
 
-        let change = gtk::Box::new(gtk::Orientation::Vertical, 10);
-        let change_text = text_block(
+        let settings = gtk::Box::new(gtk::Orientation::Vertical, 0);
+        settings.append(&line(
             tr(msg!("Change picture")),
             tr(msg!("Also when sway starts")),
-        );
-        let interval = gtk::Box::new(gtk::Orientation::Horizontal, 6);
-        interval.append(&crate::widgets::fields::boxed(&editor.interval));
-        interval.append(&editor.unit);
-        let controls = gtk::Box::new(gtk::Orientation::Horizontal, 10);
-        controls.append(&editor.changes);
-        controls.append(&interval);
-        change.append(&change_text);
-        change.append(&controls);
-        card.append(&row(&change));
+            &editor.changes,
+        ));
+        settings.append(&editor.every);
+        page.append(&row(&settings));
+        page.append(&row(&line(tr(msg!("Order")), "", &editor.orders)));
 
-        let order = gtk::Box::new(gtk::Orientation::Horizontal, 10);
-        let order_text = text_block(tr(msg!("Order")), "");
-        order.append(&order_text);
-        order.append(&editor.orders);
-        card.append(&row(&order));
-
-        let members = gtk::Box::new(gtk::Orientation::Vertical, 10);
-        let head = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-        editor.count.set_hexpand(true);
+        let members = gtk::Box::new(gtk::Orientation::Vertical, 14);
+        let add = gtk::Box::new(gtk::Orientation::Horizontal, 8);
         let add_pictures = gtk::Button::with_label(tr(msg!("Add Pictures…")));
         let add_folder = gtk::Button::with_label(tr(msg!("Add Folder…")));
+        add.append(&add_pictures);
+        add.append(&add_folder);
+        let head = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+        head.set_layout_manager(Some(crate::widgets::RowLayout::default()));
         head.append(&editor.count);
-        head.append(&add_pictures);
-        head.append(&add_folder);
+        head.append(&add);
         members.append(&head);
         members.append(&editor.members);
-        card.append(&row(&members));
+        page.append(&row(&members));
 
         let weak = Rc::downgrade(self);
-        delete.connect_clicked(move |_| {
+        more.item(tr(msg!("Delete Collection…")), move |_| {
             if let Some(ui) = weak.upgrade() {
                 ui.delete_open();
             }
@@ -495,8 +582,6 @@ impl Ui {
 
 impl Editor {
     pub(super) fn new() -> Self {
-        let card = gtk::Box::new(gtk::Orientation::Vertical, 0);
-        card.add_css_class("st-wallpaper-editor");
         let name = label("st-wallpaper-title");
         name.add_css_class("heading");
         let changes = segments(
@@ -515,12 +600,19 @@ impl Editor {
             tr(msg!("Order")),
             &[tr(msg!("Shuffle")), tr(msg!("In order"))],
         );
+        let amount = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+        amount.append(&crate::widgets::fields::boxed(&interval));
+        amount.append(&unit);
+        let every = line(tr(msg!("Interval")), "", &amount);
+        every.add_css_class("st-wallpaper-every");
         let count = label("heading");
         let members = grid(tr(msg!("Pictures of the collection")), PER_ROW);
         Self {
-            card,
+            page: gtk::Box::new(gtk::Orientation::Vertical, 0),
+            back: back_button(),
             name,
             changes,
+            every: Unfold::new(&every),
             interval,
             unit,
             orders,
@@ -582,15 +674,16 @@ impl Editor {
             .set_value(f64::from(u32::try_from(value).unwrap_or(999)));
         self.unit.set_selected(unit);
         let every = matches!(collection.change, Change::Every(_));
+        self.every.set_open(every);
         self.interval.set_sensitive(every && timers);
         self.unit.set_sensitive(every && timers);
         self.orders
             .show(Some(usize::from(collection.order != Order::Shuffle)));
         let pictures = collection.pictures(Some(&glib::home_dir())).len();
         self.count.set_text(&ntrf(
-            msg_plural!("{count} picture in {name}", "{count} pictures in {name}"),
+            msg_plural!("{count} picture", "{count} pictures"),
             pictures,
-            &[("count", &pictures), ("name", &collection.name)],
+            &[("count", &pictures)],
         ));
         let shown = (collection.name.clone(), collection.entries.clone());
         if *self.shown.borrow() != shown {
@@ -632,10 +725,7 @@ impl Editor {
         let child = position
             .and_then(|index| i32::try_from(index).ok())
             .and_then(|index| self.members.child_at_index(index));
-        match child {
-            Some(child) => self.members.select_child(&child),
-            None => self.members.unselect_all(),
-        }
+        pick(&self.members, child.as_ref());
     }
 }
 
@@ -686,79 +776,66 @@ pub(super) fn when(change: Change) -> String {
     }
 }
 
-/// The card of a collection in the grid: its first picture, name and details.
-pub(super) fn collection_card(collection: &Collection) -> gtk::Box {
-    let card = gtk::Box::new(gtk::Orientation::Vertical, 6);
-    // A stack of its first two pictures, the first in front.
-    let pictures = collection.pictures(Some(&glib::home_dir()));
-    // The stack has a size of its own: an overlay takes the size of its child, and a picture
-    // would make it as wide as the picture once it is read.
-    let cover = gtk::Overlay::new();
-    let base = gtk::Box::new(gtk::Orientation::Horizontal, 0);
-    base.set_size_request(TILE.0 + 10, TILE.1 + 8);
-    cover.set_child(Some(&base));
-    cover.set_halign(gtk::Align::Start);
-    let (back, _) = frame(pictures.get(1).map(PathBuf::as_path));
-    back.set_margin_start(10);
-    back.set_margin_top(8);
-    back.add_css_class("st-wallpaper-stack");
-    cover.add_overlay(&back);
-    let (front, _) = frame(pictures.first().map(PathBuf::as_path));
-    front.set_margin_end(10);
-    front.set_margin_bottom(8);
-    cover.add_overlay(&front);
-    let name = gtk::Label::new(Some(&collection.name));
-    name.add_css_class("heading");
-    name.set_xalign(0.0);
-    name.set_ellipsize(gtk::pango::EllipsizeMode::End);
-    let count = pictures.len();
-    let details = gtk::Label::new(Some(&format!(
-        "{} · {}",
-        ntrf(
-            msg_plural!("{count} picture", "{count} pictures"),
-            count,
-            &[("count", &count)]
-        ),
-        when(collection.change)
-    )));
-    details.add_css_class(style::DIM);
-    details.set_xalign(0.0);
-    details.set_ellipsize(gtk::pango::EllipsizeMode::End);
-    card.append(&cover);
-    card.append(&name);
-    card.append(&details);
-    card.update_property(&[gtk::accessible::Property::Label(&collection.name)]);
-    card
+/// The button from an open collection back to all of them.
+pub(super) fn back_button() -> gtk::Button {
+    let back = gtk::Button::from_icon_name("go-previous-symbolic");
+    back.add_css_class("flat");
+    back.set_valign(gtk::Align::Center);
+    back.set_tooltip_text(Some(tr(msg!("All Collections"))));
+    back
+}
+
+/// The first pictures of a collection as one: the first one large, the next two beside it.
+fn mosaic(pictures: &[PathBuf]) -> gtk::Widget {
+    let cell = |index: usize| frame(pictures.get(index).map(PathBuf::as_path));
+    if pictures.len() < 2 {
+        return cell(0).upcast();
+    }
+    let grid = gtk::Grid::builder()
+        .column_homogeneous(true)
+        .row_homogeneous(true)
+        .column_spacing(2)
+        .row_spacing(2)
+        .build();
+    for index in 0..pictures.len().min(3) {
+        let cell = cell(index);
+        cell.set_hexpand(true);
+        cell.set_vexpand(true);
+        let (column, row, width, height) = match index {
+            0 => (0, 0, 2, 2),
+            1 if pictures.len() == 2 => (2, 0, 1, 2),
+            1 => (2, 0, 1, 1),
+            _ => (2, 1, 1, 1),
+        };
+        grid.attach(&cell, column, row, width, height);
+    }
+    grid.upcast()
 }
 
 /// A picture or folder of a collection in the editor, as a picture of the Pictures tab, and the
 /// button on its corner that removes it, unless it is `fixed` in the collection; its path shows
 /// on hover.
-pub(super) fn member_tile(entry: &str, fixed: bool) -> (gtk::Box, Option<gtk::Button>) {
+pub(super) fn member_tile(entry: &str, fixed: bool) -> (gtk::FlowBoxChild, Option<gtk::Button>) {
     let path = wallpaper::expand(entry, Some(&glib::home_dir()));
     let name = path.file_name().map_or_else(
         || entry.to_owned(),
         |name| name.to_string_lossy().into_owned(),
     );
-    let tile = gtk::Box::new(gtk::Orientation::Vertical, 0);
-    let (frame, inside) = frame(Some(&path));
-    tile.append(&frame);
+    let label = if fixed {
+        tr(msg!("Show Sway Things Photos")).to_owned()
+    } else {
+        trf(msg!("Show {name}"), &[("name", &name)])
+    };
+    let inside = frame(Some(&path));
+    let tile = shaped(&inside, &label);
     tile.set_tooltip_text(Some(entry));
     if fixed {
-        tile.update_property(&[gtk::accessible::Property::Label(tr(msg!(
-            "Show Sway Things Photos"
-        )))]);
         return (tile, None);
     }
-    tile.update_property(&[gtk::accessible::Property::Label(&trf(
-        msg!("Show {name}"),
-        &[("name", &name)],
-    ))]);
     // The button on the corner of the picture.
     let remove = gtk::Button::from_icon_name("window-close-symbolic");
-    remove.add_css_class("circular");
     remove.add_css_class("osd");
-    remove.add_css_class("st-wallpaper-remove");
+    remove.add_css_class("st-wallpaper-mark");
     remove.set_halign(gtk::Align::End);
     remove.set_valign(gtk::Align::Start);
     remove.set_tooltip_text(Some(tr(msg!("Remove from Collection"))));

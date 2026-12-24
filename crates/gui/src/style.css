@@ -280,13 +280,6 @@ st-page .st-section-hint {
 
 /* Wallpaper page */
 
-/* The editor of a collection: a card like a list, its parts apart by lines */
-st-page .st-wallpaper-editor {
-  background-color: var(--st-card);
-  border: var(--st-border) solid var(--st-edge);
-  border-radius: var(--st-card-radius);
-}
-
 /* The space the display tiles stand in, as the Displays canvas */
 st-wallpaper-stage {
   background-color: var(--st-sidebar);
@@ -365,20 +358,9 @@ st-page .st-wallpaper-actions {
 }
 
 /* Thumbnails of pictures and collections */
-/* The 16:10 frame of a picture in the grids; the color behind it follows the display's
-   (images.rs) */
-st-page .st-wallpaper-frame,
 st-page .st-wallpaper-swatch {
-  border-radius: 8px;
-}
-
-st-page .st-wallpaper-swatch {
+  border-radius: 12px;
   border: 1px solid var(--st-edge);
-}
-
-/* The picture behind a collection's first, so it looks like a stack */
-st-page .st-wallpaper-stack {
-  opacity: 0.6;
 }
 
 /* The mark of a folder on its first picture, a pill like a badge */
@@ -390,9 +372,9 @@ st-page .st-wallpaper-folder {
   color: var(--st-text);
 }
 
-/* The download mark on the tile of the Sway Things photos */
-st-page .st-wallpaper-download {
-  opacity: 0.7;
+/* The tile of the Sway Things photos, before they are downloaded */
+st-page .st-wallpaper-offer {
+  background-color: var(--st-control);
 }
 
 /* A picture that can't be read: its icon, dimmed, on the background color */
@@ -400,34 +382,30 @@ st-page .st-wallpaper-unreadable {
   opacity: 0.55;
 }
 
-st-page .st-wallpaper-grid > flowboxchild {
-  padding: 4px;
-  border-radius: 10px;
-}
-
-/* The picture or collection a display shows: the selection ring, so its picture and name stay as
-   they are */
-st-page .st-wallpaper-grid > flowboxchild:selected {
-  background-color: transparent;
-  color: inherit;
-  box-shadow: inset 0 0 0 2px var(--st-ink);
-}
-
 st-page .st-wallpaper-chips > flowboxchild {
   padding: 0;
 }
 
-/* The button that removes a picture from a collection, small on its corner, dark (osd) so it
-   shows on any picture */
-st-page .st-wallpaper-remove {
-  margin: 4px;
+/* The button on the corner of a picture or collection, that removes or opens it: small, dark
+   (osd), so it shows on any picture */
+st-page .st-wallpaper-mark {
+  margin: 6px;
   min-width: 24px;
   min-height: 24px;
   padding: 0;
 }
 
+/* The parts of an open collection */
 st-page .st-wallpaper-row {
-  padding: 12px 16px;
+  padding: 12px 4px;
+}
+
+st-page .st-wallpaper-row:first-child {
+  padding-top: 0;
+}
+
+st-page .st-wallpaper-every {
+  padding-top: 12px;
 }
 
 st-page .st-wallpaper-row:not(:last-child) {
