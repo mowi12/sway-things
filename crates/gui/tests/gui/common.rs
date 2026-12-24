@@ -241,17 +241,22 @@ pub(crate) fn wait_for_paint(window: &impl IsA<gtk::Widget>) -> Outcome {
     }
 }
 
+/// What GTK draws of `window`. It draws nothing while the window waits for a new layout, such as
+/// when data arrived since the last frame, so this waits for that.
 pub(crate) fn render(window: &gtk::Window) -> Result<gsk::RenderNode, String> {
     let paintable = gtk::WidgetPaintable::new(Some(window));
-    let snapshot = gtk::Snapshot::new();
-    paintable.snapshot(
-        &snapshot,
-        f64::from(window.width()),
-        f64::from(window.height()),
-    );
-    snapshot
-        .to_node()
-        .ok_or_else(|| "nothing was drawn".to_owned())
+    let mut node = None;
+    run_until(Duration::from_secs(5), || {
+        let snapshot = gtk::Snapshot::new();
+        paintable.snapshot(
+            &snapshot,
+            f64::from(window.width()),
+            f64::from(window.height()),
+        );
+        node = snapshot.to_node();
+        node.is_some()
+    });
+    node.ok_or_else(|| "nothing was drawn".to_owned())
 }
 
 /// The first widget of type `T` in `widget` and below it.
