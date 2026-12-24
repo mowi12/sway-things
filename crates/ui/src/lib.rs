@@ -18,14 +18,17 @@
 //!   [`Pages`] are what is below the tabs.
 //! - [`Glyph`]: icons that change their shape with their state.
 //! - [`Field`]: the outline that closes around everything to type in.
+//! - [`choices`](choices()) and [`Swap`]: a drop-down, and a text that gives way to another one.
 //! - [`number`]: a number field whose buttons are easy to tell from it.
 //! - [`Busy`]: the ring of such a wait alone, beside a text.
 //! - [`tokens`] and [`style`]: the colors and sizes of the look, and its stylesheet.
 
 #![warn(missing_docs)]
 
+mod appear;
 mod busy;
 mod check;
+pub mod choices;
 mod detent;
 mod drain;
 pub mod field;
@@ -43,6 +46,7 @@ mod ring;
 mod segments;
 mod slider;
 pub mod style;
+pub mod swap;
 mod switch;
 mod tabs;
 mod taken;
@@ -52,8 +56,10 @@ mod unfold;
 pub mod wait;
 mod wait_button;
 
+pub use appear::{appear, open_inward};
 pub use busy::Busy;
 pub use check::Check;
+pub use choices::choices;
 pub use drain::Drain;
 pub use field::Field;
 pub use glide::Glide;
@@ -64,6 +70,7 @@ pub use pages::Pages;
 pub use password::Password;
 pub use segments::Segments;
 pub use slider::Slider;
+pub use swap::Swap;
 pub use switch::Switch;
 pub use tabs::tabs;
 pub use unfold::Unfold;

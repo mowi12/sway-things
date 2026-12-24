@@ -89,6 +89,10 @@ A control changes its shape instead of being swapped for another one. All of the
   on from there, and the next key or a click brings both back. What is wrong isn't taken.
 - **Everything to press**: when Tab reaches it, an outline comes closer until it is around it. Rows of a list have
   theirs inside and without a movement, as the arrow keys go through them quickly.
+- **A drop-down** (`choices`): the text of the button fades into the new one, its width goes along, and the arrow turns
+  while the list is open. The list is as wide as its longest text and opens to the side of the window that has more
+  room, as a menu does with `open_inward`. `Swap` is that text alone, which the buttons of a color and of a font use
+  too.
 - **Slider** (`Slider`): the handle is a tag with the value on it, as on a bar. A double click on the tag, Enter or the
   first digit makes it a field for any value. `set_mark` marks the default. The mark holds a handle that is dragged over
   it for 9 px, gets longer, and a ripple in the shape of the handle leaves it. After that the handle catches up with the
@@ -96,6 +100,7 @@ A control changes its shape instead of being swapped for another one. All of the
   go one step at a time. While the handle covers the mark, the mark looks out above and below it. A press on the handle
   moves nothing, and one beside it brings the handle to the pointer. `track.rs` follows the pointer for that, as GTK
   counts as if the handle had no width.
+- **What opens over the page** (`appear`): menus, lists of choices and dialogs fade in with a slight movement.
 
 ### Messages that unfold
 

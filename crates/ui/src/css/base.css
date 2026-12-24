@@ -300,6 +300,68 @@
   opacity: 0.45;
 }
 
+/* The drop-down */
+
+.st-ui dropdown > button > box {
+  border-spacing: 8px;
+}
+
+.st-ui dropdown > button arrow {
+  -gtk-icon-size: 14px;
+  color: var(--st-dim);
+  min-height: 14px;
+  min-width: 14px;
+  transition: -gtk-icon-transform var(--st-move);
+}
+
+.st-ui dropdown > button:checked arrow {
+  -gtk-icon-transform: rotate(180deg);
+}
+
+.st-ui dropdown > popover.menu > contents {
+  all: unset;
+  background-color: var(--st-overlay);
+  border-radius: calc(var(--st-control-radius) + 4px);
+  box-shadow: 0 0 0 1px var(--st-edge), 0 6px 20px rgb(0 0 0 / 0.22);
+  color: var(--st-text);
+  margin: 6px;
+  padding: 4px;
+}
+
+.st-ui dropdown > popover.menu listview,
+.st-ui dropdown > popover.menu scrolledwindow {
+  background-color: transparent;
+}
+
+.st-ui dropdown > popover.menu listview > row {
+  all: unset;
+  border-radius: var(--st-control-radius);
+  color: var(--st-text);
+  padding: 7px 10px;
+}
+
+.st-ui dropdown > popover.menu listview > row:hover {
+  background-color: var(--st-hover);
+}
+
+.st-ui dropdown > popover.menu listview > row:focus-visible {
+  outline: 2px solid var(--st-ink);
+  outline-offset: -2px;
+}
+
+.st-ui dropdown > popover.menu .st-choice {
+  border-spacing: 12px;
+}
+
+.st-ui dropdown > popover.menu .st-choice > image {
+  color: var(--st-ink);
+  opacity: 0;
+}
+
+.st-ui dropdown > popover.menu .st-choice.st-picked > image {
+  opacity: 1;
+}
+
 /* Text fields. The outline of one in a `st-field` is drawn there (src/field.rs). */
 
 .st-ui entry {

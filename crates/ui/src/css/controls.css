@@ -310,6 +310,20 @@
   border-spacing: 6px;
 }
 
+/* What opens over the page: src/appear.rs */
+
+@keyframes st-appear {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+.st-ui popover.st-appear > contents,
+.st-ui.st-dialog.st-appear {
+  animation: st-appear var(--st-lead) ease-out;
+}
+
 /* How far, with the value as a part of it (src/meter.rs) */
 
 .st-ui st-meter {
@@ -411,4 +425,76 @@
 
 .st-ui spinbutton:disabled {
   opacity: 0.45;
+}
+
+/* Menus and other popovers */
+
+.st-ui popover > contents {
+  all: unset;
+  background-color: var(--st-overlay);
+  border-radius: calc(var(--st-control-radius) + 4px);
+  box-shadow: 0 0 0 1px var(--st-edge), 0 6px 20px rgb(0 0 0 / 0.22);
+  color: var(--st-text);
+  margin: 6px;
+  padding: 4px;
+}
+
+.st-ui popover > arrow {
+  all: unset;
+}
+
+.st-ui popover button.st-item-button {
+  background-color: transparent;
+  border-color: transparent;
+  font-weight: normal;
+  padding: 4px 10px;
+}
+
+.st-ui popover button.st-item-button:hover {
+  background-color: var(--st-hover);
+}
+
+.st-ui popover button.st-item-button:active {
+  background-color: var(--st-pressed);
+}
+
+.st-ui popover separator {
+  background-color: var(--st-line);
+  margin: 4px 6px;
+  min-height: 1px;
+}
+
+/* What opens a menu has the look of a button already. */
+.st-ui menubutton {
+  all: unset;
+}
+
+/* Scroll bars */
+
+.st-ui scrollbar,
+.st-ui scrollbar > range,
+.st-ui scrollbar > range > trough {
+  all: unset;
+}
+
+.st-ui scrollbar > range > trough > slider {
+  all: unset;
+  background-color: var(--st-knob);
+  border-radius: 999px;
+  margin: 2px;
+  min-height: 32px;
+  min-width: 5px;
+}
+
+.st-ui scrollbar.horizontal > range > trough > slider {
+  min-height: 5px;
+  min-width: 32px;
+}
+
+.st-ui scrollbar:hover > range > trough > slider {
+  min-width: 8px;
+}
+
+.st-ui scrollbar.horizontal:hover > range > trough > slider {
+  min-height: 8px;
 }

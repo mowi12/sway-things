@@ -16,8 +16,8 @@ use sway_things_ui::number::{Names, number};
 use sway_things_ui::style::{ROOT, Sheet};
 use sway_things_ui::tokens::Wishes;
 use sway_things_ui::{
-    Check, Glide, Glyph, Message, Meter, Pages, Password, Segments, Slider, Switch, Unfold,
-    WaitButton, glyph, tabs,
+    Check, Field, Glide, Glyph, Message, Meter, Pages, Password, Segments, Slider, Swap, Switch,
+    Unfold, WaitButton, choices, glyph, tabs,
 };
 
 /// Long enough for every movement to end.
@@ -444,6 +444,12 @@ fn parts(widget: &impl IsA<gtk::Widget>) -> Vec<gtk::Widget> {
     parts
 }
 
+/// The parts of `widget` of one type, in their order.
+fn with_type<T: IsA<gtk::Widget>>(widget: &impl IsA<gtk::Widget>) -> Vec<T> {
+    let parts = parts(widget).into_iter();
+    parts.filter_map(|part| part.downcast().ok()).collect()
+}
+
 /// The parts of `widget` of one type that have a class, in their order.
 fn with_class<T: IsA<gtk::Widget>>(widget: &impl IsA<gtk::Widget>, class: &str) -> Vec<T> {
     parts(widget)
@@ -495,6 +501,81 @@ fn check_typed_value() -> Outcome {
     field.emit_activate();
     ensure(is_at(-0.37), "it takes what is no number")?;
     window.destroy();
+    Ok(())
+}
+
+/// The button of a drop-down says what is chosen, as does the tick in its list, and any field says
+/// that it has the focus.
+fn check_choices() -> Outcome {
+    let modes = gtk::DropDown::from_strings(&["Adaptive", "Flat", "As the device says"]);
+    choices(&modes);
+    let entry = gtk::Entry::new();
+    let field = Field::new(&entry);
+    let whole = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    modes.set_halign(gtk::Align::Start);
+    whole.append(&modes);
+    whole.append(&field);
+    let window = shown(&whole)?;
+    let width = |modes: &gtk::DropDown| modes.width();
+    let before = width(&modes);
+    modes.set_selected(2);
+    let says = with_type::<Swap>(&modes);
+    let says = says.first().ok_or("  no text")?;
+    ensure(says.text() == "As the device says", "it says what it said")?;
+    ensure(
+        run_until(ARRIVES, || width(&modes) > before),
+        "it isn't as wide as its text",
+    )?;
+    let button = modes.first_child().and_downcast::<gtk::ToggleButton>();
+    let button = button.ok_or("  no button")?;
+    button.emit_clicked();
+    settle(&window)?;
+    let choices = with_class::<gtk::Box>(&modes, "st-choice");
+    let cut = choices
+        .iter()
+        .flat_map(with_type::<gtk::Label>)
+        .find(|text| text.layout().is_ellipsized());
+    ensure(
+        cut.is_none() && choices.len() == 3,
+        "the list cuts its texts off",
+    )?;
+    let picked = with_class::<gtk::Widget>(&modes, "st-picked");
+    ensure(picked.len() == 1, &format!("{} ticks", picked.len()))?;
+    button.emit_clicked();
+    field.grab_focus();
+    let has_focus = || entry.state_flags().contains(gtk::StateFlags::FOCUS_WITHIN);
+    ensure(run_until(ARRIVES, has_focus), "the field takes no focus")?;
+    window.destroy();
+    Ok(())
+}
+
+/// The list of a drop-down opens to the side of the window that has more room.
+fn check_choices_stay_inside() -> Outcome {
+    for (at, is_right) in [(gtk::Align::Start, false), (gtk::Align::End, true)] {
+        let modes = gtk::DropDown::from_strings(&["Flat", "As the device says it should be"]);
+        choices(&modes);
+        modes.set_halign(at);
+        let whole = gtk::Box::new(gtk::Orientation::Vertical, 0);
+        whole.set_size_request(500, 300);
+        whole.append(&modes);
+        // At the edge of the window, whatever its size is.
+        let window = gtk::Window::new();
+        window.set_child(Some(&whole));
+        window.present();
+        settle(&window)?;
+        let button = modes.first_child().and_downcast::<gtk::ToggleButton>();
+        button.ok_or("  no button")?.emit_clicked();
+        settle(&window)?;
+        let list = with_type::<gtk::Popover>(&modes);
+        let list = list.first().ok_or("  no list")?;
+        ensure(list.is_visible(), "the list doesn't open")?;
+        let side = if is_right { gtk::Align::End } else { at };
+        ensure(
+            list.halign() == side && list.width() > modes.width(),
+            &format!("at {at:?} the list lines up with {:?}", list.halign()),
+        )?;
+        window.destroy();
+    }
     Ok(())
 }
 
@@ -856,6 +937,14 @@ pub(crate) fn check_components() -> Vec<(String, Outcome)> {
         (
             "components: a value typed into a slider".to_owned(),
             check_typed_value(),
+        ),
+        (
+            "components: a drop-down and a field".to_owned(),
+            check_choices(),
+        ),
+        (
+            "components: a drop-down at the edge".to_owned(),
+            check_choices_stay_inside(),
         ),
         (
             "components: a message and its page".to_owned(),
