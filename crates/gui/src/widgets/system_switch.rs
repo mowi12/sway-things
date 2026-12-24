@@ -69,6 +69,14 @@ impl SystemSwitch {
         }
     }
 
+    /// Shows that something else is turning it `on` or off right now, unless a change of the
+    /// switch still runs.
+    pub fn show_going(&self, on: bool) {
+        if !self.runs.now.get() {
+            self.switch.expect(on);
+        }
+    }
+
     /// Has a click run `change` with what the user wants. A click meanwhile calls `cancel`, which
     /// may end the change early or do nothing. `done` hears once that it is over, after the switch
     /// shows what came of it. A failure shows below the row, unless the user took the change back.

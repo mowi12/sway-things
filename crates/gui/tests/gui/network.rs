@@ -225,6 +225,15 @@ pub(crate) fn check_network_pages() -> Vec<(String, Outcome)> {
             check_network(),
         ),
         (
+            "network: a slow connection waits, and a second click takes it back".to_owned(),
+            check_network_waits(),
+        ),
+        (
+            "network: a refusal shows at its row, and a service that stops ends the wait"
+                .to_owned(),
+            check_network_fails(),
+        ),
+        (
             "network: an OpenConnect sign-in walks through its steps".to_owned(),
             check_network_openconnect(),
         ),
@@ -241,6 +250,173 @@ pub(crate) fn check_network_pages() -> Vec<(String, Outcome)> {
             check_network_manual(true),
         ),
     ]
+}
+
+/// A window with the Network page against [`network_stand_in`], once it shows the saved networks.
+fn network_window() -> Result<(NmStandIn, NetworkPage, gtk::Window), String> {
+    let (stand_in, _) = network_stand_in()?;
+    let page = NetworkPage::new(&NetworkBus::Address(stand_in.address().to_owned()));
+    let window = gtk::Window::new();
+    window.set_default_size(720, 900);
+    window.set_child(Some(&page));
+    window.present();
+    settle(&window)?;
+    ensure(
+        run_until(Duration::from_secs(10), || {
+            page.rows("known").len() == 2 && page.row_switch("Office VPN").is_some()
+        }),
+        "  the networks didn't show",
+    )?;
+    Ok((stand_in, page, window))
+}
+
+/// Whether `switch` stands still, `on` or off.
+fn rests(switch: &Switch, on: bool) -> bool {
+    !switch.waiting() && switch.state() == on && switch.active() == on
+}
+
+/// What the row of `list` named `name` says and its button or switch reads.
+fn row_of(page: &NetworkPage, list: &str, name: &str) -> Option<(String, String)> {
+    page.rows(list)
+        .into_iter()
+        .find(|(row, _, _)| row == name)
+        .map(|(_, status, control)| (status, control))
+}
+
+/// A VPN, a cable and a network that take long to connect: the switch is on only once they are up,
+/// the button and the switch say they wait, and a second click takes the change back at once and
+/// without an error.
+pub(crate) fn check_network_waits() -> Outcome {
+    let (stand_in, page, window) = network_window()?;
+    let waits = |wait| {
+        async_io::block_on(stand_in.connect_waits(wait)).map_err(|error| format!("  {error}"))
+    };
+    let vpn = page.row_switch("Office VPN").ok_or("  no VPN")?;
+    waits(Duration::from_secs(1))?;
+    vpn.set_active(true);
+    ensure(
+        run_until(Duration::from_secs(1), || {
+            row_of(&page, "vpns", "Office VPN")
+                .is_some_and(|(status, _)| status.ends_with("Connecting…"))
+        }),
+        "  the VPN's row doesn't say that it connects",
+    )?;
+    ensure(
+        vpn.waiting() && vpn.active() && !vpn.state(),
+        "  the VPN is on before it is up",
+    )?;
+    shoot(&window, "network-waits")?;
+    ensure(
+        run_until(Duration::from_secs(5), || rests(&vpn, true)),
+        "  the VPN didn't turn on once it was up",
+    )?;
+    vpn.set_active(false);
+    ensure(
+        run_until(Duration::from_secs(5), || rests(&vpn, false)),
+        "  the VPN didn't turn off",
+    )?;
+
+    // Longer than the test: only the second click can end it.
+    waits(Duration::from_secs(600))?;
+    for (list, name) in [("vpns", "Office VPN"), ("wired", "Wired")] {
+        let switch = page.row_switch(name).ok_or("  no switch")?;
+        switch.set_active(true);
+        ensure(
+            run_until(Duration::from_secs(5), || {
+                row_of(&page, list, name).is_some_and(|(status, _)| status.ends_with("Connecting…"))
+            }),
+            &format!("  {name}: {:?}", row_of(&page, list, name)),
+        )?;
+        run_until(Duration::from_millis(300), || false);
+        ensure(switch.waiting(), &format!("  {name} doesn't wait"))?;
+        switch.set_active(false);
+        ensure(
+            run_until(Duration::from_secs(5), || rests(&switch, false)),
+            &format!("  {name}: the second click didn't take it back"),
+        )?;
+        ensure(
+            run_until(Duration::from_secs(5), || {
+                row_of(&page, list, name).is_some_and(|(status, _)| status.ends_with("Off"))
+            }),
+            &format!("  {name}: {:?}", row_of(&page, list, name)),
+        )?;
+    }
+    let home = page.row_button("Home").ok_or("  no button for Home")?;
+    home.emit_clicked();
+    ensure(
+        run_until(Duration::from_secs(5), || {
+            row_of(&page, "known", "Home")
+                .is_some_and(|(status, does)| status.starts_with("Connecting…") && does == "Cancel")
+        }),
+        &format!("  Home: {:?}", row_of(&page, "known", "Home")),
+    )?;
+    run_until(Duration::from_millis(300), || false);
+    home.emit_clicked();
+    ensure(
+        run_until(Duration::from_secs(5), || {
+            row_of(&page, "known", "Home")
+                .is_some_and(|(status, does)| status.starts_with("Saved") && does == "Connect")
+        }),
+        &format!("  Home after Cancel: {:?}", row_of(&page, "known", "Home")),
+    )?;
+
+    // Nothing can cancel turning Wi-Fi off, so it goes through and is turned on again.
+    let wifi = page.wifi_switch();
+    wifi.set_active(false);
+    wifi.set_active(true);
+    ensure(
+        run_until(Duration::from_secs(5), || rests(wifi, true)),
+        "  Wi-Fi didn't come back",
+    )?;
+    let enabled = async_io::block_on(async {
+        Ok::<_, nm_stand_in::Error>(
+            stand_in
+                .network_manager()
+                .await?
+                .snapshot()
+                .await?
+                .wifi_enabled,
+        )
+    })
+    .map_err(|error| format!("  {error}"))?;
+    ensure(enabled, "  the switch says Wi-Fi is on while it is off")?;
+    ensure(page.error_text().is_empty(), &page.error_text())?;
+    window.destroy();
+    Ok(())
+}
+
+/// A VPN NetworkManager refuses: its row says why until the next try. NetworkManager stopping
+/// while a VPN connects ends the wait.
+pub(crate) fn check_network_fails() -> Outcome {
+    let (mut stand_in, page, window) = network_window()?;
+    async_io::block_on(stand_in.connect_refuses()).map_err(|error| format!("  {error}"))?;
+    let vpn = page.row_switch("Office VPN").ok_or("  no VPN")?;
+    vpn.set_active(true);
+    ensure(
+        run_until(Duration::from_secs(5), || {
+            page.row_problem("Office VPN")
+                .starts_with("Couldn't connect")
+        }),
+        &format!("  the row says {:?}", page.row_problem("Office VPN")),
+    )?;
+    ensure(rests(&vpn, false), "  the switch didn't go back")?;
+    shoot(&window, "network-refused")?;
+    async_io::block_on(stand_in.connect_waits(Duration::from_secs(600)))
+        .map_err(|error| format!("  {error}"))?;
+    vpn.set_active(true);
+    ensure(
+        page.row_problem("Office VPN").is_empty(),
+        "  the old error stays while it tries again",
+    )?;
+    run_until(Duration::from_millis(500), || false);
+    ensure(vpn.waiting(), "  the VPN doesn't wait")?;
+    stand_in.stop_nm();
+    ensure(
+        run_until(Duration::from_secs(5), || rests(&vpn, false)),
+        "  the switch still waits without NetworkManager",
+    )?;
+    window.destroy();
+    Ok(())
 }
 
 /// The Network page with scans only on request: no scan until _Search_, one after it, and the
