@@ -36,7 +36,7 @@ use sway_things_core::network::{
     ActiveConnection, AgentEvent, Connection, Device, Error, Network, NetworkManager, SavedNetwork,
     Snapshot,
 };
-use sway_things_ui::{Switch, WaitButton};
+use sway_things_ui::{Glyph, Switch, WaitButton};
 
 use super::{Placeholder, search_button};
 use crate::i18n::{Rich, msg, tr, tr_rich, trf};
@@ -106,7 +106,9 @@ impl Work {
 #[derive(Debug, Clone)]
 struct NetRow {
     row: gtk::ListBoxRow,
-    icon: gtk::Image,
+    /// How strong a Wi-Fi is, on the tile in front of the name.
+    signal: Glyph,
+    tile: gtk::Box,
     name: gtk::Label,
     status: gtk::Label,
     button: WaitButton,

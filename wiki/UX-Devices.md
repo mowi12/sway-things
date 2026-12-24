@@ -38,7 +38,7 @@ Things, so it has no reset, no indicators and no generated file. Every change ap
 - **Output:** _Output device_, a drop-down of the devices sound can play on, sorted by name, the default chosen (a
   default the page doesn't list, such as one not known yet, shows as _Another device_, and choosing a listed one makes
   it the default); _Connector_ (speakers, headphones, line out) where the device has more than one that is plugged in;
-  _Volume_ with the mute button, the slider and the level in percent on its handle.
+  _Volume_ with the mute button, whose picture follows the level, the slider and the level in percent on its handle.
 - **Input:** _Input device_ (the monitors of the outputs aren't offered), _Connector_, _Volume_ with mute, and _Input
   level_, a meter that moves with the default input while the page is on screen: not on a hidden workspace, where the
   window is suspended, so it doesn't keep the microphone in use ("Speak to test the microphone"). While the meter runs,
