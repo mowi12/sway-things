@@ -5,18 +5,6 @@
 
 [[violation]]
 rule = "R8-components"
-from = "gui::widgets::generated"
-to = "gtk::Revealer"
-why = "GTK's own part in the colors of the look. The component takes its place with the rows and sections (#647)"
-
-[[violation]]
-rule = "R8-components"
 from = "gui::widgets::toast"
-to = "gtk::Revealer"
-why = "GTK's own part in the colors of the look. The component takes its place with the rows and sections (#647)"
-
-[[violation]]
-rule = "R8-components"
-from = "gui::window::imp"
 to = "gtk::Revealer"
 why = "GTK's own part in the colors of the look. The component takes its place with the rows and sections (#647)"

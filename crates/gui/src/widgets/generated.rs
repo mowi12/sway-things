@@ -30,15 +30,15 @@ use crate::widgets::copy_block::copy_names;
 use crate::widgets::dialog::confirm;
 use sway_things_ui::ask::Weight;
 use sway_things_ui::code::Language;
-use sway_things_ui::{Check, Code};
+use sway_things_ui::message::{Kind, Placement};
+use sway_things_ui::{Check, Code, Message};
 
 /// The widgets of one file's tab.
 #[derive(Debug)]
 pub(crate) struct FileView {
     file: ConfigFile,
     note: gtk::Label,
-    banner: gtk::Revealer,
-    banner_text: gtk::Label,
+    banner: Message,
     on_disk: Check,
     overwrite: gtk::Button,
     code: Code,
@@ -148,8 +148,7 @@ impl GeneratedWindow {
         let view = FileView {
             file,
             note: gtk::Label::new(None),
-            banner: gtk::Revealer::new(),
-            banner_text: gtk::Label::new(None),
+            banner: Message::new(Kind::Warning, Placement::Page, ""),
             on_disk: Check::new(tr(msg!("Show the file on disk"))),
             overwrite: gtk::Button::with_label(tr(msg!("Overwrite…"))),
             code: Code::new(
@@ -164,24 +163,14 @@ impl GeneratedWindow {
         crate::widgets::text::wrap(&view.note);
         view.note.add_css_class(style::DIM);
 
-        view.banner_text.set_hexpand(true);
-        crate::widgets::text::wrap(&view.banner_text);
-        let banner = crate::widgets::message::framed(
-            crate::widgets::message::Kind::Warning,
-            &view.banner_text,
-            &[&view.overwrite],
-        );
-        let changed = gtk::Box::new(gtk::Orientation::Vertical, 8);
-        changed.append(&banner);
-        changed.append(&view.on_disk);
-        view.banner.set_child(Some(&changed));
-
+        view.banner.add_button(&view.overwrite);
         view.code.set_fills();
 
         let page = &view.page;
         page.add_css_class("st-generated-page");
         page.append(&view.note);
         page.append(&view.banner);
+        page.append(&view.on_disk);
         page.append(&view.code);
 
         view.on_disk.connect_toggled(glib::clone!(
@@ -217,10 +206,7 @@ impl GeneratedWindow {
     pub fn file_state(&self, file: ConfigFile) -> Option<(String, Option<String>, bool)> {
         let files = self.imp().files.borrow();
         let view = files.iter().find(|view| view.file == file)?;
-        let banner = view
-            .banner
-            .reveals_child()
-            .then(|| view.banner_text.text().to_string());
+        let banner = super::banners::text_of(&view.banner);
         Some((
             view.code.text(),
             banner,
@@ -347,9 +333,10 @@ impl FileView {
         self.overwrite.set_tooltip_text(
             (!writable).then_some(tr(msg!("Add the include line to your sway config first"))),
         );
-        self.banner_text
-            .set_text(banner.as_deref().unwrap_or_default());
-        self.banner.set_reveal_child(banner.is_some());
+        if let Some(text) = &banner {
+            self.banner.set_text(text);
+        }
+        self.banner.set_open(banner.is_some());
         let text = match &on_disk.content {
             Some(content) if self.on_disk.is_active() => content.clone(),
             _ => generated.text(),

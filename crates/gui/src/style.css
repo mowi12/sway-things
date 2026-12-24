@@ -476,10 +476,9 @@ st-page .st-page-footer > box > label {
   margin: 12px;
 }
 
-/* Banner above the page */
-.st-banner {
-  padding: 10px 16px;
-  border-bottom: 1px solid var(--st-line);
+/* The messages above the page */
+.st-banners > st-message .st-frame {
+  margin: 10px 0 4px;
 }
 
 /* Welcome screen while the include line is missing */

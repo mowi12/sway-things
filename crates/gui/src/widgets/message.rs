@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Sway Things contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! A message: everything the app tells the user in words, from a banner above the page to a
-//! framed notice on it, a line below a control or a note under a row. Every message has a kind,
+//! A message: what the app tells the user in words, from a framed notice on a page to a line below
+//! a control or a note under a row. The banners above the page are in `banners.rs`. Every message has a kind,
 //! which picks its sign and the sign's color; the text stays in the normal color, so it is
 //! readable in every theme. The sign sits on the first line of the text, the buttons at the end,
 //! centered on the message.
@@ -75,8 +75,6 @@ enum Placement {
     Inline,
     /// On a page, framed like a section list.
     Framed,
-    /// Above the page, across the window.
-    Banner,
 }
 
 impl Placement {
@@ -85,7 +83,6 @@ impl Placement {
         match self {
             Self::Inline => "st-inline",
             Self::Framed => "st-notice",
-            Self::Banner => "st-banner",
         }
     }
 
@@ -93,7 +90,7 @@ impl Placement {
     fn spacing(self) -> i32 {
         match self {
             Self::Inline => 8,
-            Self::Framed | Self::Banner => 12,
+            Self::Framed => 12,
         }
     }
 }
@@ -183,17 +180,6 @@ pub fn command(kind: Kind, text: impl Into<crate::i18n::Rich>, command: &str) ->
             .upcast_ref(),
     ]);
     framed(kind, &content, &[])
-}
-
-/// A banner of `kind` above the page with `text` and `buttons`.
-pub fn banner(kind: Kind, text: &gtk::Label, buttons: &[&gtk::Button]) -> gtk::Box {
-    crate::widgets::text::wrap(text);
-    let message = gtk::Box::new(gtk::Orientation::Horizontal, 0);
-    assemble(&message, Placement::Banner, kind, text.upcast_ref());
-    for button in buttons {
-        add_button(&message, *button);
-    }
-    message
 }
 
 /// Puts the sign of `kind` and `content` into `message`, a message at `placement`.

@@ -52,12 +52,6 @@ use crate::widgets::list::{list_row, section_list};
 use sway_things_core::notifications::Daemon;
 use sway_things_ui::Folding;
 
-/// The widest a page's content gets, in pixels, with its margins.
-pub const MAXIMUM_WIDTH: i32 = 760;
-
-/// The smallest and the largest margin on each side of a page, in pixels.
-pub(super) const MARGINS: (i32, i32) = (12, 32);
-
 /// How long a row a deep link points to stays tinted before it fades back.
 const HIGHLIGHT: Duration = Duration::from_millis(1500);
 
@@ -120,11 +114,7 @@ mod imp {
             self.parent_constructed();
             self.content.set_orientation(gtk::Orientation::Vertical);
             self.content.add_css_class("st-page-content");
-            let clamp = super::Clamp::with_margins(
-                &self.content,
-                super::MAXIMUM_WIDTH - 2 * super::MARGINS.1,
-                super::MARGINS,
-            );
+            let clamp = super::Clamp::for_page(&self.content);
             // Narrower than its content can get, the page scrolls sideways instead of being cut
             // off.
             self.scroller
@@ -144,7 +134,7 @@ mod imp {
 
 glib::wrapper! {
     /// A page of the content pane: its header and its body, scrolled vertically and at most
-    /// [`MAXIMUM_WIDTH`] wide.
+    /// [`MAXIMUM_WIDTH`](super::MAXIMUM_WIDTH) wide.
     pub struct PageView(ObjectSubclass<imp::PageView>)
         @extends gtk::Widget,
         @implements gtk::Accessible, gtk::Buildable, gtk::ConstraintTarget;

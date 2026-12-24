@@ -112,6 +112,12 @@ const SMALLEST_MARGINS_AT: i32 = 492;
 /// Each margin grows by a fifth of what the width is more than that.
 const MARGIN_SHARE: i32 = 5;
 
+/// The widest a page's content gets, in pixels, with its margins.
+pub const MAXIMUM_WIDTH: i32 = 760;
+
+/// The smallest and the largest margin on each side of a page, in pixels.
+pub(super) const MARGINS: (i32, i32) = (12, 32);
+
 glib::wrapper! {
     /// Gives its child the available width up to a maximum and centers it, so long lines stay
     /// readable on a wide window.
@@ -139,6 +145,11 @@ impl Clamp {
         (child_width + 2 * smallest..=child_width + 2 * largest.max(smallest))
             .find(|&width| width - 2 * imp.margin(width) >= child_width)
             .unwrap_or(child_width + 2 * largest.max(smallest))
+    }
+
+    /// A clamp around `child` that is as wide as the content of a page.
+    pub fn for_page(child: &impl IsA<gtk::Widget>) -> Self {
+        Self::with_margins(child, MAXIMUM_WIDTH - 2 * MARGINS.1, MARGINS)
     }
 
     /// A clamp around `child` that is at most `maximum_width` pixels wide.

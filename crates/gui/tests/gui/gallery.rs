@@ -51,15 +51,6 @@ fn gallery() -> gtk::Box {
             &[&gtk::Button::with_label("Action")],
         ));
     }
-    column.append(&heading("Banner"));
-    for (kind, name) in KINDS {
-        let text = wrapped(long(name));
-        column.append(&message::banner(
-            kind,
-            &text,
-            &[&gtk::Button::with_label("Action")],
-        ));
-    }
     column.append(&heading("Blocks"));
     column.append(&message::command(
         Kind::Info,

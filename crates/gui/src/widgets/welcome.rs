@@ -15,7 +15,7 @@ use gtk::subclass::prelude::*;
 use sway_things_core::include::{IncludeStatus, Inclusion};
 
 use super::Clamp;
-use super::page_view::MARGINS;
+use super::clamp::MARGINS;
 use crate::i18n::{msg, tr};
 use crate::style;
 use crate::widgets::message;
