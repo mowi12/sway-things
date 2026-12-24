@@ -360,14 +360,14 @@ preference:
   _Search_) are a "Sway Things" section at the bottom of About & Maintenance. There search, the CLI and reset work for
   them like for any setting, without a separate preferences window in a tiling window manager.
 - Every part is drawn from one set of foundations, components and construction kits: [UI Components](UI-Components.md).
-- **Warnings and errors** are never colored text, which is too faint in some themes: the icon of the kind is in its
-  color, aligned with the first line, the text in the normal color.
+- **Warnings and errors** are never colored text, which is harder to read: the icon of the kind is in its color, aligned
+  with the first line, the text in the normal color.
 
 ## SwayFX
 
 With SwayFX detected, the Windows page gets the effect sections **Corners**, **Blur**, **Shadows**, **Dim inactive** and
-**Animations** (SwayFX ≥ 0.6). The Bar (planned) and Notifications pages get layer-effect toggles (blur behind waybar or
-notifications; on Notifications _Blur behind notifications_). On vanilla sway these controls show "Requires SwayFX".
+**Animations** (SwayFX ≥ 0.6). The Bar and Notifications pages get layer-effect toggles (_Blur behind the bar_, _Blur
+behind notifications_). On vanilla sway these controls show "Requires SwayFX".
 
 ## Accessibility
 

@@ -207,7 +207,7 @@ impl PrintersPage {
                 &[("printer", &printer.title()), ("jobs", &waiting)],
             ))]);
         // A printer that can't print says so with a sign in the warning color, and its state in
-        // the text color: the theme's error color is too faint on a list in some themes.
+        // the text color, which is easier to read.
         let problem = running.is_none() && printer.problem().is_some();
         row.problem.set_visible(problem);
         set_class(&row.status, style::DIM, !problem);

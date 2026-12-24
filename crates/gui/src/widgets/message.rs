@@ -3,9 +3,9 @@
 
 //! A message: what the app tells the user in words, from a framed notice on a page to a line below
 //! a control or a note under a row. The banners above the page are in `banners.rs`. Every message has a kind,
-//! which picks its sign and the sign's color; the text stays in the normal color, so it is
-//! readable in every theme. The sign sits on the first line of the text, the buttons at the end,
-//! centered on the message.
+//! which picks its sign and the sign's color; the text stays in the normal color, which is easier
+//! to read. The sign sits on the first line of the text, the buttons at the end, centered on the
+//! message.
 //!
 //! A message holds text or blocks: [`blocks`] stacks text, commands to copy and [`lines`];
 //! [`steps`] lists what to do, each [`step`] marked by its number or a sign.

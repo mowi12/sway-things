@@ -42,7 +42,7 @@ pub fn setup(button: &gtk::Button) {
 /// `line`, the heading line with the margins of every heading line, and `button` over it: centered
 /// on `heading`, at the right end. The button may reach up into the empty space above the heading
 /// but never below the line, so it doesn't make the line taller and never covers the list below,
-/// however tall the theme draws buttons.
+/// however tall the button is.
 pub fn over(line: &gtk::Box, heading: &gtk::Label, button: &gtk::Button) -> gtk::Overlay {
     let overlay = gtk::Overlay::new();
     overlay.set_child(Some(line));
