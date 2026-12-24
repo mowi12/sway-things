@@ -525,3 +525,72 @@
   border-spacing: 10px;
   margin-top: 6px;
 }
+
+/* Lists, and what is in them and in texts */
+
+.st-ui row {
+  background-color: transparent;
+  color: inherit;
+}
+
+.st-ui row.activatable:hover {
+  background-color: var(--st-hover);
+}
+
+.st-ui row:selected {
+  background-color: var(--st-selected);
+}
+
+.st-ui row:focus-visible {
+  outline: 2px solid var(--st-ink);
+  outline-offset: -2px;
+}
+
+.st-ui separator {
+  background-color: var(--st-line);
+}
+
+.st-ui link,
+.st-ui label > link {
+  color: var(--st-ink);
+}
+
+.st-ui selection {
+  background-color: var(--st-fill);
+  color: var(--st-on-fill);
+}
+
+.st-ui progressbar > trough {
+  background-color: var(--st-track);
+  border: none;
+}
+
+.st-ui progressbar > trough > progress {
+  background-color: var(--st-ring);
+  border: none;
+}
+
+.st-ui headerbar {
+  background: none;
+  border: none;
+  box-shadow: none;
+  color: inherit;
+}
+
+.st-ui frame {
+  border: 1px solid var(--st-line);
+}
+
+/* The entries of a menu */
+
+.st-ui popover.menu modelbutton {
+  border-radius: var(--st-control-radius);
+  color: var(--st-text);
+  padding: 7px 10px;
+}
+
+.st-ui popover.menu modelbutton:hover,
+.st-ui popover.menu modelbutton:selected {
+  background-color: var(--st-hover);
+  color: var(--st-text);
+}

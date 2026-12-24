@@ -257,7 +257,8 @@ impl Colors {
             dim: readable(
                 over(card, if high { 0.85 } else { 0.66 }),
                 &surfaces,
-                minimum,
+                // Room for thin strokes, which are drawn paler than their color.
+                minimum + 0.5,
             ),
             line: over(card, if high { 0.60 } else { 0.10 }),
             edge: over(card, if high { 0.75 } else { 0.18 }),

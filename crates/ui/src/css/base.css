@@ -5,14 +5,19 @@
 /* Every control with all its states. Colors, corners and durations are
  * tokens (src/tokens.rs). `all: unset` takes away what GTK's theme sets. */
 
+/* What a `gtk.css` of the user paints on everything, or on every label or box, stays away. Only
+ * its font comes through. */
+.st-ui * {
+  background: none;
+  border: none;
+  box-shadow: none;
+  color: inherit;
+  text-shadow: none;
+}
+
 .st-ui {
   background-color: var(--st-window);
   color: var(--st-text);
-}
-
-.st-ui label,
-.st-ui image {
-  color: inherit;
 }
 
 .st-ui .st-dim {
