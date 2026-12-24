@@ -7,7 +7,7 @@ use std::path::Path;
 
 use crate::graph::{Files, Unit};
 
-/// The libraries and binaries of `core`, `cli` and `gui`, read from the workspace at `root`.
+/// The libraries and binaries of `core`, `ui`, `cli` and `gui`, read from the workspace at `root`.
 pub fn units(root: &Path) -> Vec<Unit> {
     let unit = |name: &str, extern_name: Option<&str>, dir: &str, file: &str| Unit {
         name: name.to_owned(),
@@ -23,6 +23,7 @@ pub fn units(root: &Path) -> Vec<Unit> {
             "crates/core/src",
             "lib.rs",
         ),
+        unit("ui", Some("sway_things_ui"), "crates/ui/src", "lib.rs"),
         unit("cli", Some("sway_things_cli"), "crates/cli/src", "lib.rs"),
         unit("cli-bin", None, "crates/cli/src", "main.rs"),
         unit("gui", Some("sway_things_gui"), "crates/gui/src", "lib.rs"),

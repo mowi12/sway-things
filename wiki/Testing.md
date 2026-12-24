@@ -169,9 +169,9 @@ part, nested ones too, and only the values filled in stay as they are. The windo
 
 ## Architecture tests
 
-`crates/architecture` (dev only, no default member) parses the sources of `core`, `cli` and `gui` with `syn` and builds
-their module graph: one node per module file or inline `mod`, one edge per module whose items another one uses. Edges
-come from `use` items (groups, globs, renames, `self`, `super`, `crate`), from paths of two or more segments in
+`crates/architecture` (dev only, no default member) parses the sources of `core`, `ui`, `cli` and `gui` with `syn` and
+builds their module graph: one node per module file or inline `mod`, one edge per module whose items another one uses.
+Edges come from `use` items (groups, globs, renames, `self`, `super`, `crate`), from paths of two or more segments in
 expressions, types, patterns and attributes, and from `sway_things_core::…` in the front ends. A path counts for the
 module that defines the item: a re-export like `outputs::MODE` (`registry::output::MODE`) is followed to
 `registry::output`, also through several re-exports and best effort through globs; each edge also knows the items it
@@ -249,6 +249,9 @@ The rules, in `crates/architecture/src/rules.rs`:
   their arguments, in code and in macro bodies (`calls.rs`); the calls that make something other than a label wrap are
   allowed by name, each with its reason (`COMPONENT_EXCEPTIONS` in `rules.rs`: the clock's spin button that wraps
   around, the text view of a bar script), and an entry that no longer occurs fails its own test.
+- **R10, UI library** (`R10-ui-library`): `crates/ui` uses only what `UI_LIBRARY_USES` in `rules.rs` names of the other
+  crates: `core::theme` and `core::command::color::Color`. A component takes plain values and reports what the user did,
+  the page does the rest. Its functions run on the main context, so R5 covers them like the GUI's.
 
 **Ignored tests.** A test file under `crates/*/tests/` with an `#[ignore]` test must be named in a test array of
 `scripts/check-integration.sh`, which runs the ignored tests in the containers

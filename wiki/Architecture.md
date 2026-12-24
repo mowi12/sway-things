@@ -63,16 +63,17 @@ under _planned_.
 | `crates/core` | – | no | Settings registry, state (load, merge, save, history), generators, sway config parser, conflict detection, IPC client, backends, typed sway command builders |
 | `crates/cli` | `sway-things` | no | The command line: settings (`get`, `set`, `reset`), `open`, `doctor`, `show-generated`, the hooks the generated config runs, and the commands of the pages that need no window ([Command Line](Command-Line.md)) |
 | `crates/gui` | `sway-things-gui` | yes | GTK4 application: shell, sidebar, search, rows built from the registry, custom pages |
+| `crates/ui` | – (dev only for now) | yes | The components of the app's own look, with their motion, colors and stylesheets. It takes plain values and uses only the color math of the core. No page uses it yet |
 | `crates/cli-docs` | – (dev only) | no | Writes the man pages and shell completions in `data/` from the clap definitions of the CLI and of the app's one argument |
-| `crates/architecture` | – (dev only) | no | The architecture tests: parses the sources of `core`, `cli` and `gui` and checks the [layers](#layers-of-the-core) and cycles of their module graph ([Testing](Testing.md#architecture-tests)) |
+| `crates/architecture` | – (dev only) | no | The architecture tests: parses the sources of `core`, `ui`, `cli` and `gui` and checks the [layers](#layers-of-the-core) and cycles of their module graph ([Testing](Testing.md#architecture-tests)) |
 
 All crates share the package metadata and lints of the root `Cargo.toml`: edition 2024, MSRV 1.85, `unsafe_code`
 forbidden, clippy pedantic, and no `unwrap`, `expect`, `panic!`, `todo!` or `dbg!` outside tests. The core also denies
 `println!` and requires docs for its public API.
 
-`crates/cli-docs` and `crates/architecture` are no default members (`default-members` in the root `Cargo.toml`): a plain
-`cargo build` and the distro builds compile only the three shipped crates, never `clap_mangen`, `clap_complete`, `roff`
-or `syn`. `--workspace` includes them, so their tests and clippy run with the others.
+`crates/ui`, `crates/cli-docs` and `crates/architecture` are no default members (`default-members` in the root
+`Cargo.toml`): a plain `cargo build` and the distro builds compile only the three shipped crates, never `clap_mangen`,
+`clap_complete`, `roff` or `syn`. `--workspace` includes them, so their tests and clippy run with the others.
 
 The CLI deliberately has no GTK dependency, so hooks that run at login or on hotplug start fast and stay small.
 `sway-things` with no arguments, or `sway-things open [<link>]`, starts or activates the GUI.
@@ -141,10 +142,13 @@ the compositor), listed in `FRONT_END_VALUES` in `crates/architecture/src/rules.
 [Testing](Testing.md#architecture-tests)). A core function whose signature names any other item of the sway layer (a
 `Client`, a `SwayCmd`, sway's IPC types) is no front-end API.
 
-In `cli` and `gui`, cycles are allowed only inside one top-level module, and in the GUI only inside one `widgets::<x>`,
-one per page or building block (`widgets::apps::autostart` and `widgets::apps::dialogs` may use each other;
-`widgets::keyboard` and `widgets::xkb_options`, or `window` and `widgets`, may not). The violations of today are listed,
-each with its repair, in `crates/architecture/baseline.toml`.
+The UI library (`crates/ui`) uses nothing of the core but `theme` and `command::Color` (`R10-ui-library`), so a
+component can be shown, tried and tested without a setting, a service or sway.
+
+In `cli`, `ui` and `gui`, cycles are allowed only inside one top-level module, and in the GUI only inside one
+`widgets::<x>`, one per page or building block (`widgets::apps::autostart` and `widgets::apps::dialogs` may use each
+other; `widgets::keyboard` and `widgets::xkb_options`, or `window` and `widgets`, may not). The violations of today are
+listed, each with its repair, in `crates/architecture/baseline.toml`.
 
 ## Participants
 

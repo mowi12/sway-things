@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Sway Things contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! The architecture test: the rules of the module graph of `core`, `cli` and `gui` (layers, front ends,
-//! cycles, literals, stand-ins, blocking calls) match the baseline in `baseline.toml`. Also: every
+//! The architecture test: the rules of the module graph of `core`, `ui`, `cli` and `gui` (layers, front
+//! ends, cycles, literals, stand-ins, blocking calls) match the baseline in `baseline.toml`. Also: every
 //! test file with ignored tests is run by `scripts/check-integration.sh`.
 //!
 //! Rewrite the baseline with `SWAY_THINGS_UPDATE_BASELINE=1 cargo test -p sway-things-architecture`,
@@ -178,6 +178,7 @@ fn the_rules_match_the_baseline() {
     violations.extend(rules::module_cycles(&graph));
     violations.extend(rules::participants(&graph));
     violations.extend(rules::front_ends(&graph));
+    violations.extend(rules::ui_library(&graph));
     violations.extend(rules::file_cycles(&graph));
     violations.extend(rules::key_literals(&graph, &keys));
     violations.extend(rules::hook_literals(&graph));

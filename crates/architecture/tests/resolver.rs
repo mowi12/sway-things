@@ -406,6 +406,51 @@ fn a_front_end_may_use_the_values_of_the_sway_layer_but_not_its_client_or_the_se
 }
 
 #[test]
+fn the_ui_library_uses_only_the_colors_of_the_core() -> Result {
+    let core = unit(
+        "core",
+        Some("sway_things_core"),
+        &[
+            ("lib.rs", "pub mod command; pub mod state; pub mod theme;"),
+            (
+                "command.rs",
+                "pub mod color;\npub use color::Color;\npub struct Command;",
+            ),
+            ("command/color.rs", "pub struct Color;"),
+            ("state.rs", "pub struct State;"),
+            ("theme.rs", "pub mod palette;\npub struct Rgb;"),
+            ("theme/palette.rs", "pub fn pick() {}"),
+        ],
+    );
+    let ui = unit(
+        "ui",
+        Some("sway_things_ui"),
+        &[
+            ("lib.rs", "pub mod tokens; pub mod switch;"),
+            (
+                "tokens.rs",
+                "use sway_things_core::command::Color;\nuse sway_things_core::theme::Rgb;\n\
+                 fn f(_: Color, _: Rgb) { sway_things_core::theme::palette::pick(); }",
+            ),
+            (
+                "switch.rs",
+                "use crate::tokens;\nuse sway_things_core::command::Command;\n\
+                 fn f(_: Command) { let _ = sway_things_core::state::State; }",
+            ),
+        ],
+    );
+    let graph = Graph::build(&[core, ui])?;
+    assert_eq!(
+        violations(rules::ui_library(&graph)),
+        [
+            found(rules::UI_LIBRARY, "ui::switch", "core::command::Command"),
+            found(rules::UI_LIBRARY, "ui::switch", "core::state::State"),
+        ]
+    );
+    Ok(())
+}
+
+#[test]
 fn a_front_end_may_not_call_a_core_function_that_hands_over_a_sway_client() -> Result {
     let core = unit(
         "core",
