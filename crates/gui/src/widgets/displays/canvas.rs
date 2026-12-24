@@ -27,6 +27,8 @@ use self::geometry::{details, keep_together, park, parked_size};
 use self::labels::set_tile_labels;
 pub(crate) use self::labels::short_label;
 pub(crate) use self::view::{View, extent, measure};
+use std::cell::{Cell, RefCell};
+use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
 use gtk::glib;
@@ -42,6 +44,7 @@ use sway_things_core::view::Source;
 use crate::i18n::{msg, tr};
 use crate::model::Model;
 use sway_things_ui::Toggle;
+use sway_things_ui::motion::{Spring, Ticker};
 
 /// How close, in pixels on the screen, an edge has to come to snap.
 const SNAP_DISTANCE: f64 = 12.0;
@@ -117,8 +120,16 @@ type Scaled = (String, (i32, i32), Rect, Instant);
 /// Where a tile is on the canvas: x, y, width and height in pixels.
 type Placed = (f64, f64, f64, f64);
 
-/// Where the tiles slide from, and since when.
-type Slide = (std::collections::HashMap<String, Placed>, Instant);
+/// The tiles on their way to their places.
+#[derive(Debug, Default)]
+struct Motion {
+    /// Where each tile is and goes, by identifier: x, y, width and height.
+    springs: RefCell<HashMap<String, [Spring; 4]>>,
+    /// Whether the springs know the places the tiles go to.
+    aimed: Cell<bool>,
+    /// Runs while a tile moves.
+    ticker: Ticker,
+}
 
 /// A drag in progress.
 #[derive(Debug, Clone)]
@@ -194,10 +205,7 @@ mod imp {
         pub(super) held_since: Cell<Option<Instant>>,
         /// Since when a stored size waits for sway to report the new size.
         pub(super) stored_at: Cell<Option<Instant>>,
-        /// Where each tile was last placed on the canvas.
-        pub(super) placed: RefCell<std::collections::HashMap<String, super::Placed>>,
-        /// The places the tiles slide from after a change of the layout, and since when.
-        pub(super) slide: RefCell<Option<super::Slide>>,
+        pub(super) motion: super::Motion,
         /// A tile scaled with its grip: its identifier, the size it had, the size it gets, and
         /// since when. It is drawn at the new size until sway reports a size for it.
         pub(super) scaled: RefCell<Option<super::Scaled>>,
