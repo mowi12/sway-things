@@ -11,9 +11,13 @@ pub(crate) fn check_notifications() -> Vec<(String, Outcome)> {
     )]
 }
 
+/// A section of swaync's settings, and one of its settings.
+const FOLDED: &str = "swaync-control-center";
+const IN_FOLDED: &str = "notifications.swaync.panel_width";
+
 /// The Notifications page against a stand-in swaync on a private bus: the switch shows its Do
 /// Not Disturb, switches it and follows a change made elsewhere, the test notification reaches
-/// it, and only swaync's sections show.
+/// it, and only swaync's sections show, the folded one still folded.
 fn check_notifications_dnd() -> Outcome {
     use sway_things_core::notifications::files::Files;
     use sway_things_core::notifications::stand_in::StandIn as DaemonStandIn;
@@ -53,6 +57,8 @@ fn check_notifications_dnd() -> Outcome {
     let files = MemoryFiles::new().file(main.to_string_lossy().as_ref(), "");
     let status = IncludeStatus::detect(Some(&main), &files, &locations);
     let model = Model::with_applier(applier, status);
+    // One of swaync's sections is folded from the start.
+    model.set_collapsed(Page::Notifications, FOLDED, true);
     let window = Window::with_model(&model);
     window.present();
     window.show_page(Page::Notifications);
@@ -85,6 +91,16 @@ fn check_notifications_dnd() -> Outcome {
             && shown("notifications.mako.width") == Ok(false)
     });
     ensure(sections, "the page doesn't show swaync's sections only")?;
+    let view = page_view(&window).ok_or("  no page")?;
+    let folded = view
+        .sections()
+        .into_iter()
+        .find(|(id, _, _)| id == FOLDED)
+        .ok_or("  the folded section is missing")?;
+    ensure(
+        folded.1.is_mapped() && !folded.2 && shown(IN_FOLDED) == Ok(false),
+        "a folded section unfolded when the daemon was read",
+    )?;
     window.destroy();
     Ok(())
 }
