@@ -85,11 +85,7 @@ pub fn follow(model: &Model, row: &SettingRow) {
     if Shortcut::of(key).is_none() && !is_app_keys(key) {
         return;
     }
-    let Some(entry) = row
-        .controls()
-        .into_iter()
-        .find_map(|widget| widget.downcast::<gtk::Entry>().ok())
-    else {
+    let Some(entry) = row.entry() else {
         return;
     };
     entry.set_visible(false);

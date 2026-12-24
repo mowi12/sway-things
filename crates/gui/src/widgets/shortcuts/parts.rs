@@ -210,9 +210,7 @@ pub(super) fn apps() -> (gtk::DropDown, Vec<String>) {
     apps.sort_by_key(|(name, _)| name.to_lowercase());
     apps.dedup();
     let names: Vec<&str> = apps.iter().map(|(name, _)| name.as_str()).collect();
-    let dropdown = gtk::DropDown::from_strings(&names);
-    dropdown.set_enable_search(true);
-    dropdown.set_search_match_mode(gtk::StringFilterMatchMode::Substring);
+    let dropdown = crate::widgets::fields::searched_drop_down(&gtk::StringList::new(&names));
     (dropdown, apps.into_iter().map(|(_, line)| line).collect())
 }
 

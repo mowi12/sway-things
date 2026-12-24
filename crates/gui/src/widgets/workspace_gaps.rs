@@ -54,7 +54,7 @@ impl WorkspaceGaps {
             "Give the workspace gaps of its own, starting from those of every workspace"
         ))));
         let field = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-        field.append(&entry);
+        field.append(&crate::widgets::fields::framed(&entry));
         field.append(&add);
         let error = gtk::Label::new(None);
         crate::widgets::text::wrap(&error);

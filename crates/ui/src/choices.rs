@@ -24,7 +24,7 @@ const PICKED: &str = "st-picked";
 ///
 /// In CSS it is `dropdown`, and the row in effect has `.st-choice.st-picked`.
 pub fn choices(dropdown: &gtk::DropDown) {
-    dropdown.set_factory(Some(&button(dropdown.hexpands())));
+    dropdown.set_factory(Some(&button(dropdown)));
     dropdown.set_list_factory(Some(&rows(dropdown)));
     appear_below(dropdown);
 }
@@ -35,16 +35,35 @@ fn text_of(item: &gtk::ListItem) -> glib::GString {
 }
 
 /// The text on the button, which is one item that shows another choice each time.
-fn button(fills: bool) -> gtk::SignalListItemFactory {
+fn button(dropdown: &gtk::DropDown) -> gtk::SignalListItemFactory {
     let factory = gtk::SignalListItemFactory::new();
-    factory.connect_setup(move |_, item| {
-        if let Some(item) = item.downcast_ref::<gtk::ListItem>() {
-            let text = Swap::default();
-            text.set_fills(fills);
-            text.set_hexpand(fills);
-            item.set_child(Some(&text));
+    let shown: Rc<glib::WeakRef<Swap>> = Rc::default();
+    let fill = |text: &Swap, dropdown: &gtk::DropDown| {
+        text.set_fills(dropdown.hexpands());
+        text.set_hexpand(dropdown.hexpands());
+        text.queue_resize();
+    };
+    dropdown.connect_hexpand_notify(glib::clone!(
+        #[strong]
+        shown,
+        move |dropdown| {
+            if let Some(text) = shown.upgrade() {
+                fill(&text, dropdown);
+            }
         }
-    });
+    ));
+    factory.connect_setup(glib::clone!(
+        #[weak]
+        dropdown,
+        move |_, item| {
+            if let Some(item) = item.downcast_ref::<gtk::ListItem>() {
+                let text = Swap::default();
+                fill(&text, &dropdown);
+                shown.set(Some(&text));
+                item.set_child(Some(&text));
+            }
+        }
+    ));
     factory.connect_bind(move |_, item| {
         let Some(item) = item.downcast_ref::<gtk::ListItem>() else {
             return;

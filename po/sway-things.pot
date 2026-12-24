@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-24 18:24+0100\n"
+"POT-Creation-Date: 2026-12-24 18:25+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -15285,6 +15285,22 @@ msgid ""
 "+alternate} where it is set. $$ is a $, and quotes keep spaces."
 msgstr ""
 
+#: crates/gui/src/widgets/fields.rs
+msgid "Less"
+msgstr ""
+
+#: crates/gui/src/widgets/fields.rs crates/gui/src/widgets/page_view/checkup.rs
+msgid "More"
+msgstr ""
+
+#: crates/gui/src/widgets/fields.rs
+msgid "Show the password"
+msgstr ""
+
+#: crates/gui/src/widgets/fields.rs
+msgid "Clear the search"
+msgstr ""
+
 #: crates/gui/src/widgets/generated.rs
 msgid "Generated Config"
 msgstr ""
@@ -16531,15 +16547,6 @@ msgstr ""
 
 #: crates/gui/src/widgets/notifications.rs
 msgid "Microphone"
-msgstr ""
-
-#: crates/gui/src/widgets/number_field.rs
-msgid "Less"
-msgstr ""
-
-#: crates/gui/src/widgets/number_field.rs
-#: crates/gui/src/widgets/page_view/checkup.rs
-msgid "More"
 msgstr ""
 
 #: crates/gui/src/widgets/page_view.rs
@@ -17912,10 +17919,6 @@ msgid "Search for a city or region"
 msgstr ""
 
 #: crates/gui/src/widgets/region/zones.rs
-msgid "Search time zones"
-msgstr ""
-
-#: crates/gui/src/widgets/region/zones.rs
 msgid "No time zone matches the search"
 msgstr ""
 
@@ -18307,10 +18310,6 @@ msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/mod.rs
 msgid "Search by action or keys"
-msgstr ""
-
-#: crates/gui/src/widgets/shortcuts/mod.rs
-msgid "Search shortcuts"
 msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/mod.rs

@@ -518,7 +518,7 @@ fn field(content: &gtk::Box, label: Msg, text: &str, placeholder: &str) -> gtk::
     caption.set_xalign(0.0);
     caption.set_mnemonic_widget(Some(&entry));
     content.append(&caption);
-    content.append(&entry);
+    content.append(&crate::widgets::fields::framed(&entry));
     entry.update_property(&[gtk::accessible::Property::Label(tr(label))]);
     entry
 }

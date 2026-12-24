@@ -206,13 +206,10 @@ pub fn take_finder() -> Option<Finder> {
 impl ShortcutList {
     /// The list, following `model` until it is gone.
     pub fn new(model: &Model) -> Self {
-        let search = gtk::SearchEntry::new();
-        search.set_placeholder_text(Some(tr(msg!("Search by action or keys"))));
-        search.set_hexpand(true);
+        let field = crate::widgets::fields::search(tr(msg!("Search by action or keys")));
+        let search = field.entry().clone();
+        field.set_hexpand(true);
         search.add_css_class("st-shortcut-search");
-        search.update_property(&[gtk::accessible::Property::Label(tr(msg!(
-            "Search shortcuts"
-        )))]);
         let add = gtk::Button::new();
         let add_content = gtk::Box::new(gtk::Orientation::Horizontal, 6);
         add_content.append(&gtk::Image::from_icon_name("list-add-symbolic"));
@@ -236,7 +233,7 @@ impl ShortcutList {
         )))]);
         let bar = gtk::Box::new(gtk::Orientation::Horizontal, 12);
         bar.add_css_class("st-shortcut-bar");
-        bar.append(&search);
+        bar.append(&field);
         bar.append(&add);
         bar.append(&more);
         let empty = Placeholder::sized(PlaceholderSize::List, "", "", "");

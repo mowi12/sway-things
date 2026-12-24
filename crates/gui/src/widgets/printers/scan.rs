@@ -198,7 +198,7 @@ impl ScanDialog {
             let label = gtk::Label::new(Some(tr(name)));
             label.set_xalign(0.0);
             label.add_css_class(style::DIM);
-            let drop_down = gtk::DropDown::from_strings(&[]);
+            let drop_down = crate::widgets::fields::drop_down(&[]);
             drop_down.set_hexpand(true);
             drop_down
                 .update_relation(&[gtk::accessible::Relation::LabelledBy(&[label.upcast_ref()])]);

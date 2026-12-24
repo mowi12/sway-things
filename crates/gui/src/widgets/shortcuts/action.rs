@@ -60,11 +60,11 @@ impl ActionPicker {
     pub fn new() -> Self {
         let (app, apps) = parts::apps();
         let picker = Self {
-            kind: gtk::DropDown::from_strings(&ACTIONS.map(tr)),
+            kind: crate::widgets::fields::drop_down(&ACTIONS.map(tr)),
             stack: gtk::Stack::new(),
             command: gtk::Entry::new(),
             sway: gtk::Entry::new(),
-            direction: gtk::DropDown::from_strings(&DIRECTIONS.map(tr)),
+            direction: crate::widgets::fields::drop_down(&DIRECTIONS.map(tr)),
             workspace: gtk::SpinButton::with_range(1.0, f64::from(MAX_WORKSPACE), 1.0),
             app,
             note: gtk::Label::new(None),
@@ -78,16 +78,24 @@ impl ActionPicker {
         picker.sway.add_css_class("monospace");
         picker.sway.set_activates_default(true);
         picker.stack.add_named(&picker.app, Some("app"));
-        picker.stack.add_named(&picker.command, Some("command"));
+        picker.stack.add_named(
+            &crate::widgets::fields::framed(&picker.command),
+            Some("command"),
+        );
         picker.stack.add_named(&picker.direction, Some("direction"));
-        picker.stack.add_named(&picker.workspace, Some("workspace"));
+        picker.stack.add_named(
+            &crate::widgets::fields::boxed(&picker.workspace),
+            Some("workspace"),
+        );
         picker
             .stack
             .add_named(&gtk::Box::new(gtk::Orientation::Vertical, 0), Some("none"));
         crate::widgets::text::wrap(&picker.note);
         picker.note.add_css_class(crate::style::DIM);
         picker.stack.add_named(&picker.note, Some("note"));
-        picker.stack.add_named(&picker.sway, Some("sway"));
+        picker
+            .stack
+            .add_named(&crate::widgets::fields::framed(&picker.sway), Some("sway"));
         picker.stack.set_vhomogeneous(false);
         picker.stack.set_hhomogeneous(false);
         picker.kind.set_selected(RUN);

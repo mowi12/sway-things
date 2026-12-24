@@ -331,7 +331,7 @@ impl SoundPage {
         let name = gtk::Label::new(None);
         let detail = gtk::Label::new(Some(tr(msg!("Connectors and sound quality"))));
         detail.add_css_class(style::DIM);
-        let choice = gtk::DropDown::from_strings(&[]);
+        let choice = crate::widgets::fields::drop_down(&[]);
         choice.set_valign(gtk::Align::Center);
         shorten_names(&choice);
         let weak = self.downgrade();

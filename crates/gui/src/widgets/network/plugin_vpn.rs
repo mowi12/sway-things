@@ -16,9 +16,10 @@ use sway_things_core::network::new_vpn::{
 };
 
 use super::dialogs::Dialog;
-use super::form::{Input, entry, error_label, input, named};
+use super::form::{Input, error_label, input};
 use crate::i18n::{msg, tr, trf};
 use crate::style;
+use crate::widgets::fields::{entry, labeled};
 use crate::widgets::message;
 
 /// The fields of a form: the VPN they make, and how they show what is wrong.
@@ -161,17 +162,17 @@ pub fn openconnect(
         nm,
         tr(msg!("Add OpenConnect VPN")),
         |fields| {
-            let name = input(fields, tr(msg!("Name")), named(entry(""), "name"), None);
+            let name = input(fields, tr(msg!("Name")), entry("").named("name"), None);
             let server = input(
                 fields,
                 tr(msg!("Server")),
-                named(entry(""), "server"),
+                entry("").named("server"),
                 Some(tr(msg!("For example vpn.example.org"))),
             );
             let labels: Vec<&str> = Protocol::ALL.iter().map(|p| p.label()).collect();
-            let protocol = gtk::DropDown::from_strings(&labels);
+            let protocol = crate::widgets::fields::drop_down(&labels);
             protocol.set_widget_name("protocol");
-            super::form::labeled(fields, tr(msg!("Protocol")), &protocol);
+            labeled(fields, tr(msg!("Protocol")), &protocol, &protocol);
             fields.append(&message::new(
                 message::Kind::Plain,
                 tr(msg!(
@@ -206,11 +207,11 @@ pub fn openvpn(
 
 /// Puts the fields of the OpenVPN form into `fields`.
 fn openvpn_fields(fields: &gtk::Box) -> OpenVpnFields {
-    let name = input(fields, tr(msg!("Name")), named(entry(""), "name"), None);
+    let name = input(fields, tr(msg!("Name")), entry("").named("name"), None);
     let server = input(
         fields,
         tr(msg!("Server")),
-        named(entry(""), "server"),
+        entry("").named("server"),
         Some(tr(msg!("For example vpn.example.org:1194"))),
     );
     let ca = file_input(fields, tr(msg!("CA Certificate")), "ca", None);
@@ -219,16 +220,21 @@ fn openvpn_fields(fields: &gtk::Box) -> OpenVpnFields {
         .map(|kind| kind.text().translated())
         .collect();
     let labels: Vec<&str> = labels.iter().map(String::as_str).collect();
-    let authentication = gtk::DropDown::from_strings(&labels);
+    let authentication = crate::widgets::fields::drop_down(&labels);
     authentication.set_widget_name("authentication");
-    super::form::labeled(fields, tr(msg!("Authentication")), &authentication);
+    labeled(
+        fields,
+        tr(msg!("Authentication")),
+        &authentication,
+        &authentication,
+    );
 
     let password = gtk::Box::new(gtk::Orientation::Vertical, 12);
     fields.append(&password);
     let username = input(
         &password,
         tr(msg!("User Name")),
-        named(entry(""), "username"),
+        entry("").named("username"),
         Some(tr(msg!("The password is asked when the VPN connects"))),
     );
     let certificates = gtk::Box::new(gtk::Orientation::Vertical, 12);
@@ -258,11 +264,12 @@ fn openvpn_fields(fields: &gtk::Box) -> OpenVpnFields {
 /// A field for a file, labeled `label` and named `name`: its path, typed in or chosen with
 /// "Choose…", with `hint` below it if given.
 fn file_input(fields: &gtk::Box, label: &str, name: &str, hint: Option<&str>) -> Input {
-    let path = named(entry(""), name);
+    let path = entry("").named(name);
+    let (path, shown) = (path.entry, path.shown);
     path.set_hexpand(true);
     let choose = gtk::Button::with_label(tr(msg!("Choose…")));
     let line = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-    line.append(&path);
+    line.append(&shown);
     line.append(&choose);
     let title = gtk::Label::new(Some(label));
     title.set_xalign(0.0);

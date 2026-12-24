@@ -558,7 +558,7 @@ fn shows(
         at = Some(formats.len());
     }
     let strings: Vec<&str> = labels.iter().map(String::as_str).collect();
-    let dropdown = gtk::DropDown::from_strings(&strings);
+    let dropdown = crate::widgets::fields::drop_down(&strings);
     if let Some(at) = at.and_then(|at| u32::try_from(at).ok()) {
         dropdown.set_selected(at);
     } else {
@@ -598,7 +598,7 @@ fn level(form: &Rc<Form>, state: &'static str, title: Msg, default: i64) -> gtk:
         form.set_other("states", Some(Json::Object(states)));
     });
     let unit = gtk::Box::new(gtk::Orientation::Horizontal, 6);
-    unit.append(&spin);
+    unit.append(&crate::widgets::fields::boxed(&spin));
     unit.append(&gtk::Label::new(Some("%")));
     spin.update_property(&[gtk::accessible::Property::Label(tr(title))]);
     line(tr(title), &unit)
@@ -643,8 +643,10 @@ fn group_rows(form: &Rc<Form>) -> Vec<gtk::Widget> {
     let current = drawer_of(form);
     let drawer = Switch::new();
     drawer.set_state(current.is_some());
-    let direction =
-        gtk::DropDown::from_strings(&[tr(msg!("Toward the left")), tr(msg!("Toward the right"))]);
+    let direction = crate::widgets::fields::drop_down(&[
+        tr(msg!("Toward the left")),
+        tr(msg!("Toward the right")),
+    ]);
     direction.set_selected(u32::from(!current.unwrap_or_default().to_left));
     let duration = gtk::SpinButton::with_range(0.0, f64::from(groups::MAX_DURATION), 50.0);
     duration.set_value(f64::from(current.unwrap_or_default().duration));
@@ -702,7 +704,10 @@ fn group_rows(form: &Rc<Form>) -> Vec<gtk::Widget> {
         line(tr(msg!("Items")), &items),
         line(tr(msg!("Show the others only on hover")), &drawer),
         line(tr(msg!("The others slide out")), &direction),
-        line(tr(msg!("Slide time (milliseconds)")), &duration),
+        line(
+            tr(msg!("Slide time (milliseconds)")),
+            &crate::widgets::fields::boxed(&duration),
+        ),
         line(tr(msg!("Open on a click instead of on hover")), &click),
     ]
 }
@@ -725,7 +730,7 @@ fn number(
             form.set_text(key, &spin.value_as_int().to_string());
         }
     });
-    line(tr(title), &spin)
+    line(tr(title), &crate::widgets::fields::boxed(&spin))
 }
 
 /// A switch for the on/off field `key`, which is `default` while not set; `inverted` where the
@@ -770,7 +775,7 @@ fn format_row(form: &Rc<Form>, name: &str) -> gtk::Widget {
     let row = gtk::Box::new(gtk::Orientation::Vertical, 6);
     row.add_css_class("st-bar-basic-row");
     row.append(&title);
-    row.append(&entry);
+    row.append(&crate::widgets::fields::framed(&entry));
     row.append(&preview(&entry, name));
     row.upcast()
 }
@@ -926,7 +931,7 @@ fn field_for(option: &Opt, current: Option<&Json>) -> (Field, bool) {
 
 /// A drop-down of `labels` for `values`, with `current` picked if it is one of them.
 fn choice(labels: &[&str], values: Vec<Option<Json>>, current: Option<&Json>) -> (Field, bool) {
-    let dropdown = gtk::DropDown::from_strings(labels);
+    let dropdown = crate::widgets::fields::drop_down(labels);
     let at = values
         .iter()
         .position(|value| value.as_ref() == current)
@@ -952,7 +957,10 @@ fn labeled(content: &gtk::Box, label: &str, widget: &impl IsA<gtk::Widget>) {
     widget
         .as_ref()
         .update_property(&[gtk::accessible::Property::Label(label)]);
-    content.append(widget);
+    match widget.dynamic_cast_ref::<gtk::Entry>() {
+        Some(entry) => content.append(&crate::widgets::fields::framed(entry)),
+        None => content.append(widget),
+    }
 }
 
 /// The preview under a format field, following what is typed.

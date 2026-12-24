@@ -47,7 +47,7 @@ impl Ui {
         let create = gtk::Button::with_label(tr(msg!("Create")));
         create.add_css_class("suggested-action");
         create.set_sensitive(false);
-        content.append(&entry);
+        content.append(&crate::widgets::fields::framed(&entry));
         content.append(&hint);
         content.append(&create);
         popover.set_child(Some(&content));
@@ -445,7 +445,7 @@ impl Ui {
             tr(msg!("Also when sway starts")),
         );
         let interval = gtk::Box::new(gtk::Orientation::Horizontal, 6);
-        interval.append(&editor.interval);
+        interval.append(&crate::widgets::fields::boxed(&editor.interval));
         interval.append(&editor.unit);
         let controls = gtk::Box::new(gtk::Orientation::Horizontal, 10);
         controls.append(&editor.changes);
@@ -505,7 +505,7 @@ impl Editor {
         );
         let interval = gtk::SpinButton::with_range(1.0, 999.0, 1.0);
         interval.update_property(&[gtk::accessible::Property::Label(tr(msg!("Interval")))]);
-        let unit = gtk::DropDown::from_strings(&[
+        let unit = crate::widgets::fields::drop_down(&[
             tr(msg!("minutes")),
             tr(msg!("hours")),
             tr(msg!("days")),

@@ -69,7 +69,7 @@ use gtk::subclass::prelude::*;
 use sway_things_core::outputs;
 use sway_things_core::paths::Layer;
 use sway_things_core::registry::{Font, Scope, Setting, Value};
-use sway_things_ui::{Slider, Switch, Toggle};
+use sway_things_ui::{Field, Slider, Switch, Toggle};
 
 use super::RowLayout;
 use crate::i18n::{msg, tr, tr_rich};
@@ -120,7 +120,11 @@ enum Control {
         ids: Vec<&'static str>,
     },
     Color(gtk::ColorDialogButton),
-    Text(gtk::Entry),
+    /// A text; `field` is `entry` with its outline.
+    Text {
+        entry: gtk::Entry,
+        field: Field,
+    },
     /// A font description, shown as it is stored ("Adwaita Sans 11") in that font, and picked
     /// with GTK's font dialog. GTK's own font button names a font that isn't installed "None".
     Font(gtk::Button),
@@ -146,7 +150,7 @@ impl Control {
             }
             Self::Color(button) => vec![button.clone().upcast()],
             Self::Font(button) => vec![button.clone().upcast()],
-            Self::Text(entry) => vec![entry.clone().upcast()],
+            Self::Text { field, .. } => vec![field.clone().upcast()],
             Self::None => Vec::new(),
         }
     }
@@ -158,6 +162,7 @@ impl Control {
         match self {
             Self::Number { slider, .. } => Some(slider.scale().clone().upcast()),
             Self::Field { spin, .. } => Some(spin.clone().upcast()),
+            Self::Text { entry, .. } => Some(entry.clone().upcast()),
             _ => self.widgets().into_iter().next(),
         }
     }
@@ -296,16 +301,7 @@ impl SettingRow {
     ) -> Option<Self> {
         let labels: Vec<&str> = choices.iter().map(|(_, label)| label.as_str()).collect();
         let labels = gtk::StringList::new(&labels);
-        let dropdown = gtk::DropDown::new(
-            Some(labels.clone()),
-            Some(gtk::PropertyExpression::new(
-                gtk::StringObject::static_type(),
-                gtk::Expression::NONE,
-                "string",
-            )),
-        );
-        dropdown.set_enable_search(true);
-        dropdown.set_search_match_mode(gtk::StringFilterMatchMode::Substring);
+        let dropdown = crate::widgets::fields::searched_drop_down(&labels);
         dropdown.set_valign(gtk::Align::Center);
         let control = Control::Pick {
             dropdown,
@@ -544,6 +540,14 @@ impl SettingRow {
     /// The device the row is for, or `None` for the whole session or input type.
     pub fn device(&self) -> Option<String> {
         self.imp().device.borrow().clone()
+    }
+
+    /// The entry of a text setting, to say something else while it is empty.
+    pub fn entry(&self) -> Option<&gtk::Entry> {
+        match self.imp().control.get() {
+            Some(Control::Text { entry, .. }) => Some(entry),
+            _ => None,
+        }
     }
 
     /// The widgets that change the value.
@@ -826,7 +830,7 @@ impl SettingRow {
                     move |button| row.pick_font(button)
                 ));
             }
-            Control::Text(entry) => {
+            Control::Text { entry, .. } => {
                 entry.connect_activate(glib::clone!(
                     #[weak(rename_to = row)]
                     self,

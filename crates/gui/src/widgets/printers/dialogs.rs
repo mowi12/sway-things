@@ -108,7 +108,7 @@ impl AddDialog {
         let add_address = gtk::Button::with_label(tr(msg!("Add")));
         add_address.set_sensitive(false);
         let line = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-        line.append(&address);
+        line.append(&crate::widgets::fields::framed(&address));
         line.append(&add_address);
         content.append(&line);
         content.append(&dim(tr(msg!(

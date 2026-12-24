@@ -408,7 +408,7 @@ fn pickers(read: &Read) -> (gtk::Grid, Vec<Picker>) {
             .map(|action| action.text().translated())
             .collect();
         let names: Vec<&str> = names.iter().map(String::as_str).collect();
-        let picker = gtk::DropDown::from_strings(&names);
+        let picker = crate::widgets::fields::drop_down(&names);
         let selected = choices
             .iter()
             .position(|action| *action == current)

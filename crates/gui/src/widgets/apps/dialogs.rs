@@ -367,10 +367,9 @@ pub(super) fn open_add(from: &gtk::Widget, model: &Model) {
         });
     dialog.window().add_css_class("st-autostart-dialog");
     dialog.window().set_default_width(440);
-    let search = gtk::SearchEntry::new();
-    search.set_placeholder_text(Some(tr(msg!("Search apps"))));
-    search.update_property(&[gtk::accessible::Property::Label(tr(msg!("Search apps")))]);
-    content.append(&search);
+    let field = crate::widgets::fields::search(tr(msg!("Search apps")));
+    let search = field.entry().clone();
+    content.append(&field);
     let (list, names) = app_list(&apps, &added);
     let scroller = gtk::ScrolledWindow::builder()
         .child(&list)
@@ -433,7 +432,7 @@ fn open_add_command(parent: Option<&gtk::Window>, model: &Model) {
     entry.add_css_class("monospace");
     entry.set_activates_default(true);
     entry.update_property(&[gtk::accessible::Property::Label(tr(msg!("Command")))]);
-    content.append(&entry);
+    content.append(&crate::widgets::fields::framed(&entry));
     if let Some(accept) = dialog.buttons(&content, Some(tr(ADD))) {
         let check = glib::clone!(
             #[weak]

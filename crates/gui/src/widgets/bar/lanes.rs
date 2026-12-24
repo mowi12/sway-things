@@ -348,10 +348,8 @@ fn tip() -> gtk::Box {
 fn finder(ctx: &Rc<Ctx>, lanes: &Rc<Vec<Rc<Lane>>>, folding: &Rc<Folding>) -> gtk::Box {
     let bar = gtk::Box::new(gtk::Orientation::Horizontal, 6);
     bar.add_css_class("st-bar-finder");
-    let entry = gtk::SearchEntry::new();
-    entry.set_hexpand(true);
-    entry.set_placeholder_text(Some(tr(msg!("Find an Item"))));
-    entry.update_property(&[gtk::accessible::Property::Label(tr(msg!("Find an Item")))]);
+    let field = crate::widgets::fields::search(tr(msg!("Find an Item")));
+    let entry = field.entry().clone();
     {
         let weak = Rc::downgrade(ctx);
         let lanes = Rc::downgrade(lanes);
@@ -366,8 +364,8 @@ fn finder(ctx: &Rc<Ctx>, lanes: &Rc<Vec<Rc<Lane>>>, folding: &Rc<Folding>) -> gt
             }
         });
     }
-    entry.connect_stop_search(|entry| entry.set_text(""));
-    bar.append(&entry);
+    field.set_hexpand(true);
+    bar.append(&field);
     let menu = gtk::MenuButton::new();
     menu.set_icon_name("view-more-symbolic");
     menu.set_has_frame(false);

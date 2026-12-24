@@ -106,7 +106,7 @@ pub fn basic(content: &gtk::Box, form: &Rc<Form>) {
         "Choose the program's file"
     )))]);
     let program_line = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-    program_line.append(&program);
+    program_line.append(&crate::widgets::fields::framed(&program));
     program_line.append(&choose);
     let arguments = gtk::TextBuffer::new(None);
     let arguments_view = gtk::TextView::with_buffer(&arguments);
@@ -171,7 +171,7 @@ pub fn basic(content: &gtk::Box, form: &Rc<Form>) {
         });
     });
 
-    let mode = gtk::DropDown::from_strings(&[
+    let mode = crate::widgets::fields::drop_down(&[
         tr(msg!("Every few seconds")),
         tr(msg!("Once, printing a line per update")),
         tr(msg!("When it gets a signal")),
@@ -210,8 +210,8 @@ pub fn basic(content: &gtk::Box, form: &Rc<Form>) {
     mode.update_property(&[gtk::accessible::Property::Label(tr(msg!("Runs")))]);
     runs_line.append(&runs_title);
     runs_line.append(&mode);
-    runs_line.append(&seconds);
-    runs_line.append(&signal);
+    runs_line.append(&crate::widgets::fields::boxed(&seconds));
+    runs_line.append(&crate::widgets::fields::boxed(&signal));
     runs.append(&runs_line);
     runs.append(&cost);
     list.append(&crate::widgets::list::list_row(&runs));
@@ -275,7 +275,7 @@ pub fn basic(content: &gtk::Box, form: &Rc<Form>) {
     seconds.connect_value_changed(move |_| on_seconds());
     signal.connect_value_changed(move |_| apply_mode());
 
-    let output = gtk::DropDown::from_strings(&[
+    let output = crate::widgets::fields::drop_down(&[
         tr(msg!("Plain text")),
         tr(msg!("JSON: text, tooltip, class")),
     ]);

@@ -305,7 +305,7 @@ impl LayoutList {
 
         let variants = variant_choices(layout, variant);
         let labels: Vec<&str> = variants.iter().map(|(_, label)| label.as_str()).collect();
-        let dropdown = gtk::DropDown::from_strings(&labels);
+        let dropdown = crate::widgets::fields::drop_down(&labels);
         dropdown.set_valign(gtk::Align::Center);
         dropdown.update_property(&[gtk::accessible::Property::Label(&trf(
             msg!("Variant of {layout}"),

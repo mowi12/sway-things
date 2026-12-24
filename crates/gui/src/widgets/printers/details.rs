@@ -642,6 +642,6 @@ fn entry_row(grid: &gtk::Grid, line: i32, name: &str, text: &str) -> gtk::Entry 
     let entry = gtk::Entry::builder().text(text).hexpand(true).build();
     entry.update_relation(&[gtk::accessible::Relation::LabelledBy(&[name.upcast_ref()])]);
     grid.attach(&name, 0, line, 1, 1);
-    grid.attach(&entry, 1, line, 1, 1);
+    grid.attach(&crate::widgets::fields::framed(&entry), 1, line, 1, 1);
     entry
 }

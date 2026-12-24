@@ -30,7 +30,7 @@ pub(super) fn control(setting: &'static Setting) -> Option<Control> {
         Kind::Decimal { min, max, .. } => number_control(setting, (*min, *max), false)?,
         Kind::Choice { choices, .. } => {
             let labels: Vec<&str> = choices.iter().map(|choice| tr(choice.label)).collect();
-            let dropdown = gtk::DropDown::from_strings(&labels);
+            let dropdown = crate::widgets::fields::drop_down(&labels);
             dropdown.set_valign(gtk::Align::Center);
             Control::Choice {
                 dropdown,
@@ -65,7 +65,8 @@ pub(super) fn control(setting: &'static Setting) -> Option<Control> {
                 entry.set_max_width_chars(width.max(20));
             }
             entry.set_valign(gtk::Align::Center);
-            Control::Text(entry)
+            let field = crate::widgets::fields::framed(&entry);
+            Control::Text { entry, field }
         }
         Kind::List { .. } => Control::None,
     })
@@ -91,7 +92,7 @@ pub(super) fn number_control(
         let spin = gtk::SpinButton::with_range(min, max, range.step);
         spin.set_digits(places);
         spin.set_width_chars(7);
-        let field = crate::widgets::number_field::boxed(&spin);
+        let field = crate::widgets::fields::boxed(&spin);
         field.set_valign(gtk::Align::Center);
         return Some(Control::Field { spin, field, whole });
     }
@@ -206,7 +207,7 @@ pub(super) fn show_value(control: &Control, setting: &Setting, value: &Value) {
                 }
             }
         }
-        (Control::Text(entry), Value::Text(text)) => {
+        (Control::Text { entry, .. }, Value::Text(text)) => {
             if entry.text() != *text {
                 entry.set_text(text);
                 // GTK's GPU renderers can leave a few pixels of a longer text before (seen with a

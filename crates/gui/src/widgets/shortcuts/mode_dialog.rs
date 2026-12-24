@@ -199,7 +199,7 @@ impl ModeDialog {
         content.set_margin_end(20);
         content.append(&heading);
         content.append(&name_caption);
-        content.append(&self.name);
+        content.append(&crate::widgets::fields::framed(&self.name));
         content.append(&caption(msg!("Enter with")));
         content.append(&self.capture);
         content.append(&self.status);

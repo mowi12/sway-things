@@ -119,16 +119,7 @@ fn choice_row(
 ) -> gtk::Widget {
     let labels: Vec<&str> = choices.iter().map(|(label, _)| label.as_str()).collect();
     let labels = gtk::StringList::new(&labels);
-    let dropdown = gtk::DropDown::new(
-        Some(labels.clone()),
-        Some(gtk::PropertyExpression::new(
-            gtk::StringObject::static_type(),
-            gtk::Expression::NONE,
-            "string",
-        )),
-    );
-    dropdown.set_enable_search(true);
-    dropdown.set_search_match_mode(gtk::StringFilterMatchMode::Substring);
+    let dropdown = crate::widgets::fields::searched_drop_down(&labels);
     dropdown.set_valign(gtk::Align::Center);
     dropdown.update_property(&[gtk::accessible::Property::Label(title)]);
     let options_of: Rc<RefCell<Vec<Option<String>>>> = Rc::new(RefCell::new(

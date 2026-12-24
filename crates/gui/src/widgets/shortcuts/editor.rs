@@ -478,7 +478,7 @@ impl Editor {
             locked_text,
             edit_part: gtk::Box::new(gtk::Orientation::Vertical, 8),
             mode_caption: caption(msg!("Mode")),
-            mode: gtk::DropDown::from_strings(&[]),
+            mode: crate::widgets::fields::drop_down(&[]),
             action: ActionPicker::new(),
             locked_screen: Check::new(tr(msg!("Also on the lock screen"))),
             to_code: Check::new(tr(msg!("The same key in every keyboard layout"))),

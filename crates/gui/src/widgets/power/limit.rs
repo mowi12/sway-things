@@ -146,7 +146,7 @@ fn fields(end: &gtk::SpinButton, start: &gtk::SpinButton) -> gtk::Grid {
         label.set_hexpand(true);
         let row = i32::try_from(row).unwrap_or(0);
         grid.attach(&label, 0, row, 1, 1);
-        grid.attach(button, 1, row, 1, 1);
+        grid.attach(&crate::widgets::fields::boxed(button), 1, row, 1, 1);
         grid.attach(&gtk::Label::new(Some("%")), 2, row, 1, 1);
     }
     grid

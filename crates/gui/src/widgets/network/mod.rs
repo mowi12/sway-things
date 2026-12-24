@@ -622,6 +622,7 @@ impl NetworkPage {
     fn build_wifi(&self) {
         let imp = self.imp();
         section(&imp.wifi, tr(msg!("Wi-Fi")));
+        sway_things_ui::choices(&imp.adapters);
         imp.adapters.set_model(Some(&imp.adapter_names));
         imp.adapters.set_valign(gtk::Align::Center);
         imp.adapters

@@ -79,10 +79,9 @@ pub fn open(ctx: &Rc<Ctx>, anchor: &gtk::Widget, key: &'static str) {
     heading.set_xalign(0.0);
     heading.set_accessible_role(gtk::AccessibleRole::Heading);
     header.append(&heading);
-    let search = gtk::SearchEntry::new();
-    search.set_placeholder_text(Some(tr(msg!("Search items"))));
-    search.update_property(&[gtk::accessible::Property::Label(tr(msg!("Search items")))]);
-    header.append(&search);
+    let field = crate::widgets::fields::search(tr(msg!("Search items")));
+    let search = field.entry().clone();
+    header.append(&field);
     root.append(&header);
     let body = gtk::Box::new(gtk::Orientation::Vertical, 0);
     body.add_css_class("st-bar-picker-body");

@@ -267,10 +267,8 @@ fn name_row(model: &Model, number: u32, in_config: Option<&String>) -> Option<gt
         msg!("Name of workspace {number}"),
         &[("number", &instance)],
     ));
-    for control in row.controls() {
-        if let Some(entry) = control.downcast_ref::<gtk::Entry>() {
-            entry.set_placeholder_text(Some(in_config.map_or(tr(msg!("No name")), String::as_str)));
-        }
+    if let Some(entry) = row.entry() {
+        entry.set_placeholder_text(Some(in_config.map_or(tr(msg!("No name")), String::as_str)));
     }
     let chooser = gtk::EmojiChooser::new();
     let button = gtk::MenuButton::new();

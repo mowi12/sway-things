@@ -49,7 +49,7 @@ impl AppPicker {
         )))]);
         let add = gtk::Button::with_label(tr(msg!("Add")));
         let field = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-        field.append(&entry);
+        field.append(&crate::widgets::fields::framed(&entry));
         field.append(&add);
         let scroller = gtk::ScrolledWindow::new();
         scroller.set_policy(gtk::PolicyType::Never, gtk::PolicyType::Automatic);

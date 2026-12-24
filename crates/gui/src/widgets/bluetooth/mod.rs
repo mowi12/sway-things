@@ -405,6 +405,7 @@ impl BluetoothPage {
 
         imp.controls.append(&heading(tr(msg!("Bluetooth")), true));
         let section = section_list(tr(msg!("Bluetooth")));
+        sway_things_ui::choices(&imp.adapters);
         imp.adapters.set_model(Some(&imp.adapter_names));
         imp.adapters.set_valign(gtk::Align::Center);
         imp.adapters
