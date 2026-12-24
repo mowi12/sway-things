@@ -248,3 +248,78 @@
 .st-ui st-switch:disabled {
   opacity: 0.45;
 }
+
+/* Text fields. The outline of one in a `st-field` is drawn there (src/field.rs). */
+
+.st-ui entry {
+  all: unset;
+  background-color: var(--st-control);
+  border: var(--st-border) solid var(--st-edge);
+  border-radius: var(--st-control-radius);
+  caret-color: var(--st-ink);
+  color: var(--st-text);
+  min-height: calc(var(--st-control-height) - 8px);
+  padding: 4px 12px;
+  transition: background-color var(--st-state);
+}
+
+/* The icons in a field keep away from its text. */
+.st-ui entry > image {
+  color: var(--st-dim);
+  margin-right: 8px;
+}
+
+.st-ui entry > image.right,
+.st-ui entry.password > image {
+  margin-left: 8px;
+  margin-right: 0;
+}
+
+.st-ui entry > image:dir(rtl) {
+  margin-left: 8px;
+  margin-right: 0;
+}
+
+.st-ui entry > image.right:dir(rtl),
+.st-ui entry.password > image:dir(rtl) {
+  margin-left: 0;
+  margin-right: 8px;
+}
+
+.st-ui entry:hover {
+  background-color: var(--st-hover);
+}
+
+.st-ui entry:focus-within {
+  outline: 2px solid var(--st-ink);
+  outline-offset: -2px;
+}
+
+.st-ui entry > text > placeholder {
+  color: var(--st-dim);
+  opacity: 1;
+}
+
+.st-ui entry > text > selection {
+  background-color: var(--st-fill);
+  color: var(--st-on-fill);
+}
+
+.st-ui entry.error {
+  border-color: var(--st-error);
+  box-shadow: inset 0 0 0 2px var(--st-error);
+}
+
+.st-ui st-field > entry:focus-within,
+.st-ui st-field > spinbutton:focus-within {
+  outline: none;
+}
+
+/* Around the red edge, so that both can be seen. */
+.st-ui entry.error:focus-within {
+  outline-offset: 2px;
+}
+
+.st-ui entry:disabled {
+  opacity: 0.45;
+}

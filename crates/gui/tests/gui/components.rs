@@ -11,6 +11,7 @@ use super::*;
 use gtk::glib::translate::IntoGlib as _;
 use sway_things_core::command::Color;
 use sway_things_ui::message::{Kind, Placement};
+use sway_things_ui::number::{Names, number};
 use sway_things_ui::style::{ROOT, Sheet};
 use sway_things_ui::tokens::Wishes;
 use sway_things_ui::{
@@ -327,6 +328,39 @@ fn check_segments() -> Outcome {
     })
 }
 
+/// The buttons of a number change it, go on while they are held and stop at its limits.
+fn check_number() -> Outcome {
+    let field = gtk::SpinButton::with_range(0.0, 60.0, 1.0);
+    field.set_value(58.0);
+    let names = Names {
+        less: "Less",
+        more: "More",
+    };
+    let whole = number(&field, names);
+    let window = shown(&whole)?;
+    let more = whole.last_child().ok_or("  no button")?;
+    let less = more.prev_sibling().ok_or("  no second button")?;
+    ensure(more.activate(), "the button does nothing")?;
+    ensure(
+        run_until(ARRIVES, || field.value_as_int() == 59),
+        "a click isn't one step",
+    )?;
+    less.set_state_flags(gtk::StateFlags::ACTIVE, false);
+    ensure(
+        run_until(ARRIVES, || field.value() < 56.0),
+        "it doesn't go on while the button is held",
+    )?;
+    less.unset_state_flags(gtk::StateFlags::ACTIVE);
+    let stopped = field.value_as_int();
+    run_until(Duration::from_millis(300), || false);
+    ensure(field.value_as_int() == stopped, "it goes on after that")?;
+    field.set_value(60.0);
+    ensure(!more.is_sensitive(), "there is more than the most")?;
+    ensure(less.is_sensitive(), "there is no way back")?;
+    window.destroy();
+    Ok(())
+}
+
 /// A message above or over a page gives the focus back without scrolling the page.
 fn check_message_and_page() -> Outcome {
     let first = gtk::Button::with_label("First");
@@ -609,6 +643,10 @@ pub(crate) fn check_components() -> Vec<(String, Outcome)> {
         (
             "components: options with a highlight that glides".to_owned(),
             check_segments(),
+        ),
+        (
+            "components: a number whose buttons repeat".to_owned(),
+            check_number(),
         ),
         (
             "components: a message and its page".to_owned(),

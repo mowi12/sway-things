@@ -15,6 +15,8 @@
 //! - [`tabs`](tabs()) and [`Glide`]: tabs and the list of a sidebar, whose highlight glides.
 //!   [`Pages`] are what is below the tabs.
 //! - [`Glyph`]: icons that change their shape with their state.
+//! - [`Field`]: the outline that closes around everything to type in.
+//! - [`number`]: a number field whose buttons are easy to tell from it.
 //! - [`Busy`]: the ring of such a wait alone, beside a text.
 //! - [`tokens`] and [`style`]: the colors and sizes of the look, and its stylesheet.
 
@@ -23,17 +25,21 @@
 mod busy;
 mod check;
 mod drain;
+pub mod field;
 mod follow;
 mod glide;
 pub mod glyph;
 pub mod message;
 pub mod motion;
+pub mod number;
+mod outline;
 pub mod pages;
 mod ring;
 mod segments;
 pub mod style;
 mod switch;
 mod tabs;
+mod taken;
 pub mod tokens;
 mod unfold;
 pub mod wait;
@@ -42,6 +48,7 @@ mod wait_button;
 pub use busy::Busy;
 pub use check::Check;
 pub use drain::Drain;
+pub use field::Field;
 pub use glide::Glide;
 pub use glyph::Glyph;
 pub use message::Message;

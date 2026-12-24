@@ -211,3 +211,67 @@
 .st-ui button.st-heading-button > box {
   border-spacing: 6px;
 }
+
+/* A number with buttons that are easy to tell from it (src/number.rs) */
+
+.st-ui .st-number-field {
+  border-spacing: 2px;
+}
+
+.st-ui .st-number-field > st-field > spinbutton {
+  border-radius: var(--st-control-radius) var(--st-small-radius) var(--st-small-radius) var(--st-control-radius);
+  min-width: 60px;
+}
+
+.st-ui .st-number-field > st-field > spinbutton > text {
+  font-feature-settings: "tnum";
+  padding: 4px 10px;
+}
+
+.st-ui .st-number-field button.st-step {
+  background-color: var(--st-pressed);
+  border-radius: var(--st-small-radius);
+}
+
+.st-ui .st-number-field button.st-step:hover {
+  background-color: var(--st-track-hover);
+}
+
+.st-ui .st-number-field button.st-step:active {
+  background-color: var(--st-track-pressed);
+}
+
+.st-ui .st-number-field > button.st-step:last-child {
+  border-radius: var(--st-small-radius) var(--st-control-radius) var(--st-control-radius) var(--st-small-radius);
+}
+
+/* A number to type or to step */
+
+.st-ui spinbutton {
+  all: unset;
+  background-color: var(--st-control);
+  border: var(--st-border) solid var(--st-edge);
+  border-radius: var(--st-control-radius);
+  caret-color: var(--st-ink);
+  color: var(--st-text);
+  transition: background-color var(--st-state);
+}
+
+.st-ui spinbutton:hover {
+  background-color: var(--st-hover);
+}
+
+.st-ui spinbutton > text {
+  all: unset;
+  min-height: calc(var(--st-control-height) - 8px);
+  padding: 4px 4px 4px 12px;
+}
+
+.st-ui spinbutton:focus-within {
+  outline: 2px solid var(--st-ink);
+  outline-offset: -2px;
+}
+
+.st-ui spinbutton:disabled {
+  opacity: 0.45;
+}

@@ -1,0 +1,17 @@
+/* SPDX-FileCopyrightText: 2026 Sway Things contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
+/* What is picked from a lot, what helps, and the rest of GTK's parts. */
+
+.st-ui .st-outline {
+  color: var(--st-ink);
+  min-height: var(--st-small-radius);
+  min-width: var(--st-control-radius);
+}
+
+/* Enter took the text: the cursor comes back with the next key (src/taken.rs). */
+.st-ui .st-taken text,
+.st-ui .st-taken editablelabel text {
+  caret-color: transparent;
+}

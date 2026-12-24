@@ -73,8 +73,16 @@ A control changes its shape instead of being swapped for another one. All of the
   ends below the visible area, the area scrolls along until all of it shows, with the tabs and their heading always in
   view.
 - **Sidebar** (`Glide`): the same for the picked row of a list.
+- **Number** (`number`): a field with _less_ and _more_ side by side at its end. They go on while they are held and stop
+  at the limits. The arrow keys and scrolling work as in GTK's field, so Tab stops only there.
 - **What opens below the visible area** (`Unfold`, so sections and messages too): the area scrolls along until all of it
   shows, with what it belongs to always in view. If that is out of view, the area stays where the user is.
+- **Everything to type in** (`Field`): once it has the focus, an outline closes around it. Texts, numbers, passwords,
+  searches, times and names share it. While what is typed is wrong, the outline goes around the red edge.
+- **Enter in a field** takes what was typed: the outline opens again and the cursor goes. The focus stays, so Tab goes
+  on from there, and the next key or a click brings both back. What is wrong isn't taken.
+- **Everything to press**: when Tab reaches it, an outline comes closer until it is around it. Rows of a list have
+  theirs inside and without a movement, as the arrow keys go through them quickly.
 
 ### Messages that unfold
 
