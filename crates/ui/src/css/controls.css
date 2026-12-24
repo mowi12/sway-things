@@ -190,6 +190,51 @@
   background-color: transparent;
 }
 
+/* The mark at which a slider clicks into place, away from it and at it (src/slider.rs) */
+
+.st-ui st-slider > .st-mark {
+  color: var(--st-dim);
+}
+
+.st-ui st-slider > .st-mark-on {
+  color: var(--st-ink);
+}
+
+/* Its handle is a tag with the value on it. */
+
+.st-ui st-slider > scale > trough > slider {
+  margin: -9px -7px;
+  min-height: 24px;
+  min-width: 46px;
+}
+
+.st-ui st-slider > .st-tag {
+  color: var(--st-ring-text);
+  font-feature-settings: "tnum";
+  font-size: 0.88em;
+  font-weight: 600;
+}
+
+/* The field in the tag, while a value is typed */
+.st-ui st-slider > text.st-tag-field {
+  background-color: var(--st-window);
+  border-radius: 999px;
+  box-shadow: 0 0 0 2px var(--st-ink);
+  caret-color: var(--st-ink);
+  color: var(--st-text);
+  font-feature-settings: "tnum";
+  font-size: 0.88em;
+  font-weight: 600;
+  min-height: 24px;
+  min-width: 40px;
+  padding: 0 3px;
+}
+
+.st-ui st-slider > text.st-tag-field > selection {
+  background-color: var(--st-fill);
+  color: var(--st-on-fill);
+}
+
 /* A password (src/password.rs). Its dots are drawn in `color`, over the letters. */
 
 .st-ui st-password {

@@ -249,6 +249,57 @@
   opacity: 0.45;
 }
 
+/* The slider */
+
+.st-ui scale {
+  all: unset;
+  min-height: 28px;
+  padding: 0 10px;
+}
+
+.st-ui scale > trough {
+  all: unset;
+  background-color: var(--st-track);
+  border-radius: 999px;
+  min-height: 6px;
+}
+
+.st-ui scale > trough > highlight {
+  all: unset;
+  background-color: var(--st-fill);
+  border-radius: 999px;
+  min-height: 6px;
+}
+
+.st-ui scale > trough > slider {
+  all: unset;
+  background-color: var(--st-ring);
+  border-radius: 999px;
+  margin: -7px;
+  min-height: 20px;
+  min-width: 20px;
+  outline: 2px solid transparent;
+  outline-offset: 8px;
+  transition: box-shadow var(--st-state), outline-color var(--st-state), outline-offset var(--st-state);
+}
+
+.st-ui scale > trough > slider:hover {
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--st-ring) 18%, transparent);
+}
+
+.st-ui scale > trough > slider:active {
+  box-shadow: 0 0 0 8px color-mix(in srgb, var(--st-ring) 22%, transparent);
+}
+
+.st-ui scale:focus-visible > trough > slider {
+  outline: 2px solid var(--st-ink);
+  outline-offset: 3px;
+}
+
+.st-ui scale:disabled {
+  opacity: 0.45;
+}
+
 /* Text fields. The outline of one in a `st-field` is drawn there (src/field.rs). */
 
 .st-ui entry {

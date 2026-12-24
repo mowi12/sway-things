@@ -8,6 +8,7 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use super::*;
+use gtk::gdk;
 use gtk::glib::translate::IntoGlib as _;
 use sway_things_core::command::Color;
 use sway_things_ui::message::{Kind, Placement};
@@ -15,7 +16,8 @@ use sway_things_ui::number::{Names, number};
 use sway_things_ui::style::{ROOT, Sheet};
 use sway_things_ui::tokens::Wishes;
 use sway_things_ui::{
-    Glide, Glyph, Message, Pages, Password, Segments, Switch, Unfold, WaitButton, glyph, tabs,
+    Glide, Glyph, Message, Pages, Password, Segments, Slider, Switch, Unfold, WaitButton, glyph,
+    tabs,
 };
 
 /// Long enough for every movement to end.
@@ -361,6 +363,115 @@ fn check_number() -> Outcome {
     Ok(())
 }
 
+/// The mark of a slider holds a handle that is dragged over it, and every step next to it can still
+/// be reached. The keys don't feel it.
+fn check_mark() -> Outcome {
+    let scale = gtk::Scale::with_range(gtk::Orientation::Horizontal, -1.0, 1.0, 0.05);
+    scale.set_width_request(200);
+    let slider = Slider::new(&scale, |value| format!("{value:.2}"));
+    slider.set_mark(0.0);
+    let window = shown(&slider)?;
+    for (scroll, to, expected) in [
+        (gtk::ScrollType::Jump, 0.04, 0),
+        (gtk::ScrollType::Jump, -0.04, 0),
+        (gtk::ScrollType::Jump, 0.9, 90),
+        (gtk::ScrollType::StepForward, 0.05, 5),
+    ] {
+        scale.set_value(0.8);
+        scale.emit_by_name::<bool>("change-value", &[&scroll, &to]);
+        let found = (scale.value() * 100.0).round();
+        ensure(
+            (found - f64::from(expected)).abs() < 0.5,
+            &format!("{scroll:?} to {to} ends at {found} hundredths, not {expected}"),
+        )?;
+    }
+    scale.set_value(0.5);
+    controller::<gtk::EventControllerScroll>(&slider)
+        .ok_or("  it doesn't hear the wheel")?
+        .emit_by_name::<bool>("scroll", &[&0.0_f64, &-1.0_f64]);
+    ensure(
+        (scale.value() - 0.55).abs() < 1e-6,
+        "a notch of the wheel isn't one step",
+    )?;
+    let mut reached = std::collections::BTreeSet::new();
+    for thousandth in -1000..=1000 {
+        let to = f64::from(thousandth) / 1000.0;
+        scale.emit_by_name::<bool>("change-value", &[&gtk::ScrollType::Jump, &to]);
+        reached.insert(format!("{:.2}", scale.value() + 0.0));
+    }
+    ensure(
+        reached.len() == 41,
+        &format!("dragging reaches {} of 41 steps", reached.len()),
+    )?;
+    window.destroy();
+    Ok(())
+}
+
+/// The parts of a widget, with itself.
+fn parts(widget: &impl IsA<gtk::Widget>) -> Vec<gtk::Widget> {
+    let mut parts = vec![widget.clone().upcast()];
+    let mut child = widget.as_ref().first_child();
+    while let Some(part) = child {
+        parts.extend(self::parts(&part));
+        child = part.next_sibling();
+    }
+    parts
+}
+
+/// The parts of `widget` of one type that have a class, in their order.
+fn with_class<T: IsA<gtk::Widget>>(widget: &impl IsA<gtk::Widget>, class: &str) -> Vec<T> {
+    parts(widget)
+        .into_iter()
+        .filter(|part| part.has_css_class(class))
+        .filter_map(|part| part.downcast().ok())
+        .collect()
+}
+
+/// The first controller of `widget` of one type.
+fn controller<T: IsA<gtk::EventController> + IsA<glib::Object>>(
+    widget: &impl IsA<gtk::Widget>,
+) -> Option<T> {
+    let all = widget.as_ref().observe_controllers();
+    (0..all.n_items()).find_map(|index| all.item(index).and_downcast())
+}
+
+/// The value on the handle of a slider can be typed.
+fn check_typed_value() -> Outcome {
+    let scale = gtk::Scale::with_range(gtk::Orientation::Horizontal, -1.0, 1.0, 0.01);
+    scale.set_width_request(260);
+    let slider = Slider::new(&scale, |value| format!("{value:.2}"));
+    let window = shown(&slider)?;
+    let field = with_class::<gtk::Text>(&slider, "st-tag-field");
+    let field = field.first().ok_or("  no field in the handle")?;
+    let all = slider.observe_controllers();
+    let press = |key: gdk::Key| {
+        for index in 0..all.n_items() {
+            if let Some(keys) = all.item(index).and_downcast::<gtk::EventControllerKey>() {
+                let none = gdk::ModifierType::empty();
+                keys.emit_by_name::<bool>("key-pressed", &[&key.into_glib(), &0_u32, &none]);
+            }
+        }
+    };
+    let is_at = |value: f64| (scale.value() - value).abs() < 1e-6;
+    scale.grab_focus();
+    press(gdk::Key::minus);
+    ensure(slider.is_typing(), "a number doesn't open the field")?;
+    ensure(field.text() == "-", "the first letter is missing")?;
+    field.set_text("-0,37");
+    field.emit_activate();
+    ensure(!slider.is_typing() && is_at(-0.37), "it isn't taken")?;
+    press(gdk::Key::Return);
+    field.set_text("0.9");
+    press(gdk::Key::Escape);
+    ensure(!slider.is_typing() && is_at(-0.37), "Escape takes it")?;
+    press(gdk::Key::Return);
+    field.set_text("fast");
+    field.emit_activate();
+    ensure(is_at(-0.37), "it takes what is no number")?;
+    window.destroy();
+    Ok(())
+}
+
 /// A message above or over a page gives the focus back without scrolling the page.
 fn check_message_and_page() -> Outcome {
     let first = gtk::Button::with_label("First");
@@ -684,6 +795,14 @@ pub(crate) fn check_components() -> Vec<(String, Outcome)> {
         (
             "components: a number whose buttons repeat".to_owned(),
             check_number(),
+        ),
+        (
+            "components: a slider whose mark holds its handle".to_owned(),
+            check_mark(),
+        ),
+        (
+            "components: a value typed into a slider".to_owned(),
+            check_typed_value(),
         ),
         (
             "components: a message and its page".to_owned(),

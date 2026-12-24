@@ -88,6 +88,13 @@ A control changes its shape instead of being swapped for another one. All of the
   on from there, and the next key or a click brings both back. What is wrong isn't taken.
 - **Everything to press**: when Tab reaches it, an outline comes closer until it is around it. Rows of a list have
   theirs inside and without a movement, as the arrow keys go through them quickly.
+- **Slider** (`Slider`): the handle is a tag with the value on it, as on a bar. A double click on the tag, Enter or the
+  first digit makes it a field for any value. `set_mark` marks the default. The mark holds a handle that is dragged over
+  it for 9 px, gets longer, and a ripple in the shape of the handle leaves it. After that the handle catches up with the
+  pointer, so it never jumps and every step next to the mark can be reached. Keys and the wheel don't feel the mark and
+  go one step at a time. While the handle covers the mark, the mark looks out above and below it. A press on the handle
+  moves nothing, and one beside it brings the handle to the pointer. `track.rs` follows the pointer for that, as GTK
+  counts as if the handle had no width.
 
 ### Messages that unfold
 
