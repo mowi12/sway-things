@@ -12,6 +12,7 @@ use sway_things_core::printers::{Cups, Error};
 
 use super::{DetailsDialog, PrintersPage, details, dialogs, title_of};
 use crate::i18n::{Msg, Text, msg, tr, trf};
+use crate::widgets::system_switch::Answer;
 
 impl PrintersPage {
     /// Runs `action` on CUPS for `key` (a printer's name, or `job:ID`), which shows `label`
@@ -209,9 +210,6 @@ impl PrintersPage {
             if let Some(location) = &changes.location {
                 cups.set_location(&changes.name, location).await?;
             }
-            if let Some(shared) = changes.shared {
-                cups.set_shared(&changes.name, shared).await?;
-            }
             Ok(())
         });
     }
@@ -286,4 +284,21 @@ impl PrintersPage {
             },
         );
     }
+}
+
+/// Shares the printer `name` with other computers, or stops that.
+pub(super) async fn share(page: glib::WeakRef<PrintersPage>, name: String, on: bool) -> Answer {
+    let Some((cups, title)) = page.upgrade().and_then(|page| {
+        let cups = page.imp().cups.borrow().clone()?;
+        Some((cups, page.title(&name)))
+    }) else {
+        return Err(tr(msg!("The printer is gone")).to_owned().into());
+    };
+    cups.set_shared(&name, on).await.map_err(|error| {
+        Text::new(msg!("Couldn't change “{printer}”: {error}"))
+            .arg("printer", title)
+            .text("error", error.text())
+            .translated()
+            .into()
+    })
 }

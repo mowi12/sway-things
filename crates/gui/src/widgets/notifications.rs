@@ -31,8 +31,10 @@ use sway_things_core::sway_config::bindings::Action;
 use super::SettingRow;
 use super::list::{list_row, section_list};
 use super::live::follow_changes;
+use super::problem::Trouble;
 use super::rows::plain_row;
 use super::shortcuts::ActionRow;
+use super::system_switch::{Answer, SystemSwitch};
 use crate::i18n::{msg, tr, trf, trf_rich};
 use crate::model::Model;
 use crate::widgets::message;
@@ -59,14 +61,12 @@ struct Seen {
 struct Panel {
     model: Model,
     root: gtk::Box,
-    dnd: gtk::Switch,
+    dnd: SystemSwitch,
     dnd_subtitle: gtk::Label,
     daemon: gtk::Label,
     test: gtk::Button,
     notes: gtk::Box,
     seen: RefCell<Seen>,
-    /// Set while the switch is moved by what the daemon reports, not by the user.
-    updating: Cell<bool>,
     /// While on screen: the timer that looks again and the task that follows the bus.
     watching: RefCell<Option<(glib::SourceId, glib::JoinHandle<()>)>>,
     /// The window the page is in, and our handler of its `suspended`, while mapped.
@@ -84,16 +84,18 @@ struct Panel {
 /// whenever that may have changed: the one that runs, else the one chosen to start, else
 /// `None`.
 pub fn panel(model: &Model, on_daemon: impl Fn(Option<Daemon>) + 'static) -> gtk::Widget {
-    let dnd = gtk::Switch::new();
-    dnd.update_property(&[gtk::accessible::Property::Label(tr(msg!("Do Not Disturb")))]);
+    let dnd = SystemSwitch::default();
+    dnd.widget()
+        .update_property(&[gtk::accessible::Property::Label(tr(msg!("Do Not Disturb")))]);
     let dnd_row = plain_row(
         tr(msg!("Do Not Disturb")),
         Some(tr(msg!(
             "Notifications wait silently until you turn it off"
         ))),
-        &dnd,
+        dnd.widget(),
     );
     let dnd_subtitle = subtitle_of(&dnd_row);
+    let dnd_row = dnd.row(&dnd_row);
     let test = gtk::Button::with_label(tr(msg!("Send Test Notification")));
     let daemon_row = plain_row(tr(msg!("Notification daemon")), Some(""), &test);
     let daemon = subtitle_of(&daemon_row);
@@ -125,7 +127,6 @@ pub fn panel(model: &Model, on_daemon: impl Fn(Option<Daemon>) + 'static) -> gtk
         test,
         notes,
         seen: RefCell::default(),
-        updating: Cell::new(false),
         watching: RefCell::default(),
         window: RefCell::default(),
         reading: Cell::new(false),
@@ -152,19 +153,17 @@ fn subtitle_of(row: &gtk::Box) -> gtk::Label {
 
 /// Wires the switch, the button, the model, the bus and the timer to the panel.
 fn connect(panel: &Rc<Panel>) {
-    panel.dnd.connect_state_set(glib::clone!(
-        #[weak]
-        panel,
-        #[upgrade_or]
-        glib::Propagation::Proceed,
-        move |_, on| {
-            if panel.updating.get() {
-                return glib::Propagation::Proceed;
+    let changes = Rc::downgrade(panel);
+    let done = Rc::downgrade(panel);
+    panel.dnd.connect(
+        move |on| switch_dnd(changes.clone(), on),
+        || {},
+        move || {
+            if let Some(panel) = done.upgrade() {
+                glib::spawn_future_local(refresh(panel));
             }
-            glib::spawn_future_local(switch_dnd(panel, on));
-            glib::Propagation::Stop
-        }
-    ));
+        },
+    );
     panel.test.connect_clicked(glib::clone!(
         #[weak]
         panel,
@@ -262,20 +261,26 @@ async fn follow_bus(panel: std::rc::Weak<Panel>) {
     .await;
 }
 
-/// Switches Do Not Disturb as the user asked, then shows what the daemon reports.
-async fn switch_dnd(panel: Rc<Panel>, on: bool) {
-    // Asked again: the daemon may have restarted with another owner since the last look.
-    let bus = panel.model.daemon_bus();
-    let server = match &bus {
-        Some(bus) => bus.server().await.ok().flatten(),
-        None => None,
+/// Switches Do Not Disturb as the user asked.
+async fn switch_dnd(panel: std::rc::Weak<Panel>, on: bool) -> Answer {
+    let Some(bus) = panel.upgrade().and_then(|panel| panel.model.daemon_bus()) else {
+        return Err(no_daemon());
     };
-    if let (Some(bus), Some(server)) = (bus, server) {
-        if let Err(error) = bus.set_dnd(&server, on).await {
-            panel.dnd_subtitle.set_text(&error.text().translated());
-        }
+    // Asked again: the daemon may have restarted with another owner since the last look.
+    let Some(server) = bus.server().await.ok().flatten() else {
+        return Err(no_daemon());
+    };
+    match bus.set_dnd(&server, on).await {
+        Ok(_) => Ok(()),
+        Err(error) => Err(error.text().translated().into()),
     }
-    refresh(panel).await;
+}
+
+/// The daemon went away before it could switch.
+fn no_daemon() -> Trouble {
+    tr(msg!("No notification daemon is running"))
+        .to_owned()
+        .into()
 }
 
 /// Sends the test notification.
@@ -377,11 +382,8 @@ fn chosen(model: &Model) -> Option<Daemon> {
 
 /// Shows `seen` in the switch, the daemon row and the notes.
 fn show(panel: &Panel, seen: &Seen, lines: &[StartLine], chosen: Option<Daemon>) {
-    panel.updating.set(true);
-    panel.dnd.set_active(seen.dnd == Some(true));
-    panel.dnd.set_state(seen.dnd == Some(true));
-    panel.updating.set(false);
-    panel.dnd.set_sensitive(seen.dnd.is_some());
+    panel.dnd.show(seen.dnd == Some(true));
+    panel.dnd.widget().set_sensitive(seen.dnd.is_some());
     panel.test.set_sensitive(seen.server.is_some());
     let files = panel
         .model

@@ -23,12 +23,14 @@ use std::rc::Rc;
 use gtk::glib;
 use gtk::prelude::*;
 use sway_things_core::printers::{Job, JobState, Printer};
+use sway_things_ui::Switch;
 
-use super::{PrintersPage, set_class, supplies};
+use super::{PrintersPage, actions, set_class, supplies};
 use crate::i18n::{Msg, msg, tr, trf};
 use crate::style;
 use crate::widgets::list::{arrange, heading, list_row, remove_row, row, section_list, set_hint};
 use crate::widgets::message;
+use crate::widgets::system_switch::SystemSwitch;
 
 /// What the details change of a printer: `None` for what stays.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -39,14 +41,12 @@ pub struct DetailsChange {
     pub info: Option<String>,
     /// Its new location.
     pub location: Option<String>,
-    /// Whether to share it now.
-    pub shared: Option<bool>,
 }
 
 impl DetailsChange {
     /// Whether it changes anything.
     pub fn any(&self) -> bool {
-        self.info.is_some() || self.location.is_some() || self.shared.is_some()
+        self.info.is_some() || self.location.is_some()
     }
 }
 
@@ -99,12 +99,12 @@ struct Parts {
     job_rows: RefCell<HashMap<i32, JobRow>>,
     info: gtk::Entry,
     location: gtk::Entry,
-    shared: gtk::Switch,
+    shared: SystemSwitch,
     model: gtk::Label,
     address: gtk::Label,
     queue: gtk::Label,
-    /// The description, location and sharing as CUPS has them, to tell what changed.
-    saved: RefCell<(String, String, bool)>,
+    /// The description and location as CUPS has them, to tell what changed.
+    saved: RefCell<(String, String)>,
     page: glib::WeakRef<PrintersPage>,
 }
 
@@ -219,19 +219,20 @@ impl DetailsDialog {
         let info = entry_row(&grid, 0, tr(msg!("Description")), &printer.info);
         let location = entry_row(&grid, 1, tr(msg!("Location")), &printer.location);
         let share_label = fact_name(tr(msg!("Shared")));
-        let shared = gtk::Switch::builder()
-            .active(printer.shared)
-            .halign(gtk::Align::Start)
-            .valign(gtk::Align::Center)
-            .tooltip_text(tr(msg!(
-                "Other computers see a shared printer while sharing is on for CUPS as a whole"
-            )))
-            .build();
-        shared.update_relation(&[gtk::accessible::Relation::LabelledBy(&[
-            share_label.upcast_ref()
-        ])]);
+        let shared = SystemSwitch::default();
+        shared.show(printer.shared);
+        shared.widget().set_tooltip_text(Some(tr(msg!(
+            "Other computers see a shared printer while sharing is on for CUPS as a whole"
+        ))));
+        shared
+            .widget()
+            .update_relation(&[gtk::accessible::Relation::LabelledBy(&[
+                share_label.upcast_ref()
+            ])]);
         grid.attach(&share_label, 0, 2, 1, 1);
-        grid.attach(&shared, 1, 2, 1, 1);
+        let share_line = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+        share_line.append(shared.widget());
+        grid.attach(&shared.row(&share_line), 1, 2, 1, 1);
         let model = fact_row(&grid, 3, tr(msg!("Model")));
         let address = fact_row(&grid, 4, tr(msg!("Address")));
         let queue = fact_row(&grid, 5, tr(msg!("Queue")));
@@ -283,11 +284,7 @@ impl DetailsDialog {
                 model,
                 address,
                 queue,
-                saved: RefCell::new((
-                    printer.info.clone(),
-                    printer.location.clone(),
-                    printer.shared,
-                )),
+                saved: RefCell::new((printer.info.clone(), printer.location.clone())),
                 page: page.downgrade(),
             }),
         };
@@ -318,11 +315,17 @@ impl DetailsDialog {
             let dialog = self.clone();
             entry.connect_activate(move |_| dialog.save());
         }
-        let dialog = self.clone();
-        parts.shared.connect_state_set(move |_, _| {
-            dialog.save();
-            glib::Propagation::Proceed
-        });
+        let (page, name) = (parts.page.clone(), self.name.clone());
+        let done = parts.page.clone();
+        parts.shared.connect(
+            move |on| actions::share(page.clone(), name.clone(), on),
+            || {},
+            move || {
+                if let Some(page) = done.upgrade() {
+                    page.refresh();
+                }
+            },
+        );
         let dialog = self.clone();
         close.connect_clicked(move |_| dialog.close());
         // The compositor's close and Escape: the changes are saved, and the page forgets the
@@ -386,7 +389,7 @@ impl DetailsDialog {
         }
     }
 
-    /// Sends what changed of the description, location and sharing to the page.
+    /// Sends what changed of the description and location to the page.
     fn save(&self) {
         let parts = &self.parts;
         let change = {
@@ -396,7 +399,6 @@ impl DetailsDialog {
                 name: self.name.clone(),
                 info: changed(parts.info.text().trim().to_owned(), &saved.0),
                 location: changed(parts.location.text().trim().to_owned(), &saved.1),
-                shared: (parts.shared.is_active() != saved.2).then_some(parts.shared.is_active()),
             }
         };
         if !change.any() {
@@ -409,9 +411,6 @@ impl DetailsDialog {
             }
             if let Some(location) = &change.location {
                 saved.1.clone_from(location);
-            }
-            if let Some(shared) = change.shared {
-                saved.2 = shared;
             }
         }
         if let Some(page) = parts.page.upgrade() {
@@ -457,6 +456,7 @@ impl DetailsDialog {
         parts
             .supplies_heading
             .set_visible(!printer.markers.is_empty());
+        parts.shared.show(printer.shared);
         parts.model.set_text(&printer.model);
         parts.address.set_text(&printer.device_uri);
         parts.queue.set_text(&printer.name);
@@ -555,11 +555,11 @@ impl DetailsDialog {
 
     /// The fields of the description and the location, and the switch that shares the printer;
     /// for tests.
-    pub fn fields(&self) -> (gtk::Entry, gtk::Entry, gtk::Switch) {
+    pub fn fields(&self) -> (gtk::Entry, gtk::Entry, Switch) {
         (
             self.parts.info.clone(),
             self.parts.location.clone(),
-            self.parts.shared.clone(),
+            self.parts.shared.widget().clone(),
         )
     }
 

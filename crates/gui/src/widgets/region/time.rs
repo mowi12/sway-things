@@ -12,12 +12,15 @@ use gtk::glib;
 use gtk::prelude::*;
 use sway_things_core::region::zones::{LocalTime, Zone};
 use sway_things_core::region::{Bus, Change, Clock, Error, Timedate, geo};
+use sway_things_ui::Switch;
 
 use super::{Help, subtitle};
 use crate::i18n::{msg, tr, trf};
 use crate::widgets::Placeholder;
 use crate::widgets::list::{heading, list_row, row, section};
 use crate::widgets::live::follow_changes;
+use crate::widgets::problem::Trouble;
+use crate::widgets::system_switch::{Answer, SystemSwitch};
 
 /// How long to collect a burst of changes before reading timedated again.
 const THROTTLE: Duration = Duration::from_millis(100);
@@ -38,7 +41,7 @@ struct Inner {
     missing: Placeholder,
     zone_subtitle: gtk::Label,
     zone_button: gtk::Button,
-    ntp: gtk::Switch,
+    ntp: SystemSwitch,
     ntp_subtitle: gtk::Label,
     time_subtitle: gtk::Label,
     time_button: gtk::Button,
@@ -49,10 +52,6 @@ struct Inner {
     clock: RefCell<Option<Clock>>,
     /// Set while a change waits for timedated (and polkit), so the controls wait too.
     busy: Cell<bool>,
-    /// What automatic time was switched to while that change waits: the switch shows it.
-    wanted_ntp: Cell<Option<bool>>,
-    /// Set while the switch is moved to timedated's state, so that isn't taken for a change.
-    updating: Cell<bool>,
     /// Updates the clock's row at every full second while the page is on screen.
     tick: RefCell<Option<glib::SourceId>>,
     /// The automatic time zone's lookup while it runs.
@@ -97,7 +96,7 @@ impl TimeSection {
             missing,
             zone_subtitle: subtitle(),
             zone_button: gtk::Button::with_label(tr(msg!("Change…"))),
-            ntp: gtk::Switch::new(),
+            ntp: SystemSwitch::default(),
             ntp_subtitle: subtitle(),
             time_subtitle: subtitle(),
             time_button: gtk::Button::with_label(tr(msg!("Set…"))),
@@ -106,8 +105,6 @@ impl TimeSection {
             bus: RefCell::default(),
             clock: RefCell::default(),
             busy: Cell::new(false),
-            wanted_ntp: Cell::new(None),
-            updating: Cell::new(false),
             tick: RefCell::default(),
             detecting: RefCell::default(),
             detect_help: RefCell::default(),
@@ -142,24 +139,26 @@ impl TimeSection {
         });
 
         let ntp_title = tr(msg!("Set time automatically"));
-        inner.ntp.set_valign(gtk::Align::Center);
         inner
             .ntp
+            .widget()
             .update_property(&[gtk::accessible::Property::Label(ntp_title)]);
-        inner.list.append(&list_row(&row(
+        inner.list.append(&list_row(&inner.ntp.row(&row(
             &gtk::Label::new(Some(ntp_title)),
             &inner.ntp_subtitle,
-            &[inner.ntp.upcast_ref()],
-        )));
-        let weak = Rc::downgrade(&self.inner);
-        inner.ntp.connect_state_set(move |_, on| {
-            if let Some(inner) = weak.upgrade() {
-                if !inner.updating.get() {
-                    Self { inner }.set_ntp(on);
+            &[inner.ntp.widget().upcast_ref()],
+        ))));
+        let changes = Rc::downgrade(&self.inner);
+        let done = Rc::downgrade(&self.inner);
+        inner.ntp.connect(
+            move |on| ask(changes.clone(), Change::Ntp(on), None),
+            || {},
+            move || {
+                if let Some(inner) = done.upgrade() {
+                    Self { inner }.render();
                 }
-            }
-            glib::Propagation::Stop
-        });
+            },
+        );
 
         let time_title = tr(msg!("Date & time"));
         inner.time_button.set_valign(gtk::Align::Center);
@@ -350,12 +349,12 @@ impl TimeSection {
         inner.zone_subtitle.set_text(&zone_text);
         inner.zone_button.set_sensitive(!busy);
 
-        inner.updating.set(true);
-        let ntp = inner.wanted_ntp.get().unwrap_or(clock.ntp);
-        inner.ntp.set_active(ntp);
-        inner.ntp.set_state(ntp);
-        inner.updating.set(false);
-        inner.ntp.set_sensitive(!busy && clock.can_ntp);
+        inner.ntp.show(clock.ntp);
+        // Its own change can be taken back while it runs.
+        inner
+            .ntp
+            .widget()
+            .set_sensitive(clock.can_ntp && (!busy || inner.ntp.is_running()));
         let ntp_text = if !clock.can_ntp {
             tr(msg!(
                 "No time service is installed, such as systemd-timesyncd or chrony"
@@ -449,11 +448,6 @@ impl TimeSection {
         });
     }
 
-    fn set_ntp(&self, on: bool) {
-        self.inner.wanted_ntp.set(Some(on));
-        self.change(Change::Ntp(on));
-    }
-
     fn set_time(&self, zone: &str, picked: LocalTime) {
         let Some(micros) = picked.micros_in(zone) else {
             self.inner
@@ -468,36 +462,18 @@ impl TimeSection {
         self.run(change, None);
     }
 
-    /// Asks timedated for `change` (`micros` for a new time) and shows what came of it.
+    /// Asks timedated for `change` (`micros` for a new time). Why it failed shows below the
+    /// section.
     fn run(&self, change: Change, micros: Option<i64>) {
-        let Some(timedate) = self.inner.timedate.borrow().clone() else {
-            return;
-        };
-        self.inner.busy.set(true);
         self.inner.help.show(None, None);
-        self.render();
         let weak = Rc::downgrade(&self.inner);
         let task = glib::spawn_future_local(async move {
-            let result = match (&change, micros) {
-                (Change::TimeZone(zone), _) => timedate.set_timezone(zone).await,
-                (Change::Ntp(on), _) => timedate.set_ntp(*on).await,
-                (Change::Time(_), Some(micros)) => timedate.set_time(micros).await,
-                (Change::Time(_), None) | (Change::SystemLocale(_), _) => Ok(()),
-            };
-            let Some(inner) = weak.upgrade() else {
-                return;
-            };
-            inner.busy.set(false);
-            inner.wanted_ntp.set(None);
-            if let Err(error) = &result {
-                let command = matches!(error, Error::Denied(_)).then(|| change.command());
+            let answer = ask(weak.clone(), change, micros).await;
+            if let (Err(trouble), Some(inner)) = (answer, weak.upgrade()) {
                 inner
                     .help
-                    .show(Some(&error.text().translated()), command.as_deref());
+                    .show(Some(&trouble.text), trouble.command.as_deref());
             }
-            let section = Self { inner };
-            section.render();
-            refresh(&Rc::downgrade(&section.inner)).await;
         });
         self.inner.tasks.borrow_mut().push(task);
     }
@@ -508,8 +484,14 @@ impl TimeSection {
     }
 
     /// The switch of automatic time, for tests.
-    pub fn ntp_switch(&self) -> &gtk::Switch {
-        &self.inner.ntp
+    pub fn ntp_switch(&self) -> &Switch {
+        self.inner.ntp.widget()
+    }
+
+    /// What went wrong with automatic time and the command to run instead, for tests.
+    pub fn ntp_problem(&self) -> (String, String) {
+        let problem = self.inner.ntp.problem();
+        (problem.text(), problem.command())
     }
 
     /// The text under automatic time, for tests.
@@ -536,6 +518,34 @@ impl TimeSection {
     pub fn help(&self) -> &Help {
         &self.inner.help
     }
+}
+
+/// Asks timedated for `change` (`micros` for a new time), and reads the clock again. The other
+/// controls wait meanwhile.
+async fn ask(weak: std::rc::Weak<Inner>, change: Change, micros: Option<i64>) -> Answer {
+    let Some(timedate) = weak.upgrade().and_then(|inner| {
+        let timedate = inner.timedate.borrow().clone()?;
+        inner.busy.set(true);
+        TimeSection { inner }.render();
+        Some(timedate)
+    }) else {
+        return Ok(());
+    };
+    let result = match (&change, micros) {
+        (Change::TimeZone(zone), _) => timedate.set_timezone(zone).await,
+        (Change::Ntp(on), _) => timedate.set_ntp(*on).await,
+        (Change::Time(_), Some(micros)) => timedate.set_time(micros).await,
+        (Change::Time(_), None) | (Change::SystemLocale(_), _) => Ok(()),
+    };
+    if let Some(inner) = weak.upgrade() {
+        inner.busy.set(false);
+        TimeSection { inner }.render();
+    }
+    refresh(&weak).await;
+    result.map_err(|error| Trouble {
+        text: error.text().translated(),
+        command: matches!(error, Error::Denied(_)).then(|| change.command()),
+    })
 }
 
 /// Reads timedated again and shows it. False once the section is gone.

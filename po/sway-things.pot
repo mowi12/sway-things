@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-24 16:05+0100\n"
+"POT-Creation-Date: 2026-12-24 18:19+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -15470,8 +15470,8 @@ msgid ""
 "Install dconf, then log in again."
 msgstr ""
 
-#: crates/gui/src/widgets/message.rs crates/gui/src/widgets/toast.rs
-#: crates/gui/src/window.rs
+#: crates/gui/src/widgets/message.rs crates/gui/src/widgets/problem.rs
+#: crates/gui/src/widgets/toast.rs crates/gui/src/window.rs
 msgid "Dismiss"
 msgstr ""
 
@@ -16389,6 +16389,10 @@ msgid "Shortcut for the notification panel"
 msgstr ""
 
 #: crates/gui/src/widgets/notifications.rs
+msgid "No notification daemon is running"
+msgstr ""
+
+#: crates/gui/src/widgets/notifications.rs
 msgid "Change them on the Notifications page of Sway Things"
 msgstr ""
 
@@ -17279,6 +17283,10 @@ msgstr ""
 #: crates/gui/src/widgets/printers/actions.rs
 #, rust-format
 msgid "CUPS's web interface can't be opened: {error}"
+msgstr ""
+
+#: crates/gui/src/widgets/printers/actions.rs
+msgid "The printer is gone"
 msgstr ""
 
 #: crates/gui/src/widgets/printers/details.rs

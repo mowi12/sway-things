@@ -174,7 +174,7 @@ pub(crate) fn check_power_battery() -> Outcome {
         &format!("  the health and the limit: {:?}", section.texts()),
     )?;
     let limit = section.limit().ok_or("  no charge limit")?;
-    ensure(!limit.is_active(), "  the limit shows on while it is off")?;
+    ensure(!limit.active(), "  the limit shows on while it is off")?;
     limit.set_active(true);
     ensure(
         run_until(Duration::from_secs(5), || {

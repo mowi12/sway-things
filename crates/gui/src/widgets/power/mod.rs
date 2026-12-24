@@ -22,6 +22,7 @@ use sway_things_core::power::{
     Battery, Bus, Error, PowerProfiles, Profile, Profiles, State, Upower,
 };
 use sway_things_core::registry::{Registry, Value};
+use sway_things_ui::Switch;
 
 use self::idle::IdleSection;
 use self::lock_screen::LockScreenSection;
@@ -32,6 +33,7 @@ use crate::style;
 use crate::widgets::list::{heading, hint, list_row, row, section, set_hint, set_rich_hint};
 use crate::widgets::live::follow_changes;
 use crate::widgets::message;
+use crate::widgets::system_switch::{Answer, SystemSwitch};
 
 /// How long to collect a burst of changes before reading a daemon again.
 const THROTTLE: Duration = Duration::from_millis(100);
@@ -285,7 +287,7 @@ struct ProfileInner {
     /// The profile the daemon has, as last shown, so a stop moved back to it sends nothing.
     active: Cell<Option<Profile>>,
     aware_row: gtk::ListBoxRow,
-    aware: gtk::Switch,
+    aware: SystemSwitch,
     /// Why performance is reduced, and the apps that hold a profile.
     notes: gtk::Label,
     /// Why the last change failed.
@@ -336,19 +338,20 @@ impl ProfileSection {
         names.set_margin_end(8);
         mode.append(&names);
         list.append(&list_row(&mode));
-        let aware = gtk::Switch::new();
-        aware.set_valign(gtk::Align::Center);
+        let aware = SystemSwitch::default();
         let aware_title = tr(msg!("Save power on battery"));
-        aware.update_property(&[gtk::accessible::Property::Label(aware_title)]);
+        aware
+            .widget()
+            .update_property(&[gtk::accessible::Property::Label(aware_title)]);
         let aware_subtitle = subtitle();
         aware_subtitle.set_text(tr(msg!(
             "Lowers the power use by itself while the computer runs on battery"
         )));
-        let aware_row = list_row(&row(
+        let aware_row = list_row(&aware.row(&row(
             &gtk::Label::new(Some(aware_title)),
             &aware_subtitle,
-            &[aware.upcast_ref()],
-        ));
+            &[aware.widget().upcast_ref()],
+        )));
         list.append(&aware_row);
         let inner = Rc::new(ProfileInner {
             list,
@@ -384,15 +387,16 @@ impl ProfileSection {
                 Self { inner }.set_profile(profile);
             }
         });
-        let weak = Rc::downgrade(&inner);
-        inner.aware.connect_state_set(move |_, on| {
-            if let Some(inner) = weak.upgrade() {
-                if !inner.updating.get() {
-                    Self { inner }.set_battery_aware(on);
-                }
-            }
-            glib::Propagation::Stop
-        });
+        let changes = Rc::downgrade(&inner);
+        let done = Rc::downgrade(&inner);
+        inner.aware.connect(
+            move |on| set_battery_aware(changes.clone(), on),
+            || {},
+            move || {
+                let weak = done.clone();
+                glib::spawn_future_local(async move { refresh_profiles(&weak).await });
+            },
+        );
         let section = Self { inner };
         section.show(Err(Error::Unavailable(msg!("Connecting…").into())));
         section
@@ -428,11 +432,6 @@ impl ProfileSection {
     /// Switches to `profile`, then shows what the daemon has.
     fn set_profile(&self, profile: Profile) {
         self.change(move |profiles| async move { profiles.set_profile(profile).await });
-    }
-
-    /// Turns saving power on battery on or off, then shows what the daemon has.
-    fn set_battery_aware(&self, on: bool) {
-        self.change(move |profiles| async move { profiles.set_battery_aware(on).await });
     }
 
     /// Sends a change through `send`; a failure shows under the section.
@@ -522,12 +521,7 @@ impl ProfileSection {
                 inner
                     .aware_row
                     .set_visible(profiles.battery_aware.is_some());
-                inner
-                    .aware
-                    .set_state(profiles.battery_aware.unwrap_or(false));
-                inner
-                    .aware
-                    .set_active(profiles.battery_aware.unwrap_or(false));
+                inner.aware.show(profiles.battery_aware.unwrap_or(false));
                 let mut notes = Vec::new();
                 if let Some(degraded) = profiles.degraded_text() {
                     notes.push(degraded.translated());
@@ -600,11 +594,11 @@ impl ProfileSection {
     }
 
     /// The switch _Save power on battery_ if it shows, for tests.
-    pub fn battery_aware(&self) -> Option<gtk::Switch> {
+    pub fn battery_aware(&self) -> Option<Switch> {
         self.inner
             .aware_row
             .is_visible()
-            .then(|| self.inner.aware.clone())
+            .then(|| self.inner.aware.widget().clone())
     }
 
     /// The texts shown under the section: why the daemon is missing, the notes and the error;
@@ -688,15 +682,13 @@ struct BatteryView {
     health: gtk::Label,
     limit_row: gtk::ListBoxRow,
     limit_subtitle: gtk::Label,
-    limit: gtk::Switch,
+    limit: SystemSwitch,
     /// Who set a limit that isn't UPower's.
     limit_note: gtk::Label,
     /// Opens the dialog that changes the limits; only where the kernel has them.
     change: gtk::Button,
     /// The limit as last shown, for the dialog.
     current: Rc<RefCell<Option<sway_things_core::power::ChargeLimit>>>,
-    /// Set while the switch is moved to UPower's state.
-    updating: Rc<Cell<bool>>,
 }
 
 impl BatterySection {
@@ -806,40 +798,37 @@ impl BatterySection {
         ));
         list.append(&health_row);
 
-        let limit = gtk::Switch::new();
-        limit.set_valign(gtk::Align::Center);
+        let limit = SystemSwitch::default();
         let limit_title = tr(msg!("Limit charging to protect the battery"));
-        limit.update_property(&[gtk::accessible::Property::Label(limit_title)]);
+        limit
+            .widget()
+            .update_property(&[gtk::accessible::Property::Label(limit_title)]);
         let limit_subtitle = subtitle();
         let edit = gtk::Button::with_label(tr(msg!("Change…")));
         edit.set_valign(gtk::Align::Center);
         edit.update_property(&[gtk::accessible::Property::Label(tr(msg!(
             "Change the charge limit"
         )))]);
-        let limit_row = list_row(&row(
+        let limit_row = list_row(&limit.row(&row(
             &gtk::Label::new(Some(limit_title)),
             &limit_subtitle,
-            &[edit.upcast_ref(), limit.upcast_ref()],
-        ));
+            &[edit.upcast_ref(), limit.widget().upcast_ref()],
+        )));
         list.append(&limit_row);
         let limit_note = note(false);
         root.append(&limit_note);
-        let error = note(true);
-        root.append(&message::wrap(message::Kind::Error, &error));
 
-        let updating = Rc::new(Cell::new(false));
-        let weak = Rc::downgrade(&self.inner);
+        let changes = Rc::downgrade(&self.inner);
+        let done = Rc::downgrade(&self.inner);
         let path = battery.path.clone();
-        let flag = Rc::clone(&updating);
-        let shown_error = error.clone();
-        limit.connect_state_set(move |_, on| {
-            if !flag.get() {
-                if let Some(inner) = weak.upgrade() {
-                    Self { inner }.set_limit(&path, on, &shown_error);
-                }
-            }
-            glib::Propagation::Stop
-        });
+        limit.connect(
+            move |on| set_limit(changes.clone(), path.clone(), on),
+            || {},
+            move || {
+                let weak = done.clone();
+                glib::spawn_future_local(async move { refresh_batteries(&weak).await });
+            },
+        );
         let current: Rc<RefCell<Option<sway_things_core::power::ChargeLimit>>> = Rc::default();
         let weak = Rc::downgrade(&self.inner);
         let shown = Rc::clone(&current);
@@ -874,27 +863,7 @@ impl BatterySection {
             limit_note,
             change: edit,
             current,
-            updating,
         }
-    }
-
-    /// Switches the charge limit of the battery at `path`; a failure shows in `error`.
-    fn set_limit(&self, path: &str, on: bool, error: &gtk::Label) {
-        let Some(upower) = self.inner.upower.borrow().clone() else {
-            return;
-        };
-        let weak = Rc::downgrade(&self.inner);
-        let path = path.to_owned();
-        let error = error.clone();
-        let task = glib::spawn_future_local(async move {
-            let sent = upower.set_charge_limit(&path, on).await;
-            set_hint(
-                &error,
-                sent.err().map(|error| error.text().translated()).as_deref(),
-            );
-            refresh_batteries(&weak).await;
-        });
-        self.inner.tasks.borrow_mut().push(task);
     }
 
     /// The texts of the rows of the batteries, for tests.
@@ -906,10 +875,12 @@ impl BatterySection {
     }
 
     /// The charge limit's switch of the first battery if it shows, for tests.
-    pub fn limit(&self) -> Option<gtk::Switch> {
+    pub fn limit(&self) -> Option<Switch> {
         let views = self.inner.views.borrow();
         let (_, view) = views.first()?;
-        view.limit_row.is_visible().then(|| view.limit.clone())
+        view.limit_row
+            .is_visible()
+            .then(|| view.limit.widget().clone())
     }
 }
 
@@ -970,11 +941,8 @@ impl BatteryView {
 
         self.limit_row.set_visible(battery.limit.is_some());
         if let Some(limit) = &battery.limit {
-            self.updating.set(true);
-            self.limit.set_state(limit.enabled);
-            self.limit.set_active(limit.enabled);
-            self.limit.set_sensitive(limit.switchable());
-            self.updating.set(false);
+            self.limit.show(limit.enabled);
+            self.limit.widget().set_sensitive(limit.switchable());
             let others: Vec<String> = limit
                 .others()
                 .map(|file| file.display().to_string())
@@ -1021,6 +989,34 @@ impl BatteryView {
             set_hint(&self.limit_note, None);
         }
     }
+}
+
+/// Turns saving power on battery on or off.
+async fn set_battery_aware(weak: std::rc::Weak<ProfileInner>, on: bool) -> Answer {
+    let Some(profiles) = weak
+        .upgrade()
+        .and_then(|inner| inner.profiles.borrow().clone())
+    else {
+        return Ok(());
+    };
+    profiles
+        .set_battery_aware(on)
+        .await
+        .map_err(|error| error.text().translated().into())
+}
+
+/// Switches the charge limit of the battery at `path`.
+async fn set_limit(weak: std::rc::Weak<BatteryInner>, path: String, on: bool) -> Answer {
+    let Some(upower) = weak
+        .upgrade()
+        .and_then(|inner| inner.upower.borrow().clone())
+    else {
+        return Ok(());
+    };
+    upower
+        .set_charge_limit(&path, on)
+        .await
+        .map_err(|error| error.text().translated().into())
 }
 
 /// Reads UPower again and shows the batteries; false once the section is gone. Without UPower
