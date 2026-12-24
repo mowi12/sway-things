@@ -11,6 +11,7 @@ use super::*;
 use gtk::gdk;
 use gtk::glib::translate::IntoGlib as _;
 use sway_things_core::command::Color;
+use sway_things_ui::ask::{Question, ask};
 use sway_things_ui::message::{Kind, Placement};
 use sway_things_ui::number::{Names, number};
 use sway_things_ui::style::{ROOT, Sheet};
@@ -661,6 +662,36 @@ fn check_list_keys() -> Outcome {
     Ok(())
 }
 
+/// A question is answered once, and closing its window means no.
+fn check_question() -> Outcome {
+    let question = Question {
+        title: "Forget it?",
+        text: "",
+        cancel: "Cancel",
+        action: "Forget",
+        removes: true,
+    };
+    for (class, expected) in [(Some("destructive-action"), true), (None, false)] {
+        let answers: Rc<RefCell<Vec<bool>>> = Rc::default();
+        let list = Rc::clone(&answers);
+        let window = ask(None, question, move |yes| list.borrow_mut().push(yes));
+        settle(&window)?;
+        match class {
+            Some(class) => with_class::<gtk::Button>(&window, class)
+                .first()
+                .ok_or("  no button that does it")?
+                .emit_clicked(),
+            None => window.close(),
+        }
+        let answers = answers.borrow().clone();
+        ensure(
+            answers == [expected],
+            &format!("the answers are {answers:?}"),
+        )?;
+    }
+    Ok(())
+}
+
 /// A password is hidden until its eye is clicked, and its characters are counted.
 fn check_password() -> Outcome {
     let password = Password::new();
@@ -933,6 +964,10 @@ pub(crate) fn check_components() -> Vec<(String, Outcome)> {
         (
             "components: a slider whose mark holds its handle".to_owned(),
             check_mark(),
+        ),
+        (
+            "components: a question with one answer".to_owned(),
+            check_question(),
         ),
         (
             "components: a value typed into a slider".to_owned(),

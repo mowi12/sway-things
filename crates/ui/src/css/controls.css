@@ -498,3 +498,22 @@
 .st-ui scrollbar.horizontal:hover > range > trough > slider {
   min-height: 8px;
 }
+
+/* A question or a form in a window of its own */
+
+/* Also where it is all there is in the window, as the element with the look itself. */
+.st-ui.st-dialog,
+.st-ui .st-dialog {
+  border-spacing: 14px;
+  padding: 24px 20px 16px;
+}
+
+.st-ui .st-dialog-title {
+  font-size: 1.25em;
+  font-weight: 700;
+}
+
+.st-ui .st-dialog-buttons {
+  border-spacing: 10px;
+  margin-top: 6px;
+}

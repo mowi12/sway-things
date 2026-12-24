@@ -100,7 +100,19 @@ A control changes its shape instead of being swapped for another one. All of the
   go one step at a time. While the handle covers the mark, the mark looks out above and below it. A press on the handle
   moves nothing, and one beside it brings the handle to the pointer. `track.rs` follows the pointer for that, as GTK
   counts as if the handle had no width.
+- **A shortcut** (`Shortcut`): shows its keys, and waits for new ones after `listen`. Which keys count is up to the
+  page.
+- **A filter** (`tip::chip`): its tick opens beside its name.
 - **What opens over the page** (`appear`): menus, lists of choices and dialogs fade in with a slight movement.
+
+### What helps and asks
+
+- **Tooltip** (`tip::tip`): a short name, and the keys that do the same. Those set with GTK's `set_tooltip_text` look
+  the same. The style reaches every tooltip of the app, as GTK puts them beside the content of the window.
+- **Keys** (`tip::keys`): the names of keys that are pressed together, each as a key.
+- **Nothing here yet** (`tip::empty`): a large icon, what is missing and what to do about it.
+- **Question** (`ask::ask`): in a window of its own, only before something that can't be taken back. The button that
+  does it is named after what it does. If it removes something, Enter cancels.
 
 ### Messages that unfold
 

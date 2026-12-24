@@ -20,12 +20,14 @@
 //! - [`Field`]: the outline that closes around everything to type in.
 //! - [`choices`](choices()) and [`Swap`]: a drop-down, and a text that gives way to another one.
 //! - [`number`]: a number field whose buttons are easy to tell from it.
+//! - [`tip`] and [`ask`]: tooltips, keys, filters, empty places, and questions in their own window.
 //! - [`Busy`]: the ring of such a wait alone, beside a text.
 //! - [`tokens`] and [`style`]: the colors and sizes of the look, and its stylesheet.
 
 #![warn(missing_docs)]
 
 mod appear;
+pub mod ask;
 mod busy;
 mod check;
 pub mod choices;
@@ -44,12 +46,14 @@ pub mod pages;
 pub mod password;
 mod ring;
 mod segments;
+pub mod shortcut;
 mod slider;
 pub mod style;
 pub mod swap;
 mod switch;
 mod tabs;
 mod taken;
+pub mod tip;
 pub mod tokens;
 mod track;
 mod unfold;
@@ -69,6 +73,7 @@ pub use meter::Meter;
 pub use pages::Pages;
 pub use password::Password;
 pub use segments::Segments;
+pub use shortcut::Shortcut;
 pub use slider::Slider;
 pub use swap::Swap;
 pub use switch::Switch;
