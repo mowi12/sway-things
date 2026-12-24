@@ -9,12 +9,13 @@ use gtk::glib;
 use gtk::prelude::*;
 use gtk::subclass::prelude::*;
 use sway_things_core::apply::PageReset;
-use sway_things_core::registry::{Page, Setting};
+use sway_things_core::registry::Page;
 
 use super::super::note::{Note, why_greyed_out};
 use super::PageView;
 use crate::i18n::{msg, msg_plural, ntrf, tr};
 use crate::model::Model;
+use crate::names;
 
 impl PageView {
     /// Adds "Reset Page" to the header. It can only be pressed while the page has a stored value
@@ -79,7 +80,11 @@ fn what_was_reset(plan: &PageReset) -> String {
     if plan.kept.is_empty() {
         return reset;
     }
-    let names: Vec<String> = plan.kept.iter().map(|setting| name(setting)).collect();
+    let names: Vec<String> = plan
+        .kept
+        .iter()
+        .map(|setting| names::with_place(setting, None))
+        .collect();
     let kept = ntrf(
         msg_plural!(
             "{settings} can lock you out and keeps its value. Reset it from its row.",
@@ -89,14 +94,4 @@ fn what_was_reset(plan: &PageReset) -> String {
         &[("settings", &names.join(", "))],
     );
     format!("{reset}\n{kept}")
-}
-
-/// "Section › Title", or the title alone where they are the same.
-fn name(setting: &Setting) -> String {
-    let (section, title) = (tr(setting.section()), tr(setting.title()));
-    if section == title {
-        title.to_owned()
-    } else {
-        format!("{section} › {title}")
-    }
 }

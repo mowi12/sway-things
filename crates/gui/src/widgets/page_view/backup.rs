@@ -21,6 +21,7 @@ use sway_things_ui::Folding;
 use super::Section;
 use crate::i18n::{Msg, msg, msg_plural, ntrf, tr, trf};
 use crate::model::Model;
+use crate::names;
 use crate::style;
 use crate::widgets::dialog::{confirm, tell};
 use crate::widgets::list::list_row;
@@ -348,14 +349,7 @@ fn difference_line(difference: &Difference) -> String {
 fn setting_name(key: &ChangedKey) -> String {
     let name = Registry::builtin().get(key.key).map_or_else(
         || key.key.to_owned(),
-        |setting| {
-            let (section, title) = (tr(setting.section()), tr(setting.title()));
-            if section == title {
-                title.to_owned()
-            } else {
-                format!("{section} › {title}")
-            }
-        },
+        |setting| names::with_place(setting, None),
     );
     match &key.device {
         Some(device) => format!("{name} ({device})"),

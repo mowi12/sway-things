@@ -14,6 +14,7 @@ use sway_things_core::registry::{ConfigFile, Link, Page, Registry};
 
 use crate::i18n::{msg, msg_plural, ntrf, tr, trf};
 use crate::model::Model;
+use crate::names;
 use crate::widgets::banners::text_of;
 use crate::widgets::dialog::confirm;
 use crate::widgets::{
@@ -882,15 +883,7 @@ fn safety_text(model: &Model, pending: &Pending) -> String {
     });
     let name = Registry::builtin().get(pending.key()).map_or_else(
         || pending.key().to_owned(),
-        |setting| {
-            let (section, title) = (tr(setting.section()), tr(setting.title()));
-            let mut parts = vec![section];
-            parts.extend(device.as_deref());
-            if section != title {
-                parts.push(title);
-            }
-            parts.join(" › ")
-        },
+        |setting| names::with_place(setting, device.as_deref()),
     );
     trf(
         msg!("Keep the change to {setting}? Reverting in {seconds} s"),

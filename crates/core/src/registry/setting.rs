@@ -459,6 +459,12 @@ impl Setting {
         self.group
     }
 
+    /// What tells the setting from others with the same title: the title of its group, or else its
+    /// section.
+    pub fn place(&self) -> Msg {
+        self.group.map_or(self.section, |group| group.title)
+    }
+
     /// The slider of a number setting: the range given with [`SettingBuilder::slider`], or else
     /// the setting's whole range, in steps of 1 for whole numbers and of a hundredth of the range
     /// for decimals. `None` for other value types.

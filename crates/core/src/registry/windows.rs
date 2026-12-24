@@ -72,11 +72,10 @@ const TAB_TITLE: [&str; 3] = [
     "windows.focused_tab_title.text",
 ];
 
-/// The colors of one window state: its `client.*` directive, section, keys and sway's defaults.
+/// The colors of one window state: its `client.*` directive, group, keys and sway's defaults.
 struct State {
     class: ClientClass,
     directive: &'static str,
-    section: Msg,
     row: Msg,
     group: &'static str,
     keywords: &'static [Msg],
@@ -89,7 +88,6 @@ const STATES: [State; 4] = [
     State {
         class: ClientClass::Focused,
         directive: "client.focused",
-        section: msg!("Focused Window"),
         row: msg!("Focused window"),
         group: "windows.focused",
         keywords: &[msg!("color"), msg!("focus"), msg!("active"), msg!("theme")],
@@ -111,7 +109,6 @@ const STATES: [State; 4] = [
     State {
         class: ClientClass::FocusedInactive,
         directive: "client.focused_inactive",
-        section: msg!("Inactive Window"),
         row: msg!("Inactive window"),
         group: "windows.focused_inactive",
         keywords: &[msg!("color"), msg!("focused inactive"), msg!("theme")],
@@ -133,7 +130,6 @@ const STATES: [State; 4] = [
     State {
         class: ClientClass::Unfocused,
         directive: "client.unfocused",
-        section: msg!("Unfocused Windows"),
         row: msg!("Unfocused windows"),
         group: "windows.unfocused",
         keywords: &[msg!("color"), msg!("inactive"), msg!("theme")],
@@ -155,7 +151,6 @@ const STATES: [State; 4] = [
     State {
         class: ClientClass::Urgent,
         directive: "client.urgent",
-        section: msg!("Urgent Window"),
         row: msg!("Urgent window"),
         group: "windows.urgent",
         keywords: &[
@@ -277,7 +272,7 @@ fn state_settings<const S: usize>() -> Vec<Setting> {
         .map(|index| {
             let mut builder =
                 Setting::color(state.keys[index], Page::Windows, state.defaults[index])
-                    .section(state.section)
+                    .section(msg!("Colors"))
                     .group(state.group, state.row)
                     .title(COLOR_TITLES[index])
                     .keywords(state.keywords);
@@ -307,7 +302,7 @@ fn tab_title_settings() -> Vec<Setting> {
     (0..3)
         .map(|index| {
             Setting::color(TAB_TITLE[index], Page::Windows, inactive[index])
-                .section(msg!("Focused Tab Title"))
+                .section(msg!("Colors"))
                 .group("windows.focused_tab_title", msg!("Focused tab title"))
                 .title(COLOR_TITLES[index])
                 .subtitle(msg!(

@@ -18,6 +18,7 @@ pub mod editor;
 pub mod i18n;
 pub mod icons;
 pub mod model;
+pub mod names;
 pub mod stalls;
 pub mod style;
 pub mod theme;

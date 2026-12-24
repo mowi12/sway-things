@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-24 19:43+0100\n"
+"POT-Creation-Date: 2026-12-24 21:06+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -5158,7 +5158,7 @@ msgid "Look"
 msgstr ""
 
 #: crates/core/src/registry/bar.rs crates/core/src/registry/notifications.rs
-#: crates/gui/src/widgets/printers/scan.rs
+#: crates/core/src/registry/windows.rs crates/gui/src/widgets/printers/scan.rs
 #: crates/gui/src/widgets/wallpaper/mod.rs
 msgid "Colors"
 msgstr ""
@@ -10358,15 +10358,7 @@ msgid "the path of the image is relative to the config file"
 msgstr ""
 
 #: crates/core/src/registry/windows.rs
-msgid "Focused Window"
-msgstr ""
-
-#: crates/core/src/registry/windows.rs
 msgid "Focused window"
-msgstr ""
-
-#: crates/core/src/registry/windows.rs
-msgid "Inactive Window"
 msgstr ""
 
 #: crates/core/src/registry/windows.rs
@@ -10378,15 +10370,7 @@ msgid "focused inactive"
 msgstr ""
 
 #: crates/core/src/registry/windows.rs
-msgid "Unfocused Windows"
-msgstr ""
-
-#: crates/core/src/registry/windows.rs
 msgid "Unfocused windows"
-msgstr ""
-
-#: crates/core/src/registry/windows.rs
-msgid "Urgent Window"
 msgstr ""
 
 #: crates/core/src/registry/windows.rs
@@ -10424,10 +10408,6 @@ msgstr ""
 #: crates/core/src/registry/windows.rs
 #, rust-format
 msgid "expected 3 to 5 colors, got {count}"
-msgstr ""
-
-#: crates/core/src/registry/windows.rs
-msgid "Focused Tab Title"
 msgstr ""
 
 #: crates/core/src/registry/windows.rs

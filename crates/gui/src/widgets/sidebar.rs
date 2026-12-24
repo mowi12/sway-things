@@ -452,7 +452,7 @@ fn result_row(link: &Link, query: &str) -> gtk::ListBoxRow {
     let page = link.page();
     let (title, place) = match link.setting() {
         Some(setting) => {
-            let (page_title, section) = (tr(page.title()), tr(setting.section()));
+            let (page_title, section) = (tr(page.title()), tr(setting.place()));
             let place = if section.is_empty() || section == page_title {
                 page_title.to_owned()
             } else {
