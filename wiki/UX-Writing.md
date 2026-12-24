@@ -69,7 +69,7 @@ decides. How strings are marked and extracted is in [CONTRIBUTING](../CONTRIBUTI
   Power Button_, _Copy Line_). Sentence case for row titles, check boxes, subtitles, notes and everything that reads as
   a sentence (_Lock the screen_). A name keeps its spelling (_swaync_, _Wi-Fi_).
 - **Ellipsis:** "…" (one character) after a button or menu item that asks for more input or confirmation before it acts:
-  _Change…_, _Reset Page…_. Not after one that acts at once.
+  _Change…_, _Restore…_. Not after one that acts at once: _Reset Page_.
 - **Names of buttons, rows and choices** in running text stand in typographic quotes: _Set “With another display on” to
   “Do nothing”_. Pages are named without quotes: _on the Displays page_.
 - **Verbatim text:** paths, commands, lines of a config and names of programs, packages and variables show in monospace.

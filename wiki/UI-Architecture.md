@@ -25,9 +25,9 @@
   below the row, which follows the row's device (`connect_device_changed`) and changes the value through it
   (`SettingRow::change`), so refusals show at the row. A locked setting is insensitive, with the reason as tooltip and
   accessible description.
-- **Pages from the registry:** `PageView::for_settings(model, page)` builds a page from the registry: a heading and a
-  bordered list per section, and the generated files the page writes to at the bottom. Every page with settings is built
-  this way; custom pages can mix these rows with their own widgets.
+- **Pages from the registry:** `PageView::for_settings(model, page)` builds a page from the registry: a title and a card
+  of rows per section, and the generated files the page writes to at the bottom. Every page with settings is built this
+  way; custom pages can mix these rows with their own widgets.
 - **Page parts** (`crates/gui/src/widgets/page_view/parts.rs`): what a page adds to its rows, in one place, so
   `PageView::for_settings` names no page: the parts above the rows (About's system details and generated files, the list
   of bindings on Keyboard Shortcuts, the notes of Apps Look & Feel and Accessibility, the Displays arrangement, Do Not
@@ -45,24 +45,24 @@
   goes to the model as one change behind the safety net), the per-device sections `page_view/device_group.rs`.
 - **Grouped rows:** the members of a `SettingGroup` go below a `GroupRow` in their section's list: the group's title, a
   summary of the members' values (a swatch per color, else the values joined), the shared config line once while
-  `app.show_directives` is on, and a chevron. Its list item takes the focus; a click, `Enter` or `Space` expands it, and
-  its accessible state says whether it is expanded. The members' `SettingRow`s are indented list items, hidden while the
-  group is collapsed, and never show the config line (`SettingRow::set_grouped`). `PageView::row` counts a member of a
-  collapsed group as shown, and `PageView::point_to` expands the group before it points to the member.
+  `app.show_directives` is on, and a chevron. It is a button, so a click, `Enter` or `Space` unfolds the members below
+  it in the same item of the list (`Unfold`), and its accessible state says whether they show. The members'
+  `SettingRow`s are indented and never show the config line (`SettingRow::set_grouped`). `PageView::row` counts a member
+  of a folded group as shown, and `PageView::point_to` unfolds the group at once before it points to the member.
 - **Indicators** (`SettingRow`): for a stored value of its own, a reset button (`Model::reset`; a risky setting through
   `Applier::try_risky_reset`) and a toggle for the host overlay (`Model::move_to`). A conflict comes from
   `conflict::Report` (`Model::report`) while the value is stored: the line that wins over it (`overriding`), else the
   last one it made dead (`overridden`), shown as a badge and a ⋮ `MenuButton` whose popover has the line and _Let my
   config win_ (`Applier::let_config_win`), _Open Config in Editor_ (see [Editor](Reading-Sway.md#editor)) and _Copy
   line_. What the compositor lacks is a badge too, and so is "Applies after reload" for a setting sway only reads from
-  its config. The page header's _Reset Page…_ (`Model::page_reset`, `Model::reset_page`) asks with a question
-  (`dialog::confirm`) and resets every stored value of the page except those of risky settings. A page with a body of
-  its own (Wallpaper) adds it with `PageView::add_page_reset`.
+  its config. The page header's _Reset Page_ (`page_view/reset.rs`: `Model::page_reset`, `Model::reset_page`) resets
+  every stored value of the page except those of risky settings, and `Model::undo_page_reset` puts them back. A page
+  with a body of its own (Wallpaper) adds it with `PageView::add_page_reset`.
 - **Per-device sections:** each run of sections of one input type starts with a `DeviceSelector` row (all devices of the
   type, or one of `Model::devices`), which points the rows of those sections at a device with `SettingRow::set_device`.
   A row for one device without its own value notes that it is the type's value. While the devices are known and none of
   the type is listed (connected or with stored values) and nothing is stored for the type, the run shows its first
-  heading and a hint instead of the lists. The Mouse & Touchpad page ends with a `TestArea` (a pad that names the last
+  section with a hint instead of the lists. The Mouse & Touchpad page ends with a `TestArea` (a pad that names the last
   click, a strip to scroll).
 - **Per-output sections:** a run of sections of per-output settings that don't set a display up starts with the same
   selector for the outputs (`DeviceSelector::of(Instances::Outputs)`: all displays, or one of `Model::outputs` by its
@@ -134,13 +134,15 @@
   GTK's own: it reads icons and fonts as it lays out and draws, the fonts through memory maps, so under such a load the
   window can still wait for the disk when it shows something for the first time. A debug build adds its own code to
   that: it is more than ten times the size of a release build.
-- **Welcome screen and status banner:** while the include status isn't active, the window shows `Welcome` in the content
-  pane instead of the page: the core's explanation of the status (`IncludeStatus::explanation`, without the line), the
-  line with a copy button, a button that opens the config in the user's editor (`editor::open`, see
+- **Welcome screen and banners:** while the include status isn't active, the window shows `Welcome` in the content pane
+  instead of the page: the core's explanation of the status (`IncludeStatus::explanation`, without the line), the line
+  with a copy button, a button that opens the config in the user's editor (`editor::open`, see
   [Editor](Reading-Sway.md#editor); the default application only when no editor is found) and a spinner while it waits.
   _Look around first_ or opening a page leaves it for the pages, with a banner above them that leads back. The window
   follows the model's `changed` signal, so the welcome screen and the banner go away as soon as the watcher finds the
-  line. Once active, a banner tells how many of the user's lines come after the include, until dismissed.
+  line. Once active, a banner tells how many of the user's lines come after the include, until dismissed. The messages
+  above the page are in `widgets/banners.rs`, the notes with _Undo_ over its bottom in `widgets/note.rs`: each
+  `PageView` has one place for them (`NotePlace`).
 - Custom pages are GObject subclasses.
 - **Components:** every building block is a widget in `crates/gui/src/widgets/`, a GObject subclass written in Rust (no
   `.ui` files) with its own CSS node name (`st-page`, `st-page-header`, …). The shell is made of them: `Sidebar`
