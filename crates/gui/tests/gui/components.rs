@@ -20,13 +20,14 @@ use sway_things_ui::loupe::{self, Loupe, Picture, Screen};
 use sway_things_ui::message::{Kind, Placement};
 use sway_things_ui::name;
 use sway_things_ui::number::{Names, number};
+use sway_things_ui::sidebar::Group;
 use sway_things_ui::style::{ROOT, Sheet};
 use sway_things_ui::tile;
 use sway_things_ui::tokens::Wishes;
 use sway_things_ui::{
     Check, Code, ColorPicker, DatePicker, Field, FontPicker, Glide, Glyph, Message, Meter, Pages,
-    Password, Search, Segments, Shortcut, Slider, Swap, Switch, Unfold, WaitButton, choices,
-    copy_button, glyph, reveal, tabs,
+    Password, Search, Segments, Shortcut, Sidebar, Slider, Swap, Switch, Unfold, WaitButton,
+    choices, copy_button, glyph, reveal, tabs,
 };
 
 /// Long enough for every movement to end.
@@ -1117,6 +1118,93 @@ fn check_message_and_page() -> Outcome {
     Ok(())
 }
 
+/// The icons of a narrow window spread out into the list around the one that was clicked, and go
+/// back. A search opens the list too, and beside the page it is always there.
+fn check_sidebar() -> Outcome {
+    let pages = ["One", "Two", "Three", "Four", "Five"];
+    let groups = ["First", "Second", "Third"].map(|name| Group {
+        icon: "input-mouse-symbolic",
+        name,
+        pages: &pages,
+    });
+    let search = Search::new(&["Search"], "Clear");
+    let control = gtk::Button::with_label("On the page");
+    let found = gtk::Label::new(Some("Found"));
+    let sidebar = Sidebar::new(&groups, &search, &found, &control, 700);
+    let picked = Rc::new(Cell::new(None));
+    let last = Rc::clone(&picked);
+    sidebar.connect_picked(move |_, group, page| last.set(Some((group, page))));
+    let whole = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    whole.set_size_request(500, 400);
+    sidebar.set_vexpand(true);
+    whole.append(&sidebar);
+    let window = shown(&whole)?;
+    ensure(sidebar.is_narrow(), "it doesn't see that it is narrow")?;
+    let place = |part: &gtk::Widget| part.compute_bounds(&sidebar);
+    let still = || run_until(ARRIVES, || !sidebar.is_moving());
+    ensure(still(), "it never rests")?;
+    settle(&window)?;
+    let left = place(control.upcast_ref()).map(|page| page.x());
+
+    let icons = with_class::<gtk::Button>(&sidebar, "st-group");
+    let icon = icons.get(1).ok_or("  no icon")?;
+    let top = |part: &gtk::Button| place(part.upcast_ref()).map_or(-1.0, |place| place.y());
+    let before = top(icon);
+    icon.emit_clicked();
+    let off = Cell::new(0.0_f32);
+    run_until(Duration::from_millis(700), || {
+        off.set(off.get().max((top(icon) - before).abs()));
+        false
+    });
+    ensure(sidebar.is_open() && still(), "the icon doesn't open it")?;
+    ensure(
+        off.get() <= 1.0,
+        &format!("what was clicked moves by {}", off.get()),
+    )?;
+    let now = place(control.upcast_ref()).map(|page| page.x());
+    ensure(now == left, "the page moves with it")?;
+    let rows = with_class::<gtk::Button>(&sidebar, "st-page");
+    let row = rows.get(6).ok_or("  no page")?;
+    ensure(row.is_mapped(), "its pages don't show")?;
+    row.emit_clicked();
+    ensure(still() && !sidebar.is_open(), "a page doesn't close it")?;
+    ensure(picked.get() == Some((1, 1)), "it says another page")?;
+    settle(&window)?;
+    ensure(control.is_focus(), "the page doesn't get the focus")?;
+    ensure(!row.is_mapped(), "Tab still reaches the pages")?;
+
+    let glass = with_class::<gtk::Button>(&search, "st-glass");
+    let glass = glass.first().ok_or("  no glass")?;
+    ensure(search.width() < 2 * search.height(), "the field shows")?;
+    glass.emit_clicked();
+    ensure(still(), "it never rests after the glass")?;
+    settle(&window)?;
+    ensure(search.width() > 4 * search.height(), "no field comes")?;
+    let has_focus = search
+        .entry()
+        .state_flags()
+        .contains(gtk::StateFlags::FOCUS_WITHIN);
+    ensure(has_focus, "the field has no focus")?;
+    search.entry().set_text("one");
+    ensure(run_until(ARRIVES, || found.is_mapped()), "nothing is found")?;
+    sidebar.close();
+    ensure(still() && search.entry().text().is_empty(), "a text stays")?;
+    ensure(control.is_focus(), "the focus doesn't go back")?;
+
+    whole.set_size_request(900, 400);
+    ensure(
+        run_until(ARRIVES, || !sidebar.is_narrow()) && still(),
+        "it doesn't see that it is wide",
+    )?;
+    settle(&window)?;
+    ensure(
+        row.is_mapped() && place(control.upcast_ref()).map(|page| page.x()) > left,
+        "the list isn't beside the page",
+    )?;
+    window.destroy();
+    Ok(())
+}
+
 /// Presses `key` for what listens to the keys of `widget` itself.
 fn press(widget: &impl IsA<gtk::Widget>, key: gtk::gdk::Key) {
     let all = widget.as_ref().observe_controllers();
@@ -1620,6 +1708,10 @@ pub(crate) fn check_components() -> Vec<(String, Outcome)> {
         (
             "components: a message and its page".to_owned(),
             check_message_and_page(),
+        ),
+        (
+            "components: the sidebar".to_owned(),
+            animated(check_sidebar),
         ),
         ("components: Enter in a field".to_owned(), check_taken()),
         (

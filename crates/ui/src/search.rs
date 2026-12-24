@@ -442,6 +442,36 @@ impl Search {
         search
     }
 
+    /// Makes it as wide as what is around it lets it be, and only its glass while that is no more
+    /// than its height. What is around it says when it is [closed](Search::set_closed).
+    pub(crate) fn set_given(&self) {
+        self.imp().given.set(true);
+        self.queue_resize();
+    }
+
+    /// Leaves only the glass, which can be reached with Tab then, or the whole field.
+    pub(crate) fn set_closed(&self, closed: bool) {
+        let imp = self.imp();
+        imp.closed.set(closed);
+        imp.entry.set_can_focus(!closed);
+        imp.glass.set_focusable(closed);
+        if closed {
+            imp.stop();
+        }
+        if closed && imp.glass.tooltip_text().is_none() {
+            let texts = imp.examples.get();
+            let first = texts.and_then(|texts| texts.first()).cloned();
+            let first = first.or_else(|| imp.entry.placeholder_text().map(Into::into));
+            imp.glass.set_tooltip_text(first.as_deref());
+        }
+        imp.follow();
+    }
+
+    /// The glass, which is a button.
+    pub(crate) fn glass(&self) -> &gtk::Button {
+        &self.imp().glass
+    }
+
     /// GTK's entry in it, with the text and its signals.
     pub fn entry(&self) -> &gtk::SearchEntry {
         &self.imp().entry

@@ -87,6 +87,11 @@ A control changes its shape instead of being swapped for another one. All of the
   searches, times and names share it. While what is typed is wrong, the outline goes around the red edge.
 - **Enter in a field** takes what was typed: the outline opens again and the cursor goes. The focus stays, so Tab goes
   on from there, and the next key or a click brings both back. What is wrong isn't taken.
+- **Sidebar** (`Sidebar`): the pages of the app beside the one that is shown. In a narrow window a column with the icon
+  of each group stays. A click on one spreads the column out into the whole list, over the page: the icon keeps its
+  place as the heading of its group, unless the pages below it wouldn't fit. The glass does the same and becomes the
+  search field. A page, a second click, a click beside the list or Escape goes back to the icons.
+- **A list to go through** (`Glide`, `Sidebar`): the arrow keys only move the focus. Enter or a click opens a page.
 - **Everything to press**: when Tab reaches it, an outline comes closer until it is around it. Rows of a list have
   theirs inside and without a movement, as the arrow keys go through them quickly.
 - **A drop-down** (`choices`): the text of the button fades into the new one, its width goes along, and the arrow turns

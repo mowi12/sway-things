@@ -29,6 +29,7 @@
 //!   emoji to change, and pictures to pick one from.
 //! - [`reveal`](reveal()): scrolls to a row that was searched, and lets it stand out.
 //! - [`Code`]: the text of a file or a command, with its parts in color.
+//! - [`Sidebar`]: the pages of the app beside the one that is shown, as icons in a narrow window.
 //! - [`tip`] and [`ask`]: tooltips, keys, filters, empty places, and questions in their own window.
 //! - [`Busy`]: the ring of such a wait alone, beside a text.
 //! - [`tokens`] and [`style`]: the colors and sizes of the look, and its stylesheet.
@@ -68,6 +69,7 @@ mod ring;
 pub mod search;
 mod segments;
 pub mod shortcut;
+pub mod sidebar;
 mod slider;
 pub mod style;
 pub mod swap;
@@ -103,6 +105,7 @@ pub use reveal::reveal;
 pub use search::Search;
 pub use segments::Segments;
 pub use shortcut::Shortcut;
+pub use sidebar::Sidebar;
 pub use slider::Slider;
 pub use swap::Swap;
 pub use swatch::Swatch;

@@ -18,7 +18,13 @@ pub const ROOT: &str = "st-ui";
 const PRIORITY: u32 = gtk::STYLE_PROVIDER_PRIORITY_USER + 1;
 
 /// The names of the files with the rules, below `src/css/`, in their order.
-pub const FILES: [&str; 4] = ["base.css", "controls.css", "pickers.css", "message.css"];
+pub const FILES: [&str; 5] = [
+    "base.css",
+    "controls.css",
+    "pickers.css",
+    "message.css",
+    "sidebar.css",
+];
 
 /// The rules.
 const RULES: &str = concat!(
@@ -26,6 +32,7 @@ const RULES: &str = concat!(
     include_str!("css/controls.css"),
     include_str!("css/pickers.css"),
     include_str!("css/message.css"),
+    include_str!("css/sidebar.css"),
 );
 
 /// The stylesheet on a display.
