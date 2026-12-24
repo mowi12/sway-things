@@ -1726,6 +1726,7 @@ dependencies = [
 name = "sway-things-ui"
 version = "0.13.0"
 dependencies = [
+ "gio",
  "gtk4",
  "proptest",
  "sway-things-core",

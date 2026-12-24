@@ -17,4 +17,5 @@ gtk.workspace = true
 sway-things-core = { path = "../core" }
 
 [dev-dependencies]
+gio.workspace = true
 proptest.workspace = true

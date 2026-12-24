@@ -11,6 +11,10 @@ default:
 gui *args:
     cargo run --package sway-things-gui -- "$@"
 
+# Show every component of the app in every state; its stylesheets reload when they are saved
+gallery:
+    cargo run --package sway-things-ui --example gallery
+
 # Run the command line from source, e.g. `just cli doctor`
 [positional-arguments]
 cli *args:

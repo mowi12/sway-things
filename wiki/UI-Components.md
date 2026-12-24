@@ -49,7 +49,8 @@ widgets of their own.
 
 ## Controls that wait
 
-`crates/ui` holds the components of the app's own look. Pages don't use them yet.
+`crates/ui` holds the components of the app's own look. Pages don't use them yet: `just gallery` shows them in every
+state.
 
 - **Switch** (`sway_things_ui::Switch`): works like `gtk::Switch`, with `active` for what the user wants and `state` for
   what the system confirmed. A handler of `state-set` that returns `Propagation::Stop` answers later with `set_state`,
@@ -152,6 +153,7 @@ A control changes its shape instead of being swapped for another one. All of the
 - **Nothing here yet** (`tip::empty`): a large icon, what is missing and what to do about it.
 - **Question** (`ask::ask`): in a window of its own, only before something that can't be taken back. The button that
   does it is named after what it does. If it removes something, Enter cancels.
+- **Styled as GTK has them:** emoji chooser and header bar.
 
 ### Messages that unfold
 

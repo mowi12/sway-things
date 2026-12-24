@@ -251,7 +251,8 @@ The rules, in `crates/architecture/src/rules.rs`:
   around, the text view of a bar script), and an entry that no longer occurs fails its own test.
 - **R10, UI library** (`R10-ui-library`): `crates/ui` uses only what `UI_LIBRARY_USES` in `rules.rs` names of the other
   crates: `core::theme` and `core::command::color::Color`. A component takes plain values and reports what the user did,
-  the page does the rest. Its functions run on the main context, so R5 covers them like the GUI's.
+  the page does the rest. Its functions run on the main context, so R5 covers them like the GUI's. The gallery in
+  `crates/ui/examples/` isn't read by these tests: a component's code never lives there.
 
 **Ignored tests.** A test file under `crates/*/tests/` with an `#[ignore]` test must be named in a test array of
 `scripts/check-integration.sh`, which runs the ignored tests in the containers

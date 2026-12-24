@@ -63,7 +63,7 @@ under _planned_.
 | `crates/core` | – | no | Settings registry, state (load, merge, save, history), generators, sway config parser, conflict detection, IPC client, backends, typed sway command builders |
 | `crates/cli` | `sway-things` | no | The command line: settings (`get`, `set`, `reset`), `open`, `doctor`, `show-generated`, the hooks the generated config runs, and the commands of the pages that need no window ([Command Line](Command-Line.md)) |
 | `crates/gui` | `sway-things-gui` | yes | GTK4 application: shell, sidebar, search, rows built from the registry, custom pages |
-| `crates/ui` | – (dev only for now) | yes | The components of the app's own look, with their motion, colors and stylesheets. It takes plain values and uses only the color math of the core. No page uses it yet |
+| `crates/ui` | – (dev only for now) | yes | The components of the app's own look, with their motion, colors and stylesheets, and the gallery that shows them (`just gallery`). It takes plain values and uses only the color math of the core. No page uses it yet |
 | `crates/cli-docs` | – (dev only) | no | Writes the man pages and shell completions in `data/` from the clap definitions of the CLI and of the app's one argument |
 | `crates/architecture` | – (dev only) | no | The architecture tests: parses the sources of `core`, `ui`, `cli` and `gui` and checks the [layers](#layers-of-the-core) and cycles of their module graph ([Testing](Testing.md#architecture-tests)) |
 

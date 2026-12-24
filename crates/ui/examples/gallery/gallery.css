@@ -1,0 +1,70 @@
+/* SPDX-FileCopyrightText: 2026 Sway Things contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
+/* What the gallery adds to the look: the layout of a row with its message, and what stands for the
+ * pictures and the window of the app. */
+
+.st-ui .st-item {
+  padding: 0 var(--st-row-margin);
+}
+
+.st-ui .st-item > .st-row {
+  margin: 0;
+  padding: var(--st-row-height) 0;
+}
+
+/* The line ends before the edges of the card, while a color of the row reaches them. */
+.st-ui .st-item + .st-item > .st-row {
+  border-top: 1px solid var(--st-line);
+}
+
+/* In the place of pictures */
+.st-ui .picture {
+  min-height: 76px;
+  min-width: 120px;
+}
+
+.st-ui .picture-0 {
+  background-image: linear-gradient(160deg, #2b5876, #4e4376 55%, #e8a87c);
+}
+
+.st-ui .picture-1 {
+  background-image: linear-gradient(160deg, #134e5e, #71b280 55%, #f4e2a1);
+}
+
+.st-ui .picture-2 {
+  background-image: linear-gradient(160deg, #f2994a, #c94b4b 55%, #4b134f);
+}
+
+.st-ui .picture-3 {
+  background-image: linear-gradient(160deg, #dfe6ee, #a9bcd0 55%, #58748f);
+}
+
+.st-ui .picture-4 {
+  background-image: linear-gradient(160deg, #0f2027, #2c5364 55%, #7fb3c8);
+}
+
+.st-ui .picture-5 {
+  background-image: linear-gradient(160deg, #42275a, #734b6d 55%, #d9a7b0);
+}
+
+.st-ui .picture-6 {
+  background-image: linear-gradient(160deg, #556b2f, #a3b565 55%, #ece7b8);
+}
+
+.st-ui .picture-7 {
+  background-image: linear-gradient(160deg, #1c1c22, #3a3a46 55%, #8a8a9c);
+}
+
+/* A small window with the sidebar */
+
+.st-ui .sample-window {
+  background-color: var(--st-window);
+  border: 1px solid var(--st-line);
+  border-radius: var(--st-card-radius);
+}
+
+.st-ui .sample-window .st-sidebar {
+  padding: 10px;
+}

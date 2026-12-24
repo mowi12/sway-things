@@ -42,7 +42,7 @@ restating them. Keep it that way: a fact belongs in one place.
 │   ├── gui/         # `sway-things-gui`: gtk4-rs app, rows built from the registry, custom pages in src/widgets/;
 │   │                #   tests/gui/ and gui_pseudo.rs need a display and run in the sway containers
 │   ├── ui/          # components, motion and stylesheets of the app's own look, without access to settings or sway;
-│   │                #   not a default member yet, no page uses it
+│   │                #   examples/gallery/ shows them; not a default member yet, no page uses it
 │   ├── cli-docs/    # dev-only generator of data/man and data/completions; not a default member, never shipped
 │   └── architecture/
 │                    # dev-only architecture tests: layers, cycles, literals, stand-ins, baseline.toml; not a
@@ -78,6 +78,7 @@ All of these are safe on the host: none starts sway.
 
 | What | Command |
 | --- | --- |
+| See every component in every state | `just gallery` |
 | Run the app, run the CLI | `just gui`, `just cli ARGS` (`just cli doctor`) |
 | Tests that need no sway | `just test`; one crate or test: `cargo test -p sway-things-core NAME` (`-cli`, `-gui`, `-architecture`) |
 | Offline checks | `just lint` (fast, no tests), `just check` (everything safe here); one check: `scripts/check-<name>.sh` |

@@ -436,3 +436,56 @@
 .st-ui entry:disabled {
   opacity: 0.45;
 }
+
+/* A display on the arrangement */
+
+.st-ui .st-canvas {
+  background-color: var(--st-card);
+  border: var(--st-border) solid var(--st-edge);
+  border-radius: var(--st-card-radius);
+  padding: 24px;
+}
+
+.st-ui button.st-tile {
+  border-radius: var(--st-small-radius);
+  padding: 8px;
+}
+
+.st-ui button.st-tile:checked {
+  background-color: var(--st-selected);
+  box-shadow: inset 0 0 0 2px var(--st-ink);
+}
+
+.st-ui button.st-tile:checked:hover {
+  background-color: color-mix(in srgb, var(--st-selected) 60%, var(--st-pressed));
+}
+
+.st-ui button.st-tile:checked:active {
+  background-color: color-mix(in srgb, var(--st-selected) 15%, var(--st-pressed));
+}
+
+/* Off has to look off in every look: no surface, only an edge. */
+.st-ui button.st-tile.off {
+  background-color: transparent;
+  box-shadow: inset 0 0 0 1px var(--st-edge);
+  color: var(--st-dim);
+}
+
+.st-ui button.st-tile.off:hover {
+  box-shadow: inset 0 0 0 1px var(--st-dim);
+}
+
+.st-ui button.st-tile.off:active {
+  background-color: var(--st-hover);
+  box-shadow: inset 0 0 0 1px var(--st-dim);
+  color: var(--st-text);
+}
+
+.st-ui .st-number {
+  background-color: var(--st-card);
+  border-radius: 999px;
+  color: var(--st-text);
+  font-weight: 700;
+  min-width: 14px;
+  padding: 1px 6px;
+}

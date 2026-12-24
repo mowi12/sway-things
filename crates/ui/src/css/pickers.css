@@ -739,3 +739,27 @@ tooltip > box > .st-tip.st-appear {
   background-color: var(--st-hover);
   transform: scale(1.15);
 }
+
+/* The bar on top of a window */
+
+.st-ui headerbar,
+headerbar.st-ui {
+  all: unset;
+  background-color: var(--st-window);
+  color: var(--st-text);
+  min-height: 46px;
+  padding: 0 8px;
+}
+
+.st-ui headerbar windowcontrols > button {
+  background-color: transparent;
+  border-color: transparent;
+  border-radius: 999px;
+  min-height: 22px;
+  min-width: 22px;
+  padding: 3px;
+}
+
+.st-ui headerbar windowcontrols > button:hover {
+  background-color: var(--st-hover);
+}
