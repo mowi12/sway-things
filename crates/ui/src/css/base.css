@@ -35,6 +35,39 @@
   font-weight: 600;
 }
 
+/* The sidebar */
+
+.st-ui .st-sidebar {
+  background-color: var(--st-sidebar);
+  padding: 10px;
+}
+
+.st-ui list.st-nav {
+  all: unset;
+}
+
+.st-ui list.st-nav > row {
+  all: unset;
+  border-radius: var(--st-control-radius);
+  color: var(--st-text);
+  padding: 8px 10px;
+  transition: background-color var(--st-state);
+}
+
+.st-ui list.st-nav > row:hover {
+  background-color: var(--st-hover);
+}
+
+.st-ui list.st-nav > row:selected {
+  background-color: var(--st-selected);
+  font-weight: 600;
+}
+
+.st-ui list.st-nav > row:focus-visible {
+  outline: 2px solid var(--st-ink);
+  outline-offset: -2px;
+}
+
 /* A card with rows */
 
 .st-ui .st-card {

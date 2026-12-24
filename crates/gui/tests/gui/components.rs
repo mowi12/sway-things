@@ -8,11 +8,12 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use super::*;
+use gtk::glib::translate::IntoGlib as _;
 use sway_things_core::command::Color;
 use sway_things_ui::message::{Kind, Placement};
 use sway_things_ui::style::{ROOT, Sheet};
 use sway_things_ui::tokens::Wishes;
-use sway_things_ui::{Message, Segments, Switch, Unfold, WaitButton};
+use sway_things_ui::{Glide, Message, Pages, Segments, Switch, Unfold, WaitButton, tabs};
 
 /// Long enough for every movement to end.
 const ARRIVES: Duration = Duration::from_secs(5);
@@ -369,6 +370,96 @@ fn check_message_and_page() -> Outcome {
     Ok(())
 }
 
+/// Presses `key` for what listens to the keys of `widget` itself.
+fn press(widget: &impl IsA<gtk::Widget>, key: gtk::gdk::Key) {
+    let all = widget.as_ref().observe_controllers();
+    let keys = (0..all.n_items())
+        .filter_map(|index| all.item(index).and_downcast::<gtk::EventControllerKey>());
+    for keys in keys {
+        let none = gtk::gdk::ModifierType::empty();
+        let _: bool = keys.emit_by_name("key-pressed", &[&key.into_glib(), &0_u32, &none]);
+    }
+}
+
+/// The arrow keys go through the pages of a list without picking one.
+fn check_list_keys() -> Outcome {
+    let list = gtk::ListBox::new();
+    for name in ["One", "Two", "Three"] {
+        list.append(&gtk::Label::new(Some(name)));
+    }
+    let window = shown(&Glide::new(&list))?;
+    let row = |index| list.row_at_index(index).ok_or("  no row");
+    list.select_row(Some(&row(0)?));
+    row(0)?.grab_focus();
+    let index = || list.selected_row().map(|row| row.index());
+    for (key, now) in [
+        (gtk::gdk::Key::Down, 1),
+        (gtk::gdk::Key::End, 2),
+        (gtk::gdk::Key::Up, 1),
+    ] {
+        press(&list, key);
+        ensure(row(now)?.is_focus(), "the arrow doesn't go there")?;
+        ensure(index() == Some(0), "the arrow picks a page")?;
+    }
+    row(1)?.emit_activate();
+    ensure(index() == Some(1), "Enter doesn't pick the page")?;
+    window.destroy();
+    Ok(())
+}
+
+/// When a tab shows a page that ends below the area, it scrolls: to the end of the page, or as far
+/// as the tabs stay in view.
+fn check_tabs_scroll() -> Outcome {
+    let check = || {
+        let page = |height: i32| {
+            let page = gtk::Box::new(gtk::Orientation::Vertical, 0);
+            page.set_size_request(-1, height);
+            page
+        };
+        let sizes = [40, 200, 900].map(page);
+        let whole = tabs(&[
+            ("Low", sizes[0].upcast_ref()),
+            ("High", sizes[1].upcast_ref()),
+            ("Higher", sizes[2].upcast_ref()),
+        ]);
+        let column = gtk::Box::new(gtk::Orientation::Vertical, 0);
+        column.append(&page(250));
+        column.append(&whole);
+        let area = gtk::ScrolledWindow::builder()
+            .child(&column)
+            .height_request(400)
+            .build();
+        let window = shown(&area)?;
+        let (Some(bar), Some(pages)) = (
+            whole.first_child().and_downcast::<Segments>(),
+            whole.last_child().and_downcast::<Pages>(),
+        ) else {
+            return Err("  no tabs".to_owned());
+        };
+        for (index, all) in [(1, true), (0, true), (2, false)] {
+            bar.pick(index);
+            ensure(
+                run_until(ARRIVES, || !pages.is_moving()),
+                "the page never rests",
+            )?;
+            settle(&window)?;
+            let top = bar.compute_bounds(&area).ok_or("  no place")?.y();
+            let shown = pages.compute_bounds(&area).ok_or("  no place")?;
+            let end = shown.y() + shown.height();
+            let height = f32::from(i16::try_from(area.height()).unwrap_or(i16::MAX));
+            ensure(top >= 0.0, &format!("tab {index}: the tabs are at {top}"))?;
+            ensure(
+                (end <= height) == all,
+                &format!("tab {index}: the page ends at {end} of {height}"),
+            )?;
+        }
+        window.destroy();
+        Ok(())
+    };
+    check()?;
+    animated(check)
+}
+
 /// What unfolds below the area scrolls into view, unless the user looks at something else.
 fn check_unfold_scroll() -> Outcome {
     let check = || {
@@ -483,6 +574,14 @@ pub(crate) fn check_components() -> Vec<(String, Outcome)> {
         (
             "components: a message and its page".to_owned(),
             check_message_and_page(),
+        ),
+        (
+            "components: the keys of a list".to_owned(),
+            check_list_keys(),
+        ),
+        (
+            "components: tabs that scroll to a higher page".to_owned(),
+            check_tabs_scroll(),
         ),
         (
             "components: a part that unfolds into view".to_owned(),

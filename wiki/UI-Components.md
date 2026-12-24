@@ -68,6 +68,13 @@ widgets of their own.
 A control changes its shape instead of being swapped for another one. All of them jump without animations.
 
 - **Check box** (`Check`): the tick draws itself and runs out the same way.
+- **One of two or three** (`Segments`) and **tabs** (`tabs`): one highlight, or one line, stretches over to the next
+  one. The page of a tab (`Pages`) fades out before the next one fades in, and the height glides along. If the next page
+  ends below the visible area, the area scrolls along until all of it shows, with the tabs and their heading always in
+  view.
+- **Sidebar** (`Glide`): the same for the picked row of a list.
+- **What opens below the visible area** (`Unfold`, so sections and messages too): the area scrolls along until all of it
+  shows, with what it belongs to always in view. If that is out of view, the area stays where the user is.
 
 ### Messages that unfold
 

@@ -260,6 +260,20 @@ impl Segments {
         )
     }
 
+    /// The same as tabs, with a line below the picked one: see [`tabs`](crate::tabs()).
+    pub(crate) fn tabs(names: &[&str]) -> Self {
+        use gtk::prelude::*;
+        let tabs = Self::of(
+            names,
+            gtk::AccessibleRole::TabList,
+            gtk::AccessibleRole::Tab,
+        );
+        tabs.add_css_class("st-tabs");
+        tabs.set_halign(gtk::Align::Fill);
+        tabs.imp().packed.set(true);
+        tabs
+    }
+
     fn of(names: &[&str], role: gtk::AccessibleRole, each: gtk::AccessibleRole) -> Self {
         use gtk::prelude::*;
         let segments: Self = glib::Object::builder()

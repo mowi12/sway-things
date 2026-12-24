@@ -154,3 +154,38 @@
 .st-ui st-segments > button:checked {
   color: var(--st-on-fill);
 }
+
+/* Tabs: the same with a line below them (src/tabs.rs) */
+
+.st-ui st-segments.st-tabs {
+  background-color: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: inset 0 -1px 0 var(--st-line);
+}
+
+.st-ui st-segments.st-tabs > .st-highlight {
+  background-color: transparent;
+  border-radius: 0;
+  box-shadow: inset 0 -3px 0 var(--st-ink);
+  margin: 0;
+}
+
+.st-ui st-segments.st-tabs > button {
+  padding: 5px 14px 7px;
+}
+
+.st-ui st-segments.st-tabs > button:checked {
+  color: var(--st-text);
+}
+
+/* The sidebar, whose highlight glides (src/glide.rs) */
+
+.st-ui st-glide > .st-highlight {
+  background-color: var(--st-selected);
+  border-radius: var(--st-control-radius);
+}
+
+.st-ui st-glide > list.st-nav > row:selected {
+  background-color: transparent;
+}

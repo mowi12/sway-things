@@ -12,6 +12,8 @@
 //! - [`wait`]: what a control shows between a click and the answer of the system.
 //! - [`Switch`] and [`WaitButton`]: the controls that show such a wait.
 //! - [`Message`]: errors, warnings and notes. [`Unfold`] and [`Drain`] are the parts that move in it.
+//! - [`tabs`](tabs()) and [`Glide`]: tabs and the list of a sidebar, whose highlight glides.
+//!   [`Pages`] are what is below the tabs.
 //! - [`Busy`]: the ring of such a wait alone, beside a text.
 //! - [`tokens`] and [`style`]: the colors and sizes of the look, and its stylesheet.
 
@@ -21,12 +23,15 @@ mod busy;
 mod check;
 mod drain;
 mod follow;
+mod glide;
 pub mod message;
 pub mod motion;
+pub mod pages;
 mod ring;
 mod segments;
 pub mod style;
 mod switch;
+mod tabs;
 pub mod tokens;
 mod unfold;
 pub mod wait;
@@ -35,8 +40,11 @@ mod wait_button;
 pub use busy::Busy;
 pub use check::Check;
 pub use drain::Drain;
+pub use glide::Glide;
 pub use message::Message;
+pub use pages::Pages;
 pub use segments::Segments;
 pub use switch::Switch;
+pub use tabs::tabs;
 pub use unfold::Unfold;
 pub use wait_button::WaitButton;
