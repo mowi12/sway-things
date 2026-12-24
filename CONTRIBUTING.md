@@ -101,7 +101,7 @@ lock files not counted), look for a seam. This is not a limit: a change that onl
 
 ## Engineering rules (non-negotiable)
 
-Rules 1–7 protect users' systems; rules 8–12 keep the code base consistent and the supply chain safe. Details and
+Rules 1–7 protect users' systems; rules 8–13 keep the code base consistent and the supply chain safe. Details and
 reasons are in [wiki/Architecture.md](wiki/Architecture.md#security-model).
 
 1. **Never write a file Sway Things didn't create.** The only exceptions are official programmatic stores
@@ -162,6 +162,12 @@ reasons are in [wiki/Architecture.md](wiki/Architecture.md#security-model).
     ([Settings registry](wiki/Settings-Registry.md#settings-registry)).
 12. **Check commands live only in `scripts/`.** Workflows and the `justfile` call the scripts, never repeat a command
     (see [Checks](#checks)).
+13. **New components start in the gallery.** What a page shows for the first time, also a part that only one page uses,
+    is designed as a component in `crates/ui` and shown in the gallery (`just gallery`) in every state before a page
+    uses it. The maintainer approves it there. Both can be in the same pull request, the component in a commit before
+    the page. A setting whose row uses components that exist needs nothing new. A component that is changed is changed
+    in the gallery first too. The widgets from before the gallery in `crates/gui/src/widgets/` move over page by page
+    ([Component Gallery](wiki/UI-Gallery.md)).
 
 ## Checks
 
@@ -317,6 +323,8 @@ and committed. After changing a command, an argument or a help text in `crates/c
 
 - `just gui` starts the app from source, and `just cli ARGS` runs the command line (`just cli doctor`).
   `GTK_DEBUG=interactive` opens the GTK Inspector next to it, to explore the widget tree and try CSS live.
+- `just gallery` shows every component in every state. A new one is designed there first, see
+  [wiki/UI-Gallery.md](wiki/UI-Gallery.md).
 - The GUI tests check the window with every page for contrast in light and dark, the keyboard navigation, and the
   setting rows (one per setting, a change, a locked setting, a failed change). They need a display, so they run in the
   sway integration containers (`scripts/check-integration.sh --container all`). `scripts/gui-screenshots.sh` runs them

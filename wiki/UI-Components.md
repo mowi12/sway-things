@@ -50,7 +50,7 @@ widgets of their own.
 ## Controls that wait
 
 `crates/ui` holds the components of the app's own look. Pages don't use them yet: `just gallery` shows them in every
-state.
+state. A new component [starts there](UI-Gallery.md#from-the-idea-to-the-page) before a page uses it.
 
 - **Switch** (`sway_things_ui::Switch`): works like `gtk::Switch`, with `active` for what the user wants and `state` for
   what the system confirmed. A handler of `state-set` that returns `Propagation::Stop` answers later with `set_state`,

@@ -159,7 +159,8 @@
 - Our own CSS (`crates/gui/src/style.css`) covers structure only. Colors come from the GTK theme. Secondary text uses
   `.st-dim` (opacity 0.75) instead of the theme's `.dim-label` (0.55), which stays below 4.5:1 in GTK's own theme. The
   foundations, the shared components and their helpers, and the construction kits of dialogs, item rows, cards and
-  display stages are in [UI Components](UI-Components.md).
+  display stages are in [UI Components](UI-Components.md). The [Component Gallery](UI-Gallery.md) shows those of
+  `crates/ui`.
 - States that carry meaning (a display that is off on the canvas) are in `crates/gui/src/style-states.css`, loaded above
   the user's own `gtk.css` (`STYLE_PROVIDER_PRIORITY_USER + 1`), which otherwise styles every button alike.
 - Icons the themes don't have (the globe, code brackets and bug of the project links) are Lucide's, as symbolic SVGs in

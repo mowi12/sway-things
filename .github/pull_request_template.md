@@ -17,6 +17,7 @@ Either tick an item or cross it out (`~~like this~~`) and give a reason why it d
 - [ ] Every commit is a meaningful [Conventional Commit](https://github.com/mowi12/sway-things/blob/main/CONTRIBUTING.md#commit-messages), because each one lands on `main`
 - [ ] I have added tests (unit, golden files, integration) that prove my fix works or my feature behaves as intended
 - [ ] I have manually tested my changes on sway and/or SwayFX
+- [ ] New and changed components are in the gallery (`just gallery`) in every state, and were approved there before a page uses them
 - [ ] I have updated `wiki/` to describe the new state
 - [ ] I have updated `README.md` for user-facing changes
 - [ ] I have updated `AGENTS.md` if the structure, tooling or conventions changed
