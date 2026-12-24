@@ -877,7 +877,7 @@ st-page .st-bar-program .st-attention {
 
 /* The lanes of items */
 st-page .st-bar-lane {
-  padding: 0 8px;
+  padding: 0 6px;
 }
 
 st-page .st-bar-lane-columns > separator {

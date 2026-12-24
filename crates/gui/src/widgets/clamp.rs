@@ -95,18 +95,22 @@ mod imp {
                 .max(minimum)
         }
 
-        /// The margin on each side in `available`: a share of it, between the smallest and the
+        /// The margin on each side in `available`: it grows with the width, from the smallest to the
         /// largest margin.
         pub(super) fn margin(&self, available: i32) -> i32 {
             let (smallest, largest) = self.margins.get();
-            (available / super::MARGIN_SHARE).clamp(smallest, largest.max(smallest))
+            let wider = available - super::SMALLEST_MARGINS_AT;
+            (smallest + wider / super::MARGIN_SHARE).clamp(smallest, largest.max(smallest))
         }
     }
 }
 
-/// The margins are a 1/17 of the width, about 6 %: the largest margin on a window as wide as a
-/// third of a common laptop screen, less on a narrower one.
-const MARGIN_SHARE: i32 = 17;
+/// The width up to which the margins are the smallest: what the icons of the sidebar leave of a
+/// window as wide as a third of a common laptop screen.
+const SMALLEST_MARGINS_AT: i32 = 492;
+
+/// Each margin grows by a fifth of what the width is more than that.
+const MARGIN_SHARE: i32 = 5;
 
 glib::wrapper! {
     /// Gives its child the available width up to a maximum and centers it, so long lines stay
