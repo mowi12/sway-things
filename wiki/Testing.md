@@ -252,12 +252,19 @@ The rules, in `crates/architecture/src/rules.rs`:
 - **R10, UI library** (`R10-ui-library`): `crates/ui` uses only what `UI_LIBRARY_USES` in `rules.rs` names of the other
   crates: `core::theme` and `core::command::color::Color`. A component takes plain values and reports what the user did,
   the page does the rest. Its functions run on the main context, so R5 covers them like the GUI's. The gallery in
-  `crates/ui/examples/` isn't read by these tests: a component's code never lives there.
+  `crates/ui/examples/` isn't part of this graph: a component's code never lives there.
 
 **Ignored tests.** A test file under `crates/*/tests/` with an `#[ignore]` test must be named in a test array of
 `scripts/check-integration.sh`, which runs the ignored tests in the containers
 ([Integration Tests](Integration-Tests.md)); otherwise it would run nowhere. Not a rule of the graph and not in the
 baseline: `every_ignored_test_runs_in_the_integration_script` reads the script and the test files.
+
+**Gallery.** Every component of `crates/ui` must be in the [Component Gallery](UI-Gallery.md): `gallery.rs` builds a
+second graph, of the library and the gallery, and lists each public widget and function that the gallery neither uses by
+name nor through a component that has it inside. What only a component's own module makes, such as the glass that
+`loupe::pick` opens, is named in `SEEN_IN` with where it is seen, and an entry that is no longer needed fails too. The
+test can't tell whether every state is shown. It isn't in the baseline either: the gallery comes first, so there is
+nothing to repair later.
 
 **Resolver.** `crates/architecture/tests/resolver.rs` runs the module graph on small fixture crates: which paths become
 which edges.

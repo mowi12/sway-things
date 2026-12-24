@@ -71,7 +71,7 @@ impl Kind {
 }
 
 /// The parts of `text` to tell apart, by their bytes, in their order. What is in none is as usual.
-pub fn parts(text: &str, language: Language) -> Vec<(Range<usize>, Kind)> {
+fn parts(text: &str, language: Language) -> Vec<(Range<usize>, Kind)> {
     let mut parts = Vec::new();
     if language == Language::Plain {
         return parts;

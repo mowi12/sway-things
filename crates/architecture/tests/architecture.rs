@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! The architecture test: the rules of the module graph of `core`, `ui`, `cli` and `gui` (layers, front
-//! ends, cycles, literals, stand-ins, blocking calls) match the baseline in `baseline.toml`. Also: every
-//! test file with ignored tests is run by `scripts/check-integration.sh`.
+//! ends, cycles, literals, stand-ins, blocking calls) match the baseline in `baseline.toml`. Also: the
+//! gallery shows every component of `ui`, and every test file with ignored tests is run by `scripts/check-integration.sh`.
 //!
 //! Rewrite the baseline with `SWAY_THINGS_UPDATE_BASELINE=1 cargo test -p sway-things-architecture`,
 //! then give every new entry its reason; see `wiki/Testing.md`, "Architecture tests".
@@ -14,6 +14,7 @@ use std::path::{Path, PathBuf};
 
 use architecture::baseline::{self, Entry};
 use architecture::blocking::Analysis;
+use architecture::gallery;
 use architecture::graph::Graph;
 use architecture::rules::{self, Violation};
 use architecture::workspace;
@@ -165,6 +166,40 @@ fn every_call_the_component_rule_allows_occurs() {
          them",
         missing.join(", ")
     );
+}
+
+#[test]
+fn every_component_is_in_the_gallery() {
+    let graph = Graph::build(&workspace::gallery(&root())).unwrap();
+    let components = gallery::components(&graph);
+    assert!(
+        components
+            .iter()
+            .any(|component| component.name == "ui::switch::Switch"),
+        "found no components in crates/ui: {components:?}"
+    );
+    let missing = gallery::missing(&graph);
+    let mut report = String::new();
+    for component in &missing {
+        if !gallery::SEEN_IN
+            .iter()
+            .any(|(name, _)| *name == component.name)
+        {
+            pushln!(report, "{}: {}", component.location, component.name);
+        }
+    }
+    assert!(
+        report.is_empty(),
+        "the gallery doesn't show these components:\n\n{report}\nShow each in every state in \
+         crates/ui/examples/gallery/ before a page uses it (wiki/UI-Gallery.md). If no page takes it, make it \
+         `pub(crate)`"
+    );
+    for (name, _) in gallery::SEEN_IN {
+        assert!(
+            missing.iter().any(|component| component.name == *name),
+            "{name} of SEEN_IN in crates/architecture/src/gallery.rs is gone, or the gallery names it now: remove it"
+        );
+    }
 }
 
 #[test]

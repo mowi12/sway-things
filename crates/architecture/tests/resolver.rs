@@ -7,6 +7,7 @@ use std::collections::BTreeMap;
 
 use architecture::baseline::{self, Entry, PLACEHOLDER};
 use architecture::blocking::Analysis;
+use architecture::gallery;
 use architecture::graph::{Files, Graph, Unit};
 use architecture::rules;
 
@@ -401,6 +402,83 @@ fn a_front_end_may_use_the_values_of_the_sway_layer_but_not_its_client_or_the_se
             ),
             found(rules::FRONT_ENDS, "gui::watch", "core::ipc::Client"),
         ]
+    );
+    Ok(())
+}
+
+/// The components of `ui`, a library of `files`, that a gallery with the source `gallery` misses.
+fn missing_in(files: &[(&str, &str)], gallery: &str) -> Result<Vec<String>> {
+    let graph = Graph::build(&[
+        unit("ui", Some("sway_things_ui"), files),
+        unit("gallery", None, &[("lib.rs", gallery)]),
+    ])?;
+    Ok(gallery::missing(&graph)
+        .into_iter()
+        .map(|component| component.name)
+        .collect())
+}
+
+#[test]
+fn a_component_that_the_gallery_does_not_use_is_missing() -> Result {
+    let files = [
+        (
+            "lib.rs",
+            "mod switch; pub mod tip; pub mod tokens; mod track;\npub use switch::Switch;",
+        ),
+        (
+            "switch.rs",
+            "mod imp { use super::Switch; }\n\
+             glib::wrapper! { /// Docs.\n pub struct Switch(ObjectSubclass<imp::Switch>) @extends gtk::Widget; }",
+        ),
+        (
+            "tip.rs",
+            "pub fn chip() {}\npub fn keys() {}\nfn inner() {}\npub(crate) fn part() {}",
+        ),
+        ("tokens.rs", "pub fn css() {}"),
+        ("track.rs", "pub fn length() {}"),
+    ];
+    assert_eq!(
+        missing_in(&files, "fn main() {}")?,
+        ["ui::switch::Switch", "ui::tip::chip", "ui::tip::keys"]
+    );
+    // One function of a module doesn't stand for the others.
+    assert_eq!(
+        missing_in(
+            &files,
+            "use sway_things_ui::{Switch, tip::keys};\nfn main() { Switch::new(); keys(); }"
+        )?,
+        ["ui::tip::chip"]
+    );
+    Ok(())
+}
+
+#[test]
+fn a_component_inside_another_one_is_in_the_gallery() -> Result {
+    let files = [
+        (
+            "lib.rs",
+            "mod drain; mod message; pub mod tabs;\n\
+             pub use drain::Drain; pub use message::Message; pub use tabs::tabs;",
+        ),
+        (
+            "drain.rs",
+            "glib::wrapper! { pub struct Drain(ObjectSubclass<imp::Drain>); }",
+        ),
+        (
+            "message.rs",
+            "mod imp { use crate::Drain; fn f(_: Drain) {} }\n\
+             glib::wrapper! { pub struct Message(ObjectSubclass<imp::Message>); }",
+        ),
+        // It has the name of its module.
+        ("tabs.rs", "pub fn tabs() {}"),
+    ];
+    assert_eq!(
+        missing_in(&files, "use sway_things_ui::{Message, tabs};\nfn main() {}")?,
+        Vec::<String>::new()
+    );
+    assert_eq!(
+        missing_in(&files, "use sway_things_ui::Drain;\nfn main() {}")?,
+        ["ui::message::Message", "ui::tabs::tabs"]
     );
     Ok(())
 }
