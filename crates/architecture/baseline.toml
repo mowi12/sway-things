@@ -35,36 +35,6 @@ why = "GTK's own part in the colors of the look. The component takes its place w
 
 [[violation]]
 rule = "R8-components"
-from = "gui::widgets::region::clock"
-to = "gtk::Calendar"
-why = "GTK's own part in the colors of the look. The component takes its place with the other controls (#645)"
-
-[[violation]]
-rule = "R8-components"
-from = "gui::widgets::setting_row"
-to = "gtk::ColorDialogButton"
-why = "GTK's own part in the colors of the look. The component takes its place with the other controls (#645)"
-
-[[violation]]
-rule = "R8-components"
-from = "gui::widgets::setting_row"
-to = "gtk::FontDialog"
-why = "GTK's own part in the colors of the look. The component takes its place with the other controls (#645)"
-
-[[violation]]
-rule = "R8-components"
-from = "gui::widgets::setting_row::controls"
-to = "gtk::ColorDialog"
-why = "GTK's own part in the colors of the look. The component takes its place with the other controls (#645)"
-
-[[violation]]
-rule = "R8-components"
-from = "gui::widgets::setting_row::controls"
-to = "gtk::ColorDialogButton"
-why = "GTK's own part in the colors of the look. The component takes its place with the other controls (#645)"
-
-[[violation]]
-rule = "R8-components"
 from = "gui::widgets::shortcuts::editor"
 to = "gtk::Expander"
 why = "GTK's own part in the colors of the look. The component takes its place with the rows and sections (#647)"
@@ -74,30 +44,6 @@ rule = "R8-components"
 from = "gui::widgets::toast"
 to = "gtk::Revealer"
 why = "GTK's own part in the colors of the look. The component takes its place with the rows and sections (#647)"
-
-[[violation]]
-rule = "R8-components"
-from = "gui::widgets::wallpaper"
-to = "gtk::ColorDialog"
-why = "GTK's own part in the colors of the look. The component takes its place with the other controls (#645)"
-
-[[violation]]
-rule = "R8-components"
-from = "gui::widgets::wallpaper"
-to = "gtk::ColorDialogButton"
-why = "GTK's own part in the colors of the look. The component takes its place with the other controls (#645)"
-
-[[violation]]
-rule = "R8-components"
-from = "gui::widgets::wallpaper::colors"
-to = "gtk::ColorDialog"
-why = "GTK's own part in the colors of the look. The component takes its place with the other controls (#645)"
-
-[[violation]]
-rule = "R8-components"
-from = "gui::widgets::workspace_names"
-to = "gtk::EmojiChooser"
-why = "GTK's own part in the colors of the look. The component takes its place with the other controls (#645)"
 
 [[violation]]
 rule = "R8-components"

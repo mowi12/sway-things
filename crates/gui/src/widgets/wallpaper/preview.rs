@@ -16,7 +16,7 @@ use sway_things_core::sway_outputs::{Output, Rect};
 use sway_things_core::wallpaper::{self, Collection};
 
 use super::collections::describe;
-use super::colors::{color_of, rgba, solid};
+use super::colors::solid;
 use super::images::{own_size_into, set_frame_color, thumbnail_into, when_readable};
 use super::{FITS, Kind, Look, Ui, index_of};
 use crate::i18n::{msg, tr, trf};
@@ -72,7 +72,7 @@ impl Ui {
         // The fits in the middle below the preview, the color at the end.
         let controls = gtk::CenterBox::new();
         controls.set_center_widget(Some(&self.fits));
-        controls.set_end_widget(Some(&self.color));
+        controls.set_end_widget(Some(&self.color.button));
         card.append(&controls);
 
         let weak = Rc::downgrade(self);
@@ -101,12 +101,10 @@ impl Ui {
             }
         });
         let weak = Rc::downgrade(self);
-        self.color.connect_rgba_notify(move |button| {
+        self.color.connect_picked(move |color| {
             if let Some(ui) = weak.upgrade() {
-                if !ui.syncing.get() {
-                    ui.take_over();
-                    ui.set(COLOR, Value::Color(color_of(&button.rgba())));
-                }
+                ui.take_over();
+                ui.set(COLOR, Value::Color(color));
             }
         });
         card
@@ -338,7 +336,7 @@ impl Ui {
             };
             self.fits.show(FITS.iter().position(|(id, _)| *id == fill));
             self.fits.set_sensitive(!matches!(look, Look::Color));
-            self.color.set_rgba(&rgba(color));
+            self.color.show(color);
         });
         part("wallpaper current frame color", || set_frame_color(color));
     }

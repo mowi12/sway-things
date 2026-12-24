@@ -606,9 +606,9 @@ pub(crate) fn check_workspace_names() -> Outcome {
         devices == [Some("1".to_owned()), Some("2".to_owned())],
         &format!("  the rows are for {devices:?}"),
     )?;
-    let chooser = all::<gtk::EmojiChooser>(names.upcast_ref())
+    let chooser = all::<gtk::MenuButton>(names.upcast_ref())
         .into_iter()
-        .next()
+        .find_map(|button| button.popover().and_downcast::<gtk::EmojiChooser>())
         .ok_or_else(|| "  no emoji chooser".to_owned())?;
     chooser.emit_by_name::<()>("emoji-picked", &[&"\u{1f310}"]);
     wait_for_model(&fixture.model)?;

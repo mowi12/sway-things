@@ -40,6 +40,7 @@ mod page_header;
 mod page_view;
 mod pages;
 mod panes;
+mod pickers;
 mod place;
 pub(crate) mod placeholder;
 mod power;

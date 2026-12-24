@@ -57,7 +57,7 @@ pub(super) fn every_instance(model: &Model, setting: &Setting) -> Option<Value> 
     let every = sway_things_core::registry::Registry::builtin().get(setting.overrides()?)?;
     model.view(every, None).map(|view| view.value)
 }
-use self::controls::{color, control, number, show_value};
+use self::controls::{control, number, show_value};
 pub(crate) use self::indicators::tilde;
 use self::indicators::{conflict_line, note};
 use std::cell::RefCell;
@@ -68,7 +68,7 @@ use gtk::prelude::*;
 use gtk::subclass::prelude::*;
 use sway_things_core::outputs;
 use sway_things_core::paths::Layer;
-use sway_things_core::registry::{Font, Scope, Setting, Value};
+use sway_things_core::registry::{Scope, Setting, Value};
 use sway_things_ui::{Field, Slider, Switch, Toggle};
 
 use super::RowLayout;
@@ -76,6 +76,7 @@ use crate::i18n::{msg, tr, tr_rich};
 use crate::model::Model;
 use crate::style;
 use crate::widgets::message;
+use crate::widgets::pickers::{ColorPick, FontPick};
 
 /// The width of a slider when there is room, in pixels.
 const SLIDER_WIDTH: i32 = 200;
@@ -119,15 +120,14 @@ enum Control {
         dropdown: gtk::DropDown,
         ids: Vec<&'static str>,
     },
-    Color(gtk::ColorDialogButton),
+    Color(ColorPick),
     /// A text; `field` is `entry` with its outline.
     Text {
         entry: gtk::Entry,
         field: Field,
     },
-    /// A font description, shown as it is stored ("Adwaita Sans 11") in that font, and picked
-    /// with GTK's font dialog. GTK's own font button names a font that isn't installed "None".
-    Font(gtk::Button),
+    /// A font description, shown as it is stored ("Adwaita Sans 11") in that font.
+    Font(FontPick),
     /// A text picked from known values; a value that isn't one of them is added to the end.
     Pick {
         dropdown: gtk::DropDown,
@@ -148,8 +148,8 @@ impl Control {
             Self::Choice { dropdown, .. } | Self::Pick { dropdown, .. } => {
                 vec![dropdown.clone().upcast()]
             }
-            Self::Color(button) => vec![button.clone().upcast()],
-            Self::Font(button) => vec![button.clone().upcast()],
+            Self::Color(pick) => vec![pick.button.clone().upcast()],
+            Self::Font(pick) => vec![pick.button.clone().upcast()],
             Self::Text { field, .. } => vec![field.clone().upcast()],
             Self::None => Vec::new(),
         }
@@ -812,22 +812,18 @@ impl SettingRow {
                     }
                 ));
             }
-            Control::Color(button) => {
-                button.connect_rgba_notify(glib::clone!(
+            Control::Color(pick) => {
+                pick.connect_picked(glib::clone!(
                     #[weak(rename_to = row)]
                     self,
-                    move |button| {
-                        if let Some(color) = color(&button.rgba()) {
-                            row.send(Value::Color(color));
-                        }
-                    }
+                    move |color| row.send(Value::Color(color))
                 ));
             }
-            Control::Font(button) => {
-                button.connect_clicked(glib::clone!(
+            Control::Font(pick) => {
+                pick.connect_picked(glib::clone!(
                     #[weak(rename_to = row)]
                     self,
-                    move |button| row.pick_font(button)
+                    move |font| row.send(Value::Text(font.to_owned()))
                 ));
             }
             Control::Text { entry, .. } => {
@@ -997,43 +993,6 @@ impl SettingRow {
             item.set_selectable(why.is_none());
         });
         dropdown.set_list_factory(Some(&factory));
-    }
-
-    /// Opens GTK's font dialog at the font in effect and sends the font picked there.
-    fn pick_font(&self, button: &gtk::Button) {
-        let Some(label) = button.child().and_downcast::<gtk::Label>() else {
-            return;
-        };
-        let current = gtk::pango::FontDescription::from_string(&label.text());
-        let window = self.root().and_downcast::<gtk::Window>();
-        let dialog = gtk::FontDialog::new();
-        dialog.set_title(tr(self.setting().map_or(msg!("Font"), Setting::title)));
-        if self.setting().and_then(Setting::font) == Some(Font::Monospace) {
-            // The dialog lists families, or faces once one is picked.
-            dialog.set_filter(Some(&gtk::CustomFilter::new(|item| {
-                let family = match item.downcast_ref::<gtk::pango::FontFace>() {
-                    Some(face) => face.family(),
-                    None => match item.downcast_ref::<gtk::pango::FontFamily>() {
-                        Some(family) => family.clone(),
-                        None => return true,
-                    },
-                };
-                family.is_monospace()
-            })));
-        }
-        glib::spawn_future_local(glib::clone!(
-            #[weak(rename_to = row)]
-            self,
-            async move {
-                // Cancelling the dialog is an error too; nothing changes then.
-                if let Ok(font) = dialog
-                    .choose_font_future(window.as_ref(), Some(&current))
-                    .await
-                {
-                    row.send(Value::Text(font.to_str().to_string()));
-                }
-            }
-        ));
     }
 
     /// Sends the text of `entry` if it differs from the value in effect.

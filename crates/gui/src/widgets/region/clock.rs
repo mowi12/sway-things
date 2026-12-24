@@ -13,6 +13,7 @@ use sway_things_core::region::zones::{self, LocalTime};
 
 use crate::i18n::{msg, tr, trf};
 use crate::style;
+use crate::widgets::pickers;
 
 /// What the dialog calls with the date and time picked, once.
 type Picked = Rc<RefCell<Option<Box<dyn FnOnce(LocalTime)>>>>;
@@ -27,7 +28,7 @@ pub fn open(
     let (window, content) = super::dialog(parent, tr(msg!("Date & Time")), false);
 
     let now = zones::local_now(zone);
-    let calendar = gtk::Calendar::new();
+    let calendar = pickers::date_picker();
     if let Ok(date) = glib::DateTime::from_utc(
         i32::from(now.year),
         i32::from(now.month),
@@ -36,23 +37,16 @@ pub fn open(
         0,
         0.0,
     ) {
-        calendar.select_day(&date);
+        calendar.set_date(&date);
     }
-    calendar.update_property(&[gtk::accessible::Property::Label(tr(msg!("Date")))]);
     content.append(&calendar);
 
-    let hour = number(23, now.hour, tr(msg!("Hour")));
-    let minute = number(59, now.minute, tr(msg!("Minute")));
-    let time = gtk::Box::new(gtk::Orientation::Horizontal, 6);
-    time.set_halign(gtk::Align::Center);
-    let label = gtk::Label::new(Some(tr(msg!("Time"))));
-    label.add_css_class(style::DIM);
-    label.set_margin_end(6);
-    time.append(&label);
-    time.append(&hour);
-    time.append(&gtk::Label::new(Some(":")));
-    time.append(&minute);
-    content.append(&time);
+    let time = pickers::time(
+        u8::try_from(now.hour).unwrap_or(0),
+        u8::try_from(now.minute).unwrap_or(0),
+    );
+    content.append(&time.widget);
+    let (hour, minute) = (time.hour, time.minute);
 
     let note = gtk::Label::new(Some(&trf(
         msg!("In the time zone {zone}"),
@@ -84,7 +78,7 @@ pub fn open(
         #[weak]
         minute,
         move |_| {
-            let date = calendar.date();
+            let Some(date) = calendar.date() else { return };
             let time = LocalTime {
                 year: i16::try_from(date.year()).unwrap_or(1970),
                 month: i8::try_from(date.month()).unwrap_or(1),
@@ -99,21 +93,6 @@ pub fn open(
         }
     ));
     window.present();
-    calendar.grab_focus();
+    calendar.child_focus(gtk::DirectionType::TabForward);
     window
-}
-
-/// A spin button for 0 to `max`, at `value`, two digits wide, named `name`.
-fn number(max: i8, value: i8, name: &str) -> gtk::SpinButton {
-    let spin = gtk::SpinButton::with_range(0.0, f64::from(max), 1.0);
-    spin.set_value(f64::from(value));
-    spin.set_wrap(true);
-    spin.set_width_chars(2);
-    spin.set_orientation(gtk::Orientation::Vertical);
-    spin.update_property(&[gtk::accessible::Property::Label(name)]);
-    spin.connect_output(|spin| {
-        spin.set_text(&format!("{:02}", spin.value_as_int()));
-        glib::Propagation::Stop
-    });
-    spin
 }

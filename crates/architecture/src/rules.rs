@@ -177,18 +177,11 @@ pub const SIGN_ICONS: &[&str] = &[
 
 /// The calls outside [`COMPONENT_MODULES`] that [`COMPONENTS`] allows, each with its reason:
 /// module, method and why. They make something else than a label wrap.
-pub const COMPONENT_EXCEPTIONS: &[(&str, &str, &str)] = &[
-    (
-        "gui::widgets::region::clock",
-        "set_wrap",
-        "a spin button that wraps around from the last value to the first, not a label",
-    ),
-    (
-        "gui::widgets::bar::dialog",
-        "set_wrap_mode",
-        "the text view of a script, which wraps its lines like the editor it stands in for",
-    ),
-];
+pub const COMPONENT_EXCEPTIONS: &[(&str, &str, &str)] = &[(
+    "gui::widgets::bar::dialog",
+    "set_wrap_mode",
+    "the text view of a script, which wraps its lines like the editor it stands in for",
+)];
 
 /// The GTK controls that a component of the UI library stands in for, with that component. The GUI
 /// may name the first ones nowhere.

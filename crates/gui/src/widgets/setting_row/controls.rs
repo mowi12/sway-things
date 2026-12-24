@@ -3,17 +3,16 @@
 
 //! The control of a row: which widget a value type gets, the number control with the mark
 //! of its default, and how a value is shown in it.
-use std::str::FromStr;
 
 use gtk::glib;
 use gtk::prelude::*;
-use sway_things_core::command::Color;
-use sway_things_core::registry::{Kind, Registry, Setting, Value};
+use sway_things_core::registry::{Font, Kind, Registry, Setting, Value};
 use sway_things_ui::{Slider, Switch};
 
 use super::{Control, DIRECTIVES_KEY, SLIDER_MINIMUM_WIDTH};
 use crate::i18n::tr;
 use crate::model::Model;
+use crate::widgets::pickers::{ColorPick, FontPick};
 
 /// The control for the value type of `setting`, or `None` if it has none.
 pub(super) fn control(setting: &'static Setting) -> Option<Control> {
@@ -37,21 +36,10 @@ pub(super) fn control(setting: &'static Setting) -> Option<Control> {
                 ids: choices.iter().map(|choice| choice.id).collect(),
             }
         }
-        Kind::Color { alpha, .. } => {
-            let dialog = gtk::ColorDialog::new();
-            dialog.set_with_alpha(*alpha);
-            let button = gtk::ColorDialogButton::new(Some(dialog));
-            button.set_valign(gtk::Align::Center);
-            Control::Color(button)
-        }
+        Kind::Color { alpha, .. } => Control::Color(ColorPick::new(tr(setting.title()), *alpha)),
         Kind::Text { .. } if setting.font().is_some() => {
-            let label = gtk::Label::new(None);
-            label.set_ellipsize(gtk::pango::EllipsizeMode::End);
-            label.set_max_width_chars(28);
-            let button = gtk::Button::new();
-            button.set_child(Some(&label));
-            button.set_valign(gtk::Align::Center);
-            Control::Font(button)
+            let monospace = setting.font() == Some(Font::Monospace);
+            Control::Font(FontPick::new(tr(setting.title()), monospace))
         }
         Kind::Text { .. } => {
             let entry = gtk::Entry::new();
@@ -189,24 +177,8 @@ pub(super) fn show_value(control: &Control, setting: &Setting, value: &Value) {
                 }
             }
         }
-        (Control::Color(button), Value::Color(color)) => {
-            if let Ok(rgba) = gtk::gdk::RGBA::parse(color.to_string()) {
-                button.set_rgba(&rgba);
-            }
-        }
-        (Control::Font(button), Value::Text(text)) => {
-            if let Some(label) = button.child().and_downcast::<gtk::Label>() {
-                if label.text() != *text {
-                    label.set_text(text);
-                    // In the font itself, at the size of the label: the size is in the text.
-                    let mut font = gtk::pango::FontDescription::from_string(text);
-                    font.unset_fields(gtk::pango::FontMask::SIZE);
-                    let attributes = gtk::pango::AttrList::new();
-                    attributes.insert(gtk::pango::AttrFontDesc::new(&font));
-                    label.set_attributes(Some(&attributes));
-                }
-            }
-        }
+        (Control::Color(pick), Value::Color(color)) => pick.show(*color),
+        (Control::Font(pick), Value::Text(text)) => pick.show(text),
         (Control::Text { entry, .. }, Value::Text(text)) => {
             if entry.text() != *text {
                 entry.set_text(text);
@@ -248,28 +220,6 @@ pub(super) fn show_value(control: &Control, setting: &Setting, value: &Value) {
             setting.key()
         ),
     }
-}
-
-/// The color of `rgba`, with an alpha only if it isn't opaque.
-pub(super) fn color(rgba: &gtk::gdk::RGBA) -> Option<Color> {
-    #[expect(
-        clippy::cast_possible_truncation,
-        clippy::cast_sign_loss,
-        reason = "the channel is clamped to 0 ..= 255 first"
-    )]
-    let channel = |value: f32| (value.clamp(0.0, 1.0) * 255.0).round() as u8;
-    let (red, green, blue, alpha) = (
-        channel(rgba.red()),
-        channel(rgba.green()),
-        channel(rgba.blue()),
-        channel(rgba.alpha()),
-    );
-    let text = if alpha == 0xff {
-        format!("#{red:02x}{green:02x}{blue:02x}")
-    } else {
-        format!("#{red:02x}{green:02x}{blue:02x}{alpha:02x}")
-    };
-    Color::from_str(&text).ok()
 }
 
 /// Whether rows show the line of the sway config, as the preference `app.show_directives` says.

@@ -45,6 +45,7 @@ use crate::i18n::{Msg, msg, tr, trf};
 use crate::model::Model;
 use crate::model::measure::part;
 use crate::style;
+use crate::widgets::pickers::ColorPick;
 use crate::widgets::setting_row::tilde;
 use sway_things_core::participant::Done;
 
@@ -223,7 +224,7 @@ struct Ui {
     next: gtk::Button,
     use_default: gtk::Button,
     fits: Segments,
-    color: gtk::ColorDialogButton,
+    color: ColorPick,
     folder_button: gtk::MenuButton,
     chips: gtk::FlowBox,
     pictures: gtk::FlowBox,
@@ -295,14 +296,10 @@ impl Ui {
         let use_default = gtk::Button::with_label(tr(msg!("Use Default")));
         use_default.set_valign(gtk::Align::Center);
         let fits = segments(tr(msg!("Fit")), &FITS.each_ref().map(|(_, name)| tr(*name)));
-        let dialog = gtk::ColorDialog::new();
-        dialog.set_with_alpha(false);
-        let color = gtk::ColorDialogButton::new(Some(dialog));
-        color.set_valign(gtk::Align::Center);
-        color.set_tooltip_text(Some(tr(msg!("Background color"))));
-        color.update_property(&[gtk::accessible::Property::Label(tr(msg!(
-            "Background color"
-        )))]);
+        let color = ColorPick::new(tr(msg!("Background color")), false);
+        color
+            .button
+            .set_tooltip_text(Some(tr(msg!("Background color"))));
 
         let folder_button = gtk::MenuButton::new();
         let chips = gtk::FlowBox::new();

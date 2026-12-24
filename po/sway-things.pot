@@ -821,6 +821,7 @@ msgid "Needs power-profiles-daemon or tuned-ppd"
 msgstr ""
 
 #: crates/core/src/bar/catalog.rs crates/gui/src/widgets/bar/dialog.rs
+#: crates/gui/src/widgets/pickers.rs
 msgid "Format"
 msgstr ""
 
@@ -1271,7 +1272,7 @@ msgid "Command that prints the file"
 msgstr ""
 
 #: crates/core/src/bar/catalog.rs crates/core/src/registry/cursor.rs
-#: crates/gui/src/widgets/bar/mod.rs
+#: crates/gui/src/widgets/bar/mod.rs crates/gui/src/widgets/pickers.rs
 msgid "Size"
 msgstr ""
 
@@ -4540,7 +4541,7 @@ msgstr ""
 msgid "Sway’s focus color"
 msgstr ""
 
-#: crates/core/src/registry/app.rs
+#: crates/core/src/registry/app.rs crates/gui/src/widgets/pickers.rs
 msgid "Blue"
 msgstr ""
 
@@ -5453,6 +5454,7 @@ msgstr ""
 
 #: crates/core/src/registry/bar.rs crates/core/src/registry/lock_screen.rs
 #: crates/core/src/registry/look.rs crates/core/src/registry/notifications.rs
+#: crates/gui/src/widgets/pickers.rs
 #: crates/gui/src/widgets/power/lock_screen.rs
 msgid "Style"
 msgstr ""
@@ -5474,6 +5476,7 @@ msgid "shape"
 msgstr ""
 
 #: crates/core/src/registry/bar.rs crates/core/src/registry/windows.rs
+#: crates/gui/src/widgets/pickers.rs
 msgid "Opacity"
 msgstr ""
 
@@ -5528,7 +5531,6 @@ msgid "room"
 msgstr ""
 
 #: crates/core/src/registry/bar.rs crates/core/src/registry/notifications.rs
-#: crates/gui/src/widgets/setting_row.rs
 msgid "Font"
 msgstr ""
 
@@ -8539,7 +8541,7 @@ msgstr ""
 msgid "symbols"
 msgstr ""
 
-#: crates/core/src/registry/look.rs
+#: crates/core/src/registry/look.rs crates/gui/src/widgets/pickers.rs
 msgid "Fonts"
 msgstr ""
 
@@ -12794,7 +12796,7 @@ msgstr ""
 #: crates/gui/src/widgets/bluetooth/mod.rs crates/gui/src/widgets/dialog.rs
 #: crates/gui/src/widgets/environment/variables.rs
 #: crates/gui/src/widgets/network/dialogs.rs
-#: crates/gui/src/widgets/network/rows.rs
+#: crates/gui/src/widgets/network/rows.rs crates/gui/src/widgets/pickers.rs
 #: crates/gui/src/widgets/printers/details.rs
 #: crates/gui/src/widgets/printers/scan.rs crates/gui/src/widgets/region/mod.rs
 #: crates/gui/src/widgets/shortcuts/editor.rs
@@ -14628,7 +14630,7 @@ msgstr ""
 #: crates/gui/src/widgets/code_view.rs crates/gui/src/widgets/copy_block.rs
 #: crates/gui/src/widgets/page_view/about.rs
 #: crates/gui/src/widgets/page_view/checkup.rs
-#: crates/gui/src/widgets/welcome.rs
+#: crates/gui/src/widgets/pickers.rs crates/gui/src/widgets/welcome.rs
 msgid "Copied"
 msgstr ""
 
@@ -15298,7 +15300,7 @@ msgstr ""
 msgid "Show the password"
 msgstr ""
 
-#: crates/gui/src/widgets/fields.rs
+#: crates/gui/src/widgets/fields.rs crates/gui/src/widgets/pickers.rs
 msgid "Clear the search"
 msgstr ""
 
@@ -16839,6 +16841,159 @@ msgstr ""
 msgid "Settings can't be loaded"
 msgstr ""
 
+#: crates/gui/src/widgets/pickers.rs
+msgid "Red"
+msgstr ""
+
+#: crates/gui/src/widgets/pickers.rs
+msgid "Orange"
+msgstr ""
+
+#: crates/gui/src/widgets/pickers.rs
+msgid "Yellow"
+msgstr ""
+
+#: crates/gui/src/widgets/pickers.rs
+msgid "Green"
+msgstr ""
+
+#: crates/gui/src/widgets/pickers.rs
+msgid "Teal"
+msgstr ""
+
+#: crates/gui/src/widgets/pickers.rs
+msgid "Violet"
+msgstr ""
+
+#: crates/gui/src/widgets/pickers.rs
+msgid "Pink"
+msgstr ""
+
+#: crates/gui/src/widgets/pickers.rs
+msgid "White"
+msgstr ""
+
+#: crates/gui/src/widgets/pickers.rs
+msgid "Light gray"
+msgstr ""
+
+#: crates/gui/src/widgets/pickers.rs crates/gui/src/widgets/printers/scan.rs
+msgid "Gray"
+msgstr ""
+
+#: crates/gui/src/widgets/pickers.rs
+msgid "Dark gray"
+msgstr ""
+
+#: crates/gui/src/widgets/pickers.rs
+msgid "Night"
+msgstr ""
+
+#: crates/gui/src/widgets/pickers.rs
+msgid "Black"
+msgstr ""
+
+#: crates/gui/src/widgets/pickers.rs
+msgid "Sand"
+msgstr ""
+
+#: crates/gui/src/widgets/pickers.rs
+msgid "Brown"
+msgstr ""
+
+#: crates/gui/src/widgets/pickers.rs
+msgid "Shade"
+msgstr ""
+
+#: crates/gui/src/widgets/pickers.rs
+msgid "Hue"
+msgstr ""
+
+#: crates/gui/src/widgets/pickers.rs
+msgid "Code of the color"
+msgstr ""
+
+#: crates/gui/src/widgets/pickers.rs
+msgid "Back to the color from before"
+msgstr ""
+
+#: crates/gui/src/widgets/pickers.rs crates/gui/src/widgets/welcome.rs
+msgid "Copy"
+msgstr ""
+
+#: crates/gui/src/widgets/pickers.rs
+msgid "Pick from the screen"
+msgstr ""
+
+#: crates/gui/src/widgets/pickers.rs
+msgid "Zoom"
+msgstr ""
+
+#: crates/gui/src/widgets/pickers.rs
+msgid "Scroll to zoom"
+msgstr ""
+
+#: crates/gui/src/widgets/pickers.rs
+msgid "Nothing can be shown over the whole screen here"
+msgstr ""
+
+#: crates/gui/src/widgets/pickers.rs
+msgid "The picture of the screen can't be read"
+msgstr ""
+
+#: crates/gui/src/widgets/pickers.rs
+msgid "Search fonts"
+msgstr ""
+
+#: crates/gui/src/widgets/pickers.rs
+msgid "Smaller"
+msgstr ""
+
+#: crates/gui/src/widgets/pickers.rs
+msgid "Larger"
+msgstr ""
+
+#. TRANSLATORS: Shows a font: a sentence with as many different letters as possible.
+#: crates/gui/src/widgets/pickers.rs
+msgid "The quick brown fox jumps over the lazy dog"
+msgstr ""
+
+#: crates/gui/src/widgets/pickers.rs
+msgid "No font has this name"
+msgstr ""
+
+#: crates/gui/src/widgets/pickers.rs
+msgid "Before"
+msgstr ""
+
+#: crates/gui/src/widgets/pickers.rs
+msgid "After"
+msgstr ""
+
+#: crates/gui/src/widgets/pickers.rs
+msgid "Pick a month"
+msgstr ""
+
+#: crates/gui/src/widgets/pickers.rs
+msgid "Pick a year"
+msgstr ""
+
+#: crates/gui/src/widgets/pickers.rs
+msgid "Hour"
+msgstr ""
+
+#: crates/gui/src/widgets/pickers.rs
+msgid "Minute"
+msgstr ""
+
+#: crates/gui/src/widgets/pickers.rs
+msgid "Later"
+msgstr ""
+
+#: crates/gui/src/widgets/pickers.rs
+msgid "Earlier"
+msgstr ""
+
 #: crates/gui/src/widgets/placeholder.rs
 msgid "Not built yet"
 msgstr ""
@@ -17606,10 +17761,6 @@ msgid "Reading what the scanner can do…"
 msgstr ""
 
 #: crates/gui/src/widgets/printers/scan.rs
-msgid "Gray"
-msgstr ""
-
-#: crates/gui/src/widgets/printers/scan.rs
 msgid "Black and white"
 msgstr ""
 
@@ -17759,24 +17910,6 @@ msgid "Level unknown"
 msgstr ""
 
 #: crates/gui/src/widgets/region/clock.rs
-#: crates/gui/src/widgets/region/language.rs
-msgid "Date"
-msgstr ""
-
-#: crates/gui/src/widgets/region/clock.rs
-msgid "Hour"
-msgstr ""
-
-#: crates/gui/src/widgets/region/clock.rs
-msgid "Minute"
-msgstr ""
-
-#: crates/gui/src/widgets/region/clock.rs
-#: crates/gui/src/widgets/region/language.rs
-msgid "Time"
-msgstr ""
-
-#: crates/gui/src/widgets/region/clock.rs
 #, rust-format
 msgid "In the time zone {zone}"
 msgstr ""
@@ -17784,6 +17917,14 @@ msgstr ""
 #: crates/gui/src/widgets/region/clock.rs
 #: crates/gui/src/widgets/region/language.rs
 msgid "Set"
+msgstr ""
+
+#: crates/gui/src/widgets/region/language.rs
+msgid "Date"
+msgstr ""
+
+#: crates/gui/src/widgets/region/language.rs
+msgid "Time"
 msgstr ""
 
 #: crates/gui/src/widgets/region/language.rs
@@ -19308,10 +19449,6 @@ msgid "Use the Same Wallpaper"
 msgstr ""
 
 #: crates/gui/src/widgets/welcome.rs
-msgid "Copy"
-msgstr ""
-
-#: crates/gui/src/widgets/welcome.rs
 msgid "Copy the line"
 msgstr ""
 
@@ -19470,12 +19607,16 @@ msgid "No name"
 msgstr ""
 
 #: crates/gui/src/widgets/workspace_names.rs
-msgid "Put an emoji in front of the name"
+#, rust-format
+msgid "Choose an emoji for workspace {number}"
 msgstr ""
 
 #: crates/gui/src/widgets/workspace_names.rs
-#, rust-format
-msgid "Choose an emoji for workspace {number}"
+msgid "No Emoji"
+msgstr ""
+
+#: crates/gui/src/widgets/workspace_names.rs
+msgid "Put an emoji in front of the name"
 msgstr ""
 
 #: crates/gui/src/widgets/workspaces.rs

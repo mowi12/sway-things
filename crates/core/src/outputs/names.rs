@@ -55,6 +55,18 @@ pub fn offered(state: &State) -> u32 {
     placed.max(KEYED)
 }
 
+/// The icon `name` starts with ([`with_icon`]), if it does.
+pub fn icon_of(name: &str) -> Option<&str> {
+    let first = name.split_whitespace().next()?;
+    (!first.chars().any(char::is_alphanumeric)).then_some(first)
+}
+
+/// `name` without the icon it starts with.
+pub fn without_icon(name: &str) -> String {
+    let rest = icon_of(name).and_then(|icon| name.trim_start().strip_prefix(icon));
+    rest.unwrap_or(name).trim().to_owned()
+}
+
 /// `name` with `icon` in front, as the emoji button gives it: in place of the first word if
 /// that is an icon already (no letter or digit in it), else before the name with a space.
 pub fn with_icon(name: &str, icon: &str) -> String {
@@ -491,6 +503,16 @@ mod tests {
         assert_eq!(with_icon("\u{1f4e7} web", "\u{1f310}"), "\u{1f310} web");
         assert_eq!(with_icon("\u{1f4e7}", "\u{1f310}"), "\u{1f310}");
         assert_eq!(with_icon("2 code", "\u{1f310}"), "\u{1f310} 2 code");
+    }
+
+    #[test]
+    fn an_icon_is_found_and_taken_away() {
+        assert_eq!(icon_of("\u{1f310} web"), Some("\u{1f310}"));
+        assert_eq!(icon_of("web"), None);
+        assert_eq!(icon_of(""), None);
+        assert_eq!(without_icon("\u{1f310} web"), "web");
+        assert_eq!(without_icon("\u{1f310}"), "");
+        assert_eq!(without_icon("web mail"), "web mail");
     }
 
     #[test]
