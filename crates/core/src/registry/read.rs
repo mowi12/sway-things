@@ -81,10 +81,8 @@ pub(super) fn boolean(word: &str, current: bool) -> bool {
         .any(|word_true| word.eq_ignore_ascii_case(word_true))
     {
         true
-    } else if word.eq_ignore_ascii_case("toggle") {
-        !current
     } else {
-        false
+        word.eq_ignore_ascii_case("toggle") && !current
     }
 }
 
