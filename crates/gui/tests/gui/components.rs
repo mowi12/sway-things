@@ -26,8 +26,8 @@ use sway_things_ui::tile;
 use sway_things_ui::tokens::Wishes;
 use sway_things_ui::{
     Check, Code, ColorPicker, DatePicker, Field, FontPicker, Glide, Glyph, Message, Meter, Pages,
-    Password, Search, Segments, Shortcut, Sidebar, Slider, Swap, Unfold, WaitButton, choices,
-    copy_button, glyph, reveal, tabs,
+    Password, Scene, Search, Segments, Shortcut, Sidebar, Slider, Swap, Unfold, WaitButton,
+    choices, copy_button, glyph, reveal, tabs,
 };
 
 /// Long enough for every movement to end.
@@ -1335,6 +1335,35 @@ fn check_sidebar() -> Outcome {
     Ok(())
 }
 
+/// A page comes in and the one before is gone at once. Going back while it is on its way works, and
+/// a page keeps its place, so what is on it has the focus at once.
+fn check_scene() -> Outcome {
+    animated(|| {
+        let pages = ["One", "Two"].map(gtk::Button::with_label);
+        let scene = Scene::default();
+        scene.change_to(&pages[0]);
+        let window = shown(&scene)?;
+        ensure(!scene.is_moving(), "the first page moves")?;
+        scene.change_to(&pages[1]);
+        ensure(scene.is_moving(), "the second page doesn't come in")?;
+        ensure(pages[0].parent().is_none(), "the first page stays")?;
+        ensure(pages[1].grab_focus(), "it can't have the focus yet")?;
+        scene.change_to(&pages[0]);
+        ensure(
+            scene.page().as_ref() == Some(pages[0].upcast_ref()) && pages[1].parent().is_none(),
+            "going back at once doesn't work",
+        )?;
+        let place = |page: &gtk::Button| page.compute_bounds(&scene).map(|place| place.y());
+        settle(&window)?;
+        ensure(place(&pages[0]) == Some(0.0), "it isn't at its place")?;
+        ensure(run_until(ARRIVES, || !scene.is_moving()), "it never rests")?;
+        scene.change_to(&pages[0]);
+        ensure(!scene.is_moving(), "the page that shows comes in again")?;
+        window.destroy();
+        Ok(())
+    })
+}
+
 /// Presses `key` for what listens to the keys of `widget` itself.
 fn press(widget: &impl IsA<gtk::Widget>, key: gtk::gdk::Key) {
     let all = widget.as_ref().observe_controllers();
@@ -1913,6 +1942,7 @@ pub(crate) fn check_components() -> Vec<(String, Outcome)> {
             "components: the sidebar".to_owned(),
             animated(check_sidebar),
         ),
+        ("components: a page that comes in".to_owned(), check_scene()),
         ("components: Enter in a field".to_owned(), check_taken()),
         (
             "components: the keys of a list".to_owned(),

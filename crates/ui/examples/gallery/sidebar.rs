@@ -6,7 +6,7 @@
 use gtk::glib;
 use gtk::prelude::*;
 use sway_things_ui::sidebar::Group;
-use sway_things_ui::{Search, Segments, Sidebar, Switch};
+use sway_things_ui::{Scene, Search, Segments, Sidebar, Switch};
 
 use super::find::name_of;
 use super::item::{card, content, label, row};
@@ -45,23 +45,29 @@ const GROUPS: [(&str, &str, &[&str]); 6] = [
     ),
 ];
 
-/// A page with a title that changes.
-fn sample_page() -> (gtk::Box, gtk::Label) {
-    let title = label("Mouse & Touchpad", "st-title");
-    let rows = ["Natural scrolling", "Tap to click", "Left-handed"].map(|name| {
-        let switch = Switch::new();
-        switch.set_active(name != "Left-handed");
-        row(name, "", "", &switch)
-    });
+/// A page called `name` with some rows.
+fn sample_page(name: &str) -> gtk::Box {
+    let rows = ["Natural scrolling", "Tap to click", "Left-handed"];
+    // Not the same on every page, so that a change shows.
+    let count = 1 + name.len() % rows.len();
+    let rows: Vec<_> = rows
+        .into_iter()
+        .take(count)
+        .map(|name| {
+            let switch = Switch::new();
+            switch.set_active(name != "Left-handed");
+            row(name, "", "", &switch)
+        })
+        .collect();
     let page = gtk::Box::new(gtk::Orientation::Vertical, 16);
     page.set_hexpand(true);
     page.set_margin_top(16);
     page.set_margin_bottom(16);
     page.set_margin_start(16);
     page.set_margin_end(16);
-    page.append(&title);
+    page.append(&label(name, "st-title"));
     page.append(&card(&rows));
-    (page, title)
+    page
 }
 
 /// Lists the pages whose names hold `wanted`.
@@ -93,7 +99,8 @@ fn place_of(name: &str) -> Option<(usize, usize)> {
 
 /// The column of icons that spreads out into the list, in a window whose width can be changed.
 fn sample() -> gtk::Box {
-    let (page, title) = sample_page();
+    let scene = Scene::default();
+    scene.change_to(&sample_page("Mouse & Touchpad"));
     let texts = [
         "Search settings",
         "Try “wallpaper”",
@@ -105,7 +112,7 @@ fn sample() -> gtk::Box {
     found.add_css_class("st-nav");
     found.set_selection_mode(gtk::SelectionMode::None);
     let groups = GROUPS.map(|(icon, name, pages)| Group { icon, name, pages });
-    let sidebar = Sidebar::new(&groups, &search, &found, &page, 720);
+    let sidebar = Sidebar::new(&groups, &search, &found, &scene, 720);
     search.entry().connect_changed(glib::clone!(
         #[weak]
         found,
@@ -137,7 +144,7 @@ fn sample() -> gtk::Box {
     ));
     sidebar.connect_picked(move |_, group, page| {
         let name = GROUPS.get(group).and_then(|(_, _, pages)| pages.get(page));
-        title.set_label(name.copied().unwrap_or_default());
+        scene.change_to(&sample_page(name.copied().unwrap_or_default()));
     });
     sidebar.set_vexpand(true);
     let window = gtk::Box::new(gtk::Orientation::Vertical, 0);
@@ -165,7 +172,7 @@ pub fn page() -> gtk::Box {
     let content = content();
     content.append(&label("Sidebar", "st-title"));
     content.append(&label(
-        "In a window of half a screen, click an icon or the glass. The icon stays under the pointer as the heading of its group.",
+        "In a window of half a screen, click an icon or the glass. The icon stays under the pointer as the heading of its group. The page you pick fades in.",
         "st-dim",
     ));
     content.append(&sample());
