@@ -30,7 +30,7 @@ use crate::i18n::{msg, tr, trf};
 use crate::style;
 use crate::widgets::list::{heading, hint, list_row, plain_row, row, section};
 use crate::widgets::live::follow_changes;
-use crate::widgets::message;
+use crate::widgets::problem::Problem;
 
 /// How long to collect a burst of changes before reading the snapshot again.
 const THROTTLE: Duration = Duration::from_millis(100);
@@ -62,6 +62,7 @@ struct StreamRow {
     name: gtk::Label,
     detail: gtk::Label,
     volume: VolumeControl,
+    problem: Problem,
 }
 
 /// A row of a sound card with its profiles.
@@ -71,6 +72,7 @@ struct CardRow {
     choice: gtk::DropDown,
     /// The profile names in the order of the drop-down.
     profiles: RefCell<Vec<String>>,
+    problem: Problem,
 }
 
 /// The device choice, connector choice and volume of the outputs or the inputs.
@@ -87,6 +89,20 @@ struct Side {
     port_names: RefCell<Vec<String>>,
     volume_row: gtk::ListBoxRow,
     volume: std::cell::OnceCell<VolumeControl>,
+    /// What went wrong with the device, the connector and the volume, each below its row.
+    device_problem: Problem,
+    port_problem: Problem,
+    volume_problem: Problem,
+}
+
+impl Side {
+    fn problems(&self) -> [&Problem; 3] {
+        [
+            &self.device_problem,
+            &self.port_problem,
+            &self.volume_problem,
+        ]
+    }
 }
 
 mod imp {
@@ -99,6 +115,7 @@ mod imp {
     use sway_things_core::sound::{Snapshot, Sound};
 
     use super::{CardRow, Side, StreamRow};
+    use crate::widgets::problem::Problem;
 
     #[derive(Default)]
     pub struct SoundPage {
@@ -122,7 +139,8 @@ mod imp {
         pub cards_box: gtk::Box,
         pub cards: gtk::ListBox,
         pub(super) card_rows: RefCell<HashMap<u32, CardRow>>,
-        pub error: gtk::Label,
+        /// Why the program of the "Advanced…" button didn't start, at the top.
+        pub(super) tool_problem: Problem,
         pub sound: RefCell<Option<Sound>>,
         pub snapshot: RefCell<Option<Snapshot>>,
         /// Whether volume sliders go above 100 %.
@@ -305,14 +323,19 @@ impl SoundPage {
         self.imp().missing.is_visible()
     }
 
-    /// The text of the error under the controls; empty without one. For tests.
+    /// What the page says went wrong, the first of the rows that say so; empty without one. For
+    /// tests.
     pub fn error_text(&self) -> String {
-        let error = &self.imp().error;
-        if error.is_visible() {
-            error.text().to_string()
-        } else {
-            String::new()
-        }
+        let imp = self.imp();
+        let (streams, cards) = (imp.streams.borrow(), imp.card_rows.borrow());
+        std::iter::once(&imp.tool_problem)
+            .chain(imp.output.problems())
+            .chain(imp.input.problems())
+            .chain(streams.values().map(|row| &row.problem))
+            .chain(cards.values().map(|row| &row.problem))
+            .map(Problem::text)
+            .find(|text| !text.is_empty())
+            .unwrap_or_default()
     }
 
     /// Lays out the widgets.
@@ -325,6 +348,8 @@ impl SoundPage {
         imp.missing.set_visible(false);
         imp.controls.set_visible(false);
         imp.controls.set_orientation(gtk::Orientation::Vertical);
+        let top = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+        imp.controls.append(&imp.tool_problem.below(&top, self));
 
         self.build_side(true);
         self.build_side(false);
@@ -356,11 +381,6 @@ impl SoundPage {
         imp.cards_box.append(&imp.cards);
         imp.cards_box.set_visible(false);
         imp.controls.append(&imp.cards_box);
-
-        imp.error.set_visible(false);
-        let error = message::wrap(message::Kind::Error, &imp.error);
-        error.set_margin_top(8);
-        imp.controls.append(&error);
     }
 
     /// The section of the outputs (`output`) or the inputs.
@@ -404,11 +424,13 @@ impl SoundPage {
         });
         let subtitle = gtk::Label::new(Some(device_hint));
         subtitle.add_css_class(style::DIM);
-        side.list.append(&list_row(&row(
+        let line = row(
             &gtk::Label::new(Some(device)),
             &subtitle,
             &[side.choice.upcast_ref()],
-        )));
+        );
+        side.list
+            .append(&list_row(&side.device_problem.below(&line, &side.choice)));
 
         side.ports.set_valign(gtk::Align::Center);
         shorten_names(&side.ports);
@@ -422,11 +444,13 @@ impl SoundPage {
         });
         let port_hint = gtk::Label::new(Some(tr(msg!("Like speakers or headphones"))));
         port_hint.add_css_class(style::DIM);
-        side.port_row.set_child(Some(&row(
+        let line = row(
             &gtk::Label::new(Some(tr(msg!("Connector")))),
             &port_hint,
             &[side.ports.upcast_ref()],
-        )));
+        );
+        side.port_row
+            .set_child(Some(&side.port_problem.below(&line, &side.ports)));
         plain_row(&side.port_row);
         side.port_row.set_visible(false);
         side.list.append(&side.port_row);
@@ -438,23 +462,24 @@ impl SoundPage {
             tr(msg!("Mute input"))
         };
         control.set_names(volume_name, mute_name);
-        self.connect_device_volume(&control, output);
+        self.connect_device_volume(&control, output, &side.volume_problem);
         let line = gtk::Box::new(gtk::Orientation::Horizontal, 12);
         let label = gtk::Label::new(Some(tr(msg!("Volume"))));
         label.set_xalign(0.0);
         line.append(&label);
         line.append(control.widget());
-        side.volume_row.set_child(Some(&line));
+        side.volume_row
+            .set_child(Some(&side.volume_problem.below(&line, control.slider())));
         plain_row(&side.volume_row);
         side.list.append(&side.volume_row);
         crate::cell::init(&side.volume, control);
     }
 
     /// Sends the volume and mute of the output (`output`) or input shown, from `control`.
-    fn connect_device_volume(&self, control: &VolumeControl, output: bool) {
-        let weak = self.downgrade();
+    fn connect_device_volume(&self, control: &VolumeControl, output: bool, problem: &Problem) {
+        let (weak, about) = (self.downgrade(), problem.clone());
         let level = std::rc::Rc::new(move |level: f64| {
-            let weak = weak.clone();
+            let (weak, about) = (weak.clone(), about.clone());
             let sent: std::pin::Pin<Box<dyn Future<Output = ()>>> = Box::pin(async move {
                 let Some((sound, device)) = weak.upgrade().and_then(|page| page.device(output))
                 else {
@@ -466,13 +491,18 @@ impl SoundPage {
                 } else {
                     sound.set_input_volume(device.index, &volume).await
                 };
-                report(&weak, result, msg!("The volume wasn’t changed: {error}"));
+                report(
+                    &weak,
+                    &about,
+                    result,
+                    msg!("The volume wasn’t changed: {error}"),
+                );
             });
             sent
         });
-        let weak = self.downgrade();
+        let (weak, about) = (self.downgrade(), problem.clone());
         let muted = std::rc::Rc::new(move |muted: bool| {
-            let weak = weak.clone();
+            let (weak, about) = (weak.clone(), about.clone());
             let sent: std::pin::Pin<Box<dyn Future<Output = ()>>> = Box::pin(async move {
                 let Some((sound, device)) = weak.upgrade().and_then(|page| page.device(output))
                 else {
@@ -483,7 +513,12 @@ impl SoundPage {
                 } else {
                     sound.set_input_muted(device.index, muted).await
                 };
-                report(&weak, result, msg!("The mute wasn’t changed: {error}"));
+                report(
+                    &weak,
+                    &about,
+                    result,
+                    msg!("The mute wasn’t changed: {error}"),
+                );
             });
             sent
         });
@@ -590,13 +625,6 @@ impl SoundPage {
         imp.missing.set_visible(true);
     }
 
-    /// Shows `message` under the controls, or hides it when empty.
-    fn show_error(&self, message: &str) {
-        let error = &self.imp().error;
-        error.set_text(message);
-        error.set_visible(!message.is_empty());
-    }
-
     /// Switches the default output (`output`) or input to the one chosen.
     fn device_chosen(&self, output: bool) {
         let imp = self.imp();
@@ -620,6 +648,7 @@ impl SoundPage {
                     sound.set_default_input(&name).await
                 }
             },
+            &side.device_problem,
             msg!("The device wasn’t switched: {error}"),
         );
     }
@@ -645,6 +674,7 @@ impl SoundPage {
                     sound.set_input_port(device.index, &port).await
                 }
             },
+            &side.port_problem,
             msg!("The connector wasn’t switched: {error}"),
         );
     }
@@ -655,40 +685,54 @@ impl SoundPage {
         if imp.updating.get() {
             return;
         }
-        let profile = imp.card_rows.borrow().get(&index).and_then(|row| {
-            usize::try_from(position)
-                .ok()
-                .and_then(|position| row.profiles.borrow().get(position).cloned())
+        let picked = imp.card_rows.borrow().get(&index).and_then(|row| {
+            let profile = row
+                .profiles
+                .borrow()
+                .get(usize::try_from(position).ok()?)
+                .cloned()?;
+            Some((profile, row.problem.clone()))
         });
-        let (Some(profile), Some(sound)) = (profile, imp.sound.borrow().clone()) else {
+        let (Some((profile, problem)), Some(sound)) = (picked, imp.sound.borrow().clone()) else {
             return;
         };
         self.run(
             async move { sound.set_card_profile(index, &profile).await },
+            &problem,
             msg!("The profile wasn’t switched: {error}"),
         );
     }
 
     /// Starts `tool`.
     fn open_advanced(&self, tool: Tool) {
+        let problem = &self.imp().tool_problem;
         match tool.launch() {
             Ok(child) => {
+                problem.clear();
                 // Waiting reaps it once it ends, so it doesn't stay behind as a zombie.
                 glib::spawn_future_local(sway_things_core::child::reap(child));
             }
-            Err(error) => self.show_error(&trf(
-                msg!("{tool} can’t be started: {error}"),
-                &[("tool", &tool.program), ("error", &error)],
-            )),
+            Err(error) => problem.say(
+                &trf(
+                    msg!("{tool} can’t be started: {error}"),
+                    &[("tool", &tool.program), ("error", &error)],
+                )
+                .into(),
+            ),
         }
     }
 
-    /// Runs `action`, showing its error with `failure`.
-    fn run(&self, action: impl Future<Output = Result<(), Error>> + 'static, failure: Msg) {
-        let weak = self.downgrade();
+    /// Runs `action`, showing its error with `failure` at `problem`, the place below its row.
+    fn run(
+        &self,
+        action: impl Future<Output = Result<(), Error>> + 'static,
+        problem: &Problem,
+        failure: Msg,
+    ) {
+        let (weak, problem) = (self.downgrade(), problem.clone());
         glib::spawn_future_local(async move {
             let result = action.await;
-            report(&weak, result, failure);
+            report(&weak, &problem, result, failure);
         });
     }
 
@@ -761,15 +805,20 @@ async fn refresh(page: &glib::WeakRef<SoundPage>, sound: &Sound) -> bool {
     true
 }
 
-/// Shows the error of `result` on the page with `failure`, or clears an earlier one.
-fn report(page: &glib::WeakRef<SoundPage>, result: Result<(), Error>, failure: Msg) {
+/// Shows the error of `result` at `problem` with `failure`, or clears an earlier one.
+fn report(
+    page: &glib::WeakRef<SoundPage>,
+    problem: &Problem,
+    result: Result<(), Error>,
+    failure: Msg,
+) {
     let Some(page) = page.upgrade() else {
         return;
     };
     match result {
-        Ok(()) => page.show_error(""),
+        Ok(()) => problem.clear(),
         Err(error) => {
-            page.show_error(&trf(failure, &[("error", &error.text().translated())]));
+            problem.say(&trf(failure, &[("error", &error.text().translated())]).into());
             // A refused choice gives way to what the server has.
             page.render();
         }
