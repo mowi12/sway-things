@@ -12,6 +12,7 @@
 //! - [`wait`]: what a control shows between a click and the answer of the system.
 //! - [`Switch`] and [`WaitButton`]: the controls that show such a wait.
 //! - [`Message`]: errors, warnings and notes. [`Unfold`] and [`Drain`] are the parts that move in it.
+//! - [`Check`], [`Segments`] and [`Meter`]: choices, and how far a task is.
 //! - [`Password`]: a password whose dots can be counted.
 //! - [`tabs`](tabs()) and [`Glide`]: tabs and the list of a sidebar, whose highlight glides.
 //!   [`Pages`] are what is below the tabs.
@@ -32,6 +33,7 @@ mod follow;
 mod glide;
 pub mod glyph;
 pub mod message;
+pub mod meter;
 pub mod motion;
 pub mod number;
 mod outline;
@@ -57,6 +59,7 @@ pub use field::Field;
 pub use glide::Glide;
 pub use glyph::Glyph;
 pub use message::Message;
+pub use meter::Meter;
 pub use pages::Pages;
 pub use password::Password;
 pub use segments::Segments;

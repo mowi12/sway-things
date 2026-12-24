@@ -310,6 +310,45 @@
   border-spacing: 6px;
 }
 
+/* How far, with the value as a part of it (src/meter.rs) */
+
+.st-ui st-meter {
+  min-height: 24px;
+}
+
+.st-ui st-meter > .st-line,
+.st-ui st-meter > .st-fill {
+  border-radius: 999px;
+  min-height: 6px;
+}
+
+.st-ui st-meter > .st-line {
+  background-color: var(--st-track);
+}
+
+.st-ui st-meter > .st-fill,
+.st-ui st-meter > label {
+  background-color: var(--st-ring);
+}
+
+.st-ui st-meter > label {
+  border-radius: 999px;
+  color: var(--st-ring-text);
+  font-feature-settings: "tnum";
+  font-size: 0.92em;
+  font-weight: 600;
+  padding: 0 9px;
+}
+
+.st-ui st-meter.low > .st-fill,
+.st-ui st-meter.low > label {
+  background-color: var(--st-warning);
+}
+
+.st-ui st-meter.low > label {
+  color: var(--st-warning-text);
+}
+
 /* A number with buttons that are easy to tell from it (src/number.rs) */
 
 .st-ui .st-number-field {

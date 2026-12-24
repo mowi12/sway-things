@@ -75,6 +75,7 @@ A control changes its shape instead of being swapped for another one. All of the
 - **Sidebar** (`Glide`): the same for the picked row of a list.
 - **Number** (`number`): a field with _less_ and _more_ side by side at its end. They go on while they are held and stop
   at the limits. The arrow keys and scrolling work as in GTK's field, so Tab stops only there.
+- **Amount and progress** (`Meter`): the text travels on a tag from one edge at 0 to the other at 100.
 - **Password** (`Password`): dots that pop in, glide along with the text and are counted at the end. Toward an edge they
   get smaller, step by step with how many more are behind it. The text stays in GTK's own entry with its protected
   memory. Only its length is read. When the eye opens, the dots fade out and the letters fade in. `set_needed` shows a

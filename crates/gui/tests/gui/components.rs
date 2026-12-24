@@ -16,8 +16,8 @@ use sway_things_ui::number::{Names, number};
 use sway_things_ui::style::{ROOT, Sheet};
 use sway_things_ui::tokens::Wishes;
 use sway_things_ui::{
-    Glide, Glyph, Message, Pages, Password, Segments, Slider, Switch, Unfold, WaitButton, glyph,
-    tabs,
+    Check, Glide, Glyph, Message, Meter, Pages, Password, Segments, Slider, Switch, Unfold,
+    WaitButton, glyph, tabs,
 };
 
 /// Long enough for every movement to end.
@@ -328,6 +328,32 @@ fn check_segments() -> Outcome {
         window.destroy();
         Ok(())
     })
+}
+
+/// The tag of a meter goes from edge to edge.
+fn check_tag() -> Outcome {
+    let meter = Meter::new();
+    meter.set_width_request(300);
+    let column = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    column.append(&meter);
+    let window = shown(&column)?;
+    let mut before = -1.0;
+    for part in [0.0, 0.5, 0.95, 1.0] {
+        meter.set(part, "Photos");
+        wait_for_paint(&window)?;
+        let tag = meter
+            .last_child()
+            .and_then(|tag| tag.compute_bounds(&meter))
+            .ok_or("  no tag")?;
+        let way = f64::from(meter.width()) - f64::from(tag.width());
+        ensure(
+            (f64::from(tag.x()) - way * part).abs() <= 1.0 && tag.x() > before,
+            &format!("at {part} the tag is at {} of {way}", tag.x()),
+        )?;
+        before = tag.x();
+    }
+    window.destroy();
+    Ok(())
 }
 
 /// The buttons of a number change it, go on while they are held and stop at its limits.
@@ -722,6 +748,29 @@ fn check_tabs() -> Outcome {
     })
 }
 
+/// A check box and a meter are what they are for screen readers too.
+fn check_roles() -> Outcome {
+    let check = Check::new("Left");
+    let meter = Meter::new();
+    meter.set(0.4, "40 of 100");
+    let column = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    column.append(&check);
+    column.append(&meter);
+    let window = shown(&column)?;
+    ensure(
+        gtk::test_accessible_has_role(&check, gtk::AccessibleRole::Checkbox),
+        "the check box isn't one for screen readers",
+    )?;
+    ensure(
+        gtk::test_accessible_has_role(&meter, gtk::AccessibleRole::Meter),
+        "the meter isn't one for screen readers",
+    )?;
+    ensure(check.activate() && check.is_active(), "it can't be checked")?;
+    ensure(check.has_css_class("on"), "it doesn't look checked")?;
+    window.destroy();
+    Ok(())
+}
+
 /// The look as every wish asks for it, on a window with the controls, without a CSS error.
 fn check_stylesheets() -> Outcome {
     let display = gtk::gdk::Display::default().ok_or("  no display")?;
@@ -793,6 +842,10 @@ pub(crate) fn check_components() -> Vec<(String, Outcome)> {
             check_segments(),
         ),
         (
+            "components: a tag that goes from edge to edge".to_owned(),
+            check_tag(),
+        ),
+        (
             "components: a number whose buttons repeat".to_owned(),
             check_number(),
         ),
@@ -827,6 +880,10 @@ pub(crate) fn check_components() -> Vec<(String, Outcome)> {
         (
             "components: a part that unfolds into view".to_owned(),
             check_unfold_scroll(),
+        ),
+        (
+            "components: a check box and a meter".to_owned(),
+            check_roles(),
         ),
         (
             "components: the stylesheet of the look".to_owned(),
