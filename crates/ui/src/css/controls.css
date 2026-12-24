@@ -189,3 +189,25 @@
 .st-ui st-glide > list.st-nav > row:selected {
   background-color: transparent;
 }
+
+/* Icons that change their shape (src/glyph.rs), as large as the icons of GTK */
+
+.st-ui st-glyph {
+  min-height: 16px;
+  min-width: 16px;
+}
+
+.st-ui button.st-heading-button {
+  background-color: transparent;
+  border-color: transparent;
+  font-weight: 600;
+  padding: 2px 6px;
+}
+
+.st-ui button.st-heading-button:hover {
+  background-color: var(--st-hover);
+}
+
+.st-ui button.st-heading-button > box {
+  border-spacing: 6px;
+}

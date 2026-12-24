@@ -14,6 +14,7 @@
 //! - [`Message`]: errors, warnings and notes. [`Unfold`] and [`Drain`] are the parts that move in it.
 //! - [`tabs`](tabs()) and [`Glide`]: tabs and the list of a sidebar, whose highlight glides.
 //!   [`Pages`] are what is below the tabs.
+//! - [`Glyph`]: icons that change their shape with their state.
 //! - [`Busy`]: the ring of such a wait alone, beside a text.
 //! - [`tokens`] and [`style`]: the colors and sizes of the look, and its stylesheet.
 
@@ -24,6 +25,7 @@ mod check;
 mod drain;
 mod follow;
 mod glide;
+pub mod glyph;
 pub mod message;
 pub mod motion;
 pub mod pages;
@@ -41,6 +43,7 @@ pub use busy::Busy;
 pub use check::Check;
 pub use drain::Drain;
 pub use glide::Glide;
+pub use glyph::Glyph;
 pub use message::Message;
 pub use pages::Pages;
 pub use segments::Segments;

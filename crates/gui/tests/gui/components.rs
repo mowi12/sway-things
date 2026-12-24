@@ -13,7 +13,9 @@ use sway_things_core::command::Color;
 use sway_things_ui::message::{Kind, Placement};
 use sway_things_ui::style::{ROOT, Sheet};
 use sway_things_ui::tokens::Wishes;
-use sway_things_ui::{Glide, Message, Pages, Segments, Switch, Unfold, WaitButton, tabs};
+use sway_things_ui::{
+    Glide, Glyph, Message, Pages, Segments, Switch, Unfold, WaitButton, glyph, tabs,
+};
 
 /// Long enough for every movement to end.
 const ARRIVES: Duration = Duration::from_secs(5);
@@ -501,6 +503,43 @@ fn check_unfold_scroll() -> Outcome {
     animated(check)
 }
 
+/// Tabs are tabs for screen readers and show their page, and a glyph comes to rest.
+fn check_tabs() -> Outcome {
+    animated(|| {
+        let pages = ["One", "Two"].map(|name| gtk::Label::new(Some(name)));
+        let whole = tabs(&[
+            ("One", pages[0].upcast_ref()),
+            ("Two", pages[1].upcast_ref()),
+        ]);
+        let icon = Glyph::new(glyph::Shape::Chevron, 0.0);
+        whole.append(&icon);
+        let window = shown(&whole)?;
+        let bar = whole
+            .first_child()
+            .and_downcast::<Segments>()
+            .ok_or("  no tabs")?;
+        ensure(
+            gtk::test_accessible_has_role(&bar, gtk::AccessibleRole::TabList),
+            "the tabs are none for screen readers",
+        )?;
+        bar.pick(1);
+        icon.set_level(1.0);
+        ensure(icon.is_moving(), "the icon doesn't change its shape")?;
+        ensure(
+            run_until(ARRIVES, || !bar.is_moving() && !icon.is_moving()),
+            "they never rest",
+        )?;
+        ensure(
+            run_until(ARRIVES, || {
+                pages[1].is_child_visible() && !pages[0].is_mapped()
+            }),
+            "the second page isn't shown",
+        )?;
+        window.destroy();
+        Ok(())
+    })
+}
+
 /// The look as every wish asks for it, on a window with the controls, without a CSS error.
 fn check_stylesheets() -> Outcome {
     let display = gtk::gdk::Display::default().ok_or("  no display")?;
@@ -578,6 +617,10 @@ pub(crate) fn check_components() -> Vec<(String, Outcome)> {
         (
             "components: the keys of a list".to_owned(),
             check_list_keys(),
+        ),
+        (
+            "components: tabs and an icon that move".to_owned(),
+            check_tabs(),
         ),
         (
             "components: tabs that scroll to a higher page".to_owned(),
