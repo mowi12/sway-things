@@ -20,7 +20,7 @@ The look, with its colors, sizes and components, is in `crates/ui`. The building
 | Title inside a card or tile | GTK's `.heading` |
 | What folds | `sway_things_ui::Folding`: a title that is a button, with a chevron right after it that turns, and what it folds below. `Folding::section` for a section of a page, `Folding::new` for details inside a card, lighter and folded at first. Never GTK's expander with its arrow in front |
 | Lines in a card | between two rows only, and they end before the edges of the card. A row whose content is hidden is gone with its line (`list::list_row`) |
-| Selection mark | an inset 2 px ring in the accent (`box-shadow: inset 0 0 0 2px var(--st-accent)`) on every chooser: window presets, bar looks, wallpaper grids and displays, the picked display tile, the listening shortcut field. Where the state needs words, a [badge](#one-component-each) says it too (the bar look _In use_) |
+| Selection mark | an inset 2 px ring in the accent (`box-shadow: inset 0 0 0 2px var(--st-accent)`) on every chooser: window presets, bar looks, the displays of the Wallpaper page, the picked display tile, the listening shortcut field. Pictures use the ring of `tile::tile`. Where the state needs words, a [badge](#one-component-each) says it too (the bar look _In use_) |
 
 ## One component each
 
@@ -149,7 +149,9 @@ A control changes its shape instead of being swapped for another one. All of the
   the button itself. Without an emoji it shows a faint face.
 - **A picture from several** (`tile::tile` and `tile::picks_one` for a `gtk::FlowBox`): the picked one draws in and a
   ring closes around it. Tab and the arrow keys only go from one to the next, with a thin line around it. A click, Enter
-  or Space picks.
+  or Space picks. `tile::titled` puts a name and a line about it below the picture, outside the ring, and with
+  `tile::keep_shape` a picture grows with its place and keeps its shape. `tile::pick` marks one or none, and
+  `tile::is_picked` tells.
 - **A filter** (`tip::chip`): its tick opens beside its name.
 - **What opens over the page** (`appear`): menus, lists of choices and dialogs fade in with a slight movement.
 
