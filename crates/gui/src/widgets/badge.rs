@@ -24,17 +24,15 @@ pub fn badge(text: &str, icon: Option<&str>, look: Look, attention: bool) -> gtk
     badge.set_valign(gtk::Align::Center);
     badge.set_halign(gtk::Align::Start);
     if look == Look::Accent {
-        badge.add_css_class("st-accent");
+        badge.add_css_class("accent");
     }
     if attention {
-        badge.add_css_class("st-attention");
+        badge.add_css_class("attention");
     }
     let icon = icon.or(attention.then_some("dialog-warning-symbolic"));
     if let Some(icon) = icon {
-        // The icon at the size of the text; a symbolic icon is drawn sharp at whole pixels.
         let image = gtk::Image::builder()
             .icon_name(icon)
-            .pixel_size(12)
             .valign(gtk::Align::Center)
             .accessible_role(gtk::AccessibleRole::Presentation)
             .build();

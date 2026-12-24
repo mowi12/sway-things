@@ -23,7 +23,7 @@ mod imp {
         pub title: gtk::Label,
         pub text: gtk::Label,
         /// The command below the text, if one helps.
-        pub command: RefCell<Option<gtk::Box>>,
+        pub command: RefCell<Option<super::super::CopyBlock>>,
     }
 
     impl Default for Placeholder {
@@ -76,7 +76,7 @@ mod imp {
             self.title.unparent();
             self.text.unparent();
             if let Some(command) = self.command.take() {
-                command.unparent();
+                command.widget().unparent();
             }
         }
     }
@@ -91,47 +91,25 @@ glib::wrapper! {
         @implements gtk::Accessible, gtk::Buildable, gtk::ConstraintTarget;
 }
 
-/// How large a placeholder is drawn.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Size {
-    /// In place of a page's content: a 64 px icon and a large title.
-    Page,
-    /// In place of a list on a page: a 48 px icon and a smaller title.
-    List,
-}
-
 impl Placeholder {
     /// A placeholder in place of a page's content with an icon, `title` and an explanation.
     pub fn new(icon_name: &str, title: &str, text: impl Into<Rich>) -> Self {
-        Self::sized(Size::Page, icon_name, title, text)
-    }
-
-    /// A page's placeholder for what failed: the error sign, `title` and `text`, which says why.
-    pub fn failed(title: &str, text: impl Into<Rich>) -> Self {
-        Self::new("dialog-error-symbolic", title, text)
-    }
-
-    /// A placeholder of `size` with an icon, `title` and an explanation.
-    pub fn sized(size: Size, icon_name: &str, title: &str, text: impl Into<Rich>) -> Self {
         let placeholder: Self = glib::Object::new();
         placeholder.set_valign(gtk::Align::Start);
+        placeholder.add_css_class("st-empty");
         let imp = placeholder.imp();
-        let (pixels, title_class) = match size {
-            Size::Page => (64, "title-2"),
-            Size::List => (48, "title-3"),
-        };
-        if size == Size::List {
-            placeholder.add_css_class("st-list");
-        }
-        imp.icon.set_pixel_size(pixels);
-        imp.icon.add_css_class(style::DIM);
-        imp.title.add_css_class(title_class);
+        imp.title.add_css_class("st-empty-title");
         imp.text.add_css_class(style::DIM);
         for label in [&imp.title, &imp.text] {
             crate::widgets::text::wrap_centered(label);
         }
         placeholder.set(icon_name, title, text);
         placeholder
+    }
+
+    /// A page's placeholder for what failed: the error sign, `title` and `text`, which says why.
+    pub fn failed(title: &str, text: impl Into<Rich>) -> Self {
+        Self::new("dialog-error-symbolic", title, text)
     }
 
     /// Shows the icon `icon_name`, `title` and `text`.
@@ -146,12 +124,10 @@ impl Placeholder {
     /// something once the user ran it.
     pub fn add_command(&self, command: &str) {
         let block = super::CopyBlock::command(command);
-        let root = block.widget().clone();
-        root.set_halign(gtk::Align::Center);
-        root.set_margin_top(6);
-        root.set_parent(self);
-        if let Some(old) = self.imp().command.replace(Some(root)) {
-            old.unparent();
+        block.widget().set_margin_top(6);
+        block.widget().set_parent(self);
+        if let Some(old) = self.imp().command.replace(Some(block)) {
+            old.widget().unparent();
         }
     }
 
@@ -160,7 +136,9 @@ impl Placeholder {
     /// _Copied_ from its copy button. Whether `slot` changed.
     pub fn replace_in(&self, slot: &gtk::Box) -> bool {
         let says = |placeholder: &Self| {
+            let command = placeholder.imp().command.borrow();
             (
+                command.as_ref().map(super::CopyBlock::text),
                 placeholder.imp().icon.icon_name(),
                 super::list::labels_in(placeholder.upcast_ref()),
             )

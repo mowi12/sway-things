@@ -28,6 +28,9 @@ pub enum Language {
     Command,
 }
 
+/// How thick the edge of the frame is, as in the CSS.
+const BORDER: i32 = 1;
+
 /// The room for the sign before a command, in pixels.
 const PROMPT: i32 = 18;
 
@@ -223,7 +226,7 @@ mod imp {
     use gtk::prelude::*;
     use gtk::subclass::prelude::*;
 
-    use super::{Kind, Language};
+    use super::{BORDER, Kind, Language};
 
     pub struct Parts {
         /// Around the frame, for what lies on its edge.
@@ -232,6 +235,7 @@ mod imp {
         /// Around the text, for what lies in its corner.
         pub inside: gtk::Overlay,
         pub copy: gtk::Button,
+        pub scroller: gtk::ScrolledWindow,
     }
 
     #[derive(Default)]
@@ -243,6 +247,8 @@ mod imp {
         pub colors: OnceCell<Vec<(Kind, gtk::Box, gtk::TextTag)>>,
         /// The tags of the color codes in the text.
         pub shown: RefCell<Vec<gtk::TextTag>>,
+        /// Whether long lines break.
+        pub wraps: Cell<bool>,
         waits: Cell<bool>,
     }
 
@@ -254,7 +260,6 @@ mod imp {
 
         fn class_init(klass: &mut Self::Class) {
             klass.set_css_name("st-code");
-            klass.set_layout_manager_type::<gtk::BinLayout>();
         }
     }
 
@@ -270,6 +275,50 @@ mod imp {
     }
 
     impl WidgetImpl for Code {
+        fn request_mode(&self) -> gtk::SizeRequestMode {
+            if self.wraps.get() {
+                gtk::SizeRequestMode::HeightForWidth
+            } else {
+                gtk::SizeRequestMode::ConstantSize
+            }
+        }
+
+        fn measure(&self, orientation: gtk::Orientation, width: i32) -> (i32, i32, i32, i32) {
+            let (Some(parts), Some(view)) = (self.parts.get(), self.view.get()) else {
+                return (0, 0, -1, -1);
+            };
+            if !self.wraps.get() {
+                return parts.whole.measure(orientation, width);
+            }
+            // GTK's text view doesn't know how high its text is before it was that wide once.
+            let buffer = view.buffer();
+            let (start, end) = buffer.bounds();
+            let layout = view.create_pango_layout(Some(&buffer.text(&start, &end, true)));
+            let beside = view.left_margin() + view.right_margin() + 2 * BORDER;
+            let (least, wide, ..) = parts.whole.measure(gtk::Orientation::Horizontal, -1);
+            if orientation == gtk::Orientation::Horizontal {
+                return (least, wide.max(layout.pixel_size().0 + beside), -1, -1);
+            }
+            if width >= 0 {
+                layout.set_wrap(gtk::pango::WrapMode::WordChar);
+                layout.set_width((width - beside).max(1).saturating_mul(gtk::pango::SCALE));
+            }
+            let above = view.top_margin() + view.bottom_margin() + 2 * BORDER;
+            let high = layout.pixel_size().1 + above + parts.frame.margin_top();
+            let (button, ..) = parts.copy.measure(gtk::Orientation::Vertical, -1);
+            let high = high.max(button + 2 * BORDER);
+            (high, high, -1, -1)
+        }
+
+        fn size_allocate(&self, width: i32, height: i32, baseline: i32) {
+            if let Some(parts) = self.parts.get() {
+                parts.whole.allocate(width, height, baseline, None);
+            }
+            for (_, color, _) in self.colors.get().into_iter().flatten() {
+                color.allocate(0, 0, -1, None);
+            }
+        }
+
         fn snapshot(&self, snapshot: &gtk::Snapshot) {
             self.parent_snapshot(snapshot);
             // It is drawn again when the colors change, but a text can't change meanwhile.
@@ -357,6 +406,9 @@ impl Code {
         button.set_valign(gtk::Align::Start);
         let inside = gtk::Overlay::builder().child(&scroller).build();
         inside.add_overlay(&button);
+        // The frame has the height of the text, which the view may not know yet.
+        inside.set_vexpand(true);
+        code.set_vexpand(false);
         let frame = gtk::Box::new(gtk::Orientation::Vertical, 0);
         frame.add_css_class("st-code-frame");
         frame.set_overflow(gtk::Overflow::Hidden);
@@ -368,6 +420,7 @@ impl Code {
             frame,
             inside,
             copy: button,
+            scroller: scroller.clone(),
         });
         // Files and commands are written from left to right in every language.
         for part in [
@@ -378,8 +431,8 @@ impl Code {
             part.set_direction(gtk::TextDirection::Ltr);
         }
         if language == Language::Command {
-            scroller.set_hscrollbar_policy(gtk::PolicyType::Never);
-            view.set_wrap_mode(gtk::WrapMode::WordChar);
+            imp.wraps.set(true);
+            wrap(&scroller, &view);
             let prompt = gtk::Label::builder()
                 .label("$")
                 .halign(gtk::Align::Start)
@@ -419,6 +472,30 @@ impl Code {
         parts.whole.add_overlay(&label);
     }
 
+    /// Breaks long lines instead of scrolling to their end: for a line or two among other text.
+    pub fn set_wraps(&self) {
+        if let (Some(parts), Some(view)) = (self.imp().parts.get(), self.imp().view.get()) {
+            self.imp().wraps.set(true);
+            wrap(&parts.scroller, view);
+            self.queue_resize();
+        }
+    }
+
+    /// Takes the height it gets and scrolls in it: for a whole file in a window.
+    pub fn set_fills(&self) {
+        if let Some(parts) = self.imp().parts.get() {
+            parts
+                .scroller
+                .set_vscrollbar_policy(gtk::PolicyType::Automatic);
+            self.set_vexpand(true);
+        }
+    }
+
+    /// The button that copies the text.
+    pub fn copy_button(&self) -> Option<gtk::Button> {
+        Some(self.imp().parts.get()?.copy.clone())
+    }
+
     /// The whole text.
     pub fn text(&self) -> String {
         let Some(view) = self.imp().view.get() else {
@@ -437,6 +514,7 @@ impl Code {
         };
         let buffer = view.buffer();
         buffer.set_text(text);
+        self.queue_resize();
         for tag in imp.shown.take() {
             buffer.tag_table().remove(&tag);
         }
@@ -461,6 +539,12 @@ impl Code {
             }
         }
     }
+}
+
+/// Breaks long lines of `view` instead of scrolling to their end.
+fn wrap(scroller: &gtk::ScrolledWindow, view: &gtk::TextView) {
+    scroller.set_hscrollbar_policy(gtk::PolicyType::Never);
+    view.set_wrap_mode(gtk::WrapMode::WordChar);
 }
 
 /// The code of a color lies on that color.

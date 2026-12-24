@@ -50,7 +50,7 @@ use crate::i18n::{Msg, msg, msg_plural, ntrf, tr, trf};
 use crate::model::Model;
 use crate::widgets::dialog::{confirm, window_of};
 use crate::widgets::message;
-use crate::widgets::placeholder::{Placeholder, Size as PlaceholderSize};
+use crate::widgets::placeholder::Placeholder;
 use sway_things_ui::ask::Weight;
 
 pub use action_row::ActionRow;
@@ -236,7 +236,7 @@ impl ShortcutList {
         bar.append(&field);
         bar.append(&add);
         bar.append(&more);
-        let empty = Placeholder::sized(PlaceholderSize::List, "", "", "");
+        let empty = Placeholder::new("", "", "");
         empty.set_visible(false);
         let lists = gtk::Box::new(gtk::Orientation::Vertical, 0);
         let root = gtk::Box::new(gtk::Orientation::Vertical, 0);

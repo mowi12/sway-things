@@ -13,6 +13,8 @@
 //! The window follows every change of the settings, and reads the files again whenever it gets
 //! the focus, after the user may have edited one elsewhere.
 
+use std::cell::Cell;
+
 use gtk::glib;
 use gtk::prelude::*;
 use gtk::subclass::prelude::*;
@@ -24,22 +26,24 @@ use super::setting_row::tilde;
 use crate::i18n::{msg, tr, trf};
 use crate::model::Model;
 use crate::style;
+use crate::widgets::copy_block::copy_names;
 use crate::widgets::dialog::confirm;
-use sway_things_ui::Check;
 use sway_things_ui::ask::Weight;
+use sway_things_ui::code::Language;
+use sway_things_ui::{Check, Code};
 
 /// The widgets of one file's tab.
 #[derive(Debug)]
 pub(crate) struct FileView {
     file: ConfigFile,
-    path: gtk::Label,
-    copy: gtk::Button,
     note: gtk::Label,
     banner: gtk::Revealer,
     banner_text: gtk::Label,
     on_disk: Check,
     overwrite: gtk::Button,
-    text: gtk::TextView,
+    code: Code,
+    /// Whether the path is on the edge of the frame already.
+    titled: Cell<bool>,
     /// All of it.
     page: gtk::Box,
 }
@@ -143,27 +147,20 @@ impl GeneratedWindow {
     fn add_file(&self, file: ConfigFile) -> FileView {
         let view = FileView {
             file,
-            path: gtk::Label::new(None),
-            copy: crate::widgets::code_view::bare_copy_button(),
             note: gtk::Label::new(None),
             banner: gtk::Revealer::new(),
             banner_text: gtk::Label::new(None),
             on_disk: Check::new(tr(msg!("Show the file on disk"))),
             overwrite: gtk::Button::with_label(tr(msg!("Overwrite…"))),
-            text: gtk::TextView::new(),
+            code: Code::new(
+                file.file_name(),
+                "",
+                Language::Sway,
+                copy_names(tr(msg!("Copy contents"))),
+            ),
+            titled: Cell::default(),
             page: gtk::Box::new(gtk::Orientation::Vertical, 8),
         };
-        view.path.set_hexpand(true);
-        crate::widgets::text::wrap(&view.path);
-        view.path.set_selectable(true);
-        view.path.set_focusable(false);
-        view.path.add_css_class("monospace");
-        view.copy
-            .update_property(&[gtk::accessible::Property::Label(&trf(
-                msg!("Copy the contents of {file}"),
-                &[("file", &file.file_name())],
-            ))]);
-
         crate::widgets::text::wrap(&view.note);
         view.note.add_css_class(style::DIM);
 
@@ -179,31 +176,14 @@ impl GeneratedWindow {
         changed.append(&view.on_disk);
         view.banner.set_child(Some(&changed));
 
-        view.text.set_editable(false);
-        view.text.set_monospace(true);
-        // Room for the copy button at the end of the first lines.
-        view.text.set_right_margin(48);
-        view.text.set_wrap_mode(gtk::WrapMode::None);
-        view.text.add_css_class("st-code-text");
-        view.text
-            .update_property(&[gtk::accessible::Property::Label(file.file_name())]);
-        let scroller = gtk::ScrolledWindow::new();
-        scroller.set_child(Some(&view.text));
-        scroller.set_vexpand(true);
-        let code = crate::widgets::code_view::frame(&scroller, Some(&view.copy));
+        view.code.set_fills();
 
         let page = &view.page;
         page.add_css_class("st-generated-page");
-        page.append(&view.path);
         page.append(&view.note);
         page.append(&view.banner);
-        page.append(&code);
+        page.append(&view.code);
 
-        view.copy.connect_clicked(glib::clone!(
-            #[weak(rename_to = window)]
-            self,
-            move |button| window.copy(file, button)
-        ));
         view.on_disk.connect_toggled(glib::clone!(
             #[weak(rename_to = window)]
             self,
@@ -237,16 +217,12 @@ impl GeneratedWindow {
     pub fn file_state(&self, file: ConfigFile) -> Option<(String, Option<String>, bool)> {
         let files = self.imp().files.borrow();
         let view = files.iter().find(|view| view.file == file)?;
-        let buffer = view.text.buffer();
-        let text = buffer
-            .text(&buffer.start_iter(), &buffer.end_iter(), false)
-            .to_string();
         let banner = view
             .banner
             .reveals_child()
             .then(|| view.banner_text.text().to_string());
         Some((
-            text,
+            view.code.text(),
             banner,
             view.overwrite.is_sensitive() && view.overwrite.is_visible(),
         ))
@@ -288,15 +264,6 @@ impl GeneratedWindow {
         }
     }
 
-    /// Copies the text shown for `file`, and says so on `button` for a moment.
-    fn copy(&self, file: ConfigFile, button: &gtk::Button) {
-        let Some((text, _, _)) = self.file_state(file) else {
-            return;
-        };
-        self.clipboard().set_text(&text);
-        crate::widgets::code_view::show_copied(button);
-    }
-
     /// Asks whether to overwrite `file`, and has the model write it on yes.
     fn confirm_overwrite(&self, file: ConfigFile) {
         if let Some(model) = self.imp().model.get() {
@@ -332,7 +299,9 @@ impl FileView {
     /// Shows `generated`, or with _Show the file on disk_ the file as it is (`on_disk`), with the
     /// banner if it was changed outside. `writable`: whether Sway Things may write files now.
     fn show(&self, generated: &GeneratedFile, on_disk: &OnDisk, writable: bool) {
-        self.path.set_text(&tilde(&on_disk.path));
+        if !self.titled.replace(true) {
+            self.code.set_title(&tilde(&on_disk.path));
+        }
         let (banner, can_overwrite) = match &on_disk.ownership {
             Ok(Ownership::Edited) => (
                 Some(
@@ -385,11 +354,9 @@ impl FileView {
             Some(content) if self.on_disk.is_active() => content.clone(),
             _ => generated.text(),
         };
-        let buffer = self.text.buffer();
-        let shown = buffer.text(&buffer.start_iter(), &buffer.end_iter(), false);
         // Unchanged text keeps the scroll position and the selection.
-        if shown.as_str() != text {
-            buffer.set_text(&text);
+        if self.code.text() != text {
+            self.code.set_text(&text);
         }
     }
 }

@@ -28,6 +28,9 @@ use sway_things_core::bar::tilde;
 use super::dialog::Form;
 use crate::i18n::{Msg, msg, tr, trf};
 use crate::style;
+use crate::widgets::copy_block::copy_names;
+use sway_things_ui::Code;
+use sway_things_ui::code::Language;
 
 /// The cost of running every so many seconds.
 const COST: Msg = msg!("Runs {count} times a minute");
@@ -304,12 +307,14 @@ pub fn basic(content: &gtk::Box, form: &Rc<Form>) {
         "Runs it once now, without a shell, and shows what it prints"
     ))));
     test.set_sensitive(editable);
-    let result = crate::widgets::text::wrapped("");
-    result.set_selectable(true);
-    result.add_css_class("monospace");
-    result.add_css_class("st-bar-test-result");
+    let result = Code::new(
+        tr(msg!("What it prints")),
+        "",
+        Language::Plain,
+        copy_names(tr(msg!("Copy contents"))),
+    );
+    result.set_wraps();
     result.set_visible(false);
-    let result_frame = crate::widgets::code_view::frame(&result, None);
     let test_line = gtk::Box::new(gtk::Orientation::Horizontal, 12);
     let test_note = gtk::Label::new(Some(tr(msg!(
         "Waybar runs this command. Sway Things runs it only once, for “Test”."
@@ -323,7 +328,7 @@ pub fn basic(content: &gtk::Box, form: &Rc<Form>) {
     let test_box = gtk::Box::new(gtk::Orientation::Vertical, 8);
     test_box.add_css_class("st-bar-basic-row");
     test_box.append(&test_line);
-    test_box.append(&result_frame);
+    test_box.append(&result);
     list.append(&crate::widgets::list::list_row(&test_box));
     let (program, arguments) = (program.downgrade(), arguments.downgrade());
     let (mode, seconds, output) = (mode.downgrade(), seconds.downgrade(), output.downgrade());

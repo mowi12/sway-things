@@ -14,6 +14,9 @@ use sway_things_core::registry::{ConfigFile, Value, bar as keys};
 
 use super::{Ctx, follow};
 use crate::i18n::{msg, tr};
+use crate::widgets::copy_block::copy_names;
+use sway_things_ui::Code;
+use sway_things_ui::code::Language;
 
 /// The row with _Show Files…_.
 pub fn row(ctx: &Rc<Ctx>) -> gtk::Widget {
@@ -71,26 +74,24 @@ fn open(ctx: &Ctx, anchor: &gtk::Widget) {
             .unwrap_or_default();
         let page = gtk::Box::new(gtk::Orientation::Vertical, 8);
         page.add_css_class("st-bar-file");
-        let head = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-        let location = gtk::Label::new(Some(&tilde(&path)));
-        location.set_hexpand(true);
-        location.set_selectable(true);
-        crate::widgets::text::wrap(&location);
-        location.add_css_class("monospace");
-        location.add_css_class(crate::style::DIM);
+        let language = match path.extension().and_then(|kind| kind.to_str()) {
+            Some("css") => Language::Css,
+            _ => Language::Json,
+        };
+        let code = Code::new(
+            &name,
+            &text,
+            language,
+            copy_names(tr(msg!("Copy contents"))),
+        );
+        code.set_title(&tilde(&path));
+        code.set_fills();
+        page.append(&code);
         let copy = gtk::Button::with_label(tr(msg!("Copy Path")));
+        copy.set_halign(gtk::Align::End);
         let copied = path.display().to_string();
         copy.connect_clicked(move |button| button.clipboard().set_text(&copied));
-        head.append(&location);
-        head.append(&copy);
-        page.append(&head);
-        let view = crate::widgets::code_view::text_view(&text, &name);
-        let scrolled = gtk::ScrolledWindow::new();
-        scrolled.set_vexpand(true);
-        scrolled.set_child(Some(&view));
-        let contents = text.clone();
-        let copy = crate::widgets::code_view::copy_button(move || contents.clone());
-        page.append(&crate::widgets::code_view::frame(&scrolled, Some(&copy)));
+        page.append(&copy);
         pages.push((name, page));
     }
     let note = gtk::Label::new(Some(tr(msg!(

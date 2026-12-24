@@ -7,6 +7,7 @@
 //! Network, Sound) use the same ones, so they look alike.
 
 use gtk::prelude::*;
+use sway_things_ui::Code;
 
 use crate::i18n::Rich;
 use crate::style;
@@ -196,15 +197,19 @@ pub fn remove_row(row: &gtk::ListBoxRow) {
     }
 }
 
-/// The texts of the labels in `widget` and below it, in order.
+/// The texts of the labels below `widget`, and of the commands and files it shows, in order.
 pub fn labels_in(widget: &gtk::Widget) -> Vec<String> {
     let mut texts = Vec::new();
     let mut child = widget.first_child();
     while let Some(current) = child {
-        if let Some(label) = current.downcast_ref::<gtk::Label>() {
-            texts.push(label.text().to_string());
+        if let Some(code) = current.downcast_ref::<Code>() {
+            texts.push(code.text());
+        } else {
+            if let Some(label) = current.downcast_ref::<gtk::Label>() {
+                texts.push(label.text().to_string());
+            }
+            texts.extend(labels_in(&current));
         }
-        texts.extend(labels_in(&current));
         child = current.next_sibling();
     }
     texts

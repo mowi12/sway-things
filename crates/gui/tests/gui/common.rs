@@ -305,6 +305,20 @@ pub(crate) fn all<T: IsA<gtk::Widget>>(widget: &gtk::Widget) -> Vec<T> {
     found
 }
 
+/// The texts in `widget` and below it: of its labels, and of the commands and files it shows.
+pub(crate) fn all_texts(widget: &gtk::Widget) -> Vec<String> {
+    all::<gtk::Widget>(widget)
+        .iter()
+        .filter_map(|part| {
+            let label = part.downcast_ref::<gtk::Label>();
+            let code = part.downcast_ref::<sway_things_ui::Code>();
+            label
+                .map(|label| label.text().to_string())
+                .or_else(|| code.map(sway_things_ui::Code::text))
+        })
+        .collect()
+}
+
 /// That `page`, which can't reach its service, shows `command` in a copy block that copies it as
 /// given and stays as it is while the page looks again.
 pub(crate) fn offers_command(page: &impl IsA<gtk::Widget>, command: &str) -> Outcome {
@@ -313,11 +327,10 @@ pub(crate) fn offers_command(page: &impl IsA<gtk::Widget>, command: &str) -> Out
     window.present();
     settle(&window)?;
     let copy = || {
-        all::<gtk::Box>(page.upcast_ref())
+        all::<sway_things_ui::Code>(page.upcast_ref())
             .into_iter()
-            .find(|block| block.has_css_class("st-copy-block") && block.is_mapped())
-            .and_then(|block| block.last_child())
-            .and_downcast::<gtk::Button>()
+            .find(WidgetExt::is_mapped)
+            .and_then(|block| block.copy_button())
     };
     run_until(Duration::from_secs(5), || copy().is_some());
     let button = copy().ok_or_else(|| format!("  no block with {command}"))?;

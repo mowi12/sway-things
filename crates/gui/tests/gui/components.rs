@@ -255,6 +255,57 @@ fn check_shown_later() -> Outcome {
 
 /// A message unfolds below its control, can't be reached while it is folded away, and gives the
 /// focus back when it is closed.
+/// A long command breaks its lines and takes the height it needs from the start, also in a narrow
+/// place, and asks for one line where there is room.
+fn check_long_command() -> Outcome {
+    let names = copy_button::Names {
+        copy: "Copy".to_owned(),
+        copied: "Copied".to_owned(),
+    };
+    let text = "sudo systemctl enable --now some-service.socket another-service.socket";
+    let code = Code::new("Command", text, Language::Command, names);
+    let window = gtk::Window::new();
+    window.set_child(Some(&code));
+    let high = |width| code.measure(gtk::Orientation::Vertical, width).0;
+    let (_, wide, ..) = code.measure(gtk::Orientation::Horizontal, -1);
+    ensure(high(wide) >= 32, &format!("  {} px high", high(wide)))?;
+    ensure(
+        high(wide / 3) > high(wide) + 20,
+        &format!(
+            "  {} px where it is narrow, {} px else",
+            high(wide / 3),
+            high(wide)
+        ),
+    )?;
+    window.set_child(None::<&gtk::Widget>);
+    window.destroy();
+    let column = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    column.append(&code);
+    column.set_size_request(wide / 3, -1);
+    column.set_halign(gtk::Align::Start);
+    code.set_hexpand(false);
+    let window = shown(&column)?;
+    ensure(
+        code.height() >= high(code.width()),
+        &format!("  gets {} px of {}", code.height(), high(code.width())),
+    )?;
+    let view = all::<gtk::TextView>(code.upcast_ref())
+        .into_iter()
+        .next()
+        .ok_or("  no text")?;
+    let last = view.iter_location(&view.buffer().end_iter());
+    ensure(
+        last.y() > 0 && last.y() + last.height() <= view.height(),
+        &format!(
+            "  the last line ends at {} of {} px",
+            last.y() + last.height(),
+            view.height()
+        ),
+    )?;
+    window.destroy();
+    Ok(())
+}
+
 /// A window that closes is freed with everything in it: no component holds on to it.
 fn check_windows_go() -> Outcome {
     let scale = gtk::Scale::with_range(gtk::Orientation::Horizontal, 0.0, 1.0, 0.1);
@@ -1780,6 +1831,10 @@ pub(crate) fn check_components() -> Vec<(String, Outcome)> {
         (
             "components: a wait that began before it was shown".to_owned(),
             check_shown_later(),
+        ),
+        (
+            "components: a long command has room for all its lines".to_owned(),
+            check_long_command(),
         ),
         (
             "components: a window that closes is freed".to_owned(),

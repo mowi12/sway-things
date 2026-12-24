@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-24 18:29+0100\n"
+"POT-Creation-Date: 2026-12-24 18:30+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1230,7 +1230,7 @@ msgid "The output of a command or script of yours"
 msgstr ""
 
 #: crates/core/src/bar/catalog.rs crates/gui/src/widgets/apps/dialogs.rs
-#: crates/gui/src/widgets/bar/script.rs
+#: crates/gui/src/widgets/bar/script.rs crates/gui/src/widgets/copy_block.rs
 #: crates/gui/src/widgets/shortcuts/parts.rs
 msgid "Command"
 msgstr ""
@@ -8326,7 +8326,7 @@ msgstr ""
 msgid "Inside the ring"
 msgstr ""
 
-#: crates/core/src/registry/lock_screen.rs
+#: crates/core/src/registry/lock_screen.rs crates/gui/src/widgets/copy_block.rs
 msgid "Line"
 msgstr ""
 
@@ -13014,6 +13014,11 @@ msgstr ""
 msgid "Waybar's Files"
 msgstr ""
 
+#: crates/gui/src/widgets/bar/files.rs crates/gui/src/widgets/bar/script.rs
+#: crates/gui/src/widgets/generated.rs
+msgid "Copy contents"
+msgstr ""
+
 #: crates/gui/src/widgets/bar/files.rs
 msgid "Copy Path"
 msgstr ""
@@ -13684,6 +13689,10 @@ msgstr ""
 
 #: crates/gui/src/widgets/bar/script.rs
 msgid "Runs it once now, without a shell, and shows what it prints"
+msgstr ""
+
+#: crates/gui/src/widgets/bar/script.rs
+msgid "What it prints"
 msgstr ""
 
 #: crates/gui/src/widgets/bar/script.rs
@@ -14623,17 +14632,6 @@ msgstr ""
 msgid "Change on Keyboard Shortcuts"
 msgstr ""
 
-#: crates/gui/src/widgets/code_view.rs
-msgid "Copy contents"
-msgstr ""
-
-#: crates/gui/src/widgets/code_view.rs crates/gui/src/widgets/copy_block.rs
-#: crates/gui/src/widgets/page_view/about.rs
-#: crates/gui/src/widgets/page_view/checkup.rs
-#: crates/gui/src/widgets/pickers.rs crates/gui/src/widgets/welcome.rs
-msgid "Copied"
-msgstr ""
-
 #: crates/gui/src/widgets/copy_block.rs
 msgid "Copy Command"
 msgstr ""
@@ -14642,6 +14640,13 @@ msgstr ""
 #: crates/gui/src/widgets/page_view/checkup.rs
 #: crates/gui/src/widgets/setting_row/indicators.rs
 msgid "Copy Line"
+msgstr ""
+
+#: crates/gui/src/widgets/copy_block.rs
+#: crates/gui/src/widgets/page_view/about.rs
+#: crates/gui/src/widgets/page_view/checkup.rs
+#: crates/gui/src/widgets/pickers.rs crates/gui/src/widgets/welcome.rs
+msgid "Copied"
 msgstr ""
 
 #: crates/gui/src/widgets/cursor.rs
@@ -15315,11 +15320,6 @@ msgstr ""
 #: crates/gui/src/widgets/generated.rs
 #: crates/gui/src/widgets/page_view/checkup.rs
 msgid "Overwrite…"
-msgstr ""
-
-#: crates/gui/src/widgets/generated.rs
-#, rust-format
-msgid "Copy the contents of {file}"
 msgstr ""
 
 #: crates/gui/src/widgets/generated.rs

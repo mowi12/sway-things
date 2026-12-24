@@ -466,26 +466,6 @@ st-test-area .st-test-lines {
   padding: 12px 16px;
 }
 
-/* Badges under a row's line: an icon and a short text */
-
-/* A badge filled with the accent, and one that needs attention, with a sign in its icon */
-.st-badge.st-accent {
-  background-color: var(--st-fill);
-  color: var(--st-on-fill);
-}
-
-.st-badge.st-accent > image {
-  color: inherit;
-}
-
-.st-badge.st-attention {
-  background-color: var(--st-on-warning);
-}
-
-.st-badge.st-attention > image {
-  color: var(--st-warning);
-}
-
 /* The line of the user's config in a row's ⋮ menu */
 .st-conflict-details {
   padding: 8px 10px 10px;
@@ -508,22 +488,6 @@ st-page .st-page-footer > box > label {
   margin: 12px;
 }
 
-/* A code view: monospace text on a card, the copy button in its corner */
-.st-code {
-  background-color: var(--st-card);
-  border: var(--st-border) solid var(--st-edge);
-  border-radius: var(--st-card-radius);
-}
-
-.st-code-copy {
-  margin: 6px;
-}
-
-.st-code-text,
-.st-bar-test-result {
-  padding: 10px 12px;
-}
-
 /* Banner above the page */
 .st-banner {
   padding: 10px 16px;
@@ -543,29 +507,9 @@ st-welcome .st-include-line {
   padding: 10px 12px;
 }
 
-/* A command or line to copy (widgets/copy_block.rs): set off from the text around it */
-.st-copy-block {
-  background-color: var(--st-control);
-  border: var(--st-border) solid var(--st-edge);
-  border-radius: var(--st-control-radius);
-  padding: 4px 4px 4px 12px;
-}
-
-.st-copy-block > label {
-  padding: 6px 0;
-}
-
-/* Placeholder for pages that aren't built yet */
+/* In place of a page's content or of a list */
 st-placeholder {
-  margin-top: 48px;
-}
-
-st-placeholder.st-list {
-  margin: 36px 0 24px;
-}
-
-st-placeholder > image {
-  margin-bottom: 12px;
+  margin: 24px 0;
 }
 
 /* Bluetooth pairing dialogs: the code to compare or type, and the digits already typed */

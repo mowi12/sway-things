@@ -419,8 +419,10 @@ fn key_fields(
         public_name.upcast_ref()
     ])]);
     let copy_source = public.clone();
-    let copy = crate::widgets::code_view::copy_button(move || copy_source.text().to_string());
-    copy.set_tooltip_text(Some(tr(msg!("Copy the public key for the server"))));
+    let copy = sway_things_ui::copy_button::copy_button(
+        crate::widgets::copy_block::copy_names(tr(msg!("Copy the public key for the server"))),
+        move |button| button.clipboard().set_text(&copy_source.text()),
+    );
     let public_line = gtk::Box::new(gtk::Orientation::Horizontal, 8);
     public_line.append(&public_name);
     public_line.append(&public);
