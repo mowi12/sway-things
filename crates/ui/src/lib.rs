@@ -91,7 +91,7 @@ mod unfold;
 pub mod wait;
 mod wait_button;
 
-pub use appear::{appear, open_inward};
+pub use appear::{appear, fades_in, open_inward};
 pub use busy::Busy;
 pub use check::Check;
 pub use choices::choices;

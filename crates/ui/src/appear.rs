@@ -1,7 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Sway Things contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Menus, lists of choices and dialogs that fade in with a slight rise.
+//! Menus, lists of choices and dialogs that fade in with a slight rise, and small parts that fade
+//! in where they are.
 
 use gtk::glib;
 use gtk::prelude::*;
@@ -10,6 +11,17 @@ use gtk::prelude::*;
 pub fn appear(widget: &impl IsA<gtk::Widget>) {
     widget.connect_map(|widget| widget.add_css_class("st-appear"));
     widget.connect_unmap(|widget| widget.remove_css_class("st-appear"));
+}
+
+/// Has `widget`, a small part of something that is seen already, fade in when it is shown there: it
+/// gets the class `st-fades-in` then. It comes with its page without a movement.
+pub fn fades_in(widget: &impl IsA<gtk::Widget>) {
+    widget.connect_visible_notify(|widget| {
+        if widget.get_visible() && widget.parent().is_some_and(|around| around.is_mapped()) {
+            widget.add_css_class("st-fades-in");
+        }
+    });
+    widget.connect_unmap(|widget| widget.remove_css_class("st-fades-in"));
 }
 
 /// Has the list of `choices` appear with a movement each time it opens, within the window.

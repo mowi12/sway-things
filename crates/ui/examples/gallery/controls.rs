@@ -13,7 +13,7 @@ use sway_things_ui::glyph::Shape;
 use sway_things_ui::number::{Names, number};
 use sway_things_ui::{
     Check, Folding, Glyph, Meter, Password, Radio, Segments, Switch, Toggle, appear, choices,
-    open_inward, tabs, tabs_and_pages,
+    fades_in, open_inward, tabs, tabs_and_pages,
 };
 
 use super::item::{card, content, label, row, section};
@@ -37,6 +37,36 @@ fn sizes() -> Segments {
         large.set_tooltip_text(Some("Doesn't fit the screen"));
     }
     sizes
+}
+
+/// A value with its way back to the default beside the title, once it isn't the default.
+fn way_back() -> gtk::Box {
+    let line = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+    let title = label("Natural scrolling", "st-name");
+    let reset = gtk::Button::from_icon_name("edit-undo-symbolic");
+    reset.add_css_class("flat");
+    reset.set_tooltip_text(Some("Reset to default"));
+    reset.set_visible(false);
+    fades_in(&reset);
+    let switch = Switch::new();
+    switch.set_valign(gtk::Align::Center);
+    switch.update_property(&[gtk::accessible::Property::Label("Natural scrolling")]);
+    switch.connect_active_notify(glib::clone!(
+        #[weak]
+        reset,
+        move |switch| reset.set_visible(switch.active())
+    ));
+    reset.connect_clicked(glib::clone!(
+        #[weak]
+        switch,
+        move |_| switch.set_active(false)
+    ));
+    // As tall as the button, so the line keeps its height.
+    line.set_size_request(-1, 36);
+    line.append(&switch);
+    line.append(&title);
+    line.append(&reset);
+    line
 }
 
 /// Buttons that stay pressed.
@@ -465,6 +495,10 @@ pub fn page() -> gtk::Box {
         ),
     );
     content.append(&section("Details that unfold", &[details.upcast_ref()]));
+    content.append(&section(
+        "The way back to the default",
+        &[way_back().upcast_ref()],
+    ));
     content.append(&section("Icons that change", &[icons().upcast_ref()]));
     content.append(&section(
         "Tabs",

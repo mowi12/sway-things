@@ -361,6 +361,16 @@
 
 /* What opens over the page: src/appear.rs */
 
+@keyframes st-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.st-ui .st-fades-in {
+  animation: st-fade-in var(--st-move) ease-out;
+}
+
 @keyframes st-appear {
   from {
     opacity: 0;
