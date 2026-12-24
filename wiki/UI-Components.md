@@ -47,6 +47,22 @@ row's edge.
 The sidebar, page header and footer, back bar, setting row, grouped row, slider with its default mark and the toast are
 widgets of their own.
 
+## Controls that wait
+
+`crates/ui` holds the components of the app's own look. Pages don't use them yet.
+
+- **Switch** (`sway_things_ui::Switch`): works like `gtk::Switch`, with `active` for what the user wants and `state` for
+  what the system confirmed. A handler of `state-set` that returns `Propagation::Stop` answers later with `set_state`,
+  also after a failure, with the old value. Until then the knob is a ring that turns in the center, and `state` keeps
+  the old value, so the switch never looks on before it is. A click meanwhile asks for the opposite: the page cancels
+  the work, or takes it back once it ends.
+- **Button** (`WaitButton`): `begin` puts the ring in the label's place, `finish` opens it into the label of the result.
+  It keeps its width while it waits and can be clicked, to cancel.
+- **An answer within 120 ms** shows no ring. Without animations three dots stand in its place, on a switch in the knob.
+- **Every wait ends:** the page answers on success, on an error and when the service goes away.
+- **Screen readers** hear that the control is busy.
+- **The ring alone** (`Busy`) stands beside a text that names what is being done.
+
 ## Messages
 
 `crates/gui/src/widgets/message.rs` is the one family for everything that tells the user about a state: notes, hints,

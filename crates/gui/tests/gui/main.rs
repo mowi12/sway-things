@@ -12,6 +12,8 @@
 //! - `shell`: the sidebar from the keyboard, deep links, search, narrow mode, the scroll lines.
 //! - `rows`, `safety_net`, `reload`, `sections`, `indicators`, `devices`, `editor`: the rows built
 //!   from the registry and what they do.
+//! - `components`: the controls of `sway-things-ui` on a window of their own, with animations on and
+//!   off, and its stylesheet.
 //! - `generated`, `about`, `welcome`: the Generated Config window, About & Maintenance, the welcome
 //!   screen and the read-only banner.
 //! - `keyboard`, `shortcuts`, `displays` (with the Workspaces map), `look`, `bar`, `bluetooth`,
@@ -43,6 +45,7 @@ mod bar;
 mod bluetooth;
 mod brightness;
 mod common;
+mod components;
 mod contrast_check;
 mod devices;
 mod displays;
@@ -406,6 +409,7 @@ fn groups_without_settings() -> Vec<Group<'static>> {
                 ("keyboard: Esc goes back".to_owned(), check_escape()),
             ]
         }),
+        group("components", components::check_components),
         group("links", check_links),
         group("searches", check_searches),
         group("narrow", check_narrow),

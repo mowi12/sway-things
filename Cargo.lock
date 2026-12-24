@@ -1717,6 +1717,7 @@ dependencies = [
  "pangocairo",
  "serde_json",
  "sway-things-core",
+ "sway-things-ui",
  "tempfile",
  "zbus",
 ]

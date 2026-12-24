@@ -1,0 +1,288 @@
+// SPDX-FileCopyrightText: 2026 Sway Things contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+//! The components of `sway-things-ui`: a switch and a button that wait for an answer, whichever
+//! way it goes and whenever it comes, and stylesheets without errors.
+
+use std::cell::{Cell, RefCell};
+use std::rc::Rc;
+
+use super::*;
+use sway_things_core::command::Color;
+use sway_things_ui::style::{ROOT, Sheet};
+use sway_things_ui::tokens::Wishes;
+use sway_things_ui::{Switch, WaitButton};
+
+/// Long enough for every movement to end.
+const ARRIVES: Duration = Duration::from_secs(5);
+
+/// A window with `child`, shown. The window is large, as sway makes it, and the child has the size
+/// it asks for.
+fn shown(child: &impl IsA<gtk::Widget>) -> Result<gtk::Window, String> {
+    let window = gtk::Window::new();
+    let corner = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    corner.set_halign(gtk::Align::Start);
+    corner.set_valign(gtk::Align::Start);
+    corner.append(child);
+    window.set_child(Some(&corner));
+    window.set_default_size(1200, 700);
+    window.present();
+    settle(&window)?;
+    Ok(window)
+}
+
+/// Runs `check` with animations on, and switches them off again. Broadway without a browser draws
+/// one frame a second, so nothing that moves can be checked there.
+fn animated(check: impl FnOnce() -> Outcome) -> Outcome {
+    let display = gtk::gdk::Display::default().ok_or("  no display")?;
+    if display.type_().name() == "GdkBroadwayDisplay" {
+        eprintln!("skipped on Broadway: a check of what moves");
+        return Ok(());
+    }
+    let settings = gtk::Settings::default().ok_or("  no GTK settings")?;
+    settings.set_gtk_enable_animations(true);
+    let outcome = check();
+    settings.set_gtk_enable_animations(false);
+    outcome
+}
+
+/// What a switch says: wanted, confirmed, waiting.
+fn says(switch: &Switch) -> (bool, bool, bool) {
+    (switch.active(), switch.state(), switch.waiting())
+}
+
+fn is(switch: &Switch, expected: (bool, bool, bool), when: &str) -> Outcome {
+    let found = says(switch);
+    ensure(
+        found == expected,
+        &format!("{when}: (wanted, confirmed, waiting) is {found:?}, not {expected:?}"),
+    )
+}
+
+/// A switch whose changes are answered by the test, with what it asked for.
+fn asking() -> (Switch, Rc<RefCell<Vec<bool>>>) {
+    let switch = Switch::new();
+    let asked: Rc<RefCell<Vec<bool>>> = Rc::default();
+    let list = Rc::clone(&asked);
+    switch.connect_state_set(move |_, on| {
+        list.borrow_mut().push(on);
+        glib::Propagation::Stop
+    });
+    (switch, asked)
+}
+
+fn check_instant() -> Outcome {
+    let switch = Switch::new();
+    let window = shown(&switch)?;
+    let role = gtk::test_accessible_has_role(&switch, gtk::AccessibleRole::Switch);
+    ensure(role, "it isn't a switch for screen readers")?;
+    ensure(switch.activate(), "it can't be activated")?;
+    is(&switch, (true, true, false), "without a handler")?;
+    ensure(
+        switch.state_flags().contains(gtk::StateFlags::CHECKED),
+        "it isn't :checked while it is on",
+    )?;
+    window.destroy();
+    Ok(())
+}
+
+fn check_answers() -> Outcome {
+    let (switch, asked) = asking();
+    let window = shown(&switch)?;
+    switch.activate();
+    is(&switch, (true, false, true), "after a click")?;
+    ensure(
+        switch.has_css_class("waiting"),
+        "it doesn't look like it waits",
+    )?;
+    ensure(
+        !switch.state_flags().contains(gtk::StateFlags::CHECKED),
+        "it looks on before the system confirmed it",
+    )?;
+    switch.set_state(true);
+    is(&switch, (true, true, false), "after the answer")?;
+    // A failure answers with what it was before.
+    switch.activate();
+    switch.set_state(true);
+    is(&switch, (true, true, false), "after a failure")?;
+    // A second click takes it back, and the answer still counts.
+    switch.activate();
+    switch.activate();
+    is(&switch, (true, true, true), "after a second click")?;
+    switch.set_state(false);
+    is(
+        &switch,
+        (false, false, false),
+        "after an answer that came too late",
+    )?;
+    ensure(
+        *asked.borrow() == [true, false, false, true],
+        &format!("it asked for {:?}", asked.borrow()),
+    )?;
+    window.destroy();
+    Ok(())
+}
+
+/// It moves while it waits, whatever is clicked meanwhile, and asks for no frame once it rests.
+fn check_moves() -> Outcome {
+    animated(|| {
+        let (switch, _) = asking();
+        let window = shown(&switch)?;
+        ensure(
+            !switch.is_moving(),
+            "it asks for frames before anything happened",
+        )?;
+        switch.activate();
+        ensure(switch.is_moving(), "it doesn't move after a click")?;
+        run_until(Duration::from_millis(400), || false);
+        ensure(switch.is_moving(), "the ring stands still")?;
+        for _ in 0..7 {
+            switch.activate();
+            run_until(Duration::from_millis(30), || false);
+        }
+        switch.set_state(true);
+        ensure(
+            run_until(ARRIVES, || !switch.is_moving()),
+            "it asks for frames without end after the answer",
+        )?;
+        is(&switch, (true, true, false), "at rest")?;
+        // Away and back while it waits.
+        switch.activate();
+        window.set_visible(false);
+        run_until(Duration::from_millis(50), || false);
+        switch.set_state(false);
+        window.set_visible(true);
+        settle(&window)?;
+        ensure(
+            run_until(ARRIVES, || !switch.is_moving()),
+            "it never rests after its window was hidden",
+        )?;
+        window.destroy();
+        Ok(())
+    })
+}
+
+fn check_button() -> Outcome {
+    animated(|| {
+        let button = WaitButton::new("Connect");
+        let clicks = Rc::new(Cell::new(0));
+        let count = Rc::clone(&clicks);
+        button.connect_clicked(move |_| count.set(count.get() + 1));
+        let row = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+        row.append(&button);
+        let window = shown(&row)?;
+        let width = button.width();
+        button.begin();
+        run_until(Duration::from_millis(600), || false);
+        ensure(
+            button.width() == width,
+            &format!(
+                "its width went from {width} to {} while it waits",
+                button.width()
+            ),
+        )?;
+        ensure(button.is_moving(), "the ring stands still")?;
+        button.emit_clicked();
+        ensure(clicks.get() == 1, "it can't be clicked while it waits")?;
+        button.finish("Disconnect");
+        ensure(
+            run_until(ARRIVES, || !button.is_moving()),
+            "it asks for frames without end after the work",
+        )?;
+        settle(&window)?;
+        ensure(
+            button.width() > width,
+            "it has no room for the longer label",
+        )?;
+        window.destroy();
+        Ok(())
+    })
+}
+
+/// A wait that began before the control was on screen shows once it is, like a VPN that already
+/// connects when its page opens.
+fn check_shown_later() -> Outcome {
+    animated(|| {
+        let (switch, _) = asking();
+        switch.activate();
+        let button = WaitButton::new("Connect");
+        button.begin();
+        let column = gtk::Box::new(gtk::Orientation::Vertical, 0);
+        column.append(&switch);
+        column.append(&button);
+        let window = shown(&column)?;
+        ensure(switch.is_moving(), "the switch doesn't show that it waits")?;
+        ensure(button.is_moving(), "the button doesn't show that it waits")?;
+        window.destroy();
+        Ok(())
+    })
+}
+
+/// The look as every wish asks for it, on a window with the controls, without a CSS error.
+fn check_stylesheets() -> Outcome {
+    let display = gtk::gdk::Display::default().ok_or("  no display")?;
+    let sheet = Sheet::install(&display);
+    let errors: Rc<RefCell<String>> = Rc::default();
+    let list = Rc::clone(&errors);
+    sheet
+        .provider()
+        .connect_parsing_error(move |_, section, error| {
+            sway_things_core::pushln!(list.borrow_mut(), "  {}: {error}", section.to_str());
+        });
+    let content = gtk::Box::new(gtk::Orientation::Vertical, 6);
+    content.add_css_class(ROOT);
+    content.append(&Switch::new());
+    content.append(&WaitButton::new("Connect"));
+    content.append(&gtk::Entry::new());
+    content.append(&gtk::DropDown::from_strings(&["One", "Two"]));
+    content.append(&gtk::Scale::with_range(
+        gtk::Orientation::Horizontal,
+        0.0,
+        1.0,
+        0.1,
+    ));
+    let window = shown(&content)?;
+    for (dark, high_contrast) in [(false, false), (false, true), (true, false), (true, true)] {
+        sheet.show(Wishes {
+            dark,
+            high_contrast,
+            accent: Color::rgb(0x28, 0x55, 0x77),
+        });
+        wait_for_paint(&window)?;
+    }
+    window.destroy();
+    sheet.remove(&display);
+    let errors = errors.take();
+    if errors.is_empty() {
+        Ok(())
+    } else {
+        Err(errors)
+    }
+}
+
+/// The checks of this module.
+pub(crate) fn check_components() -> Vec<(String, Outcome)> {
+    vec![
+        (
+            "components: a switch without a wait".to_owned(),
+            check_instant(),
+        ),
+        (
+            "components: a switch and every answer".to_owned(),
+            check_answers(),
+        ),
+        (
+            "components: a switch moves and rests".to_owned(),
+            check_moves(),
+        ),
+        ("components: a button that waits".to_owned(), check_button()),
+        (
+            "components: a wait that began before it was shown".to_owned(),
+            check_shown_later(),
+        ),
+        (
+            "components: the stylesheet of the look".to_owned(),
+            check_stylesheets(),
+        ),
+    ]
+}

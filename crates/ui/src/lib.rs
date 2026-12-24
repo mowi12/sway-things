@@ -9,10 +9,22 @@
 //! in every state without touching the system.
 //!
 //! - [`motion`]: the only place for durations, and the spring everything that moves uses.
+//! - [`wait`]: what a control shows between a click and the answer of the system.
+//! - [`Switch`] and [`WaitButton`]: the controls that show such a wait.
+//! - [`Busy`]: the ring of such a wait alone, beside a text.
 //! - [`tokens`] and [`style`]: the colors and sizes of the look, and its stylesheet.
 
 #![warn(missing_docs)]
 
+mod busy;
 pub mod motion;
+mod ring;
 pub mod style;
+mod switch;
 pub mod tokens;
+pub mod wait;
+mod wait_button;
+
+pub use busy::Busy;
+pub use switch::Switch;
+pub use wait_button::WaitButton;

@@ -143,3 +143,69 @@
 .st-ui dropdown:disabled > button {
   opacity: 0.45;
 }
+
+/* The switch that waits. `color` is its knob or ring. */
+
+.st-ui st-switch {
+  background-color: var(--st-track);
+  border-radius: 999px;
+  color: var(--st-knob);
+  min-height: var(--st-switch-height);
+  min-width: var(--st-switch-width);
+  outline: 2px solid transparent;
+  outline-offset: 7px;
+  transition:
+    background-color var(--st-state),
+    color var(--st-state),
+    outline-color var(--st-state),
+    outline-offset var(--st-state);
+}
+
+.st-ui st-switch:hover {
+  background-color: var(--st-track-hover);
+}
+
+.st-ui st-switch:active {
+  background-color: var(--st-track-pressed);
+}
+
+.st-ui st-switch:checked {
+  background-color: var(--st-fill);
+  color: var(--st-on-fill);
+}
+
+.st-ui st-switch:checked:hover {
+  background-color: var(--st-fill-hover);
+}
+
+.st-ui st-switch:checked:active {
+  background-color: var(--st-fill-pressed);
+}
+
+.st-ui st-switch.waiting,
+.st-ui st-switch.waiting:checked {
+  background-color: var(--st-track);
+  color: var(--st-ring);
+}
+
+.st-ui st-switch.waiting.still,
+.st-ui st-switch.waiting.still:checked {
+  color: var(--st-knob);
+}
+
+.st-ui st-switch.waiting:hover {
+  background-color: var(--st-track-hover);
+}
+
+.st-ui st-switch.waiting:active {
+  background-color: var(--st-track-pressed);
+}
+
+.st-ui st-switch:focus-visible {
+  outline: 2px solid var(--st-ink);
+  outline-offset: 2px;
+}
+
+.st-ui st-switch:disabled {
+  opacity: 0.45;
+}

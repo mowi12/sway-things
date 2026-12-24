@@ -66,6 +66,11 @@ measurement's lines.
   tells about lines after the include until dismissed; the welcome screen and a read-only page are checked for contrast
   in light and dark. Text inside insensitive widgets is left out of the contrast check: WCAG exempts inactive controls,
   and GTK draws their text faint on purpose. Animations are off, so screens are checked as they end up.
+- Components (`components.rs`): the switch and the button of `crates/ui` on a window of their own. The switch has its
+  role, looks on only once the answer is there, goes back after a failure, takes a change back on a second click, and
+  with animations on asks for frames while it waits but for none once it rests, also after a burst of clicks and a
+  hidden window. The button keeps its width while it waits. A wait that began before either was on screen shows once it
+  is. The stylesheet loads without an error in light, dark and high contrast.
 - Sections: a header collapses its section with a click or Enter and expands it again, `ui.toml` follows, a section
   collapsed in the file starts collapsed, with the preference off none does and nothing is written, and a deep link into
   a collapsed section expands it without storing that.
