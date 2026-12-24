@@ -419,7 +419,7 @@ pub(crate) fn button_labeled(widget: &gtk::Widget, label: &str) -> Option<gtk::B
 /// checks its contrast then.
 pub(crate) fn shoot(window: &gtk::Window, name: &str) -> Outcome {
     if let Some(directory) = std::env::var_os("SWAY_THINGS_SCREENSHOTS") {
-        // A widget shown just now, such as a new spinner, is drawn with the next frames.
+        // A widget shown just now, such as a ring that waits, is drawn with the next frames.
         settle(window)?;
         check_screen(
             window,

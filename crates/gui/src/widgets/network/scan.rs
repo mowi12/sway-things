@@ -159,16 +159,4 @@ impl NetworkPage {
             let _ = nm.request_scan(&device).await;
         });
     }
-
-    /// Puts a new, turning spinner next to "Searching".
-    pub(super) fn new_spinner(&self) {
-        let imp = self.imp();
-        if let Some(old) = imp.spinner.take() {
-            imp.spinner_slot.remove(&old);
-        }
-        let spinner = gtk::Spinner::new();
-        spinner.set_spinning(true);
-        imp.spinner_slot.append(&spinner);
-        imp.spinner.replace(Some(spinner));
-    }
 }

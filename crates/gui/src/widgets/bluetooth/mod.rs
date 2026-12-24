@@ -133,6 +133,8 @@ mod imp {
     use sway_things_core::bluetooth::Snapshot;
     use sway_things_core::bluetooth::rfkill::Block;
 
+    use sway_things_ui::Busy;
+
     use super::dialogs::Dialog;
     use super::{Action, DeviceRow, SystemSwitch};
 
@@ -175,10 +177,7 @@ mod imp {
         pub manual: Cell<bool>,
         /// The adapter a search started with _Search_ runs on, and when it ends.
         pub requested: RefCell<Option<(String, glib::SourceId)>>,
-        /// Where the spinner is: it is replaced each time searching shows, since a spinner's
-        /// animation stops when it leaves the screen and doesn't start again by itself.
-        pub spinner_slot: gtk::Box,
-        pub spinner: RefCell<Option<gtk::Spinner>>,
+        pub busy: Busy,
         pub others: gtk::ListBox,
         pub others_hint: gtk::Label,
         /// The "Advanced…" button for the page header, if blueman is installed.
@@ -242,7 +241,6 @@ mod imp {
     impl WidgetImpl for BluetoothPage {
         fn map(&self) {
             self.parent_map();
-            self.obj().new_spinner();
             self.obj().update_discovery();
         }
 
@@ -485,12 +483,12 @@ impl BluetoothPage {
         imp.devices.append(&imp.others_hint);
     }
 
-    /// The heading of the other devices, with the spinner and the Search button.
+    /// The heading of the other devices, with the ring and the Search button.
     fn build_others_heading(&self) {
         let imp = self.imp();
         imp.others_heading
             .set_orientation(gtk::Orientation::Horizontal);
-        // The heading and the spinner, with the margins of every heading line; the Search button
+        // The heading and the ring, with the margins of every heading line; the Search button
         // lies over the line (see `search_button::over`).
         let line = gtk::Box::new(gtk::Orientation::Horizontal, 8);
         line.set_margin_top(24);
@@ -500,8 +498,8 @@ impl BluetoothPage {
         others.set_margin_bottom(0);
         line.append(&others);
         imp.searching.set_spacing(6);
-        imp.spinner_slot.set_valign(gtk::Align::Center);
-        imp.searching.append(&imp.spinner_slot);
+        imp.busy.set_valign(gtk::Align::Center);
+        imp.searching.append(&imp.busy);
         imp.searching_label.set_text(tr(msg!("Searching")));
         imp.searching_label.add_css_class(style::DIM);
         imp.searching.append(&imp.searching_label);
@@ -771,18 +769,6 @@ impl BluetoothPage {
             .into_iter()
             .filter(|(device, action)| self.mark_canceled(device, *action))
             .collect()
-    }
-
-    /// Puts a new, turning spinner next to "Searching".
-    fn new_spinner(&self) {
-        let imp = self.imp();
-        if let Some(old) = imp.spinner.take() {
-            imp.spinner_slot.remove(&old);
-        }
-        let spinner = gtk::Spinner::new();
-        spinner.set_spinning(true);
-        imp.spinner_slot.append(&spinner);
-        imp.spinner.replace(Some(spinner));
     }
 }
 

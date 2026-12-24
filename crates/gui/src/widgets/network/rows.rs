@@ -139,13 +139,9 @@ impl NetworkPage {
         );
 
         imp.search.set_sensitive(on);
-        // The regular scans of automatic mode; in manual mode the spinner is in the Search button.
+        // The regular scans of automatic mode; in manual mode the ring is in the Search button.
         let searching = on && imp.scan.borrow().is_some();
-        let started = searching && !imp.searching.is_visible();
         imp.searching.set_visible(searching);
-        if started {
-            self.new_spinner();
-        }
 
         let (mut known, mut others) = (Vec::new(), Vec::new());
         if let (true, Some(device)) = (on, device) {

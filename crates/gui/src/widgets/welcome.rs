@@ -19,6 +19,7 @@ use super::page_view::MARGINS;
 use crate::i18n::{msg, tr};
 use crate::style;
 use crate::widgets::message;
+use sway_things_ui::Busy;
 
 /// The widest the welcome screen gets, in pixels, with its margins.
 const WIDTH: i32 = 560;
@@ -32,6 +33,7 @@ mod imp {
     use gtk::glib::subclass::Signal;
     use gtk::prelude::*;
     use gtk::subclass::prelude::*;
+    use sway_things_ui::Busy;
 
     #[derive(Debug, Default)]
     pub struct Welcome {
@@ -43,9 +45,8 @@ mod imp {
         pub(super) open: gtk::Button,
         pub(super) error: gtk::Label,
         pub(super) look_around: gtk::Button,
-        /// Where the spinner is: it is replaced each time the screen is shown.
-        pub(super) spinner_slot: gtk::Box,
-        pub(super) spinner: RefCell<Option<gtk::Spinner>>,
+        /// Turns beside "Waiting for the line…".
+        pub(super) busy: Busy,
         pub(super) config: RefCell<Option<PathBuf>>,
         /// The settings, for the editor to open the config with.
         pub(super) model: RefCell<Option<crate::model::Model>>,
@@ -149,14 +150,12 @@ impl Welcome {
             self,
             move |_| welcome.open_config()
         ));
-        // A spinner's animation stops when the screen leaves the content pane, and setting it
-        // spinning again doesn't restart it: each time the screen is shown, it gets a new one.
-        self.connect_map(Self::new_spinner);
+        imp.busy.set_valign(gtk::Align::Center);
         let waiting = gtk::Label::new(Some(tr(msg!("Waiting for the line…"))));
         waiting.add_css_class(style::DIM);
         let actions = gtk::Box::new(gtk::Orientation::Horizontal, 12);
         actions.append(&imp.open);
-        actions.append(&imp.spinner_slot);
+        actions.append(&imp.busy);
         actions.append(&waiting);
         content.append(&actions);
 
@@ -220,32 +219,14 @@ impl Welcome {
         }
     }
 
-    /// Puts a new spinner next to "Waiting for the line…", which starts turning.
-    fn new_spinner(&self) {
-        let imp = self.imp();
-        if let Some(old) = imp.spinner.take() {
-            imp.spinner_slot.remove(&old);
-        }
-        let spinner = gtk::Spinner::new();
-        spinner.set_spinning(true);
-        imp.spinner_slot.append(&spinner);
-        imp.spinner.replace(Some(spinner));
-    }
-
-    /// Whether the spinner next to "Waiting for the line…" spins.
+    /// Whether the ring next to "Waiting for the line…" turns.
     pub fn is_waiting(&self) -> bool {
-        self.is_mapped()
-            && self
-                .imp()
-                .spinner
-                .borrow()
-                .as_ref()
-                .is_some_and(gtk::Spinner::is_spinning)
+        self.imp().busy.is_mapped()
     }
 
-    /// The spinner next to "Waiting for the line…".
-    pub fn spinner(&self) -> Option<gtk::Spinner> {
-        self.imp().spinner.borrow().clone()
+    /// The ring next to "Waiting for the line…".
+    pub fn busy(&self) -> &Busy {
+        &self.imp().busy
     }
 
     /// The line the screen asks for.

@@ -2,17 +2,18 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! The _Search_ button of the Bluetooth and Network pages: a flat button with an icon and a label
-//! at the right of the heading of the other devices or networks. While a search runs, a spinner takes the
+//! at the right of the heading of the other devices or networks. While a search runs, a ring takes the
 //! icon's place and the label reads _Stop_, at the same width.
 
 use crate::i18n::{msg, tr};
 use gtk::prelude::*;
+use sway_things_ui::Busy;
 
 /// The names of the labels in their stack.
 const SEARCH: &str = "search";
 const STOP: &str = "stop";
 const ICON: &str = "icon";
-const SPINNER: &str = "spinner";
+const BUSY: &str = "busy";
 
 /// Makes `button` a _Search_ button.
 pub fn setup(button: &gtk::Button) {
@@ -21,6 +22,10 @@ pub fn setup(button: &gtk::Button) {
         &gtk::Image::from_icon_name("view-refresh-symbolic"),
         Some(ICON),
     );
+    let busy = Busy::default();
+    busy.set_valign(gtk::Align::Center);
+    busy.set_halign(gtk::Align::Center);
+    icons.add_named(&busy, Some(BUSY));
     let labels = gtk::Stack::builder().hhomogeneous(true).build();
     for (name, text) in [(SEARCH, msg!("Search")), (STOP, msg!("Stop"))] {
         labels.add_named(&gtk::Label::new(Some(tr(text))), Some(name));
@@ -67,24 +72,12 @@ fn stacks(button: &gtk::Button) -> Option<(gtk::Stack, gtk::Stack)> {
     Some((icons, labels))
 }
 
-/// Shows the spinner and _Stop_ while a search runs, the icon and _Search_ otherwise; `tooltip`
+/// Shows the ring and _Stop_ while a search runs, the icon and _Search_ otherwise; `tooltip`
 /// says what the button does.
 pub fn set_running(button: &gtk::Button, running: bool, tooltip: &str) {
     let text = if running { STOP } else { SEARCH };
     if let Some((icons, labels)) = stacks(button) {
-        if let Some(old) = icons.child_by_name(SPINNER) {
-            icons.remove(&old);
-        }
-        if running {
-            // A new spinner each time: a spinner's animation doesn't restart by itself once it
-            // has left the screen.
-            let spinner = gtk::Spinner::new();
-            spinner.set_spinning(true);
-            icons.add_named(&spinner, Some(SPINNER));
-            icons.set_visible_child_name(SPINNER);
-        } else {
-            icons.set_visible_child_name(ICON);
-        }
+        icons.set_visible_child_name(if running { BUSY } else { ICON });
         labels.set_visible_child_name(text);
     }
     button.update_property(&[gtk::accessible::Property::Label(text)]);
@@ -99,13 +92,7 @@ pub fn text(button: &gtk::Button) -> String {
         .unwrap_or_default()
 }
 
-/// Whether the button shows a turning spinner.
-pub fn is_spinning(button: &gtk::Button) -> bool {
-    stacks(button).is_some_and(|(icons, _)| {
-        icons.visible_child_name().as_deref() == Some(SPINNER)
-            && icons
-                .visible_child()
-                .and_downcast::<gtk::Spinner>()
-                .is_some_and(|spinner| spinner.is_spinning())
-    })
+/// Whether the button shows a turning ring.
+pub fn is_busy(button: &gtk::Button) -> bool {
+    stacks(button).is_some_and(|(icons, _)| icons.visible_child_name().as_deref() == Some(BUSY))
 }

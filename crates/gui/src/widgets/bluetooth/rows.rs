@@ -35,14 +35,10 @@ impl BluetoothPage {
 
         self.render_adapter(adapter);
 
-        // In manual mode the spinner is in the Search button instead.
+        // In manual mode the ring is in the Search button instead.
         let searching = adapter.powered && adapter.discovering && !imp.manual.get();
         imp.search.set_sensitive(adapter.powered);
-        let started = searching && !imp.searching.is_visible();
         imp.searching.set_visible(searching);
-        if started {
-            self.new_spinner();
-        }
 
         let devices: Vec<&Device> = snapshot.devices_of(&adapter.path).collect();
         let running = imp.running.borrow().clone();

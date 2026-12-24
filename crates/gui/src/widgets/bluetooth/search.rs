@@ -13,17 +13,11 @@ use super::{BluetoothPage, SEARCH_FOR};
 use crate::i18n::{msg, tr, trf};
 
 impl BluetoothPage {
-    /// Whether a turning spinner shows, next to the heading or in the Search button; for
+    /// Whether a turning ring shows, next to the heading or in the Search button; for
     /// tests.
     pub fn is_searching(&self) -> bool {
         let imp = self.imp();
-        let heading = imp.searching.is_visible()
-            && imp
-                .spinner
-                .borrow()
-                .as_ref()
-                .is_some_and(gtk::Spinner::is_spinning);
-        heading || search_button::is_spinning(&imp.search)
+        imp.busy.is_mapped() || search_button::is_busy(&imp.search)
     }
 
     /// Whether the page looks for devices only after _Search_ (`true`) or also the whole time

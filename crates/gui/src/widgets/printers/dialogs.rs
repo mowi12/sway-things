@@ -20,6 +20,7 @@ use sway_things_core::printers::{
 use crate::i18n::{Msg, msg, tr, trf};
 use crate::style;
 use crate::widgets::message;
+use sway_things_ui::Busy;
 
 /// What the dialog says while it looks for printers.
 const SEARCHING: Msg = msg!("Looking for driverless printers on the network and on USB…");
@@ -53,7 +54,7 @@ struct AddState {
     /// The rows of the printers found, by their key.
     rows: RefCell<HashMap<String, (gtk::ListBoxRow, Found)>>,
     hint: gtk::Label,
-    spinner: gtk::Spinner,
+    ring: Busy,
     busy: Cell<bool>,
     done: RefCell<Option<Done<bool>>>,
     discovery: RefCell<Option<glib::JoinHandle<()>>>,
@@ -73,7 +74,7 @@ impl AddDialog {
     ) -> Self {
         let window = dialog_window(parent, tr(msg!("Add Printer")));
         let content = content(&window, tr(msg!("Add Printer")));
-        let (searching, spinner, hint) = searching_line();
+        let (searching, ring, hint) = searching_line();
         content.append(&searching);
         let found = gtk::ListBox::new();
         found.set_selection_mode(gtk::SelectionMode::None);
@@ -135,7 +136,7 @@ impl AddDialog {
                 known,
                 rows: RefCell::new(HashMap::new()),
                 hint,
-                spinner,
+                ring,
                 busy: Cell::new(false),
                 done: RefCell::new(Some(Box::new(done))),
                 discovery: RefCell::new(None),
@@ -201,7 +202,7 @@ impl AddDialog {
             let mut discovery = match Discovery::start(&bus).await {
                 Ok(discovery) => discovery,
                 Err(error) => {
-                    dialog.state.spinner.set_visible(false);
+                    dialog.state.ring.set_visible(false);
                     let text = match &error {
                         // Discovery is unavailable when Avahi is; the bus's reason is
                         // only for the log.
@@ -241,7 +242,7 @@ impl AddDialog {
         // Avahi reports what it knows at once; after a while, say if that is nothing.
         let dialog = self.clone();
         glib::timeout_add_seconds_local_once(5, move || {
-            if dialog.state.rows.borrow().is_empty() && dialog.state.spinner.is_visible() {
+            if dialog.state.rows.borrow().is_empty() && dialog.state.ring.is_visible() {
                 dialog.state.hint.set_text(tr(msg!(
                     "No driverless printer found yet. Make sure it is on and on the same \
                      network, or type its address below."
@@ -319,7 +320,7 @@ impl AddDialog {
         ]);
         self.found.append(&row);
         self.found.set_visible(true);
-        self.state.spinner.set_visible(false);
+        self.state.ring.set_visible(false);
         self.state
             .hint
             .set_text(tr(msg!("Click a printer to add it")));
@@ -334,7 +335,7 @@ impl AddDialog {
         }
         self.found.set_visible(!rows.is_empty());
         if rows.is_empty() {
-            self.state.spinner.set_visible(true);
+            self.state.ring.set_visible(true);
             self.state.hint.set_text(tr(SEARCHING));
         }
     }
@@ -494,17 +495,16 @@ fn content(window: &gtk::Window, title: &str) -> gtk::Box {
     content
 }
 
-/// The line above the printers found: a spinner while none is found yet, and what to do.
-fn searching_line() -> (gtk::Box, gtk::Spinner, gtk::Label) {
+/// The line above the printers found: a ring while none is found yet, and what to do.
+fn searching_line() -> (gtk::Box, Busy, gtk::Label) {
     let line = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-    let spinner = gtk::Spinner::new();
-    spinner.set_spinning(true);
-    spinner.update_property(&[gtk::accessible::Property::Label(tr(msg!("Searching")))]);
-    line.append(&spinner);
+    let ring = Busy::default();
+    ring.set_valign(gtk::Align::Center);
+    line.append(&ring);
     let hint = dim(tr(SEARCHING));
     hint.set_hexpand(true);
     line.append(&hint);
-    (line, spinner, hint)
+    (line, ring, hint)
 }
 
 fn small_heading(text: &str) -> gtk::Label {

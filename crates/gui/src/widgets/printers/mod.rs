@@ -44,6 +44,7 @@ use super::list::{heading, hint, labels_in, remove_row, section};
 use super::{Placeholder, search_button};
 use crate::i18n::{Rich, msg, tr};
 use crate::style;
+use sway_things_ui::Busy;
 
 /// How often the page asks CUPS whether its state changed while it is on screen.
 const POLL: Duration = Duration::from_secs(2);
@@ -111,7 +112,7 @@ pub(super) struct ScanParts {
     /// The hints for what is missing.
     hints: gtk::Box,
     again: gtk::Button,
-    spinner: gtk::Spinner,
+    busy: Busy,
     /// _Open Document Scanner_, or another scan app.
     app: gtk::Button,
     searching: std::cell::Cell<bool>,

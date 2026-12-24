@@ -131,6 +131,8 @@ mod imp {
     use gtk::subclass::prelude::*;
     use sway_things_core::network::{NetworkManager, Snapshot};
 
+    use sway_things_ui::Busy;
+
     use super::dialogs::Opened;
     use super::{NetRow, SystemSwitch, Work};
     use sway_things_core::network::Keep;
@@ -174,10 +176,7 @@ mod imp {
         pub manual: Cell<bool>,
         /// The scan asked for with _Search_, until NetworkManager has the new list.
         pub requested: RefCell<Option<glib::JoinHandle<()>>>,
-        /// Where the spinner is: replaced each time searching shows, since a spinner's
-        /// animation stops when it leaves the screen and doesn't start again by itself.
-        pub spinner_slot: gtk::Box,
-        pub spinner: RefCell<Option<gtk::Spinner>>,
+        pub busy: Busy,
         pub others: gtk::ListBox,
         /// The last row of the other networks.
         pub hidden_row: gtk::ListBoxRow,
@@ -284,7 +283,6 @@ mod imp {
     impl WidgetImpl for NetworkPage {
         fn map(&self) {
             self.parent_map();
-            self.obj().new_spinner();
             self.obj().update_scan();
             self.obj().update_agent();
         }
@@ -488,17 +486,11 @@ impl NetworkPage {
         texts.join("\n")
     }
 
-    /// Whether a turning spinner shows, next to the heading or in the Search button; for
+    /// Whether a turning ring shows, next to the heading or in the Search button; for
     /// tests.
     pub fn is_searching(&self) -> bool {
         let imp = self.imp();
-        let heading = imp.searching.is_visible()
-            && imp
-                .spinner
-                .borrow()
-                .as_ref()
-                .is_some_and(gtk::Spinner::is_spinning);
-        heading || search_button::is_spinning(&imp.search)
+        imp.busy.is_mapped() || search_button::is_busy(&imp.search)
     }
 
     /// The row named `name`.
@@ -556,7 +548,7 @@ impl NetworkPage {
 
         imp.others_heading
             .set_orientation(gtk::Orientation::Horizontal);
-        // The heading and the spinner, with the margins of every heading line; the Search button
+        // The heading and the ring, with the margins of every heading line; the Search button
         // lies over the line (see `search_button::over`).
         let line = gtk::Box::new(gtk::Orientation::Horizontal, 8);
         line.set_margin_top(24);
@@ -566,8 +558,8 @@ impl NetworkPage {
         others.set_margin_bottom(0);
         line.append(&others);
         imp.searching.set_spacing(6);
-        imp.spinner_slot.set_valign(gtk::Align::Center);
-        imp.searching.append(&imp.spinner_slot);
+        imp.busy.set_valign(gtk::Align::Center);
+        imp.searching.append(&imp.busy);
         imp.searching_label.set_text(tr(msg!("Searching")));
         imp.searching_label.add_css_class(style::DIM);
         imp.searching.append(&imp.searching_label);

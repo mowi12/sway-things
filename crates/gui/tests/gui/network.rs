@@ -443,13 +443,13 @@ pub(crate) fn check_network_manual(dark: bool) -> Outcome {
         !run_until(Duration::from_secs(2), || scans() > 0),
         "  the page asked for a scan without Search",
     )?;
-    ensure(!page.is_searching(), "  a spinner without a search")?;
+    ensure(!page.is_searching(), "  a ring without a search")?;
     ensure(page.search_button().is_visible(), "  no Search button")?;
     shoot(&window, &format!("network-manual-idle-{style}"))?;
     page.search_button().emit_clicked();
     ensure(
         page.search_text() == "Stop" && page.is_searching(),
-        "  no spinner and Stop while searching",
+        "  no ring and Stop while searching",
     )?;
     shoot(&window, &format!("network-manual-running-{style}"))?;
     ensure(
@@ -479,7 +479,7 @@ pub(crate) fn check_network_manual(dark: bool) -> Outcome {
 }
 
 /// What `page` does while it is shown: it asks the Wi-Fi device `wlan` for scans, with the
-/// spinner, and registers the agent.
+/// ring, and registers the agent.
 pub(crate) fn check_network_while_shown(
     page: &NetworkPage,
     stand_in: &NmStandIn,
@@ -494,7 +494,7 @@ pub(crate) fn check_network_while_shown(
     )?;
     ensure(
         run_until(Duration::from_secs(5), || page.is_searching()),
-        "  no turning spinner while scanning",
+        "  no turning ring while scanning",
     )?;
     ensure(
         !page.search_button().is_visible(),

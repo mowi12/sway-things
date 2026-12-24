@@ -22,6 +22,7 @@ use crate::i18n::{Msg, msg, msg_plural, ntrf, tr, trf};
 use crate::model::Model;
 use crate::style;
 use crate::widgets::list::list_row;
+use sway_things_ui::Busy;
 
 /// The question before a restore; outside `glib::clone!`, which xgettext skips.
 const RESTORE_QUESTION: Msg = msg!("Restore the settings of {time}?");
@@ -187,10 +188,9 @@ struct Entry {
 fn show_history(from: &gtk::Button, model: &Model) {
     let Some(state) = model.state() else { return };
     let (window, content) = dialog(from, tr(msg!("History")));
-    let spinner = gtk::Spinner::new();
-    spinner.set_halign(gtk::Align::Center);
-    spinner.start();
-    content.append(&spinner);
+    let busy = Busy::default();
+    busy.set_halign(gtk::Align::Center);
+    content.append(&busy);
     window.present();
     let writable = model.status().is_some_and(|status| status.is_active());
     let weak = model.downgrade();
@@ -200,7 +200,7 @@ fn show_history(from: &gtk::Button, model: &Model) {
         #[weak]
         content,
         #[weak]
-        spinner,
+        busy,
         async move {
             let entries = gio::spawn_blocking(move || {
                 state.snapshots().map(|snapshots| {
@@ -215,7 +215,7 @@ fn show_history(from: &gtk::Button, model: &Model) {
                 })
             })
             .await;
-            content.remove(&spinner);
+            content.remove(&busy);
             let entries = match entries {
                 Ok(Ok(entries)) => entries,
                 Ok(Err(error)) => {

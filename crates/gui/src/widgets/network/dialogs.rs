@@ -19,6 +19,7 @@ use sway_things_core::network::{Security, VpnField, check_password, check_ssid};
 use crate::i18n::{Msg, msg, tr, trf};
 use crate::style;
 use crate::widgets::message;
+use sway_things_ui::Busy;
 
 /// The securities the hidden network dialog offers, with their labels.
 const HIDDEN_SECURITY: [(Security, Msg); 3] = [
@@ -301,7 +302,7 @@ pub fn vpn(
 type Reading = Rc<RefCell<Option<(String, Box<dyn Fn() -> String>, Option<gtk::CheckButton>)>>>;
 
 /// The sign-in to an OpenConnect VPN: one dialog that walks through the steps, showing the field
-/// openconnect asks for with the server's message, then a spinner until the next one.
+/// openconnect asks for with the server's message, then a ring until the next one.
 #[derive(Clone)]
 pub struct SignInDialog {
     dialog: Dialog<()>,
@@ -335,11 +336,11 @@ impl SignInDialog {
         content.append(&fields);
         let status = gtk::Box::new(gtk::Orientation::Horizontal, 8);
         status.set_halign(gtk::Align::Center);
-        let spinner = gtk::Spinner::new();
-        spinner.start();
+        let busy = Busy::default();
+        busy.set_valign(gtk::Align::Center);
         let status_label = gtk::Label::new(None);
         status_label.add_css_class(style::DIM);
-        status.append(&spinner);
+        status.append(&busy);
         status.append(&status_label);
         content.append(&status);
         let accept = dialog
@@ -441,7 +442,7 @@ impl SignInDialog {
         self.waiting(tr(msg!("Continue the sign-in in your browser…")));
     }
 
-    /// Shows the spinner while openconnect works.
+    /// Shows the ring while openconnect works.
     fn working(&self) {
         self.waiting(tr(msg!("Signing in…")));
     }
