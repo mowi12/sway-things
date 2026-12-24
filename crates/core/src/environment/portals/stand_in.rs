@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! A stand-in for the XDG Settings portal, for tests: a private `dbus-daemon` and, on it, a
-//! service that owns `org.freedesktop.portal.Desktop` and reports a `color-scheme`. Built with
-//! the `test-support` feature; it needs `dbus-daemon`.
+//! service that owns `org.freedesktop.portal.Desktop` and reports a `color-scheme` and a
+//! `contrast`. Built with the `test-support` feature; it needs `dbus-daemon`.
 
 use std::sync::{Arc, Mutex, MutexGuard};
 
@@ -11,7 +11,9 @@ use zbus::Connection;
 use zbus::object_server::SignalEmitter;
 use zbus::zvariant::{OwnedValue, Value};
 
-use super::appearance::{Appearance, ColorScheme, KEY, NAMESPACE, PATH, SERVICE};
+use super::appearance::{
+    Appearance, COLOR_SCHEME, CONTRAST, ColorScheme, NAMESPACE, PATH, SERVICE,
+};
 use crate::dbus::Endpoint;
 
 /// The error of a stand-in.
@@ -22,6 +24,8 @@ pub type Error = Box<dyn std::error::Error + Send + Sync>;
 struct Shared {
     /// The `color-scheme`, `None` for a backend that doesn't have it.
     scheme: Option<ColorScheme>,
+    /// Whether more contrast is preferred, `None` for a backend that doesn't have it.
+    high_contrast: Option<bool>,
     /// Whether it answers `ReadOne`, as portals from version 2 on do.
     read_one: bool,
 }
@@ -34,13 +38,15 @@ struct Settings {
 impl Settings {
     /// The value of `namespace` `key`, or the portal's error for one it doesn't have.
     fn value(&self, namespace: &str, key: &str) -> zbus::fdo::Result<u32> {
-        let scheme = lock(&self.shared).scheme;
-        match scheme {
-            Some(scheme) if namespace == NAMESPACE && key == KEY => Ok(scheme.to_portal()),
-            _ => Err(zbus::fdo::Error::Failed(format!(
-                "Requested setting not found: {namespace} {key}"
-            ))),
-        }
+        let shared = *lock(&self.shared);
+        let value = match key {
+            COLOR_SCHEME => shared.scheme.map(ColorScheme::to_portal),
+            CONTRAST => shared.high_contrast.map(u32::from),
+            _ => None,
+        };
+        value.filter(|_| namespace == NAMESPACE).ok_or_else(|| {
+            zbus::fdo::Error::Failed(format!("Requested setting not found: {namespace} {key}"))
+        })
     }
 }
 
@@ -94,7 +100,11 @@ impl StandIn {
     /// If `dbus-daemon` can't be started or the name can't be taken.
     pub async fn start(scheme: Option<ColorScheme>, read_one: bool) -> Result<Self, Error> {
         let bus = crate::dbus::TestBus::start().await?;
-        let shared = Arc::new(Mutex::new(Shared { scheme, read_one }));
+        let shared = Arc::new(Mutex::new(Shared {
+            scheme,
+            high_contrast: None,
+            read_one,
+        }));
         let server = zbus::connection::Builder::address(bus.address.as_str())?
             .name(SERVICE)?
             .serve_at(
@@ -135,6 +145,21 @@ impl StandIn {
     /// If the change can't be signaled.
     pub async fn set(&self, scheme: ColorScheme) -> Result<(), Error> {
         lock(&self.shared).scheme = Some(scheme);
+        self.signal(COLOR_SCHEME, scheme.to_portal()).await
+    }
+
+    /// Changes the `contrast` as the desktop would, and reports the change.
+    ///
+    /// # Errors
+    ///
+    /// If the change can't be signaled.
+    pub async fn set_high_contrast(&self, high: bool) -> Result<(), Error> {
+        lock(&self.shared).high_contrast = Some(high);
+        self.signal(CONTRAST, u32::from(high)).await
+    }
+
+    /// Says that the setting `key` is `value` now.
+    async fn signal(&self, key: &str, value: u32) -> Result<(), Error> {
         let server = self.server.as_ref().ok_or("the stand-in was stopped")?;
         let interface = server
             .object_server()
@@ -143,8 +168,8 @@ impl StandIn {
         Settings::setting_changed(
             interface.signal_emitter(),
             NAMESPACE,
-            KEY,
-            Value::from(scheme.to_portal()),
+            key,
+            Value::from(value),
         )
         .await?;
         Ok(())

@@ -25,7 +25,7 @@ use futures_lite::StreamExt;
 use gtk::glib;
 use gtk::prelude::*;
 use sway_things_core::dbus::Endpoint;
-use sway_things_core::environment::portals::appearance::{Appearance, ColorScheme};
+use sway_things_core::environment::portals::appearance::{Appearance, Change, ColorScheme};
 use sway_things_core::registry::{Registry, Value};
 use sway_things_core::theme::{Accent, Rgb};
 
@@ -283,8 +283,10 @@ async fn follow(apply: impl Fn(ColorScheme)) -> Result<(), String> {
     if let Some(scheme) = appearance.color_scheme().await {
         apply(scheme);
     }
-    while let Some(scheme) = changes.next().await {
-        apply(scheme);
+    while let Some(change) = changes.next().await {
+        if let Change::ColorScheme(scheme) = change {
+            apply(scheme);
+        }
     }
     Ok(())
 }
