@@ -8,12 +8,14 @@ use gtk::prelude::*;
 use gtk::subclass::prelude::*;
 use sway_things_core::bluetooth::{Adapter, Battery, Charge, Coarse, Device, Error, Level};
 use sway_things_core::i18n::Text;
+use sway_things_ui::WaitButton;
 
 use super::super::Placeholder;
 use super::{Action, BluetoothPage, DeviceRow, update_row, visible_text};
 use crate::i18n::{msg, tr, trf};
 use crate::style;
 use crate::widgets::list::{arrange, labels_in, list_row, remove_row, row, set_hint};
+use crate::widgets::problem::Problem;
 
 impl BluetoothPage {
     /// Shows the selected adapter, its devices and the rfkill block.
@@ -110,17 +112,8 @@ impl BluetoothPage {
     fn render_adapter(&self, adapter: &Adapter) {
         let imp = self.imp();
         let block = imp.block.get().unwrap_or_default();
-        // While BlueZ hasn't answered a change, the knob stays where it was put; the switch's
-        // state (its color) still shows the radio.
-        if let Some(asked) = imp.power_pending.get() {
-            imp.power.set_active(asked);
-        } else {
-            imp.power.set_active(adapter.powered);
-            imp.power.set_state(adapter.powered);
-        }
-        // Insensitive until BlueZ answered, so a change can't be undone halfway.
-        imp.power
-            .set_sensitive(!block.hard && imp.power_pending.get().is_none());
+        imp.power.show(adapter.powered);
+        imp.power.widget().set_sensitive(!block.hard);
         imp.power_subtitle.set_text(&if adapter.powered {
             trf(
                 msg!("Visible as “{name}” · {address}"),
@@ -131,9 +124,8 @@ impl BluetoothPage {
         });
         imp.adapter_menu.set_sensitive(adapter.powered);
         imp.adapter_rename.set_sensitive(adapter.powered);
-        imp.visible.set_active(adapter.discoverable);
-        imp.visible.set_state(adapter.discoverable);
-        imp.visible.set_sensitive(adapter.powered);
+        imp.visible.show(adapter.discoverable);
+        imp.visible.widget().set_sensitive(adapter.powered);
         imp.visible_subtitle
             .set_text(&visible_text(adapter.discoverable_timeout));
         self.show_off((!adapter.powered).then_some((block.hard, block.soft)));
@@ -213,6 +205,20 @@ impl BluetoothPage {
         imp.missing.set_visible(true);
     }
 
+    /// Says below the row of the device at `path` what went wrong with it.
+    pub(super) fn say_problem(&self, path: &str, text: String) {
+        if let Some(row) = self.imp().rows.borrow().get(path) {
+            row.problem.say(&text.into());
+        }
+    }
+
+    /// Folds away what went wrong with the device at `path`: another try begins.
+    pub(super) fn clear_problem(&self, path: &str) {
+        if let Some(row) = self.imp().rows.borrow().get(path) {
+            row.problem.clear();
+        }
+    }
+
     /// Shows `message` under the adapter's controls, or hides it when empty.
     pub(super) fn show_error(&self, message: &str) {
         let error = &self.imp().error;
@@ -235,8 +241,7 @@ impl BluetoothPage {
             .visible(false)
             .build();
         battery.add_css_class(style::DIM);
-        let button = gtk::Button::new();
-        button.set_valign(gtk::Align::Center);
+        let button = WaitButton::new(tr(msg!("Connect")));
         let weak = self.downgrade();
         let device = path.to_owned();
         button.connect_clicked(move |_| {
@@ -266,14 +271,16 @@ impl BluetoothPage {
             &[battery.upcast_ref(), button.upcast_ref(), menu.upcast_ref()],
         );
         line.prepend(&crate::widgets::list::icon_tile(&icon));
+        let problem = Problem::default();
         DeviceRow {
-            row: list_row(&line),
+            row: list_row(&problem.below(&line, &button)),
             icon,
             name,
             status,
             battery,
             button,
             menu,
+            problem,
             paired: false,
         }
     }

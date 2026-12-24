@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-24 18:19+0100\n"
+"POT-Creation-Date: 2026-12-24 18:20+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -14059,16 +14059,6 @@ msgid "Leave it empty to use the adapter's own name"
 msgstr ""
 
 #: crates/gui/src/widgets/bluetooth/actions.rs
-#, rust-format
-msgid "Couldn't make the computer visible: {error}"
-msgstr ""
-
-#: crates/gui/src/widgets/bluetooth/actions.rs
-#, rust-format
-msgid "Couldn't hide the computer: {error}"
-msgstr ""
-
-#: crates/gui/src/widgets/bluetooth/actions.rs
 msgid "Leave it empty to use the name the device announces"
 msgstr ""
 
@@ -14194,16 +14184,6 @@ msgstr ""
 
 #: crates/gui/src/widgets/bluetooth/mod.rs
 #, rust-format
-msgid "Couldn't turn Bluetooth on: {error}"
-msgstr ""
-
-#: crates/gui/src/widgets/bluetooth/mod.rs
-#, rust-format
-msgid "Couldn't turn Bluetooth off: {error}"
-msgstr ""
-
-#: crates/gui/src/widgets/bluetooth/mod.rs
-#, rust-format
 msgid "Pair with “{device}”"
 msgstr ""
 
@@ -14308,6 +14288,7 @@ msgid "Disconnect"
 msgstr ""
 
 #: crates/gui/src/widgets/bluetooth/mod.rs
+#: crates/gui/src/widgets/bluetooth/rows.rs
 #: crates/gui/src/widgets/network/dialogs.rs
 #: crates/gui/src/widgets/network/enterprise.rs
 #: crates/gui/src/widgets/network/rows.rs
@@ -14323,6 +14304,36 @@ msgstr ""
 #: crates/gui/src/widgets/bluetooth/mod.rs
 #, rust-format
 msgid "More actions for {device}"
+msgstr ""
+
+#: crates/gui/src/widgets/bluetooth/mod.rs
+#, rust-format
+msgid "Couldn't turn Bluetooth on: {error}"
+msgstr ""
+
+#: crates/gui/src/widgets/bluetooth/mod.rs
+#, rust-format
+msgid "Couldn't turn Bluetooth off: {error}"
+msgstr ""
+
+#: crates/gui/src/widgets/bluetooth/mod.rs
+#, rust-format
+msgid "Couldn't make the computer visible: {error}"
+msgstr ""
+
+#: crates/gui/src/widgets/bluetooth/mod.rs
+#, rust-format
+msgid "Couldn't hide the computer: {error}"
+msgstr ""
+
+#: crates/gui/src/widgets/bluetooth/mod.rs
+msgid "The Bluetooth adapter is gone"
+msgstr ""
+
+#: crates/gui/src/widgets/bluetooth/mod.rs
+msgid ""
+"Bluetooth is blocked, and Sway Things isn't allowed to lift the block. This "
+"command does."
 msgstr ""
 
 #: crates/gui/src/widgets/bluetooth/mod.rs

@@ -637,16 +637,16 @@ pub(crate) fn check_bluetooth_off_while_connecting(
     // Whatever refreshes meanwhile, the knob stays off.
     run_until(Duration::from_millis(500), || false);
     ensure(
-        !power.is_active(),
+        !power.active(),
         "  the knob went back on while BlueZ hadn't answered",
     )?;
     ensure(
         run_until(Duration::from_secs(10), || {
-            !power.state() && !power.is_active()
+            !power.state() && !power.active()
         }),
         &format!(
             "  Bluetooth didn't turn off: active {}, state {}",
-            power.is_active(),
+            power.active(),
             power.state()
         ),
     )?;
