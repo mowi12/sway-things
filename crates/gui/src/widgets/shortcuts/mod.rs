@@ -528,7 +528,7 @@ impl ShortcutList {
         if nothing {
             self.empty.set(
                 "input-keyboard-symbolic",
-                tr(msg!("No Shortcuts Yet")),
+                tr(msg!("No shortcuts yet")),
                 tr(msg!(
                     "Neither your config nor Sway Things binds any keys yet"
                 )),

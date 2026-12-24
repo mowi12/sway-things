@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-24 21:07+0100\n"
+"POT-Creation-Date: 2026-12-24 21:08+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -6494,6 +6494,10 @@ msgid "satty"
 msgstr ""
 
 #: crates/core/src/registry/capture.rs
+msgid "Clipboard History"
+msgstr ""
+
+#: crates/core/src/registry/capture.rs
 msgid ""
 "Keep what you copy, text and images, with cliphist, and pick it again with a "
 "key"
@@ -6536,7 +6540,7 @@ msgid "history"
 msgstr ""
 
 #: crates/core/src/registry/capture.rs
-msgid "Screen recording"
+msgid "Screen Recording"
 msgstr ""
 
 #: crates/core/src/registry/capture.rs
@@ -7096,11 +7100,11 @@ msgid ""
 msgstr ""
 
 #: crates/core/src/registry/environment/mod.rs
-msgid "Wayland for older apps"
+msgid "Wayland for Older Apps"
 msgstr ""
 
 #: crates/core/src/registry/environment/mod.rs
-msgid "Screen sharing & portals"
+msgid "Screen Sharing & Portals"
 msgstr ""
 
 #: crates/core/src/registry/environment/mod.rs
@@ -7354,7 +7358,7 @@ msgid "Lock and Turn Off"
 msgstr ""
 
 #: crates/core/src/registry/idle.rs
-msgid "Lock and Turn Off Automatically"
+msgid "Lock and turn off automatically"
 msgstr ""
 
 #: crates/core/src/registry/idle.rs
@@ -8721,6 +8725,10 @@ msgid "Entered by hand"
 msgstr ""
 
 #: crates/core/src/registry/night_light.rs
+msgid "Night Light"
+msgstr ""
+
+#: crates/core/src/registry/night_light.rs
 msgid "Night light"
 msgstr ""
 
@@ -9059,7 +9067,7 @@ msgid "corner radius"
 msgstr ""
 
 #: crates/core/src/registry/notifications.rs
-msgid "swaync: Notifications"
+msgid "swaync Notifications"
 msgstr ""
 
 #: crates/core/src/registry/notifications.rs
@@ -9081,7 +9089,7 @@ msgid "Frosted glass looks best with blur behind notifications"
 msgstr ""
 
 #: crates/core/src/registry/notifications.rs
-msgid "swaync: Control center"
+msgid "swaync Control Center"
 msgstr ""
 
 #: crates/core/src/registry/notifications.rs
@@ -17072,7 +17080,7 @@ msgstr ""
 #: crates/gui/src/widgets/power/idle.rs
 msgid ""
 "Save the file, then log out and back in, because a reload of sway leaves the "
-"swayidle that runs. Then turn on “Lock and Turn Off Automatically” here."
+"swayidle that runs. Then turn on “Lock and turn off automatically” here."
 msgstr ""
 
 #: crates/gui/src/widgets/power/idle.rs
@@ -18444,7 +18452,7 @@ msgid "Add a mode, print or export the shortcuts"
 msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/mod.rs
-msgid "No Shortcuts Yet"
+msgid "No shortcuts yet"
 msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/mod.rs

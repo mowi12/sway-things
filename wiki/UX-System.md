@@ -78,7 +78,7 @@ included: one switch starts swayidle for every step.
 
 ```text
 LOCK AND TURN OFF
-Lock and Turn Off Automatically                             [  ●]
+Lock and turn off automatically                             [  ●]
 After a while without input, with swayidle. …
 Runs with swayidle
 Lock the screen                                             [●  ]
@@ -245,7 +245,7 @@ The Environment page sets environment variables for the whole session. They go i
 - **Notice** at the top, only after a login where the session didn't get a variable of ours although the file is older
   than sway: the session doesn't read environment.d. It gives the line to run before sway starts, with _Copy Line_, and
   says that uwsm, openSUSEway and Fedora's start-sway do it already.
-- **Wayland for older apps:** a switch each for Qt 5 apps, SDL 2 games, Java apps and Electron 28 to 37 apps, off by
+- **Wayland for Older Apps:** a switch each for Qt 5 apps, SDL 2 games, Java apps and Electron 28 to 37 apps, off by
   default. Each subtitle names the variable, its value (which falls back to X11 where an app has no Wayland support) and
   which programs still need it. A note below a switch says when a later environment.d file sets its variable again.
 - **Environment variables:** _Add Variable…_ and a list of the user's own variables, a line each with the name, the
@@ -257,7 +257,7 @@ The Environment page sets environment variables for the whole session. They go i
   or page that owns it, a quote left open, a `PATH` that loses the system's programs), and shows the expanded value.
   Below, under "Set elsewhere", the variables of the other environment.d files, read only: the value, file:line,
   "Overrides yours" or "Overridden by …", and _Open in Editor_ for the user's own files, a lock for the system's.
-- **Screen sharing & portals:** a _Portals_ row whose line says what the check of the XDG desktop portals found ("Ready
+- **Screen Sharing & Portals:** a _Portals_ row whose line says what the check of the XDG desktop portals found ("Ready
   for screen sharing, screenshots and file pickers", or what is wrong), checked again after each change, and _Details_.
   The dialog shows four steps, each with a sign: _Installed_ (xdg-desktop-portal, -wlr, -gtk; a missing one with the
   install command of the distribution to copy), _Configured_ (the backend of `ScreenCast`, `Screenshot`, `FileChooser`

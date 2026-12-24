@@ -238,7 +238,7 @@ Day temperature      ─────────────────●  [ 6
   command for the distribution's package manager and _Copy_), no access to `/dev/i2c-*` (the command that adds the user
   to the `i2c` group), the `i2c-dev` module missing (the command that loads it). Without a backlight and without
   monitors: "Nothing here can be dimmed".
-- **Night light:** the switch, then _Tool_ only while both wlsunset and gammastep are installed (wlsunset is the
+- **Night Light:** the switch, then _Tool_ only while both wlsunset and gammastep are installed (wlsunset is the
   default; the other one runs if the chosen one is missing), _Schedule_ (_Sunset to sunrise_, _Fixed times_, _Always
   on_), and only the rows of the schedule chosen: _Location_ (_From the time zone_, with the zone and its place below,
   or _Entered by hand_ with latitude and longitude as number fields), _From_ and _To_ (`HH:MM`), the night temperature,

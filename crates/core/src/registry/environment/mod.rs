@@ -385,9 +385,9 @@ fn electron(value: &Value) -> Vec<Variable> {
 }
 
 /// The section of the switches.
-const WAYLAND: Msg = msg!("Wayland for older apps");
+const WAYLAND: Msg = msg!("Wayland for Older Apps");
 /// The section of the portals.
-const PORTALS: Msg = msg!("Screen sharing & portals");
+const PORTALS: Msg = msg!("Screen Sharing & Portals");
 
 #[expect(
     clippy::too_many_lines,
