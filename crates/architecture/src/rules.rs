@@ -25,6 +25,9 @@
 //!   when it [blocks](crate::blocking).
 //! - [`BLOCKING_CALLS`] (R5): nothing blocks the main context of the GUI or the executor of an
 //!   `async fn` of the core.
+//! - [`COMPONENTS`] (R8): the GUI builds messages, wrapping labels and controls only with their
+//!   components.
+//! - [`MOTION`] (R9): how long something moves is said only in the motion module of the UI library.
 //!
 //! The cycle rules leave out the edges R1 reports: an edge to a higher layer is R1's, and every
 //! cycle through it ends when it is repaired.
@@ -33,7 +36,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use crate::blocking::{Analysis, Origin, Target};
 use crate::graph::{Edge, Graph, Module};
-use crate::{calls, literals};
+use crate::{calls, controls, literals};
 
 /// The rule of the layers of the core (R1).
 pub const LAYERS: &str = "R1-layers";
@@ -149,7 +152,8 @@ pub const BLOCKING_DOCS: &str = "R5-blocking-docs";
 /// The rule against blocking calls on the main context and in async functions (R5).
 pub const BLOCKING_CALLS: &str = "R5-blocking-calls";
 
-/// The rule that the GUI builds its messages and wrapping labels only with their components (R8).
+/// The rule that the GUI builds its messages, wrapping labels and controls only with their
+/// components (R8).
 pub const COMPONENTS: &str = "R8-components";
 
 /// The GUI modules that are the components [`COMPONENTS`] keeps the pieces in: the message family
@@ -185,6 +189,46 @@ pub const COMPONENT_EXCEPTIONS: &[(&str, &str, &str)] = &[
         "the text view of a script, which wraps its lines like the editor it stands in for",
     ),
 ];
+
+/// The GTK controls that a component of the UI library stands in for, with that component. The GUI
+/// may name the first ones nowhere.
+pub const REPLACED: &[(&str, &str)] = &[
+    ("AlertDialog", "ask::ask"),
+    ("Calendar", "DatePicker"),
+    ("CheckButton", "Check"),
+    ("ColorDialog", "color_picker"),
+    ("ColorDialogButton", "color_picker"),
+    ("EmojiChooser", "name::emoji_button"),
+    ("Expander", "Unfold"),
+    ("FontDialog", "font_picker"),
+    ("FontDialogButton", "font_picker"),
+    ("LevelBar", "Meter"),
+    ("Notebook", "tabs"),
+    ("ProgressBar", "Meter"),
+    ("Revealer", "Unfold"),
+    ("Scale", "Slider"),
+    ("Spinner", "Busy"),
+    ("Switch", "Switch"),
+    ("ToggleButton", "Segments"),
+];
+
+/// The GTK controls that a component has inside and hands out, with that component: the GUI may
+/// name their type, but not make one.
+pub const INSIDE: &[(&str, &str)] = &[("PasswordEntry", "Password"), ("SearchEntry", "Search")];
+
+/// The GTK controls that a module of the GUI may use beside the components, each with its reason:
+/// module, type and why.
+pub const CONTROL_EXCEPTIONS: &[(&str, &str, &str)] = &[(
+    "gui::widgets::bar::mimic",
+    "Revealer",
+    "the drawer of a group in the preview, which opens as Waybar's does",
+)];
+
+/// The rule that only the motion module says how long something moves (R9).
+pub const MOTION: &str = "R9-motion";
+
+/// The module that says how long something moves (R9).
+pub const MOTION_MODULE: &str = "ui::motion";
 
 /// The rule that the UI library knows nothing of the app but how to calculate with colors (R10).
 pub const UI_LIBRARY: &str = "R10-ui-library";
@@ -1176,6 +1220,121 @@ pub fn hand_built(graph: &Graph) -> Vec<Violation> {
                 module.name, literal.value
             ),
         });
+    }
+    found
+}
+
+/// The GTK controls a GUI module uses although the UI library has a component for them (R8): one of
+/// [`REPLACED`] by name, or one of [`INSIDE`] that it makes. Once per module and control.
+pub fn gtk_controls(graph: &Graph) -> Vec<Violation> {
+    let modules = graph.modules();
+    let mut seen = BTreeSet::new();
+    let mut found = Vec::new();
+    for named in controls::named(graph) {
+        let module = &modules[named.module];
+        let of = |list: &[(&str, &'static str)]| {
+            list.iter()
+                .find(|(control, _)| named.name == *control)
+                .map(|(_, component)| *component)
+        };
+        let component = of(REPLACED).or_else(|| of(INSIDE).filter(|_| named.made));
+        let Some(component) = component else {
+            continue;
+        };
+        let allowed = CONTROL_EXCEPTIONS
+            .iter()
+            .any(|(from, control, _)| module.name == *from && named.name == *control);
+        let is_gui = module.name == "gui" || module.name.starts_with("gui::");
+        if !is_gui || allowed || !seen.insert((named.module, named.name.clone())) {
+            continue;
+        }
+        found.push(Violation {
+            rule: COMPONENTS,
+            from: module.name.clone(),
+            to: format!("gtk::{}", named.name),
+            location: format!("{}:{}", module.file, named.line),
+            message: format!(
+                "{} uses `gtk::{}`. Take `sway_things_ui::{component}`, so it looks and moves like \
+                 every other",
+                module.name, named.name
+            ),
+        });
+    }
+    found
+}
+
+/// The durations of animations written outside [`MOTION_MODULE`] (R9): a number in
+/// `set_transition_duration`, and a time in one of the stylesheets `sheets` (path and text) that
+/// isn't a token.
+pub fn durations(graph: &Graph, sheets: &[(String, String)]) -> Vec<Violation> {
+    let modules = graph.modules();
+    let mut found = Vec::new();
+    for call in calls::calls(graph) {
+        let module = &modules[call.module];
+        let draws = ["gui", "ui"].contains(&module.name.split("::").next().unwrap_or_default());
+        if !draws
+            || module.name == MOTION_MODULE
+            || call.method != "set_transition_duration"
+            || !call.numbers
+        {
+            continue;
+        }
+        found.push(Violation {
+            rule: MOTION,
+            from: module.name.clone(),
+            to: call.method.clone(),
+            location: format!("{}:{}", module.file, call.line),
+            message: format!(
+                "{} says itself how long something moves. Take a duration of `sway_things_ui::motion`",
+                module.name
+            ),
+        });
+    }
+    for (path, text) in sheets {
+        for (line, time) in times(text) {
+            found.push(Violation {
+                rule: MOTION,
+                from: path.clone(),
+                to: time.clone(),
+                location: format!("{path}:{line}"),
+                message: format!(
+                    "{path} says {time} itself. Take a token (`var(--st-state)`, `var(--st-move)`), \
+                     which comes from `sway_things_ui::motion`"
+                ),
+            });
+        }
+    }
+    found
+}
+
+/// The times (`150ms`, `1.5s`) outside the comments of a stylesheet, each with its line.
+fn times(sheet: &str) -> Vec<(usize, String)> {
+    let mut found = Vec::new();
+    let mut in_comment = false;
+    for (index, line) in sheet.lines().enumerate() {
+        let mut code = String::new();
+        let mut rest = line;
+        while !rest.is_empty() {
+            let end = if in_comment { "*/" } else { "/*" };
+            let (part, next) = rest
+                .split_once(end)
+                .map_or((rest, None), |(a, b)| (a, Some(b)));
+            if !in_comment {
+                code.push_str(part);
+                code.push(' ');
+            }
+            let Some(next) = next else { break };
+            in_comment = !in_comment;
+            rest = next;
+        }
+        let words =
+            code.split(|sign: char| !(sign.is_ascii_alphanumeric() || "-_.#".contains(sign)));
+        for word in words {
+            let number = word.strip_suffix("ms").or_else(|| word.strip_suffix('s'));
+            if number.is_some_and(|number| number.parse::<f64>().is_ok()) {
+                found.push((index + 1, word.to_owned()));
+            }
+        }
     }
     found
 }

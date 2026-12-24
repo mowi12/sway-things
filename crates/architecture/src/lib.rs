@@ -3,8 +3,8 @@
 
 //! Architecture tests of Sway Things: the module graph of the crates `core`, `cli` and `gui`, the
 //! rules it must follow (layers of the core, front ends that reach sway only through the core, no
-//! cycles, no spelled-out keys and hooks, stand-ins only for tests, the GUI's messages and wrapping
-//! labels built only by their components) and the baseline of the violations that are accepted
+//! cycles, no spelled-out keys and hooks, stand-ins only for tests, the GUI's messages, wrapping
+//! labels and controls built only by their components, how long things move said in one place) and the baseline of the violations that are accepted
 //! until they are repaired.
 //!
 //! It also reads the gallery of the UI library, which has to show every component
@@ -17,6 +17,7 @@
 pub mod baseline;
 pub mod blocking;
 pub mod calls;
+pub mod controls;
 pub mod gallery;
 pub mod graph;
 pub mod literals;

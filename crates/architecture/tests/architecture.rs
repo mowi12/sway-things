@@ -169,6 +169,22 @@ fn every_call_the_component_rule_allows_occurs() {
 }
 
 #[test]
+fn every_control_the_component_rule_allows_occurs() {
+    let graph = graph().unwrap();
+    let modules = graph.modules();
+    let named = architecture::controls::named(&graph);
+    for (module, control, _) in rules::CONTROL_EXCEPTIONS {
+        assert!(
+            named
+                .iter()
+                .any(|named| modules[named.module].name == *module && named.name == *control),
+            "{module} no longer uses gtk::{control}: remove it from CONTROL_EXCEPTIONS in \
+             crates/architecture/src/rules.rs"
+        );
+    }
+}
+
+#[test]
 fn every_component_is_in_the_gallery() {
     let graph = Graph::build(&workspace::gallery(&root())).unwrap();
     let components = gallery::components(&graph);
@@ -219,6 +235,9 @@ fn the_rules_match_the_baseline() {
     violations.extend(rules::hook_literals(&graph));
     violations.extend(rules::stand_ins(&graph));
     violations.extend(rules::hand_built(&graph));
+    violations.extend(rules::gtk_controls(&graph));
+    let sheets = workspace::stylesheets(&root()).unwrap();
+    violations.extend(rules::durations(&graph, &sheets));
     let analysis = Analysis::build_with(&graph, &rules::not_blocking(), &rules::blocking_reads());
     violations.extend(rules::blocking_docs(&graph, &analysis));
     violations.extend(rules::blocking_calls(&graph, &analysis));

@@ -24,6 +24,8 @@ pub struct Call {
     /// The names in its arguments: the last segment of each path and each `true` or `false`, e.g.
     /// `WordChar` for `gtk::pango::WrapMode::WordChar`.
     pub names: Vec<String>,
+    /// Whether a number is written in its arguments.
+    pub numbers: bool,
 }
 
 /// The method calls of every module of the graph, in the order of the modules.
@@ -64,45 +66,57 @@ impl Collector {
             if dot.as_char() != '.' || args.delimiter() != Delimiter::Parenthesis {
                 continue;
             }
-            let mut names = Vec::new();
+            let mut names = Names::default();
             token_names(args.stream(), &mut names);
             self.found.push(Call {
                 module: self.module,
                 line: graph::line(method.span()),
                 method: method.to_string(),
-                names,
+                names: names.found,
+                numbers: names.numbers,
             });
         }
     }
 }
 
 /// The names in `stream`, nested groups too.
-fn token_names(stream: TokenStream, names: &mut Vec<String>) {
+fn token_names(stream: TokenStream, names: &mut Names) {
     for token in stream {
         match token {
             TokenTree::Group(group) => token_names(group.stream(), names),
-            TokenTree::Ident(ident) => names.push(ident.to_string()),
-            TokenTree::Punct(_) | TokenTree::Literal(_) => {}
+            TokenTree::Ident(ident) => names.found.push(ident.to_string()),
+            TokenTree::Literal(literal) => {
+                names.numbers |= is_number(&syn::Lit::new(literal));
+            }
+            TokenTree::Punct(_) => {}
         }
     }
 }
 
-/// The names in the arguments of a call written as code.
+fn is_number(literal: &Lit) -> bool {
+    matches!(literal, Lit::Int(_) | Lit::Float(_))
+}
+
+/// The names in the arguments of a call, and whether there is a number.
 #[derive(Default)]
-struct Names(Vec<String>);
+struct Names {
+    found: Vec<String>,
+    numbers: bool,
+}
 
 impl<'ast> Visit<'ast> for Names {
     fn visit_path(&mut self, path: &'ast syn::Path) {
         if let Some(last) = path.segments.last() {
-            self.0.push(last.ident.to_string());
+            self.found.push(last.ident.to_string());
         }
         visit::visit_path(self, path);
     }
 
     fn visit_lit(&mut self, lit: &'ast Lit) {
         if let Lit::Bool(value) = lit {
-            self.0.push(value.value.to_string());
+            self.found.push(value.value.to_string());
         }
+        self.numbers |= is_number(lit);
     }
 }
 
@@ -134,7 +148,8 @@ impl<'ast> Visit<'ast> for Collector {
             module: self.module,
             line: graph::line(call.method.span()),
             method: call.method.to_string(),
-            names: names.0,
+            names: names.found,
+            numbers: names.numbers,
         });
         visit::visit_expr_method_call(self, call);
     }
