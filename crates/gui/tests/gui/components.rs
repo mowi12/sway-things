@@ -12,7 +12,7 @@ use sway_things_core::command::Color;
 use sway_things_ui::message::{Kind, Placement};
 use sway_things_ui::style::{ROOT, Sheet};
 use sway_things_ui::tokens::Wishes;
-use sway_things_ui::{Message, Switch, Unfold, WaitButton};
+use sway_things_ui::{Message, Segments, Switch, Unfold, WaitButton};
 
 /// Long enough for every movement to end.
 const ARRIVES: Duration = Duration::from_secs(5);
@@ -275,6 +275,55 @@ fn check_message() -> Outcome {
     })
 }
 
+/// The highlight of the options reaches the picked one, also after the options were hidden.
+fn check_segments() -> Outcome {
+    animated(|| {
+        let segments = Segments::new(&["Top", "Bottom", "Hidden"]);
+        let heard = Rc::new(RefCell::new(Vec::new()));
+        let list = Rc::clone(&heard);
+        segments.connect_picked(move |_, index| list.borrow_mut().push(index));
+        let column = gtk::Box::new(gtk::Orientation::Vertical, 0);
+        column.append(&segments);
+        let window = shown(&column)?;
+        let highlight = segments.first_child().ok_or("  no highlight")?;
+        let arrived = |button: Option<gtk::Widget>| {
+            let button = button.and_then(|button| button.compute_bounds(&segments));
+            let highlight = highlight.compute_bounds(&segments);
+            button.zip(highlight).is_some_and(|(button, highlight)| {
+                (button.x() - highlight.x()).abs() < 8.0
+                    && (button.width() - highlight.width()).abs() < 16.0
+            })
+        };
+        segments.pick(2);
+        ensure(segments.is_moving(), "the highlight doesn't move")?;
+        ensure(
+            run_until(ARRIVES, || !segments.is_moving()),
+            "the highlight never rests",
+        )?;
+        settle(&window)?;
+        ensure(arrived(segments.last_child()), "it isn't at the last one")?;
+        segments.set_visible(false);
+        run_until(Duration::from_millis(50), || false);
+        segments.set_visible(true);
+        settle(&window)?;
+        segments.pick(0);
+        ensure(segments.is_moving(), "it doesn't move after it was hidden")?;
+        ensure(
+            run_until(ARRIVES, || !segments.is_moving()),
+            "it never rests after it was hidden",
+        )?;
+        settle(&window)?;
+        ensure(
+            arrived(highlight.next_sibling()),
+            "it isn't at the first one",
+        )?;
+        segments.pick(0);
+        ensure(*heard.borrow() == [2, 0], "it doesn't say what is picked")?;
+        window.destroy();
+        Ok(())
+    })
+}
+
 /// A message above or over a page gives the focus back without scrolling the page.
 fn check_message_and_page() -> Outcome {
     let first = gtk::Button::with_label("First");
@@ -426,6 +475,10 @@ pub(crate) fn check_components() -> Vec<(String, Outcome)> {
         (
             "components: a message unfolds and closes".to_owned(),
             check_message(),
+        ),
+        (
+            "components: options with a highlight that glides".to_owned(),
+            check_segments(),
         ),
         (
             "components: a message and its page".to_owned(),

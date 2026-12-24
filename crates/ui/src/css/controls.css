@@ -1,0 +1,156 @@
+/* SPDX-FileCopyrightText: 2026 Sway Things contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
+/* GTK's other controls, without a movement of their own. */
+
+/* Check boxes and radio buttons */
+
+.st-ui checkbutton {
+  all: unset;
+  border-radius: var(--st-control-radius);
+  border-spacing: 10px;
+  color: var(--st-text);
+  min-height: 28px;
+}
+
+.st-ui checkbutton > check,
+.st-ui checkbutton > radio {
+  all: unset;
+  -gtk-icon-size: 14px;
+  -gtk-icon-source: none;
+  box-shadow: inset 0 0 0 2px var(--st-knob);
+  min-height: 18px;
+  min-width: 18px;
+  transition: background-color var(--st-state), box-shadow var(--st-state);
+}
+
+.st-ui checkbutton > check {
+  border-radius: 5px;
+}
+
+.st-ui checkbutton > radio {
+  border-radius: 999px;
+}
+
+.st-ui checkbutton:hover > check,
+.st-ui checkbutton:hover > radio {
+  background-color: var(--st-hover);
+}
+
+.st-ui checkbutton:active > check,
+.st-ui checkbutton:active > radio {
+  background-color: var(--st-track-pressed);
+}
+
+.st-ui checkbutton > check:checked,
+.st-ui checkbutton > check:indeterminate {
+  -gtk-icon-source: -gtk-icontheme("object-select-symbolic");
+  background-color: var(--st-fill);
+  box-shadow: none;
+  color: var(--st-on-fill);
+}
+
+.st-ui checkbutton > check:indeterminate {
+  -gtk-icon-source: -gtk-icontheme("list-remove-symbolic");
+}
+
+.st-ui checkbutton:hover > check:checked {
+  background-color: var(--st-fill-hover);
+}
+
+.st-ui checkbutton:active > check:checked {
+  background-color: var(--st-fill-pressed);
+}
+
+.st-ui checkbutton > radio:checked {
+  background-color: var(--st-on-fill);
+  box-shadow: inset 0 0 0 5px var(--st-fill);
+}
+
+.st-ui checkbutton:hover > radio:checked {
+  box-shadow: inset 0 0 0 5px var(--st-fill-hover);
+}
+
+.st-ui checkbutton:active > radio:checked {
+  box-shadow: inset 0 0 0 6px var(--st-fill-pressed);
+}
+
+.st-ui checkbutton:focus-visible {
+  outline: 2px solid var(--st-ink);
+  outline-offset: 2px;
+}
+
+.st-ui checkbutton:disabled {
+  opacity: 0.45;
+}
+
+/* The check box whose tick draws itself (src/check.rs) */
+
+.st-ui .st-check-content {
+  border-spacing: 10px;
+}
+
+.st-ui st-tick {
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1.5px var(--st-knob);
+  color: var(--st-on-fill);
+  min-height: 20px;
+  min-width: 20px;
+  transition: background-color var(--st-state), box-shadow var(--st-state);
+}
+
+.st-ui .st-check:hover st-tick {
+  background-color: var(--st-hover);
+}
+
+.st-ui .st-check:active st-tick {
+  background-color: var(--st-pressed);
+}
+
+.st-ui .st-check.on st-tick {
+  background-color: var(--st-fill);
+  box-shadow: none;
+}
+
+.st-ui .st-check.on:hover st-tick {
+  background-color: var(--st-fill-hover);
+}
+
+.st-ui .st-check.on:active st-tick {
+  background-color: var(--st-fill-pressed);
+}
+
+/* One of two or three, with a highlight that glides (src/segments.rs) */
+
+.st-ui st-segments {
+  background-color: var(--st-control);
+  border: var(--st-border) solid var(--st-edge);
+  border-radius: var(--st-control-radius);
+}
+
+.st-ui st-segments > .st-highlight {
+  background-color: var(--st-fill);
+  border-radius: calc(var(--st-control-radius) - 3px);
+  margin: 3px;
+}
+
+.st-ui st-segments > button,
+.st-ui st-segments > button:hover,
+.st-ui st-segments > button:active,
+.st-ui st-segments > button:checked {
+  background-color: transparent;
+  border: none;
+}
+
+.st-ui st-segments > button {
+  color: var(--st-dim);
+}
+
+.st-ui st-segments > button:hover {
+  color: var(--st-text);
+}
+
+.st-ui st-segments > button:checked {
+  color: var(--st-on-fill);
+}

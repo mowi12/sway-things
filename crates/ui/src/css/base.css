@@ -85,6 +85,12 @@
   transform: scale(0.97);
 }
 
+/* A part of a whole stays in its place. */
+.st-ui st-segments > button:active,
+.st-ui .st-number-field button:active,
+.st-ui popover button:active {
+  transform: none;
+}
 
 .st-ui button:hover {
   background-color: var(--st-hover);

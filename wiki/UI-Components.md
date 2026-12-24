@@ -63,6 +63,12 @@ widgets of their own.
 - **Screen readers** hear that the control is busy.
 - **The ring alone** (`Busy`) stands beside a text that names what is being done.
 
+### Controls that show their change
+
+A control changes its shape instead of being swapped for another one. All of them jump without animations.
+
+- **Check box** (`Check`): the tick draws itself and runs out the same way.
+
 ### Messages that unfold
 
 `Message` replaces the [messages](#messages) below once the pages use `crates/ui`. It has the same kinds and signs, and

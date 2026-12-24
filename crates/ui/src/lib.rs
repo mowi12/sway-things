@@ -18,11 +18,13 @@
 #![warn(missing_docs)]
 
 mod busy;
+mod check;
 mod drain;
 mod follow;
 pub mod message;
 pub mod motion;
 mod ring;
+mod segments;
 pub mod style;
 mod switch;
 pub mod tokens;
@@ -31,8 +33,10 @@ pub mod wait;
 mod wait_button;
 
 pub use busy::Busy;
+pub use check::Check;
 pub use drain::Drain;
 pub use message::Message;
+pub use segments::Segments;
 pub use switch::Switch;
 pub use unfold::Unfold;
 pub use wait_button::WaitButton;
