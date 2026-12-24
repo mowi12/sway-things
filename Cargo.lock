@@ -1728,6 +1728,7 @@ version = "0.13.0"
 dependencies = [
  "gio",
  "gtk4",
+ "gtk4-layer-shell",
  "proptest",
  "sway-things-core",
 ]

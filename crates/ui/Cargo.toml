@@ -18,4 +18,5 @@ sway-things-core = { path = "../core" }
 
 [dev-dependencies]
 gio.workspace = true
+gtk4-layer-shell.workspace = true
 proptest.workspace = true

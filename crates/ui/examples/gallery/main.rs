@@ -4,13 +4,19 @@
 //! The gallery: every component of `sway-things-ui` in every state, to judge it before a page uses
 //! it. Start it with `just gallery`.
 //!
-//! Everything it shows is made up. It reads and changes no setting and talks to no service. The
+//! Everything it shows is made up. It reads and changes no setting and talks to no service; only a
+//! click on the button that picks a color from the screen takes a picture of it, with grim. The
 //! stylesheets are read from `crates/ui/src/css/` and again whenever one of them is saved. The tools
 //! at the side keep their own look, so they never move or change with what is shown.
 
+mod controls;
 mod find;
 mod item;
+mod messages;
 mod page;
+mod pickers;
+mod screen;
+mod sidebar;
 mod states;
 mod tools;
 
@@ -44,7 +50,14 @@ impl Answer {
 }
 
 /// The names of the pages, in their order.
-const PAGES: [&str; 2] = ["Sample page", "Every state"];
+const PAGES: [&str; 6] = [
+    "Sample page",
+    "Sidebar",
+    "Controls",
+    "Pickers",
+    "Messages",
+    "Every state",
+];
 
 /// How long a risky change waits to be kept, and a note stays.
 const KEEP: u32 = 10;
@@ -291,7 +304,14 @@ fn build(app: &gtk::Application) {
     stage.note.set_valign(gtk::Align::End);
 
     let pages = gtk::Stack::new();
-    let shown = [page::page(&stage), states::states()];
+    let shown = [
+        page::page(&stage),
+        sidebar::page(),
+        controls::page(),
+        pickers::page(),
+        messages::page(&stage),
+        states::states(),
+    ];
     for (name, page) in PAGES.into_iter().zip(shown) {
         let scroller = gtk::ScrolledWindow::builder()
             .vexpand(true)

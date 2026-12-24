@@ -124,6 +124,16 @@ pub fn content() -> gtk::Box {
     content
 }
 
+/// `parts` below a heading.
+pub fn section(heading: &str, parts: &[&gtk::Widget]) -> gtk::Box {
+    let section = gtk::Box::new(gtk::Orientation::Vertical, 10);
+    section.append(&label(heading, "st-heading"));
+    for part in parts {
+        section.append(*part);
+    }
+    section
+}
+
 /// Like [`section`], but a click on the heading folds the parts away.
 pub fn folding(heading: &str, parts: &[&gtk::Widget]) -> gtk::Box {
     let chevron = Glyph::new(Shape::Chevron, 1.0);
