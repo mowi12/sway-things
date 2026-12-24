@@ -9,7 +9,10 @@
 //! in every state without touching the system.
 //!
 //! - [`motion`]: the only place for durations, and the spring everything that moves uses.
+//! - [`tokens`] and [`style`]: the colors and sizes of the look, and its stylesheet.
 
 #![warn(missing_docs)]
 
 pub mod motion;
+pub mod style;
+pub mod tokens;

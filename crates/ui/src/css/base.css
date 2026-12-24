@@ -1,0 +1,145 @@
+/* SPDX-FileCopyrightText: 2026 Sway Things contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
+/* Every control with all its states. Colors, corners and durations are
+ * tokens (src/tokens.rs). `all: unset` takes away what GTK's theme sets. */
+
+.st-ui {
+  background-color: var(--st-window);
+  color: var(--st-text);
+}
+
+.st-ui label,
+.st-ui image {
+  color: inherit;
+}
+
+.st-ui .st-dim {
+  color: var(--st-dim);
+  opacity: 1;
+}
+
+.st-ui .st-directive {
+  color: var(--st-dim);
+  font-family: monospace;
+  font-size: 0.85em;
+}
+
+.st-ui .st-title {
+  font-size: 1.75em;
+  font-weight: 700;
+}
+
+.st-ui .st-heading {
+  font-weight: 600;
+}
+
+/* A card with rows */
+
+.st-ui .st-card {
+  background-color: var(--st-card);
+  border: var(--st-border) solid var(--st-edge);
+  border-radius: var(--st-card-radius);
+}
+
+.st-ui .st-row {
+  margin: 0 var(--st-row-margin);
+  padding: var(--st-row-height) 0;
+}
+
+.st-ui .st-row + .st-row {
+  border-top: 1px solid var(--st-line);
+}
+
+/* Buttons */
+
+.st-ui button,
+.st-ui dropdown > button {
+  all: unset;
+  background-color: var(--st-control);
+  border: var(--st-border) solid var(--st-edge);
+  border-radius: var(--st-control-radius);
+  color: var(--st-text);
+  font-weight: 500;
+  min-height: calc(var(--st-control-height) - 8px);
+  min-width: 16px;
+  padding: 4px 14px;
+  outline: 2px solid transparent;
+  outline-offset: 7px;
+  transition:
+    background-color var(--st-state),
+    box-shadow var(--st-state),
+    color var(--st-state),
+    outline-color var(--st-state),
+    outline-offset var(--st-state),
+    transform var(--st-press);
+}
+
+.st-ui button {
+  padding: 4px 16px;
+}
+
+/* It gives in a little. */
+.st-ui button:active {
+  transform: scale(0.97);
+}
+
+
+.st-ui button:hover {
+  background-color: var(--st-hover);
+}
+
+.st-ui button:active,
+.st-ui button:checked {
+  background-color: var(--st-pressed);
+}
+
+.st-ui button:focus-visible,
+.st-ui dropdown > button:focus-visible {
+  outline: 2px solid var(--st-ink);
+  outline-offset: 2px;
+}
+
+.st-ui button.suggested-action {
+  background-color: var(--st-fill);
+  color: var(--st-on-fill);
+}
+
+.st-ui button.suggested-action:hover {
+  background-color: var(--st-fill-hover);
+}
+
+.st-ui button.suggested-action:active {
+  background-color: var(--st-fill-pressed);
+}
+
+.st-ui button.destructive-action {
+  color: var(--st-error);
+}
+
+.st-ui button.flat {
+  background-color: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.st-ui button.flat:hover {
+  background-color: var(--st-hover);
+}
+
+.st-ui button.flat:active {
+  background-color: var(--st-pressed);
+}
+
+/* Only an icon: as wide as high */
+.st-ui button.image-button,
+.st-ui menubutton > button.image-button {
+  min-width: calc(var(--st-control-height) - 8px);
+  padding: 4px;
+}
+
+.st-ui button:disabled,
+.st-ui dropdown:disabled > button {
+  opacity: 0.45;
+}
