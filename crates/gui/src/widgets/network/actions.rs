@@ -198,6 +198,15 @@ impl NetworkPage {
         });
     }
 
+    /// Asks for a hidden network, or cancels the connection to the one asked for.
+    pub(super) fn hidden_clicked(&self) {
+        let device = self.imp().selected.borrow().clone();
+        match device.filter(|_| self.running(HIDDEN).is_some()) {
+            Some(device) => self.cancel(HIDDEN, device),
+            None => self.ask_hidden(),
+        }
+    }
+
     /// Asks for a hidden network and connects to it.
     pub(super) fn ask_hidden(&self) {
         let Some(device) = self.imp().selected.borrow().clone() else {
@@ -213,6 +222,7 @@ impl NetworkPage {
             let Some((ssid, security, password)) = hidden else {
                 return;
             };
+            page.show_hidden(Some(&ssid));
             page.run_connection(HIDDEN, move |nm| async move {
                 let active = nm
                     .connect_hidden(&device, &ssid, security, password.as_deref())
@@ -632,6 +642,9 @@ impl NetworkPage {
         let key = key.to_owned();
         glib::spawn_future_local(async move {
             let result = follow_work(&weak, &nm, &key, work, action(nm.clone())).await;
+            if let Some(page) = weak.upgrade().filter(|_| key == HIDDEN) {
+                page.show_hidden(None);
+            }
             if let (Err(error), Some(page)) = (result, weak.upgrade()) {
                 page.say_problem(&key, error);
             }
@@ -665,7 +678,9 @@ impl NetworkPage {
 
     /// Says below the row with `key` what went wrong with it, or at the top without such a row.
     fn say_problem(&self, key: &str, text: String) {
-        if let Some(row) = self.imp().rows.borrow().get(key) {
+        if key == HIDDEN {
+            self.imp().hidden_problem.say(&text.into());
+        } else if let Some(row) = self.imp().rows.borrow().get(key) {
             row.problem.say(&text.into());
         } else {
             self.show_error(&text);
@@ -675,7 +690,9 @@ impl NetworkPage {
     /// Folds away what went wrong with the row with `key`: another try begins.
     fn clear_problem(&self, key: &str) {
         self.show_error("");
-        if let Some(row) = self.imp().rows.borrow().get(key) {
+        if key == HIDDEN {
+            self.imp().hidden_problem.clear();
+        } else if let Some(row) = self.imp().rows.borrow().get(key) {
             row.problem.clear();
         }
     }

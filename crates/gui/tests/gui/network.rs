@@ -229,6 +229,10 @@ pub(crate) fn check_network_pages() -> Vec<(String, Outcome)> {
             check_network_waits(),
         ),
         (
+            "network: a hidden network waits, is canceled and says why it was refused".to_owned(),
+            check_network_hidden(),
+        ),
+        (
             "network: a refusal shows at its row, and a service that stops ends the wait"
                 .to_owned(),
             check_network_fails(),
@@ -381,6 +385,59 @@ pub(crate) fn check_network_waits() -> Outcome {
     .map_err(|error| format!("  {error}"))?;
     ensure(enabled, "  the switch says Wi-Fi is on while it is off")?;
     ensure(page.error_text().is_empty(), &page.error_text())?;
+    window.destroy();
+    Ok(())
+}
+
+/// A hidden network that takes long to connect: its row says so, a second click cancels it, and
+/// one that is refused says why below the row.
+pub(crate) fn check_network_hidden() -> Outcome {
+    let (stand_in, page, window) = network_window()?;
+    let connect = || -> Outcome {
+        page.hidden_row().emit_activate();
+        let dialog = page.open_dialog().ok_or("  no dialog")?;
+        let ssid = all::<gtk::Entry>(dialog.upcast_ref())
+            .into_iter()
+            .next()
+            .ok_or("  no field for the name")?;
+        ssid.set_text("Cellar");
+        all::<gtk::DropDown>(dialog.upcast_ref())
+            .first()
+            .ok_or("  no choice of the security")?
+            .set_selected(0);
+        button_in(dialog.upcast_ref(), "Connect")
+            .ok_or("  no Connect")?
+            .emit_clicked();
+        Ok(())
+    };
+    let offers = || page.hidden_says() == ("Connect to Hidden Network…".to_owned(), false);
+    ensure(offers(), "  the row doesn't offer it")?;
+    async_io::block_on(stand_in.connect_waits(Duration::from_secs(600)))
+        .map_err(|error| format!("  {error}"))?;
+    connect()?;
+    ensure(
+        run_until(Duration::from_secs(5), || {
+            page.hidden_says() == ("Connecting to “Cellar”…".to_owned(), true)
+        }),
+        &format!("  while it connects the row says {:?}", page.hidden_says()),
+    )?;
+    run_until(Duration::from_millis(300), || false);
+    page.hidden_row().emit_activate();
+    ensure(
+        run_until(Duration::from_secs(5), offers),
+        "  the second click didn't cancel it",
+    )?;
+    ensure(page.error_text().is_empty(), &page.error_text())?;
+    async_io::block_on(stand_in.connect_refuses()).map_err(|error| format!("  {error}"))?;
+    connect()?;
+    ensure(
+        run_until(Duration::from_secs(5), || {
+            page.error_text()
+                .starts_with("Couldn't connect to “Cellar”")
+        }),
+        &format!("  a refusal says {:?}", page.error_text()),
+    )?;
+    ensure(offers(), "  the row still waits after the refusal")?;
     window.destroy();
     Ok(())
 }

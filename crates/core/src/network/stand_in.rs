@@ -796,13 +796,22 @@ impl StandIn {
         self.replace_activate(&format!("{ACTIVATE}{later}")).await
     }
 
-    /// Makes NetworkManager refuse to start any saved connection.
+    /// Makes NetworkManager refuse to start any connection, saved or new.
     ///
     /// # Errors
     ///
     /// If the stand-in refuses.
     pub async fn connect_refuses(&self) -> Result<(), Error> {
-        self.replace_activate(REFUSE).await
+        self.replace_activate(REFUSE).await?;
+        self.add_method(
+            MANAGER_PATH,
+            "org.freedesktop.NetworkManager",
+            "AddAndActivateConnection",
+            "a{sa{sv}}oo",
+            "oo",
+            REFUSE,
+        )
+        .await
     }
 
     /// Replaces `ActivateConnection` with the Python `code`.

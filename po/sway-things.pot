@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-24 18:26+0100\n"
+"POT-Creation-Date: 2026-12-24 18:29+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -12796,8 +12796,8 @@ msgstr ""
 #: crates/gui/src/widgets/bluetooth/mod.rs crates/gui/src/widgets/dialog.rs
 #: crates/gui/src/widgets/environment/variables.rs
 #: crates/gui/src/widgets/network/dialogs.rs
-#: crates/gui/src/widgets/network/rows.rs crates/gui/src/widgets/pickers.rs
-#: crates/gui/src/widgets/printers/details.rs
+#: crates/gui/src/widgets/network/mod.rs crates/gui/src/widgets/network/rows.rs
+#: crates/gui/src/widgets/pickers.rs crates/gui/src/widgets/printers/details.rs
 #: crates/gui/src/widgets/printers/scan.rs crates/gui/src/widgets/region/mod.rs
 #: crates/gui/src/widgets/shortcuts/editor.rs
 #: crates/gui/src/widgets/shortcuts/gesture_dialog.rs
@@ -15897,6 +15897,11 @@ msgstr ""
 msgid "The Wi-Fi adapter this page shows"
 msgstr ""
 
+#: crates/gui/src/widgets/network/mod.rs crates/gui/src/widgets/network/rows.rs
+#, rust-format
+msgid "Connecting to “{network}”…"
+msgstr ""
+
 #: crates/gui/src/widgets/network/mod.rs
 msgid "Connect to Hidden Network…"
 msgstr ""
@@ -16077,11 +16082,6 @@ msgstr ""
 #: crates/gui/src/widgets/network/rows.rs
 #, rust-format
 msgid "Connected to “{network}”"
-msgstr ""
-
-#: crates/gui/src/widgets/network/rows.rs
-#, rust-format
-msgid "Connecting to “{network}”…"
 msgstr ""
 
 #: crates/gui/src/widgets/network/rows.rs

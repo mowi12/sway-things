@@ -135,6 +135,7 @@ mod imp {
 
     use super::dialogs::Opened;
     use super::{NetRow, SystemSwitch, Work};
+    use crate::widgets::problem::Problem;
     use sway_things_core::network::Keep;
 
     #[derive(Default)]
@@ -180,6 +181,10 @@ mod imp {
         pub others: gtk::ListBox,
         /// The last row of the other networks.
         pub hidden_row: gtk::ListBoxRow,
+        /// The ring of the hidden network's row while it connects, its line, and what went wrong.
+        pub hidden_busy: sway_things_ui::Busy,
+        pub hidden_line: gtk::Label,
+        pub hidden_problem: Problem,
         pub others_hint: gtk::Label,
         pub wired_heading: gtk::Label,
         pub wired: gtk::ListBox,
@@ -463,6 +468,17 @@ impl NetworkPage {
         self.imp().nmcli.replace(Some(program));
     }
 
+    /// The row that connects to a hidden network, for tests.
+    pub fn hidden_row(&self) -> &gtk::ListBoxRow {
+        &self.imp().hidden_row
+    }
+
+    /// What the row of the hidden network says, and whether it waits; for tests.
+    pub fn hidden_says(&self) -> (String, bool) {
+        let imp = self.imp();
+        (imp.hidden_line.text().into(), imp.hidden_busy.is_visible())
+    }
+
     /// The window of the open dialog: the agent's, else the page's own; for tests.
     pub fn open_dialog(&self) -> Option<gtk::Window> {
         let imp = self.imp();
@@ -477,7 +493,7 @@ impl NetworkPage {
     /// tests.
     pub fn error_text(&self) -> String {
         let imp = self.imp();
-        let mut texts = vec![imp.power.problem().text()];
+        let mut texts = vec![imp.power.problem().text(), imp.hidden_problem.text()];
         texts.extend(imp.rows.borrow().values().map(|row| row.problem.text()));
         if imp.error.is_visible() {
             texts.push(imp.error.text().into());
@@ -673,21 +689,41 @@ impl NetworkPage {
     /// The last row of the other networks: "Connect to Hidden Network…".
     fn build_hidden_row(&self) {
         let imp = self.imp();
+        let line = gtk::Box::new(gtk::Orientation::Horizontal, 12);
+        imp.hidden_line.set_xalign(0.0);
+        imp.hidden_line.set_hexpand(true);
+        imp.hidden_line
+            .set_ellipsize(gtk::pango::EllipsizeMode::End);
+        line.append(&imp.hidden_line);
+        line.append(&imp.hidden_busy);
+        line.append(&crate::widgets::list::chevron());
         imp.hidden_row
-            .set_child(Some(&action_line(tr(msg!("Connect to Hidden Network…")))));
-        imp.hidden_row
-            .update_property(&[gtk::accessible::Property::Label(tr(msg!(
-                "Connect to Hidden Network…"
-            )))]);
+            .set_child(Some(&imp.hidden_problem.below(&line, &imp.hidden_row)));
+        self.show_hidden(None);
         imp.others.append(&imp.hidden_row);
         let weak = self.downgrade();
         imp.others.connect_row_activated(move |_, row| {
             if let Some(page) = weak.upgrade() {
                 if row == &page.imp().hidden_row {
-                    page.ask_hidden();
+                    page.hidden_clicked();
                 }
             }
         });
+    }
+
+    /// Shows that the hidden network `connecting` is on its way, or offers to connect to one.
+    fn show_hidden(&self, connecting: Option<&str>) {
+        let imp = self.imp();
+        let text = match connecting {
+            Some(network) => trf(msg!("Connecting to “{network}”…"), &[("network", &network)]),
+            None => tr(msg!("Connect to Hidden Network…")).to_owned(),
+        };
+        imp.hidden_line.set_text(&text);
+        imp.hidden_busy.set_visible(connecting.is_some());
+        let row = &imp.hidden_row;
+        row.set_tooltip_text(connecting.map(|_| tr(msg!("Cancel"))));
+        row.update_property(&[gtk::accessible::Property::Label(&text)]);
+        row.update_state(&[gtk::accessible::State::Busy(connecting.is_some())]);
     }
 
     /// The last row of the VPNs: "Add VPN…".
