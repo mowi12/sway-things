@@ -309,8 +309,7 @@ impl DatePicker {
                 }
             }
         }
-        let time = motion::STATE.mul_f64(motion::slowdown());
-        let time = u32::try_from(time.as_millis()).unwrap_or(0);
+        let time = motion::milliseconds(motion::STATE);
         parts.stack.set_transition_duration(time);
         let shown = match self.view() {
             View::Days => Some(parts.calendar.clone().upcast()),

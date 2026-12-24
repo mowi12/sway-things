@@ -505,7 +505,8 @@ impl Sidebar {
         scrolls(&results, found.upcast_ref());
         imp.lists
             .set_transition_type(gtk::StackTransitionType::Crossfade);
-        imp.lists.set_transition_duration(150);
+        imp.lists
+            .set_transition_duration(crate::motion::milliseconds(crate::motion::STATE));
         imp.lists.add_child(&imp.area);
         imp.lists.add_child(&results);
         imp.panel.add_css_class("st-sidebar");

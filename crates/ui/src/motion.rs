@@ -42,8 +42,10 @@ pub const PAGE_IN: Duration = Duration::from_millis(380);
 /// How long a tick stays that says that something was taken.
 pub const SAID: Duration = Duration::from_millis(1400);
 
-/// How long a row stands out that a search led to. Its style takes a little less.
-pub const FOUND: Duration = Duration::from_millis(1900);
+/// How long a row stands out that a search led to.
+pub const FOUND: Duration = Duration::from_millis(1800);
+/// How long it is marked, a little longer than it takes to fade.
+pub const FOUND_MARK: Duration = Duration::from_millis(1900);
 
 /// The longest step of a frame. After a pause (a hidden window, a blocked main loop) a movement
 /// goes on from where it was, instead of jumping.
@@ -51,6 +53,11 @@ const LONGEST_STEP: Duration = Duration::from_millis(50);
 
 thread_local! {
     static SLOWDOWN: Cell<f64> = const { Cell::new(1.0) };
+}
+
+/// `duration` in milliseconds as GTK's own transitions want it, with the slowdown.
+pub fn milliseconds(duration: Duration) -> u32 {
+    u32::try_from(duration.mul_f64(slowdown()).as_millis()).unwrap_or(0)
 }
 
 /// Makes every movement `factor` times as long, to tune it or to look at it closely in the gallery.

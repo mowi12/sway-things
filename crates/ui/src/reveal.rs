@@ -92,7 +92,7 @@ pub fn reveal(part: &impl IsA<gtk::Widget>) {
 fn stand_out(part: &gtk::Widget) {
     part.add_css_class(FOUND);
     let part = part.downgrade();
-    glib::timeout_add_local_once(motion::FOUND.mul_f64(motion::slowdown()), move || {
+    glib::timeout_add_local_once(motion::FOUND_MARK.mul_f64(motion::slowdown()), move || {
         if let Some(part) = part.upgrade() {
             part.remove_css_class(FOUND);
         }

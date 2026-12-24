@@ -232,7 +232,7 @@ st-page list.st-section > row.st-member {
 /* The row a deep link points to: tinted with the accent at once, fading back. Without animations
    GTK skips the transition. */
 st-page list.st-section > row {
-  transition: background-color 1s ease-out;
+  transition: background-color var(--st-found) ease-out;
 }
 
 st-page list.st-section > row.st-highlight {

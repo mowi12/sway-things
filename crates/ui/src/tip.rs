@@ -7,6 +7,7 @@ use gtk::prelude::*;
 use gtk::{glib, pango};
 
 use crate::appear;
+use crate::motion;
 
 /// How wide a text gets before it wraps, in characters.
 const WIDE: i32 = 44;
@@ -80,8 +81,7 @@ pub fn chip(name: &str) -> gtk::ToggleButton {
         #[weak]
         tick,
         move |chip| {
-            let time = crate::motion::STATE.mul_f64(crate::motion::slowdown());
-            opens.set_transition_duration(u32::try_from(time.as_millis()).unwrap_or(0));
+            opens.set_transition_duration(motion::milliseconds(motion::STATE));
             opens.set_reveal_child(chip.is_active());
             tick.draw(chip.is_active());
         }
