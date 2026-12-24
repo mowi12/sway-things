@@ -40,6 +40,7 @@ use self::device_group::DeviceGroup;
 use super::apps;
 use super::brightness;
 use super::displays::{self, Arrangement, OutputPicker};
+use super::note::NotePlace;
 use super::notifications;
 use super::setting_row::tilde;
 use super::{
@@ -77,6 +78,8 @@ mod imp {
         pub clamp: OnceCell<super::super::Clamp>,
         pub header: OnceCell<super::PageHeader>,
         pub reset: OnceCell<gtk::Button>,
+        /// Around the scroller: the place for the note with _Undo_.
+        pub notes: OnceCell<super::NotePlace>,
         /// The setting rows of a page built from the registry.
         pub rows: RefCell<Vec<super::SettingRow>>,
         /// The rows of the groups of settings on the page.
@@ -121,11 +124,15 @@ mod imp {
                 .set_policy(gtk::PolicyType::Automatic, gtk::PolicyType::Automatic);
             self.scroller.set_child(Some(&clamp));
             crate::cell::init(&self.clamp, clamp);
-            self.scroller.set_parent(&*self.obj());
+            let notes = super::NotePlace::new(&self.scroller);
+            notes.set_parent(&*self.obj());
+            crate::cell::init(&self.notes, notes);
         }
 
         fn dispose(&self) {
-            self.scroller.unparent();
+            if let Some(notes) = self.notes.get() {
+                notes.unparent();
+            }
         }
     }
 
@@ -322,6 +329,9 @@ impl PageView {
         model.connect_changed(follow);
         if let Some(header) = self.header() {
             header.set_end(&button);
+        }
+        if let Some(notes) = self.imp().notes.get() {
+            notes.follow(model);
         }
         crate::cell::init(&self.imp().reset, button);
     }

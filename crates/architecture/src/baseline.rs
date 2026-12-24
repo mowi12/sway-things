@@ -98,6 +98,10 @@ pub fn parse(text: &str) -> Result<Vec<Entry>, Error> {
 
 /// Writes a baseline, sorted by rule, `from` and `to`.
 pub fn render(entries: &[Entry]) -> String {
+    // Nothing is accepted: an empty line after the header would be all that is left.
+    if entries.is_empty() {
+        return HEADER.to_owned();
+    }
     let mut sorted = entries.to_vec();
     sorted.sort_by(|a, b| a.key().cmp(&b.key()));
     sorted.dedup_by(|a, b| a.key() == b.key());

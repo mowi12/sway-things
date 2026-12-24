@@ -15,7 +15,7 @@
 //!   the status command: the files Sway Things writes ([`files`]).
 //!
 //! The parts share a [`Ctx`] while the page is built: the model, and the changes Ctrl+Z (or a
-//! note's _Undo_, [`Toast`](super::toast::Toast)) takes back.
+//! note's _Undo_, [`Toast`](super::note::Note)) takes back.
 
 mod backend;
 mod dialog;
@@ -178,6 +178,10 @@ impl Ctx {
 
     /// Remembers `step` for Ctrl+Z, with `modules`, the module definitions before it.
     pub(crate) fn remember_with(&self, step: Step, modules: Option<Modules>) {
+        // The _Undo_ of a note takes the last change back, which is this one now.
+        if let Some(part) = self.voice.borrow().upgrade() {
+            super::note::close(&part);
+        }
         let mut undo = self.undo.borrow_mut();
         undo.push((step, modules));
         // A long session of changes needs no endless history.

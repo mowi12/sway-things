@@ -20,7 +20,7 @@ use sway_things_core::registry::windows::presets::{self, PRESETS, Preset};
 use sway_things_core::registry::{Registry, Value};
 use sway_things_core::view::Source;
 
-use super::toast::Toast;
+use super::note::{Note, not_while_risky};
 
 mod matched;
 use crate::i18n::{Msg, msg, tr, trf};
@@ -58,26 +58,20 @@ impl WindowPresets {
         flow.set_row_spacing(8);
         flow.update_property(&[gtk::accessible::Property::Label(tr(msg!("Color presets")))]);
         root.append(&flow);
+        not_while_risky(model, &flow);
         let before: Rc<RefCell<Option<Step>>> = Rc::default();
-        let toast = Toast::new(glib::clone!(
-            #[weak]
-            model,
-            #[strong]
-            before,
-            move || {
-                if let Some(step) = before.take() {
-                    for (key, value) in step {
-                        match value {
-                            Some(value) => model.set(key, None, value),
-                            None => model.reset(key, None),
-                        }
-                    }
-                }
-            }
-        ));
-        let matched = matched::Matched::new(model, Rc::clone(&before), toast.clone());
+        let note = Note::new(
+            &root,
+            glib::clone!(
+                #[weak]
+                model,
+                #[strong]
+                before,
+                move || put_back(&model, &before)
+            ),
+        );
+        let matched = matched::Matched::new(model, Rc::clone(&before), note.clone());
         root.append(&matched.root);
-        root.append(toast.widget());
         let buttons: Vec<(&'static Preset, gtk::Button)> = PRESETS
             .iter()
             .map(|preset| {
@@ -92,13 +86,13 @@ impl WindowPresets {
                     #[strong]
                     before,
                     #[strong]
-                    toast,
+                    note,
                     move |_| {
                         before.replace(Some(snapshot(&model)));
                         for (key, value) in preset.values() {
                             model.set(key, None, value);
                         }
-                        toast.show(&trf(APPLIED, &[("preset", &tr(preset.title))]));
+                        note.show(&trf(APPLIED, &[("preset", &tr(preset.title))]));
                     }
                 ));
                 (preset, button)
@@ -257,4 +251,14 @@ fn drawing(swatches: [Color; 4]) -> gtk::DrawingArea {
         crate::draw::done(cr.fill());
     });
     area
+}
+
+/// Puts back the colors from before the last pick.
+fn put_back(model: &Model, before: &RefCell<Option<Step>>) {
+    for (key, value) in before.take().unwrap_or_default() {
+        match value {
+            Some(value) => model.set(key, None, value),
+            None => model.reset(key, None),
+        }
+    }
 }

@@ -28,7 +28,7 @@ use super::preview::fresh_class;
 use super::{Ctx, follow_present, mimic};
 use crate::i18n::{Msg, msg, tr, trf};
 use crate::model::measure::part;
-use crate::widgets::toast::Toast;
+use crate::widgets::note::{Note, not_while_risky};
 
 /// Said once a preset is applied.
 const APPLIED: Msg = msg!("Applied the look “{preset}”. Your items stay as they are.");
@@ -84,13 +84,13 @@ impl Presets {
         flow.set_row_spacing(8);
         flow.update_property(&[gtk::accessible::Property::Label(tr(msg!("Looks")))]);
         root.append(&flow);
+        not_while_risky(ctx.model(), &flow);
         let weak = Rc::downgrade(ctx);
-        let toast = Toast::new(move || {
+        let note = Note::new(&root, move || {
             if let Some(ctx) = weak.upgrade() {
                 ctx.undo();
             }
         });
-        root.append(toast.widget());
         let provider = mimic::provider_for(&root);
         let swayfx = ctx
             .model()
@@ -105,7 +105,7 @@ impl Presets {
         let mut own_card = None;
         for preset in looks {
             let class = fresh_class("st-wb-look");
-            let card = card(ctx, preset, &toast, swayfx);
+            let card = card(ctx, preset, &note, swayfx);
             mimic::draw_wallpaper(&card.wallpaper, picture.as_deref(), false);
             let child = gtk::FlowBoxChild::new();
             child.set_focusable(false);
@@ -357,7 +357,7 @@ fn thumbnail(preset: &Preset) -> (gtk::Overlay, gtk::Box, gtk::DrawingArea) {
 }
 
 /// The card of `preset`.
-fn card(ctx: &Rc<Ctx>, preset: &'static Preset, toast: &Toast, swayfx: bool) -> Card {
+fn card(ctx: &Rc<Ctx>, preset: &'static Preset, note: &Note, swayfx: bool) -> Card {
     let (thumb, holder, wallpaper) = thumbnail(preset);
     let title = gtk::Label::new(Some(tr(preset.title)));
     title.set_xalign(0.0);
@@ -393,7 +393,7 @@ fn card(ctx: &Rc<Ctx>, preset: &'static Preset, toast: &Toast, swayfx: bool) -> 
         gtk::accessible::Property::Description(tr(preset.description)),
     ]);
     let weak = Rc::downgrade(ctx);
-    let toast = toast.clone();
+    let note = note.clone();
     button.connect_clicked(move |_| {
         if let Some(ctx) = weak.upgrade() {
             let was_own = ctx
@@ -408,7 +408,7 @@ fn card(ctx: &Rc<Ctx>, preset: &'static Preset, toast: &Toast, swayfx: bool) -> 
             } else {
                 trf(APPLIED, &[("preset", &tr(preset.title))])
             };
-            toast.show(&said);
+            note.show(&said);
         }
     });
     Card {
