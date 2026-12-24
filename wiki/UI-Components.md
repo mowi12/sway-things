@@ -108,6 +108,10 @@ A control changes its shape instead of being swapped for another one. All of the
   `36f` or `47 116 208`. It changes the setting at once. The color from before is the small part beside the new one, and
   one click brings it back. The button writes the color like the picker does. While the picker is open, the button only
   gets wider.
+- **A color from the screen** (`loupe::pick`): a magnifying glass over pictures of all screens, ten or twenty times as
+  large, with the color and its code below it. The wheel, the keys 1 and 2 or the bar at the bottom choose. The arrow
+  keys go one pixel, ten with Shift. The caller takes the pictures and makes the windows, and
+  `ColorPicker::set_from_screen` shows the button for it.
 - **A search** (`Search`): an outline closes around it once it has the focus, and its glass becomes the cross that
   clears it. It can go through examples of what can be found, once when it comes into view and again when the pointer
   comes to it. The rest is GTK's own search entry. `reveal` leads to a result: it brings the row to the middle of its

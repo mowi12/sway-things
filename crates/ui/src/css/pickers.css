@@ -185,6 +185,41 @@ tooltip > box > .st-tip.st-appear {
   min-width: 22px;
 }
 
+/* The magnifying glass over a screen (src/loupe.rs) */
+
+.st-ui st-loupe > .st-loupe-code {
+  background-color: rgb(20 20 22 / 0.92);
+  border-radius: 999px;
+  color: white;
+  font-family: monospace;
+  font-weight: 600;
+  padding: 5px 14px 5px 6px;
+}
+
+.st-ui st-loupe > .st-loupe-code > st-swatch {
+  color: white;
+  min-height: 22px;
+  min-width: 22px;
+}
+
+.st-ui .st-loupe-bar {
+  background-color: var(--st-overlay);
+  border-radius: calc(var(--st-control-radius) + 6px);
+  border-spacing: 14px;
+  box-shadow: 0 0 0 1px var(--st-edge), 0 8px 28px rgb(0 0 0 / 0.35);
+  margin: 28px;
+  padding: 8px;
+  transition: opacity var(--st-state);
+}
+
+.st-ui .st-loupe-bar.is-away {
+  opacity: 0;
+}
+
+.st-ui .st-loupe-bar.st-appear {
+  animation: st-appear var(--st-move) ease-out;
+}
+
 /* A filter (src/tip.rs) */
 
 .st-ui button.st-chip {

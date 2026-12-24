@@ -14,6 +14,7 @@ use sway_things_core::command::Color;
 use sway_things_ui::ask::{Question, ask};
 use sway_things_ui::code::Language;
 use sway_things_ui::color_picker;
+use sway_things_ui::loupe::{self, Loupe, Picture, Screen};
 use sway_things_ui::message::{Kind, Placement};
 use sway_things_ui::name;
 use sway_things_ui::number::{Names, number};
@@ -540,6 +541,88 @@ fn check_color_picker() -> Outcome {
     )?;
     window.destroy();
     Ok(())
+}
+
+/// A color from the screen: with the pointer or the keys alone, at two levels, and once.
+fn check_loupe() -> Outcome {
+    const WIDE: u8 = 200;
+    const HIGH: u8 = 120;
+    let ppm = || {
+        let mut ppm = format!("P6\n{WIDE} {HIGH}\n255\n").into_bytes();
+        for y in 0..HIGH {
+            ppm.extend((0..WIDE).flat_map(|x| [x, y, 77]));
+        }
+        ppm
+    };
+    let open = || {
+        let window = gtk::Window::new();
+        // As if the screen had a scale of 0.5.
+        window.set_default_size(i32::from(WIDE) * 2, i32::from(HIGH) * 2);
+        let picture = Picture::from_ppm(&ppm()).ok_or("  the picture isn't read")?;
+        let picked: Rc<RefCell<Vec<Option<Color>>>> = Rc::default();
+        let list = Rc::clone(&picked);
+        let screen = Screen {
+            window: window.clone(),
+            picture,
+        };
+        let names = loupe::Names {
+            zoom: "Zoom",
+            hint: "Scroll",
+            cancel: "Cancel",
+        };
+        loupe::pick(vec![screen], names, move |color| {
+            list.borrow_mut().push(color);
+        });
+        settle(&window)?;
+        Ok::<_, String>((window, picked))
+    };
+    let press = |window: &gtk::Window, key: gdk::Key| -> Outcome {
+        controller::<gtk::EventControllerKey>(window)
+            .ok_or("  it hears no keys")?
+            .emit_by_name::<bool>(
+                "key-pressed",
+                &[&key.into_glib(), &0_u32, &gdk::ModifierType::empty()],
+            );
+        Ok(())
+    };
+
+    let (window, picked) = open()?;
+    for key in [gdk::Key::Left, gdk::Key::Up, gdk::Key::Up, gdk::Key::_2] {
+        press(&window, key)?;
+    }
+    let levels = parts(&window)
+        .into_iter()
+        .find_map(|part| part.downcast::<Segments>().ok())
+        .ok_or("  no choice of the level")?;
+    ensure(levels.picked() == 1, "the bar doesn't follow the key")?;
+    press(&window, gdk::Key::Return)?;
+    let found = picked.borrow().clone();
+    let expected = Color::rgb(WIDE / 2 - 1, HIGH / 2 - 2, 77);
+    ensure(
+        found == [Some(expected)],
+        &format!("the keys pick {found:?}, not {expected}"),
+    )?;
+
+    let (window, picked) = open()?;
+    let screen = parts(&window)
+        .into_iter()
+        .find_map(|part| part.downcast::<Loupe>().ok())
+        .ok_or("  no glass")?;
+    let motion = controller::<gtk::EventControllerMotion>(&screen).ok_or("  no pointer")?;
+    // Sway may make the window larger than it asked for.
+    let scale = f64::from(screen.width()) / f64::from(WIDE);
+    motion.emit_by_name::<()>("motion", &[&(10.5 * scale), &(23.95 * scale)]);
+    press(&window, gdk::Key::space)?;
+    let found = picked.borrow().clone();
+    ensure(
+        found == [Some(Color::rgb(10, 23, 77))],
+        &format!("the pointer picks {found:?}"),
+    )?;
+
+    let (window, picked) = open()?;
+    press(&window, gdk::Key::Escape)?;
+    let found = picked.borrow().clone();
+    ensure(found == [None], &format!("Escape picks {found:?}"))
 }
 
 /// The first controller of `widget` of one type.
@@ -1340,6 +1423,10 @@ pub(crate) fn check_components() -> Vec<(String, Outcome)> {
         (
             "components: a color that is clicked or typed".to_owned(),
             check_color_picker(),
+        ),
+        (
+            "components: a color from the screen".to_owned(),
+            check_loupe(),
         ),
         (
             "components: a question with one answer".to_owned(),
