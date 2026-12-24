@@ -209,7 +209,7 @@ pub const REPLACED: &[(&str, &str)] = &[
     ("Scale", "Slider"),
     ("Spinner", "Busy"),
     ("Switch", "Switch"),
-    ("ToggleButton", "Segments"),
+    ("ToggleButton", "Segments` or `sway_things_ui::Toggle"),
 ];
 
 /// The GTK controls that a component has inside and hands out, with that component: the GUI may

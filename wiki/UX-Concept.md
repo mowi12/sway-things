@@ -45,7 +45,7 @@ a look of its own, calm and flat, and takes its accent color from sway. How its 
 - **Generated config** is a window of its own, so it can be tiled next to the app and watched while settings change. A
   tab per generated file shows what Sway Things writes to it for the current settings (also while read-only, since
   showing writes nothing), with its path, and a copy button in the corner of the text, as on a code snippet. A file
-  changed outside Sway Things gets a banner with _Show File on Disk_ and _Overwrite…_, which asks first and needs the
+  changed outside Sway Things gets a banner with _Show the file on disk_ and _Overwrite…_, which asks first and needs the
   include line; a file Sway Things didn't make is never written. The window reads the files again whenever it gets the
   focus. About & Maintenance opens it from its "Generated config" section.
 - **About** is the first section of About & Maintenance, part of the page (and so of search and deep links): four rows

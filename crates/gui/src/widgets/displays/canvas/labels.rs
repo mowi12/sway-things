@@ -9,6 +9,7 @@ use sway_things_core::sway_outputs::{Output, Rect};
 use super::GRIP;
 use super::geometry::percent;
 use crate::i18n::{msg, tr, trf};
+use sway_things_ui::Toggle;
 
 /// The name a tile shows, short and readable: _Built-in_ for a laptop's panel, else the brand of
 /// the make ([`Output::brand`]), else the model, else the connector. The number on the tile tells
@@ -26,7 +27,7 @@ pub(crate) fn short_label(output: &Output) -> String {
 /// Shows `number`, `label` (`short` on the tile) and `details` on a tile, and says it all to
 /// screen readers.
 pub(super) fn set_tile_labels(
-    button: &gtk::ToggleButton,
+    button: &Toggle,
     number: &str,
     label: &str,
     short: &str,
@@ -77,7 +78,7 @@ pub(super) fn set_tile_labels(
 /// `scale` where that doesn't fit. A tile too small for one of them leaves it out, rather than
 /// growing past the size of its display or cutting a line in half.
 pub(super) fn fit_labels(
-    button: &gtk::ToggleButton,
+    button: &Toggle,
     (width, height): (i32, i32),
     grip: bool,
     full: &str,
@@ -148,9 +149,7 @@ pub(super) fn fit_labels(
 }
 
 /// The number, name and details labels of a tile.
-pub(super) fn tile_labels(
-    button: &gtk::ToggleButton,
-) -> Option<(gtk::Label, gtk::Label, gtk::Label)> {
+pub(super) fn tile_labels(button: &Toggle) -> Option<(gtk::Label, gtk::Label, gtk::Label)> {
     let content = button.child().and_downcast::<gtk::Box>()?;
     let mut labels = std::iter::successors(content.first_child(), WidgetExt::next_sibling)
         .filter_map(|child| child.downcast::<gtk::Label>().ok());

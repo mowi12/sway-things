@@ -18,6 +18,7 @@ use gtk::glib;
 use gtk::prelude::*;
 
 use crate::i18n::{msg, tr, trf};
+use sway_things_ui::Toggle;
 
 /// How long after the last move of the slider the server's reports are ignored for it.
 const HOLD: Duration = Duration::from_millis(800);
@@ -38,7 +39,7 @@ pub enum Kind {
 #[derive(Clone)]
 pub struct VolumeControl {
     line: gtk::Box,
-    mute: gtk::ToggleButton,
+    mute: Toggle,
     scale: gtk::Scale,
     percent: gtk::Label,
     kind: Kind,
@@ -66,7 +67,7 @@ struct State {
 impl VolumeControl {
     /// A control named `name` for screen readers ("Output volume").
     pub fn new(name: &str, kind: Kind) -> Self {
-        let mute = gtk::ToggleButton::new();
+        let mute = Toggle::default();
         mute.add_css_class("flat");
         mute.set_valign(gtk::Align::Center);
         let scale = gtk::Scale::with_range(gtk::Orientation::Horizontal, 0.0, 1.0, 0.01);
@@ -110,7 +111,7 @@ impl VolumeControl {
     }
 
     /// The mute button, for tests.
-    pub fn mute_button(&self) -> &gtk::ToggleButton {
+    pub fn mute_button(&self) -> &Toggle {
         &self.mute
     }
 
@@ -217,7 +218,7 @@ impl VolumeControl {
 /// Shows `level` (a fraction) in percent in `percent`, and `muted` on `mute`.
 fn show_level(
     percent: &gtk::Label,
-    mute: &gtk::ToggleButton,
+    mute: &Toggle,
     kind: Kind,
     state: &State,
     level: f64,
@@ -237,7 +238,7 @@ fn show_level(
         tr(msg!("Mute"))
     };
     mute.set_tooltip_text(Some(tooltip));
-    mute.update_property(&[gtk::accessible::Property::Label(&state.mute_name.borrow())]);
+    mute.set_name_for_readers(&state.mute_name.borrow());
 }
 
 /// Sends `level` with `state`'s sender, or keeps it for after the request on its way.

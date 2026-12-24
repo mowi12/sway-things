@@ -30,6 +30,7 @@ use super::list::{self, list_row, section_list};
 use crate::i18n::{Msg, msg, tr, trf};
 use crate::style;
 use crate::widgets::message;
+use sway_things_ui::Segments;
 
 /// How long after the last move of a slider what is read doesn't move it back.
 const HOLD: Duration = Duration::from_millis(1500);
@@ -398,9 +399,9 @@ struct BacklightRow {
 enum Control {
     /// A slider in percent and its label.
     Slider(gtk::Scale, gtk::Label),
-    /// A button per raw step, for a keyboard light with few steps, and the _Auto_ button in
-    /// their group, shown only while [`brightness::Level::Auto`] is read.
-    Steps(Vec<gtk::ToggleButton>, gtk::ToggleButton),
+    /// An option per raw step, for a keyboard light with few steps, and _Auto_ among them, shown
+    /// only while [`brightness::Level::Auto`] is read.
+    Steps(Segments),
 }
 
 impl BacklightRow {
@@ -415,32 +416,21 @@ impl BacklightRow {
         subtitle.add_css_class(style::DIM);
         subtitle.set_visible(false);
         let (control, widget) = if !screen && device.max <= 3 {
-            let steps: Vec<gtk::ToggleButton> = (0..=device.max)
-                .map(|step| {
-                    let label = if step == 0 {
-                        tr(msg!("Off")).to_owned()
-                    } else {
-                        step.to_string()
-                    };
-                    gtk::ToggleButton::with_label(&label)
-                })
-                .collect();
-            let auto = auto_button();
-            let linked = gtk::Box::new(gtk::Orientation::Horizontal, 0);
-            linked.add_css_class("linked");
-            linked.set_valign(gtk::Align::Center);
-            for (index, button) in steps.iter().enumerate() {
-                if let Some(first) = steps.first().filter(|_| index > 0) {
-                    button.set_group(Some(first));
-                }
-                linked.append(button);
-                // As Fn+Space cycles: off, auto, then the steps.
-                if index == 0 {
-                    auto.set_group(Some(button));
-                    linked.append(&auto);
-                }
+            // As Fn+Space cycles: off, auto, then the steps.
+            let steps: Vec<String> = (1..=device.max).map(|step| step.to_string()).collect();
+            let mut names = vec![tr(msg!("Off")), tr(AUTO)];
+            names.extend(steps.iter().map(String::as_str));
+            let steps = Segments::new(&names);
+            steps.set_valign(gtk::Align::Center);
+            steps.update_property(&[gtk::accessible::Property::Label(title)]);
+            if let Some(auto) = steps.option(AUTO_OPTION) {
+                // Auto mode can't be set from userspace.
+                auto.set_sensitive(false);
+                auto.set_visible(false);
+                auto.set_tooltip_text(Some(tr(AUTO_HINT)));
+                auto.update_property(&[gtk::accessible::Property::Description(tr(AUTO_HINT))]);
             }
-            (Control::Steps(steps, auto), linked.upcast::<gtk::Widget>())
+            (Control::Steps(steps.clone()), steps.upcast::<gtk::Widget>())
         } else {
             let min = if screen {
                 f64::from(brightness::MIN_BACKLIGHT_PERCENT)
@@ -503,19 +493,16 @@ impl BacklightRow {
                     percent.set_tooltip_text(Some(tr(AUTO_HINT)));
                 }
             }
-            Control::Steps(steps, auto) => match device.brightness {
-                brightness::Level::Auto => {
-                    auto.set_visible(true);
-                    auto.set_active(true);
+            Control::Steps(steps) => {
+                let (auto, option) = match device.brightness {
+                    brightness::Level::Auto => (true, AUTO_OPTION),
+                    brightness::Level::Raw(raw) => (false, option_of(raw)),
+                };
+                if let Some(option) = steps.option(AUTO_OPTION) {
+                    option.set_visible(auto);
                 }
-                brightness::Level::Raw(raw) => {
-                    auto.set_visible(false);
-                    let index = usize::try_from(raw).unwrap_or(0);
-                    if let Some(button) = steps.get(index) {
-                        button.set_active(true);
-                    }
-                }
-            },
+                steps.show(Some(option));
+            }
         }
         self.updating.set(false);
     }
@@ -545,19 +532,13 @@ impl BacklightRow {
                     row.send(&ui, raw);
                 });
             }
-            Control::Steps(steps, _) => {
-                for (step, button) in steps.iter().enumerate() {
-                    let (row, ui) = (Rc::downgrade(self), Rc::downgrade(ui));
-                    let raw = u32::try_from(step).unwrap_or(0);
-                    button.connect_toggled(move |button| {
-                        let (Some(row), Some(ui)) = (row.upgrade(), ui.upgrade()) else {
-                            return;
-                        };
-                        if button.is_active() && !row.updating.get() {
-                            row.send(&ui, raw);
-                        }
-                    });
-                }
+            Control::Steps(steps) => {
+                let (row, ui) = (Rc::downgrade(self), Rc::downgrade(ui));
+                steps.connect_picked(move |_, option| {
+                    if let (Some(row), Some(ui)) = (row.upgrade(), ui.upgrade()) {
+                        row.send(&ui, raw_of_option(option));
+                    }
+                });
             }
         }
     }
@@ -594,15 +575,18 @@ impl BacklightRow {
     }
 }
 
-/// The _Auto_ button of a keyboard light's steps: hidden until [`brightness::Level::Auto`] is read, and never
-/// clickable, since auto mode can't be set from userspace.
-fn auto_button() -> gtk::ToggleButton {
-    let auto = gtk::ToggleButton::with_label(tr(AUTO));
-    auto.set_sensitive(false);
-    auto.set_visible(false);
-    auto.set_tooltip_text(Some(tr(AUTO_HINT)));
-    auto.update_property(&[gtk::accessible::Property::Description(tr(AUTO_HINT))]);
-    auto
+/// Where _Auto_ is among the options of a keyboard light: after _Off_.
+const AUTO_OPTION: usize = 1;
+
+/// The option of the step `raw` of a keyboard light.
+fn option_of(raw: u32) -> usize {
+    let step = usize::try_from(raw).unwrap_or(0);
+    if step < AUTO_OPTION { step } else { step + 1 }
+}
+
+/// The step of the option `option` of a keyboard light, the reverse of [`option_of`].
+fn raw_of_option(option: u32) -> u32 {
+    option.saturating_sub(1)
 }
 
 /// The row of an external monitor, with its brightness `level` or why it can't be read.

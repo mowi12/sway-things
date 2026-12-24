@@ -41,6 +41,7 @@ use sway_things_core::view::Source;
 
 use crate::i18n::{msg, tr};
 use crate::model::Model;
+use sway_things_ui::Toggle;
 
 /// How close, in pixels on the screen, an edge has to come to snap.
 const SNAP_DISTANCE: f64 = 12.0;
@@ -79,7 +80,7 @@ struct Tile {
     rect: Rect,
     /// Whether it is off: shown greyed out beside the others, and not dragged.
     off: bool,
-    button: gtk::ToggleButton,
+    button: Toggle,
     /// The grip at its bottom right corner that scales the output.
     grip: gtk::Box,
     /// The scale the output runs with.
@@ -312,7 +313,7 @@ impl Canvas {
     }
 
     /// The tiles' buttons, in the order of the outputs.
-    pub fn tiles(&self) -> Vec<(String, gtk::ToggleButton)> {
+    pub fn tiles(&self) -> Vec<(String, Toggle)> {
         self.imp()
             .tiles
             .borrow()
@@ -699,7 +700,7 @@ impl Canvas {
         self.arrange(&arranged, true);
     }
 
-    fn tile_button(&self, identifier: &str) -> gtk::ToggleButton {
+    fn tile_button(&self, identifier: &str) -> Toggle {
         let number = gtk::Label::new(None);
         number.add_css_class("st-display-number");
         number.set_halign(gtk::Align::Center);
@@ -718,7 +719,7 @@ impl Canvas {
         content.append(&number);
         content.append(&name);
         content.append(&details);
-        let button = gtk::ToggleButton::new();
+        let button = Toggle::default();
         button.set_child(Some(&content));
         // What doesn't fit the tile stays inside it: `fit_labels` leaves out what doesn't fit.
         button.set_overflow(gtk::Overflow::Hidden);

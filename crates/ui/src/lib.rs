@@ -13,6 +13,7 @@
 //! - [`Switch`] and [`WaitButton`]: the controls that show such a wait.
 //! - [`Message`]: errors, warnings and notes. [`Unfold`] and [`Drain`] are the parts that move in it.
 //! - [`Check`], [`Radio`], [`Segments`] and [`Meter`]: choices, and how far a task is.
+//! - [`Toggle`]: a button that stays pressed.
 //! - [`Password`]: a password whose dots can be counted.
 //! - [`tabs`](tabs()) and [`Glide`]: tabs and the list of a sidebar, whose highlight glides.
 //!   [`Pages`] are what is below the tabs.
@@ -80,6 +81,7 @@ mod tabs;
 mod taken;
 pub mod tile;
 pub mod tip;
+mod toggle;
 pub mod tokens;
 mod track;
 mod unfold;
@@ -113,5 +115,6 @@ pub use swap::Swap;
 pub use swatch::Swatch;
 pub use switch::Switch;
 pub use tabs::tabs;
+pub use toggle::Toggle;
 pub use unfold::Unfold;
 pub use wait_button::WaitButton;

@@ -69,7 +69,7 @@ use gtk::subclass::prelude::*;
 use sway_things_core::outputs;
 use sway_things_core::paths::Layer;
 use sway_things_core::registry::{Font, Scope, Setting, Value};
-use sway_things_ui::Switch;
+use sway_things_ui::{Switch, Toggle};
 
 use super::RowLayout;
 use crate::i18n::{msg, tr, tr_rich};
@@ -166,6 +166,7 @@ mod imp {
     use gtk::prelude::*;
     use gtk::subclass::prelude::*;
     use sway_things_core::registry::{Setting, Value};
+    use sway_things_ui::Toggle;
 
     use crate::model::Model;
 
@@ -204,7 +205,7 @@ mod imp {
         /// Controls a page added after the first ([`super::SettingRow::add_control`]).
         pub(super) added: RefCell<Vec<gtk::Widget>>,
         pub(super) reset: gtk::Button,
-        pub(super) machine: gtk::ToggleButton,
+        pub(super) machine: Toggle,
         pub(super) conflict: gtk::MenuButton,
         pub(super) conflict_title: gtk::Label,
         pub(super) conflict_place: gtk::Label,
@@ -407,7 +408,7 @@ impl SettingRow {
     }
 
     /// The "This machine only" toggle, if the value is stored.
-    pub fn machine_toggle(&self) -> Option<gtk::ToggleButton> {
+    pub fn machine_toggle(&self) -> Option<Toggle> {
         let machine = &self.imp().machine;
         machine.is_visible().then(|| machine.clone())
     }

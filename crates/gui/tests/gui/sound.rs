@@ -111,7 +111,7 @@ pub(crate) fn check_sound_device_volume(
     page: &SoundPage,
     stand_in: &SoundStandIn,
     scale: &gtk::Scale,
-    mute: &gtk::ToggleButton,
+    mute: &sway_things_ui::Toggle,
 ) -> Outcome {
     if !stand_in.device_volume_works("hdmi") {
         println!("note: this PipeWire doesn't change the volume of virtual devices");

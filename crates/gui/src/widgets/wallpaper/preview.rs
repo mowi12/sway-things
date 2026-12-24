@@ -18,7 +18,7 @@ use sway_things_core::wallpaper::{self, Collection};
 use super::collections::describe;
 use super::colors::{color_of, rgba, solid};
 use super::images::{own_size_into, set_frame_color, thumbnail_into, when_readable};
-use super::{FITS, Kind, Look, Ui};
+use super::{FITS, Kind, Look, Ui, index_of};
 use crate::i18n::{msg, tr, trf};
 use crate::model::measure::part;
 
@@ -69,13 +69,7 @@ impl Ui {
 
         // The fits in the middle below the preview, the color at the end.
         let controls = gtk::CenterBox::new();
-        let fits = gtk::Box::new(gtk::Orientation::Horizontal, 0);
-        fits.add_css_class("linked");
-        fits.update_property(&[gtk::accessible::Property::Label(tr(msg!("Fit")))]);
-        for fit in &self.fits {
-            fits.append(fit);
-        }
-        controls.set_center_widget(Some(&fits));
+        controls.set_center_widget(Some(&self.fits));
         controls.set_end_widget(Some(&self.color));
         card.append(&controls);
 
@@ -97,17 +91,13 @@ impl Ui {
                 ui.use_default();
             }
         });
-        for (fit, (id, _)) in self.fits.iter().zip(FITS) {
-            let weak = Rc::downgrade(self);
-            fit.connect_toggled(move |button| {
-                if let (Some(ui), true) = (weak.upgrade(), button.is_active()) {
-                    if !ui.syncing.get() {
-                        ui.take_over();
-                        ui.set(FILL, Value::Choice(id.to_owned()));
-                    }
-                }
-            });
-        }
+        let weak = Rc::downgrade(self);
+        self.fits.connect_picked(move |_, picked| {
+            if let (Some(ui), Some((id, _))) = (weak.upgrade(), FITS.get(index_of(picked))) {
+                ui.take_over();
+                ui.set(FILL, Value::Choice((*id).to_owned()));
+            }
+        });
         let weak = Rc::downgrade(self);
         self.color.connect_rgba_notify(move |button| {
             if let Some(ui) = weak.upgrade() {
@@ -344,10 +334,8 @@ impl Ui {
                 Some(Value::Choice(fill)) => fill,
                 _ => "fill".to_owned(),
             };
-            for (button, (id, _)) in self.fits.iter().zip(FITS) {
-                button.set_active(id == fill);
-                button.set_sensitive(!matches!(look, Look::Color));
-            }
+            self.fits.show(FITS.iter().position(|(id, _)| *id == fill));
+            self.fits.set_sensitive(!matches!(look, Look::Color));
             self.color.set_rgba(&rgba(color));
         });
         part("wallpaper current frame color", || set_frame_color(color));

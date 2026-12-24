@@ -353,6 +353,33 @@ fn check_segments() -> Outcome {
         )?;
         segments.pick(0);
         ensure(*heard.borrow() == [2, 0], "it doesn't say what is picked")?;
+        // What is set is shown without telling anybody, also if it is none of them.
+        segments.show(Some(1));
+        ensure(segments.picked() == Some(1), "it doesn't show what is set")?;
+        segments.show(None);
+        ensure(segments.picked().is_none(), "one stays picked")?;
+        ensure(
+            all::<gtk::ToggleButton>(segments.upcast_ref())
+                .iter()
+                .all(|button| !button.is_active()),
+            "one stays pressed",
+        )?;
+        run_until(ARRIVES, || !segments.is_moving());
+        if let Some(first) = segments.option(0) {
+            first.set_visible(false);
+        }
+        segments.show(Some(2));
+        settle(&window)?;
+        ensure(
+            arrived(segments.last_child()),
+            "it isn't at its place at once",
+        )?;
+        ensure(*heard.borrow() == [2, 0], "it says what it only shows")?;
+        segments.pick(1);
+        ensure(
+            *heard.borrow() == [2, 0, 1],
+            "it no longer says what is picked",
+        )?;
         window.destroy();
         Ok(())
     })
@@ -615,7 +642,7 @@ fn check_loupe() -> Outcome {
         .into_iter()
         .find_map(|part| part.downcast::<Segments>().ok())
         .ok_or("  no choice of the level")?;
-    ensure(levels.picked() == 1, "the bar doesn't follow the key")?;
+    ensure(levels.picked() == Some(1), "the bar doesn't follow the key")?;
     press(&window, gdk::Key::Return)?;
     let found = picked.borrow().clone();
     let expected = Color::rgb(WIDE / 2 - 1, HIGH / 2 - 2, 77);

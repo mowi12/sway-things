@@ -441,12 +441,6 @@ st-page .st-wallpaper-chips > flowboxchild {
   padding: 0;
 }
 
-st-page button.st-wallpaper-chip {
-  border-radius: 999px;
-  padding: 2px 12px;
-  min-height: 0;
-}
-
 /* The button that removes a picture from a collection, small on its corner, dark (osd) so it
    shows on any picture */
 st-page .st-wallpaper-remove {

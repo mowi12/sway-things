@@ -261,7 +261,7 @@ impl SoundPage {
     }
 
     /// The output's volume slider and mute button, for tests.
-    pub fn output_volume(&self) -> Option<(gtk::Scale, gtk::ToggleButton)> {
+    pub fn output_volume(&self) -> Option<(gtk::Scale, sway_things_ui::Toggle)> {
         let volume = self.imp().output.volume.get()?;
         Some((volume.scale().clone(), volume.mute_button().clone()))
     }

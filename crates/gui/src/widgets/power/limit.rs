@@ -17,6 +17,7 @@ use sway_things_core::power::{ChargeLimit, LIMIT_FILE, limit};
 use crate::i18n::{msg, tr, trf_rich};
 use crate::widgets::CopyBlock;
 use crate::widgets::message;
+use sway_things_ui::Check;
 
 /// Where charging stops by default, when the kernel has no limit.
 const DEFAULT_END: u8 = 80;
@@ -71,13 +72,15 @@ pub fn open(
 
     let buttons = gtk::Box::new(gtk::Orientation::Horizontal, 8);
     buttons.set_margin_top(8);
-    buttons.set_halign(gtk::Align::End);
-    let remove = gtk::ToggleButton::with_label(tr(msg!("Remove Limit")));
+    let remove = Check::new(tr(msg!("Remove the limit")));
     remove.set_visible(limit.ours());
     remove.set_tooltip_text(Some(tr(msg!(
         "The command removes the file instead and lets the battery charge fully"
     ))));
     let close = gtk::Button::with_label(tr(msg!("Close")));
+    remove.set_hexpand(true);
+    close.set_halign(gtk::Align::End);
+    close.set_hexpand(true);
     buttons.append(&remove);
     buttons.append(&close);
     content.append(&buttons);

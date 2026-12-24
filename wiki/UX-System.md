@@ -56,7 +56,7 @@ These are system settings, kept by logind. …
 - **Change…** (where the kernel has thresholds) opens a dialog with _Stop charging at_ and _Start charging again below_.
   Sway Things can't write the system's limits, so it shows the command that does, to copy: it writes
   `/etc/tmpfiles.d/sway-things-battery.conf` and applies it, now and at every start. Another file that sets the limit
-  too is named with a warning; _Remove Limit_ (once that file exists) gives the command that removes it. The page reads
+  too is named with a warning; _Remove the limit_ (once that file exists) gives the command that removes it. The page reads
   the limit again when the dialog closes.
 - **Lid and Power Button** (after Battery; hidden without logind): what logind does _When the Lid Closes_, _On battery_,
   _Plugged in_ (_Suspend (as on battery)_ while nothing is set for it) and _With another display on_, and _When the
@@ -67,7 +67,7 @@ These are system settings, kept by logind. …
   logind does now stays a choice). Sway Things can't write the system's settings, so it shows the command that does, to
   copy: it writes `/etc/systemd/logind.conf.d/90-sway-things.conf` and has logind read it at once, keeping the session.
   Picking _Lock the screen_ while _Lock and Turn Off_ on the Lock Screen page is off says that nothing would lock then.
-  _Remove Drop-in_ (once that file exists) gives the command that removes it. The section reads logind again when the
+  _Remove the drop-in_ (once that file exists) gives the command that removes it. The section reads logind again when the
   dialog closes and when the page comes back.
 - **A refused change** (polkit, in a session that isn't the active one) shows its reason under the section, and the
   controls go back to what the daemon has.

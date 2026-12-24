@@ -9,7 +9,7 @@
 use gtk::glib;
 use gtk::prelude::*;
 use sway_things_ui::number::{Names, number};
-use sway_things_ui::{Check, Field, Password, Radio, Slider, Switch, WaitButton, choices};
+use sway_things_ui::{Check, Field, Password, Radio, Slider, Switch, Toggle, WaitButton, choices};
 
 /// The pseudo-classes of the stylesheets and the class that stands for each.
 const FORCED: [(&str, &str); 4] = [
@@ -179,7 +179,8 @@ fn entry(text: &str, class: &str) -> gtk::Widget {
 }
 
 fn tile(class: &str, picked: bool) -> gtk::Widget {
-    let tile = gtk::ToggleButton::with_label(if class.is_empty() { "DP-4" } else { "Off" });
+    let name = if class.is_empty() { "DP-4" } else { "Off" };
+    let tile = Toggle::new(name, &gtk::Label::new(Some(name)));
     tile.add_css_class("st-tile");
     if !class.is_empty() {
         tile.add_css_class(class);

@@ -264,11 +264,10 @@ impl SettingRow {
         imp.machine.set_icon_name("computer-symbolic");
         imp.machine
             .set_tooltip_text(Some(tr(msg!("This machine only"))));
-        imp.machine
-            .update_property(&[gtk::accessible::Property::Label(&trf(
-                msg!("{title}: this machine only"),
-                &[("title", &title)],
-            ))]);
+        imp.machine.set_name_for_readers(&trf(
+            msg!("{title}: this machine only"),
+            &[("title", &title)],
+        ));
         imp.machine.connect_toggled(glib::clone!(
             #[weak(rename_to = row)]
             self,

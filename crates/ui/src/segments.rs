@@ -22,7 +22,9 @@ mod imp {
 
     pub struct Segments {
         pub buttons: RefCell<Vec<gtk::ToggleButton>>,
-        pub picked: Cell<usize>,
+        pub picked: Cell<Option<usize>>,
+        /// Whether what is picked is only shown, so nobody hears of it.
+        pub showing: Cell<bool>,
         /// Whether the options stay at the start instead of sharing the whole width.
         pub packed: Cell<bool>,
         pub ticker: Ticker,
@@ -38,6 +40,7 @@ mod imp {
             Self {
                 buttons: RefCell::default(),
                 picked: Cell::default(),
+                showing: Cell::default(),
                 packed: Cell::default(),
                 ticker: Ticker::default(),
                 highlight: gtk::Box::new(gtk::Orientation::Horizontal, 0),
@@ -106,15 +109,17 @@ mod imp {
         fn size_allocate(&self, width: i32, height: i32, _: i32) {
             let places = self.places(width);
             for (button, (start, long)) in self.buttons.borrow().iter().zip(&places) {
-                button.allocate(*long, height, -1, Some(shift(*start)));
+                if button.should_layout() {
+                    button.allocate(*long, height, -1, Some(shift(*start)));
+                }
             }
-            let Some((start, long)) = places.get(self.picked.get()).copied() else {
-                return;
-            };
+            let place = self.picked.get().and_then(|picked| places.get(picked));
+            let (start, long) = place.copied().unwrap_or_default();
             let (left, right) = (f64::from(start), f64::from(start + long));
             let resized = self.laid_out.replace((width, height)) != (width, height);
             let edges = match self.edges.get() {
-                Some(edges) if !resized => edges,
+                // On its way, or out of sight as nothing is picked.
+                Some(edges) if !resized && (self.ticker.is_running() || place.is_none()) => edges,
                 _ => (
                     Spring::new(left, motion::MOVE),
                     Spring::new(right, motion::MOVE),
@@ -161,7 +166,14 @@ mod imp {
         /// Where each button starts and how long it is.
         fn places(&self, width: i32) -> Vec<(i32, i32)> {
             let sizes = self.sizes(gtk::Orientation::Horizontal);
-            let count = i32::try_from(sizes.len()).unwrap_or(1).max(1);
+            let seen: Vec<bool> = self
+                .buttons
+                .borrow()
+                .iter()
+                .map(gtk::prelude::WidgetExt::is_visible)
+                .collect();
+            let count = seen.iter().filter(|seen| **seen).count();
+            let count = i32::try_from(count).unwrap_or(1).max(1);
             let natural: i32 = sizes.iter().map(|size| size.1).sum();
             let fits = natural <= width;
             let used: i32 = if fits {
@@ -176,11 +188,17 @@ mod imp {
             };
             let mirrored = self.obj().direction() == gtk::TextDirection::Rtl;
             let mut start = 0;
-            (0..count)
+            let mut index = 0;
+            seen.iter()
                 .zip(&sizes)
-                .map(|(index, size)| {
-                    // What is left over goes to all, pixel by pixel.
-                    let share = more / count + i32::from(index < more % count);
+                .map(|(seen, size)| {
+                    // What is left over goes to all that are there, pixel by pixel.
+                    let share = if *seen {
+                        index += 1;
+                        more / count + i32::from(index <= more % count)
+                    } else {
+                        0
+                    };
                     let long = share + if fits { size.1 } else { size.0 };
                     let place = if mirrored {
                         width - start - long
@@ -197,14 +215,19 @@ mod imp {
         pub fn glide(&self) {
             let segments = self.obj();
             let places = self.places(self.laid_out.get().0);
-            let Some((start, long)) = places.get(self.picked.get()).copied() else {
+            let place = self.picked.get().and_then(|picked| places.get(picked));
+            let Some((start, long)) = place.copied() else {
+                segments.add_css_class("none");
                 return;
             };
+            // From nowhere it fades in at its place instead of coming from the one before.
+            let was_none = segments.has_css_class("none");
+            segments.remove_css_class("none");
             let (left, right) = (f64::from(start), f64::from(start + long));
             let Some(mut edges) = self.edges.get() else {
                 return;
             };
-            if !segments.is_mapped() || !motion::enabled(&*segments) {
+            if was_none || !segments.is_mapped() || !motion::enabled(&*segments) {
                 edges.0.jump(left);
                 edges.1.jump(right);
                 self.edges.set(Some(edges));
@@ -279,6 +302,7 @@ impl Segments {
         let segments: Self = glib::Object::builder()
             .property("accessible-role", role)
             .build();
+        segments.imp().picked.set((!names.is_empty()).then_some(0));
         let mut buttons: Vec<gtk::ToggleButton> = Vec::new();
         for (index, name) in names.iter().enumerate() {
             let button = gtk::ToggleButton::builder()
@@ -300,8 +324,12 @@ impl Segments {
                         let picked = Some(button.is_active());
                         button.update_state(&[gtk::accessible::State::Selected(picked)]);
                     }
-                    if button.is_active() && segments.imp().picked.replace(index) != index {
+                    let picked = Some(index);
+                    if button.is_active() && segments.imp().picked.replace(picked) != picked {
                         segments.imp().glide();
+                        if segments.imp().showing.get() {
+                            return;
+                        }
                         let index = u32::try_from(index).unwrap_or_default();
                         segments.emit_by_name::<()>("picked", &[&index]);
                     }
@@ -313,12 +341,40 @@ impl Segments {
         segments
     }
 
-    /// The index of the picked option.
-    pub fn picked(&self) -> usize {
+    /// The index of the picked option, or `None` while what is set is none of them.
+    pub fn picked(&self) -> Option<usize> {
         self.imp().picked.get()
     }
 
-    /// Picks the option at `index`, if there is one.
+    /// The option at `index`, to hide it, to lock it or to give it a tooltip.
+    pub fn option(&self, index: usize) -> Option<gtk::Widget> {
+        let buttons = self.imp().buttons.borrow();
+        buttons.get(index).cloned().map(glib::object::Cast::upcast)
+    }
+
+    /// Shows the option at `index` as the picked one, or none of them, without telling anybody:
+    /// that is what is set.
+    pub fn show(&self, index: Option<usize>) {
+        use gtk::prelude::*;
+        let segments = self.imp();
+        if segments.picked.get() == index {
+            return;
+        }
+        segments.showing.set(true);
+        if let Some(index) = index {
+            self.pick(index);
+        } else {
+            let before = segments.picked.take();
+            let button = before.and_then(|before| segments.buttons.borrow().get(before).cloned());
+            if let Some(button) = button {
+                button.set_active(false);
+            }
+            segments.glide();
+        }
+        segments.showing.set(false);
+    }
+
+    /// Picks the option at `index`, if there is one, as a click does.
     pub fn pick(&self, index: usize) {
         use gtk::prelude::*;
         let button = self.imp().buttons.borrow().get(index).cloned();

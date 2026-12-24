@@ -230,8 +230,9 @@ fn check_wallpaper_picker() -> Outcome {
     )?;
     let chips: Vec<String> = all::<gtk::ToggleButton>(&content)
         .into_iter()
-        .filter(|chip| chip.has_css_class("st-wallpaper-chip"))
-        .filter_map(|chip| chip.label().map(Into::into))
+        .filter(|chip| chip.has_css_class("st-chip"))
+        .flat_map(|chip| all::<gtk::Label>(chip.upcast_ref()))
+        .map(|label| label.text().into())
         .collect();
     ensure(
         chips == ["All", "Holidays"],

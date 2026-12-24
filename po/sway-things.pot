@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-24 18:21+0100\n"
+"POT-Creation-Date: 2026-12-24 18:23+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -8275,7 +8275,6 @@ msgstr ""
 #: crates/core/src/registry/wallpaper.rs
 #: crates/gui/src/widgets/displays/mirroring.rs
 #: crates/gui/src/widgets/wallpaper/mod.rs
-#: crates/gui/src/widgets/wallpaper/preview.rs
 msgid "Fit"
 msgstr ""
 
@@ -15298,7 +15297,7 @@ msgid "Generated Config"
 msgstr ""
 
 #: crates/gui/src/widgets/generated.rs
-msgid "Show File on Disk"
+msgid "Show the file on disk"
 msgstr ""
 
 #: crates/gui/src/widgets/generated.rs
@@ -16971,7 +16970,7 @@ msgid "Start charging again below"
 msgstr ""
 
 #: crates/gui/src/widgets/power/limit.rs
-msgid "Remove Limit"
+msgid "Remove the limit"
 msgstr ""
 
 #: crates/gui/src/widgets/power/limit.rs
@@ -17063,7 +17062,7 @@ msgid ""
 msgstr ""
 
 #: crates/gui/src/widgets/power/logind.rs
-msgid "Remove Drop-in"
+msgid "Remove the drop-in"
 msgstr ""
 
 #: crates/gui/src/widgets/power/logind.rs

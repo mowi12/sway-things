@@ -7,7 +7,7 @@
 //! written to show it, so it works while Sway Things is read-only too.
 //!
 //! A file that was changed outside Sway Things gets a banner: its changes stay until the user
-//! overwrites it, after a confirmation. _Show File on Disk_ shows what is there instead. A file
+//! overwrites it, after a confirmation. _Show the file on disk_ shows what is there instead. A file
 //! Sway Things didn't make is never written, so it only offers that view.
 //!
 //! The window follows every change of the settings, and reads the files again whenever it gets
@@ -24,6 +24,7 @@ use super::setting_row::tilde;
 use crate::i18n::{msg, tr, trf};
 use crate::model::Model;
 use crate::style;
+use sway_things_ui::Check;
 
 /// The widgets of one file's tab.
 #[derive(Debug)]
@@ -34,7 +35,7 @@ pub(crate) struct FileView {
     note: gtk::Label,
     banner: gtk::Revealer,
     banner_text: gtk::Label,
-    on_disk: gtk::ToggleButton,
+    on_disk: Check,
     overwrite: gtk::Button,
     text: gtk::TextView,
 }
@@ -135,7 +136,7 @@ impl GeneratedWindow {
             note: gtk::Label::new(None),
             banner: gtk::Revealer::new(),
             banner_text: gtk::Label::new(None),
-            on_disk: gtk::ToggleButton::with_label(tr(msg!("Show File on Disk"))),
+            on_disk: Check::new(tr(msg!("Show the file on disk"))),
             overwrite: gtk::Button::with_label(tr(msg!("Overwrite…"))),
             text: gtk::TextView::new(),
         };
@@ -158,10 +159,12 @@ impl GeneratedWindow {
         let banner = crate::widgets::message::framed(
             crate::widgets::message::Kind::Warning,
             &view.banner_text,
-            &[view.on_disk.upcast_ref::<gtk::Button>()],
+            &[&view.overwrite],
         );
-        crate::widgets::message::add_button(&banner, &view.overwrite);
-        view.banner.set_child(Some(&banner));
+        let changed = gtk::Box::new(gtk::Orientation::Vertical, 8);
+        changed.append(&banner);
+        changed.append(&view.on_disk);
+        view.banner.set_child(Some(&changed));
 
         view.text.set_editable(false);
         view.text.set_monospace(true);
@@ -245,8 +248,8 @@ impl GeneratedWindow {
         ))
     }
 
-    /// The _Show File on Disk_ button of `file`.
-    pub fn on_disk_button(&self, file: ConfigFile) -> Option<gtk::ToggleButton> {
+    /// The _Show the file on disk_ button of `file`.
+    pub fn on_disk_button(&self, file: ConfigFile) -> Option<Check> {
         let files = self.imp().files.borrow();
         files
             .iter()
@@ -332,7 +335,7 @@ pub fn confirm_overwrite(widget: &impl IsA<gtk::Widget>, model: &Model, file: Co
 }
 
 impl FileView {
-    /// Shows `generated`, or with _Show File on Disk_ the file as it is (`on_disk`), with the
+    /// Shows `generated`, or with _Show the file on disk_ the file as it is (`on_disk`), with the
     /// banner if it was changed outside. `writable`: whether Sway Things may write files now.
     fn show(&self, generated: &GeneratedFile, on_disk: &OnDisk, writable: bool) {
         self.path.set_text(&tilde(&on_disk.path));

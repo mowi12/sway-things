@@ -39,7 +39,7 @@ use sway_things_core::registry::wallpaper::{COLOR, FILL, IMAGE};
 use sway_things_core::registry::{Registry, Value};
 use sway_things_core::sway_outputs::Output;
 use sway_things_core::wallpaper::{CHANGE, COLLECTION, INTERVAL, ORDER, PICTURES};
-use sway_things_ui::Switch;
+use sway_things_ui::{Segments, Switch};
 
 use crate::i18n::{Msg, msg, tr, trf};
 use crate::model::Model;
@@ -222,7 +222,7 @@ struct Ui {
     warning: gtk::Label,
     next: gtk::Button,
     use_default: gtk::Button,
-    fits: Vec<gtk::ToggleButton>,
+    fits: Segments,
     color: gtk::ColorDialogButton,
     folder_button: gtk::MenuButton,
     chips: gtk::FlowBox,
@@ -258,10 +258,10 @@ struct Ui {
 struct Editor {
     card: gtk::Box,
     name: gtk::Label,
-    changes: Vec<gtk::ToggleButton>,
+    changes: Segments,
     interval: gtk::SpinButton,
     unit: gtk::DropDown,
-    orders: Vec<gtk::ToggleButton>,
+    orders: Segments,
     count: gtk::Label,
     members: gtk::FlowBox,
     /// The collection `members` show, and its entries in order.
@@ -294,13 +294,7 @@ impl Ui {
         next.set_valign(gtk::Align::Center);
         let use_default = gtk::Button::with_label(tr(msg!("Use Default")));
         use_default.set_valign(gtk::Align::Center);
-        let fits: Vec<gtk::ToggleButton> = FITS
-            .iter()
-            .map(|(_, name)| gtk::ToggleButton::with_label(tr(*name)))
-            .collect();
-        for fit in fits.iter().skip(1) {
-            fit.set_group(fits.first());
-        }
+        let fits = segments(tr(msg!("Fit")), &FITS.each_ref().map(|(_, name)| tr(*name)));
         let dialog = gtk::ColorDialog::new();
         dialog.set_with_alpha(false);
         let color = gtk::ColorDialogButton::new(Some(dialog));
@@ -620,15 +614,17 @@ fn row(content: &impl IsA<gtk::Widget>) -> gtk::Box {
     row
 }
 
-/// `buttons` side by side as one control.
-fn linked(buttons: &[gtk::ToggleButton]) -> gtk::Box {
-    let linked = gtk::Box::new(gtk::Orientation::Horizontal, 0);
-    linked.add_css_class("linked");
-    linked.set_valign(gtk::Align::Center);
-    for button in buttons {
-        linked.append(button);
-    }
-    linked
+/// One of `options`, named `name` for screen readers.
+fn segments(name: &str, options: &[&str]) -> Segments {
+    let segments = Segments::new(options);
+    segments.set_valign(gtk::Align::Center);
+    segments.update_property(&[gtk::accessible::Property::Label(name)]);
+    segments
+}
+
+/// The index of a list for the option `picked` of [`Segments`].
+fn index_of(picked: u32) -> usize {
+    usize::try_from(picked).unwrap_or(usize::MAX)
 }
 
 /// A grid of tiles, named `name` for screen readers.

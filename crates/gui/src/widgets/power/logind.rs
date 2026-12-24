@@ -24,6 +24,7 @@ use crate::widgets::CopyBlock;
 use crate::widgets::group_row::MEMBER;
 use crate::widgets::list::{heading, list_row, row, section};
 use crate::widgets::message;
+use sway_things_ui::Check;
 
 /// What the section last read.
 #[derive(Clone)]
@@ -300,13 +301,15 @@ fn open(parent: Option<&gtk::Window>, read: &Read, locks: bool, closed: impl Fn(
 
     let buttons = gtk::Box::new(gtk::Orientation::Horizontal, 8);
     buttons.set_margin_top(8);
-    buttons.set_halign(gtk::Align::End);
-    let remove = gtk::ToggleButton::with_label(tr(msg!("Remove Drop-in")));
+    let remove = Check::new(tr(msg!("Remove the drop-in")));
     remove.set_visible(logind::has_drop_in());
     remove.set_tooltip_text(Some(tr(msg!(
         "The command removes the file instead, and logind goes back to the system's settings"
     ))));
     let close = gtk::Button::with_label(tr(msg!("Close")));
+    remove.set_hexpand(true);
+    close.set_halign(gtk::Align::End);
+    close.set_hexpand(true);
     buttons.append(&remove);
     buttons.append(&close);
     content.append(&buttons);

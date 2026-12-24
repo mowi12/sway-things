@@ -133,6 +133,12 @@
   background-color: var(--st-fill);
   border-radius: calc(var(--st-control-radius) - 3px);
   margin: 3px;
+  transition: opacity var(--st-state);
+}
+
+/* What is set is none of them. */
+.st-ui st-segments.none > .st-highlight {
+  opacity: 0;
 }
 
 .st-ui st-segments > button,
@@ -153,6 +159,12 @@
 
 .st-ui st-segments > button:checked {
   color: var(--st-on-fill);
+}
+
+/* What is set can be read, also if it can't be picked. */
+.st-ui st-segments:not(:disabled) > button:checked:disabled {
+  color: var(--st-on-fill);
+  opacity: 1;
 }
 
 /* Tabs: the same with a line below them (src/tabs.rs) */

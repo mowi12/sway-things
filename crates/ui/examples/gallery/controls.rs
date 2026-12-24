@@ -12,7 +12,8 @@ use sway_things_ui::ask::{Question, ask};
 use sway_things_ui::glyph::Shape;
 use sway_things_ui::number::{Names, number};
 use sway_things_ui::{
-    Check, Glyph, Meter, Password, Radio, Segments, Switch, appear, choices, open_inward, tabs,
+    Check, Glyph, Meter, Password, Radio, Segments, Switch, Toggle, appear, choices, open_inward,
+    tabs,
 };
 
 use super::item::{card, content, label, row, section};
@@ -25,6 +26,35 @@ fn radios() -> gtk::Box {
     first.set_active(true);
     line.append(&first);
     line.append(&second);
+    line
+}
+
+fn sizes() -> Segments {
+    let sizes = Segments::new(&["Small", "Medium", "Large"]);
+    sizes.show(None);
+    if let Some(large) = sizes.option(2) {
+        large.set_sensitive(false);
+        large.set_tooltip_text(Some("Doesn't fit the screen"));
+    }
+    sizes
+}
+
+/// Buttons that stay pressed.
+fn toggles() -> gtk::Box {
+    let line = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+    let speaker = Glyph::new(Shape::Speaker, 1.0);
+    let mute = Toggle::new("Mute", &speaker);
+    mute.connect_toggled(move |mute| speaker.set_level(if mute.is_active() { -1.0 } else { 1.0 }));
+    let machine = Toggle::new(
+        "This machine only",
+        &gtk::Image::from_icon_name("computer-symbolic"),
+    );
+    machine.set_active(true);
+    for (toggle, tip) in [(mute, "Mute"), (machine, "This machine only")] {
+        toggle.add_css_class("image-button");
+        toggle.set_tooltip_text(Some(tip));
+        line.append(&toggle);
+    }
     line
 }
 
@@ -274,6 +304,18 @@ fn fields() -> gtk::Box {
             "One of two or three",
             "",
             &Segments::new(&["Top", "Bottom", "Hidden"]),
+        ),
+        row(
+            "Size",
+            "What is set is none of them, and one can't be picked",
+            "",
+            &sizes(),
+        ),
+        row(
+            "Pressed buttons",
+            "They stay pressed while it is on",
+            "",
+            &toggles(),
         ),
         row("Acceleration", "One of several", "", &modes),
         row(
