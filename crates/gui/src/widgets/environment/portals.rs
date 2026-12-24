@@ -59,6 +59,7 @@ pub fn row(model: &Model) -> gtk::Widget {
     content.add_css_class("st-portals-row");
     let section = list::section_list(tr(PORTALS));
     section.add_css_class("st-environment-list");
+    section.set_margin_bottom(12);
     section.append(&list::list_row(&content));
 
     let found: Rc<RefCell<Option<Check>>> = Rc::new(RefCell::new(None));

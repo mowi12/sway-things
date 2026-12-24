@@ -44,14 +44,16 @@ pub(super) fn control(setting: &'static Setting) -> Option<Control> {
         Kind::Text { .. } => {
             let entry = gtk::Entry::new();
             entry.set_width_chars(20);
-            if let Some(placeholder) = setting.placeholder() {
-                let placeholder = tr(placeholder);
-                entry.set_placeholder_text(Some(placeholder));
-                // The hint fits in full where there is room; on a narrow row the entry shrinks to
-                // 20 characters and cuts it off.
-                let width = i32::try_from(placeholder.chars().count()).unwrap_or(i32::MAX);
-                entry.set_max_width_chars(width.max(20));
-            }
+            let placeholder = setting.placeholder().map(tr);
+            entry.set_placeholder_text(placeholder);
+            // The hint and the default fit in full where there is room; on a narrow row the entry
+            // shrinks to 20 characters and cuts them off.
+            let default = setting.default_value().to_string();
+            let longest = [placeholder.unwrap_or_default(), &default]
+                .map(|text| text.chars().count())
+                .into_iter()
+                .fold(20, usize::max);
+            entry.set_max_width_chars(i32::try_from(longest).unwrap_or(i32::MAX));
             entry.set_valign(gtk::Align::Center);
             let field = crate::widgets::fields::framed(&entry);
             Control::Text { entry, field }
