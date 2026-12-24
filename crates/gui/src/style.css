@@ -193,6 +193,30 @@ st-page .st-about-links button {
 
 /* A group of settings of one directive: its row, then the members' rows, indented */
 st-page list.st-section > row.st-member {
+st-page list.st-section > row.st-group-item {
+  padding: 0;
+}
+
+st-page button.st-group {
+  border-radius: var(--st-card-radius);
+  font-weight: inherit;
+  padding: 12px 16px;
+}
+
+st-page st-unfold .st-member {
+  background-image: linear-gradient(var(--st-line), var(--st-line));
+  background-position: 40px top;
+  background-repeat: no-repeat;
+  background-size: calc(100% - 56px) 1px;
+  padding: 12px 16px 12px 40px;
+  transition: background-color var(--st-found) ease-out;
+}
+
+st-page st-unfold .st-member.st-highlight {
+  background-color: var(--st-selected);
+  transition: none;
+}
+
   padding-left: 40px;
 }
 

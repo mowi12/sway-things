@@ -420,7 +420,7 @@ impl PageView {
             .iter()
             .find(|row| row.setting().is_some_and(|setting| setting.key() == key))?;
         let start = match self.group_of(row) {
-            Some(group) => group.item().clone().upcast::<gtk::Widget>(),
+            Some(group) => group.button().clone().upcast::<gtk::Widget>(),
             None => row.clone().upcast(),
         };
         // A collapsed section counts as shown: pointing to the row opens it.
@@ -472,7 +472,7 @@ impl PageView {
             section.show(true);
         }
         if let Some(group) = self.group_of(row) {
-            group.set_expanded(true);
+            group.expand_at_once();
         }
         let tinted = row.parent().unwrap_or_else(|| row.clone().upcast());
         self.tint(&tinted);
@@ -982,9 +982,7 @@ impl Grouping {
             return;
         };
         let row = GroupRow::new(model, group, members);
-        for item in row.items() {
-            list.append(&item);
-        }
+        list.append(&row.item());
         if let Some(device_group) = devices.last_mut().filter(|device_group| {
             row.members()
                 .iter()
