@@ -118,11 +118,10 @@ mod imp {
                 let (minimum, natural, _, _) = child.measure(orientation, -1);
                 return (minimum, natural, -1, -1);
             }
-            let (minimum, natural, _, _) = child.measure(orientation, for_size);
-            let open = self.shown();
-            let late = self.late.get();
-            let part = |size: i32| pixels(size, open, late);
-            (part(minimum), part(natural), -1, -1)
+            // It gets the height it wants, so less room than that would cut it off.
+            let (_, natural, _, _) = child.measure(orientation, for_size);
+            let part = pixels(natural, self.shown(), self.late.get());
+            (part, part, -1, -1)
         }
 
         fn size_allocate(&self, width: i32, height: i32, _: i32) {

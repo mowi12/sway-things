@@ -1808,6 +1808,25 @@ fn check_tabs_scroll() -> Outcome {
     animated(check)
 }
 
+/// What is unfolded gets the height it wants also where there is little room: with less than that
+/// its end would be cut off.
+fn check_unfold_height() -> Outcome {
+    let part = gtk::ScrolledWindow::builder()
+        .min_content_height(40)
+        .child(&gtk::Box::builder().height_request(120).build())
+        .propagate_natural_height(true)
+        .build();
+    let (_, wanted, _, _) = part.measure(gtk::Orientation::Vertical, 200);
+    let unfold = Unfold::new(&part);
+    unfold.set_open(true);
+    unfold.arrive();
+    let (least, _, _, _) = unfold.measure(gtk::Orientation::Vertical, 200);
+    ensure(
+        wanted >= 120 && least == wanted,
+        &format!("  {least} px instead of {wanted} px"),
+    )
+}
+
 /// What unfolds below the area scrolls into view, unless the user looks at something else.
 fn check_unfold_scroll() -> Outcome {
     let check = || {
@@ -2087,6 +2106,10 @@ pub(crate) fn check_components() -> Vec<(String, Outcome)> {
         (
             "components: tabs that scroll to a higher page".to_owned(),
             check_tabs_scroll(),
+        ),
+        (
+            "components: an unfolded part gets the height it wants".to_owned(),
+            check_unfold_height(),
         ),
         (
             "components: a part that unfolds into view".to_owned(),
