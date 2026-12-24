@@ -310,6 +310,14 @@
   border-spacing: 6px;
 }
 
+/* The tick that says that something was copied: no box around it */
+
+.st-ui button st-tick.st-copied {
+  background-color: transparent;
+  box-shadow: none;
+  color: var(--st-success);
+}
+
 /* What opens over the page: src/appear.rs */
 
 @keyframes st-appear {

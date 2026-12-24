@@ -275,6 +275,64 @@ tooltip > box > .st-tip.st-appear {
   color: var(--st-on-fill);
 }
 
+/* Text of a program or a file (src/code.rs) */
+
+.st-ui st-code .st-code-frame {
+  background-color: var(--st-window);
+  border: 1px solid var(--st-edge);
+  border-radius: var(--st-control-radius);
+}
+
+.st-ui textview,
+.st-ui textview > text {
+  all: unset;
+  background-color: transparent;
+  caret-color: var(--st-ink);
+  color: var(--st-text);
+}
+
+/* The page behind it covers the edge there. */
+.st-ui st-code .st-code-title {
+  background-color: var(--st-window);
+  color: var(--st-dim);
+  font-family: monospace;
+  font-size: 0.88em;
+  padding: 0 6px;
+}
+
+.st-ui st-code .st-code-comment,
+.st-ui st-code .st-code-prompt {
+  color: var(--st-dim);
+}
+
+.st-ui st-code .st-code-name {
+  color: var(--st-ink);
+}
+
+.st-ui st-code .st-code-text {
+  color: var(--st-code-text);
+}
+
+.st-ui st-code .st-code-number,
+.st-ui st-code .st-code-variable {
+  color: var(--st-code-number);
+}
+
+.st-ui st-code button {
+  margin: 6px;
+}
+
+.st-ui st-code .st-code-prompt,
+.st-ui st-code textview {
+  font-family: monospace;
+  font-size: 0.93em;
+}
+
+.st-ui textview > text > selection {
+  background-color: var(--st-fill);
+  color: var(--st-on-fill);
+}
+
 /* Pictures and other tiles to pick one from */
 
 .st-ui flowbox {

@@ -100,6 +100,9 @@ A control changes its shape instead of being swapped for another one. All of the
   go one step at a time. While the handle covers the mark, the mark looks out above and below it. A press on the handle
   moves nothing, and one beside it brings the handle to the pointer. `track.rs` follows the pointer for that, as GTK
   counts as if the handle had no width.
+- **Icons** (`Glyph`): an eye that opens, a chevron that turns, a loudspeaker, the strength of a Wi-Fi, a battery,
+  recording, a reset, a plus that becomes a cross, a magnifying glass that becomes one too, and a pen that becomes a
+  tick. `copy_button` draws a tick once something was copied.
 - **A search** (`Search`): an outline closes around it once it has the focus, and its glass becomes the cross that
   clears it. It can go through examples of what can be found, once when it comes into view and again when the pointer
   comes to it. The rest is GTK's own search entry. `reveal` leads to a result: it brings the row to the middle of its
@@ -122,6 +125,10 @@ A control changes its shape instead of being swapped for another one. All of the
 - **Tooltip** (`tip::tip`): a short name, and the keys that do the same. Those set with GTK's `set_tooltip_text` look
   the same. The style reaches every tooltip of the app, as GTK puts them beside the content of the window.
 - **Keys** (`tip::keys`): the names of keys that are pressed together, each as a key.
+- **Text of a file or a command** (`Code`): framed, with a button that copies all of it. For sway's config, JSON and
+  CSS, comments, names, texts, numbers and variables have colors of their own, and the code of a color lies on that
+  color. `set_title` says what it is, such as the path of the file. A command (`Language::Command`) has a faint `$`
+  before it that isn't copied, wraps if it is long, and colors only its programs, texts and variables.
 - **Nothing here yet** (`tip::empty`): a large icon, what is missing and what to do about it.
 - **Question** (`ask::ask`): in a window of its own, only before something that can't be taken back. The button that
   does it is named after what it does. If it removes something, Enter cancels.

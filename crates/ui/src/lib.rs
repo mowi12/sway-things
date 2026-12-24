@@ -16,6 +16,8 @@
 //! - [`Password`]: a password whose dots can be counted.
 //! - [`tabs`](tabs()) and [`Glide`]: tabs and the list of a sidebar, whose highlight glides.
 //!   [`Pages`] are what is below the tabs.
+//! - [`Slider`], [`copy_button`] and [`appear`](appear()): a handle with the value on it, a tick once
+//!   something was copied, and menus and dialogs that fade in.
 //! - [`Glyph`]: icons that change their shape with their state.
 //! - [`Field`]: the outline that closes around everything to type in.
 //! - [`choices`](choices()) and [`Swap`]: a drop-down, and a text that gives way to another one.
@@ -23,6 +25,7 @@
 //! - [`Search`], [`Shortcut`], [`name`] and [`tile`]: a search, the keys of a shortcut, a name or an
 //!   emoji to change, and pictures to pick one from.
 //! - [`reveal`](reveal()): scrolls to a row that was searched, and lets it stand out.
+//! - [`Code`]: the text of a file or a command, with its parts in color.
 //! - [`tip`] and [`ask`]: tooltips, keys, filters, empty places, and questions in their own window.
 //! - [`Busy`]: the ring of such a wait alone, beside a text.
 //! - [`tokens`] and [`style`]: the colors and sizes of the look, and its stylesheet.
@@ -34,6 +37,8 @@ pub mod ask;
 mod busy;
 mod check;
 pub mod choices;
+pub mod code;
+pub mod copy_button;
 mod detent;
 mod drain;
 pub mod field;
@@ -71,6 +76,7 @@ pub use appear::{appear, open_inward};
 pub use busy::Busy;
 pub use check::Check;
 pub use choices::choices;
+pub use code::Code;
 pub use drain::Drain;
 pub use field::Field;
 pub use glide::Glide;

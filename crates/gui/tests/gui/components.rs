@@ -12,6 +12,7 @@ use gtk::gdk;
 use gtk::glib::translate::IntoGlib as _;
 use sway_things_core::command::Color;
 use sway_things_ui::ask::{Question, ask};
+use sway_things_ui::code::Language;
 use sway_things_ui::message::{Kind, Placement};
 use sway_things_ui::name;
 use sway_things_ui::number::{Names, number};
@@ -19,8 +20,8 @@ use sway_things_ui::style::{ROOT, Sheet};
 use sway_things_ui::tile;
 use sway_things_ui::tokens::Wishes;
 use sway_things_ui::{
-    Check, Field, Glide, Glyph, Message, Meter, Pages, Password, Search, Segments, Shortcut,
-    Slider, Swap, Switch, Unfold, WaitButton, choices, glyph, reveal, tabs,
+    Check, Code, Field, Glide, Glyph, Message, Meter, Pages, Password, Search, Segments, Shortcut,
+    Slider, Swap, Switch, Unfold, WaitButton, choices, copy_button, glyph, reveal, tabs,
 };
 
 /// Long enough for every movement to end.
@@ -669,6 +670,51 @@ fn check_typed_value() -> Outcome {
     Ok(())
 }
 
+/// A file shows its color codes on their colors, also after another text.
+fn check_code() -> Outcome {
+    let names = copy_button::Names {
+        copy: "Copy".to_owned(),
+        copied: "Copied".to_owned(),
+    };
+    let code = Code::new("File", "# ä\nfont #2f74d0", Language::Sway, names);
+    let command_names = copy_button::Names {
+        copy: "Copy".to_owned(),
+        copied: "Copied".to_owned(),
+    };
+    let command = Code::new("Command", "sudo true", Language::Command, command_names);
+    ensure(
+        command.text() == "sudo true",
+        "its sign would be copied with the command",
+    )?;
+    let window = shown(&code)?;
+    let view = parts(&code)
+        .into_iter()
+        .find_map(|part| part.downcast::<gtk::TextView>().ok())
+        .ok_or("  no text")?;
+    let on = |offset: i32| {
+        let tags = view.buffer().iter_at_offset(offset).tags();
+        tags.iter().any(gtk::TextTag::is_background_set)
+    };
+    ensure(on(9) && !on(8), "the color isn't at its code")?;
+    code.set_text("x #fff000");
+    ensure(on(2) && !on(1), "the next text has the old colors")?;
+    ensure(code.text() == "x #fff000", "it gives another text")?;
+    code.set_title("~/.config/sway/config");
+    settle(&window)?;
+    let title = with_class::<gtk::Label>(&code, "st-code-title");
+    let title = title.first().and_then(|title| title.compute_bounds(&code));
+    let text = view.compute_bounds(&code);
+    let (title, text) = title.zip(text).ok_or("  no title")?;
+    // The first line starts below the edge of the text.
+    let (_, line) = view.buffer_to_window_coords(gtk::TextWindowType::Widget, 0, 0);
+    ensure(
+        f64::from(title.y() + title.height()) <= f64::from(text.y()) + f64::from(line),
+        "the title lies on the text",
+    )?;
+    window.destroy();
+    Ok(())
+}
+
 /// The button of a drop-down says what is chosen, as does the tick in its list, and any field says
 /// that it has the focus.
 fn check_choices() -> Outcome {
@@ -1232,6 +1278,7 @@ pub(crate) fn check_components() -> Vec<(String, Outcome)> {
             "components: a value typed into a slider".to_owned(),
             check_typed_value(),
         ),
+        ("components: the text of a file".to_owned(), check_code()),
         (
             "components: a drop-down and a field".to_owned(),
             check_choices(),
