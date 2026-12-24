@@ -64,6 +64,11 @@ pub fn number(field: &gtk::SpinButton, names: Names) -> gtk::Box {
     whole.append(&Field::with_corners(field, Corners::Left));
     whole.append(&less);
     whole.append(&more);
+    // The buttons would still change a number that can't be typed.
+    field
+        .bind_property("sensitive", &whole, "sensitive")
+        .sync_create()
+        .build();
     whole
 }
 
