@@ -9,9 +9,10 @@ use std::rc::Rc;
 
 use super::*;
 use sway_things_core::command::Color;
+use sway_things_ui::message::{Kind, Placement};
 use sway_things_ui::style::{ROOT, Sheet};
 use sway_things_ui::tokens::Wishes;
-use sway_things_ui::{Switch, WaitButton};
+use sway_things_ui::{Message, Switch, Unfold, WaitButton};
 
 /// Long enough for every movement to end.
 const ARRIVES: Duration = Duration::from_secs(5);
@@ -218,6 +219,148 @@ fn check_shown_later() -> Outcome {
     })
 }
 
+/// A message unfolds below its control, can't be reached while it is folded away, and gives the
+/// focus back when it is closed.
+fn check_message() -> Outcome {
+    animated(|| {
+        let button = gtk::Button::with_label("Connect");
+        let message = Message::new(Kind::Error, Placement::Row, "");
+        message.set_closable("Dismiss");
+        message.set_about(&button);
+        let dismissed = Rc::new(Cell::new(0));
+        let count = Rc::clone(&dismissed);
+        message.connect_dismissed(move |_| count.set(count.get() + 1));
+        let column = gtk::Box::new(gtk::Orientation::Vertical, 0);
+        column.append(&button);
+        column.append(&message);
+        column.set_valign(gtk::Align::Start);
+        let window = shown(&column)?;
+        button.grab_focus();
+        ensure(message.height() == 0, "it takes room while it is closed")?;
+        window.child_focus(gtk::DirectionType::TabForward);
+        let inside = |window: &gtk::Window| {
+            gtk::prelude::GtkWindowExt::focus(window)
+                .is_some_and(|focus| focus.is_ancestor(&message))
+        };
+        ensure(!inside(&window), "Tab reaches it while it is closed")?;
+
+        message.say(Kind::Warning, "The password is wrong.");
+        ensure(message.is_moving(), "it doesn't unfold")?;
+        ensure(
+            run_until(ARRIVES, || !message.is_moving()),
+            "it never ends to unfold",
+        )?;
+        settle(&window)?;
+        ensure(message.height() > 0, "it has no height once it is open")?;
+        ensure(
+            message.has_css_class("warning") && !message.has_css_class("error"),
+            "it keeps the class of its old kind",
+        )?;
+
+        button.grab_focus();
+        window.child_focus(gtk::DirectionType::TabForward);
+        ensure(inside(&window), "Tab doesn't reach its button")?;
+        let close = gtk::prelude::GtkWindowExt::focus(&window).ok_or("  nothing has the focus")?;
+        close.activate();
+        ensure(
+            run_until(ARRIVES, || !message.open() && !message.is_moving()),
+            "its button doesn't close it",
+        )?;
+        settle(&window)?;
+        ensure(dismissed.get() == 1, "it doesn't say that it was closed")?;
+        ensure(message.height() == 0, "it keeps its room")?;
+        ensure(button.is_focus(), "the focus is lost with it")?;
+        window.destroy();
+        Ok(())
+    })
+}
+
+/// A message above or over a page gives the focus back without scrolling the page.
+fn check_message_and_page() -> Outcome {
+    let first = gtk::Button::with_label("First");
+    let last = gtk::Button::with_label("Last");
+    let column = gtk::Box::new(gtk::Orientation::Vertical, 900);
+    column.append(&first);
+    column.append(&last);
+    let area = gtk::ScrolledWindow::builder()
+        .child(&column)
+        .height_request(300)
+        .vexpand(true)
+        .build();
+    let overlay = gtk::Overlay::builder().child(&area).build();
+    let banner = Message::new(Kind::Warning, Placement::Banner, "Keep it?");
+    let note = Message::new(Kind::Plain, Placement::Note, "Removed.");
+    note.set_valign(gtk::Align::End);
+    overlay.add_overlay(&note);
+    let whole = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    whole.append(&banner);
+    whole.append(&overlay);
+    let window = shown(&whole)?;
+    let place = area.vadjustment();
+    for message in [&banner, &note] {
+        let answer = gtk::Button::with_label("Undo");
+        message.add_button(&answer);
+        // Also if what had the focus was scrolled out of sight meanwhile.
+        for from in [0.0, 200.0] {
+            first.grab_focus();
+            message.set_open(true);
+            settle(&window)?;
+            place.set_value(from);
+            answer.grab_focus();
+            message.set_open(false);
+            settle(&window)?;
+            ensure(first.is_focus(), "the focus isn't where it was")?;
+            ensure(
+                (place.value() - from).abs() < 1.0,
+                &format!("the page scrolls from {from} to {}", place.value()),
+            )?;
+        }
+    }
+    window.destroy();
+    Ok(())
+}
+
+/// What unfolds below the area scrolls into view, unless the user looks at something else.
+fn check_unfold_scroll() -> Outcome {
+    let check = || {
+        let column = gtk::Box::new(gtk::Orientation::Vertical, 0);
+        let parts: Vec<Unfold> = (0..12)
+            .map(|_| {
+                let (row, inside) = (gtk::Label::new(Some("Row")), gtk::Label::new(None));
+                row.set_size_request(-1, 50);
+                inside.set_size_request(-1, 60);
+                let part = Unfold::new(&inside);
+                column.append(&row);
+                column.append(&part);
+                part
+            })
+            .collect();
+        let area = gtk::ScrolledWindow::builder()
+            .child(&column)
+            .width_request(400)
+            .height_request(275)
+            .build();
+        let window = shown(&area)?;
+        for (index, moves) in [(11, false), (0, false), (3, true)] {
+            let part = parts.get(index).ok_or("  no part")?;
+            part.set_open(true);
+            ensure(
+                run_until(ARRIVES, || !part.is_moving()),
+                "a part never rests",
+            )?;
+            settle(&window)?;
+            ensure(
+                (area.vadjustment().value() > 0.0) == moves,
+                &format!("part {index}: scrolled by {}", area.vadjustment().value()),
+            )?;
+        }
+        window.destroy();
+        Ok(())
+    };
+    check()?;
+    animated(check)
+}
+
 /// The look as every wish asks for it, on a window with the controls, without a CSS error.
 fn check_stylesheets() -> Outcome {
     let display = gtk::gdk::Display::default().ok_or("  no display")?;
@@ -279,6 +422,18 @@ pub(crate) fn check_components() -> Vec<(String, Outcome)> {
         (
             "components: a wait that began before it was shown".to_owned(),
             check_shown_later(),
+        ),
+        (
+            "components: a message unfolds and closes".to_owned(),
+            check_message(),
+        ),
+        (
+            "components: a message and its page".to_owned(),
+            check_message_and_page(),
+        ),
+        (
+            "components: a part that unfolds into view".to_owned(),
+            check_unfold_scroll(),
         ),
         (
             "components: the stylesheet of the look".to_owned(),

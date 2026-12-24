@@ -11,20 +11,28 @@
 //! - [`motion`]: the only place for durations, and the spring everything that moves uses.
 //! - [`wait`]: what a control shows between a click and the answer of the system.
 //! - [`Switch`] and [`WaitButton`]: the controls that show such a wait.
+//! - [`Message`]: errors, warnings and notes. [`Unfold`] and [`Drain`] are the parts that move in it.
 //! - [`Busy`]: the ring of such a wait alone, beside a text.
 //! - [`tokens`] and [`style`]: the colors and sizes of the look, and its stylesheet.
 
 #![warn(missing_docs)]
 
 mod busy;
+mod drain;
+mod follow;
+pub mod message;
 pub mod motion;
 mod ring;
 pub mod style;
 mod switch;
 pub mod tokens;
+mod unfold;
 pub mod wait;
 mod wait_button;
 
 pub use busy::Busy;
+pub use drain::Drain;
+pub use message::Message;
 pub use switch::Switch;
+pub use unfold::Unfold;
 pub use wait_button::WaitButton;

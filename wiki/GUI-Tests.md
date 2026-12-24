@@ -70,7 +70,8 @@ measurement's lines.
   role, looks on only once the answer is there, goes back after a failure, takes a change back on a second click, and
   with animations on asks for frames while it waits but for none once it rests, also after a burst of clicks and a
   hidden window. The button keeps its width while it waits. A wait that began before either was on screen shows once it
-  is. The stylesheet loads without an error in light, dark and high contrast.
+  is. A message can't be reached while it is folded away, unfolds, and gives the focus back when it is closed. The
+  stylesheet loads without an error in light, dark and high contrast.
 - Sections: a header collapses its section with a click or Enter and expands it again, `ui.toml` follows, a section
   collapsed in the file starts collapsed, with the preference off none does and nothing is written, and a deep link into
   a collapsed section expands it without storing that.

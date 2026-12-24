@@ -63,6 +63,31 @@ widgets of their own.
 - **Screen readers** hear that the control is busy.
 - **The ring alone** (`Busy`) stands beside a text that names what is being done.
 
+### Messages that unfold
+
+`Message` replaces the [messages](#messages) below once the pages use `crates/ui`. It has the same kinds and signs, and
+a soft surface in the color of its kind. The text keeps the normal color.
+
+- **At the row it is about** (`Placement::Row`): an error of one connection, device or setting unfolds below its row,
+  never at one spot for the whole page. `Placement::Field` is the same for a field of a form.
+- **It stays** until the next try, until it is no longer true or until the user closes it. It never goes by itself, as
+  it may not have been read yet. Only a note (`Placement::Note`) about something that worked does.
+- **A button** (`add_button`) only for a real next step, such as _Enter Password…_. There is no _Try Again_: the control
+  that failed is right beside it.
+- **Keep or Revert** (`Placement::Banner`, above the page) only if the change could take away what it takes to undo it:
+  the screen, the keyboard, the pointer or the bar, also as part of a restore or an import. It asks a question. Nothing
+  is saved yet, and without an answer the change goes back.
+- **Undo** (`Placement::Note`, over the bottom of the page) only if one click changed or removed several things, or
+  something that no single control brings back: a palette, a look of the bar, an item of the bar, a page that was reset.
+  It says what happened. All of it is saved already, and without a click it stays.
+- **Neither** for everything else: the control itself or its ↺ takes the change back.
+- **Never both:** a note goes when a risky change begins to wait. Until that is decided, what would offer an undo is
+  greyed out and says why.
+- **Several that close at once** get smaller one pixel after the other, so the page doesn't jump at the end.
+- **Time that runs out** (`count_down`) shows as a line that gets shorter. The text says the seconds as well.
+- **Screen readers** hear what `say` says, and the text describes the control given to `set_about`. When a message
+  closes, the focus goes back to where it came from, and the page doesn't scroll.
+
 ## Messages
 
 `crates/gui/src/widgets/message.rs` is the one family for everything that tells the user about a state: notes, hints,
