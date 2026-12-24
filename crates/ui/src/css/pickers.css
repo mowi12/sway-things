@@ -623,6 +623,22 @@ tooltip.background > box > .st-tip.st-appear {
   color: var(--st-text);
 }
 
+/* A field for several lines (src/field.rs) */
+.st-ui textview.st-lines {
+  background-color: var(--st-control);
+  border: var(--st-border) solid var(--st-edge);
+  border-radius: var(--st-control-radius);
+  transition: background-color var(--st-state);
+}
+
+.st-ui textview.st-lines:hover {
+  background-color: var(--st-hover);
+}
+
+.st-ui textview.st-lines.monospace {
+  font-family: monospace;
+}
+
 /* The page behind it covers the edge there. */
 .st-ui st-code .st-code-title {
   background-color: var(--st-window);

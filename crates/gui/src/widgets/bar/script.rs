@@ -112,14 +112,10 @@ pub fn basic(content: &gtk::Box, form: &Rc<Form>) {
     program_line.append(&crate::widgets::fields::framed(&program));
     program_line.append(&choose);
     let arguments = gtk::TextBuffer::new(None);
-    let arguments_view = gtk::TextView::with_buffer(&arguments);
-    arguments_view.set_monospace(true);
-    arguments_view.set_size_request(-1, 64);
-    arguments_view.update_property(&[gtk::accessible::Property::Label(tr(msg!(
-        "Arguments, one per line"
-    )))]);
-    let frame = gtk::Frame::new(None);
-    frame.set_child(Some(&arguments_view));
+    let frame = sway_things_ui::field::lines(&arguments, tr(msg!("Arguments, one per line")), 72);
+    if let Some(view) = frame.child() {
+        view.add_css_class("monospace");
+    }
     if let Some((first, rest)) = words.as_ref().and_then(|words| words.split_first()) {
         program.set_text(first);
         arguments.set_text(&rest.join("\n"));

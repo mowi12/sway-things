@@ -813,16 +813,10 @@ fn form(
     content.append(&other);
     let buffer = gtk::TextBuffer::new(None);
     buffer.set_text(&pretty(&others));
-    let text = gtk::TextView::with_buffer(&buffer);
-    text.add_css_class("monospace");
-    text.set_monospace(true);
-    text.set_wrap_mode(gtk::WrapMode::WordChar);
-    text.set_size_request(-1, 120);
-    text.update_property(&[gtk::accessible::Property::Label(tr(msg!(
-        "Other options (JSON)"
-    )))]);
-    let frame = gtk::Frame::new(None);
-    frame.set_child(Some(&text));
+    let frame = sway_things_ui::field::lines(&buffer, tr(msg!("Other options (JSON)")), 120);
+    if let Some(view) = frame.child() {
+        view.add_css_class("monospace");
+    }
     content.append(&frame);
     let error = gtk::Label::new(None);
     crate::widgets::text::wrap(&error);
