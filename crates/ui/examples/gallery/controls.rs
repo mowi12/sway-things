@@ -217,6 +217,12 @@ fn icons() -> gtk::Box {
             &[0.0, 0.5, 1.0],
         ),
         (
+            "Microphone",
+            "Struck out, silent, half, loud",
+            Shape::Microphone,
+            &[-1.0, 0.0, 0.5, 1.0],
+        ),
+        (
             "Wi-Fi strength",
             "Each click is a step",
             Shape::Signal,
