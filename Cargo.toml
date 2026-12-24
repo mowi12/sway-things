@@ -4,7 +4,7 @@ members = ["crates/*"]
 # Without the dev-only crates: crates/cli-docs writes the committed man pages and completions, crates/architecture
 # checks the module graph of the code. A plain `cargo build` and the distro builds never compile them; `--workspace`
 # (tests, clippy) still includes them.
-default-members = ["crates/core", "crates/cli", "crates/gui"]
+default-members = ["crates/core", "crates/cli", "crates/gui", "crates/ui"]
 
 [workspace.package]
 version = "0.13.0"

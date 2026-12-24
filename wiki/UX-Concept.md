@@ -1,7 +1,7 @@
 # UX Concept
 
-GNOME Settings and macOS System Settings are the model for **structure and behavior**, not for the look. Sway Things
-looks like the user's other GTK4 apps and takes its accent color from sway. How its texts read is in
+GNOME Settings and macOS System Settings are the model for **structure and behavior**, not for the look. Sway Things has
+a look of its own, calm and flat, and takes its accent color from sway. How its texts read is in
 [UX Writing](UX-Writing.md).
 
 ## Window layout
@@ -330,20 +330,22 @@ preference:
 
 ## Theming
 
-- Follows the user's **GTK theme**, **system font** and **dark/light preference**.
+- **One look of its own**, the same on every desktop. It follows the user's **system font** and text size and the
+  desktop's wishes for **dark or light** and for **more contrast**. The GTK theme and the user's `gtk.css` don't change
+  it, so nothing is unreadable because of a theme.
 - **Light and dark are both required.** Every page, dialog, banner and indicator is designed and checked in both, and
-  switches live when the preference changes. Our own CSS uses theme colors (named colors or the theme's tokens), never
-  hard-coded light or dark values, so a custom GTK theme keeps working.
+  switches live when the preference changes. Stylesheets take every color from the tokens of the look, never a value of
+  their own.
 - **Accent = sway's focus color** (`client.focused` child border, default `#285577`). Changing it on the Windows page
-  recolors the app live, so the accent is personal to each setup. An app preference switches back to the theme's accent.
+  recolors the app live, so the accent is personal to each setup. An app preference takes the look's own blue instead,
+  which also stands in while sway's color isn't known.
 - **App preferences** (accent source, safety-net timeout, editor command, show sway directives, remember collapsed
   sections, volume above 100 % on the Sound page, and whether Bluetooth and Wi-Fi search automatically or only with
   _Search_) are a "Sway Things" section at the bottom of About & Maintenance. There search, the CLI and reset work for
   them like for any setting, without a separate preferences window in a tiling window manager.
-- Our own CSS only for structure (sidebar, rows, cards, banners). Every part is drawn from one set of foundations,
-  components and construction kits: [UI Components](UI-Components.md).
-- **Warnings and errors** are never colored text, which is too faint in some themes: the icon of the kind is in the
-  theme's color, aligned with the first line, the text in the normal color.
+- Every part is drawn from one set of foundations, components and construction kits: [UI Components](UI-Components.md).
+- **Warnings and errors** are never colored text, which is too faint in some themes: the icon of the kind is in its
+  color, aligned with the first line, the text in the normal color.
 
 ## SwayFX
 

@@ -133,7 +133,12 @@ pub(crate) fn check_screen(
     // text faint on purpose.
     let inactive = insensitive_areas(window.upcast_ref(), window.upcast_ref());
     let mut problems = String::new();
+    // A single colon or dot: between two pixels it is drawn paler than any color could make up for.
+    let is_mark = |sample: &TextSample| sample.bounds.width() < 3.0;
     for sample in samples.iter().filter(|sample| {
+        if is_mark(sample) {
+            return false;
+        }
         let center = gtk::graphene::Point::new(
             sample.bounds.x() + sample.bounds.width() / 2.0,
             sample.bounds.y() + sample.bounds.height() / 2.0,

@@ -59,11 +59,7 @@ pub(crate) fn fresh_class(prefix: &str) -> String {
 pub(crate) fn provider_for(widget: &impl IsA<gtk::Widget>) -> gtk::CssProvider {
     let provider = gtk::CssProvider::new();
     if let Some(display) = gtk::gdk::Display::default() {
-        gtk::style_context_add_provider_for_display(
-            &display,
-            &provider,
-            gtk::STYLE_PROVIDER_PRIORITY_APPLICATION + 1,
-        );
+        gtk::style_context_add_provider_for_display(&display, &provider, crate::style::PREVIEWS);
     }
     let removed = provider.clone();
     widget.as_ref().connect_destroy(move |_| {

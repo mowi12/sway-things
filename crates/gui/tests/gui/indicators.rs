@@ -311,34 +311,109 @@ pub(crate) fn check_indicators_screen(screenshots: Option<&Path>, scheme: &str) 
     outcome
 }
 
-/// The accent is the stored focus color, follows a change of it, and gives way to the theme's own
-/// with the preference.
+/// The accent is the stored focus color, follows a change of it, and gives way to the app's own
+/// with the preference. A dialog has the look as well.
 pub(crate) fn check_accent() -> Outcome {
     let fixture = fixture(SWAYFX, STORED, USERS, true)?;
     let window = open(&fixture, Page::About)?;
-    let css = theme::accent_css();
-    ensure(
-        css.contains("@define-color accent_bg_color #3b6e4f;"),
-        &format!("  the accent isn't the stored focus color:\n{css}"),
-    )?;
+    let accent = || theme::shown().map(|wishes| wishes.accent.to_string());
+    let is = |expected: &str, when: &str| {
+        let found = accent();
+        ensure(
+            found.as_deref() == Some(expected),
+            &format!("{when}: the accent is {found:?}, not {expected}"),
+        )
+    };
+    is("#3b6e4f", "with a stored focus color")?;
     fixture.model.set(
         "windows.focused.child_border",
         None,
         Value::Color(sway_things_core::command::Color::rgb(0xe0, 0x1b, 0x24)),
     );
     wait_for_model(&fixture.model)?;
-    ensure(
-        theme::accent_css().contains("@define-color accent_bg_color #e01b24;"),
-        "the accent didn't follow the focus color",
-    )?;
+    is("#e01b24", "after a change of the focus color")?;
     fixture
         .model
         .set("app.accent_source", None, Value::Choice("theme".to_owned()));
     wait_for_model(&fixture.model)?;
-    ensure(
-        theme::accent_css().is_empty(),
-        "the accent stays with the theme's accent chosen",
+    is(
+        &sway_things_ui::tokens::OWN_ACCENT.to_string(),
+        "with the app's own chosen",
     )?;
+    let dialog = gtk::Window::new();
+    ensure(
+        dialog.has_css_class(sway_things_ui::style::ROOT),
+        "a new window doesn't have the look",
+    )?;
+    dialog.destroy();
+    window.destroy();
+    Ok(())
+}
+
+/// The look follows what GTK knows of the desktop's preferences.
+pub(crate) fn check_wishes() -> Outcome {
+    let fixture = fixture(SWAYFX, STORED, USERS, true)?;
+    let window = open(&fixture, Page::About)?;
+    let settings = gtk::Settings::default().ok_or("  no GTK settings")?;
+    let wishes = || theme::shown().map(|wishes| (wishes.dark, wishes.high_contrast));
+    for dark in [true, false] {
+        set_dark(&settings, dark);
+        ensure(
+            wishes() == Some((dark, false)),
+            &format!("dark is {dark}, but the look is made for {:?}", wishes()),
+        )?;
+    }
+    // Before 4.20 GTK doesn't know it, and the portal is asked.
+    let more = settings
+        .find_property("gtk-interface-contrast")
+        .and_then(|property| {
+            let class = glib::EnumClass::with_type(property.value_type())?;
+            Some((
+                class.to_value_by_nick("more")?,
+                class.to_value_by_nick("no-preference")?,
+            ))
+        });
+    if let Some((more, usual)) = more {
+        settings.set_property_from_value("gtk-interface-contrast", &more);
+        let high = wishes();
+        settings.set_property_from_value("gtk-interface-contrast", &usual);
+        ensure(high == Some((false, true)), "more contrast isn't followed")?;
+        ensure(wishes() == Some((false, false)), "more contrast stays")?;
+    }
+    window.destroy();
+    Ok(())
+}
+
+/// Rules of the user's own for everything, as some have them in their `gtk.css`, change no color,
+/// background or border of the app.
+pub(crate) fn check_users_css() -> Outcome {
+    let fixture = fixture(SWAYFX, STORED, USERS, true)?;
+    let window = open(&fixture, Page::MouseTouchpad)?;
+    // No cursor that blinks.
+    gtk::prelude::GtkWindowExt::set_focus(&window, None::<&gtk::Widget>);
+    let display = gtk::gdk::Display::default().ok_or("  no display")?;
+    let drawn = || -> Result<glib::Bytes, String> {
+        settle(&window)?;
+        wait_for_paint(&window)?;
+        let node = render_drawn(&window)?;
+        let renderer = window.renderer().ok_or("  no renderer")?;
+        Ok(renderer.render_texture(&node, None).save_to_png_bytes())
+    };
+    let before = drawn()?;
+    let users = gtk::CssProvider::new();
+    users.load_from_string(
+        "* { background-color: #004400; color: #ff0000; }
+         label, box, row, list, button, entry { background: #0000ff; border: 3px solid #ff0000; }
+         @define-color theme_bg_color #ff00ff;",
+    );
+    gtk::style_context_add_provider_for_display(
+        &display,
+        &users,
+        gtk::STYLE_PROVIDER_PRIORITY_USER,
+    );
+    let after = drawn();
+    gtk::style_context_remove_provider_for_display(&display, &users);
+    ensure(after? == before, "the window looks different with it")?;
     window.destroy();
     Ok(())
 }

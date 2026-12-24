@@ -4,8 +4,8 @@ How the GUI's parts look and which helper draws them. Read it before building a 
 component, follow a construction kit, and keep the foundations. The [UX Concept](UX-Concept.md) says how the app
 behaves; the [UI Architecture](UI-Architecture.md) how the code is laid out.
 
-All of it lives in `crates/gui/src/style.css` (structure only, colors from the GTK theme) and the helpers in
-`crates/gui/src/widgets/`. The look follows Adwaita without depending on libadwaita.
+The look, with its colors, sizes and components, is in `crates/ui`. The building blocks of the pages are in
+`crates/gui/src/widgets/` with `crates/gui/src/style.css`, which takes every color from the look's tokens.
 
 ## Foundations
 
@@ -13,13 +13,13 @@ All of it lives in `crates/gui/src/style.css` (structure only, colors from the G
 | --- | --- |
 | Corner radius | 6 px for small parts (tiles on a canvas, keycaps), 8 px for inner boxes and icon tiles, 10 px for every frame, card, list and toast, a pill (`999px`) for badges and chips. Exceptions: the Identify overlay (18 px) and an inner radius derived from its frame (a 6 px tile with a 2 px border gets 4 px) |
 | Tint of a small box | 6 % of the text color (`alpha(currentColor, 0.06)`); canvases, stages and compact cards 4 % |
-| Secondary text | `style::DIM` (`.st-dim`, opacity 0.75) at full size, never a smaller font or GTK's `.caption` or `.dim-label` (too faint for 4.5:1). Only the monospace sway directive under a row's title is smaller (0.85 em) |
+| Secondary text | `style::DIM` (`.st-dim`, the token `--st-dim`) at full size, never a smaller font or GTK's `.caption` or `.dim-label` (too faint for 4.5:1). Only the monospace sway directive under a row's title is smaller (0.85 em) |
 | Signs | never colored text: a [message](#messages) puts its sign in the color of its kind, on the first line of the text, and the text in the normal color |
 | Text that wraps | `text::wrapped`, `text::dim`, `text::styled`, or `text::wrap` and `text::wrap_centered` on a label of its own: aligned to the start (or centered), wrapping also within long words such as paths |
 | Heading above a list | `list::heading_label` (or `list::heading` with the space around it): 0.8 em, bold, 0.06 em tracking, capitals, at full strength; screen readers get it in normal case |
 | Title inside a card or tile | GTK's `.heading` |
 | Collapse indicator | a chevron at the end of the title: `pan-end` folded, `pan-down` open. Section headers draw it; every other folding part uses `collapse::expander` instead of GTK's arrow in front |
-| Selection mark | an inset 2 px ring in the accent (`box-shadow: inset 0 0 0 2px @theme_selected_bg_color`) on every chooser: window presets, bar looks, wallpaper grids and displays, the picked display tile, the listening shortcut field. Where the state needs words, a [badge](#one-component-each) says it too (the bar look _In use_) |
+| Selection mark | an inset 2 px ring in the accent (`box-shadow: inset 0 0 0 2px var(--st-accent)`) on every chooser: window presets, bar looks, wallpaper grids and displays, the picked display tile, the listening shortcut field. Where the state needs words, a [badge](#one-component-each) says it too (the bar look _In use_) |
 
 ## One component each
 
@@ -191,17 +191,16 @@ kind, its spacing from the placement.
 | Plain | none | — | a note; inline, the text is secondary |
 | Info | `help-about-symbolic` (i) | the accent as ink on the background | what is so, such as which program a page is about |
 | Tip | `dialog-information-symbolic` (a lightbulb in Adwaita) | the accent as ink | a hint the user can put away (`message::closable`) |
-| Warning | `dialog-warning-symbolic` | the theme's warning color | something keeps a setting from working |
-| Error | `dialog-error-symbolic` | the theme's error color | something failed |
-| Success | `object-select-symbolic` | the theme's success color | a check passed |
+| Warning | `dialog-warning-symbolic` | the look's warning color | something keeps a setting from working |
+| Error | `dialog-error-symbolic` | the look's error color | something failed |
+| Success | `object-select-symbolic` | the look's success color | a check passed |
 
-The accent's ink is the accent made readable on the background: from sway's focus color it is computed (`theme.rs`), the
-theme's own is mixed toward the text color (`@st_accent_ink` in `style.css`).
+The accent's ink (`--st-ink`) is the accent made readable on the background.
 
 | Placement | Helper | Look |
 | --- | --- | --- |
 | Inline | `message::new`, `message::wrap` (a label of its own), `message::line` (with buttons) | the sign and the text, 8 px apart, no frame. `message::show_as` and `message::set_kind` switch the kind, for a hint that turns into an error |
-| Framed on a page | `message::framed`, `message::fill`, `message::command` (a text and a command to copy) | a neutral frame (the theme's border, no fill), 12 px apart |
+| Framed on a page | `message::framed`, `message::fill`, `message::command` (a text and a command to copy) | a neutral frame (the look's border), 12 px apart |
 | Banner above the page | `message::banner` | the sign, the text and the buttons across the top of the page: the problem (Error), the include status (Info), the safety net (Warning), the reload (Info) |
 
 Every placement shares one anatomy: the sign sits on the first line of the text, also when the text wraps; the content
@@ -248,16 +247,16 @@ A row of a framed list for a device, an app, a variable or a shortcut, with the 
 
 ### Card
 
-`list::card`: the theme's border, 10 px corners, 16 px inside (`Card::Regular`), or 10 px and a 4 % tint
-(`Card::Compact`) for small cards in a grid or a lane that hold things to drag or arrange. The title is GTK's
+`list::card`: a filled surface with the look's border and corners, 16 px inside (`Card::Regular`), or 10 px and a 4 %
+tint (`Card::Compact`) for small cards in a grid or a lane that hold things to drag or arrange. The title is GTK's
 `.heading`. Regular: the current wallpaper, the bar programs. Compact: the workspace cards, the bar groups, the scan
 preview.
 
 ### Display stage
 
-The Displays canvas and the Wallpaper page's displays: a 4 % surface with the theme's border and 10 px corners; tiles
-with 6 px corners and the display's number in a pill; the picked tile shows the selection mark; an output that is off
-has a 1 px outline. While Identify runs, the tiles get a 3 px ring.
+The Displays canvas and the Wallpaper page's displays: a 4 % surface with the look's border and corners; tiles with 6 px
+corners and the display's number in a pill; the picked tile shows the selection mark; an output that is off has a 1 px
+outline. While Identify runs, the tiles get a 3 px ring.
 
 ## GTK widgets
 

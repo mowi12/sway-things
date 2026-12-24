@@ -23,7 +23,8 @@ pub fn check_command(command: &str) -> Result<(), ValueError> {
 
 const ACCENT_SOURCES: &[Choice] = &[
     Choice::new("sway", msg!("Sway\u{2019}s focus color")),
-    Choice::new("theme", msg!("The GTK theme\u{2019}s accent")),
+    // Named after the accent of the GTK theme that it once was, and kept for stored settings.
+    Choice::new("theme", msg!("Blue")),
 ];
 
 const SEARCH_MODES: &[Choice] = &[

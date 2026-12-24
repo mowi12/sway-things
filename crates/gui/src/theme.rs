@@ -1,35 +1,26 @@
 // SPDX-FileCopyrightText: 2026 Sway Things contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! The colors of the app: the GTK theme's, light or dark as the desktop prefers, with sway's
-//! focus color as the accent.
+//! What the look of the app follows: light or dark, more contrast, and the accent.
 //!
-//! The accent is the `client.focused` child border as a row shows it: Sway Things' stored value,
-//! otherwise the user's config line, otherwise sway's default. A stylesheet of its own colors the
-//! accented parts with it (checked switches and check buttons, slider fills, selections, focus
-//! rings, links, suggested actions), because GTK's own theme compiles its accent into literal
-//! colors; it also sets the theme's named accent colors for themes that use them. Fills get sway's
-//! exact color with black or white on it; where the accent is drawn on the window background it
-//! is shifted until it is readable there ([`sway_things_core::theme::Accent`]). The stylesheet is
-//! rebuilt when the color, the preference `app.accent_source` or the light/dark style changes.
-//!
-//! GTK 4.20 and newer follow the desktop's light/dark preference by themselves. Older GTK
-//! doesn't, so [`follow_color_scheme`] reads it from the XDG Settings portal
-//! (`org.freedesktop.appearance color-scheme`, through the core's
-//! [`Appearance`](sway_things_core::environment::portals::appearance::Appearance)) and follows
-//! its changes.
+//! The look itself is `sway-things-ui`'s. The accent is sway's focus color, or the app's own with
+//! `app.accent_source`. GTK 4.20 and newer tell what the desktop prefers. Before, the app reads
+//! the XDG Settings portal
+//! ([`Appearance`](sway_things_core::environment::portals::appearance::Appearance)) and follows
+//! its changes. The user's GTK theme changes nothing in the app: [`load`] pins GTK's own one.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 
 use futures_lite::StreamExt;
 use gtk::glib;
 use gtk::prelude::*;
+use sway_things_core::command::Color;
 use sway_things_core::dbus::Endpoint;
-use sway_things_core::environment::portals::appearance::{Appearance, Change, ColorScheme};
+use sway_things_core::environment::portals::appearance::{Appearance, Change};
 use sway_things_core::registry::{Registry, Value};
-use sway_things_core::theme::{Accent, Rgb};
+use sway_things_ui::style::{ROOT, Sheet};
+use sway_things_ui::tokens::{OWN_ACCENT, Wishes};
 
-use crate::contrast;
 use crate::model::Model;
 use crate::model::measure::part;
 
@@ -38,210 +29,123 @@ const ACCENT_KEY: &str = sway_things_core::registry::windows::FOCUSED_CHILD_BORD
 /// The preference that says where the accent comes from.
 const SOURCE_KEY: &str = sway_things_core::registry::app::ACCENT_SOURCE;
 
-/// The window backgrounds the accent is made readable on: those of GTK's own theme. Other themes
-/// are close enough, as the contrast is checked against the darker or lighter end.
-const LIGHT_BACKGROUND: Rgb = Rgb {
-    r: 0.98,
-    g: 0.98,
-    b: 0.98,
-};
-const DARK_BACKGROUND: Rgb = Rgb {
-    r: 0.14,
-    g: 0.14,
-    b: 0.14,
-};
+/// GTK's own theme, which the look is made for.
+const GTK_THEME: &str = "Default";
 
 thread_local! {
-    /// The stylesheet of the accent, on the default display, with the CSS it holds.
-    static ACCENT: RefCell<Option<(gtk::CssProvider, String)>> = const { RefCell::new(None) };
+    /// The stylesheet of the look on the default display, with what it was made for.
+    static LOOK: RefCell<Option<(Sheet, Option<Wishes>)>> = const { RefCell::new(None) };
+    /// Whether the portal asks for more contrast, on GTK versions that don't know it.
+    static HIGH_CONTRAST: Cell<bool> = const { Cell::new(false) };
 }
 
-/// Colors the app with the accent of `model`, and keeps it current: when the settings or the
-/// light/dark style change. `widget` tells which style is in use.
-pub fn follow_accent(widget: &impl IsA<gtk::Widget>, model: &Model) {
-    let widget = widget.as_ref().clone();
-    let update = glib::clone!(
-        #[weak]
-        widget,
-        move |model: &Model| apply(&widget, model)
-    );
-    update(model);
-    model.connect_changed(update);
-    if let Some(settings) = gtk::Settings::default() {
-        for property in [
-            "gtk-application-prefer-dark-theme",
-            "gtk-theme-name",
-            "gtk-interface-color-scheme",
-        ] {
-            if settings.find_property(property).is_none() {
-                continue;
-            }
-            settings.connect_notify_local(
-                Some(property),
-                glib::clone!(
-                    #[weak]
-                    widget,
-                    #[weak]
-                    model,
-                    move |_, _| {
-                        // The style of the widget changes once GTK has restyled it.
-                        glib::idle_add_local_once(glib::clone!(
-                            #[weak]
-                            widget,
-                            #[weak]
-                            model,
-                            move || apply(&widget, &model)
-                        ));
-                    }
-                ),
-            );
-        }
-    }
-}
-
-/// The CSS of the accent as it is applied now: empty while the theme's own accent is used.
-pub fn accent_css() -> String {
-    ACCENT.with_borrow(|accent| {
-        accent
-            .as_ref()
-            .map(|(_, css)| css.clone())
-            .unwrap_or_default()
-    })
-}
-
-/// Builds the accent stylesheet for `model` and the style of `widget`, and loads it if it
-/// changed.
-fn apply(widget: &gtk::Widget, model: &Model) {
-    let css = accent_of(model).map_or_else(String::new, |color| {
-        // A light text color means a dark style.
-        let dark = contrast::rgb(widget.color()).luminance() > 0.5;
-        let background = if dark {
-            DARK_BACKGROUND
-        } else {
-            LIGHT_BACKGROUND
-        };
-        stylesheet(&Accent::new(color, background))
-    });
-    ACCENT.with_borrow_mut(|accent| {
-        if accent.as_ref().is_some_and(|(_, loaded)| *loaded == css) {
-            return;
-        }
-        let provider = if let Some((provider, _)) = accent.take() {
-            provider
-        } else {
-            let provider = gtk::CssProvider::new();
-            if let Some(display) = gtk::gdk::Display::default() {
-                gtk::style_context_add_provider_for_display(
-                    &display,
-                    &provider,
-                    // Above the app's own style sheet.
-                    gtk::STYLE_PROVIDER_PRIORITY_APPLICATION + 1,
-                );
-            }
-            provider
-        };
-        part("accent load", || provider.load_from_string(&css));
-        *accent = Some((provider, css));
-    });
-}
-
-/// The accent color, or `None` while the preference asks for the theme's own.
-fn accent_of(model: &Model) -> Option<sway_things_core::command::Color> {
-    let registry = Registry::builtin();
-    let source = registry
-        .get(SOURCE_KEY)
-        .and_then(|setting| model.view(setting, None));
-    if source.is_some_and(|view| view.value == Value::Choice("theme".to_owned())) {
-        return None;
-    }
-    match registry
-        .get(ACCENT_KEY)
-        .and_then(|setting| model.view(setting, None))
-        .map(|view| view.value)
+/// Brings the look to the default display and to every window of the app, as the desktop asks for
+/// it. Call it once, after GTK is initialized; [`follow`] brings sway's accent.
+pub fn load(display: &gtk::gdk::Display) {
+    let settings = gtk::Settings::for_display(display);
+    // Many choose the dark style by the name of their theme, which isn't used from here on.
+    if settings
+        .gtk_theme_name()
+        .is_some_and(|name| name.to_lowercase().ends_with("-dark"))
     {
-        Some(Value::Color(color)) => Some(color),
-        _ => None,
+        settings.set_gtk_application_prefer_dark_theme(true);
+    }
+    settings.set_gtk_theme_name(Some(GTK_THEME));
+    LOOK.set(Some((Sheet::install(display), None)));
+    let windows = gtk::Window::toplevels();
+    let dress = |windows: &gtk::gio::ListModel, from: u32, count: u32| {
+        for index in from..from.saturating_add(count) {
+            if let Some(window) = windows.item(index).and_downcast::<gtk::Window>() {
+                window.add_css_class(ROOT);
+            }
+        }
+    };
+    dress(&windows, 0, windows.n_items());
+    windows.connect_items_changed(move |windows, from, _, added| dress(windows, from, added));
+    show(OWN_ACCENT);
+    for property in [
+        "gtk-application-prefer-dark-theme",
+        "gtk-interface-color-scheme",
+        "gtk-interface-contrast",
+    ] {
+        if settings.find_property(property).is_some() {
+            settings.connect_notify_local(Some(property), |_, _| {
+                show(shown().map_or(OWN_ACCENT, |wishes| wishes.accent));
+            });
+        }
     }
 }
 
-/// The stylesheet that colors the accented parts with `accent`.
-fn stylesheet(accent: &Accent) -> String {
-    let fill = accent.fill;
-    let on_fill = accent.on_fill;
-    let ink = accent.on_background;
-    format!(
-        "/* Generated from sway's focus color. */
-@define-color accent_bg_color {fill};
-@define-color accent_fg_color {on_fill};
-@define-color accent_color {ink};
-@define-color st_accent_ink {ink};
-@define-color theme_selected_bg_color {fill};
-@define-color theme_selected_fg_color {on_fill};
-
-switch:checked {{
-  background-color: {fill};
-  border-color: {fill};
-  color: {on_fill};
-}}
-
-checkbutton check:checked,
-checkbutton radio:checked {{
-  background-color: {fill};
-  background-image: none;
-  border-color: {fill};
-  color: {on_fill};
-}}
-
-scale > trough > highlight,
-progressbar > trough > progress {{
-  background-color: {fill};
-  background-image: none;
-  border-color: {fill};
-}}
-
-selection,
-text selection,
-label > selection,
-entry > text > selection {{
-  background-color: {fill};
-  color: {on_fill};
-}}
-
-/* Selected rows keep the normal text: a light tint of the accent under it. */
-row:selected,
-listview > row:selected,
-popover modelbutton:selected {{
-  background-color: alpha({fill}, 0.18);
-}}
-
-button.suggested-action {{
-  background-color: {fill};
-  background-image: none;
-  border-color: {fill};
-  color: {on_fill};
-}}
-
-entry:focus-within,
-spinbutton:focus-within {{
-  border-color: {ink};
-  outline-color: alpha({ink}, 0.5);
-}}
-
-*:focus-visible {{
-  outline-color: alpha({ink}, 0.5);
-}}
-
-link,
-label > link {{
-  color: {ink};
-}}
-"
-    )
+/// Keeps the accent of the look as the settings of `model` ask for it.
+pub fn follow(model: &Model) {
+    show(accent_of(model));
+    model.connect_changed(|model| show(accent_of(model)));
 }
 
-/// Follows the desktop's light/dark preference from the XDG Settings portal, on GTK versions
-/// that don't do that themselves (before 4.20). Without a portal nothing changes.
-pub fn follow_color_scheme() {
+/// What the look was made for last, or `None` before [`load`].
+pub fn shown() -> Option<Wishes> {
+    LOOK.with_borrow(|look| look.as_ref().and_then(|(_, wishes)| *wishes))
+}
+
+/// Makes the look with `accent` and what the desktop asks for, if that isn't what it was made for.
+fn show(accent: Color) {
+    let Some(settings) = gtk::Settings::default() else {
+        return;
+    };
+    let wishes = Wishes {
+        dark: is_dark(&settings),
+        high_contrast: HIGH_CONTRAST.get()
+            || nick(&settings, "gtk-interface-contrast").is_some_and(|nick| nick == "more"),
+        accent,
+    };
+    LOOK.with_borrow_mut(|look| {
+        let Some((sheet, shown)) = look else { return };
+        if *shown != Some(wishes) {
+            part("look load", || sheet.show(wishes));
+            *shown = Some(wishes);
+        }
+    });
+}
+
+/// Whether GTK shows its dark style.
+fn is_dark(settings: &gtk::Settings) -> bool {
+    match nick(settings, "gtk-interface-color-scheme").as_deref() {
+        Some("dark") => true,
+        Some("light") => false,
+        _ => settings.is_gtk_application_prefer_dark_theme(),
+    }
+}
+
+/// The value of the setting `property`, an enumeration, as GTK spells it. `None` on a GTK version
+/// without it.
+fn nick(settings: &gtk::Settings, property: &str) -> Option<String> {
+    settings.find_property(property)?;
+    let value = settings.property_value(property);
+    let (_, value) = glib::EnumValue::from_value(&value)?;
+    Some(value.nick().to_owned())
+}
+
+/// The accent: sway's focus color, or the app's own while the preference asks for it or sway's
+/// isn't known.
+fn accent_of(model: &Model) -> Color {
+    let value = |key: &str| {
+        Registry::builtin()
+            .get(key)
+            .and_then(|setting| model.view(setting, None))
+            .map(|view| view.value)
+    };
+    if value(SOURCE_KEY) == Some(Value::Choice("theme".to_owned())) {
+        return OWN_ACCENT;
+    }
+    match value(ACCENT_KEY) {
+        Some(Value::Color(color)) => color,
+        _ => OWN_ACCENT,
+    }
+}
+
+/// Follows the desktop's preferences from the XDG Settings portal, on GTK versions that don't do
+/// that themselves (before 4.20). Without a portal nothing changes.
+pub fn follow_portal() {
     let Some(settings) = gtk::Settings::default() else {
         return;
     };
@@ -255,22 +159,24 @@ pub fn follow_color_scheme() {
     glib::spawn_future_local(async move {
         // What the user's GTK settings say without a preference from the desktop.
         let initial = settings.is_gtk_application_prefer_dark_theme();
-        let apply = |scheme: ColorScheme| {
-            settings
-                .set_gtk_application_prefer_dark_theme(scheme.prefers_dark().unwrap_or(initial));
+        let apply = |change: Change| match change {
+            Change::ColorScheme(scheme) => settings
+                .set_gtk_application_prefer_dark_theme(scheme.prefers_dark().unwrap_or(initial)),
+            Change::HighContrast(high) => {
+                HIGH_CONTRAST.set(high);
+                // GTK has no setting for it: this one tells every window to look again.
+                settings.notify("gtk-application-prefer-dark-theme");
+            }
         };
-        if let Err(error) = follow(apply).await {
-            glib::g_debug!(
-                "sway-things",
-                "no light/dark preference from the portal: {error}"
-            );
+        if let Err(error) = follow_changes(apply).await {
+            glib::g_debug!("sway-things", "no preferences from the portal: {error}");
         }
     });
 }
 
-/// Calls `apply` with the `color-scheme` the portal on the session bus reports, and again with
-/// each change, for as long as the app runs.
-async fn follow(apply: impl Fn(ColorScheme)) -> Result<(), String> {
+/// Calls `apply` with the preferences the portal on the session bus reports, and again with each
+/// change, for as long as the app runs.
+async fn follow_changes(apply: impl Fn(Change)) -> Result<(), String> {
     let Some(appearance) = Appearance::connect(&Endpoint::Session).await else {
         return Ok(());
     };
@@ -281,12 +187,13 @@ async fn follow(apply: impl Fn(ColorScheme)) -> Result<(), String> {
         .await
         .map_err(|error| error.to_string())?;
     if let Some(scheme) = appearance.color_scheme().await {
-        apply(scheme);
+        apply(Change::ColorScheme(scheme));
+    }
+    if let Some(high) = appearance.high_contrast().await {
+        apply(Change::HighContrast(high));
     }
     while let Some(change) = changes.next().await {
-        if let Change::ColorScheme(scheme) = change {
-            apply(scheme);
-        }
+        apply(change);
     }
     Ok(())
 }
@@ -298,31 +205,5 @@ pub async fn portal_has_color_scheme() -> bool {
     match Appearance::connect(&Endpoint::Session).await {
         Some(Ok(appearance)) => appearance.color_scheme().await.is_some(),
         _ => false,
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use sway_things_core::command::Color;
-    use sway_things_core::theme::{Accent, Rgb};
-
-    use super::stylesheet;
-
-    #[test]
-    fn the_stylesheet_fills_with_the_color_and_inks_with_the_readable_one() {
-        let accent = Accent::new(Color::rgb(0x28, 0x55, 0x77), Rgb::WHITE);
-        let css = stylesheet(&accent);
-        assert!(
-            css.contains("@define-color accent_bg_color #285577;"),
-            "{css}"
-        );
-        assert!(
-            css.contains("@define-color accent_fg_color #ffffff;"),
-            "{css}"
-        );
-        assert!(
-            css.contains("switch:checked {\n  background-color: #285577;"),
-            "{css}"
-        );
     }
 }

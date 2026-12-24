@@ -439,10 +439,20 @@ fn groups_without_settings() -> Vec<Group<'static>> {
         }),
         group("sections", check_sections),
         group("theme", || {
-            vec![(
-                "theme: the accent follows sway's focus color".to_owned(),
-                check_accent(),
-            )]
+            vec![
+                (
+                    "theme: the accent follows sway's focus color".to_owned(),
+                    check_accent(),
+                ),
+                (
+                    "theme: light, dark and more contrast".to_owned(),
+                    check_wishes(),
+                ),
+                (
+                    "theme: the user's gtk.css paints nothing".to_owned(),
+                    check_users_css(),
+                ),
+            ]
         }),
         group("devices", check_devices),
         group("displays", check_displays),
