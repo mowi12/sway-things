@@ -331,6 +331,19 @@
   border-spacing: 6px;
 }
 
+.st-ui st-folding > st-unfold > * {
+  margin-top: 8px;
+}
+
+/* Details that only some need: src/folding.rs */
+.st-ui st-folding.st-detail > button.st-heading-button {
+  font-weight: normal;
+}
+
+.st-ui st-folding.st-detail > st-unfold > * {
+  margin-top: 4px;
+}
+
 /* The tick that says that something was copied: no box around it */
 
 .st-ui button st-tick.st-copied {

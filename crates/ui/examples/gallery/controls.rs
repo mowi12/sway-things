@@ -12,8 +12,8 @@ use sway_things_ui::ask::{Question, Weight, ask, choose, tell};
 use sway_things_ui::glyph::Shape;
 use sway_things_ui::number::{Names, number};
 use sway_things_ui::{
-    Check, Glyph, Meter, Password, Radio, Segments, Switch, Toggle, appear, choices, open_inward,
-    tabs, tabs_and_pages,
+    Check, Folding, Glyph, Meter, Password, Radio, Segments, Switch, Toggle, appear, choices,
+    open_inward, tabs, tabs_and_pages,
 };
 
 use super::item::{card, content, label, row, section};
@@ -457,6 +457,14 @@ pub fn page() -> gtk::Box {
     content.append(&section("Choices and fields", &[fields().upcast_ref()]));
     content.append(&section("Bars", &[bars().upcast_ref()]));
     content.append(&section("Menus and dialogs", &[opens.upcast_ref()]));
+    let details = Folding::new(
+        "Details",
+        &label(
+            "What only some need stays folded until the title is clicked.",
+            "st-dim",
+        ),
+    );
+    content.append(&section("Details that unfold", &[details.upcast_ref()]));
     content.append(&section("Icons that change", &[icons().upcast_ref()]));
     content.append(&section(
         "Tabs",

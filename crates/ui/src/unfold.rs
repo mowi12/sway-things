@@ -215,6 +215,12 @@ mod imp {
             }
         }
 
+        /// Ends the way at once, also that of the area around.
+        pub fn stop(&self) {
+            self.follow.take();
+            self.arrive();
+        }
+
         /// Ends the way at once.
         pub fn arrive(&self) {
             let open = self.open.get();
@@ -308,6 +314,11 @@ impl Unfold {
     /// Unfolds it or folds it away, from wherever it is on its way.
     pub fn set_open(&self, open: bool) {
         self.imp().set_open(open);
+    }
+
+    /// Ends the movement: it is unfolded or folded away at once, and nothing scrolls along.
+    pub fn arrive(&self) {
+        self.imp().stop();
     }
 
     /// Whether it is unfolded or on its way there.

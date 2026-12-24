@@ -25,8 +25,8 @@ use sway_things_ui::style::{ROOT, Sheet};
 use sway_things_ui::tile;
 use sway_things_ui::tokens::Wishes;
 use sway_things_ui::{
-    Check, Code, ColorPicker, DatePicker, Field, FontPicker, Glide, Glyph, Message, Meter, Pages,
-    Password, Scene, Search, Segments, Shortcut, Sidebar, Slider, Swap, Unfold, WaitButton,
+    Check, Code, ColorPicker, DatePicker, Field, Folding, FontPicker, Glide, Glyph, Message, Meter,
+    Pages, Password, Scene, Search, Segments, Shortcut, Sidebar, Slider, Swap, Unfold, WaitButton,
     choices, copy_button, glyph, reveal, tabs,
 };
 
@@ -306,10 +306,45 @@ fn check_long_command() -> Outcome {
     Ok(())
 }
 
+/// A click on the title says that the user did it, and what is folded away can't be reached.
+fn check_folding() -> Outcome {
+    animated(|| {
+        let inside = gtk::Button::with_label("Inside");
+        let folding = Folding::new("Details", &inside);
+        let turned = Rc::new(RefCell::new(Vec::new()));
+        let heard = Rc::clone(&turned);
+        folding.connect_turned(move |_, open, by_user| heard.borrow_mut().push((open, by_user)));
+        let window = shown(&folding)?;
+        ensure(!folding.is_open(), "  details start unfolded")?;
+        ensure(!inside.is_mapped(), "  what is folded away can be reached")?;
+        folding.head().emit_clicked();
+        ensure(
+            folding.is_open() && inside.is_mapped(),
+            "  a click doesn't unfold it",
+        )?;
+        folding.set_open_at_once(false);
+        ensure(
+            !folding.is_open() && !inside.is_mapped(),
+            "  it still folds, although it should be folded at once",
+        )?;
+        folding.set_open(false);
+        ensure(
+            *turned.borrow() == [(true, true), (false, false)],
+            &format!("  it said {:?}", turned.borrow()),
+        )?;
+        ensure(
+            Folding::section("Pointer", &gtk::Label::new(None)).is_open(),
+            "  a section starts folded",
+        )?;
+        window.destroy();
+        Ok(())
+    })
+}
+
 /// A window that closes is freed with everything in it: no component holds on to it.
 fn check_windows_go() -> Outcome {
     let scale = gtk::Scale::with_range(gtk::Orientation::Horizontal, 0.0, 1.0, 0.1);
-    let parts: [(&str, gtk::Widget); 5] = [
+    let parts: [(&str, gtk::Widget); 6] = [
         (
             "a message",
             Message::new(Kind::Error, Placement::Row, "Gone").upcast(),
@@ -323,6 +358,10 @@ fn check_windows_go() -> Outcome {
         (
             "an unfolding part",
             Unfold::new(&gtk::Label::new(Some("More"))).upcast(),
+        ),
+        (
+            "a folding part",
+            Folding::new("Details", &gtk::Label::new(Some("More"))).upcast(),
         ),
     ];
     drop(scale);
@@ -1940,6 +1979,10 @@ pub(crate) fn check_components() -> Vec<(String, Outcome)> {
         (
             "components: a long command has room for all its lines".to_owned(),
             check_long_command(),
+        ),
+        (
+            "components: a folding part turns with its title, and can open at once".to_owned(),
+            check_folding(),
         ),
         (
             "components: a window that closes is freed".to_owned(),
