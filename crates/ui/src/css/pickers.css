@@ -4,20 +4,17 @@
 
 /* What is picked from a lot, what helps, and the rest of GTK's parts. */
 
-/* Tooltips (src/tip.rs). They lie beside the content of the window, so `.st-ui` isn't around them.
- * They stand out from the page by being its opposite. */
+/* Tooltips (src/tip.rs). GTK puts them beside the content of the window. So `.st-ui` is around them
+ * only if it is on the window itself, and the class in each selector is what wins over its rules
+ * then. They stand out from the page by being its opposite. */
 
-tooltip,
-tooltip.background {
+tooltip.background,
+tooltip.background > box {
   all: unset;
 }
 
-tooltip > box {
-  all: unset;
-}
-
-tooltip > box > label,
-tooltip > box > .st-tip {
+tooltip.background > box > label,
+tooltip.background > box > .st-tip {
   background-color: var(--st-text);
   border-radius: calc(var(--st-control-radius) + 1px);
   box-shadow: 0 3px 12px rgb(0 0 0 / 0.25);
@@ -27,14 +24,18 @@ tooltip > box > .st-tip {
   padding: 6px 10px;
 }
 
-tooltip .st-key {
+tooltip.background .st-tip > label {
+  color: var(--st-window);
+}
+
+tooltip.background .st-tip .st-key {
   background-color: color-mix(in srgb, var(--st-window) 18%, transparent);
   border: none;
   box-shadow: none;
   color: var(--st-window);
 }
 
-tooltip > box > .st-tip.st-appear {
+tooltip.background > box > .st-tip.st-appear {
   animation: st-appear var(--st-state) ease-out;
 }
 
