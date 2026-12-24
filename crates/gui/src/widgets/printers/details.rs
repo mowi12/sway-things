@@ -25,12 +25,15 @@ use gtk::prelude::*;
 use sway_things_core::printers::{Job, JobState, Printer};
 use sway_things_ui::Switch;
 
+use super::rows::wait;
 use super::{PrintersPage, actions, set_class, supplies};
 use crate::i18n::{Msg, msg, tr, trf};
 use crate::style;
 use crate::widgets::list::{arrange, heading, list_row, remove_row, row, section_list, set_hint};
 use crate::widgets::message;
+use crate::widgets::problem::Problem;
 use crate::widgets::system_switch::SystemSwitch;
+use sway_things_ui::{Busy, WaitButton};
 
 /// What the details change of a printer: `None` for what stays.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -56,7 +59,9 @@ struct JobRow {
     row: gtk::ListBoxRow,
     title: gtk::Label,
     subtitle: gtk::Label,
-    cancel: gtk::Button,
+    cancel: WaitButton,
+    /// What went wrong with the job, below its line.
+    trouble: Problem,
 }
 
 /// The open details of a printer.
@@ -82,6 +87,8 @@ struct Parts {
     heading: gtk::Label,
     badge: gtk::Box,
     status: gtk::Label,
+    /// Turns while the page does something with the printer.
+    busy: Busy,
     problem: gtk::Image,
     error: gtk::Label,
     set_default: gtk::Button,
@@ -159,6 +166,9 @@ impl DetailsDialog {
         );
         let status_line = gtk::Box::new(gtk::Orientation::Horizontal, 6);
         status_line.set_halign(gtk::Align::Center);
+        let busy = Busy::default();
+        busy.set_visible(false);
+        status_line.append(&busy);
         status_line.append(&problem);
         status_line.append(&status);
         status_line.append(&badge);
@@ -265,6 +275,7 @@ impl DetailsDialog {
                 heading: heading_label,
                 badge,
                 status,
+                busy,
                 problem,
                 error,
                 set_default,
@@ -435,6 +446,7 @@ impl DetailsDialog {
         parts.status.set_text(&status);
         let problem = running.is_none() && printer.problem().is_some();
         parts.problem.set_visible(problem);
+        parts.busy.set_visible(running.is_some());
         set_class(&parts.status, style::DIM, !problem);
         let idle = running.is_none();
         parts
@@ -501,7 +513,7 @@ impl DetailsDialog {
         let title = gtk::Label::new(None);
         let subtitle = gtk::Label::new(None);
         subtitle.add_css_class(style::DIM);
-        let cancel = gtk::Button::with_label(tr(msg!("Cancel")));
+        let cancel = WaitButton::new(tr(msg!("Cancel")));
         cancel.set_valign(gtk::Align::Center);
         let page = self.parts.page.clone();
         cancel.connect_clicked(move |_| {
@@ -510,14 +522,23 @@ impl DetailsDialog {
             }
         });
         let line = row(&title, &subtitle, &[cancel.upcast_ref()]);
+        let trouble = Problem::default();
         let row = JobRow {
-            row: list_row(&line),
+            row: list_row(&trouble.below(&line, &cancel)),
             title,
             subtitle,
             cancel,
+            trouble,
         };
         self.parts.job_rows.borrow_mut().insert(id, row.clone());
         row
+    }
+
+    /// Where to say what went wrong with `key`, if that is a job listed here.
+    pub(super) fn trouble(&self, key: &str) -> Option<Problem> {
+        let id: i32 = key.strip_prefix("job:")?.parse().ok()?;
+        let rows = self.parts.job_rows.borrow();
+        Some(rows.get(&id)?.trouble.clone())
     }
 
     /// Shows `message`, or hides it when empty.
@@ -550,7 +571,7 @@ impl DetailsDialog {
             .job_rows
             .borrow()
             .get(&id)
-            .map(|row| row.cancel.clone())
+            .map(|row| row.cancel.clone().upcast())
     }
 
     /// The fields of the description and the location, and the switch that shares the printer;
@@ -586,7 +607,7 @@ fn update_job_row(row: &JobRow, job: &Job, running: Option<&'static str>) {
         subtitle.push(time);
     }
     row.subtitle.set_text(&subtitle.join(" · "));
-    row.cancel.set_sensitive(running.is_none());
+    wait(&row.cancel, running.is_some(), tr(msg!("Cancel")));
     row.cancel
         .update_property(&[gtk::accessible::Property::Label(&trf(
             msg!("Cancel {job}"),

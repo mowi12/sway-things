@@ -28,13 +28,14 @@ impl PrintersPage {
         let weak = self.downgrade();
         let key = key.to_owned();
         self.set_running(&key, Some(tr(label)));
-        self.show_error("");
+        self.say_trouble(&key, "");
         glib::spawn_future_local(async move {
             let result = action(cups).await;
             if let Some(page) = weak.upgrade() {
                 page.set_running(&key, None);
                 if let Err(error) = result {
-                    page.show_error(&failed.text("error", error.text()).translated());
+                    let text = failed.text("error", error.text()).translated();
+                    page.say_trouble(&key, &text);
                 }
                 page.refresh();
             }

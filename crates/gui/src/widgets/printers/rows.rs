@@ -16,6 +16,18 @@ use crate::i18n::{msg, msg_plural, ntrf, tr, trf};
 use crate::style;
 use crate::widgets::list::{arrange, remove_row, set_hint};
 use crate::widgets::message;
+use crate::widgets::problem::Problem;
+use sway_things_ui::{Busy, WaitButton};
+
+/// Shows on `button`, which says `label`, whether its work runs.
+pub(super) fn wait(button: &WaitButton, runs: bool, label: &str) {
+    if runs && !button.is_waiting() {
+        button.begin();
+    } else if !runs && button.is_waiting() {
+        button.finish(label);
+    }
+    button.set_sensitive(!runs);
+}
 
 impl PrintersPage {
     /// Updates the rows, and the open details dialog, from the snapshot.
@@ -119,6 +131,9 @@ impl PrintersPage {
             }
         });
         let status_line = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+        let busy = Busy::default();
+        busy.set_visible(false);
+        status_line.append(&busy);
         status_line.append(&problem);
         status_line.append(&status);
         status_line.append(&jobs);
@@ -133,7 +148,7 @@ impl PrintersPage {
         levels.set_valign(gtk::Align::Center);
         levels.add_css_class("st-printer-levels");
 
-        let resume = gtk::Button::with_label(tr(msg!("Resume")));
+        let resume = WaitButton::new(tr(msg!("Resume")));
         resume.set_valign(gtk::Align::Center);
         let id = name.to_owned();
         let weak = self.downgrade();
@@ -151,7 +166,8 @@ impl PrintersPage {
         line.append(&resume);
         line.append(&crate::widgets::list::chevron());
         let row = gtk::ListBoxRow::new();
-        row.set_child(Some(&line));
+        let trouble = Problem::default();
+        row.set_child(Some(&trouble.below(&line, &resume)));
         row.set_activatable(true);
         row.set_widget_name(name);
         row.set_tooltip_text(Some(tr(msg!("Show the details"))));
@@ -164,6 +180,8 @@ impl PrintersPage {
             problem,
             levels,
             resume,
+            busy,
+            trouble,
         }
     }
 
@@ -196,7 +214,10 @@ impl PrintersPage {
         supplies::fill_compact(&row.levels, &printer.markers);
         row.resume
             .set_visible(printer.paused() || !printer.accepting);
-        row.resume.set_sensitive(running.is_none());
+        wait(&row.resume, running.is_some(), tr(msg!("Resume")));
+        // The button turns its own ring.
+        row.busy
+            .set_visible(running.is_some() && !row.resume.is_visible());
         row.resume
             .update_property(&[gtk::accessible::Property::Label(&trf(
                 msg!("Resume {printer}"),
