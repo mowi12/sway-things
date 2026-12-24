@@ -154,7 +154,10 @@ A control changes its shape instead of being swapped for another one. All of the
   before it that isn't copied, wraps if it is long, and colors only its programs, texts and variables.
 - **Nothing here yet** (`tip::empty`): a large icon, what is missing and what to do about it.
 - **Question** (`ask::ask`): in a window of its own, only before something that can't be taken back. The button that
-  does it is named after what it does. If it removes something, Enter cancels.
+  does it is named after what it does. Its `Weight` says how much it warns: `Plain` (Enter does it), `Careful` (Enter
+  cancels) or `Removes` (Enter cancels and the button is red). `ask::choose` has a button for each of several answers,
+  and `ask::tell` says what a page has no place for, such as an import that has nothing to import. Pages use `confirm`,
+  `is_confirmed` (for a task that goes on with the answer) and `tell` of `widgets/dialog.rs`.
 - **Styled as GTK has them:** emoji chooser and header bar.
 
 ### Messages that unfold
@@ -235,7 +238,7 @@ Some parts hold different content each time, so they share a kit instead of one 
   form with many parts), extra large 760 (a preview beside the form).
 - **A window to read or browse** (System Details, the backup history, the generated config): a header bar with close and
   its own actions.
-- **A confirmation:** a `gtk::AlertDialog`.
+- **A confirmation:** a [question](#what-helps-and-asks) of the UI library.
 
 ### Item row
 

@@ -24,7 +24,9 @@ use super::setting_row::tilde;
 use crate::i18n::{msg, tr, trf};
 use crate::model::Model;
 use crate::style;
+use crate::widgets::dialog::confirm;
 use sway_things_ui::Check;
+use sway_things_ui::ask::Weight;
 
 /// The widgets of one file's tab.
 #[derive(Debug)]
@@ -305,31 +307,21 @@ impl GeneratedWindow {
 /// Sway Things, and has `model` write it on yes.
 pub fn confirm_overwrite(widget: &impl IsA<gtk::Widget>, model: &Model, file: ConfigFile) {
     let window = widget.root().and_downcast::<gtk::Window>();
-    let dialog = gtk::AlertDialog::builder()
-        .message(trf(
-            msg!("Overwrite {file}?"),
-            &[("file", &file.file_name())],
-        ))
-        .detail(tr(msg!(
-            "The changes made to it outside Sway Things are lost. It gets what Sway Things \
-             generates from your settings."
-        )))
-        .buttons([tr(msg!("Cancel")), tr(msg!("Overwrite"))])
-        .cancel_button(0)
-        .default_button(0)
-        .modal(true)
-        .build();
-    dialog.choose(
+    confirm(
         window.as_ref(),
-        gtk::gio::Cancellable::NONE,
+        (
+            &trf(msg!("Overwrite {file}?"), &[("file", &file.file_name())]),
+            tr(msg!(
+                "The changes made to it outside Sway Things are lost. It gets what Sway Things \
+             generates from your settings."
+            )),
+        ),
+        tr(msg!("Overwrite")),
+        Weight::Removes,
         glib::clone!(
             #[weak]
             model,
-            move |answer| {
-                if answer == Ok(1) {
-                    model.overwrite(file);
-                }
-            }
+            move || model.overwrite(file)
         ),
     );
 }

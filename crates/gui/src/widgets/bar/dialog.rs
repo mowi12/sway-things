@@ -32,6 +32,7 @@ use super::preview::{item_title, now};
 use super::{Ctx, lanes, script};
 use crate::i18n::{Msg, msg, tr, trf};
 use crate::style;
+use crate::widgets::dialog::{tell, window_of};
 use crate::widgets::message;
 
 /// A field whose value isn't a number.
@@ -203,12 +204,8 @@ fn build(ctx: &Rc<Ctx>, anchor: &gtk::Widget, name: &str, add_to: Option<&'stati
     let modules = match ctx.model().bar().modules() {
         Some(Ok(modules)) => modules,
         Some(Err(error)) => {
-            let window = anchor.root().and_downcast::<gtk::Window>();
-            gtk::AlertDialog::builder()
-                .message(error.text().translated())
-                .modal(true)
-                .build()
-                .show(window.as_ref());
+            let window = window_of(anchor);
+            tell(window.as_ref(), &error.text().translated(), "");
             return;
         }
         None => return,

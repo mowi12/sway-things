@@ -19,8 +19,10 @@ use sway_things_core::printers::{
 
 use crate::i18n::{Msg, msg, tr, trf};
 use crate::style;
+use crate::widgets::dialog::is_confirmed;
 use crate::widgets::message;
 use sway_things_ui::Busy;
+use sway_things_ui::ask::Weight;
 
 /// What the dialog says while it looks for printers.
 const SEARCHING: Msg = msg!("Looking for driverless printers on the network and on USB…");
@@ -448,19 +450,19 @@ fn close_on_escape(window: &gtk::Window, close: impl Fn() + 'static) {
 
 /// Asks whether to remove the printer titled `title`.
 pub async fn confirm_remove(title: &str, window: Option<&gtk::Window>) -> bool {
-    let dialog = gtk::AlertDialog::builder()
-        // Plain text: the dialog doesn't read markup.
-        .message(trf(msg!("Remove “{printer}”?"), &[("printer", &title)]))
-        .detail(tr(msg!(
-            "Its print queue is removed for every user of this computer, with the jobs waiting \
-             in it. To use the printer again, add it again."
-        )))
-        .buttons([tr(msg!("Cancel")), tr(msg!("Remove"))])
-        .cancel_button(0)
-        .default_button(0)
-        .modal(true)
-        .build();
-    matches!(dialog.choose_future(window).await, Ok(1))
+    is_confirmed(
+        window,
+        (
+            &trf(msg!("Remove “{printer}”?"), &[("printer", &title)]),
+            tr(msg!(
+                "Its print queue is removed for every user of this computer, with the jobs waiting \
+                 in it. To use the printer again, add it again."
+            )),
+        ),
+        tr(msg!("Remove")),
+        Weight::Removes,
+    )
+    .await
 }
 
 /// The host of a device URI (`ipp://HOST:631/…`), without the port.

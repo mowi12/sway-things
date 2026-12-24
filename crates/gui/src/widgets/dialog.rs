@@ -3,10 +3,13 @@
 
 //! The construction kit of the app's dialogs. A question or a form has a centered title, its
 //! content and a row of buttons, with the same margins and one of four widths; a window to read
-//! or browse has a header bar; a confirmation is a `gtk::AlertDialog`. The dialogs hold
+//! or browse has a header bar; a confirmation is a question of the UI library ([`confirm`]). The dialogs hold
 //! different content, so they share these parts instead of one widget.
 
 use gtk::prelude::*;
+use sway_things_ui::ask::{Question, Weight, ask};
+
+use crate::i18n::{msg, tr};
 
 /// The width of a dialog.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -60,4 +63,59 @@ pub fn heading(title: &str) -> gtk::Label {
     heading.add_css_class("title-2");
     heading.set_accessible_role(gtk::AccessibleRole::Heading);
     heading
+}
+
+/// The window `widget` is in.
+pub fn window_of(widget: &impl IsA<gtk::Widget>) -> Option<gtk::Window> {
+    widget.root().and_downcast()
+}
+
+/// Asks `title` with `text` below it over `window`, and calls `yes` if the user picks `action`.
+/// Both are plain text: names of devices and files can be in them.
+pub fn confirm(
+    window: Option<&gtk::Window>,
+    (title, text): (&str, &str),
+    action: &str,
+    weight: Weight,
+    yes: impl FnOnce() + 'static,
+) {
+    ask(window, question(title, text, action, weight), |is_yes| {
+        if is_yes {
+            yes();
+        }
+    });
+}
+
+/// The same for a task that goes on with the answer.
+pub async fn is_confirmed(
+    window: Option<&gtk::Window>,
+    (title, text): (&str, &str),
+    action: &str,
+    weight: Weight,
+) -> bool {
+    let (sender, receiver) = async_channel::bounded(1);
+    ask(
+        window,
+        question(title, text, action, weight),
+        move |is_yes| {
+            // The one who asked may be gone.
+            sender.try_send(is_yes).ok();
+        },
+    );
+    receiver.recv().await.unwrap_or(false)
+}
+
+fn question<'a>(title: &'a str, text: &'a str, action: &'a str, weight: Weight) -> Question<'a> {
+    Question {
+        title,
+        text,
+        cancel: tr(msg!("Cancel")),
+        action,
+        weight,
+    }
+}
+
+/// Says `title` and `text` in a window over `window`: what a page has no place for.
+pub fn tell(window: Option<&gtk::Window>, title: &str, text: &str) {
+    sway_things_ui::ask::tell(window, title, text, tr(msg!("Close")));
 }

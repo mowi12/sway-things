@@ -55,9 +55,9 @@
   last one it made dead (`overridden`), shown as a badge and a ⋮ `MenuButton` whose popover has the line and _Let my
   config win_ (`Applier::let_config_win`), _Open Config in Editor_ (see [Editor](Reading-Sway.md#editor)) and _Copy
   line_. What the compositor lacks is a badge too, and so is "Applies after reload" for a setting sway only reads from
-  its config. The page header's _Reset Page…_ (`Model::page_reset`, `Model::reset_page`) asks with a `gtk::AlertDialog`
-  and resets every stored value of the page except those of risky settings. A page with a body of its own (Wallpaper)
-  adds it with `PageView::add_page_reset`.
+  its config. The page header's _Reset Page…_ (`Model::page_reset`, `Model::reset_page`) asks with a question
+  (`dialog::confirm`) and resets every stored value of the page except those of risky settings. A page with a body of
+  its own (Wallpaper) adds it with `PageView::add_page_reset`.
 - **Per-device sections:** each run of sections of one input type starts with a `DeviceSelector` row (all devices of the
   type, or one of `Model::devices`), which points the rows of those sections at a device with `SettingRow::set_device`.
   A row for one device without its own value notes that it is the type's value. While the devices are known and none of

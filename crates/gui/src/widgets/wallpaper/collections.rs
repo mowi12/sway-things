@@ -23,7 +23,9 @@ use super::{
 };
 use crate::i18n::{msg, msg_plural, ntrf, tr, trf};
 use crate::style;
+use crate::widgets::dialog::{confirm, window_of};
 use crate::widgets::setting_row::tilde;
+use sway_things_ui::ask::Weight;
 
 impl Ui {
     /// _New Collection…_: a name, then _Create_.
@@ -392,40 +394,36 @@ impl Ui {
         let Some(name) = self.open.borrow().clone() else {
             return;
         };
-        let dialog = gtk::AlertDialog::builder()
-            .message(trf(
-                msg!("Delete the collection {name}?"),
-                &[("name", &name)],
-            ))
-            .detail(tr(msg!(
-                "The pictures stay where they are. Displays that show the collection show their \
-                 color instead."
-            )))
-            .buttons([tr(msg!("Cancel")), tr(msg!("Delete"))])
-            .cancel_button(0)
-            .default_button(0)
-            .modal(true)
-            .build();
-        let window = self.body.root().and_downcast::<gtk::Window>();
         let weak = Rc::downgrade(self);
-        dialog.choose(window.as_ref(), gio::Cancellable::NONE, move |answer| {
-            let (Some(ui), Ok(1)) = (weak.upgrade(), answer) else {
-                return;
-            };
-            if let Some(state) = ui.model.state() {
-                for shown in wallpaper::shown(&state) {
-                    if shown.collection.name == name {
-                        ui.model.reset(COLLECTION, shown.output.as_deref());
+        let collection = name.clone();
+        confirm(
+            window_of(&self.body).as_ref(),
+            (
+                &trf(msg!("Delete the collection {name}?"), &[("name", &name)]),
+                tr(msg!(
+                    "The pictures stay where they are. Displays that show the collection show their \
+                     color instead."
+                )),
+            ),
+            tr(msg!("Delete")),
+            Weight::Removes,
+            move || {
+                let Some(ui) = weak.upgrade() else { return };
+                if let Some(state) = ui.model.state() {
+                    for shown in wallpaper::shown(&state) {
+                        if shown.collection.name == collection {
+                            ui.model.reset(COLLECTION, shown.output.as_deref());
+                        }
+                    }
+                    for key in [PICTURES, CHANGE, INTERVAL, ORDER] {
+                        if state.get(key, Some(&collection)).is_some() {
+                            ui.model.reset(key, Some(&collection));
+                        }
                     }
                 }
-                for key in [PICTURES, CHANGE, INTERVAL, ORDER] {
-                    if state.get(key, Some(&name)).is_some() {
-                        ui.model.reset(key, Some(&name));
-                    }
-                }
-            }
-            ui.open.replace(None);
-        });
+                ui.open.replace(None);
+            },
+        );
     }
 
     /// Builds the editor card; its buttons need the page.

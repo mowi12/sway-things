@@ -11,7 +11,7 @@ use super::*;
 use gtk::gdk;
 use gtk::glib::translate::IntoGlib as _;
 use sway_things_core::command::Color;
-use sway_things_ui::ask::{Question, ask};
+use sway_things_ui::ask::{Question, Weight, ask, choose, tell};
 use sway_things_ui::code::Language;
 use sway_things_ui::color_picker;
 use sway_things_ui::date;
@@ -1405,6 +1405,60 @@ fn check_reveal() -> Outcome {
     Ok(())
 }
 
+/// With several answers Enter takes the one that is meant, each says which it is, and closing it
+/// from elsewhere is no answer. A message has one button, which closes it.
+fn check_choice() -> Outcome {
+    let open = |answers: &Rc<RefCell<Vec<Option<usize>>>>| {
+        let list = Rc::clone(answers);
+        choose(
+            None,
+            ("Whose keys are they?", "Several lines\nof text"),
+            &["Replace", "Choose New Keys…"],
+            1,
+            "Cancel",
+            move |answer| list.borrow_mut().push(answer),
+        )
+    };
+    for (button, expected) in [(0, None), (1, Some(0)), (2, Some(1))] {
+        let answers = Rc::default();
+        let window = open(&answers);
+        settle(&window)?;
+        let buttons = all::<gtk::Button>(window.upcast_ref());
+        ensure(buttons.len() == 3, "  it doesn't have three buttons")?;
+        ensure(
+            window.default_widget().as_ref() == Some(buttons[2].upcast_ref()),
+            "  Enter doesn't take the answer that is meant",
+        )?;
+        buttons[button].emit_clicked();
+        let answers = answers.borrow().clone();
+        ensure(
+            answers == [expected],
+            &format!("  button {button} answers {answers:?}"),
+        )?;
+    }
+    let answers = Rc::default();
+    let window = open(&answers);
+    settle(&window)?;
+    window.close();
+    ensure(*answers.borrow() == [None], "  closing it is an answer")?;
+    let window = tell(None, "Nothing to import", "<b>It is all there</b>", "Close");
+    settle(&window)?;
+    let shown = all::<gtk::Label>(window.upcast_ref());
+    ensure(
+        shown
+            .iter()
+            .any(|label| label.label() == "<b>It is all there</b>" && !label.uses_markup()),
+        "  the message isn't plain text",
+    )?;
+    let buttons = all::<gtk::Button>(window.upcast_ref());
+    ensure(buttons.len() == 1, "  a message has more than one button")?;
+    buttons[0].emit_clicked();
+    ensure(
+        !window.is_visible(),
+        "  the button doesn't close the message",
+    )
+}
+
 /// A question is answered once, and closing its window means no.
 fn check_question() -> Outcome {
     let question = Question {
@@ -1412,7 +1466,7 @@ fn check_question() -> Outcome {
         text: "",
         cancel: "Cancel",
         action: "Forget",
-        removes: true,
+        weight: Weight::Removes,
     };
     for (class, expected) in [(Some("destructive-action"), true), (None, false)] {
         let answers: Rc<RefCell<Vec<bool>>> = Rc::default();
@@ -1728,6 +1782,10 @@ pub(crate) fn check_components() -> Vec<(String, Outcome)> {
         (
             "components: a question with one answer".to_owned(),
             check_question(),
+        ),
+        (
+            "components: a question with several answers, and a message".to_owned(),
+            check_choice(),
         ),
         (
             "components: a search and its glass".to_owned(),

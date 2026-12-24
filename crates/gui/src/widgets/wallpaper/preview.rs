@@ -7,7 +7,7 @@
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
-use gtk::gio;
+use gtk::glib;
 use gtk::prelude::*;
 use sway_things_core::registry::Value;
 use sway_things_core::registry::wallpaper::{COLOR, FILL};
@@ -21,6 +21,8 @@ use super::images::{own_size_into, set_frame_color, thumbnail_into, when_readabl
 use super::{FITS, Kind, Look, Ui, index_of};
 use crate::i18n::{msg, tr, trf};
 use crate::model::measure::part;
+use crate::widgets::dialog::{is_confirmed, window_of};
+use sway_things_ui::ask::Weight;
 
 /// The size of a screen whose size isn't known, in pixels.
 const SCREEN: (i32, i32) = (1920, 1080);
@@ -401,22 +403,24 @@ impl Ui {
             self.refresh();
             return;
         }
-        let dialog = gtk::AlertDialog::builder()
-            .message(tr(msg!("Use the same wallpaper on all displays?")))
-            .detail(tr(msg!(
-                "The wallpapers set for single displays are removed, and every display shows the \
-                 wallpaper set for all of them"
-            )))
-            .buttons([tr(msg!("Cancel")), tr(msg!("Use the Same Wallpaper"))])
-            .cancel_button(0)
-            .default_button(1)
-            .modal(true)
-            .build();
-        let window = self.body.root().and_downcast::<gtk::Window>();
         let weak = Rc::downgrade(self);
-        dialog.choose(window.as_ref(), gio::Cancellable::NONE, move |answer| {
+        let window = window_of(&self.body);
+        glib::spawn_future_local(async move {
+            let is_yes = is_confirmed(
+                window.as_ref(),
+                (
+                    tr(msg!("Use the same wallpaper on all displays?")),
+                    tr(msg!(
+                        "The wallpapers set for single displays are removed, and every display \
+                         shows the wallpaper set for all of them"
+                    )),
+                ),
+                tr(msg!("Use the Same Wallpaper")),
+                Weight::Plain,
+            )
+            .await;
             let Some(ui) = weak.upgrade() else { return };
-            if answer == Ok(1) {
+            if is_yes {
                 for (key, output) in &own {
                     ui.model.reset(key, Some(output));
                 }

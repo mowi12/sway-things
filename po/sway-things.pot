@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-24 18:23+0100\n"
+"POT-Creation-Date: 2026-12-24 18:24+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -12565,7 +12565,7 @@ msgstr ""
 msgid "Added already"
 msgstr ""
 
-#: crates/gui/src/widgets/apps/dialogs.rs
+#: crates/gui/src/widgets/apps/dialogs.rs crates/gui/src/widgets/dialog.rs
 #: crates/gui/src/widgets/network/dialogs.rs
 #: crates/gui/src/widgets/power/limit.rs crates/gui/src/widgets/power/logind.rs
 #: crates/gui/src/widgets/printers/details.rs
@@ -12789,24 +12789,17 @@ msgid "Which bar should Sway Things set up?"
 msgstr ""
 
 #: crates/gui/src/widgets/bar/backend.rs crates/gui/src/widgets/bar/dialog.rs
-#: crates/gui/src/widgets/bar/picker.rs crates/gui/src/widgets/bar/status.rs
+#: crates/gui/src/widgets/bar/picker.rs
 #: crates/gui/src/widgets/bluetooth/dialogs.rs
-#: crates/gui/src/widgets/bluetooth/mod.rs crates/gui/src/widgets/capture.rs
+#: crates/gui/src/widgets/bluetooth/mod.rs crates/gui/src/widgets/dialog.rs
 #: crates/gui/src/widgets/environment/variables.rs
-#: crates/gui/src/widgets/generated.rs crates/gui/src/widgets/live.rs
 #: crates/gui/src/widgets/network/dialogs.rs
-#: crates/gui/src/widgets/network/rows.rs crates/gui/src/widgets/page_view.rs
-#: crates/gui/src/widgets/page_view/backup.rs
+#: crates/gui/src/widgets/network/rows.rs
 #: crates/gui/src/widgets/printers/details.rs
-#: crates/gui/src/widgets/printers/dialogs.rs
 #: crates/gui/src/widgets/printers/scan.rs crates/gui/src/widgets/region/mod.rs
 #: crates/gui/src/widgets/shortcuts/editor.rs
 #: crates/gui/src/widgets/shortcuts/gesture_dialog.rs
-#: crates/gui/src/widgets/shortcuts/mod.rs
 #: crates/gui/src/widgets/shortcuts/mode_dialog.rs
-#: crates/gui/src/widgets/wallpaper/collections.rs
-#: crates/gui/src/widgets/wallpaper/photos.rs
-#: crates/gui/src/widgets/wallpaper/preview.rs crates/gui/src/window.rs
 msgid "Cancel"
 msgstr ""
 
@@ -19212,12 +19205,12 @@ msgid "The other photos are kept. “Download” tries the missing ones again."
 msgstr ""
 
 #: crates/gui/src/widgets/wallpaper/photos.rs
-msgid "Remove the downloaded photos?"
+#, rust-format
+msgid "“Download” brings them back to {folder}."
 msgstr ""
 
 #: crates/gui/src/widgets/wallpaper/photos.rs
-#, rust-format
-msgid "“Download” brings them back to {folder}."
+msgid "Remove the downloaded photos?"
 msgstr ""
 
 #: crates/gui/src/widgets/wallpaper/pictures.rs

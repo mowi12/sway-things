@@ -48,8 +48,10 @@ use super::setting_row::tilde;
 use super::{Place, SettingRow};
 use crate::i18n::{Msg, msg, msg_plural, ntrf, tr, trf};
 use crate::model::Model;
+use crate::widgets::dialog::{confirm, window_of};
 use crate::widgets::message;
 use crate::widgets::placeholder::{Placeholder, Size as PlaceholderSize};
+use sway_things_ui::ask::Weight;
 
 pub use action_row::ActionRow;
 pub(crate) use editor::store_changes;
@@ -694,32 +696,24 @@ fn confirm_mode_removal(
             &[("keys", &keys_of(&removal.kept))],
         ));
     }
-    let dialog = gtk::AlertDialog::builder()
-        .message(trf(
-            msg!("Remove the mode \u{201c}{mode}\u{201d}?"),
-            &[("mode", &mode)],
-        ))
-        .detail(detail)
-        .buttons([tr(msg!("Cancel")), tr(msg!("Remove"))])
-        .cancel_button(0)
-        .default_button(0)
-        .modal(true)
-        .build();
-    let window = button.root().and_downcast::<gtk::Window>();
     let mode = mode.to_owned();
-    dialog.choose(
-        window.as_ref(),
-        gio::Cancellable::NONE,
+    confirm(
+        window_of(button).as_ref(),
+        (
+            &trf(
+                msg!("Remove the mode \u{201c}{mode}\u{201d}?"),
+                &[("mode", &mode)],
+            ),
+            &detail,
+        ),
+        tr(msg!("Remove")),
+        Weight::Removes,
         glib::clone!(
             #[weak]
             model,
-            move |answer| {
-                if answer == Ok(1) {
-                    store(&model, |listing, items| {
-                        modes::remove(listing, items, &mode)
-                    });
-                }
-            }
+            move || store(&model, |listing, items| {
+                modes::remove(listing, items, &mode)
+            })
         ),
     );
 }

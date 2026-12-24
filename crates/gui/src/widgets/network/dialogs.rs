@@ -18,7 +18,9 @@ use sway_things_core::network::{Security, VpnField, check_password, check_ssid};
 
 use crate::i18n::{Msg, msg, tr, trf};
 use crate::style;
+use crate::widgets::dialog::is_confirmed;
 use crate::widgets::message;
+use sway_things_ui::ask::Weight;
 use sway_things_ui::{Busy, Check};
 
 /// The securities the hidden network dialog offers, with their labels.
@@ -599,17 +601,18 @@ pub async fn confirm_forget(name: &str, window: Option<&gtk::Window>) -> bool {
 
 /// Asks whether to remove the VPN `name`.
 pub async fn confirm_remove_vpn(name: &str, window: Option<&gtk::Window>) -> bool {
-    let dialog = gtk::AlertDialog::builder()
-        .message(trf(msg!("Remove VPN “{vpn}”?"), &[("vpn", &name)]))
-        .detail(tr(msg!(
-            "Its settings and keys are removed from this computer for all users"
-        )))
-        .buttons([tr(msg!("Cancel")), tr(msg!("Remove"))])
-        .cancel_button(0)
-        .default_button(0)
-        .modal(true)
-        .build();
-    matches!(dialog.choose_future(window).await, Ok(1))
+    is_confirmed(
+        window,
+        (
+            &trf(msg!("Remove VPN “{vpn}”?"), &[("vpn", &name)]),
+            tr(msg!(
+                "Its settings and keys are removed from this computer for all users"
+            )),
+        ),
+        tr(msg!("Remove")),
+        Weight::Removes,
+    )
+    .await
 }
 
 /// A labeled password field for `security` in `content`, with the hint below; both returned.

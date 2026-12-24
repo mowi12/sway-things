@@ -8,7 +8,7 @@ use std::time::Duration;
 
 use gtk::glib;
 use gtk::prelude::*;
-use sway_things_ui::ask::{Question, ask};
+use sway_things_ui::ask::{Question, Weight, ask, choose, tell};
 use sway_things_ui::glyph::Shape;
 use sway_things_ui::number::{Names, number};
 use sway_things_ui::{
@@ -210,9 +210,52 @@ fn question(button: &gtk::Button) {
             text: "You need its key again to connect later",
             cancel: "Cancel",
             action: "Forget",
-            removes: true,
+            weight: Weight::Removes,
         },
         |_| {},
+    );
+}
+
+/// Asks before something that can be done again, but not at once.
+fn careful_question(button: &gtk::Button) {
+    let parent = button.root().and_downcast::<gtk::Window>();
+    ask(
+        parent.as_ref(),
+        Question {
+            title: "Reload sway?",
+            text: "Displays can flicker for a moment, and a mode that is active ends",
+            cancel: "Cancel",
+            action: "Reload",
+            weight: Weight::Careful,
+        },
+        |_| {},
+    );
+}
+
+/// Asks which of several ways it goes on.
+fn choice(button: &gtk::Button) {
+    let parent = button.root().and_downcast::<gtk::Window>();
+    choose(
+        parent.as_ref(),
+        (
+            "These keys belong to “Open Terminal”",
+            "Choose new keys for it, or replace it and leave it without keys",
+        ),
+        &["Replace", "Choose New Keys…"],
+        1,
+        "Cancel",
+        |_| {},
+    );
+}
+
+/// Says something that has no place on a page.
+fn notice(button: &gtk::Button) {
+    let parent = button.root().and_downcast::<gtk::Window>();
+    tell(
+        parent.as_ref(),
+        "Nothing to import",
+        "The file has the same settings as this computer",
+        "Close",
     );
 }
 
@@ -344,9 +387,23 @@ fn fields() -> gtk::Box {
 pub fn page() -> gtk::Box {
     let dialog = gtk::Button::with_label("Forget…");
     dialog.connect_clicked(question);
+    let careful = gtk::Button::with_label("Reload…");
+    careful.connect_clicked(careful_question);
+    let several = gtk::Button::with_label("Save…");
+    several.connect_clicked(choice);
+    let one = gtk::Button::with_label("Import…");
+    one.connect_clicked(notice);
     let opens = card(&[
         row("Phone", "A menu with more actions", "", &menu()),
         row("Office", "A question in a window of its own", "", &dialog),
+        row(
+            "Reload sway",
+            "A question about something that isn't removed",
+            "",
+            &careful,
+        ),
+        row("Shortcut", "A question with several answers", "", &several),
+        row("Settings", "A message without a place on a page", "", &one),
     ]);
     let content = content();
     content.append(&label("Controls", "st-title"));

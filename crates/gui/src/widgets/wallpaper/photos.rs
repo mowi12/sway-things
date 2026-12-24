@@ -23,7 +23,9 @@ use super::images::frame;
 use super::{TILE, Ui, label, row};
 use crate::i18n::{msg, msg_plural, ntrf, tr, trf};
 use crate::style;
+use crate::widgets::dialog::{is_confirmed, window_of};
 use crate::widgets::setting_row::tilde;
+use sway_things_ui::ask::Weight;
 
 /// The parts of the page for the photos.
 pub(super) struct Photos {
@@ -471,21 +473,21 @@ impl Ui {
         let Some((index, folder)) = self.photos.source.clone() else {
             return;
         };
-        let dialog = gtk::AlertDialog::builder()
-            .message(tr(msg!("Remove the downloaded photos?")))
-            .detail(trf(
-                msg!("“Download” brings them back to {folder}."),
-                &[("folder", &tilde(&folder))],
-            ))
-            .buttons([tr(msg!("Cancel")), tr(msg!("Remove"))])
-            .cancel_button(0)
-            .default_button(0)
-            .modal(true)
-            .build();
-        let window = self.body.root().and_downcast::<gtk::Window>();
+        let window = window_of(&self.body);
         let weak = Rc::downgrade(self);
         glib::spawn_future_local(async move {
-            if dialog.choose_future(window.as_ref()).await != Ok(1) {
+            let detail = trf(
+                msg!("“Download” brings them back to {folder}."),
+                &[("folder", &tilde(&folder))],
+            );
+            let is_yes = is_confirmed(
+                window.as_ref(),
+                (tr(msg!("Remove the downloaded photos?")), &detail),
+                tr(msg!("Remove")),
+                Weight::Removes,
+            )
+            .await;
+            if !is_yes {
                 return;
             }
             let removed = gio::spawn_blocking(move || photos::remove(&index, &folder)).await;

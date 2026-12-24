@@ -21,8 +21,10 @@ use super::Section;
 use crate::i18n::{Msg, msg, msg_plural, ntrf, tr, trf};
 use crate::model::Model;
 use crate::style;
+use crate::widgets::dialog::{confirm, tell};
 use crate::widgets::list::list_row;
 use sway_things_ui::Busy;
+use sway_things_ui::ask::Weight;
 
 /// The question before a restore; outside `glib::clone!`, which xgettext skips.
 const RESTORE_QUESTION: Msg = msg!("Restore the settings of {time}?");
@@ -400,19 +402,13 @@ fn changes_detail(lines: &[String], keys: &[ChangedKey]) -> String {
 
 /// Asks `question` with `detail` over `window`, and calls `yes` if the user picks `accept`.
 fn ask(window: &gtk::Window, question: &str, detail: &str, accept: &str, yes: impl Fn() + 'static) {
-    let dialog = gtk::AlertDialog::builder()
-        .message(question)
-        .detail(detail)
-        .buttons([tr(msg!("Cancel")), accept])
-        .cancel_button(0)
-        .default_button(0)
-        .modal(true)
-        .build();
-    dialog.choose(Some(window), gio::Cancellable::NONE, move |answer| {
-        if answer == Ok(1) {
-            yes();
-        }
-    });
+    confirm(
+        Some(window),
+        (question, detail),
+        accept,
+        Weight::Careful,
+        yes,
+    );
 }
 
 /// Asks where to export the settings, and writes them there.
@@ -550,12 +546,7 @@ fn confirm_import(window: &gtk::Window, model: &Model, text: String) {
         ));
     }
     if keys.is_empty() {
-        let dialog = gtk::AlertDialog::builder()
-            .message(tr(msg!("Nothing to import")))
-            .detail(detail)
-            .modal(true)
-            .build();
-        dialog.show(Some(window));
+        tell(Some(window), tr(msg!("Nothing to import")), &detail);
         return;
     }
     let weak = model.downgrade();

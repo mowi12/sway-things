@@ -43,6 +43,7 @@ use crate::model::Model;
 use crate::style;
 use crate::widgets::message;
 use sway_things_ui::Check;
+use sway_things_ui::ask::choose;
 
 /// The most keys the dialog lists as in use with the modifiers held.
 const MAX_TAKEN: usize = 48;
@@ -139,7 +140,7 @@ struct Question {
     /// What it does, in words.
     what: String,
     /// Closes the question when it is answered another way.
-    open: gtk::gio::Cancellable,
+    open: gtk::Window,
 }
 
 /// The dialog's widgets and what it edits.
@@ -647,7 +648,7 @@ impl Editor {
         self.window.connect_close_request(move |_| {
             editor.listen(false);
             if let Some(question) = editor.take_question() {
-                question.open.cancel();
+                question.open.close();
             }
             glib::Propagation::Proceed
         });
@@ -1189,37 +1190,34 @@ impl Editor {
     /// Asks what happens to `old`, which does `what` and has the keys; `setting` holds its keys
     /// if it is a binding of another page's setting.
     fn ask(&self, old: Line, setting: Option<&'static str>, what: &str) {
-        let open = gtk::gio::Cancellable::new();
+        let title = trf(
+            msg!("These keys belong to \u{201c}{what}\u{201d}"),
+            &[("what", &what)],
+        );
+        let text = tr(msg!(
+            "Choose new keys for it, or replace it and leave it without keys"
+        ));
+        let answers = [tr(msg!("Replace")), tr(msg!("Choose New Keys…"))];
+        let editor = self.clone();
+        let open = choose(
+            Some(&self.window),
+            (&title, text),
+            &answers,
+            1,
+            tr(msg!("Cancel")),
+            move |answer| {
+                editor.answer(match answer {
+                    Some(0) => Answer::Replace,
+                    Some(1) => Answer::NewKeys,
+                    _ => Answer::Cancel,
+                });
+            },
+        );
         self.state.borrow_mut().question = Some(Question {
             old,
             setting,
             what: what.to_owned(),
-            open: open.clone(),
-        });
-        let dialog = gtk::AlertDialog::builder()
-            .message(trf(
-                msg!("These keys belong to \u{201c}{what}\u{201d}"),
-                &[("what", &what)],
-            ))
-            .detail(tr(msg!(
-                "Choose new keys for it, or replace it and leave it without keys"
-            )))
-            .buttons([
-                tr(msg!("Cancel")),
-                tr(msg!("Replace")),
-                tr(msg!("Choose New Keys…")),
-            ])
-            .cancel_button(0)
-            .default_button(2)
-            .modal(true)
-            .build();
-        let editor = self.clone();
-        dialog.choose(Some(&self.window), Some(&open), move |answer| {
-            editor.answer(match answer {
-                Ok(1) => Answer::Replace,
-                Ok(2) => Answer::NewKeys,
-                _ => Answer::Cancel,
-            });
+            open,
         });
     }
 
@@ -1233,7 +1231,7 @@ impl Editor {
         let Some(question) = self.take_question() else {
             return;
         };
-        question.open.cancel();
+        question.open.close();
         if answer == Answer::Cancel {
             return;
         }

@@ -19,10 +19,12 @@
 //! gives its control the keyboard focus and tints it with the accent for a moment.
 
 use super::Services;
+use crate::widgets::dialog::{confirm, window_of};
 use std::cell::{Cell, RefCell};
 use std::collections::BTreeSet;
 use std::rc::Rc;
 use std::time::Duration;
+use sway_things_ui::ask::Weight;
 
 use gtk::glib;
 use gtk::prelude::*;
@@ -1022,33 +1024,25 @@ fn confirm_page_reset(button: &gtk::Button, model: &Model, page: Page) {
         );
         detail = format!("{detail}\n\n{kept_note}");
     }
-    let dialog = gtk::AlertDialog::builder()
-        .message(ntrf(
-            msg_plural!(
-                "Reset {count} stored value of {page}?",
-                "Reset {count} stored values of {page}?"
+    confirm(
+        window_of(button).as_ref(),
+        (
+            &ntrf(
+                msg_plural!(
+                    "Reset {count} stored value of {page}?",
+                    "Reset {count} stored values of {page}?"
+                ),
+                removed,
+                &[("count", &removed), ("page", &tr(page.title()))],
             ),
-            removed,
-            &[("count", &removed), ("page", &tr(page.title()))],
-        ))
-        .detail(detail)
-        .buttons([tr(msg!("Cancel")), tr(msg!("Reset"))])
-        .cancel_button(0)
-        .default_button(0)
-        .modal(true)
-        .build();
-    let window = button.root().and_downcast::<gtk::Window>();
-    dialog.choose(
-        window.as_ref(),
-        gtk::gio::Cancellable::NONE,
+            &detail,
+        ),
+        tr(msg!("Reset")),
+        Weight::Removes,
         glib::clone!(
             #[weak]
             model,
-            move |answer| {
-                if answer == Ok(1) {
-                    model.reset_page(page);
-                }
-            }
+            move || model.reset_page(page)
         ),
     );
 }
