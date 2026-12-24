@@ -55,6 +55,7 @@ impl Matched {
     pub(super) fn new(model: &Model, before: Rc<RefCell<Option<Step>>>, note: Note) -> Rc<Self> {
         let root = gtk::Box::new(gtk::Orientation::Vertical, 6);
         root.add_css_class("st-window-match");
+        root.set_margin_top(12);
         let head = gtk::Box::new(gtk::Orientation::Horizontal, 8);
         let title = gtk::Label::new(Some(tr(msg!("From the wallpaper"))));
         title.add_css_class("heading");

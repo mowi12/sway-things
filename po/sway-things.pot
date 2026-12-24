@@ -12878,8 +12878,8 @@ msgstr ""
 
 #: crates/gui/src/widgets/bar/dialog.rs
 msgid ""
-"Shows what a program or script of yours prints. Waybar runs it; Sway Things "
-"runs it only when you press Test."
+"Shows what a program or script of yours prints. Waybar runs it. In Sway "
+"Things it runs only when you press “Test”."
 msgstr ""
 
 #: crates/gui/src/widgets/bar/dialog.rs
@@ -13954,7 +13954,7 @@ msgid "Import as Starting Point…"
 msgstr ""
 
 #: crates/gui/src/widgets/bar/status.rs
-msgid "Reads your config; changes nothing in it"
+msgid "Reads your config and changes nothing in it"
 msgstr ""
 
 #: crates/gui/src/widgets/bar/takeover.rs
@@ -18575,12 +18575,12 @@ msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/mod.rs
 #, rust-format
-msgid "Changed here; your config binds {was} to {command} at {place}"
+msgid "Changed here. Your config binds {was} to {command} at {place}"
 msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/mod.rs
 #, rust-format
-msgid "Removed here; your config binds it at {place}"
+msgid "Removed here. Your config binds it at {place}"
 msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/mod.rs

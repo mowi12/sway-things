@@ -455,8 +455,6 @@ fn preview_row() -> (gtk::Box, Vec<gtk::Label>) {
     let root = gtk::Box::new(gtk::Orientation::Vertical, 6);
     root.set_margin_top(10);
     root.set_margin_bottom(10);
-    root.set_margin_start(12);
-    root.set_margin_end(12);
     let title = gtk::Label::new(Some(tr(msg!("Preview"))));
     title.set_xalign(0.0);
     title.add_css_class("st-row-title");

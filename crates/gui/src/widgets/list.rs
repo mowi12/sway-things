@@ -110,8 +110,15 @@ pub fn row(title: &gtk::Label, subtitle: &gtk::Label, controls: &[&gtk::Widget])
         label.set_xalign(0.0);
         label.set_ellipsize(gtk::pango::EllipsizeMode::End);
     }
+    // A title alone stands in the middle of its row.
+    subtitle
+        .bind_property("label", subtitle, "visible")
+        .transform_to(|_, text: String| Some(!text.is_empty()))
+        .sync_create()
+        .build();
     let text = gtk::Box::new(gtk::Orientation::Vertical, 2);
     text.set_hexpand(true);
+    text.set_valign(gtk::Align::Center);
     text.append(title);
     text.append(subtitle);
     let line = gtk::Box::new(gtk::Orientation::Horizontal, 12);

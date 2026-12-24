@@ -81,7 +81,7 @@ click away in the binding's dialog.
     shows in the line below the keys, with an error sign;
   - _Details_, collapsed: the command (monospace, selectable), its options in words (_also on the lock screen_, _the
     same key in every layout_, _by keycode_, _on release_), _Defined in_ with the file and line and _Open in Editor_,
-    and what Sway Things made of it (_Added here_, _Changed here; your config binds …_, _Removed here_). For a binding
+    and what Sway Things made of it (_Added here_, _Changed here. Your config binds …_, _Removed here_). For a binding
     of the user's, a note says their config stays as it is;
   - the buttons: _Remove_ and _Back to Your Config's Binding_ at the start, _Cancel_ and _Save_ at the end. Enter saves,
     Esc closes (while the field listens, Esc only stops it). The change applies at once, without a reload.
@@ -249,10 +249,10 @@ settings go into files of Sway Things in the daemon's own format (see
 - **Position**, **Colors** (the daemon's own, like the focused window of the Windows page with its border as the accent,
   or custom) and **Blur behind notifications** (SwayFX) are shared by the daemons. Then a section per daemon: _mako_
   (width, maximum height, how many at once, timeouts with one for critical notifications, grouping, icons, font, border,
-  corners) and _swaync Notifications_ and _swaync Control Center_ (width, timeouts for normal, unimportant and
-  critical ones, grouping, the style with the _Frosted glass_ preset, corners, the panel's size, its widgets and the
-  buttons of its button grid, and its other options as JSON). Only the sections of the daemon the page is about show:
-  the one that runs, else the one chosen to start; all while neither is known.
+  corners) and _swaync Notifications_ and _swaync Control Center_ (width, timeouts for normal, unimportant and critical
+  ones, grouping, the style with the _Frosted glass_ preset, corners, the panel's size, its widgets and the buttons of
+  its button grid, and its other options as JSON). Only the sections of the daemon the page is about show: the one that
+  runs, else the one chosen to start; all while neither is known.
 - **Shortcuts:** _Shortcut for Do Not Disturb_ and, for swaync, _Shortcut for the notification panel_ end the first
   section. Each shows the keys of the binding that does it, hand-written ones included, and opens the shortcut dialog
   with that binding (_Change…_, or _Show…_ for one that can't be changed here) or a new one with its action chosen (_Set
