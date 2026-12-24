@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-24 18:25+0100\n"
+"POT-Creation-Date: 2026-12-24 18:26+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -654,7 +654,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. TRANSLATORS: Shown while a wallpaper photo is downloaded, e.g. "3/11 Lake".
-#: crates/cli/src/wallpaper.rs crates/gui/src/widgets/wallpaper/photos.rs
+#: crates/cli/src/wallpaper.rs
 #, rust-format
 msgid "{number}/{count} {title}"
 msgstr ""
@@ -14467,8 +14467,9 @@ msgid "Looking for external displays…"
 msgstr ""
 
 #: crates/gui/src/widgets/brightness.rs crates/gui/src/widgets/power/mod.rs
+#: crates/gui/src/widgets/printers/scan.rs
 #: crates/gui/src/widgets/printers/supplies.rs
-#: crates/gui/src/widgets/sound/volume.rs
+#: crates/gui/src/widgets/sound/mod.rs crates/gui/src/widgets/sound/volume.rs
 #, rust-format
 msgid "{percent} %"
 msgstr ""
@@ -17665,7 +17666,7 @@ msgstr ""
 
 #: crates/gui/src/widgets/printers/scan.rs
 #, rust-format
-msgid "Scanning page {page}… {percent} %"
+msgid "Scanning page {page}…"
 msgstr ""
 
 #: crates/gui/src/widgets/printers/scan.rs
@@ -19201,6 +19202,12 @@ msgstr[1] ""
 
 #: crates/gui/src/widgets/wallpaper/photos.rs
 msgid "The other photos are kept. “Download” tries the missing ones again."
+msgstr ""
+
+#. TRANSLATORS: The photo that is downloaded now, such as "3 of 11".
+#: crates/gui/src/widgets/wallpaper/photos.rs
+#, rust-format
+msgid "{number} of {count}"
 msgstr ""
 
 #: crates/gui/src/widgets/wallpaper/photos.rs

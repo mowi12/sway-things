@@ -110,7 +110,7 @@ mod imp {
         pub(super) output: Side,
         pub(super) input: Side,
         pub meter_row: gtk::ListBoxRow,
-        pub meter: gtk::LevelBar,
+        pub meter: OnceCell<sway_things_ui::Meter>,
         /// The input measured and the connection it was measured on, the meter, and the task
         /// showing its levels.
         pub metering: RefCell<Option<super::Metering>>,
@@ -267,8 +267,8 @@ impl SoundPage {
     }
 
     /// The level meter of the input, for tests.
-    pub fn meter(&self) -> &gtk::LevelBar {
-        &self.imp().meter
+    pub fn meter(&self) -> &sway_things_ui::Meter {
+        self.imp().meter.get_or_init(sway_things_ui::Meter::bare)
     }
 
     /// The name and detail of each app row, in order; for tests.
@@ -328,18 +328,17 @@ impl SoundPage {
 
         self.build_side(true);
         self.build_side(false);
-        imp.meter.set_min_value(0.0);
-        imp.meter.set_max_value(1.0);
-        imp.meter.set_hexpand(true);
-        imp.meter.set_valign(gtk::Align::Center);
-        imp.meter
-            .update_property(&[gtk::accessible::Property::Label(tr(msg!("Input level")))]);
+        let meter = self.meter();
+        meter.set_hexpand(true);
+        meter.set_size_request(120, -1);
+        meter.set_valign(gtk::Align::Center);
+        meter.update_property(&[gtk::accessible::Property::Label(tr(msg!("Input level")))]);
         let meter_hint = gtk::Label::new(Some(tr(msg!("Speak to test the microphone"))));
         meter_hint.add_css_class(style::DIM);
         imp.meter_row.set_child(Some(&row(
             &gtk::Label::new(Some(tr(msg!("Input level")))),
             &meter_hint,
-            &[imp.meter.upcast_ref()],
+            &[meter.upcast_ref()],
         )));
         plain_row(&imp.meter_row);
         imp.input.list.append(&imp.meter_row);
@@ -721,7 +720,7 @@ impl SoundPage {
         if let Some((_, _, task)) = imp.metering.take() {
             task.abort();
         }
-        imp.meter.set_value(0.0);
+        show_level(self.meter(), 0.0);
         let Some((sound, key)) = wanted else {
             return;
         };
@@ -729,18 +728,27 @@ impl SoundPage {
             return;
         };
         let mut levels = meter.levels();
-        let bar = imp.meter.downgrade();
+        let bar = self.meter().downgrade();
         let task = glib::spawn_future_local(async move {
             while let Some(level) = levels.next().await {
                 let Some(bar) = bar.upgrade() else {
                     return;
                 };
                 // The square root shows quiet speech, which peaks far below full scale.
-                bar.set_value(level.sqrt());
+                show_level(&bar, level.sqrt());
             }
         });
         imp.metering.replace(Some((key, meter, task)));
     }
+}
+
+/// Shows the `level` of the input, from 0 to 1.
+fn show_level(meter: &sway_things_ui::Meter, level: f64) {
+    let percent = trf(
+        msg!("{percent} %"),
+        &[("percent", &(level * 100.0).round())],
+    );
+    meter.set(level, &percent);
 }
 
 /// Reads the snapshot of `sound` and shows it on the page; `false` once the page is gone.

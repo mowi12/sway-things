@@ -164,7 +164,7 @@ pub(crate) fn check_power_battery() -> Outcome {
     let has = |wanted: &str| section.texts().iter().any(|text| text == wanted);
     ensure(
         run_until(Duration::from_secs(10), || {
-            has("62 % · On battery · 1 h 30 min left")
+            has("62 %") && has("On battery · 1 h 30 min left")
         }),
         &format!("  the charge: {:?}", section.texts()),
     )?;
@@ -192,7 +192,7 @@ pub(crate) fn check_power_battery() -> Outcome {
     .map_err(|error| format!("  {error}"))?;
     ensure(
         run_until(Duration::from_secs(5), || {
-            has("80 % · Plugged in, not charging")
+            has("80 %") && has("Plugged in, not charging")
         }),
         &format!("  the charge after a change: {:?}", section.texts()),
     )?;

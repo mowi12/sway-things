@@ -105,6 +105,10 @@ mod imp {
             let top = (height - thick) / 2;
             put(self.line.upcast_ref(), 0, top, width, thick);
             put(self.fill.upcast_ref(), 0, top, start + tag / 2, thick);
+            if !self.tag.is_visible() {
+                self.fill.set_child_visible(start > 0);
+                return;
+            }
             put(self.tag.upcast_ref(), start, 0, tag, height);
         }
 
@@ -123,6 +127,11 @@ mod imp {
                 self.fill.upcast_ref(),
                 self.tag.upcast_ref(),
             ]
+        }
+
+        /// How much of it is filled once it rests.
+        pub fn target(&self) -> f64 {
+            self.way.get().target()
         }
 
         pub fn set(&self, fraction: f64) {
@@ -175,6 +184,20 @@ impl Meter {
             gtk::accessible::Property::ValueMax(1.0),
         ]);
         meter
+    }
+
+    /// A line without a tag, for a level that changes all the time, such as that of a microphone:
+    /// nobody could read its number. In CSS it is `.bare`.
+    pub fn bare() -> Self {
+        let meter = Self::new();
+        meter.add_css_class("bare");
+        meter.imp().tag.set_visible(false);
+        meter
+    }
+
+    /// How much of it is filled, from 0 to 1.
+    pub fn fraction(&self) -> f64 {
+        self.imp().target()
     }
 
     /// Shows that `fraction` (0 to 1) of it is filled, which `text` says in words.

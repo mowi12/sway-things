@@ -29,21 +29,9 @@ why = "GTK's own part in the colors of the look. The component takes its place w
 
 [[violation]]
 rule = "R8-components"
-from = "gui::widgets::power"
-to = "gtk::LevelBar"
-why = "GTK's own part in the colors of the look. The component takes its place with the other controls (#645)"
-
-[[violation]]
-rule = "R8-components"
 from = "gui::widgets::printers::scan"
 to = "gtk::Expander"
 why = "GTK's own part in the colors of the look. The component takes its place with the rows and sections (#647)"
-
-[[violation]]
-rule = "R8-components"
-from = "gui::widgets::printers::scan"
-to = "gtk::ProgressBar"
-why = "GTK's own part in the colors of the look. The component takes its place with the other controls (#645)"
 
 [[violation]]
 rule = "R8-components"
@@ -83,18 +71,6 @@ why = "GTK's own part in the colors of the look. The component takes its place w
 
 [[violation]]
 rule = "R8-components"
-from = "gui::widgets::sound"
-to = "gtk::LevelBar"
-why = "GTK's own part in the colors of the look. The component takes its place with the other controls (#645)"
-
-[[violation]]
-rule = "R8-components"
-from = "gui::widgets::sound::imp"
-to = "gtk::LevelBar"
-why = "GTK's own part in the colors of the look. The component takes its place with the other controls (#645)"
-
-[[violation]]
-rule = "R8-components"
 from = "gui::widgets::toast"
 to = "gtk::Revealer"
 why = "GTK's own part in the colors of the look. The component takes its place with the rows and sections (#647)"
@@ -115,12 +91,6 @@ why = "GTK's own part in the colors of the look. The component takes its place w
 rule = "R8-components"
 from = "gui::widgets::wallpaper::colors"
 to = "gtk::ColorDialog"
-why = "GTK's own part in the colors of the look. The component takes its place with the other controls (#645)"
-
-[[violation]]
-rule = "R8-components"
-from = "gui::widgets::wallpaper::photos"
-to = "gtk::ProgressBar"
 why = "GTK's own part in the colors of the look. The component takes its place with the other controls (#645)"
 
 [[violation]]

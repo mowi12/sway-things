@@ -332,6 +332,22 @@ fn download(meter: &Meter) {
     });
 }
 
+/// Shows a made-up voice on `meter`.
+fn speak(meter: &Meter) {
+    let tick = Cell::new(0_u32);
+    meter.set(0.3, "");
+    let meter = meter.downgrade();
+    glib::timeout_add_local(Duration::from_millis(100), move || {
+        let Some(meter) = meter.upgrade() else {
+            return glib::ControlFlow::Break;
+        };
+        let at = f64::from(tick.replace(tick.get().wrapping_add(1)));
+        let loud = (at * 0.9).sin().abs() * (at * 0.13).sin().max(0.0);
+        meter.set(loud * 0.8, "");
+        glib::ControlFlow::Continue
+    });
+}
+
 fn bars() -> gtk::Box {
     let [photos, black, cyan] = [(); 3].map(|()| {
         let meter = Meter::new();
@@ -342,10 +358,19 @@ fn bars() -> gtk::Box {
     black.set(0.7, "70 %");
     cyan.set(0.1, "10 %, almost empty");
     cyan.add_css_class("low");
+    let voice = Meter::bare();
+    voice.set_width_request(260);
+    speak(&voice);
     card(&[
         row("Downloading photos", "", "", &photos),
         row("Black toner", "", "", &black),
         row("Cyan toner", "", "", &cyan),
+        row(
+            "Microphone",
+            "Too fast to read, so it has no number",
+            "",
+            &voice,
+        ),
     ])
 }
 

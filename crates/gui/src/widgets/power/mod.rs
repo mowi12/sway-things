@@ -22,7 +22,7 @@ use sway_things_core::power::{
     Battery, Bus, Error, PowerProfiles, Profile, Profiles, State, Upower,
 };
 use sway_things_core::registry::{Registry, Value};
-use sway_things_ui::{Segments, Switch};
+use sway_things_ui::{Meter, Segments, Switch};
 
 use self::idle::IdleSection;
 use self::lock_screen::LockScreenSection;
@@ -614,11 +614,14 @@ impl Drop for BatteryInner {
     }
 }
 
+/// From how many percent on a battery is almost empty.
+const LOW: u8 = 10;
+
 /// The widgets of one battery, updated in place, so the switch keeps its focus.
 struct BatteryView {
     root: gtk::Box,
     charge: gtk::Label,
-    level: gtk::LevelBar,
+    level: Meter,
     health_row: gtk::ListBoxRow,
     health: gtk::Label,
     limit_row: gtk::ListBoxRow,
@@ -721,9 +724,9 @@ impl BatterySection {
         root.append(&list);
 
         let charge = subtitle();
-        let level = gtk::LevelBar::for_interval(0.0, 100.0);
+        let level = Meter::new();
         level.set_valign(gtk::Align::Center);
-        level.set_size_request(120, -1);
+        level.set_size_request(160, -1);
         level.update_property(&[gtk::accessible::Property::Label(tr(msg!("Charge")))]);
         list.append(&list_row(&row(
             &gtk::Label::new(Some(tr(msg!("Charge")))),
@@ -851,12 +854,17 @@ impl BatteryView {
             }),
             _ => None,
         };
-        let parts: Vec<String> = [Some(percent), Some(state.to_owned()), left]
+        let parts: Vec<String> = [Some(state.to_owned()), left]
             .into_iter()
             .flatten()
             .collect();
         self.charge.set_text(&parts.join(" · "));
-        self.level.set_value(f64::from(battery.percent));
+        self.level.set(f64::from(battery.percent) / 100.0, &percent);
+        if battery.percent <= LOW && battery.state == State::Discharging {
+            self.level.add_css_class("low");
+        } else {
+            self.level.remove_css_class("low");
+        }
 
         let mut health = Vec::new();
         if let Some(percent) = battery.health {

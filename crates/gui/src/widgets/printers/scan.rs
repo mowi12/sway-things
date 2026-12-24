@@ -31,6 +31,7 @@ use sway_things_core::scanners::{
 use crate::i18n::{Msg, msg, msg_plural, ntrf, tr, trf, trf_rich};
 use crate::style;
 use crate::widgets::message;
+use sway_things_ui::Meter;
 
 // Messages used inside `glib::clone!` blocks, which xgettext can't look into: they are marked
 // out here.
@@ -122,7 +123,7 @@ struct Parts {
     writes_png: Cell<bool>,
     /// What is going on: reading the options, scanning page 2, saved.
     status: gtk::Label,
-    progress: gtk::ProgressBar,
+    progress: Meter,
     error: gtk::Label,
     details: gtk::Expander,
     details_text: gtk::Label,
@@ -220,7 +221,7 @@ impl ScanDialog {
         let status = gtk::Label::new(None);
         crate::widgets::text::wrap(&status);
         status.set_max_width_chars(36);
-        let progress = gtk::ProgressBar::new();
+        let progress = Meter::new();
         progress.set_visible(false);
         let error = crate::widgets::text::wrapped("");
         error.set_max_width_chars(36);
@@ -723,7 +724,7 @@ impl ScanDialog {
             }
         };
         parts.running.replace(Some(scan.canceler()));
-        parts.progress.set_fraction(0.0);
+        show_percent(&parts.progress, 0.0);
         parts.progress.set_visible(true);
         parts.status.set_text(tr(if preview {
             msg!("Previewing…")
@@ -744,11 +745,11 @@ impl ScanDialog {
                     match progress {
                         Progress::Page(page) => page_now.set(page),
                         Progress::Percent(percent) => {
-                            parts.progress.set_fraction(percent / 100.0);
+                            show_percent(&parts.progress, percent);
                             if !preview {
                                 parts.status.set_text(&trf(
-                                    msg!("Scanning page {page}… {percent} %"),
-                                    &[("page", &page_now.get()), ("percent", &percent.round())],
+                                    msg!("Scanning page {page}…"),
+                                    &[("page", &page_now.get())],
                                 ));
                             }
                         }
@@ -1134,4 +1135,10 @@ fn source_label(value: &str, kind: SourceKind) -> String {
         SourceKind::FeederDuplex => tr(msg!("Document feeder, both sides")).to_owned(),
         SourceKind::Other => value.to_owned(),
     }
+}
+
+/// Shows on `progress` that `percent` of a page are scanned.
+fn show_percent(progress: &Meter, percent: f64) {
+    let text = trf(msg!("{percent} %"), &[("percent", &percent.round())]);
+    progress.set(percent / 100.0, &text);
 }

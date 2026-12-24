@@ -25,6 +25,7 @@ use crate::i18n::{msg, msg_plural, ntrf, tr, trf};
 use crate::style;
 use crate::widgets::dialog::{is_confirmed, window_of};
 use crate::widgets::setting_row::tilde;
+use sway_things_ui::Meter;
 use sway_things_ui::ask::Weight;
 
 /// The parts of the page for the photos.
@@ -34,7 +35,7 @@ pub(super) struct Photos {
     pub(super) panel: gtk::Box,
     detail: gtk::Label,
     activity: gtk::Box,
-    progress: gtk::ProgressBar,
+    progress: Meter,
     status: gtk::Label,
     download: gtk::Button,
     remove: gtk::Button,
@@ -69,8 +70,7 @@ impl Photos {
         panel.set_visible(false);
         let detail = label(style::DIM);
         let activity = gtk::Box::new(gtk::Orientation::Vertical, 8);
-        let progress = gtk::ProgressBar::new();
-        progress.set_show_text(true);
+        let progress = Meter::new();
         let status = label(style::DIM);
         let download = gtk::Button::with_label(tr(msg!("Download")));
         download.add_css_class("suggested-action");
@@ -341,7 +341,7 @@ impl Ui {
                 .status
                 .set_text(&format!("{}\n{retry}", lines.join("\n")));
         }
-        photos.status.set_visible(failed);
+        photos.status.set_visible(busy || failed);
         photos.progress.set_visible(busy);
         photos.activity.set_visible(busy || failed);
     }
@@ -422,16 +422,13 @@ impl Ui {
         let progress = &self.photos.progress;
         let count = missing.len();
         for (number, photo) in missing.into_iter().enumerate() {
-            progress.set_fraction(fraction(number, count));
-            progress.set_text(Some(&trf(
-                // TRANSLATORS: Shown while a wallpaper photo is downloaded, e.g. "3/11 Lake".
-                msg!("{number}/{count} {title}"),
-                &[
-                    ("number", &(number + 1)),
-                    ("count", &count),
-                    ("title", &photo.title),
-                ],
-            )));
+            let text = trf(
+                // TRANSLATORS: The photo that is downloaded now, such as "3 of 11".
+                msg!("{number} of {count}"),
+                &[("number", &(number + 1)), ("count", &count)],
+            );
+            progress.set(fraction(number, count), &text);
+            self.photos.status.set_text(&photo.title);
             let result = {
                 let (index, folder, curl, photo) = (
                     index.clone(),
