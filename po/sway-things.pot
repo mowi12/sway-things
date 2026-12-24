@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-24 21:10+0100\n"
+"POT-Creation-Date: 2026-12-24 21:11+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -5144,23 +5144,20 @@ msgstr ""
 msgid "Islands"
 msgstr ""
 
-#: crates/core/src/registry/bar.rs crates/core/src/registry/page.rs
-msgid "Bar"
+#: crates/core/src/registry/bar.rs crates/gui/src/widgets/bar/dialog.rs
+msgid "Items"
 msgstr ""
 
-#: crates/core/src/registry/bar.rs crates/core/src/registry/workspaces.rs
-#: crates/gui/src/widgets/page_view.rs
-msgid "Placement"
+#: crates/core/src/registry/bar.rs
+msgid "Size & Position"
 msgstr ""
 
 #: crates/core/src/registry/bar.rs crates/core/src/registry/lock_screen.rs
 msgid "Look"
 msgstr ""
 
-#: crates/core/src/registry/bar.rs crates/core/src/registry/notifications.rs
-#: crates/core/src/registry/windows.rs crates/gui/src/widgets/printers/scan.rs
-#: crates/gui/src/widgets/wallpaper/mod.rs
-msgid "Colors"
+#: crates/core/src/registry/bar.rs
+msgid "Margins"
 msgstr ""
 
 #: crates/core/src/registry/bar.rs crates/core/src/registry/windows.rs
@@ -5174,10 +5171,6 @@ msgstr ""
 #: crates/core/src/registry/bar.rs crates/core/src/registry/behavior.rs
 #: crates/core/src/registry/windows.rs
 msgid "floating"
-msgstr ""
-
-#: crates/core/src/registry/bar.rs crates/gui/src/widgets/bar/dialog.rs
-msgid "Items"
 msgstr ""
 
 #: crates/core/src/registry/bar.rs
@@ -5312,108 +5305,6 @@ msgstr ""
 msgid "take over"
 msgstr ""
 
-#: crates/core/src/registry/bar.rs crates/core/src/registry/notifications.rs
-#: crates/core/src/registry/output.rs
-msgid "Position"
-msgstr ""
-
-#: crates/core/src/registry/bar.rs crates/core/src/registry/behavior.rs
-msgid "edge"
-msgstr ""
-
-#: crates/core/src/registry/bar.rs crates/core/src/registry/notifications.rs
-msgid "top"
-msgstr ""
-
-#: crates/core/src/registry/bar.rs crates/core/src/registry/notifications.rs
-msgid "bottom"
-msgstr ""
-
-#: crates/core/src/registry/bar.rs crates/core/src/registry/behavior.rs
-msgid "vertical"
-msgstr ""
-
-#: crates/core/src/registry/bar.rs
-msgid "Show the bar"
-msgstr ""
-
-#: crates/core/src/registry/bar.rs
-msgid ""
-"While a key is held, the bar lies over the windows. Otherwise, it leaves "
-"them the whole display."
-msgstr ""
-
-#: crates/core/src/registry/bar.rs crates/core/src/registry/cursor.rs
-msgid "hide"
-msgstr ""
-
-#: crates/core/src/registry/bar.rs
-msgid "auto-hide"
-msgstr ""
-
-#: crates/core/src/registry/bar.rs
-msgid "autohide"
-msgstr ""
-
-#: crates/core/src/registry/bar.rs
-msgid "modifier"
-msgstr ""
-
-#: crates/core/src/registry/bar.rs
-msgid "Key that shows it"
-msgstr ""
-
-#: crates/core/src/registry/bar.rs crates/core/src/registry/input.rs
-#: crates/core/src/registry/shortcuts.rs
-msgid "super"
-msgstr ""
-
-#: crates/core/src/registry/bar.rs crates/core/src/registry/input.rs
-msgid "alt"
-msgstr ""
-
-#: crates/core/src/registry/bar.rs crates/core/src/registry/notifications.rs
-msgid "Height"
-msgstr ""
-
-#: crates/core/src/registry/bar.rs
-msgid "0 fits the bar to its items"
-msgstr ""
-
-#: crates/core/src/registry/bar.rs crates/core/src/registry/capture.rs
-#: crates/core/src/registry/lock_screen.rs crates/core/src/registry/output.rs
-msgid "size"
-msgstr ""
-
-#: crates/core/src/registry/bar.rs
-msgid "thickness"
-msgstr ""
-
-#: crates/core/src/registry/bar.rs
-msgid "width"
-msgstr ""
-
-#: crates/core/src/registry/bar.rs crates/core/src/registry/cursor.rs
-#: crates/core/src/registry/look.rs
-msgid "bigger"
-msgstr ""
-
-#: crates/core/src/registry/bar.rs
-msgid "Layer"
-msgstr ""
-
-#: crates/core/src/registry/bar.rs
-msgid "overlay"
-msgstr ""
-
-#: crates/core/src/registry/bar.rs
-msgid "above"
-msgstr ""
-
-#: crates/core/src/registry/bar.rs
-msgid "on top"
-msgstr ""
-
 #: crates/core/src/registry/bar.rs crates/gui/src/widgets/bar/lanes.rs
 msgid "Start"
 msgstr ""
@@ -5429,10 +5320,15 @@ msgstr ""
 msgid "End"
 msgstr ""
 
+#: crates/core/src/registry/bar.rs crates/core/src/registry/notifications.rs
+#: crates/core/src/registry/windows.rs crates/gui/src/widgets/printers/scan.rs
+#: crates/gui/src/widgets/wallpaper/mod.rs
+msgid "Colors"
+msgstr ""
+
 #: crates/core/src/registry/bar.rs
 msgid ""
-"Waybar's own look, the colors of your windows, or colors of your own. The "
-"rows below apply to the last two."
+"The look Waybar comes with, the colors of your windows, or colors of your own"
 msgstr ""
 
 #: crates/core/src/registry/bar.rs crates/core/src/registry/notifications.rs
@@ -5450,6 +5346,57 @@ msgstr ""
 #: crates/core/src/registry/bar.rs crates/core/src/registry/look.rs
 #: crates/core/src/registry/notifications.rs
 msgid "look"
+msgstr ""
+
+#: crates/core/src/registry/bar.rs crates/core/src/registry/lock_screen.rs
+#: crates/core/src/registry/notifications.rs
+#: crates/core/src/registry/wallpaper.rs
+msgid "Background"
+msgstr ""
+
+#: crates/core/src/registry/bar.rs crates/core/src/registry/lock_screen.rs
+#: crates/core/src/registry/notifications.rs
+msgid "Text"
+msgstr ""
+
+#: crates/core/src/registry/bar.rs
+msgid "foreground"
+msgstr ""
+
+#: crates/core/src/registry/bar.rs
+msgid "Under the pointer"
+msgstr ""
+
+#: crates/core/src/registry/bar.rs crates/core/src/registry/behavior.rs
+msgid "hover"
+msgstr ""
+
+#: crates/core/src/registry/bar.rs
+msgid "Focused workspace"
+msgstr ""
+
+#: crates/core/src/registry/bar.rs crates/core/src/registry/windows.rs
+msgid "active"
+msgstr ""
+
+#: crates/core/src/registry/bar.rs crates/core/src/registry/notifications.rs
+msgid "accent"
+msgstr ""
+
+#: crates/core/src/registry/bar.rs
+msgid "Warning"
+msgstr ""
+
+#: crates/core/src/registry/bar.rs
+msgid "A battery running low, a hot CPU"
+msgstr ""
+
+#: crates/core/src/registry/bar.rs
+msgid "Critical"
+msgstr ""
+
+#: crates/core/src/registry/bar.rs
+msgid "Urgent workspace"
 msgstr ""
 
 #: crates/core/src/registry/bar.rs crates/core/src/registry/lock_screen.rs
@@ -5535,10 +5482,6 @@ msgid "Font"
 msgstr ""
 
 #: crates/core/src/registry/bar.rs
-msgid "Also with waybar's own look. The size buttons above set its size."
-msgstr ""
-
-#: crates/core/src/registry/bar.rs
 msgid "The default font"
 msgstr ""
 
@@ -5555,70 +5498,25 @@ msgstr ""
 msgid "text size"
 msgstr ""
 
-#: crates/core/src/registry/bar.rs
-msgid "Blur behind the bar"
-msgstr ""
-
-#: crates/core/src/registry/bar.rs
-msgid ""
-"Blurs what shows through a transparent background, not between islands. Only "
-"with the bar above floating windows."
-msgstr ""
-
-#: crates/core/src/registry/bar.rs crates/core/src/registry/effects.rs
-#: crates/core/src/registry/notifications.rs
-msgid "frosted glass"
-msgstr ""
-
-#: crates/core/src/registry/bar.rs crates/core/src/registry/lock_screen.rs
-#: crates/core/src/registry/notifications.rs
-#: crates/core/src/registry/wallpaper.rs
-msgid "Background"
-msgstr ""
-
-#: crates/core/src/registry/bar.rs crates/core/src/registry/lock_screen.rs
-#: crates/core/src/registry/notifications.rs
-msgid "Text"
-msgstr ""
-
-#: crates/core/src/registry/bar.rs
-msgid "foreground"
-msgstr ""
-
-#: crates/core/src/registry/bar.rs
-msgid "Under the pointer"
+#: crates/core/src/registry/bar.rs crates/core/src/registry/notifications.rs
+#: crates/core/src/registry/output.rs
+msgid "Position"
 msgstr ""
 
 #: crates/core/src/registry/bar.rs crates/core/src/registry/behavior.rs
-msgid "hover"
-msgstr ""
-
-#: crates/core/src/registry/bar.rs
-msgid "Focused workspace"
-msgstr ""
-
-#: crates/core/src/registry/bar.rs crates/core/src/registry/windows.rs
-msgid "active"
+msgid "edge"
 msgstr ""
 
 #: crates/core/src/registry/bar.rs crates/core/src/registry/notifications.rs
-msgid "accent"
+msgid "top"
 msgstr ""
 
-#: crates/core/src/registry/bar.rs
-msgid "Warning"
+#: crates/core/src/registry/bar.rs crates/core/src/registry/notifications.rs
+msgid "bottom"
 msgstr ""
 
-#: crates/core/src/registry/bar.rs
-msgid "A battery running low, a hot CPU"
-msgstr ""
-
-#: crates/core/src/registry/bar.rs
-msgid "Critical"
-msgstr ""
-
-#: crates/core/src/registry/bar.rs
-msgid "Urgent workspace"
+#: crates/core/src/registry/bar.rs crates/core/src/registry/behavior.rs
+msgid "vertical"
 msgstr ""
 
 #. TRANSLATORS: A label of the system details: the displays sway reports.
@@ -5649,6 +5547,75 @@ msgid "output"
 msgstr ""
 
 #: crates/core/src/registry/bar.rs
+msgid "Show the bar"
+msgstr ""
+
+#: crates/core/src/registry/bar.rs
+msgid ""
+"While a key is held, the bar lies over the windows. Otherwise, it leaves "
+"them the whole display."
+msgstr ""
+
+#: crates/core/src/registry/bar.rs crates/core/src/registry/cursor.rs
+msgid "hide"
+msgstr ""
+
+#: crates/core/src/registry/bar.rs
+msgid "auto-hide"
+msgstr ""
+
+#: crates/core/src/registry/bar.rs
+msgid "autohide"
+msgstr ""
+
+#: crates/core/src/registry/bar.rs
+msgid "modifier"
+msgstr ""
+
+#: crates/core/src/registry/bar.rs
+msgid "Key that shows it"
+msgstr ""
+
+#: crates/core/src/registry/bar.rs crates/core/src/registry/input.rs
+#: crates/core/src/registry/shortcuts.rs
+msgid "super"
+msgstr ""
+
+#: crates/core/src/registry/bar.rs crates/core/src/registry/input.rs
+msgid "alt"
+msgstr ""
+
+#: crates/core/src/registry/bar.rs crates/core/src/registry/notifications.rs
+msgid "Height"
+msgstr ""
+
+#: crates/core/src/registry/bar.rs
+msgid "0 fits the bar to its items"
+msgstr ""
+
+#: crates/core/src/registry/bar.rs crates/core/src/registry/capture.rs
+#: crates/core/src/registry/lock_screen.rs crates/core/src/registry/output.rs
+msgid "size"
+msgstr ""
+
+#: crates/core/src/registry/bar.rs
+msgid "thickness"
+msgstr ""
+
+#: crates/core/src/registry/bar.rs
+msgid "width"
+msgstr ""
+
+#: crates/core/src/registry/bar.rs crates/core/src/registry/cursor.rs
+#: crates/core/src/registry/look.rs
+msgid "bigger"
+msgstr ""
+
+#: crates/core/src/registry/bar.rs
+msgid "Space between items"
+msgstr ""
+
+#: crates/core/src/registry/bar.rs
 msgid "Reserve space"
 msgstr ""
 
@@ -5665,6 +5632,37 @@ msgid "overlap"
 msgstr ""
 
 #: crates/core/src/registry/bar.rs
+msgid "Layer"
+msgstr ""
+
+#: crates/core/src/registry/bar.rs
+msgid "overlay"
+msgstr ""
+
+#: crates/core/src/registry/bar.rs
+msgid "above"
+msgstr ""
+
+#: crates/core/src/registry/bar.rs
+msgid "on top"
+msgstr ""
+
+#: crates/core/src/registry/bar.rs
+msgid "Blur behind the bar"
+msgstr ""
+
+#: crates/core/src/registry/bar.rs
+msgid ""
+"Blurs what shows through a transparent background, not between islands. Only "
+"with the bar above floating windows."
+msgstr ""
+
+#: crates/core/src/registry/bar.rs crates/core/src/registry/effects.rs
+#: crates/core/src/registry/notifications.rs
+msgid "frosted glass"
+msgstr ""
+
+#: crates/core/src/registry/bar.rs
 msgid "Margin above"
 msgstr ""
 
@@ -5678,10 +5676,6 @@ msgstr ""
 
 #: crates/core/src/registry/bar.rs
 msgid "Margin left"
-msgstr ""
-
-#: crates/core/src/registry/bar.rs
-msgid "Space between items"
 msgstr ""
 
 #: crates/core/src/registry/bar.rs
@@ -9373,6 +9367,10 @@ msgid "Apps Look & Feel"
 msgstr ""
 
 #: crates/core/src/registry/page.rs
+msgid "Bar"
+msgstr ""
+
+#: crates/core/src/registry/page.rs
 msgid "Window Behavior"
 msgstr ""
 
@@ -10789,6 +10787,10 @@ msgstr ""
 
 #: crates/core/src/registry/workspaces.rs
 msgid "Fixed, as you arrange them"
+msgstr ""
+
+#: crates/core/src/registry/workspaces.rs crates/gui/src/widgets/page_view.rs
+msgid "Placement"
 msgstr ""
 
 #: crates/core/src/registry/workspaces.rs

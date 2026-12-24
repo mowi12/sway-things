@@ -282,7 +282,7 @@ impl Window {
             return;
         };
         if let Some(view) = self.view_of(page) {
-            if let Some(row) = view.row(setting.key()) {
+            if let Some(row) = view.row_or_cause(setting.key()) {
                 view.point_to(&row);
             }
         }

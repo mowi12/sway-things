@@ -771,9 +771,9 @@ window.st-dialog list.st-printer-picker > row {
 }
 
 /* The Bar page */
-/* The preview: the bar on a stand-in for the desktop, a caption and the bar in words */
-st-page .st-bar-preview {
-  margin-bottom: 18px;
+/* The preview: the bar on a stand-in for the desktop, and its caption, which scrolls away */
+st-page .st-bar-caption {
+  margin: 6px 0 18px;
 }
 
 /* The stand-in for the desktop stands for a wallpaper, which is the user's picture and not part
@@ -819,7 +819,7 @@ st-page .st-bar-slice {
 
 /* The card of the bar program, framed like a notice */
 st-page .st-bar-program {
-  margin-bottom: 6px;
+  margin-bottom: 16px;
 }
 
 /* The details of the card: how the bar runs */

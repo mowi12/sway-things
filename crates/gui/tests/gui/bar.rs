@@ -115,6 +115,11 @@ pub(crate) fn check_bar_pages() -> Vec<(String, Outcome)> {
             check_bar_takeover(),
         ),
         (
+            "bar: rows show while they change something, the preview while the page scrolls"
+                .to_owned(),
+            check_bar_rows(),
+        ),
+        (
             "bar: a wide preview pans with a drag and the wheel".to_owned(),
             check_bar_pan(),
         ),
@@ -1656,6 +1661,99 @@ fn controller_named<T: IsA<gtk::EventController> + IsA<gtk::glib::Object>>(
         .filter_map(|controller| controller.downcast::<T>().ok())
         .find(|controller| controller.name().as_deref() == Some(name))
         .ok_or_else(|| format!("  no controller {name}"))
+}
+
+/// A row shows only while its setting changes the bar that is set up, a link to a hidden one goes to
+/// the row that decides it, and the preview stays in view at the end of the page.
+fn check_bar_rows() -> Outcome {
+    use sway_things_core::registry::bar as keys;
+    let choice = |id: &str| Value::Choice(id.to_owned());
+    let fixture = fixture(SWAYFX, "version = 1\n", USERS, true)?;
+    let model = &fixture.model;
+    let window = open(&fixture, Page::Bar)?;
+    let view = page_view(&window).ok_or_else(|| "  no page".to_owned())?;
+    let shown = |key: &str| view.row(key).is_some_and(|row| row.is_mapped());
+    let expect = |when: &str, there: &[&str], gone: &[&str]| -> Outcome {
+        settle(&window)?;
+        for key in there {
+            ensure(shown(key), &format!("  {when}: no row of {key}"))?;
+        }
+        for key in gone {
+            ensure(!shown(key), &format!("  {when}: a row of {key}"))?;
+        }
+        Ok(())
+    };
+    expect(
+        "without a bar",
+        &[keys::LAYER, keys::STATUS_COMMAND, keys::BLUR],
+        &[keys::BACKGROUND, keys::MODIFIER],
+    )?;
+    model.set(keys::BACKEND, None, choice("waybar"));
+    expect(
+        "Waybar's own look",
+        &[keys::LAYER, keys::FONT, keys::BLUR, keys::SPACING],
+        &[
+            keys::BACKGROUND,
+            keys::RADIUS,
+            keys::MODIFIER,
+            keys::EXTRA_CSS_ON,
+            keys::STATUS_COMMAND,
+        ],
+    )?;
+    let link = |key: &str| -> Result<Option<String>, String> {
+        let setting = Registry::builtin()
+            .get(key)
+            .ok_or_else(|| format!("  no setting {key}"))?;
+        Ok(view
+            .row_or_cause(setting.key())
+            .and_then(|row| row.setting().map(|setting| setting.key().to_owned())))
+    };
+    ensure(
+        link(keys::BACKGROUND)?.as_deref() == Some(keys::THEME),
+        "  a link to a hidden color doesn't go to the look",
+    )?;
+    ensure(
+        link(keys::MARGIN_LEFT)?.as_deref() == Some(keys::MARGIN_LEFT),
+        "  a link to a margin doesn't go to it",
+    )?;
+    model.set(keys::THEME, None, choice("custom"));
+    model.set(keys::VISIBILITY, None, choice("hold"));
+    expect(
+        "colors of the user's own",
+        &[keys::BACKGROUND, keys::RADIUS, keys::MODIFIER],
+        &[keys::STATUS_COMMAND],
+    )?;
+    let scroller = all::<gtk::ScrolledWindow>(view.upcast_ref())
+        .into_iter()
+        .next()
+        .ok_or_else(|| "  the page doesn't scroll".to_owned())?;
+    let end = scroller.vadjustment();
+    end.set_value(end.upper());
+    settle(&window)?;
+    let preview = all::<gtk::Box>(view.upcast_ref())
+        .into_iter()
+        .find(|widget| widget.has_css_class("st-bar-preview"))
+        .and_then(|preview| preview.compute_bounds(&scroller))
+        .ok_or_else(|| "  no preview".to_owned())?;
+    ensure(
+        end.value() > 200.0 && (0.0..40.0).contains(&preview.y()),
+        &format!(
+            "  the preview is at {} with the page scrolled by {}",
+            preview.y(),
+            end.value()
+        ),
+    )?;
+    model.set(keys::BACKEND, None, choice("swaybar"));
+    expect(
+        "swaybar",
+        &[keys::STATUS_COMMAND, keys::BACKGROUND, keys::HEIGHT],
+        &[keys::LAYER, keys::SPACING, keys::EXTRA_CSS],
+    )?;
+    ensure(
+        view.group("bar.margins")
+            .is_some_and(|group| !group.is_mapped()),
+        "  swaybar: a row of the margins",
+    )
 }
 
 /// A bar wider than the preview pans sideways: a drag beyond a few pixels moves it (a smaller

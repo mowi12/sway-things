@@ -222,16 +222,14 @@ fn read_blur(args: &[String]) -> Result<Value, ReadError> {
     Ok(Value::Bool(read::boolean(read::first(args)?, true)))
 }
 
-fn bar_section(setting: super::SettingBuilder) -> super::SettingBuilder {
-    setting
-        .section(msg!("Bar"))
-        .apply(Apply::ToolReload)
-        .depends_on(BACKEND, When::NoneOf(&["none"]))
-}
+/// What the bar shows.
+const ITEMS: super::Msg = msg!("Items");
+/// How large it is and where it stands.
+const PLACE: super::Msg = msg!("Size & Position");
 
 fn placement(setting: super::SettingBuilder) -> super::SettingBuilder {
     setting
-        .section(msg!("Placement"))
+        .section(PLACE)
         .apply(Apply::ToolReload)
         .depends_on(BACKEND, When::NoneOf(&["none"]))
 }
@@ -252,25 +250,23 @@ fn style(setting: super::SettingBuilder) -> super::SettingBuilder {
 
 fn color(setting: super::SettingBuilder) -> super::SettingBuilder {
     setting
-        .section(msg!("Colors"))
+        .section(msg!("Look"))
         .apply(Apply::ToolReload)
         .depends_on(THEME, When::OneOf(&["custom"]))
 }
 
 fn margin(key: &'static str, title: super::Msg) -> Setting {
-    waybar_only(
-        Setting::integer(key, Page::Bar, 0, 0, 500),
-        msg!("Placement"),
-    )
-    .title(title)
-    .slider(0.0, 64.0, 1.0)
-    .unit(super::Unit::Pixels)
-    .keywords(&[msg!("margin"), msg!("gap"), msg!("floating")])
-    .build()
+    waybar_only(Setting::integer(key, Page::Bar, 0, 0, 500), PLACE)
+        .title(title)
+        .group("bar.margins", msg!("Margins"))
+        .slider(0.0, 64.0, 1.0)
+        .unit(super::Unit::Pixels)
+        .keywords(&[msg!("margin"), msg!("gap"), msg!("floating")])
+        .build()
 }
 
 fn modules(key: &'static str, default: &'static [&'static str], title: super::Msg) -> Setting {
-    waybar_only(Setting::list(key, Page::Bar, default), msg!("Items"))
+    waybar_only(Setting::list(key, Page::Bar, default), ITEMS)
         .title(title)
         .check_text(check_module)
         .keywords(&[
@@ -306,7 +302,7 @@ pub(super) fn settings() -> Vec<Setting> {
     let fx = SwayFxVersion::OLDEST_SUPPORTED;
     vec![
         Setting::choice(BACKEND, Page::Bar, "none", BACKENDS)
-            .section(msg!("Bar"))
+            .section(ITEMS)
             .title(msg!("Bar program"))
             .subtitle(msg!(
                 "Waybar gets a config and stylesheet of its own from Sway Things, and yours stay \
@@ -322,7 +318,7 @@ pub(super) fn settings() -> Vec<Setting> {
             ])
             .build(),
         Setting::list(TAKE_OVER, Page::Bar, &[])
-            .section(msg!("Bar"))
+            .section(ITEMS)
             .title(msg!("Your bars it replaces"))
             .subtitle(msg!(
                 "The bars of your sway config that show Sway Things' Waybar instead, by ID. Your \
@@ -337,55 +333,6 @@ pub(super) fn settings() -> Vec<Setting> {
                 msg!("take over"),
             ])
             .build(),
-        bar_section(Setting::choice(POSITION, Page::Bar, "top", POSITIONS))
-            .title(msg!("Position"))
-            .keywords(&[msg!("edge"), msg!("top"), msg!("bottom"), msg!("vertical")])
-            .build(),
-        bar_section(Setting::choice(
-            VISIBILITY,
-            Page::Bar,
-            "always",
-            VISIBILITIES,
-        ))
-        .title(msg!("Show the bar"))
-        .subtitle(msg!(
-            "While a key is held, the bar lies over the windows. Otherwise, it leaves them the \
-             whole display."
-        ))
-        .keywords(&[
-            msg!("hide"),
-            msg!("auto-hide"),
-            msg!("autohide"),
-            msg!("visibility"),
-            msg!("modifier"),
-        ])
-        .build(),
-        Setting::choice(MODIFIER, Page::Bar, "Mod4", MODIFIERS)
-            .section(msg!("Bar"))
-            .title(msg!("Key that shows it"))
-            .apply(Apply::ToolReload)
-            .depends_on(VISIBILITY, When::OneOf(&["hold"]))
-            .keywords(&[msg!("modifier"), msg!("super"), msg!("alt")])
-            .build(),
-        bar_section(Setting::integer(HEIGHT, Page::Bar, 30, 0, 500))
-            .title(msg!("Height"))
-            .subtitle(msg!("0 fits the bar to its items"))
-            .slider(0.0, 80.0, 1.0)
-            .unit(super::Unit::Pixels)
-            .keywords(&[
-                msg!("size"),
-                msg!("thickness"),
-                msg!("width"),
-                msg!("bigger"),
-            ])
-            .build(),
-        waybar_only(
-            Setting::choice(LAYER, Page::Bar, "bottom", LAYERS),
-            msg!("Bar"),
-        )
-        .title(msg!("Layer"))
-        .keywords(&[msg!("overlay"), msg!("above"), msg!("on top")])
-        .build(),
         // Start and End, not Left and Right: Waybar mirrors the bar in a right-to-left language.
         modules(MODULES_LEFT, DEFAULT_LEFT, msg!("Start")),
         modules(MODULES_CENTER, DEFAULT_CENTER, msg!("Center")),
@@ -394,8 +341,7 @@ pub(super) fn settings() -> Vec<Setting> {
             .section(msg!("Look"))
             .title(msg!("Colors"))
             .subtitle(msg!(
-                "Waybar's own look, the colors of your windows, or colors of your own. The rows \
-                 below apply to the last two."
+                "The look Waybar comes with, the colors of your windows, or colors of your own"
             ))
             .apply(Apply::ToolReload)
             .depends_on(BACKEND, When::NoneOf(&["none"]))
@@ -407,79 +353,6 @@ pub(super) fn settings() -> Vec<Setting> {
                 msg!("colors"),
                 msg!("look"),
             ])
-            .build(),
-        style(Setting::choice(SHAPE, Page::Bar, "bar", SHAPES))
-            .title(msg!("Style"))
-            .subtitle(msg!("Islands leave the bar itself transparent"))
-            .keywords(&[
-                msg!("pill"),
-                msg!("floating"),
-                msg!("island"),
-                msg!("shape"),
-            ])
-            .build(),
-        style(Setting::decimal(OPACITY, Page::Bar, 1.0, 0.0, 1.0))
-            .title(msg!("Opacity"))
-            .subtitle(msg!("Below 1 your wallpaper shows through"))
-            .slider(0.0, 1.0, 0.05)
-            .keywords(&[msg!("transparency"), msg!("transparent"), msg!("alpha")])
-            .build(),
-        style(Setting::integer(RADIUS, Page::Bar, 0, 0, 999))
-            .title(msg!("Rounded corners"))
-            .slider(0.0, 32.0, 1.0)
-            .unit(super::Unit::Pixels)
-            .keywords(&[msg!("radius"), msg!("round")])
-            .build(),
-        style(Setting::integer(PADDING, Page::Bar, 10, 0, 100))
-            .title(msg!("Room inside items"))
-            .subtitle(msg!("Left and right of each item's text"))
-            .slider(0.0, 32.0, 1.0)
-            .unit(super::Unit::Pixels)
-            .keywords(&[msg!("padding"), msg!("spacing"), msg!("room")])
-            .build(),
-        Setting::text(FONT, Page::Bar, "")
-            .section(msg!("Look"))
-            .title(msg!("Font"))
-            .subtitle(msg!(
-                "Also with waybar's own look. The size buttons above set its size."
-            ))
-            .placeholder(msg!("The default font"))
-            .font(Font::Any)
-            .check_text(check_font)
-            .apply(Apply::ToolReload)
-            .depends_on(THEME, When::NoneOf(&["plain"]))
-            .keywords(&[msg!("font size"), msg!("typeface"), msg!("text size")])
-            .build(),
-        Setting::toggle(BLUR, Page::Bar, false)
-            .section(msg!("Look"))
-            .title(msg!("Blur behind the bar"))
-            .subtitle(msg!(
-                "Blurs what shows through a transparent background, not between islands. Only with \
-                 the bar above floating windows."
-            ))
-            .keywords(&[msg!("frosted glass"), msg!("transparency")])
-            .swayfx_only(fx)
-            .depends_on(LAYER, When::OneOf(&["top", "overlay"]))
-            .sway(
-                Directive::top("layer_effects").arguments(&[WAYBAR_NAMESPACE, "blur"]),
-                ConfigFile::Effects,
-                |ctx| {
-                    let on = ctx.bool(BLUR)?;
-                    let mut commands = vec![effects::layer_blur(WAYBAR_NAMESPACE, on)];
-                    // Never `blur_ignore_transparent disable`: SwayFX 0.6 (scenefx 0.5) crashes
-                    // at the next frame when a mapped layer surface loses it, and a config line
-                    // reaches the mapped surfaces too when sway reloads. With blur off it changes
-                    // nothing, so it stays as it was.
-                    if on {
-                        commands.push(effects::layer_blur_ignore_transparent(
-                            WAYBAR_NAMESPACE,
-                            true,
-                        ));
-                    }
-                    Ok(commands)
-                },
-                read_blur,
-            )
             .build(),
         color(Setting::color(BACKGROUND, Page::Bar, DEFAULT_BACKGROUND))
             .title(msg!("Background"))
@@ -530,6 +403,49 @@ pub(super) fn settings() -> Vec<Setting> {
         .title(msg!("Urgent workspace"))
         .keywords(&[msg!("color")])
         .build(),
+        style(Setting::choice(SHAPE, Page::Bar, "bar", SHAPES))
+            .title(msg!("Style"))
+            .subtitle(msg!("Islands leave the bar itself transparent"))
+            .keywords(&[
+                msg!("pill"),
+                msg!("floating"),
+                msg!("island"),
+                msg!("shape"),
+            ])
+            .build(),
+        style(Setting::decimal(OPACITY, Page::Bar, 1.0, 0.0, 1.0))
+            .title(msg!("Opacity"))
+            .subtitle(msg!("Below 1 your wallpaper shows through"))
+            .slider(0.0, 1.0, 0.05)
+            .keywords(&[msg!("transparency"), msg!("transparent"), msg!("alpha")])
+            .build(),
+        style(Setting::integer(RADIUS, Page::Bar, 0, 0, 999))
+            .title(msg!("Rounded corners"))
+            .slider(0.0, 32.0, 1.0)
+            .unit(super::Unit::Pixels)
+            .keywords(&[msg!("radius"), msg!("round")])
+            .build(),
+        style(Setting::integer(PADDING, Page::Bar, 10, 0, 100))
+            .title(msg!("Room inside items"))
+            .subtitle(msg!("Left and right of each item's text"))
+            .slider(0.0, 32.0, 1.0)
+            .unit(super::Unit::Pixels)
+            .keywords(&[msg!("padding"), msg!("spacing"), msg!("room")])
+            .build(),
+        Setting::text(FONT, Page::Bar, "")
+            .section(msg!("Look"))
+            .title(msg!("Font"))
+            .placeholder(msg!("The default font"))
+            .font(Font::Any)
+            .check_text(check_font)
+            .apply(Apply::ToolReload)
+            .depends_on(THEME, When::NoneOf(&["plain"]))
+            .keywords(&[msg!("font size"), msg!("typeface"), msg!("text size")])
+            .build(),
+        placement(Setting::choice(POSITION, Page::Bar, "top", POSITIONS))
+            .title(msg!("Position"))
+            .keywords(&[msg!("edge"), msg!("top"), msg!("bottom"), msg!("vertical")])
+            .build(),
         placement(Setting::list(OUTPUTS, Page::Bar, &[]))
             .title(msg!("Displays"))
             .subtitle(msg!(
@@ -539,29 +455,96 @@ pub(super) fn settings() -> Vec<Setting> {
             .check_text(check_output_name)
             .keywords(&[msg!("monitor"), msg!("screen"), msg!("output")])
             .build(),
-        waybar_only(
-            Setting::toggle(EXCLUSIVE, Page::Bar, true),
-            msg!("Placement"),
-        )
-        .title(msg!("Reserve space"))
-        .subtitle(msg!(
-            "Windows stay clear of the bar. When off, the bar lies over them."
+        placement(Setting::choice(
+            VISIBILITY,
+            Page::Bar,
+            "always",
+            VISIBILITIES,
         ))
-        .keywords(&[msg!("exclusive zone"), msg!("overlap")])
+        .title(msg!("Show the bar"))
+        .subtitle(msg!(
+            "While a key is held, the bar lies over the windows. Otherwise, it leaves them the \
+             whole display."
+        ))
+        .keywords(&[
+            msg!("hide"),
+            msg!("auto-hide"),
+            msg!("autohide"),
+            msg!("visibility"),
+            msg!("modifier"),
+        ])
         .build(),
+        Setting::choice(MODIFIER, Page::Bar, "Mod4", MODIFIERS)
+            .section(PLACE)
+            .title(msg!("Key that shows it"))
+            .apply(Apply::ToolReload)
+            .depends_on(VISIBILITY, When::OneOf(&["hold"]))
+            .keywords(&[msg!("modifier"), msg!("super"), msg!("alt")])
+            .build(),
+        placement(Setting::integer(HEIGHT, Page::Bar, 30, 0, 500))
+            .title(msg!("Height"))
+            .subtitle(msg!("0 fits the bar to its items"))
+            .slider(0.0, 80.0, 1.0)
+            .unit(super::Unit::Pixels)
+            .keywords(&[
+                msg!("size"),
+                msg!("thickness"),
+                msg!("width"),
+                msg!("bigger"),
+            ])
+            .build(),
+        waybar_only(Setting::integer(SPACING, Page::Bar, 4, 0, 200), PLACE)
+            .title(msg!("Space between items"))
+            .slider(0.0, 32.0, 1.0)
+            .unit(super::Unit::Pixels)
+            .keywords(&[msg!("spacing"), msg!("gap")])
+            .build(),
+        waybar_only(Setting::toggle(EXCLUSIVE, Page::Bar, true), PLACE)
+            .title(msg!("Reserve space"))
+            .subtitle(msg!(
+                "Windows stay clear of the bar. When off, the bar lies over them."
+            ))
+            .keywords(&[msg!("exclusive zone"), msg!("overlap")])
+            .build(),
+        waybar_only(Setting::choice(LAYER, Page::Bar, "bottom", LAYERS), PLACE)
+            .title(msg!("Layer"))
+            .keywords(&[msg!("overlay"), msg!("above"), msg!("on top")])
+            .build(),
+        Setting::toggle(BLUR, Page::Bar, false)
+            .section(PLACE)
+            .title(msg!("Blur behind the bar"))
+            .subtitle(msg!(
+                "Blurs what shows through a transparent background, not between islands. Only with \
+                 the bar above floating windows."
+            ))
+            .keywords(&[msg!("frosted glass"), msg!("transparency")])
+            .swayfx_only(fx)
+            .depends_on(LAYER, When::OneOf(&["top", "overlay"]))
+            .sway(
+                Directive::top("layer_effects").arguments(&[WAYBAR_NAMESPACE, "blur"]),
+                ConfigFile::Effects,
+                |ctx| {
+                    let on = ctx.bool(BLUR)?;
+                    let mut commands = vec![effects::layer_blur(WAYBAR_NAMESPACE, on)];
+                    // Never `blur_ignore_transparent disable`: SwayFX 0.6 (scenefx 0.5) crashes
+                    // at the next frame when a mapped layer surface loses it, and a config line
+                    // reaches the mapped surfaces too when sway reloads. With blur off it changes
+                    // nothing, so it stays as it was.
+                    if on {
+                        commands.push(effects::layer_blur_ignore_transparent(
+                            WAYBAR_NAMESPACE,
+                            true,
+                        ));
+                    }
+                    Ok(commands)
+                },
+                read_blur,
+            )
+            .build(),
         margin(MARGIN_TOP, msg!("Margin above")),
         margin(MARGIN_RIGHT, msg!("Margin right")),
         margin(MARGIN_BOTTOM, msg!("Margin below")),
         margin(MARGIN_LEFT, msg!("Margin left")),
-        waybar_only(
-            Setting::integer(SPACING, Page::Bar, 4, 0, 200),
-            msg!("Placement"),
-        )
-        .title(msg!("Space between items"))
-        .slider(0.0, 32.0, 1.0)
-        .unit(super::Unit::Pixels)
-        .keywords(&[msg!("spacing"), msg!("gap")])
-        .build(),
         waybar_only(Setting::text(EXTRA_CSS, Page::Bar, ""), msg!("Advanced"))
             .title(msg!("Your own stylesheet"))
             .subtitle(msg!(

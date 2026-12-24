@@ -33,6 +33,8 @@ pub(super) struct Before {
     /// Where the Do Not Disturb section says which daemon the page is about, on the
     /// Notifications page.
     pub daemon: Option<ShowDaemon>,
+    /// What stays in view while the page scrolls: the preview on the Bar page.
+    pub pinned: Option<gtk::Widget>,
 }
 
 /// The parts of `page` above its rows: the system details and the generated files on About &
@@ -83,20 +85,20 @@ pub(super) fn before_rows(
                 std::mem::take(first),
                 sections,
             )),
-            daemon: None,
+            ..Before::default()
         },
         Page::Notifications => Before {
-            arrangement: None,
             daemon: Some(dnd_section(model, body, std::mem::take(first), sections)),
+            ..Before::default()
         },
         Page::BrightnessNightLight => {
             sections.push(brightness_section(model, body, std::mem::take(first)));
             Before::default()
         }
-        Page::Bar => {
-            bar::before(model, body);
-            Before::default()
-        }
+        Page::Bar => Before {
+            pinned: Some(bar::before(model, body)),
+            ..Before::default()
+        },
         Page::Windows => {
             sections.push(window_presets_section(model, body, std::mem::take(first)));
             Before::default()

@@ -19,7 +19,9 @@ use crate::version::{SwayFxVersion, SwayVersion};
 
 /// The row the settings of one directive with several values are shown under: the five colors of
 /// `client.focused` are five settings, grouped as "Focused window". Every member names the same
-/// group; see [`Registry::group`](super::Registry::group).
+/// group; see [`Registry::group`](super::Registry::group). Settings without a directive that are
+/// read together, such as the margins of the bar, can share a row too; each is still stored and
+/// reset on its own.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct SettingGroup {
     id: &'static str,

@@ -380,6 +380,20 @@ fn settings_of_one_directive_agree() {
 fn settings_of_one_directive_form_a_group() {
     for setting in registry().iter() {
         let members: Vec<&str> = registry().group(setting).map(Setting::key).collect();
+        // Without a directive, settings share a row only because they are read together.
+        if let (None, Some(group)) = (setting.sway(), setting.group()) {
+            let sharing: Vec<&Setting> = registry()
+                .iter()
+                .filter(|other| other.group() == Some(group))
+                .collect();
+            assert!(sharing.len() > 1, "{} is alone in its row", setting.key());
+            assert!(
+                sharing.iter().all(|other| other.sway().is_none()),
+                "group {} mixes settings with and without a directive",
+                group.id()
+            );
+            continue;
+        }
         if members.len() == 1 {
             assert_eq!(
                 setting.group(),

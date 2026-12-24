@@ -49,7 +49,7 @@ use crate::model::Model;
 use crate::style;
 use crate::widgets::list::{list_row, section_list};
 use sway_things_core::notifications::Daemon;
-use sway_things_ui::Folding;
+use sway_things_ui::{Folding, Pinned};
 
 /// How long a row a deep link points to stays tinted before it fades back.
 const HIGHLIGHT: Duration = Duration::from_millis(1500);
@@ -295,7 +295,11 @@ impl PageView {
         if let Some(footer) = footer(model, files) {
             body.append(&footer);
         }
-        let view = Self::new(tr(page.title()), tr(page.description()), &body);
+        let whole = match before.pinned {
+            Some(head) => Pinned::new(&head, &body).upcast(),
+            None => body.upcast::<gtk::Widget>(),
+        };
+        let view = Self::new(tr(page.title()), tr(page.description()), &whole);
         view.imp().rows.replace(rows);
         view.imp().groups.replace(grouping.rows);
         view.imp().sections.replace(sections);
@@ -406,6 +410,15 @@ impl PageView {
             widget = shown.parent();
         }
         Some(row.clone())
+    }
+
+    /// The [row](Self::row) of the setting with `key`, or while the page hides it because it
+    /// changes nothing now, that of the setting that decides this.
+    pub fn row_or_cause(&self, key: &str) -> Option<SettingRow> {
+        self.row(key).or_else(|| {
+            let cause = Registry::builtin().get(key)?.dependency()?.key;
+            self.row_or_cause(cause)
+        })
     }
 
     /// Points to `row`, as a deep link does: expands the group it is a member of, tints it with

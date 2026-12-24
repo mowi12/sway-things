@@ -4,8 +4,8 @@
 //! The Bar page's own parts, which [`PageView`](super::PageView) adds to the rows built from the
 //! registry:
 //!
-//! - above the rows: the preview of the bar with a text summary ([`preview`]), and the card of
-//!   the bar program with how the bar runs ([`backend`], [`status`]);
+//! - above the rows: the preview of the bar with a text summary ([`preview`]), which stays in view
+//!   while the page scrolls, and the card of the bar program with how the bar runs ([`backend`], [`status`]);
 //! - in place of the item lists' rows: three lanes of items ([`lanes`]), which move by
 //!   dragging, with Alt and the arrow keys or from each item's menu, get items from the picker
 //!   ([`picker`]) and open an item's settings ([`dialog`], [`script`] for a command of the
@@ -39,7 +39,7 @@ use sway_things_core::bar::catalog::Present;
 use sway_things_core::bar::preview::{Scoped, UserCss};
 use sway_things_core::bar::templates::TEMPLATES;
 use sway_things_core::bar::{Modules, style};
-use sway_things_core::registry::{Registry, Value, bar as keys};
+use sway_things_core::registry::{Registry, Setting, Value, bar as keys};
 use sway_things_core::theme;
 use sway_things_core::view::Source;
 
@@ -339,34 +339,38 @@ impl Ctx {
     }
 }
 
-/// Adds the parts above the rows to `body`: the preview and the card of the bar program, and
-/// Ctrl+Z for the changes of the page.
-pub fn before(model: &Model, body: &gtk::Box) {
+/// Adds the parts above the rows to `body`: the caption of the preview and the card of the bar
+/// program, and Ctrl+Z for the changes of the page. Returns the preview, which goes above and
+/// stays in view, as nearly everything on the page changes it.
+pub fn before(model: &Model, body: &gtk::Box) -> gtk::Widget {
     BUILDING.with(|building| building.replace(None));
     let ctx = Ctx::current(model);
     ctx.check_present();
     let preview = preview::Preview::new(&ctx);
-    body.append(preview.widget());
+    body.append(preview.caption());
     body.append(&fonts::warnings(&ctx));
     let card = backend::card(&ctx);
     body.append(&card);
     ctx.anchor(keys::BACKEND, &card);
-    let shortcuts = gtk::ShortcutController::new();
-    let weak = Rc::downgrade(&ctx);
-    shortcuts.add_shortcut(gtk::Shortcut::new(
-        gtk::ShortcutTrigger::parse_string("<Control>z"),
-        Some(gtk::CallbackAction::new(move |_, _| {
-            if weak.upgrade().is_some_and(|ctx| ctx.undo()) {
-                glib::Propagation::Stop
-            } else {
-                glib::Propagation::Proceed
-            }
-        })),
-    ));
-    body.add_controller(shortcuts);
+    for part in [body, preview.widget()] {
+        let shortcuts = gtk::ShortcutController::new();
+        let weak = Rc::downgrade(&ctx);
+        shortcuts.add_shortcut(gtk::Shortcut::new(
+            gtk::ShortcutTrigger::parse_string("<Control>z"),
+            Some(gtk::CallbackAction::new(move |_, _| {
+                if weak.upgrade().is_some_and(|ctx| ctx.undo()) {
+                    glib::Propagation::Stop
+                } else {
+                    glib::Propagation::Proceed
+                }
+            })),
+        ));
+        part.add_controller(shortcuts);
+    }
     // The page keeps its parts' context as long as it lives.
     let keep = RefCell::new(Some(ctx));
     body.connect_destroy(move |_| drop(keep.take()));
+    preview.widget().clone().upcast()
 }
 
 /// The widgets that stand for the rows the page doesn't show, once it is built.
@@ -395,20 +399,38 @@ pub fn above(model: &Model, row: &SettingRow) -> Vec<gtk::Widget> {
         return Vec::new();
     };
     let ctx = Ctx::current(model);
+    // Blur says that it needs SwayFX, which a missing row can't.
+    if setting.key() != keys::BLUR {
+        shown_while_it_matters(&ctx, row);
+    }
     match setting.key() {
         keys::HEIGHT => vec![sizes(&ctx)],
         keys::THEME => vec![presets::Presets::new(&ctx).widget().clone().upcast()],
-        keys::MODIFIER => {
-            shown_while_held(&ctx, row);
-            Vec::new()
-        }
         _ => Vec::new(),
     }
 }
 
-/// Shows the row of the key that shows the bar (`row`, once in its list) only while the bar
-/// shows while a key is held.
-fn shown_while_held(ctx: &Rc<Ctx>, row: &SettingRow) {
+/// Whether setting `key` changes the bar that is set up now. Without one the settings of both
+/// programs count, so the page shows what there is to set.
+fn matters(ctx: &Ctx, key: &str) -> bool {
+    let registry = Registry::builtin();
+    let Some(needs) = registry.get(key).and_then(Setting::dependency) else {
+        return true;
+    };
+    let Some(value) = ctx.value(needs.key) else {
+        return true;
+    };
+    let no_bar =
+        needs.key == keys::BACKEND && matches!(&value, Value::Choice(program) if program == "none");
+    no_bar || (needs.when.holds(&value) && matters(ctx, needs.key))
+}
+
+/// Shows `row`, once in its list, only while its setting [matters]; a group goes with its
+/// members, which all depend on the same setting.
+fn shown_while_it_matters(ctx: &Rc<Ctx>, row: &SettingRow) {
+    let Some(key) = row.setting().map(Setting::key) else {
+        return;
+    };
     let apply = {
         let weak = Rc::downgrade(ctx);
         let row = row.downgrade();
@@ -416,15 +438,21 @@ fn shown_while_held(ctx: &Rc<Ctx>, row: &SettingRow) {
             let (Some(ctx), Some(row)) = (weak.upgrade(), row.upgrade()) else {
                 return;
             };
-            let held =
-                matches!(ctx.value(keys::VISIBILITY), Some(Value::Choice(id)) if id == "hold");
-            if let Some(item) = row.parent() {
-                item.set_visible(held);
+            let shown = matters(&ctx, key);
+            if let Some(place) = row.parent() {
+                place.set_visible(shown);
+            }
+            // In a group the list item holds the group's row and all its members.
+            if let Some(item) = row.ancestor(gtk::ListBoxRow::static_type()) {
+                item.set_visible(shown);
             }
         }
     };
     let on_parent = apply.clone();
     row.connect_parent_notify(move |_| on_parent());
+    // The members of a group are put into its item after they have a parent.
+    let on_root = apply.clone();
+    row.connect_root_notify(move |_| on_root());
     follow(ctx.model(), row, apply);
 }
 
@@ -546,6 +574,7 @@ fn outputs(model: &Model, row: &SettingRow) -> gtk::Widget {
                     names.push(name.clone());
                 }
             }
+            flow.set_visible(!names.is_empty());
             for name in names {
                 let check = Check::new(&name);
                 check.set_active(chosen.contains(&name));
@@ -685,8 +714,7 @@ fn size_of(ctx: &Ctx) -> Option<(i64, u32)> {
 fn contrast(ctx: &Rc<Ctx>) -> gtk::Widget {
     let label = gtk::Label::new(None);
     let message = message::wrap(message::Kind::Warning, &label);
-    let line = gtk::Box::new(gtk::Orientation::Horizontal, 0);
-    line.add_css_class("st-bar-contrast");
+    let line = message::notes();
     line.append(&message);
     let weak = Rc::downgrade(ctx);
     let shown = line.clone();

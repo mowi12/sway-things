@@ -284,6 +284,7 @@ pub(crate) fn item_missing(present: &Present, name: &str) -> Option<String> {
 #[derive(Debug, Clone)]
 pub struct Preview {
     root: gtk::Box,
+    caption: gtk::Label,
 }
 
 impl Preview {
@@ -327,25 +328,15 @@ impl Preview {
         strip.add_css_class("st-bar-strip");
         strip.set_accessible_role(gtk::AccessibleRole::Group);
         strip.update_property(&[gtk::accessible::Property::Label(tr(msg!("Bar preview")))]);
-        // waybar's window: `window#waybar` of its stylesheet.
         let bar_class = fresh_class("st-wb");
-        let bar = gtk::Box::new(gtk::Orientation::Horizontal, 0);
-        bar.add_css_class(&bar_class);
-        // A picture of the user's bar, in the colors of their stylesheet (the contrast checks
-        // leave it out).
-        bar.add_css_class("st-bar-picture");
-        bar.set_accessible_role(gtk::AccessibleRole::Group);
-        bar.update_property(&[gtk::accessible::Property::Label(tr(msg!("Bar preview")))]);
-        let bar_lanes = gtk::CenterBox::new();
-        bar_lanes.set_hexpand(true);
-        bar.append(&bar_lanes);
+        let (bar, bar_lanes) = waybars_window(&bar_class);
         scroller.set_child(Some(&strip));
         root.append(&stage);
         let caption = gtk::Label::new(None);
         crate::widgets::text::wrap(&caption);
         caption.add_css_class(crate::style::DIM);
         caption.add_css_class("st-row-detail");
-        root.append(&caption);
+        caption.add_css_class("st-bar-caption");
         // The caption says when the bar is wider than the preview.
         let caption_text = Rc::new(RefCell::new(String::new()));
         let wider = Rc::new(Cell::new(false));
@@ -374,6 +365,7 @@ impl Preview {
         let provider = provider_for(&root);
         let bar_provider = mimic::provider_for(&root);
         let weak = Rc::downgrade(ctx);
+        let shown_caption = caption.clone();
         let parts = Parts {
             wallpaper,
             bar,
@@ -396,7 +388,15 @@ impl Preview {
                 caption_text.replace(text);
             }
         });
-        Self { root }
+        Self {
+            root,
+            caption: shown_caption,
+        }
+    }
+
+    /// What there is to know about the preview, for the place below it.
+    pub fn caption(&self) -> &gtk::Label {
+        &self.caption
     }
 
     /// The widget to show.
@@ -510,10 +510,31 @@ fn pan(scroller: &gtk::ScrolledWindow, vertical: &Rc<Cell<bool>>) {
     scroller.add_controller(wheel);
 }
 
+/// Waybar's window, `window#waybar` of its stylesheet, with the CSS class `class`, and the lanes
+/// in it.
+fn waybars_window(class: &str) -> (gtk::Box, gtk::CenterBox) {
+    let bar = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+    bar.add_css_class(class);
+    // A picture of the user's bar, in the colors of their stylesheet (the contrast checks leave it
+    // out).
+    bar.add_css_class("st-bar-picture");
+    bar.set_accessible_role(gtk::AccessibleRole::Group);
+    bar.update_property(&[gtk::accessible::Property::Label(tr(msg!("Bar preview")))]);
+    let lanes = gtk::CenterBox::new();
+    lanes.set_hexpand(true);
+    bar.append(&lanes);
+    (bar, lanes)
+}
+
+/// `text` with its period, which a sentence alone goes without.
+fn sentence(text: &str) -> String {
+    format!("{}.", text.trim_end_matches('.'))
+}
+
 /// Shows `text` in `caption`, and that the bar is wider than the preview if `wider`.
 fn set_caption(caption: &gtk::Label, text: &str, wider: bool) {
     if wider {
-        caption.set_text(&format!("{text} {}", tr(WIDER)));
+        caption.set_text(&format!("{} {}", sentence(text), tr(WIDER)));
     } else {
         caption.set_text(text);
     }
@@ -827,12 +848,13 @@ fn refresh(ctx: &Rc<Ctx>, class: &str, provider: &gtk::CssProvider, parts: &Part
     })
     .to_owned();
     if waybar && commands {
-        caption = format!("{caption} {}", tr(COMMANDS));
+        caption = format!("{} {}", sentence(&caption), tr(COMMANDS));
     }
     if waybar {
         let [start, center, end] = [0, 1, 2].map(|at| counts.get(at).copied().unwrap_or(0));
         caption = format!(
-            "{caption} {}",
+            "{} {}",
+            sentence(&caption),
             trf(
                 COUNTED,
                 &[
