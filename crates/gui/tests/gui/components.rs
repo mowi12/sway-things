@@ -255,6 +255,40 @@ fn check_shown_later() -> Outcome {
 
 /// A message unfolds below its control, can't be reached while it is folded away, and gives the
 /// focus back when it is closed.
+/// A window that closes is freed with everything in it: no component holds on to it.
+fn check_windows_go() -> Outcome {
+    let scale = gtk::Scale::with_range(gtk::Orientation::Horizontal, 0.0, 1.0, 0.1);
+    let parts: [(&str, gtk::Widget); 5] = [
+        (
+            "a message",
+            Message::new(Kind::Error, Placement::Row, "Gone").upcast(),
+        ),
+        ("a wait button", WaitButton::new("Connect").upcast()),
+        (
+            "a slider",
+            Slider::new(&scale, |value| format!("{value:.2}")).upcast(),
+        ),
+        ("a password", Password::new().upcast()),
+        (
+            "an unfolding part",
+            Unfold::new(&gtk::Label::new(Some("More"))).upcast(),
+        ),
+    ];
+    drop(scale);
+    for (name, part) in parts {
+        let window = shown(&part)?;
+        drop(part);
+        let gone = window.downgrade();
+        window.destroy();
+        drop(window);
+        ensure(
+            run_until(ARRIVES, || gone.upgrade().is_none()),
+            &format!("  a window with {name} stays after it closed"),
+        )?;
+    }
+    Ok(())
+}
+
 fn check_message() -> Outcome {
     animated(|| {
         let button = gtk::Button::with_label("Connect");
@@ -1746,6 +1780,10 @@ pub(crate) fn check_components() -> Vec<(String, Outcome)> {
         (
             "components: a wait that began before it was shown".to_owned(),
             check_shown_later(),
+        ),
+        (
+            "components: a window that closes is freed".to_owned(),
+            check_windows_go(),
         ),
         (
             "components: a message unfolds and closes".to_owned(),
