@@ -53,10 +53,10 @@ Things, so it has no reset, no indicators and no generated file. Every change ap
   "Connectors and sound quality". _Pro Audio_ is left out unless it is in use: its raw channels don't route HDMI or
   headphones the usual way, so it is a trap for anyone who isn't setting up a studio (Advanced… still offers it).
 - **Sliders:** a move is sent at once, and what the server reports while the slider moves, while a request is on its way
-  and a moment after doesn't move it back. A change the server refuses (a profile the headset can't run) shows its
-  error, and the drop-down goes back to what the server has. Sliders go to 100 %; the app preference _Allow volume above
-  100 %_ lets them go to 150 % with a mark at 100 %. A volume set above the range elsewhere still shows, with the slider
-  reaching it.
+  and a moment after doesn't move it back. A change the server refuses (a profile the headset can't run) shows its error
+  below its row until the next try, and the drop-down goes back to what the server has. Sliders go to 100 %; the app
+  preference _Allow volume above 100 %_ lets them go to 150 % with a mark at 100 %. A volume set above the range
+  elsewhere still shows, with the slider reaching it.
 - **Long names:** a drop-down is as wide as its names need, up to 40 characters, and shrinks to 12 on a narrow page; a
   longer name is shortened with an ellipsis, whole in its list and its tooltip, so the page fits a third of a laptop
   screen.

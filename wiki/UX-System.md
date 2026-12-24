@@ -169,7 +169,7 @@ date, time and NTP.
   answered a change, the switch keeps its new position and the section's controls are insensitive.
 - **Date & time:** the date and time in the system's zone, in the user's formats, updated every second while the page is
   on screen, and _Set…_ while automatic time is off (the tooltip says to turn it off first otherwise): a dialog with a
-  calendar, the hour and the minute, starting at now, with _Set_ and _Cancel_.
+  calendar with ways to jump to a month or a year, the hour and the minute, starting at now, with _Set_ and _Cancel_.
 - **Password:** every change goes through polkit, whose agent asks for an administrator's password. When polkit refuses,
   the section says why (no agent may be running: start one with sway) and shows the `timedatectl` command that does the
   same in a terminal, with _Copy_.

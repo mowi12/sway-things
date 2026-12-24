@@ -75,7 +75,8 @@ The Network page shows NetworkManager's live state; like Bluetooth it has no res
   [Searching for devices and networks](#searching-for-devices-and-networks). _Connect_ on a secured network asks for the
   password: a field with the eye, checked as NetworkManager checks it, and the note _Saved for all users of this
   computer._ WEP networks offer _Set Up…_, which opens nm-connection-editor. The last row is _Connect to Hidden
-  Network…_: name, security (none, WPA & WPA2 Personal, WPA3 Personal) and password.
+  Network…_: name, security (none, WPA & WPA2 Personal, WPA3 Personal) and password. While it connects, the row says so
+  with a ring, and a click cancels it. If it fails, the reason is below the row.
 - **802.1X networks:** _Connect_ opens a dialog: the sign-in method (PEAP, TTLS, TLS), user name and an optional
   anonymous identity; for PEAP and TTLS the inner authentication (MSCHAPv2, PAP) and the password; for TLS the user's
   certificate, private key and its optional password, each chosen with _Choose File…_. _Check the server_ offers the
@@ -157,8 +158,9 @@ when something did, at once when it comes on screen and after every action.
   print." without); the description and the location, saved when Enter is pressed in them or the dialog closes, and
   _Shared_, saved at once (other computers see a shared printer while sharing is on for CUPS as a whole); the model, the
   address and the queue's name, selectable; and _Remove Printer…_, which asks first (the queue goes for every user, with
-  its jobs) and closes the details once the printer is gone. An action's error shows in the details too. _Close_, Escape
-  and the compositor's close end it the same way.
+  its jobs) and closes the details once the printer is gone. While something runs, a ring turns next to the state. What
+  goes wrong shows below the printer's line and in the details, or below the job it is about. _Close_, Escape and the
+  compositor's close end it the same way.
 - **Default printer:** _Set as Default_ sets CUPS's default for every user. When `~/.cups/lpoptions` names another
   printer as the user's own default (`lpoptions -d`), apps use that one: the page marks it as the default and a note at
   the top says where it comes from. The page never writes that file.
@@ -174,9 +176,8 @@ when something did, at once when it comes on screen and after every action.
   to _Advanced…_. _Close_, Escape and the compositor's close end it the same way; opening it again shows a new dialog.
 - **Authorization:** a change goes to CUPS as the user first; members of CUPS's administrator group (`lpadmin` on Debian
   and Ubuntu, `wheel` or `sys` elsewhere) need no password. For anyone else it goes to cups-pk-helper, whose polkit
-  agent asks for an administrator's password. Without cups-pk-helper the error at the top says to install it or which
-  group to join; when polkit refuses, it says that no polkit agent may be running. Users cancel their own jobs without
-  either.
+  agent asks for an administrator's password. Without cups-pk-helper the error says to install it or which group to
+  join; when polkit refuses, it says that no polkit agent may be running. Users cancel their own jobs without either.
 - **Advanced…:** in the header: system-config-printer when it is installed, else CUPS's web interface in the browser
   (`http://localhost:631/`, or the port the page reaches CUPS on).
 - **Not available:** a placeholder in place of the printers while CUPS isn't running or isn't installed, each with its
