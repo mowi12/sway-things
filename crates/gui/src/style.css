@@ -139,8 +139,13 @@ list.st-section.st-compact > row {
   padding: 6px 12px;
 }
 
+/* The line between two rows ends before the edges of the card, while the color of a row reaches
+   them. */
 list.st-section > row:not(:last-child) {
-  border-bottom: 1px solid var(--st-line);
+  background-image: linear-gradient(var(--st-line), var(--st-line));
+  background-position: center bottom;
+  background-repeat: no-repeat;
+  background-size: calc(100% - 32px) 1px;
 }
 
 /* The project's links below the versions on About & Maintenance. */

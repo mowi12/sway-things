@@ -78,10 +78,15 @@ pub fn set_rich_hint(label: &gtk::Label, text: Option<&Rich>) {
     label.set_visible(text.is_some());
 }
 
-/// `child` as a row of a section list. The row itself takes no focus; its controls do.
+/// `child` as a row of a section list, which is there only while `child` is visible. The row itself
+/// takes no focus; its controls do.
 pub fn list_row(child: &impl IsA<gtk::Widget>) -> gtk::ListBoxRow {
     let item = gtk::ListBoxRow::new();
     item.set_child(Some(child));
+    child
+        .bind_property("visible", &item, "visible")
+        .sync_create()
+        .build();
     plain_row(&item);
     item
 }
