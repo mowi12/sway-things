@@ -374,7 +374,6 @@ impl Ui {
 
     /// The tabs: pictures, collections and colors, each with its button beside the tabs.
     fn tabs(self: &Rc<Self>) -> gtk::Box {
-        let tabs = crate::widgets::tabs::WithActions::new();
         let pages = [
             (
                 self.pictures_tab().upcast::<gtk::Widget>(),
@@ -392,12 +391,15 @@ impl Ui {
                 self.color_actions().upcast(),
             ),
         ];
-        for (page, title, actions) in &pages {
+        for (page, _, actions) in &pages {
             page.add_css_class("st-wallpaper-tab");
             actions.add_css_class("st-wallpaper-actions");
-            tabs.append(page, title, Some(actions));
         }
-        tabs.widget().clone()
+        let pages: Vec<(&str, &gtk::Widget, &gtk::Widget)> = pages
+            .iter()
+            .map(|(page, title, actions)| (*title, page, actions))
+            .collect();
+        crate::widgets::tabs::with_actions(&pages)
     }
 
     /// The output whose values are edited; `None` for every output.

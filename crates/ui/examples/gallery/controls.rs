@@ -13,7 +13,7 @@ use sway_things_ui::glyph::Shape;
 use sway_things_ui::number::{Names, number};
 use sway_things_ui::{
     Check, Glyph, Meter, Password, Radio, Segments, Switch, Toggle, appear, choices, open_inward,
-    tabs,
+    tabs, tabs_and_pages,
 };
 
 use super::item::{card, content, label, row, section};
@@ -129,6 +129,28 @@ fn device_tabs() -> gtk::Box {
         .map(|(name, page)| (*name, page.upcast_ref()))
         .collect();
     tabs(&pages)
+}
+
+/// Tabs that share their row with a button.
+fn tabs_beside() -> gtk::Box {
+    let pages = ["What is in the folder", "What was put together"].map(|text| {
+        let text = label(text, "st-dim");
+        text.set_xalign(0.0);
+        text.set_margin_top(12);
+        text
+    });
+    let (tabs, pages) = tabs_and_pages(&[
+        ("Pictures", pages[0].upcast_ref()),
+        ("Collections", pages[1].upcast_ref()),
+    ]);
+    tabs.set_hexpand(true);
+    let line = gtk::Box::new(gtk::Orientation::Horizontal, 12);
+    line.append(&tabs);
+    line.append(&gtk::Button::with_label("New Collection…"));
+    let whole = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    whole.append(&line);
+    whole.append(&pages);
+    whole
 }
 
 /// A button with an icon that changes with each click.
@@ -411,6 +433,9 @@ pub fn page() -> gtk::Box {
     content.append(&section("Bars", &[bars().upcast_ref()]));
     content.append(&section("Menus and dialogs", &[opens.upcast_ref()]));
     content.append(&section("Icons that change", &[icons().upcast_ref()]));
-    content.append(&section("Tabs", &[device_tabs().upcast_ref()]));
+    content.append(&section(
+        "Tabs",
+        &[device_tabs().upcast_ref(), tabs_beside().upcast_ref()],
+    ));
     content
 }

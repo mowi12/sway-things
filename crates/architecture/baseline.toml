@@ -23,12 +23,6 @@ why = "GTK's own part in the colors of the look. The component takes its place w
 
 [[violation]]
 rule = "R8-components"
-from = "gui::widgets::generated::imp"
-to = "gtk::Notebook"
-why = "GTK's own part in the colors of the look. The component takes its place with the other controls (#645)"
-
-[[violation]]
-rule = "R8-components"
 from = "gui::widgets::page_view::checkup"
 to = "gtk::Expander"
 why = "GTK's own part in the colors of the look. The component takes its place with the rows and sections (#647)"
@@ -97,12 +91,6 @@ why = "GTK's own part in the colors of the look. The component takes its place w
 rule = "R8-components"
 from = "gui::widgets::sound::imp"
 to = "gtk::LevelBar"
-why = "GTK's own part in the colors of the look. The component takes its place with the other controls (#645)"
-
-[[violation]]
-rule = "R8-components"
-from = "gui::widgets::tabs"
-to = "gtk::Notebook"
 why = "GTK's own part in the colors of the look. The component takes its place with the other controls (#645)"
 
 [[violation]]

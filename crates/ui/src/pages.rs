@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! Pages of which one is shown. The old one fades out, then the new one fades in a small step from
-//! the side of its tab. The height goes along from one to the other, so what is below never jumps. If the next page is too high to be seen, the area
-//! around it scrolls along.
+//! the side of its tab. The height goes along from one to the other, so what is below never jumps.
+//! If the next page is too high to be seen, the area around it scrolls along. Pages that expand,
+//! such as those of a window, keep the height they got.
 
 use gtk::glib;
 use gtk::prelude::*;
@@ -112,6 +113,13 @@ mod imp {
                 });
                 return (minimum, natural, -1, -1);
             }
+            if self.fills() {
+                let sizes = pages.iter().map(|page| page.measure(orientation, for_size));
+                let (minimum, natural) = sizes.fold((0, 0), |most, (minimum, natural, _, _)| {
+                    (most.0.max(minimum), most.1.max(natural))
+                });
+                return (minimum, natural, -1, -1);
+            }
             let Some(page) = pages.get(self.shown.get()) else {
                 return (0, 0, -1, -1);
             };
@@ -135,7 +143,11 @@ mod imp {
                 let place = graphene::Point::new(self.place(index) as f32, 0.0);
                 // Each has its own height: a page isn't stretched while the height changes.
                 let (_, natural, _, _) = page.measure(gtk::Orientation::Vertical, width);
-                let high = if old.is_none() { height } else { natural };
+                let high = if old.is_none() || self.fills() {
+                    height
+                } else {
+                    natural
+                };
                 let place = gsk::Transform::new().translate(&place);
                 page.allocate(width, high, -1, Some(place));
             }
@@ -161,6 +173,11 @@ mod imp {
     }
 
     impl Pages {
+        /// Whether the pages take the height they get, whichever is shown.
+        fn fills(&self) -> bool {
+            self.obj().compute_expand(gtk::Orientation::Vertical)
+        }
+
         /// How much of the change is over.
         fn part(&self) -> f64 {
             (self.time.get().as_secs_f64() / WHOLE.as_secs_f64()).min(1.0)
@@ -248,7 +265,9 @@ mod imp {
         fn way_to(&self, index: usize) -> Option<Follow> {
             let pages = self.obj();
             let list = self.list.borrow();
-            let page = list.get(index).filter(|_| pages.is_mapped())?;
+            let page = list
+                .get(index)
+                .filter(|_| pages.is_mapped() && !self.fills())?;
             let (_, height, _, _) = page.measure(gtk::Orientation::Vertical, pages.width());
             let head = self.head.upgrade();
             Follow::new(
@@ -330,6 +349,11 @@ impl Pages {
         if let Ok(index) = usize::try_from(index) {
             self.imp().show(index);
         }
+    }
+
+    /// The index of the page shown.
+    pub fn shown(&self) -> usize {
+        self.imp().shown.get()
     }
 
     /// Keeps `head`, such as the tabs, in view when the area around scrolls for a higher page.

@@ -40,6 +40,8 @@ pub(crate) struct FileView {
     on_disk: Check,
     overwrite: gtk::Button,
     text: gtk::TextView,
+    /// All of it.
+    page: gtk::Box,
 }
 
 mod imp {
@@ -53,7 +55,8 @@ mod imp {
     #[derive(Debug, Default)]
     pub struct GeneratedWindow {
         pub(super) model: OnceCell<Model>,
-        pub(super) tabs: gtk::Notebook,
+        /// The tabs, and the pages in their order.
+        pub(super) tabs: OnceCell<sway_things_ui::Segments>,
         pub(super) files: RefCell<Vec<super::FileView>>,
     }
 
@@ -91,16 +94,23 @@ impl GeneratedWindow {
         self.set_title(Some(tr(msg!("Generated Config"))));
         self.set_default_size(760, 560);
 
-        imp.tabs.set_vexpand(true);
-        imp.tabs.add_css_class("st-generated-tabs");
-        crate::widgets::tabs::style(&imp.tabs);
-        self.set_child(Some(&imp.tabs));
-
         let files = model.generated_files().unwrap_or_default();
         let views: Vec<FileView> = files
             .iter()
             .map(|generated| self.add_file(generated.file()))
             .collect();
+        let pages: Vec<(&str, &gtk::Widget)> = views
+            .iter()
+            .map(|view| (view.file.file_name(), view.page.upcast_ref()))
+            .collect();
+        let (tabs, pages) = sway_things_ui::tabs_and_pages(&pages);
+        pages.set_vexpand(true);
+        let whole = gtk::Box::new(gtk::Orientation::Vertical, 0);
+        whole.add_css_class("st-generated-tabs");
+        whole.append(&tabs);
+        whole.append(&pages);
+        self.set_child(Some(&whole));
+        crate::cell::init(&imp.tabs, tabs);
         imp.files.replace(views);
         self.refresh();
 
@@ -129,7 +139,7 @@ impl GeneratedWindow {
         self.add_controller(shortcuts);
     }
 
-    /// Adds the tab of `file` to the stack.
+    /// The page of `file`.
     fn add_file(&self, file: ConfigFile) -> FileView {
         let view = FileView {
             file,
@@ -141,6 +151,7 @@ impl GeneratedWindow {
             on_disk: Check::new(tr(msg!("Show the file on disk"))),
             overwrite: gtk::Button::with_label(tr(msg!("Overwrite…"))),
             text: gtk::TextView::new(),
+            page: gtk::Box::new(gtk::Orientation::Vertical, 8),
         };
         view.path.set_hexpand(true);
         crate::widgets::text::wrap(&view.path);
@@ -181,16 +192,12 @@ impl GeneratedWindow {
         scroller.set_vexpand(true);
         let code = crate::widgets::code_view::frame(&scroller, Some(&view.copy));
 
-        let page = gtk::Box::new(gtk::Orientation::Vertical, 8);
+        let page = &view.page;
         page.add_css_class("st-generated-page");
         page.append(&view.path);
         page.append(&view.note);
         page.append(&view.banner);
         page.append(&code);
-        page.set_widget_name(file.file_name());
-        self.imp()
-            .tabs
-            .append_page(&page, Some(&gtk::Label::new(Some(file.file_name()))));
 
         view.copy.connect_clicked(glib::clone!(
             #[weak(rename_to = window)]
@@ -212,23 +219,18 @@ impl GeneratedWindow {
 
     /// Shows the tab of `file`.
     pub fn show_file(&self, file: ConfigFile) {
-        let tabs = &self.imp().tabs;
-        let index = (0..tabs.n_pages()).find(|&index| {
-            tabs.nth_page(Some(index))
-                .is_some_and(|page| page.widget_name() == file.file_name())
-        });
-        if let Some(index) = index {
-            tabs.set_current_page(Some(index));
+        let imp = self.imp();
+        let index = imp.files.borrow().iter().position(|view| view.file == file);
+        if let (Some(tabs), Some(index)) = (imp.tabs.get(), index) {
+            tabs.pick(index);
         }
     }
 
     /// The file whose tab is shown.
     pub fn shown_file(&self) -> Option<ConfigFile> {
-        let tabs = &self.imp().tabs;
-        let name = tabs.nth_page(tabs.current_page())?.widget_name();
-        ConfigFile::ALL
-            .into_iter()
-            .find(|file| file.file_name() == name.as_str())
+        let imp = self.imp();
+        let index = imp.tabs.get()?.picked()?;
+        imp.files.borrow().get(index).map(|view| view.file)
     }
 
     /// The text shown for `file`, its banner if it is shown, and whether it can be overwritten.

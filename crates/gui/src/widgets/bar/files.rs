@@ -63,8 +63,7 @@ pub fn row(ctx: &Rc<Ctx>) -> gtk::Widget {
 /// Opens Waybar's files, read-only, over the window of `anchor`.
 fn open(ctx: &Ctx, anchor: &gtk::Widget) {
     let window = super::dialog::window(anchor, tr(msg!("Waybar's Files")), 760, 620);
-    let notebook = crate::widgets::tabs::notebook();
-    notebook.set_vexpand(true);
+    let mut pages: Vec<(String, gtk::Box)> = Vec::new();
     for (path, text) in ctx.model().bar().texts() {
         let name = path
             .file_name()
@@ -92,7 +91,7 @@ fn open(ctx: &Ctx, anchor: &gtk::Widget) {
         let contents = text.clone();
         let copy = crate::widgets::code_view::copy_button(move || contents.clone());
         page.append(&crate::widgets::code_view::frame(&scrolled, Some(&copy)));
-        notebook.append_page(&page, Some(&gtk::Label::new(Some(&name))));
+        pages.push((name, page));
     }
     let note = gtk::Label::new(Some(tr(msg!(
         "What Sway Things writes for the settings now. Change the bar on this page, because hand \
@@ -103,7 +102,13 @@ fn open(ctx: &Ctx, anchor: &gtk::Widget) {
     let content = gtk::Box::new(gtk::Orientation::Vertical, 10);
     content.add_css_class("st-bar-dialog-content");
     content.append(&note);
-    content.append(&notebook);
+    let pages: Vec<(&str, &gtk::Widget)> = pages
+        .iter()
+        .map(|(name, page)| (name.as_str(), page.upcast_ref()))
+        .collect();
+    let tabs = sway_things_ui::tabs(&pages);
+    tabs.set_vexpand(true);
+    content.append(&tabs);
     window.set_child(Some(&content));
     window.present();
 }

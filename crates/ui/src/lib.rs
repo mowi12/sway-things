@@ -114,7 +114,7 @@ pub use slider::Slider;
 pub use swap::Swap;
 pub use swatch::Swatch;
 pub use switch::Switch;
-pub use tabs::tabs;
+pub use tabs::{tabs, tabs_and_pages};
 pub use toggle::Toggle;
 pub use unfold::Unfold;
 pub use wait_button::WaitButton;
