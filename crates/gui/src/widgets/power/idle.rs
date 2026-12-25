@@ -501,7 +501,7 @@ fn external_notice(model: &Model, line: &StartLine) -> gtk::Box {
             message::Marker::Number(3),
             &[crate::widgets::text::wrapped(tr(msg!(
                 "Save the file, then log out and back in, because a reload of sway leaves the \
-                 swayidle that runs. Then turn on “Lock and Turn Off Automatically” here."
+                 swayidle that runs. Then turn on “Lock and turn off automatically” here."
             )))
             .upcast_ref()],
             None,

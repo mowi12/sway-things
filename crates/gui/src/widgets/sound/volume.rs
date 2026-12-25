@@ -18,6 +18,7 @@ use gtk::glib;
 use gtk::prelude::*;
 
 use crate::i18n::{msg, tr, trf};
+use sway_things_ui::glyph::{Glyph, Shape};
 use sway_things_ui::{Slider, Toggle};
 
 /// How long after the last move of the slider the server's reports are ignored for it.
@@ -29,9 +30,9 @@ pub type Send<T> = Rc<dyn Fn(T) -> Pin<Box<dyn Future<Output = ()>>>>;
 /// Whether the control is for something that plays or something that records.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Kind {
-    /// An output or a stream that plays: speaker icons.
+    /// An output or a stream that plays: a speaker.
     Playing,
-    /// An input or a stream that records: microphone icons.
+    /// An input or a stream that records: a microphone.
     Recording,
 }
 
@@ -40,8 +41,9 @@ pub enum Kind {
 pub struct VolumeControl {
     line: gtk::Box,
     mute: Toggle,
+    /// The picture on the mute button.
+    glyph: Glyph,
     slider: Slider,
-    kind: Kind,
     state: Rc<State>,
 }
 
@@ -57,8 +59,6 @@ struct State {
     busy: Cell<bool>,
     level: RefCell<Option<Send<f64>>>,
     muted: RefCell<Option<Send<bool>>>,
-    /// The mute button's name for screen readers.
-    mute_name: RefCell<String>,
     /// The level the server reported last, shown once the slider is let go.
     reported: Cell<Option<f64>>,
     /// How far the slider goes, a fraction.
@@ -68,7 +68,13 @@ struct State {
 impl VolumeControl {
     /// A control named `name` for screen readers ("Output volume").
     pub fn new(name: &str, kind: Kind) -> Self {
-        let mute = Toggle::default();
+        let shape = match kind {
+            Kind::Playing => Shape::Speaker,
+            Kind::Recording => Shape::Microphone,
+        };
+        let glyph = Glyph::new(shape, 0.0);
+        let mute = Toggle::new(tr(msg!("Mute")), &glyph);
+        mute.add_css_class("image-button");
         mute.add_css_class("flat");
         mute.set_valign(gtk::Align::Center);
         let slider = Slider::over((0.0, 100.0), 1.0, |percent| {
@@ -86,11 +92,10 @@ impl VolumeControl {
         let control = Self {
             line,
             mute,
+            glyph,
             slider,
-            kind,
             state: Rc::default(),
         };
-        control.state.mute_name.replace(tr(msg!("Mute")).to_owned());
         control.connect();
         control.show(0.0, false, 1.0);
         control
@@ -115,16 +120,7 @@ impl VolumeControl {
     /// "Volume of Firefox" and "Mute Firefox".
     pub fn set_names(&self, volume: &str, mute: &str) {
         self.slider.set_name_for_readers(volume);
-        if *self.state.mute_name.borrow() != mute {
-            self.state.mute_name.replace(mute.to_owned());
-            show_muted(
-                &self.mute,
-                self.kind,
-                &self.state,
-                self.level(),
-                self.mute.is_active(),
-            );
-        }
+        self.mute.set_name_for_readers(mute);
     }
 
     /// Sends a new level with `level` and a mute with `muted`.
@@ -156,7 +152,7 @@ impl VolumeControl {
             self.slider.show(level * 100.0);
         }
         self.mute.set_active(muted);
-        show_muted(&self.mute, self.kind, state, self.level(), muted);
+        show_muted(&self.mute, &self.glyph, self.level(), muted);
         state.updating.set(false);
     }
 
@@ -168,28 +164,28 @@ impl VolumeControl {
     /// Connects the slider and the mute button. The handlers hold the widgets weakly, so a
     /// control whose row goes is freed with it.
     fn connect(&self) {
-        let (mute, kind) = (self.mute.downgrade(), self.kind);
+        let (mute, glyph) = (self.mute.downgrade(), self.glyph.downgrade());
         let state = Rc::clone(&self.state);
         let shown = self.slider.downgrade();
         self.slider.scale().connect_value_changed(move |scale| {
-            let Some(mute) = mute.upgrade() else {
+            let (Some(mute), Some(glyph)) = (mute.upgrade(), glyph.upgrade()) else {
                 return;
             };
             let level = scale.value() / 100.0;
-            show_muted(&mute, kind, &state, level, mute.is_active());
+            show_muted(&mute, &glyph, level, mute.is_active());
             if state.updating.get() {
                 return;
             }
             state.held_until.set(Some(Instant::now() + HOLD));
             send_level(&state, level, shown.clone());
         });
-        let slider = self.slider.downgrade();
+        let (slider, glyph) = (self.slider.downgrade(), self.glyph.downgrade());
         let state = Rc::clone(&self.state);
         self.mute.connect_toggled(move |mute| {
-            let Some(slider) = slider.upgrade() else {
+            let (Some(slider), Some(glyph)) = (slider.upgrade(), glyph.upgrade()) else {
                 return;
             };
-            show_muted(mute, kind, &state, slider.value() / 100.0, mute.is_active());
+            show_muted(mute, &glyph, slider.value() / 100.0, mute.is_active());
             if state.updating.get() {
                 return;
             }
@@ -201,9 +197,9 @@ impl VolumeControl {
     }
 }
 
-/// Shows `muted` on `mute`, with the icon of `level` (a fraction).
-fn show_muted(mute: &Toggle, kind: Kind, state: &State, level: f64, muted: bool) {
-    mute.set_icon_name(icon(kind, level, muted));
+/// Shows `muted` on `mute`, with `level` (a fraction) in its `glyph`.
+fn show_muted(mute: &Toggle, glyph: &Glyph, level: f64, muted: bool) {
+    glyph.set_level(shown_level(level, muted));
     // The button's name stays; its pressed state says whether it is muted.
     let tooltip = if muted {
         tr(msg!("Unmute"))
@@ -211,7 +207,6 @@ fn show_muted(mute: &Toggle, kind: Kind, state: &State, level: f64, muted: bool)
         tr(msg!("Mute"))
     };
     mute.set_tooltip_text(Some(tooltip));
-    mute.set_name_for_readers(&state.mute_name.borrow());
 }
 
 /// Sends `level` with `state`'s sender, or keeps it for after the request on its way.
@@ -251,42 +246,21 @@ fn send_level(state: &Rc<State>, level: f64, slider: glib::WeakRef<Slider>) {
     });
 }
 
-/// The icon for `level` (a fraction) and `muted`, by `kind`.
-fn icon(kind: Kind, level: f64, muted: bool) -> &'static str {
-    match kind {
-        Kind::Playing if muted || level <= 0.0 => "audio-volume-muted-symbolic",
-        Kind::Playing if level < 0.34 => "audio-volume-low-symbolic",
-        Kind::Playing if level < 0.67 => "audio-volume-medium-symbolic",
-        Kind::Playing => "audio-volume-high-symbolic",
-        Kind::Recording if muted || level <= 0.0 => "microphone-sensitivity-muted-symbolic",
-        Kind::Recording if level < 0.34 => "microphone-sensitivity-low-symbolic",
-        Kind::Recording if level < 0.67 => "microphone-sensitivity-medium-symbolic",
-        Kind::Recording => "microphone-sensitivity-high-symbolic",
-    }
+/// What the picture on the mute button shows of `level` (a fraction): struck out while it is
+/// `muted`, and full from 100 % on.
+fn shown_level(level: f64, muted: bool) -> f64 {
+    if muted { -1.0 } else { level.clamp(0.0, 1.0) }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{Kind, icon};
+    use super::shown_level;
 
     #[test]
-    fn the_icon_follows_the_level_and_the_mute() {
-        assert_eq!(
-            icon(Kind::Playing, 0.5, true),
-            "audio-volume-muted-symbolic"
-        );
-        assert_eq!(
-            icon(Kind::Playing, 0.0, false),
-            "audio-volume-muted-symbolic"
-        );
-        assert_eq!(icon(Kind::Playing, 0.2, false), "audio-volume-low-symbolic");
-        assert_eq!(
-            icon(Kind::Playing, 1.4, false),
-            "audio-volume-high-symbolic"
-        );
-        assert_eq!(
-            icon(Kind::Recording, 0.5, false),
-            "microphone-sensitivity-medium-symbolic"
-        );
+    fn the_picture_follows_the_level_and_the_mute() {
+        assert_eq!(shown_level(0.5, true), -1.0);
+        assert_eq!(shown_level(0.0, false), 0.0);
+        assert_eq!(shown_level(0.2, false), 0.2);
+        assert_eq!(shown_level(1.4, false), 1.0);
     }
 }

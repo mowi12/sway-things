@@ -250,7 +250,7 @@ pub(crate) fn check_search_group() -> Outcome {
         .map(|label| label.label().to_string())
         .collect();
     ensure(
-        texts == ["Title bar border", "Windows › Focused Window"],
+        texts == ["Title bar border", "Windows › Focused window"],
         &format!("  the first result reads {texts:?}"),
     )?;
     first.activate();

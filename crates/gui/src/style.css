@@ -131,10 +131,10 @@ list.st-section.st-compact > row {
 }
 
 /* The line between two rows ends before the edges of the card, while the color of a row reaches
-   them. */
-list.st-section > row:not(:last-child) {
+   them. It is drawn by the row below it, as a note has none to the row it belongs to. */
+list.st-section > row:not(:first-child):not(.st-note-row) {
   background-image: linear-gradient(var(--st-line), var(--st-line));
-  background-position: center bottom;
+  background-position: center top;
   background-repeat: no-repeat;
   background-size: calc(100% - 32px) 1px;
 }
@@ -163,9 +163,9 @@ image.st-sign.st-success {
   color: var(--st-success);
 }
 
-/* The notes below a row (message::notes), in the row's padding */
-.st-notes {
-  padding: 0 12px 10px 12px;
+/* The notes below a row (message::notes), close to the row they belong to */
+list.st-section > row.st-note-row {
+  padding: 0 16px 14px;
 }
 
 /* Lines that belong to the text above them, and the steps of a message */
@@ -280,13 +280,6 @@ st-page .st-section-hint {
 
 /* Wallpaper page */
 
-/* The editor of a collection: a card like a list, its parts apart by lines */
-st-page .st-wallpaper-editor {
-  background-color: var(--st-card);
-  border: var(--st-border) solid var(--st-edge);
-  border-radius: var(--st-card-radius);
-}
-
 /* The space the display tiles stand in, as the Displays canvas */
 st-wallpaper-stage {
   background-color: var(--st-sidebar);
@@ -365,20 +358,9 @@ st-page .st-wallpaper-actions {
 }
 
 /* Thumbnails of pictures and collections */
-/* The 16:10 frame of a picture in the grids; the color behind it follows the display's
-   (images.rs) */
-st-page .st-wallpaper-frame,
 st-page .st-wallpaper-swatch {
-  border-radius: 8px;
-}
-
-st-page .st-wallpaper-swatch {
+  border-radius: 12px;
   border: 1px solid var(--st-edge);
-}
-
-/* The picture behind a collection's first, so it looks like a stack */
-st-page .st-wallpaper-stack {
-  opacity: 0.6;
 }
 
 /* The mark of a folder on its first picture, a pill like a badge */
@@ -390,9 +372,9 @@ st-page .st-wallpaper-folder {
   color: var(--st-text);
 }
 
-/* The download mark on the tile of the Sway Things photos */
-st-page .st-wallpaper-download {
-  opacity: 0.7;
+/* The tile of the Sway Things photos, before they are downloaded */
+st-page .st-wallpaper-offer {
+  background-color: var(--st-control);
 }
 
 /* A picture that can't be read: its icon, dimmed, on the background color */
@@ -400,34 +382,30 @@ st-page .st-wallpaper-unreadable {
   opacity: 0.55;
 }
 
-st-page .st-wallpaper-grid > flowboxchild {
-  padding: 4px;
-  border-radius: 10px;
-}
-
-/* The picture or collection a display shows: the selection ring, so its picture and name stay as
-   they are */
-st-page .st-wallpaper-grid > flowboxchild:selected {
-  background-color: transparent;
-  color: inherit;
-  box-shadow: inset 0 0 0 2px var(--st-ink);
-}
-
 st-page .st-wallpaper-chips > flowboxchild {
   padding: 0;
 }
 
-/* The button that removes a picture from a collection, small on its corner, dark (osd) so it
-   shows on any picture */
-st-page .st-wallpaper-remove {
-  margin: 4px;
+/* The button on the corner of a picture or collection, that removes or opens it: small, dark
+   (osd), so it shows on any picture */
+st-page .st-wallpaper-mark {
+  margin: 6px;
   min-width: 24px;
   min-height: 24px;
   padding: 0;
 }
 
+/* The parts of an open collection */
 st-page .st-wallpaper-row {
-  padding: 12px 16px;
+  padding: 12px 4px;
+}
+
+st-page .st-wallpaper-row:first-child {
+  padding-top: 0;
+}
+
+st-page .st-wallpaper-every {
+  padding-top: 12px;
 }
 
 st-page .st-wallpaper-row:not(:last-child) {
@@ -793,9 +771,9 @@ window.st-dialog list.st-printer-picker > row {
 }
 
 /* The Bar page */
-/* The preview: the bar on a stand-in for the desktop, a caption and the bar in words */
-st-page .st-bar-preview {
-  margin-bottom: 18px;
+/* The preview: the bar on a stand-in for the desktop, and its caption, which scrolls away */
+st-page .st-bar-caption {
+  margin: 6px 0 18px;
 }
 
 /* The stand-in for the desktop stands for a wallpaper, which is the user's picture and not part
@@ -841,7 +819,7 @@ st-page .st-bar-slice {
 
 /* The card of the bar program, framed like a notice */
 st-page .st-bar-program {
-  margin-bottom: 6px;
+  margin-bottom: 16px;
 }
 
 /* The details of the card: how the bar runs */

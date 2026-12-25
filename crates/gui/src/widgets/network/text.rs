@@ -73,17 +73,6 @@ pub(super) fn hex(bytes: &[u8]) -> String {
     })
 }
 
-/// The symbolic icon of a signal `level` (0 to 4 bars).
-pub(super) fn signal_icon(level: u8) -> &'static str {
-    match level {
-        4 => "network-wireless-signal-excellent-symbolic",
-        3 => "network-wireless-signal-good-symbolic",
-        2 => "network-wireless-signal-ok-symbolic",
-        1 => "network-wireless-signal-weak-symbolic",
-        _ => "network-wireless-signal-none-symbolic",
-    }
-}
-
 /// How good a signal of `level` (0 to 4) is, as the details say it.
 pub(super) fn signal_quality(level: u8) -> &'static str {
     let quality = match level {
@@ -192,7 +181,6 @@ mod tests {
     #[test]
     fn rows_name_things_plainly() {
         assert_eq!(signal_quality(3), "Good");
-        assert_eq!(signal_icon(4), "network-wireless-signal-excellent-symbolic");
         assert_eq!(
             vpn_kind(&ConnectionKind::Vpn(
                 "org.freedesktop.NetworkManager.openvpn".to_owned()

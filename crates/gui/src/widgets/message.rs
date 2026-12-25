@@ -312,6 +312,7 @@ pub fn notes() -> gtk::Box {
     notes.add_css_class("st-notes");
     let sync = |notes: &gtk::Box| {
         if let Some(parent) = notes.parent() {
+            parent.add_css_class("st-note-row");
             parent.set_visible(notes.is_visible());
         }
     };

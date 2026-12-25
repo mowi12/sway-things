@@ -61,7 +61,7 @@ pub(super) fn settings() -> Vec<Setting> {
     vec![
         Setting::toggle(ENABLED, page, false)
             .section(SECTION)
-            .title(msg!("Lock and Turn Off Automatically"))
+            .title(msg!("Lock and turn off automatically"))
             .subtitle(msg!(
                 "After a while without input, with swayidle. An app that plays a video or is full \
                  screen can hold it off."

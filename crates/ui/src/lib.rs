@@ -30,7 +30,8 @@
 //!   emoji to change, and pictures to pick one from.
 //! - [`reveal`](reveal()): scrolls to a row that was searched, and lets it stand out.
 //! - [`Code`]: the text of a file or a command, with its parts in color.
-//! - [`Scene`]: one page after the other, each of which fades in.
+//! - [`Scene`]: one page after the other, each of which fades in. [`Pinned`] keeps the head of a page
+//!   in view while the rest scrolls.
 //! - [`Sidebar`]: the pages of the app beside the one that is shown, as icons in a narrow window.
 //! - [`tip`] and [`ask`]: tooltips, keys, filters, empty places, and questions in their own window.
 //! - [`Busy`]: the ring of such a wait alone, beside a text.
@@ -67,6 +68,7 @@ pub mod number;
 mod outline;
 pub mod pages;
 pub mod password;
+mod pinned;
 mod radio;
 mod reveal;
 mod ring;
@@ -108,6 +110,7 @@ pub use message::Message;
 pub use meter::Meter;
 pub use pages::Pages;
 pub use password::Password;
+pub use pinned::Pinned;
 pub use radio::Radio;
 pub use reveal::reveal;
 pub use scene::Scene;

@@ -34,6 +34,10 @@ pub const SEEN_IN: &[(&str, &str)] = &[
         "`emoji_button`, which calls it for each emoji that is picked",
     ),
     ("ui::tile::Tile", "`tile::tile`, which makes it"),
+    (
+        "ui::tile::is_picked",
+        "`tile::picks_one`, whose mark it asks for",
+    ),
 ];
 
 /// A public widget or function of the UI library.

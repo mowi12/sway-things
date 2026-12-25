@@ -110,8 +110,15 @@ pub fn row(title: &gtk::Label, subtitle: &gtk::Label, controls: &[&gtk::Widget])
         label.set_xalign(0.0);
         label.set_ellipsize(gtk::pango::EllipsizeMode::End);
     }
+    // A title alone stands in the middle of its row.
+    subtitle
+        .bind_property("label", subtitle, "visible")
+        .transform_to(|_, text: String| Some(!text.is_empty()))
+        .sync_create()
+        .build();
     let text = gtk::Box::new(gtk::Orientation::Vertical, 2);
     text.set_hexpand(true);
+    text.set_valign(gtk::Align::Center);
     text.append(title);
     text.append(subtitle);
     let line = gtk::Box::new(gtk::Orientation::Horizontal, 12);
@@ -122,6 +129,8 @@ pub fn row(title: &gtk::Label, subtitle: &gtk::Label, controls: &[&gtk::Widget])
     line
 }
 
+/// The class that draws the tile behind a small sign.
+pub const ICON_TILE: &str = "st-icon-tile";
 /// The size of the tile in front of an item row, in pixels.
 const TILE_SIZE: i32 = 32;
 
@@ -129,12 +138,17 @@ const TILE_SIZE: i32 = 32;
 /// only while `icon` does. The icon is decoration: the row's text says what it stands for.
 pub fn icon_tile(icon: &gtk::Image) -> gtk::Box {
     icon.set_pixel_size(16);
+    icon.set_accessible_role(gtk::AccessibleRole::Presentation);
+    tile_with(icon)
+}
+
+/// The tile of [`icon_tile`] with any small picture, such as a [`Glyph`](sway_things_ui::Glyph).
+pub fn tile_with(icon: &impl IsA<gtk::Widget>) -> gtk::Box {
     icon.set_hexpand(true);
     icon.set_halign(gtk::Align::Center);
     icon.set_valign(gtk::Align::Center);
-    icon.set_accessible_role(gtk::AccessibleRole::Presentation);
     let tile = gtk::Box::new(gtk::Orientation::Horizontal, 0);
-    tile.add_css_class("st-icon-tile");
+    tile.add_css_class(ICON_TILE);
     tile.set_size_request(TILE_SIZE, TILE_SIZE);
     // The icon's expansion centers it; the tile itself stays its size.
     tile.set_hexpand(false);

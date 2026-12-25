@@ -250,7 +250,7 @@ impl Page {
                 msg!("Printers with their ink and queue, scanners and scanning documents")
             }
             Self::Windows => msg!("Borders, colors, gaps and title bars of tiled windows"),
-            Self::Wallpaper => msg!("Background image or color per output"),
+            Self::Wallpaper => msg!("The picture or color behind your windows"),
             Self::AppsLookFeel => msg!("Theme, icons, fonts and dark mode for applications"),
             Self::Bar => msg!("Where the bar stands, what it shows and how it looks"),
             Self::WindowBehavior => msg!("How focus, floating and tiling behave"),

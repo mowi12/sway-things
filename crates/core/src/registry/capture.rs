@@ -247,7 +247,7 @@ fn screenshots() -> Vec<Setting> {
 }
 
 fn clipboard() -> Vec<Setting> {
-    let section = msg!("Clipboard history");
+    let section = msg!("Clipboard History");
     vec![
         Setting::toggle(HISTORY, Page::ScreenshotsClipboard, false)
             .section(section)
@@ -283,7 +283,7 @@ fn clipboard() -> Vec<Setting> {
 }
 
 fn recording() -> Vec<Setting> {
-    let section = msg!("Screen recording");
+    let section = msg!("Screen Recording");
     vec![
         Setting::toggle(RECORDING, Page::ScreenshotsClipboard, false)
             .section(section)

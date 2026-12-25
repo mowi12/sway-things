@@ -10,13 +10,14 @@ use sway_things_core::network::{
     SavedNetwork, Snapshot, signal_level,
 };
 use sway_things_ui::WaitButton;
+use sway_things_ui::glyph::{Glyph, Shape};
 
 use super::actions::switch_row;
-use super::text::{first_address, hex, security_text, signal_icon, signal_label, vpn_kind};
+use super::text::{first_address, hex, security_text, signal_label, vpn_kind};
 use super::{NetRow, NetworkPage, Work, update_menu};
 use crate::i18n::{msg, tr, trf};
 use crate::style;
-use crate::widgets::list::{arrange, list_row, remove_row, row, set_hint};
+use crate::widgets::list::{arrange, list_row, remove_row, row, set_hint, tile_with};
 use crate::widgets::problem::Problem;
 use crate::widgets::system_switch::SystemSwitch;
 
@@ -257,7 +258,9 @@ impl NetworkPage {
 
     /// A new row for `key`; the `update_*_row` functions fill it.
     pub(super) fn new_row(&self, key: &str, switched: bool) -> NetRow {
-        let icon = gtk::Image::new();
+        let signal = Glyph::new(Shape::Signal, 0.0);
+        let tile = tile_with(&signal);
+        tile.set_accessible_role(gtk::AccessibleRole::Img);
         let name = gtk::Label::new(None);
         let status = gtk::Label::new(None);
         status.add_css_class(style::DIM);
@@ -314,7 +317,7 @@ impl NetworkPage {
                 menu.upcast_ref(),
             ],
         );
-        line.prepend(&crate::widgets::list::icon_tile(&icon));
+        line.prepend(&tile);
         let (content, problem) = if switched {
             (switch.row(&line), switch.problem().clone())
         } else {
@@ -323,7 +326,8 @@ impl NetworkPage {
         };
         NetRow {
             row: list_row(&content),
-            icon,
+            signal,
+            tile,
             name,
             status,
             button,
@@ -346,9 +350,9 @@ impl NetworkPage {
     ) {
         let editor = self.imp().editor.get();
         let level = signal_level(network.strength);
-        row.icon.set_icon_name(Some(signal_icon(level)));
-        row.icon.set_visible(true);
-        row.icon
+        row.signal.set_level(f64::from(level) / 4.0);
+        row.tile.set_visible(true);
+        row.tile
             .update_property(&[gtk::accessible::Property::Label(signal_label(level))]);
         // Untrusted: plain text, never markup.
         row.name.set_text(&network.name);
@@ -417,8 +421,10 @@ impl NetworkPage {
         network: &SavedNetwork,
         running: Option<Work>,
     ) {
-        row.icon.set_icon_name(Some(signal_icon(0)));
-        row.icon.set_visible(true);
+        row.signal.set_level(0.0);
+        row.tile.set_visible(true);
+        row.tile
+            .update_property(&[gtk::accessible::Property::Label(signal_label(0))]);
         row.name.set_text(&network.name);
         row.status
             .set_text(running.map_or(tr(msg!("Not in range")), Work::text));
@@ -439,7 +445,7 @@ impl NetworkPage {
         title: &str,
         running: Option<Work>,
     ) {
-        row.icon.set_visible(false);
+        row.tile.set_visible(false);
         row.name.set_text(title);
         let state = running.map_or_else(
             || {
@@ -495,7 +501,7 @@ impl NetworkPage {
         active: Option<&ActiveConnection>,
         running: Option<Work>,
     ) {
-        row.icon.set_visible(false);
+        row.tile.set_visible(false);
         row.name.set_text(&vpn.name);
         let state = running.map_or_else(
             || {

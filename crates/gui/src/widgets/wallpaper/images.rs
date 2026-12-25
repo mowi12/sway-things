@@ -12,8 +12,8 @@ use gtk::prelude::*;
 use gtk::{gdk, gio, glib};
 use sway_things_core::command::Color;
 
+use super::THUMBNAIL;
 use super::colors::solid;
-use super::{THUMBNAIL, TILE};
 
 thread_local! {
     /// The thumbnails read so far, by picture; `None` for one that can't be read.
@@ -21,7 +21,7 @@ thread_local! {
 }
 
 thread_local! {
-    /// The background color of the edited display, and the color behind each [frame](frame)
+    /// The background color of the edited display, and the color behind each [frame]
     /// made so far that may still exist.
     static FRAME_COLOR: RefCell<Backings> = const {
         RefCell::new(Backings { color: None, frames: Vec::new(), pruned: 0 })
@@ -47,13 +47,11 @@ impl Backings {
     }
 }
 
-/// A tile of the grids (the pictures, the collections, the members of one): a frame of 16:10
-/// that `picture` fills, cut off where it doesn't fit, like swaybg's `fill`; a folder as its
-/// first picture with a folder mark on its corner; without a picture, the background color of
-/// the edited display ([`set_frame_color`]) alone. Returns the frame and the overlay in it, for marks on the picture.
-pub(super) fn frame(picture: Option<&Path>) -> (gtk::AspectFrame, gtk::Overlay) {
-    let frame = gtk::AspectFrame::new(0.5, 0.5, 16.0 / 10.0, false);
-    frame.set_size_request(TILE.0, TILE.1);
+/// What a tile of the grids shows (the pictures, the collections, the members of one):
+/// `picture`, cut off where it doesn't fit, like swaybg's `fill`; a folder as its first picture
+/// with a folder mark on its corner; without a picture, the background color of the edited
+/// display ([`set_frame_color`]) alone. Marks can be added on top.
+pub(super) fn frame(picture: Option<&Path>) -> gtk::Overlay {
     let inside = gtk::Overlay::new();
     inside.add_css_class("st-wallpaper-frame");
     inside.set_overflow(gtk::Overflow::Hidden);
@@ -87,11 +85,10 @@ pub(super) fn frame(picture: Option<&Path>) -> (gtk::AspectFrame, gtk::Overlay) 
         // that measured it would fit fewer tiles in a row.
         inside.add_overlay(&shown);
     }
-    frame.set_child(Some(&inside));
-    (frame, inside)
+    inside
 }
 
-/// The color behind a new [frame](frame): the one shown now, and from then on the one
+/// The color behind a new [frame]: the one shown now, and from then on the one
 /// [`set_frame_color`] sets.
 fn backing() -> gtk::Picture {
     let backing = gtk::Picture::new();

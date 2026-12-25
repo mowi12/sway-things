@@ -23,6 +23,8 @@ mod imp {
 
     pub struct Tile {
         pub picture: OnceCell<gtk::Widget>,
+        /// The least width and the height that goes with it, which the tile keeps to at any width.
+        pub shape: Cell<Option<(i32, i32)>>,
         way: Cell<Spring>,
         ticker: Ticker,
     }
@@ -31,6 +33,7 @@ mod imp {
         fn default() -> Self {
             Self {
                 picture: OnceCell::new(),
+                shape: Cell::new(None),
                 way: Cell::new(Spring::new(0.0, motion::LEAD)),
                 ticker: Ticker::default(),
             }
@@ -63,6 +66,13 @@ mod imp {
     )]
     impl WidgetImpl for Tile {
         fn measure(&self, orientation: gtk::Orientation, for_size: i32) -> (i32, i32, i32, i32) {
+            if let Some((width, height)) = self.shape.get() {
+                let size = match orientation {
+                    gtk::Orientation::Horizontal => width,
+                    _ => for_size.max(width) * height / width.max(1),
+                };
+                return (size, size, -1, -1);
+            }
             self.picture.get().map_or((0, 0, -1, -1), |picture| {
                 let (minimum, natural, _, _) = picture.measure(orientation, for_size);
                 (minimum, natural, -1, -1)
@@ -70,6 +80,9 @@ mod imp {
         }
 
         fn request_mode(&self) -> gtk::SizeRequestMode {
+            if self.shape.get().is_some() {
+                return gtk::SizeRequestMode::HeightForWidth;
+            }
             self.picture
                 .get()
                 .map_or(gtk::SizeRequestMode::ConstantSize, |picture| {
@@ -122,6 +135,10 @@ mod imp {
     }
 
     impl Tile {
+        pub fn is_picked(&self) -> bool {
+            self.way.get().target() > 0.5
+        }
+
         pub fn pick(&self, picked: bool) {
             let tile = self.obj();
             let target = if picked { 1.0 } else { 0.0 };
@@ -162,15 +179,60 @@ glib::wrapper! {
 
 /// `picture` for a flow box that [`picks_one`]. `name` is for screen readers.
 pub fn tile(picture: &impl IsA<gtk::Widget>, name: &str) -> gtk::FlowBoxChild {
+    child_with(&ringed(picture), name)
+}
+
+/// [`tile`] with its `name` below the picture, and `detail` below the name. The ring goes around
+/// the picture alone.
+pub fn titled(picture: &impl IsA<gtk::Widget>, name: &str, detail: &str) -> gtk::FlowBoxChild {
+    let line = |text: &str, class: &str| {
+        let line = gtk::Label::new(Some(text));
+        line.set_xalign(0.0);
+        line.set_ellipsize(gtk::pango::EllipsizeMode::End);
+        line.add_css_class(class);
+        line
+    };
+    let texts = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    texts.append(&line(name, "heading"));
+    texts.append(&line(detail, "st-dim"));
+    let whole = gtk::Box::new(gtk::Orientation::Vertical, 8);
+    whole.append(&ringed(picture));
+    whole.append(&texts);
+    child_with(&whole, name)
+}
+
+/// Lets the picture of `child` be `width` pixels wide or more, and as high as `height` is to
+/// `width`, however wide its place is.
+pub fn keep_shape(child: &gtk::FlowBoxChild, (width, height): (i32, i32)) {
+    if let Some(tile) = tile_of(child) {
+        tile.imp().shape.set(Some((width, height)));
+        tile.queue_resize();
+    }
+}
+
+fn ringed(picture: &impl IsA<gtk::Widget>) -> Tile {
     let tile: Tile = glib::Object::new();
     let picture = picture.as_ref();
     picture.set_parent(&tile);
-    let imp = tile.imp();
-    imp.picture.get_or_init(|| picture.clone());
-    let child = gtk::FlowBoxChild::builder().child(&tile).build();
+    tile.imp().picture.get_or_init(|| picture.clone());
+    tile
+}
+
+fn child_with(content: &impl IsA<gtk::Widget>, name: &str) -> gtk::FlowBoxChild {
+    let child = gtk::FlowBoxChild::builder().child(content).build();
     child.update_property(&[gtk::accessible::Property::Label(name)]);
     child.update_state(&[gtk::accessible::State::Selected(Some(false))]);
     child
+}
+
+/// The tile in `child`: all of it, or its first part if there is a name below.
+fn tile_of(child: &gtk::FlowBoxChild) -> Option<Tile> {
+    let content = child.child()?;
+    content
+        .clone()
+        .downcast()
+        .ok()
+        .or_else(|| content.first_child().and_downcast())
 }
 
 /// Lets the user pick one of the tiles in `tiles` with a click, Enter or Space, and calls `picked`
@@ -180,7 +242,7 @@ pub fn picks_one(tiles: &gtk::FlowBox, picked: impl Fn(&gtk::FlowBoxChild) + 'st
     tiles.set_selection_mode(gtk::SelectionMode::None);
     tiles.set_activate_on_single_click(true);
     tiles.connect_child_activated(move |tiles, child| {
-        pick(tiles, child);
+        pick(tiles, Some(child));
         picked(child);
     });
     // GTK activates with Enter only.
@@ -204,16 +266,21 @@ pub fn picks_one(tiles: &gtk::FlowBox, picked: impl Fn(&gtk::FlowBoxChild) + 'st
     tiles.add_controller(keys);
 }
 
-/// Shows `child` as the one that is picked, and tells nobody.
-pub fn pick(tiles: &gtk::FlowBox, child: &gtk::FlowBoxChild) {
+/// Shows `child` as the one that is picked, or none, and tells nobody.
+pub fn pick(tiles: &gtk::FlowBox, child: Option<&gtk::FlowBoxChild>) {
     for index in 0.. {
         let Some(other) = tiles.child_at_index(index) else {
             return;
         };
-        let is_picked = other == *child;
-        if let Some(tile) = other.child().and_downcast::<Tile>() {
+        let is_picked = child == Some(&other);
+        if let Some(tile) = tile_of(&other) {
             tile.imp().pick(is_picked);
         }
         other.update_state(&[gtk::accessible::State::Selected(Some(is_picked))]);
     }
+}
+
+/// Whether `child` is shown as the one that is picked.
+pub fn is_picked(child: &gtk::FlowBoxChild) -> bool {
+    tile_of(child).is_some_and(|tile| tile.imp().is_picked())
 }

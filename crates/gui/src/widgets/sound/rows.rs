@@ -13,7 +13,7 @@ use super::volume::{Kind, VolumeControl};
 use super::{CardRow, Side, SoundPage, StreamRow, fill, report, shorten_names};
 use crate::i18n::{msg, tr, trf};
 use crate::style;
-use crate::widgets::list::{list_row, row, set_hint};
+use crate::widgets::list::{ICON_TILE, list_row, row, set_hint, tile_with};
 use crate::widgets::problem::Problem;
 
 /// Updates the row of `stream`: its icon, name, what it plays and its volume.
@@ -36,6 +36,14 @@ pub(super) fn update_stream_row(
         .filter(|icon| theme.has_icon(icon))
         .unwrap_or(fallback);
     row.icon.set_icon_name(Some(icon));
+    // An app's own icon fills the tile, a small sign stands on it.
+    let sign = icon.ends_with("-symbolic");
+    row.icon.set_pixel_size(if sign { 16 } else { 32 });
+    if sign {
+        row.tile.add_css_class(ICON_TILE);
+    } else {
+        row.tile.remove_css_class(ICON_TILE);
+    }
     row.name.set_text(&stream.app);
     row.volume.set_names(
         &trf(msg!("Volume of {app}"), &[("app", &stream.app)]),
@@ -205,7 +213,7 @@ impl SoundPage {
     /// A row for the stream with the server's `index`.
     pub(super) fn new_stream_row(&self, recording: bool, index: u32) -> StreamRow {
         let icon = gtk::Image::new();
-        icon.set_pixel_size(32);
+        let tile = tile_with(&icon);
         let name = gtk::Label::new(None);
         let detail = gtk::Label::new(None);
         detail.add_css_class(style::DIM);
@@ -277,12 +285,13 @@ impl SoundPage {
         }
         texts.set_width_request(120);
         let line = gtk::Box::new(gtk::Orientation::Horizontal, 12);
-        line.append(&icon);
+        line.append(&tile);
         line.append(&texts);
         line.append(volume.widget());
         StreamRow {
             row: list_row(&problem.below(&line, volume.slider())),
             icon,
+            tile,
             name,
             detail,
             volume,

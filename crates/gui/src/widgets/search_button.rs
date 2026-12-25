@@ -14,6 +14,8 @@ const SEARCH: &str = "search";
 const STOP: &str = "stop";
 const ICON: &str = "icon";
 const BUSY: &str = "busy";
+/// The room for the ring of the focus around the button.
+const RING: i32 = 4;
 
 /// Makes `button` a _Search_ button.
 pub fn setup(button: &gtk::Button) {
@@ -34,7 +36,7 @@ pub fn setup(button: &gtk::Button) {
     content.append(&icons);
     content.append(&labels);
     button.set_child(Some(&content));
-    button.add_css_class("flat");
+    button.add_css_class("st-heading-button");
 }
 
 /// `line`, the heading line with the margins of every heading line, and `button` over it: centered
@@ -53,9 +55,9 @@ pub fn over(line: &gtk::Box, heading: &gtk::Label, button: &gtk::Button) -> gtk:
         let bottom = overlay.height();
         // The heading fills the line between its margins, its text centered.
         let center = bottom - below - heading.height() / 2;
-        let y = (center - height / 2).min(bottom - height);
+        let y = (center - height / 2).min(bottom - height - RING);
         Some(gtk::gdk::Rectangle::new(
-            overlay.width() - width,
+            overlay.width() - width - RING,
             y,
             width,
             height,

@@ -88,7 +88,7 @@ pub(super) fn settings() -> Vec<Setting> {
 
 /// The switch, the tool and when the night light is on.
 fn schedule() -> Vec<Setting> {
-    let section = msg!("Night light");
+    let section = msg!("Night Light");
     let page = Page::BrightnessNightLight;
     vec![
         Setting::toggle(ENABLED, page, false)
@@ -166,7 +166,7 @@ fn schedule() -> Vec<Setting> {
 
 /// The temperatures, at night and by day.
 fn temperatures() -> Vec<Setting> {
-    let section = msg!("Night light");
+    let section = msg!("Night Light");
     let page = Page::BrightnessNightLight;
     vec![
         Setting::integer(

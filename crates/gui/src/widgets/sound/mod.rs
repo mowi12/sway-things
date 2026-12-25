@@ -59,6 +59,8 @@ type Metering = ((String, u64), Meter, glib::JoinHandle<()>);
 struct StreamRow {
     row: gtk::ListBoxRow,
     icon: gtk::Image,
+    /// What the icon is on.
+    tile: gtk::Box,
     name: gtk::Label,
     detail: gtk::Label,
     volume: VolumeControl,

@@ -44,14 +44,7 @@ impl Canvas {
                 .borrow()
                 .as_ref()
                 .is_some_and(|drag| drag.moving && drag.identifier == tile.identifier);
-            let (x, y, w, h) = if dragged {
-                (x, y, w, h)
-            } else {
-                self.sliding(&tile.identifier, (x, y, w, h))
-            };
-            imp.placed
-                .borrow_mut()
-                .insert(tile.identifier.clone(), (x, y, w, h));
+            let (x, y, w, h) = self.sliding(&tile.identifier, (x, y, w, h), dragged);
             let (w, h) = (w.round() as i32, h.round() as i32);
             // The grip sits in the bottom right corner of the picked tile, if it is on and big
             // enough: one grip at a time keeps the others' names clear.
@@ -88,6 +81,7 @@ impl Canvas {
                 -1,
             );
         }
+        imp.motion.aimed.set(true);
         self.place_guides(view);
     }
 

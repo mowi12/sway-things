@@ -781,7 +781,9 @@ impl Status {
         label.set_hexpand(true);
         line.append(&label);
         let button = gtk::Button::with_label(tr(msg!("Import as Starting Point…")));
-        button.set_tooltip_text(Some(tr(msg!("Reads your config; changes nothing in it"))));
+        button.set_tooltip_text(Some(tr(msg!(
+            "Reads your config and changes nothing in it"
+        ))));
         button.set_sensitive(model.status().is_some_and(|status| status.is_active()));
         button.connect_clicked(glib::clone!(
             #[weak]

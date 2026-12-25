@@ -6,6 +6,7 @@
 
 use super::*;
 use sway_things_core::registry::wallpaper::FOLDER;
+use sway_things_ui::tile;
 
 pub(crate) fn check_wallpaper() -> Vec<(String, Outcome)> {
     vec![
@@ -36,6 +37,11 @@ pub(crate) fn check_wallpaper() -> Vec<(String, Outcome)> {
         (
             "wallpaper: a fit alone keeps the config's picture".to_owned(),
             check_wallpaper_fit_alone(),
+        ),
+        (
+            "wallpaper: a collection is picked with a click and edited in a view of its own"
+                .to_owned(),
+            check_collections(),
         ),
         (
             "wallpaper: a tool of the config is managed externally".to_owned(),
@@ -275,7 +281,7 @@ fn check_wallpaper_picker() -> Outcome {
     settle(&window)?;
     let selected = pictures_shown().into_iter().nth(1);
     ensure(
-        selected.is_some_and(|picture| picture.is_selected()),
+        selected.is_some_and(|picture| tile::is_picked(&picture)),
         "the picture in use isn't selected",
     )?;
     let title = all::<gtk::Label>(&content)
@@ -290,11 +296,7 @@ fn check_wallpaper_picker() -> Outcome {
 /// collections with the tile of the Sway Things photos, don't count.
 fn pictures_of(content: &gtk::Widget) -> Vec<gtk::FlowBoxChild> {
     let children = all::<gtk::FlowBoxChild>(content);
-    let is_default = |child: &gtk::FlowBoxChild| {
-        child
-            .child()
-            .is_some_and(|tile| tile.widget_name() == DEFAULT_TILE)
-    };
+    let is_default = |child: &gtk::FlowBoxChild| child.widget_name() == DEFAULT_TILE;
     let Some(grid) = children
         .iter()
         .find(|child| is_default(child))
@@ -453,6 +455,119 @@ fn check_wallpaper_fit_alone() -> Outcome {
     Ok(())
 }
 
+/// A click on a collection shows it and stays with all of them. Its pen opens it: there, a click
+/// on a picture shows that one, and only its mark removes it. The way back leads to the
+/// collection it came from.
+#[expect(
+    clippy::too_many_lines,
+    reason = "one visit to the collections, step after step"
+)]
+fn check_collections() -> Outcome {
+    let pictures = tempfile::tempdir().map_err(|error| error.to_string())?;
+    let mut paths = Vec::new();
+    for name in ["a", "b", "c"] {
+        let path = pictures.path().join(format!("{name}.png"));
+        write_png(&path)?;
+        paths.push(path.display().to_string());
+    }
+    let sway = with_outputs(&[LAPTOP_SCREEN]);
+    let stored = format!(
+        "{STORED}\n[collection.Evening]\npictures = [{:?}]\n[collection.Nature]\npictures = {paths:?}\n",
+        paths[0]
+    );
+    let fixture = displays_fixture(&sway, &stored)?;
+    let window = open(&fixture, Page::Wallpaper)?;
+    let content = window
+        .content()
+        .ok_or_else(|| "  no content pane".to_owned())?;
+    let named = |tooltip: &str| -> Vec<gtk::Button> {
+        all::<gtk::Button>(&content)
+            .into_iter()
+            .filter(|button| button.tooltip_text().as_deref() == Some(tooltip))
+            .collect()
+    };
+    let card = |name: &str| {
+        all::<gtk::FlowBoxChild>(&content)
+            .into_iter()
+            .find(|child| {
+                all::<gtk::Label>(child.upcast_ref())
+                    .iter()
+                    .any(|label| label.text() == name)
+            })
+    };
+    let entries = || {
+        fixture.model.state().map(|state| {
+            sway_things_core::wallpaper::Collection::load(&state, "Nature")
+                .entries
+                .len()
+        })
+    };
+    let nature = card("Nature").ok_or("  no card of the collection")?;
+    nature.emit_activate();
+    wait_for_model(&fixture.model)?;
+    settle(&window)?;
+    let shown = fixture
+        .model
+        .state()
+        .and_then(|state| state.get("wallpaper.collection", None).cloned());
+    ensure(
+        shown == Some(Value::Text("Nature".to_owned())),
+        &format!("  a click on the collection shows {shown:?}"),
+    )?;
+    ensure(
+        card("Nature").is_some_and(|card| tile::is_picked(&card))
+            && card("Evening").is_some_and(|card| !tile::is_picked(&card)),
+        "  the collection shown isn't the one marked",
+    )?;
+
+    named("Edit Collection")
+        .last()
+        .ok_or("  no pen on the collection")?
+        .emit_clicked();
+    settle(&window)?;
+    ensure(card("Evening").is_none(), "  the other collections stay")?;
+    let back = named("All Collections");
+    let back = back.first().ok_or("  no way back")?;
+    ensure(back.is_focus(), "  the focus isn't on the way back")?;
+    let members = || -> Vec<gtk::FlowBoxChild> {
+        named("Remove from Collection")
+            .iter()
+            .filter_map(|mark| mark.ancestor(gtk::FlowBoxChild::static_type()))
+            .filter_map(|child| child.downcast().ok())
+            .collect()
+    };
+    ensure(members().len() == 3, "  its pictures aren't there")?;
+    members()[1].emit_activate();
+    wait_for_model(&fixture.model)?;
+    settle(&window)?;
+    ensure(
+        entries() == Some(3),
+        "  a click on a picture takes it out of the collection",
+    )?;
+    ensure(
+        run_until(Duration::from_secs(5), || {
+            members().get(1).is_some_and(tile::is_picked)
+        }),
+        "  a click on a picture doesn't show it",
+    )?;
+    named("Remove from Collection")[2].emit_clicked();
+    wait_for_model(&fixture.model)?;
+    settle(&window)?;
+    ensure(
+        entries() == Some(2) && members().len() == 2,
+        "  the mark doesn't remove the picture",
+    )?;
+
+    back.emit_clicked();
+    settle(&window)?;
+    ensure(
+        card("Nature").is_some_and(|card| card.is_focus()),
+        "  the way back doesn't lead to the collection",
+    )?;
+    window.destroy();
+    Ok(())
+}
+
 /// The Wallpaper page of [`check_wallpaper_default`], with the user's picture.
 struct DefaultPage<'a> {
     window: &'a Window,
@@ -472,11 +587,7 @@ impl DefaultPage<'_> {
     fn default_tile(&self) -> Option<gtk::FlowBoxChild> {
         all::<gtk::FlowBoxChild>(&self.content)
             .into_iter()
-            .find(|child| {
-                child
-                    .child()
-                    .is_some_and(|tile| tile.widget_name() == DEFAULT_TILE)
-            })
+            .find(|child| child.widget_name() == DEFAULT_TILE)
     }
 
     /// The texts of the labels shown with `class`.
@@ -513,7 +624,8 @@ impl DefaultPage<'_> {
             &format!("  {step}: nothing says where it comes from"),
         )?;
         ensure(
-            self.default_tile().is_some_and(|tile| tile.is_selected())
+            self.default_tile()
+                .is_some_and(|tile| tile::is_picked(&tile))
                 && !self.use_default.is_drawable(),
             &format!("  {step}: the Default tile isn't selected, or Use Default shows"),
         )?;
@@ -547,7 +659,9 @@ impl DefaultPage<'_> {
             &format!("  {step}: after picking b.jpg the title is {title:?}"),
         )?;
         ensure(
-            !self.default_tile().is_some_and(|tile| tile.is_selected()),
+            !self
+                .default_tile()
+                .is_some_and(|tile| tile::is_picked(&tile)),
             &format!("  {step}: the Default tile stays selected"),
         )
     }

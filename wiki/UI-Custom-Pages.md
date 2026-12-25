@@ -14,37 +14,40 @@
   both pages place the outputs alike); _Same wallpaper on all displays_, which edits the values for every output, or
   while off those of the tile clicked (switching back removes the values of single outputs, after asking); what the
   edited output shows, with an icon and a line for its kind (picture, collection or color), _Next Picture_ for a
-  collection (queued on the model, `Model::next_picture`), the fit as linked toggle buttons in the middle below the
-  preview and the color at its end. The preview has 12 px around the displays and is as tall as they need at its width
-  (between 120 and 280 px), as minimum and natural height alike: a scrolled page gets its content's minimum height, so a
-  larger natural height would shrink the preview when the tab shown makes the page scroll. The default of a display is
-  what it shows once Sway Things stores no wallpaper for it (`Fallback`): for one display, the wallpaper of all of them
-  if that is stored; else the `bg` line of the user's config (`Model::report`); else sway's, none. While it shows, a dim
-  line says where it comes from; else _Use Default_ (its tooltip names the default) removes the display's stored values,
-  with `Model::let_config_win` so the user's line is sent at once, or for a display that falls back to all of them with
-  `Model::reset`. A change of the fit or the color while the user's picture shows first stores the picture, fit and
-  color of their line (`take_over`), so the generated line draws their picture with the change. A picture whose file is
-  missing or can't be decoded (`images::when_readable`; swaybg reads pictures with the same gdk-pixbuf loaders) gets a
-  warning below, naming `webp-pixbuf-loader`; such a tile shows an icon in place of the thumbnail. The tiles draw the
-  fit as swaybg does: `center` and `tile` show the picture at its own size against the output's pixels (a
-  `gtk::DrawingArea` with cairo). Below, tabs, each with one button at the end of the row of the tabs (a `RowLayout`):
-  the pictures of `app.wallpaper_folder` (else the XDG pictures folder, `~/Pictures`) and of its subfolders, which
-  become filter chips, after the _Default_ tile (the default's picture or color with a _Default_ badge, selected while
-  it shows; a click does what _Use Default_ does), and the folder's button, whose menu chooses another folder or goes
-  back to the pictures folder (the setting lives on this page, with no row, and _Reset Page_ resets it too); the
-  settings and pictures of the open collection (_Add Pictures…_, _Add Folder…_, _Delete Collection…_; a click on a
-  picture or folder shows it, or the folder's first picture by name, on the edited output now, which gets the collection
-  first if it shows another, and the collection goes on from there (`Model::show_picture`); the tile of the picture
-  shown, or of its folder, is selected; the × button on a tile's corner, or Delete on the focused tile, removes it, but
-  the folder of the Sway Things photos in their collection has none) above the collections as cards, and _New
-  Collection…_; and colors, with _Other Color…_. Pictures and the members of a collection are tiles without a caption,
-  their path as tooltip, as many in a row as fit. Every tile of the grids is a 16:10 frame that the picture fills, cut
-  off where it doesn't fit; a folder shows its first picture with a folder badge (read off the main loop), and an empty
-  collection the background color of the edited output (`images::frame`: a picture of the color under the frame's
-  content, all of them given the new color when it changes, since a stylesheet for it would restyle the whole window).
-  Folders are listed and thumbnails decoded and scaled off the main loop (`gio::spawn_blocking`; a pixbuf can't leave
-  its thread, so its pixels become a `gdk::MemoryTexture`), once per picture. A picked picture is stored with `~/` for
-  the home folder; picking one, or a color, stops a collection on that output.
+  collection (queued on the model, `Model::next_picture`), the fit as segments below the preview and the background
+  color at its end. The preview has 12 px around the displays and is as tall as they need at its width (between 120 and
+  220 px, so the pictures below stay in view), as minimum and natural height alike: a scrolled page gets its content's
+  minimum height, so a larger natural height would shrink the preview when the tab shown makes the page scroll. The
+  default of a display is what it shows once Sway Things stores no wallpaper for it (`Fallback`): for one display, the
+  wallpaper of all of them if that is stored; else the `bg` line of the user's config (`Model::report`); else sway's,
+  none. While it shows, a dim line says where it comes from; else _Use Default_ (its tooltip names the default) removes
+  the display's stored values, with `Model::let_config_win` so the user's line is sent at once, or for a display that
+  falls back to all of them with `Model::reset`. A change of the fit or the color while the user's picture shows first
+  stores the picture, fit and color of their line (`take_over`), so the generated line draws their picture with the
+  change. A picture whose file is missing or can't be decoded (`images::when_readable`; swaybg reads pictures with the
+  same gdk-pixbuf loaders) gets a warning below, naming `webp-pixbuf-loader`; such a tile shows an icon in place of the
+  thumbnail. The tiles draw the fit as swaybg does: `center` and `tile` show the picture at its own size against the
+  output's pixels (a `gtk::DrawingArea` with cairo). Below, tabs, each with one button at the end of the row of the tabs
+  (a `RowLayout`): the pictures of `app.wallpaper_folder` (else the XDG pictures folder, `~/Pictures`) and of its
+  subfolders, which become filter chips, after the _Default_ tile (the default's picture or color with a _Default_
+  badge, selected while it shows; a click does what _Use Default_ does), and the folder's button, whose menu chooses
+  another folder or goes back to the pictures folder (the setting lives on this page, with no row, and _Reset Page_
+  resets it too); the collections as cards, each with its first three pictures, name and details, and _New Collection…_
+  (a click shows a collection on the edited output; the pen on its corner opens it, as does a click on one without
+  pictures); an open collection in place of the cards, in a `Scene`, with the way back (_All Collections_), when its
+  pictures change and in which order, its pictures (_Add Pictures…_, _Add Folder…_) and _Delete Collection…_ in its ⋮
+  menu (a click on a picture or folder shows it, or the folder's first picture by name, on the edited output now, which
+  gets the collection first if it shows another, and the collection goes on from there (`Model::show_picture`); the tile
+  of the picture shown, or of its folder, is marked; the × button on a tile's corner, or Delete on the focused tile,
+  removes it, but the folder of the Sway Things photos in their collection has none); and colors, with _Other Color…_.
+  Pictures and the members of a collection are tiles without a caption, their path as tooltip, as many in a row as fit.
+  Every tile of the grids is a 16:10 frame that the picture fills, cut off where it doesn't fit; a folder shows its
+  first picture with a folder badge (read off the main loop), and an empty collection the background color of the edited
+  output (`images::frame`: a picture of the color under the frame's content, all of them given the new color when it
+  changes, since a stylesheet for it would restyle the whole window). Folders are listed and thumbnails decoded and
+  scaled off the main loop (`gio::spawn_blocking`; a pixbuf can't leave its thread, so its pixels become a
+  `gdk::MemoryTexture`), once per picture. A picked picture is stored with `~/` for the home folder; picking one, or a
+  color, stops a collection on that output.
 - **Keyboard page** (`crates/gui/src/widgets/keyboard.rs`): `PageView` adds the page's own widgets below some rows. The
   XKB rules come from `crates/gui/src/xkb.rs`, read once at startup in `gio::spawn_blocking` while the model loads
   (`xkb::preload`), before the window is built. Below the layouts, a `LayoutList` (a row per layout with a drag handle,
@@ -235,7 +238,8 @@
   work here (a battery, a program in `$PATH`, …) and which programs the templates miss is checked once per build of the
   page, off the main loop (`bar::catalog::Present::check` in `gio::spawn_blocking`); until it returns everything counts
   as there, then the preview, the lanes and the looks draw again (`follow_present`), and the picker asks `Ctx::present`.
-  Above the rows (`parts::before_rows`) the preview (`preview.rs`: for waybar, `mimic.rs` builds the widgets waybar
+  Above the rows (`parts::before_rows`) the preview, which the page keeps in view (`Before::pinned`, a
+  `sway_things_ui::Pinned` around it and the body; `preview.rs`: for waybar, `mimic.rs` builds the widgets waybar
   builds, with its names and classes, a `widget` node per module from a `Box` subclass, and draws them with the
   stylesheet waybar gets, ours and the user's own, confined to the preview by `bar::preview` and loaded above the user's
   `gtk.css` after a rule that unsets every property; for swaybar a CSS provider of its own from the look,
@@ -244,23 +248,24 @@
   that restyles the window, and builds the items again only when what they are built from changed: the names, the
   definitions, the stylesheets and the bar program) and the card of the bar program (`backend.rs`: its state in one
   line, the dialog that switches it and says what the other program can't show, and in _Details_ how the bar runs,
-  `status.rs`, read again every three seconds while shown). The rows of the bar program and the item lists are built but
-  not shown (`parts::is_hidden`); their widgets stand for them in deep links (`parts::anchors`). In their place the
-  lanes (`lanes.rs`): three `ListBox`es side by side, the same width each; a row is dragged (`DragSource` with the lane
-  and place, `DropTarget` on the lane with a line where it lands), moved with Alt and the arrows, or from its ⋯ menu;
-  the focus follows a moved row, a move is announced, and a removal shows a note with _Undo_ (`note.rs`). A folded lane
-  or group hides its list; what is folded is kept with the collapsed sections (`Model::set_collapsed`), and
-  `lanes::Folding` holds what a drag or _Find an Item_ opens for the moment, which is never stored. _Add Item…_ opens
-  the picker (`picker.rs`: a search, the catalog and the templates by category, badges for what is missing). An item's
-  dialog (`dialog.rs`) has basic rows per item that fill in the advanced form: a field per option of the catalog,
-  numbers checked against their range, drop-downs with waybar's default first, and the options the catalog doesn't know
-  (or a value of another type, like `"interval": "once"`) as JSON; a command of the user's has its own rows
-  (`script.rs`) with _Test_, which runs it off the main loop. Above the height the sizes, above the colors the looks as
-  cards (`presets.rs`: each card's bar is `mimic::mini_bar` of the first items, with the look's stylesheet from
-  `Model::bar_preset_css` confined to a class of its own in one provider, loaded again only when its text changed, at
-  real size, scaled down by a CSS `transform` and cut to the card), below the text color its contrast, below the status
-  command the files (`files.rs`). Module and file names, the user's config lines, Waybar's options and a command's
-  output are only ever set as plain label text.
+  `status.rs`, read again every three seconds while shown). `bar::shown_while_it_matters` hides a row while what its
+  setting depends on is set otherwise, and `PageView::row_or_cause` leads a link to the row that decides it. The rows of
+  the bar program and the item lists are built but not shown (`parts::is_hidden`); their widgets stand for them in deep
+  links (`parts::anchors`). In their place the lanes (`lanes.rs`): three `ListBox`es side by side, the same width each;
+  a row is dragged (`DragSource` with the lane and place, `DropTarget` on the lane with a line where it lands), moved
+  with Alt and the arrows, or from its ⋯ menu; the focus follows a moved row, a move is announced, and a removal shows a
+  note with _Undo_ (`note.rs`). A folded lane or group hides its list; what is folded is kept with the collapsed
+  sections (`Model::set_collapsed`), and `lanes::Folding` holds what a drag or _Find an Item_ opens for the moment,
+  which is never stored. _Add Item…_ opens the picker (`picker.rs`: a search, the catalog and the templates by category,
+  badges for what is missing). An item's dialog (`dialog.rs`) has basic rows per item that fill in the advanced form: a
+  field per option of the catalog, numbers checked against their range, drop-downs with waybar's default first, and the
+  options the catalog doesn't know (or a value of another type, like `"interval": "once"`) as JSON; a command of the
+  user's has its own rows (`script.rs`) with _Test_, which runs it off the main loop. Above the height the sizes, above
+  the colors the looks as cards (`presets.rs`: each card's bar is `mimic::mini_bar` of the first items, with the look's
+  stylesheet from `Model::bar_preset_css` confined to a class of its own in one provider, loaded again only when its
+  text changed, at real size, scaled down by a CSS `transform` and cut to the card), below the text color its contrast,
+  below the status command the files (`files.rs`). Module and file names, the user's config lines, Waybar's options and
+  a command's output are only ever set as plain label text.
 - **Workspaces page** (`crates/gui/src/widgets/workspaces.rs`): below the rows of `workspaces.count` and
   `workspaces.placement`, a map with a card per display that takes workspaces, holding the numbers the placement rule
   gives it (`DisplaysController::placement`). A click on a number sends it to the next display, a drag onto another card

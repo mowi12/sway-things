@@ -81,7 +81,7 @@ click away in the binding's dialog.
     shows in the line below the keys, with an error sign;
   - _Details_, collapsed: the command (monospace, selectable), its options in words (_also on the lock screen_, _the
     same key in every layout_, _by keycode_, _on release_), _Defined in_ with the file and line and _Open in Editor_,
-    and what Sway Things made of it (_Added here_, _Changed here; your config binds …_, _Removed here_). For a binding
+    and what Sway Things made of it (_Added here_, _Changed here. Your config binds …_, _Removed here_). For a binding
     of the user's, a note says their config stays as it is;
   - the buttons: _Remove_ and _Back to Your Config's Binding_ at the start, _Cancel_ and _Save_ at the end. Enter saves,
     Esc closes (while the field listens, Esc only stops it). The change applies at once, without a reload.
@@ -208,13 +208,13 @@ a line per item. What is rare or technical is in a dialog or a tooltip, not on e
   failure (a program missing, no window with the focus) shows a notification that says why. When only half of _Copy and
   save_ works, the notification says so (_Screenshot saved, but not copied_) with the reason. A key held down takes one
   screenshot.
-- **Clipboard history:** what is copied, text and images, kept by cliphist; the key opens it in the launcher that is
+- **Clipboard History:** what is copied, text and images, kept by cliphist; the key opens it in the launcher that is
   installed (fuzzel, wofi, rofi, tofi, bemenu) and copies the entry picked again. Below the switch: the note that the
   history keeps everything, passwords too, unless the password manager marks them, and whether this system leaves those
   out (wl-clipboard 2.3 and cliphist 0.5 or newer); a line of the user's config that starts a history already, with file
   and line, or a history of the user's own that runs (then Sway Things starts none); _Clear History…_, after asking.
   _Entries kept_ (750 by default).
-- **Screen recording:** a region (selected like a screenshot's) or the focused display, into the screenshot folder with
+- **Screen Recording:** a region (selected like a screenshot's) or the focused display, into the screenshot folder with
   its own pattern (`.mp4` or `.mkv`), with sound if asked. When it starts, a notification says so and how to stop it,
   for the usual few seconds, so it doesn't stay in the video; while it records, the page shows _Recording now_ with
   _Stop_. The same key stops it, and a notification says where the file is; a second press while one starts or stops
@@ -249,10 +249,10 @@ settings go into files of Sway Things in the daemon's own format (see
 - **Position**, **Colors** (the daemon's own, like the focused window of the Windows page with its border as the accent,
   or custom) and **Blur behind notifications** (SwayFX) are shared by the daemons. Then a section per daemon: _mako_
   (width, maximum height, how many at once, timeouts with one for critical notifications, grouping, icons, font, border,
-  corners) and _swaync: Notifications_ and _swaync: Control center_ (width, timeouts for normal, unimportant and
-  critical ones, grouping, the style with the _Frosted glass_ preset, corners, the panel's size, its widgets and the
-  buttons of its button grid, and its other options as JSON). Only the sections of the daemon the page is about show:
-  the one that runs, else the one chosen to start; all while neither is known.
+  corners) and _swaync Notifications_ and _swaync Control Center_ (width, timeouts for normal, unimportant and critical
+  ones, grouping, the style with the _Frosted glass_ preset, corners, the panel's size, its widgets and the buttons of
+  its button grid, and its other options as JSON). Only the sections of the daemon the page is about show: the one that
+  runs, else the one chosen to start; all while neither is known.
 - **Shortcuts:** _Shortcut for Do Not Disturb_ and, for swaync, _Shortcut for the notification panel_ end the first
   section. Each shows the keys of the binding that does it, hand-written ones included, and opens the shortcut dialog
   with that binding (_Change…_, or _Show…_ for one that can't be changed here) or a new one with its action chosen (_Set

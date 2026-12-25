@@ -241,8 +241,8 @@ fn build(ctx: &Rc<Ctx>, anchor: &gtk::Widget, name: &str, add_to: Option<&'stati
             }
         }
         _ => tr(msg!(
-            "Shows what a program or script of yours prints. Waybar runs it; Sway Things runs \
-             it only when you press Test."
+            "Shows what a program or script of yours prints. Waybar runs it. In \
+             Sway Things it runs only when you press “Test”."
         ))
         .to_owned(),
     }));
@@ -308,7 +308,6 @@ fn build(ctx: &Rc<Ctx>, anchor: &gtk::Widget, name: &str, add_to: Option<&'stati
     window.set_default_widget(Some(&save));
     let root = gtk::Box::new(gtk::Orientation::Vertical, 0);
     root.append(&scrolled);
-    root.append(&gtk::Separator::new(gtk::Orientation::Horizontal));
     root.append(&buttons);
     window.set_child(Some(&root));
     let name = name.to_owned();

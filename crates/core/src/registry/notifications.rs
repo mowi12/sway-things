@@ -441,7 +441,7 @@ fn swaync_settings() -> Vec<Setting> {
 
 fn swaync_popups() -> Vec<Setting> {
     use swaync::{CORNER_RADIUS, GROUPING, STYLE, TIMEOUT, TIMEOUT_CRITICAL, TIMEOUT_LOW, WIDTH};
-    let popups = msg!("swaync: Notifications");
+    let popups = msg!("swaync Notifications");
     vec![
         swaync_setting(
             Setting::integer(WIDTH, Page::Notifications, 500, 100, 4000),
@@ -507,7 +507,7 @@ fn swaync_popups() -> Vec<Setting> {
 
 fn swaync_panel() -> Vec<Setting> {
     use swaync::{BUTTONS, OTHER, PANEL_HEIGHT, PANEL_WIDTH, WIDGETS};
-    let panel = msg!("swaync: Control center");
+    let panel = msg!("swaync Control Center");
     vec![
         swaync_setting(
             Setting::integer(PANEL_WIDTH, Page::Notifications, 500, 300, 4000),

@@ -13,7 +13,7 @@ use sway_things_core::outputs::{SCALE, layout};
 use sway_things_core::registry::Value;
 use sway_things_core::sway_outputs::Rect;
 
-use sway_things_ui::motion;
+use sway_things_ui::motion::{self, Spring};
 
 use super::geometry::{percent, scale_for_grip, scale_with_grip, take_slot};
 use super::labels::tile_labels;
@@ -385,30 +385,29 @@ impl Canvas {
         self.apply(arranged);
     }
 
-    /// Lets the tiles slide from where they are to their new places, unless the user turned
+    /// Lets the tiles spring from where they are to their new places, unless the user turned
     /// animations off.
     pub(super) fn start_slide(&self) {
         let imp = self.imp();
-        let animated =
-            gtk::Settings::default().is_none_or(|settings| settings.is_gtk_enable_animations());
-        if !animated {
+        if !motion::enabled(self) {
             return;
         }
-        let from = imp.placed.borrow().clone();
-        let running = imp.slide.replace(Some((from, Instant::now()))).is_some();
-        if running {
-            return;
-        }
-        self.add_tick_callback(|canvas, _| {
-            let imp = canvas.imp();
+        imp.motion.aimed.set(false);
+        self.queue_allocate();
+        imp.motion.ticker.run(self, |canvas, passed| {
+            let motion = &canvas.imp().motion;
             canvas.queue_allocate();
-            let done = imp
-                .slide
-                .borrow()
-                .as_ref()
-                .is_none_or(|(_, since)| since.elapsed() >= motion::LEAD);
-            if done {
-                imp.slide.replace(None);
+            // The new places come with the next layout.
+            if !motion.aimed.get() {
+                return glib::ControlFlow::Continue;
+            }
+            let mut springs = motion.springs.borrow_mut();
+            let mut rests = true;
+            for spring in springs.values_mut().flatten() {
+                spring.step(passed);
+                rests &= spring.at_rest();
+            }
+            if rests {
                 glib::ControlFlow::Break
             } else {
                 glib::ControlFlow::Continue
@@ -416,25 +415,29 @@ impl Canvas {
         });
     }
 
-    /// Where `identifier`, placed at `target` now, is shown while the tiles slide.
-    pub(super) fn sliding(&self, identifier: &str, target: Placed) -> Placed {
-        let slide = self.imp().slide.borrow();
-        let Some((from, since)) = slide.as_ref() else {
+    /// Where the tile of `identifier` is drawn whose place is `target`: on its way there while the
+    /// tiles move, and there at once if it is `held` by the pointer.
+    pub(super) fn sliding(&self, identifier: &str, target: Placed, held: bool) -> Placed {
+        let motion = &self.imp().motion;
+        let goal = [target.0, target.1, target.2, target.3];
+        let mut springs = motion.springs.borrow_mut();
+        let Some(springs) = springs.get_mut(identifier) else {
+            // A tile that is new appears where it belongs.
+            springs.insert(
+                identifier.to_owned(),
+                goal.map(|value| Spring::new(value, motion::MOVE)),
+            );
             return target;
         };
-        let Some(start) = from.get(identifier) else {
-            return target;
-        };
-        let t = (since.elapsed().as_secs_f64() / motion::LEAD.as_secs_f64()).min(1.0);
-        // Ease out: fast at first, gently at the end.
-        let eased = 1.0 - (1.0 - t).powi(3);
-        let lerp = |a: f64, b: f64| a + (b - a) * eased;
-        (
-            lerp(start.0, target.0),
-            lerp(start.1, target.1),
-            lerp(start.2, target.2),
-            lerp(start.3, target.3),
-        )
+        for (spring, value) in springs.iter_mut().zip(goal) {
+            if held || !motion.ticker.is_running() {
+                spring.jump(value);
+            } else {
+                spring.aim(value);
+            }
+        }
+        let [x, y, width, height] = springs.each_ref().map(Spring::value);
+        (x, y, width, height)
     }
 
     /// Shows `arranged` until sway reports it, or for [`SETTLING`] if it doesn't.

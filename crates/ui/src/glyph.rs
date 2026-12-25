@@ -17,6 +17,8 @@ pub enum Shape {
     Chevron,
     /// A loudspeaker: struck out at -1, without a wave at 0 and with both at 1.
     Speaker,
+    /// A microphone: struck out at -1, empty at 0 and full at 1.
+    Microphone,
     /// The strength of a Wi-Fi, from 0 to 1.
     Signal,
     /// Recording: a dot to start it at 0, a square to stop it at 1.
@@ -109,6 +111,7 @@ mod imp {
                 Shape::Eye => pen.eye(level.clamp(0.0, 1.0)),
                 Shape::Chevron => pen.chevron(level, mirrored),
                 Shape::Speaker => pen.speaker(level.clamp(-1.0, 1.0)),
+                Shape::Microphone => pen.microphone(level.clamp(-1.0, 1.0)),
                 Shape::Signal => pen.signal(level.clamp(0.0, 1.0)),
                 Shape::Record => pen.record(level.clamp(0.0, 1.0)),
                 Shape::Battery => pen.battery(level.clamp(0.0, 1.0)),
@@ -281,6 +284,32 @@ mod imp {
                 let end = 9.8 + 4.6 * struck;
                 self.line(&[(9.8, 5.7), (end, 5.7 + 4.6 * struck)]);
                 self.line(&[(9.8 + 4.6, 5.7), (14.4 - 4.6 * struck, 5.7 + 4.6 * struck)]);
+            }
+        }
+
+        /// It fills up from below, and a line strikes it out from the upper left.
+        fn microphone(&self, level: f32) {
+            let whole = graphene::Rect::new(5.8, 1.4, 4.4, 8.2);
+            let capsule = || {
+                let path = gsk::PathBuilder::new();
+                path.add_rounded_rect(&gsk::RoundedRect::from_rect(whole, 2.2));
+                path
+            };
+            self.stroke(&capsule(), &self.color);
+            let high = whole.height() * level.max(0.0);
+            if high > 0.05 {
+                let top = whole.y() + whole.height() - high;
+                self.snapshot
+                    .push_clip(&graphene::Rect::new(whole.x(), top, whole.width(), high));
+                self.fill(&capsule());
+                self.snapshot.pop();
+            }
+            self.arc((8.0, 7.2), 5.2, 0.0, PI, &self.color);
+            self.line(&[(8.0, 12.4), (8.0, 14.6)]);
+            let struck = (-level).max(0.0);
+            if struck > 0.02 {
+                let end = 1.8 + 12.4 * struck;
+                self.line(&[(1.8, 1.8), (end, end)]);
             }
         }
 

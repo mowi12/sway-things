@@ -38,8 +38,8 @@ use sway_things_core::command::Color;
 use sway_things_core::registry::wallpaper::{COLOR, FILL, IMAGE};
 use sway_things_core::registry::{Registry, Value};
 use sway_things_core::sway_outputs::Output;
-use sway_things_core::wallpaper::{CHANGE, COLLECTION, INTERVAL, ORDER, PICTURES};
-use sway_things_ui::{Segments, Switch};
+use sway_things_core::wallpaper::{CHANGE, COLLECTION, Collection, INTERVAL, ORDER, PICTURES};
+use sway_things_ui::{Scene, Segments, Switch, Unfold, tile};
 
 use crate::i18n::{Msg, msg, tr, trf};
 use crate::model::Model;
@@ -93,14 +93,23 @@ const MAX_PICTURES: usize = 240;
 /// The size thumbnails are read at, in pixels.
 const THUMBNAIL: (i32, i32) = (320, 200);
 
-/// The size of a picture in the grid, in pixels.
+/// The least size of a picture in the grids, in pixels. In a wider place it grows in its shape.
 const TILE: (i32, i32) = (180, 112);
+
+/// The least size of a color on the Colors tab, in pixels.
+const SWATCH: (i32, i32) = (64, 40);
 
 /// At most this many tiles stand in a row of a grid; as many as fit, up to it.
 const PER_ROW: u32 = 12;
 
 /// The pictures of a folder, each with the name of its subfolder.
 type Listing = Vec<(Option<String>, PathBuf)>;
+
+/// What the _Default_ tile shows: a picture, the color behind it, and where both come from.
+type Default = (Option<PathBuf>, Color, String);
+
+/// A collection with the pictures in it.
+type Filled = (Collection, Vec<PathBuf>);
 
 /// The Wallpaper page's body.
 pub fn page(model: &Model) -> gtk::Box {
@@ -229,6 +238,10 @@ struct Ui {
     chips: gtk::FlowBox,
     pictures: gtk::FlowBox,
     pictures_empty: gtk::Label,
+    /// The Collections tab: the collections, or the open one.
+    views: Scene,
+    /// All collections.
+    overview: gtk::Box,
     collections: gtk::FlowBox,
     collections_empty: gtk::Label,
     editor: Editor,
@@ -239,16 +252,18 @@ struct Ui {
     separate: Cell<Option<bool>>,
     /// The output whose values are edited while they are edited one by one.
     selected: RefCell<Option<String>>,
-    /// The collection whose settings are shown.
+    /// The collection that is open on the Collections tab; `None` while it shows all of them.
     open: RefCell<Option<String>>,
     /// The folder whose pictures are listed, and its pictures with their subfolders.
     listed: RefCell<Option<(PathBuf, Listing)>>,
     /// The subfolder the pictures are filtered by.
     chip: RefCell<Option<String>>,
+    /// What the _Default_ tile shows, and where it comes from.
+    shown_default: RefCell<Option<Default>>,
     /// The pictures of the grid, in order.
     shown_pictures: RefCell<Vec<PathBuf>>,
-    /// The collections of the grid, in order.
-    shown_collections: RefCell<Vec<String>>,
+    /// The collections of the grid with their pictures, in order.
+    shown_collections: RefCell<Vec<Filled>>,
     /// The picture of the edited output whose readability is checked.
     checked: RefCell<Option<PathBuf>>,
     /// Set while the widgets are brought to the model, so their signals change nothing.
@@ -257,9 +272,12 @@ struct Ui {
 
 /// The settings and pictures of the open collection.
 struct Editor {
-    card: gtk::Box,
+    page: gtk::Box,
+    back: gtk::Button,
     name: gtk::Label,
     changes: Segments,
+    /// The row of the interval, while the pictures change after one.
+    every: Unfold,
     interval: gtk::SpinButton,
     unit: gtk::DropDown,
     orders: Segments,
@@ -339,6 +357,8 @@ impl Ui {
             chips,
             pictures,
             pictures_empty,
+            views: Scene::default(),
+            overview: gtk::Box::new(gtk::Orientation::Vertical, 14),
             collections,
             collections_empty,
             editor: Editor::new(),
@@ -349,6 +369,7 @@ impl Ui {
             open: RefCell::new(None),
             listed: RefCell::new(None),
             chip: RefCell::new(None),
+            shown_default: RefCell::new(None),
             shown_pictures: RefCell::new(Vec::new()),
             shown_collections: RefCell::new(Vec::new()),
             checked: RefCell::new(None),
@@ -364,7 +385,7 @@ impl Ui {
             .append(&message::wrap(message::Kind::Error, &self.error));
         self.body.append(&self.notices);
         self.body.append(&self.current_card());
-        self.editor_card();
+        self.editor_page();
         self.photos_panel();
         self.body.append(&self.tabs());
     }
@@ -572,6 +593,7 @@ impl Ui {
         part("wallpaper default", || self.refresh_default(target));
         part("wallpaper selection", || self.select_picture(target));
         part("wallpaper collections", || self.refresh_collections(target));
+        part("wallpaper colors", || self.refresh_colors(target));
         self.syncing.set(false);
     }
 
@@ -605,7 +627,17 @@ fn text_block(title: &str, subtitle: &str) -> gtk::Box {
     block
 }
 
-/// A row of the editor card around `content`.
+/// A line of an open collection: a title, a dim line below it and its control, which goes below
+/// both in a narrow window.
+fn line(title: &str, subtitle: &str, control: &impl IsA<gtk::Widget>) -> gtk::Box {
+    let line = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+    line.set_layout_manager(Some(crate::widgets::RowLayout::default()));
+    line.append(&text_block(title, subtitle));
+    line.append(control);
+    line
+}
+
+/// A part of an open collection around `content`, with a line below it.
 fn row(content: &impl IsA<gtk::Widget>) -> gtk::Box {
     let row = gtk::Box::new(gtk::Orientation::Vertical, 0);
     row.add_css_class("st-wallpaper-row");
@@ -629,17 +661,22 @@ fn index_of(picked: u32) -> usize {
 /// A grid of tiles, named `name` for screen readers.
 fn grid(name: &str, per_line: u32) -> gtk::FlowBox {
     let grid = gtk::FlowBox::new();
-    grid.set_selection_mode(gtk::SelectionMode::Single);
     grid.set_homogeneous(true);
     grid.set_max_children_per_line(per_line);
+    grid.set_row_spacing(12);
+    grid.set_column_spacing(12);
     grid.set_min_children_per_line(2);
-    grid.set_row_spacing(10);
-    grid.set_column_spacing(10);
-    grid.set_activate_on_single_click(true);
     grid.set_valign(gtk::Align::Start);
     grid.add_css_class("st-wallpaper-grid");
     grid.update_property(&[gtk::accessible::Property::Label(name)]);
     grid
+}
+
+/// `picture` as a tile of a grid, in the shape of a screen. `name` is for screen readers.
+fn shaped(picture: &gtk::Overlay, name: &str) -> gtk::FlowBoxChild {
+    let child = tile::tile(picture, name);
+    tile::keep_shape(&child, TILE);
+    child
 }
 
 /// The position of `child` in its grid.

@@ -20,7 +20,7 @@ The look, with its colors, sizes and components, is in `crates/ui`. The building
 | Title inside a card or tile | GTK's `.heading` |
 | What folds | `sway_things_ui::Folding`: a title that is a button, with a chevron right after it that turns, and what it folds below. `Folding::section` for a section of a page, `Folding::new` for details inside a card, lighter and folded at first. Never GTK's expander with its arrow in front |
 | Lines in a card | between two rows only, and they end before the edges of the card. A row whose content is hidden is gone with its line (`list::list_row`) |
-| Selection mark | an inset 2 px ring in the accent (`box-shadow: inset 0 0 0 2px var(--st-accent)`) on every chooser: window presets, bar looks, wallpaper grids and displays, the picked display tile, the listening shortcut field. Where the state needs words, a [badge](#one-component-each) says it too (the bar look _In use_) |
+| Selection mark | an inset 2 px ring in the accent (`box-shadow: inset 0 0 0 2px var(--st-accent)`) on every chooser: window presets, bar looks, the displays of the Wallpaper page, the picked display tile, the listening shortcut field. Pictures use the ring of `tile::tile`. Where the state needs words, a [badge](#one-component-each) says it too (the bar look _In use_) |
 
 ## One component each
 
@@ -34,7 +34,7 @@ The look, with its colors, sizes and components, is in `crates/ui`. The building
 | Note under a row | a setting row's own note in its text column; a page's notes in `message::notes` below the row | plain secondary text or messages; the row of the notes shows only while they say something |
 | Empty state | `Placeholder::new`, `Placeholder::failed` | a large icon, what is missing and what to do about it, in place of a page's content or of a list; `failed` with the error sign for what can't be read; `set` changes what it says, `add_command` puts a command that helps below it, `replace_in` leaves one that says the same in place |
 | Framed list | `list::section_list`, `list::section` | regular rows (12 / 16 px), or compact ones (6 / 12 px) with `list::compact` for pickers in dialogs |
-| Leading icon of a row | `list::icon_tile` | a 32 px tile with 8 px corners and a 16 px icon; app icons are drawn at 32 px without a tile |
+| Leading icon of a row | `list::icon_tile`, `list::tile_with` for a `Glyph` | a 32 px tile with 8 px corners and a 16 px icon; app icons are drawn at 32 px without a tile |
 | ⋮ menu | `menu::Menu` | items with `item`, or own buttons with `add`; `menu::style_item` styles an item of another popover |
 | Fields | `fields::framed`, `fields::boxed`, `fields::search`, `fields::password`, `fields::drop_down`, `fields::searched_drop_down` | an entry, a number, a search, a password and a drop-down of GTK in the frame of the library. `fields::labeled` puts the label above one for a form |
 | Tabs | `sway_things_ui::tabs`, `tabs::with_actions` | with buttons for the tab shown, `with_actions`: the buttons at the end of the row of tabs, below the tabs at the start when the row is too narrow (a `RowLayout` with `set_below_at_start`) |
@@ -118,9 +118,9 @@ A control changes its shape instead of being swapped for another one. All of the
   go one step at a time. While the handle covers the mark, the mark looks out above and below it. A press on the handle
   moves nothing, and one beside it brings the handle to the pointer. `track.rs` follows the pointer for that, as GTK
   counts as if the handle had no width.
-- **Icons** (`Glyph`): an eye that opens, a chevron that turns, a loudspeaker, the strength of a Wi-Fi, a battery,
-  recording, a reset, a plus that becomes a cross, a magnifying glass that becomes one too, and a pen that becomes a
-  tick. `copy_button` draws a tick once something was copied.
+- **Icons** (`Glyph`): an eye that opens, a chevron that turns, a loudspeaker, a microphone, the strength of a Wi-Fi, a
+  battery, recording, a reset, a plus that becomes a cross, a magnifying glass that becomes one too, and a pen that
+  becomes a tick. `copy_button` draws a tick once something was copied.
 - **A color** (`color_button` with a `ColorPicker`): ready colors, a field with a slider for the hue and one for how
   opaque it is, and the code to type or to copy, as Hex, RGB or HSL. Any of the three can be typed at any time, also
   `36f` or `47 116 208`. It changes the setting at once. The color from before is the small part beside the new one, and
@@ -149,8 +149,13 @@ A control changes its shape instead of being swapped for another one. All of the
   the button itself. Without an emoji it shows a faint face.
 - **A picture from several** (`tile::tile` and `tile::picks_one` for a `gtk::FlowBox`): the picked one draws in and a
   ring closes around it. Tab and the arrow keys only go from one to the next, with a thin line around it. A click, Enter
-  or Space picks.
+  or Space picks. `tile::titled` puts a name and a line about it below the picture, outside the ring, and with
+  `tile::keep_shape` a picture grows with its place and keeps its shape. `tile::pick` marks one or none, and
+  `tile::is_picked` tells.
 - **A filter** (`tip::chip`): its tick opens beside its name.
+- **What stays in view** (`Pinned`): the head of a page, such as a preview, stays at the top while the rest scrolls away
+  below it. A head that takes more than a quarter of the page scrolls along. What gets the focus is never left behind
+  it.
 - **What opens over the page** (`appear`): menus, lists of choices and dialogs fade in with a slight movement.
 
 ### What helps and asks

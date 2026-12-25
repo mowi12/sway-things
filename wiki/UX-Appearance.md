@@ -87,41 +87,48 @@ Start: Workspaces, Binding mode. Center: Window title (Sway Things). End: …, C
 │   Sway Things writes Waybar's config and starts it; yours stays as it is.│
 │   (how the bar runs: what starts it, whether ours runs, the import)      │
 └──────────────────────────────────────────────────────────────────────────┘
-BAR      Position · Show the bar (Always / While a key is held) · Key · Size [S|M|L|Huge] · Height · Layer
 ITEMS    ┌ Start ────────┐ ┌ Center ───────┐ ┌ End ──────────┐
          │ ▦ Workspaces  ⋯ │ │ ▢ Window…    ⋯ │ │ ◷ Clock      ⋯ │
          │ + Add Item…   │ │ + Add Item…   │ │ + Add Item…   │
 LOOK     cards: Simple · GNOME-like · Floating islands · Minimal · Large & high contrast · Like your windows ·
-         Classic Waybar · Glass (SwayFX); Colors · Style · Opacity · Rounded corners · Room · Font · Blur
-COLORS   seven colors, with the contrast of the text on the background
-PLACEMENT, ADVANCED   displays, reserved space, margins, spacing; your own stylesheet, swaybar's status command,
-                      the files Sway Things writes
+         Classic Waybar · Glass (SwayFX); Colors, with the colors of your own below · Style · Opacity ·
+         Rounded corners · Room · Font
+SIZE & POSITION   Position · Displays · Show the bar (Always / While a key is held) · Key · Size [S|M|L|Huge] ·
+         Height · Space between items · Reserve space · Layer · Blur · Margins
+ADVANCED your own stylesheet, swaybar's status command, the files Sway Things writes
 ```
 
-- **Preview** at the top: the bar as Waybar draws it, at its real size, with sample values (the clock shows the time
-  now, the battery 76 %), over a slice of the top (or bottom) of the wallpaper the Wallpaper page sets (a dark stand-in
-  where none is known; never a screenshot); a vertical bar for left and right. It is drawn with the same stylesheet
-  Waybar gets: the look's rules and the user's own stylesheet, on widgets with Waybar's names and classes
-  (`window#waybar`, `.modules-left`, `#workspaces button.focused`, `#clock.date`, `#custom-media`, a group as `#net`),
-  so the user's pills, colors and fonts show as on the screen. The user's stylesheet only ever reaches the preview:
-  `@import`, animations and remote pictures are left out, and what GTK 4 can't read is skipped. A group shows its
-  members in one pill, a drawer its first one with the others in a closed revealer, which opens while the pointer is
-  over it, as in Waybar. A script of the user's never runs here: its item shows its format with its name for the output
-  (`♪ media`), or its name. Items that only show while something happens (the binding mode, the privacy dots) aren't
-  drawn, nor is an item that can't work here (no battery; its lane row says why). Where an icon font's glyph has no
-  installed font, the caption says the icons need Font Awesome or a Nerd Font. Below the preview, while Waybar is the
-  bar, a warning names each icon font the bar needs that no installed font covers: the items whose definitions show its
-  icons (or the bar's font that names it), and the package that installs it on this distribution, else the font's home
-  (_The bar shows icons of Symbols Nerd Font, which isn't installed, so battery, network show boxes. Install it: sudo
-  pacman -S ttf-nerd-fonts-symbols_). A click on an item, or Enter on it, opens its settings. One caption below: _Sample
-  values. Select an item to change it. Your scripts don't run here, so their items show a sample or their name. 8 items:
-  2 at the start, 1 in the center, 5 at the end_, _Your stylesheet … can't be read, so the preview leaves it out_ when
-  it can't, and _Scroll sideways to see all of it_ when the bar is wider than the preview. A wide bar pans sideways with
-  a drag (mouse or touch; a press that moves less than a few pixels stays a click on the item), with the mouse wheel (up
-  and down move it across) and the touchpad, and the item that gets the keyboard focus with Tab scrolls into view; a
-  thin scrollbar of its own sits at the bottom edge of the preview, below the bar, never over the items. The bar in
-  words (_Left: Workspaces, Binding mode (resize). Center: …_) is the preview's accessible description, not shown. With
-  swaybar it shows what swaybar shows: the workspaces and the status command's text, in its look's colors.
+- **Rows that change nothing now aren't shown**: the colors while the bar has another look than _Your own colors_,
+  style, opacity, corners and room with Waybar's own look, the key while the bar always shows, what only Waybar or only
+  swaybar has. A search or a link that leads to one goes to the row that decides it. Without a bar, the rows of both
+  programs are there, greyed, to show what can be set. _Blur behind the bar_ is always there, since it says that it
+  needs SwayFX.
+- **Preview** at the top, which stays in view while the page scrolls below it, so every change is seen where it is made
+  (a vertical bar, whose preview is high, scrolls along): the bar as Waybar draws it, at its real size, with sample
+  values (the clock shows the time now, the battery 76 %), over a slice of the top (or bottom) of the wallpaper the
+  Wallpaper page sets (a dark stand-in where none is known; never a screenshot); a vertical bar for left and right. It
+  is drawn with the same stylesheet Waybar gets: the look's rules and the user's own stylesheet, on widgets with
+  Waybar's names and classes (`window#waybar`, `.modules-left`, `#workspaces button.focused`, `#clock.date`,
+  `#custom-media`, a group as `#net`), so the user's pills, colors and fonts show as on the screen. The user's
+  stylesheet only ever reaches the preview: `@import`, animations and remote pictures are left out, and what GTK 4 can't
+  read is skipped. A group shows its members in one pill, a drawer its first one with the others in a closed revealer,
+  which opens while the pointer is over it, as in Waybar. A script of the user's never runs here: its item shows its
+  format with its name for the output (`♪ media`), or its name. Items that only show while something happens (the
+  binding mode, the privacy dots) aren't drawn, nor is an item that can't work here (no battery; its lane row says why).
+  Where an icon font's glyph has no installed font, the caption says the icons need Font Awesome or a Nerd Font. Below
+  the preview, while Waybar is the bar, a warning names each icon font the bar needs that no installed font covers: the
+  items whose definitions show its icons (or the bar's font that names it), and the package that installs it on this
+  distribution, else the font's home (_The bar shows icons of Symbols Nerd Font, which isn't installed, so battery,
+  network show boxes. Install it: sudo pacman -S ttf-nerd-fonts-symbols_). A click on an item, or Enter on it, opens its
+  settings. One caption below: _Sample values. Select an item to change it. Your scripts don't run here, so their items
+  show a sample or their name. 8 items: 2 at the start, 1 in the center, 5 at the end_, _Your stylesheet … can't be
+  read, so the preview leaves it out_ when it can't, and _Scroll sideways to see all of it_ when the bar is wider than
+  the preview. A wide bar pans sideways with a drag (mouse or touch; a press that moves less than a few pixels stays a
+  click on the item), with the mouse wheel (up and down move it across) and the touchpad, and the item that gets the
+  keyboard focus with Tab scrolls into view; a thin scrollbar of its own sits at the bottom edge of the preview, below
+  the bar, never over the items. The bar in words (_Left: Workspaces, Binding mode (resize). Center: …_) is the
+  preview's accessible description, not shown. With swaybar it shows what swaybar shows: the workspaces and the status
+  command's text, in its look's colors.
 - **Bar program:** one card: _Bar program: Waybar_ (or swaybar, or _No bar is set up here_), its state in one line
   (_Runs with these settings_, _Not running. It starts with sway._, _Not installed. Install the waybar package._, in
   bold when it needs the user), _Change…_ (_Set Up a Bar…_ while none is), and _Details_ with how the bar runs, which
@@ -171,10 +178,12 @@ PLACEMENT, ADVANCED   displays, reserved space, margins, spacing; your own style
   up here becomes the user's (where it stands, the items, every item with all its options, the user's stylesheet read
   after ours with no look of ours under it), and says in a dialog what couldn't be taken over. The user's files are only
   read.
-- **Bar:** position (swaybar only top or bottom); _Show the bar_: _Always_ or _While a key is held_ (it lies over the
-  windows then and leaves them the whole screen), with the key (_Super_, _Alt_, _Ctrl_, _Shift_), a row shown only then;
-  _Size_, four linked buttons (_Small_, _Medium_, _Large_, _Huge_) that set the height and the text size together; the
-  height (0 fits the items) and the layer. With Waybar a key-held bar needs a bar config of sway's that only a reload
+- **Size & Position:** position (swaybar only top or bottom); a check button per display (none checked: all); _Show the
+  bar_: _Always_ or _While a key is held_ (it lies over the windows then and leaves them the whole screen), with the key
+  (_Super_, _Alt_, _Ctrl_, _Shift_), a row shown only then; _Size_, four linked buttons (_Small_, _Medium_, _Large_,
+  _Huge_) that set the height and the text size together; the height (0 fits the items), the space between items,
+  _Reserve space_, the layer with _Blur behind the bar_ below it (on SwayFX, with the bar above floating windows), and
+  the four margins as one row that unfolds. With Waybar a key-held bar needs a bar config of sway's that only a reload
   reads, so the change counts in the reload banner until sway reloads.
 - **Items:** three lanes, _Start_, _Center_ and _End_, side by side as on the bar: Start on the left, on the right in a
   right-to-left language, where Waybar mirrors the bar too (GTK does it for both), and at the top of a vertical bar. A
@@ -266,11 +275,11 @@ PLACEMENT, ADVANCED   displays, reserved space, margins, spacing; your own style
   others answer the pointer, and screen readers hear which one is selected. While the user's own stylesheet is on, _Your
   style_ is the look in use. Below: _Colors_ (_Waybar's own look_, the default; _Same as your windows_, following the
   Windows page and the user's config; _Your own colors_; _None: only your own stylesheet_), _Style_ (_Connected bar_ or
-  _Islands_), opacity, rounded corners, room inside items, font (also with Waybar's own look) and, on SwayFX, _Blur
-  behind the bar_ (with the bar above floating windows).
-- **Colors:** background, text, under the pointer, focused workspace, warning, critical, urgent workspace; below the
-  text color its contrast on the background (_12.6:1, easy to read_, or a warning below 4.5:1).
-- **Placement:** a check button per display (none checked: all), _Reserve space_, margins and the space between items.
+  _Islands_), opacity, rounded corners, room inside items, and font (also with Waybar's own look).
+- **Your own colors:** right below _Colors_, while it says so: background, text, under the pointer, focused workspace,
+  warning, critical, urgent workspace; below the text color its contrast on the background (_12.6:1, easy to read_, or a
+  warning below 4.5:1).
+
 - **Advanced:** _Your own stylesheet_ (read after ours, so its rules win; it stays the user's and isn't checked) with
   _Use on top of the look_ (`bar.style.extra_css_on`) for those who want both: on, it overrides the look; a look card
   turns it off and _Your style_ on again, swaybar's status command, and _Files Sway Things writes_ with _Show Files…_:
