@@ -47,6 +47,139 @@ row's edge.
 The sidebar, page header and footer, back bar, setting row, grouped row, slider with its default mark and the toast are
 widgets of their own.
 
+## Controls that wait
+
+`crates/ui` holds the components of the app's own look. Pages don't use them yet: `just gallery` shows them in every
+state. A new component [starts there](UI-Gallery.md#from-the-idea-to-the-page) before a page uses it.
+
+- **Switch** (`sway_things_ui::Switch`): works like `gtk::Switch`, with `active` for what the user wants and `state` for
+  what the system confirmed. A handler of `state-set` that returns `Propagation::Stop` answers later with `set_state`,
+  also after a failure, with the old value. Until then the knob is a ring that turns in the center, and `state` keeps
+  the old value, so the switch never looks on before it is. A click meanwhile asks for the opposite: the page cancels
+  the work, or takes it back once it ends.
+- **Button** (`WaitButton`): `begin` puts the ring in the label's place, `finish` opens it into the label of the result.
+  It keeps its width while it waits and can be clicked, to cancel.
+- **An answer within 120 ms** shows no ring. Without animations three dots stand in its place, on a switch in the knob.
+- **Every wait ends:** the page answers on success, on an error and when the service goes away.
+- **Screen readers** hear that the control is busy.
+- **The ring alone** (`Busy`) stands beside a text that names what is being done.
+
+### Controls that show their change
+
+A control changes its shape instead of being swapped for another one. All of them jump without animations.
+
+- **Check box** (`Check`): the tick draws itself and runs out the same way.
+- **One of two or three** (`Segments`) and **tabs** (`tabs`): one highlight, or one line, stretches over to the next
+  one. The page of a tab (`Pages`) fades out before the next one fades in, and the height glides along. If the next page
+  ends below the visible area, the area scrolls along until all of it shows, with the tabs and their heading always in
+  view.
+- **Sidebar** (`Glide`): the same for the picked row of a list.
+- **Number** (`number`): a field with _less_ and _more_ side by side at its end. They go on while they are held and stop
+  at the limits. The arrow keys and scrolling work as in GTK's field, so Tab stops only there.
+- **Amount and progress** (`Meter`): the text travels on a tag from one edge at 0 to the other at 100.
+- **Password** (`Password`): dots that pop in, glide along with the text and are counted at the end. Toward an edge they
+  get smaller, step by step with how many more are behind it. The text stays in GTK's own entry with its protected
+  memory. Only its length is read. When the eye opens, the dots fade out and the letters fade in. `set_needed` shows a
+  small ring for each character that is still missing, exactly where its dot will be. The page says it in words too, as
+  screen readers don't hear the rings. While the letters show, the rings come right after them.
+- **What opens below the visible area** (`Unfold`, so sections and messages too): the area scrolls along until all of it
+  shows, with what it belongs to always in view. If that is out of view, the area stays where the user is.
+- **Everything to type in** (`Field`): once it has the focus, an outline closes around it. Texts, numbers, passwords,
+  searches, times and names share it. While what is typed is wrong, the outline goes around the red edge.
+- **Enter in a field** takes what was typed: the outline opens again and the cursor goes. The focus stays, so Tab goes
+  on from there, and the next key or a click brings both back. What is wrong isn't taken.
+- **Sidebar** (`Sidebar`): the pages of the app beside the one that is shown. In a narrow window a column with the icon
+  of each group stays. A click on one spreads the column out into the whole list, over the page: the icon keeps its
+  place as the heading of its group, unless the pages below it wouldn't fit. The glass does the same and becomes the
+  search field. A page, a second click, a click beside the list or Escape goes back to the icons.
+- **A list to go through** (`Glide`, `Sidebar`): the arrow keys only move the focus. Enter or a click opens a page.
+- **Everything to press**: when Tab reaches it, an outline comes closer until it is around it. Rows of a list have
+  theirs inside and without a movement, as the arrow keys go through them quickly.
+- **A drop-down** (`choices`): the text of the button fades into the new one, its width goes along, and the arrow turns
+  while the list is open. The list is as wide as its longest text and opens to the side of the window that has more
+  room, as a menu does with `open_inward`. `Swap` is that text alone, which the buttons of a color and of a font use
+  too.
+- **Slider** (`Slider`): the handle is a tag with the value on it, as on a bar. A double click on the tag, Enter or the
+  first digit makes it a field for any value. `set_mark` marks the default. The mark holds a handle that is dragged over
+  it for 9 px, gets longer, and a ripple in the shape of the handle leaves it. After that the handle catches up with the
+  pointer, so it never jumps and every step next to the mark can be reached. Keys and the wheel don't feel the mark and
+  go one step at a time. While the handle covers the mark, the mark looks out above and below it. A press on the handle
+  moves nothing, and one beside it brings the handle to the pointer. `track.rs` follows the pointer for that, as GTK
+  counts as if the handle had no width.
+- **Icons** (`Glyph`): an eye that opens, a chevron that turns, a loudspeaker, the strength of a Wi-Fi, a battery,
+  recording, a reset, a plus that becomes a cross, a magnifying glass that becomes one too, and a pen that becomes a
+  tick. `copy_button` draws a tick once something was copied.
+- **A color** (`color_button` with a `ColorPicker`): ready colors, a field with a slider for the hue and one for how
+  opaque it is, and the code to type or to copy, as Hex, RGB or HSL. Any of the three can be typed at any time, also
+  `36f` or `47 116 208`. It changes the setting at once. The color from before is the small part beside the new one, and
+  one click brings it back. The button writes the color like the picker does. While the picker is open, the button only
+  gets wider.
+- **A color from the screen** (`loupe::pick`): a magnifying glass over pictures of all screens, ten or twenty times as
+  large, with the color and its code below it. The wheel, the keys 1 and 2 or the bar at the bottom choose. The arrow
+  keys go one pixel, ten with Shift. The caller takes the pictures and makes the windows, and
+  `ColorPicker::set_from_screen` shows the button for it.
+- **A font** (`font_button` with a `FontPicker`): each font in its own letters, which only the rows in view load, with
+  its styles, its size and a sample. The sample keeps its height in every size and fades out where it goes on.
+- **A date and a time** (`DatePicker`, `date::time`): GTK's calendar, which knows the first day of the week in every
+  country, below a heading of our own. A click on the month shows all months, one on the year a list of years. Looking
+  around doesn't change the date: only a click on a day, Space or Enter does. The picked day stays marked, also in grey
+  at the edge of the month before or after it. After 23 comes 00.
+- **A search** (`Search`): an outline closes around it once it has the focus, and its glass becomes the cross that
+  clears it. It can go through examples of what can be found, once when it comes into view and again when the pointer
+  comes to it. The rest is GTK's own search entry. `reveal` leads to a result: it brings the row to the middle of its
+  page, or as close to it as the page goes, and lets it stand out for a moment. If the user scrolls, it stops.
+- **A shortcut** (`Shortcut`): shows its keys, and waits for new ones after `listen`. Which keys count is up to the
+  page.
+- **A name to change** (`name::name`): the text ends at the row's edge beside a pen. A click on either makes it a field.
+  Enter, or a click elsewhere, takes the name: a tick says so for a moment, and then the pen is back. Escape keeps the
+  old name, without a tick.
+- **An emoji** (`name::emoji_button`): opens GTK's list. A button below the list takes the emoji away, as does Delete on
+  the button itself. Without an emoji it shows a faint face.
+- **A picture from several** (`tile::tile` and `tile::picks_one` for a `gtk::FlowBox`): the picked one draws in and a
+  ring closes around it. Tab and the arrow keys only go from one to the next, with a thin line around it. A click, Enter
+  or Space picks.
+- **A filter** (`tip::chip`): its tick opens beside its name.
+- **What opens over the page** (`appear`): menus, lists of choices and dialogs fade in with a slight movement.
+
+### What helps and asks
+
+- **Tooltip** (`tip::tip`): a short name, and the keys that do the same. Those set with GTK's `set_tooltip_text` look
+  the same. The style reaches every tooltip of the app, as GTK puts them beside the content of the window.
+- **Keys** (`tip::keys`): the names of keys that are pressed together, each as a key.
+- **Text of a file or a command** (`Code`): framed, with a button that copies all of it. For sway's config, JSON and
+  CSS, comments, names, texts, numbers and variables have colors of their own, and the code of a color lies on that
+  color. `set_title` says what it is, such as the path of the file. A command (`Language::Command`) has a faint `$`
+  before it that isn't copied, wraps if it is long, and colors only its programs, texts and variables.
+- **Nothing here yet** (`tip::empty`): a large icon, what is missing and what to do about it.
+- **Question** (`ask::ask`): in a window of its own, only before something that can't be taken back. The button that
+  does it is named after what it does. If it removes something, Enter cancels.
+- **Styled as GTK has them:** emoji chooser and header bar.
+
+### Messages that unfold
+
+`Message` replaces the [messages](#messages) below once the pages use `crates/ui`. It has the same kinds and signs, and
+a soft surface in the color of its kind. The text keeps the normal color.
+
+- **At the row it is about** (`Placement::Row`): an error of one connection, device or setting unfolds below its row,
+  never at one spot for the whole page. `Placement::Field` is the same for a field of a form.
+- **It stays** until the next try, until it is no longer true or until the user closes it. It never goes by itself, as
+  it may not have been read yet. Only a note (`Placement::Note`) about something that worked does.
+- **A button** (`add_button`) only for a real next step, such as _Enter Password…_. There is no _Try Again_: the control
+  that failed is right beside it.
+- **Keep or Revert** (`Placement::Banner`, above the page) only if the change could take away what it takes to undo it:
+  the screen, the keyboard, the pointer or the bar, also as part of a restore or an import. It asks a question. Nothing
+  is saved yet, and without an answer the change goes back.
+- **Undo** (`Placement::Note`, over the bottom of the page) only if one click changed or removed several things, or
+  something that no single control brings back: a palette, a look of the bar, an item of the bar, a page that was reset.
+  It says what happened. All of it is saved already, and without a click it stays.
+- **Neither** for everything else: the control itself or its ↺ takes the change back.
+- **Never both:** a note goes when a risky change begins to wait. Until that is decided, what would offer an undo is
+  greyed out and says why.
+- **Several that close at once** get smaller one pixel after the other, so the page doesn't jump at the end.
+- **Time that runs out** (`count_down`) shows as a line that gets shorter. The text says the seconds as well.
+- **Screen readers** hear what `say` says, and the text describes the control given to `set_about`. When a message
+  closes, the focus goes back to where it came from, and the page doesn't scroll.
+
 ## Messages
 
 `crates/gui/src/widgets/message.rs` is the one family for everything that tells the user about a state: notes, hints,
@@ -137,7 +270,8 @@ has a 1 px outline. While Identify runs, the tiles get a 3 px ring.
   together; chips only as filters over a grid.
 - **Levels:** a `LevelBar` for an amount, a `ProgressBar` for the progress of a task, a bar of its own only where the
   color carries meaning (toner and ink).
-- **Pickers:** GTK's color, font, date and emoji pickers and spin buttons as they come, without CSS of our own.
+- **Pickers:** GTK's color, font, date and emoji pickers and spin buttons as they come, without CSS of our own, until
+  the pages use [those of `crates/ui`](#controls-that-show-their-change).
 - **Loading:** a spinner always comes with text that names the step; inside a button it replaces the icon, never the
   label.
 

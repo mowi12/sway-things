@@ -1,0 +1,79 @@
+/* SPDX-FileCopyrightText: 2026 Sway Things contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
+/* The sidebar with the pages, which is a column of icons in a narrow window (src/sidebar.rs). */
+
+.st-ui st-sidebar > .st-sidebar {
+  transition: box-shadow var(--st-move);
+}
+
+.st-ui st-sidebar > .st-sidebar.over {
+  box-shadow: 0 0 24px rgb(0 0 0 / 35%);
+}
+
+.st-ui st-sidebar > .st-shade {
+  background-color: rgb(0 0 0 / 45%);
+}
+
+.st-ui st-groups > button.st-group,
+.st-ui st-groups > button.st-page {
+  background-color: transparent;
+  border: none;
+  min-height: var(--st-control-height);
+  min-width: 0;
+  padding: 0 8px;
+}
+
+.st-ui st-groups > button.st-group:hover,
+.st-ui st-groups > button.st-page:hover {
+  background-color: var(--st-hover);
+}
+
+/* Inside, as in every list: around them it would be cut off. */
+.st-ui st-groups > button.st-group,
+.st-ui st-groups > button.st-page,
+.st-ui st-sidebar st-search > button.st-glass {
+  outline-offset: -2px;
+  transition: background-color var(--st-state);
+}
+
+.st-ui st-groups > button.st-group:focus-visible,
+.st-ui st-groups > button.st-page:focus-visible,
+.st-ui st-sidebar st-search > button.st-glass:focus-visible {
+  outline: 2px solid var(--st-ink);
+  outline-offset: -2px;
+}
+
+.st-ui st-groups > button.st-page {
+  font-weight: normal;
+  padding: 0 10px 0 36px;
+}
+
+.st-ui st-groups > button.st-page:dir(rtl) {
+  padding: 0 36px 0 10px;
+}
+
+.st-ui st-groups > button.st-page.st-picked {
+  background-color: transparent;
+  font-weight: 600;
+}
+
+.st-ui st-groups > .st-group-name {
+  color: var(--st-dim);
+  font-weight: 600;
+}
+
+.st-ui st-groups > .st-highlight {
+  background-color: var(--st-selected);
+  border-radius: var(--st-control-radius);
+}
+
+/* Only the glass: a button like the icons below it */
+.st-ui st-sidebar st-search > button.st-glass:hover {
+  background-color: var(--st-hover);
+}
+
+.st-ui st-sidebar > .st-sidebar.over st-search > button.st-glass:hover {
+  background-color: transparent;
+}

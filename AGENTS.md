@@ -19,8 +19,8 @@ restating them. Keep it that way: a fact belongs in one place.
 - `wiki/Vision-and-Scope.md`: goals, target users, non-goals, prior art
 - `wiki/Architecture.md`: overview, crates and module map, layers, security model; links to the topic pages
   `Settings-Registry`, `State-and-Generated-Files`, `Applying-Settings`, `Reading-Sway`, `Outputs`, `Backends`,
-  `Command-Line`, `UI-Architecture` (with `UI-Custom-Pages` and `UI-Components`), `Testing` (with `Integration-Tests`
-  and `GUI-Tests`), `Packaging` and `Website`
+  `Command-Line`, `UI-Architecture` (with `UI-Custom-Pages`, `UI-Components` and `UI-Gallery`), `Testing` (with
+  `Integration-Tests` and `GUI-Tests`), `Packaging` and `Website`
 - `wiki/Sway-Reference.md`: verified facts about sway, SwayFX and the distributions, with sources; links to the pages of
   the other tools `Sway-Reference-Session-Tools`, `-Services` and `-Desktop-Integration`
 - `wiki/UX-Concept.md`: how the app behaves: window layout, rows, navigation, apply model, indicators, first run,
@@ -41,6 +41,8 @@ restating them. Keep it that way: a fact belongs in one place.
 │   ├── cli/         # `sway-things`: get/set/reset/show-generated/open/doctor/hook; tests/: in-process and binary
 │   ├── gui/         # `sway-things-gui`: gtk4-rs app, rows built from the registry, custom pages in src/widgets/;
 │   │                #   tests/gui/ and gui_pseudo.rs need a display and run in the sway containers
+│   ├── ui/          # components, motion and stylesheets of the app's own look, without access to settings or sway;
+│   │                #   examples/gallery/ shows them; not a default member yet, no page uses it
 │   ├── cli-docs/    # dev-only generator of data/man and data/completions; not a default member, never shipped
 │   └── architecture/
 │                    # dev-only architecture tests: layers, cycles, literals, stand-ins, baseline.toml; not a
@@ -76,6 +78,7 @@ All of these are safe on the host: none starts sway.
 
 | What | Command |
 | --- | --- |
+| See every component in every state | `just gallery` |
 | Run the app, run the CLI | `just gui`, `just cli ARGS` (`just cli doctor`) |
 | Tests that need no sway | `just test`; one crate or test: `cargo test -p sway-things-core NAME` (`-cli`, `-gui`, `-architecture`) |
 | Offline checks | `just lint` (fast, no tests), `just check` (everything safe here); one check: `scripts/check-<name>.sh` |
@@ -109,6 +112,9 @@ Never break these, even if a task seems to ask for it. Ask instead. They are the
 10. **Workflows:** actions pinned to a full SHA, downloaded tools and images pinned, least-privilege permissions.
 11. **New settings start in the registry** (`crates/core/src/registry/`).
 12. **Check commands live only in `scripts/`.**
+13. **New components start in the gallery** (`crates/ui`, `just gallery`), in every state, and are approved there before
+    a page uses them. The same PR is fine, the component's commit first
+    ([steps](wiki/UI-Gallery.md#from-the-idea-to-the-page)).
 
 ## Traps
 
@@ -159,7 +165,7 @@ The workflow is in [CONTRIBUTING.md](CONTRIBUTING.md); the parts agents get wron
 | What is in scope, what is built? | `wiki/Vision-and-Scope.md`, `wiki/Feature-Catalog.md` |
 | Entry points of the code | `crates/core/src/lib.rs` (module list), `crates/cli/src/lib.rs` (`run`, `run_for_user`), `crates/gui/src/main.rs` → `app.rs` → `window.rs`; the module map in `wiki/Architecture.md` |
 | Add a setting | define it in `crates/core/src/registry/<area>.rs` ([Settings Registry](wiki/Settings-Registry.md)); the row, search, CLI key and generated line follow. Then: fixtures, `update-pot.sh`, the Feature Catalog (see Traps) |
-| Add a page or a custom part of one | `Page` in `crates/core/src/registry/page.rs`; widgets in `crates/gui/src/widgets/` ([UI Architecture](wiki/UI-Architecture.md), [Custom Pages](wiki/UI-Custom-Pages.md), [UI Components](wiki/UI-Components.md)) |
+| Add a page or a custom part of one | `Page` in `crates/core/src/registry/page.rs`; new components first in `crates/ui` and its gallery ([Component Gallery](wiki/UI-Gallery.md)), the page's widgets in `crates/gui/src/widgets/` ([UI Architecture](wiki/UI-Architecture.md), [Custom Pages](wiki/UI-Custom-Pages.md), [UI Components](wiki/UI-Components.md)) |
 | How does a change flow from UI to sway? | [Applying Settings](wiki/Applying-Settings.md) |
 | How is the user's config read? | [Reading Sway](wiki/Reading-Sway.md) |
 | Displays, kanshi, workspaces | [Outputs](wiki/Outputs.md) |

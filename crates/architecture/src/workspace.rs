@@ -7,7 +7,25 @@ use std::path::Path;
 
 use crate::graph::{Files, Unit};
 
-/// The libraries and binaries of `core`, `cli` and `gui`, read from the workspace at `root`.
+/// The UI library, and the gallery as the unit `gallery`, read from the workspace at `root`. They
+/// are a graph of their own: the rules for the code of the app don't count for the gallery.
+pub fn gallery(root: &Path) -> Vec<Unit> {
+    let mut units: Vec<Unit> = units(root)
+        .into_iter()
+        .filter(|unit| unit.name == "ui")
+        .collect();
+    let dir = "crates/ui/examples/gallery";
+    units.push(Unit {
+        name: "gallery".to_owned(),
+        extern_name: None,
+        dir: dir.to_owned(),
+        root: "main.rs".to_owned(),
+        files: Files::Disk(root.join(dir)),
+    });
+    units
+}
+
+/// The libraries and binaries of `core`, `ui`, `cli` and `gui`, read from the workspace at `root`.
 pub fn units(root: &Path) -> Vec<Unit> {
     let unit = |name: &str, extern_name: Option<&str>, dir: &str, file: &str| Unit {
         name: name.to_owned(),
@@ -23,6 +41,7 @@ pub fn units(root: &Path) -> Vec<Unit> {
             "crates/core/src",
             "lib.rs",
         ),
+        unit("ui", Some("sway_things_ui"), "crates/ui/src", "lib.rs"),
         unit("cli", Some("sway_things_cli"), "crates/cli/src", "lib.rs"),
         unit("cli-bin", None, "crates/cli/src", "main.rs"),
         unit("gui", Some("sway_things_gui"), "crates/gui/src", "lib.rs"),

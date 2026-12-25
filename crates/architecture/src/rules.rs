@@ -186,6 +186,12 @@ pub const COMPONENT_EXCEPTIONS: &[(&str, &str, &str)] = &[
     ),
 ];
 
+/// The rule that the UI library knows nothing of the app but how to calculate with colors (R10).
+pub const UI_LIBRARY: &str = "R10-ui-library";
+
+/// What the UI library may use of the core (R10): modules with everything in them, or one item.
+pub const UI_LIBRARY_USES: &[&str] = &["core::theme", "core::command::color::Color"];
+
 /// The words a hand-written hook starts with.
 pub const HOOK: &str = "sway-things hook";
 
@@ -548,6 +554,48 @@ pub fn front_ends(graph: &Graph) -> Vec<Violation> {
         .collect()
 }
 
+/// What the UI library uses beyond [`UI_LIBRARY_USES`] (R10): it takes plain values and reports
+/// what the user did, so it can be shown, tried and tested without a setting, a service or sway.
+pub fn ui_library(graph: &Graph) -> Vec<Violation> {
+    let modules = graph.modules();
+    graph
+        .uses()
+        .into_iter()
+        .filter_map(|used| {
+            let (from, to) = (&modules[used.from], &modules[used.to]);
+            if crate_of(from) != "ui" || crate_of(to) == "ui" {
+                return None;
+            }
+            let name = match &used.item {
+                Some(item) => format!("{}::{item}", to.name),
+                None => to.name.clone(),
+            };
+            let allowed = UI_LIBRARY_USES.iter().any(|allowed| {
+                name.strip_prefix(allowed)
+                    .is_some_and(|rest| rest.is_empty() || rest.starts_with("::"))
+            });
+            if allowed {
+                return None;
+            }
+            let location = match used.lines.first() {
+                Some(&line) if line > 0 => format!("{}:{line}", from.file),
+                _ => from.file.clone(),
+            };
+            Some(Violation {
+                rule: UI_LIBRARY,
+                from: from.name.clone(),
+                message: format!(
+                    "{} uses {name}; a component takes plain values and reports what the user did. Let the page \
+                     in crates/gui read or do it and hand over the value",
+                    from.name
+                ),
+                to: name,
+                location,
+            })
+        })
+        .collect()
+}
+
 /// The calls of a front end to a function of the core whose signature names an item of the sway
 /// layer that isn't one of [`FRONT_END_VALUES`] (R3): a function that takes a sway client or
 /// sway's types, or returns a sway command, is no front-end API, even where the front end never
@@ -898,6 +946,11 @@ pub fn blocking_docs(graph: &Graph, analysis: &Analysis) -> Vec<Violation> {
         .collect()
 }
 
+/// Whether the functions of `krate` run on the main context of the app: the GUI and its library.
+fn on_main_context(krate: &str) -> bool {
+    matches!(krate, "gui" | "ui")
+}
+
 /// The GUI functions that run only off the main context: every function that calls them by path
 /// does so inside `gio::spawn_blocking` (or `std::thread::spawn`), or is such a function itself.
 /// A function no other one calls by path is none: a signal handler, a method or a page's setup
@@ -909,7 +962,8 @@ fn gui_workers(graph: &Graph, analysis: &Analysis) -> BTreeSet<usize> {
         .iter()
         .enumerate()
         .filter(|&(node, function)| {
-            crate_of(&modules[function.module]) == "gui" && !analysis.callers[node].is_empty()
+            on_main_context(crate_of(&modules[function.module]))
+                && !analysis.callers[node].is_empty()
         })
         .map(|(node, _)| node)
         .collect();
@@ -936,7 +990,7 @@ fn gui_workers(graph: &Graph, analysis: &Analysis) -> BTreeSet<usize> {
 }
 
 /// The calls that block where nothing may (R5):
-/// - in the GUI, on the main context: a use of a primitive or of a blocking function of the core,
+/// - in the GUI and the UI library, on the main context: a use of a primitive or of a blocking function of the core,
 ///   outside `gio::spawn_blocking`, in a GUI function that may run on the main context (see
 ///   [`gui_workers`]). A call from one GUI function to another isn't reported: the place where the
 ///   GUI reaches the primitive or the core is;
@@ -949,7 +1003,7 @@ pub fn blocking_calls(graph: &Graph, analysis: &Analysis) -> Vec<Violation> {
     let mut out = Vec::new();
     for (node, function) in analysis.functions.iter().enumerate() {
         let krate = crate_of(&modules[function.module]);
-        let gui = krate == "gui" && !workers.contains(&node);
+        let gui = on_main_context(krate) && !workers.contains(&node);
         let core_async = krate == CORE && function.is_async;
         if !gui && !core_async {
             continue;
@@ -959,7 +1013,7 @@ pub fn blocking_calls(graph: &Graph, analysis: &Analysis) -> Vec<Violation> {
                 continue;
             }
             if let Target::Function(module, _) = &used.target {
-                if gui && crate_of(&modules[*module]) == "gui" {
+                if gui && on_main_context(crate_of(&modules[*module])) {
                     continue;
                 }
             }

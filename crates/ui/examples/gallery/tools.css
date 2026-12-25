@@ -1,0 +1,105 @@
+/* SPDX-FileCopyrightText: 2026 Sway Things contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
+/* The gallery's own tools: fixed colors and sizes, so nothing in them changes with the look that
+ * is shown beside them. */
+
+.tools {
+  background-color: #202124;
+  border-left: 1px solid #3a3b40;
+  color: #e8e8ea;
+  font-size: 13px;
+}
+
+.tools > viewport > box {
+  padding: 14px;
+}
+
+.tools label {
+  color: inherit;
+}
+
+.tools .tools-title {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.tools .tools-dim {
+  color: #a9aab0;
+  font-size: 12px;
+}
+
+.tools button,
+.tools colordialogbutton > button {
+  all: unset;
+  background-color: #34353a;
+  border-radius: 6px;
+  color: #e8e8ea;
+  min-height: 20px;
+  padding: 4px 9px;
+}
+
+.tools button:hover {
+  background-color: #414248;
+}
+
+.tools button:checked {
+  background-color: #e8e8ea;
+  color: #1b1b1e;
+}
+
+.tools button:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 1px;
+}
+
+.tools scale {
+  all: unset;
+  min-height: 22px;
+  padding: 0 7px;
+}
+
+.tools scale > trough {
+  all: unset;
+  background-color: #4a4b52;
+  border-radius: 999px;
+  min-height: 4px;
+}
+
+.tools scale > trough > slider {
+  all: unset;
+  background-color: #e8e8ea;
+  border-radius: 999px;
+  margin: -5px;
+  min-height: 14px;
+  min-width: 14px;
+}
+
+.tools scale:focus-visible > trough > slider {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+.tools scale > trough > highlight {
+  all: unset;
+  background-color: #a9aab0;
+  border-radius: 999px;
+  min-height: 4px;
+}
+
+.tools separator {
+  background-color: #3a3b40;
+  min-height: 1px;
+}
+
+.tools colorswatch {
+  all: unset;
+  border-radius: 4px;
+  min-height: 18px;
+  min-width: 28px;
+}
+
+.tools colorswatch > overlay {
+  all: unset;
+}

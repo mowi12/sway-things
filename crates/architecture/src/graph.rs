@@ -86,6 +86,11 @@ impl Module {
         self.path.first().map(String::as_str)
     }
 
+    /// The module that declares it; `None` for the root.
+    pub fn parent(&self) -> Option<usize> {
+        self.parent
+    }
+
     /// Its items, without the modules it declares and without the items the normal build leaves
     /// out (`#[cfg(test)]`, `test-support`).
     pub fn items(&self) -> &[Item] {
@@ -107,6 +112,8 @@ pub struct Declaration {
     pub line: usize,
     /// Whether it is declared behind `#[cfg(any(test, feature = "test-support"))]` (in either order).
     pub test_support: bool,
+    /// Whether it is `pub mod`, and not only visible inside the crate.
+    pub public: bool,
 }
 
 /// What a path names: a module, or an item defined in a module with the path inside it (`["f"]`
@@ -317,6 +324,7 @@ impl Graph {
                     name: module.ident.to_string(),
                     line: line(module.mod_token.span),
                     test_support: test_support_gate(&module.attrs),
+                    public: matches!(module.vis, syn::Visibility::Public(_)),
                 });
             }
             if test_only(item_attrs(&item)) {

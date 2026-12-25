@@ -28,6 +28,7 @@ glib-build-tools.workspace = true
 [dev-dependencies]
 async-io.workspace = true
 sway-things-core = { path = "../core", features = ["test-support"] }
+sway-things-ui = { path = "../ui" }
 tempfile.workspace = true
 zbus.workspace = true
 

@@ -1,0 +1,206 @@
+/* SPDX-FileCopyrightText: 2026 Sway Things contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
+/* Messages (src/message.rs), badges, empty and loading states, and commands to copy. The text
+ * keeps its normal color. The kind is in the sign and, softly, in the surface. */
+
+.st-ui st-message {
+  --st-sign: var(--st-dim);
+  --st-surface: transparent;
+}
+
+.st-ui st-message.info,
+.st-ui st-message.tip {
+  --st-sign: var(--st-info);
+  --st-surface: var(--st-on-info);
+}
+
+.st-ui st-message.success {
+  --st-sign: var(--st-success);
+  --st-surface: var(--st-on-success);
+}
+
+.st-ui st-message.warning {
+  --st-sign: var(--st-warning);
+  --st-surface: var(--st-on-warning);
+}
+
+.st-ui st-message.error {
+  --st-sign: var(--st-error);
+  --st-surface: var(--st-on-error);
+}
+
+.st-ui st-message .st-frame {
+  background-color: var(--st-surface);
+  border: var(--st-border) solid var(--st-sign);
+  border-radius: var(--st-control-radius);
+}
+
+.st-ui st-message .st-body {
+  border-spacing: 10px;
+  padding: 8px 8px 8px 12px;
+}
+
+.st-ui st-message .st-body:dir(rtl) {
+  padding: 8px 12px 8px 8px;
+}
+
+.st-ui st-message .st-body > label {
+  padding: 3px 0;
+}
+
+/* On the first line of the text, as large as it. */
+.st-ui st-message .st-sign {
+  -gtk-icon-size: 1.15em;
+  color: var(--st-sign);
+  min-height: 1.35em;
+  padding: 3px 0;
+}
+
+@keyframes st-land {
+  from {
+    -gtk-icon-transform: scale(0.2);
+  }
+}
+
+.st-ui st-message.open .st-sign {
+  animation: st-land var(--st-move) ease-out;
+}
+
+.st-ui st-message.plain .st-frame {
+  border-color: transparent;
+}
+
+.st-ui st-message.plain .st-body > label {
+  color: var(--st-dim);
+}
+
+.st-ui st-message .st-body button {
+  min-height: 20px;
+  padding: 3px 12px;
+}
+
+.st-ui st-message .st-body > box {
+  border-spacing: 6px;
+}
+
+.st-ui st-message .st-body button.st-close {
+  min-width: 20px;
+  padding: 3px;
+}
+
+/* What is left of the time, along the lower edge */
+.st-ui st-drain {
+  color: var(--st-sign);
+  min-height: 3px;
+}
+
+/* Below the row it is about */
+.st-ui st-message.at-row .st-frame {
+  margin-bottom: var(--st-row-height);
+}
+
+/* Below a field: no surface of its own */
+.st-ui st-message.at-field .st-frame {
+  background-color: transparent;
+  border-color: transparent;
+}
+
+.st-ui st-message.at-field .st-body {
+  border-spacing: 6px;
+  padding: 3px 0 0;
+}
+
+/* Between cards, and above the page */
+.st-ui st-message.on-page .st-frame,
+.st-ui st-message.banner .st-frame {
+  border-radius: var(--st-card-radius);
+}
+
+.st-ui st-message.on-page .st-body,
+.st-ui st-message.banner .st-body {
+  padding: 10px var(--st-row-height) 10px 16px;
+}
+
+.st-ui st-message.on-page .st-body:dir(rtl),
+.st-ui st-message.banner .st-body:dir(rtl) {
+  padding: 10px 16px 10px var(--st-row-height);
+}
+
+.st-ui st-message.banner .st-frame {
+  margin-bottom: 16px;
+}
+
+/* Over the bottom of the page */
+.st-ui st-message.note .st-frame {
+  background-color: var(--st-overlay);
+  border-color: var(--st-edge);
+  border-radius: var(--st-card-radius);
+  box-shadow: 0 0 0 1px var(--st-edge), 0 6px 20px rgb(0 0 0 / 0.22);
+  margin: 8px 16px 20px;
+}
+
+.st-ui st-message.note.plain .st-body > label {
+  color: var(--st-text);
+}
+
+/* A badge: what is so about a row, in a word or two */
+.st-ui .st-badge {
+  background-color: var(--st-control);
+  border: var(--st-border) solid var(--st-edge);
+  border-radius: 999px;
+  color: var(--st-text);
+  font-size: 0.85em;
+  padding: 2px 9px;
+}
+
+.st-ui .st-badge > image {
+  -gtk-icon-size: 1em;
+  color: var(--st-dim);
+}
+
+.st-ui .st-badge.attention {
+  background-color: var(--st-on-warning);
+}
+
+.st-ui .st-badge.attention > image {
+  color: var(--st-warning);
+}
+
+.st-ui .st-badge.accent {
+  background-color: var(--st-fill);
+  color: var(--st-on-fill);
+}
+
+/* Nothing here, nothing yet, or nothing to be read */
+.st-ui .st-empty {
+  border-spacing: 6px;
+  padding: 28px 24px;
+}
+
+.st-ui .st-empty > image {
+  -gtk-icon-size: 40px;
+  color: var(--st-dim);
+  margin-bottom: 6px;
+}
+
+.st-ui .st-empty.failed > image {
+  color: var(--st-error);
+}
+
+.st-ui .st-empty > button {
+  margin-top: 8px;
+}
+
+.st-ui st-busy {
+  color: var(--st-info);
+  min-height: 16px;
+  min-width: 16px;
+}
+
+.st-ui .st-empty > st-busy {
+  margin-bottom: 8px;
+  min-height: 26px;
+  min-width: 26px;
+}

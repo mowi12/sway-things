@@ -1,0 +1,491 @@
+/* SPDX-FileCopyrightText: 2026 Sway Things contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
+/* Every control with all its states. Colors, corners and durations are
+ * tokens (src/tokens.rs). `all: unset` takes away what GTK's theme sets. */
+
+.st-ui {
+  background-color: var(--st-window);
+  color: var(--st-text);
+}
+
+.st-ui label,
+.st-ui image {
+  color: inherit;
+}
+
+.st-ui .st-dim {
+  color: var(--st-dim);
+  opacity: 1;
+}
+
+.st-ui .st-directive {
+  color: var(--st-dim);
+  font-family: monospace;
+  font-size: 0.85em;
+}
+
+.st-ui .st-title {
+  font-size: 1.75em;
+  font-weight: 700;
+}
+
+.st-ui .st-heading {
+  font-weight: 600;
+}
+
+/* The sidebar */
+
+.st-ui .st-sidebar {
+  background-color: var(--st-sidebar);
+  padding: 10px;
+}
+
+.st-ui list.st-nav {
+  all: unset;
+}
+
+.st-ui list.st-nav > row {
+  all: unset;
+  border-radius: var(--st-control-radius);
+  color: var(--st-text);
+  padding: 8px 10px;
+  transition: background-color var(--st-state);
+}
+
+.st-ui list.st-nav > row:hover {
+  background-color: var(--st-hover);
+}
+
+.st-ui list.st-nav > row:selected {
+  background-color: var(--st-selected);
+  font-weight: 600;
+}
+
+.st-ui list.st-nav > row:focus-visible {
+  outline: 2px solid var(--st-ink);
+  outline-offset: -2px;
+}
+
+/* A card with rows */
+
+.st-ui .st-card {
+  background-color: var(--st-card);
+  border: var(--st-border) solid var(--st-edge);
+  border-radius: var(--st-card-radius);
+}
+
+.st-ui .st-row {
+  margin: 0 var(--st-row-margin);
+  padding: var(--st-row-height) 0;
+}
+
+.st-ui .st-row + .st-row {
+  border-top: 1px solid var(--st-line);
+}
+
+/* Buttons */
+
+.st-ui button,
+.st-ui dropdown > button {
+  all: unset;
+  background-color: var(--st-control);
+  border: var(--st-border) solid var(--st-edge);
+  border-radius: var(--st-control-radius);
+  color: var(--st-text);
+  font-weight: 500;
+  min-height: calc(var(--st-control-height) - 8px);
+  min-width: 16px;
+  padding: 4px 14px;
+  outline: 2px solid transparent;
+  outline-offset: 7px;
+  transition:
+    background-color var(--st-state),
+    box-shadow var(--st-state),
+    color var(--st-state),
+    outline-color var(--st-state),
+    outline-offset var(--st-state),
+    transform var(--st-press);
+}
+
+.st-ui button {
+  padding: 4px 16px;
+}
+
+/* It gives in a little. */
+.st-ui button:active {
+  transform: scale(0.97);
+}
+
+/* A part of a whole stays in its place. */
+.st-ui st-segments > button:active,
+.st-ui .st-number-field button:active,
+.st-ui popover button:active {
+  transform: none;
+}
+
+.st-ui button:hover {
+  background-color: var(--st-hover);
+}
+
+.st-ui button:active,
+.st-ui button:checked {
+  background-color: var(--st-pressed);
+}
+
+.st-ui button:focus-visible,
+.st-ui dropdown > button:focus-visible {
+  outline: 2px solid var(--st-ink);
+  outline-offset: 2px;
+}
+
+.st-ui button.suggested-action {
+  background-color: var(--st-fill);
+  color: var(--st-on-fill);
+}
+
+.st-ui button.suggested-action:hover {
+  background-color: var(--st-fill-hover);
+}
+
+.st-ui button.suggested-action:active {
+  background-color: var(--st-fill-pressed);
+}
+
+.st-ui button.destructive-action {
+  color: var(--st-error);
+}
+
+.st-ui button.flat {
+  background-color: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.st-ui button.flat:hover {
+  background-color: var(--st-hover);
+}
+
+.st-ui button.flat:active {
+  background-color: var(--st-pressed);
+}
+
+/* Only an icon: as wide as high */
+.st-ui button.image-button,
+.st-ui menubutton > button.image-button {
+  min-width: calc(var(--st-control-height) - 8px);
+  padding: 4px;
+}
+
+.st-ui button:disabled,
+.st-ui dropdown:disabled > button {
+  opacity: 0.45;
+}
+
+/* The switch that waits. `color` is its knob or ring. */
+
+.st-ui st-switch {
+  background-color: var(--st-track);
+  border-radius: 999px;
+  color: var(--st-knob);
+  min-height: var(--st-switch-height);
+  min-width: var(--st-switch-width);
+  outline: 2px solid transparent;
+  outline-offset: 7px;
+  transition:
+    background-color var(--st-state),
+    color var(--st-state),
+    outline-color var(--st-state),
+    outline-offset var(--st-state);
+}
+
+.st-ui st-switch:hover {
+  background-color: var(--st-track-hover);
+}
+
+.st-ui st-switch:active {
+  background-color: var(--st-track-pressed);
+}
+
+.st-ui st-switch:checked {
+  background-color: var(--st-fill);
+  color: var(--st-on-fill);
+}
+
+.st-ui st-switch:checked:hover {
+  background-color: var(--st-fill-hover);
+}
+
+.st-ui st-switch:checked:active {
+  background-color: var(--st-fill-pressed);
+}
+
+.st-ui st-switch.waiting,
+.st-ui st-switch.waiting:checked {
+  background-color: var(--st-track);
+  color: var(--st-ring);
+}
+
+.st-ui st-switch.waiting.still,
+.st-ui st-switch.waiting.still:checked {
+  color: var(--st-knob);
+}
+
+.st-ui st-switch.waiting:hover {
+  background-color: var(--st-track-hover);
+}
+
+.st-ui st-switch.waiting:active {
+  background-color: var(--st-track-pressed);
+}
+
+.st-ui st-switch:focus-visible {
+  outline: 2px solid var(--st-ink);
+  outline-offset: 2px;
+}
+
+.st-ui st-switch:disabled {
+  opacity: 0.45;
+}
+
+/* The slider */
+
+.st-ui scale {
+  all: unset;
+  min-height: 28px;
+  padding: 0 10px;
+}
+
+.st-ui scale > trough {
+  all: unset;
+  background-color: var(--st-track);
+  border-radius: 999px;
+  min-height: 6px;
+}
+
+.st-ui scale > trough > highlight {
+  all: unset;
+  background-color: var(--st-fill);
+  border-radius: 999px;
+  min-height: 6px;
+}
+
+.st-ui scale > trough > slider {
+  all: unset;
+  background-color: var(--st-ring);
+  border-radius: 999px;
+  margin: -7px;
+  min-height: 20px;
+  min-width: 20px;
+  outline: 2px solid transparent;
+  outline-offset: 8px;
+  transition: box-shadow var(--st-state), outline-color var(--st-state), outline-offset var(--st-state);
+}
+
+.st-ui scale > trough > slider:hover {
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--st-ring) 18%, transparent);
+}
+
+.st-ui scale > trough > slider:active {
+  box-shadow: 0 0 0 8px color-mix(in srgb, var(--st-ring) 22%, transparent);
+}
+
+.st-ui scale:focus-visible > trough > slider {
+  outline: 2px solid var(--st-ink);
+  outline-offset: 3px;
+}
+
+.st-ui scale:disabled {
+  opacity: 0.45;
+}
+
+/* The drop-down */
+
+.st-ui dropdown > button > box {
+  border-spacing: 8px;
+}
+
+.st-ui dropdown > button arrow {
+  -gtk-icon-size: 14px;
+  color: var(--st-dim);
+  min-height: 14px;
+  min-width: 14px;
+  transition: -gtk-icon-transform var(--st-move);
+}
+
+.st-ui dropdown > button:checked arrow {
+  -gtk-icon-transform: rotate(180deg);
+}
+
+.st-ui dropdown > popover.menu > contents {
+  all: unset;
+  background-color: var(--st-overlay);
+  border-radius: calc(var(--st-control-radius) + 4px);
+  box-shadow: 0 0 0 1px var(--st-edge), 0 6px 20px rgb(0 0 0 / 0.22);
+  color: var(--st-text);
+  margin: 6px;
+  padding: 4px;
+}
+
+.st-ui dropdown > popover.menu listview,
+.st-ui dropdown > popover.menu scrolledwindow {
+  background-color: transparent;
+}
+
+.st-ui dropdown > popover.menu listview > row {
+  all: unset;
+  border-radius: var(--st-control-radius);
+  color: var(--st-text);
+  padding: 7px 10px;
+}
+
+.st-ui dropdown > popover.menu listview > row:hover {
+  background-color: var(--st-hover);
+}
+
+.st-ui dropdown > popover.menu listview > row:focus-visible {
+  outline: 2px solid var(--st-ink);
+  outline-offset: -2px;
+}
+
+.st-ui dropdown > popover.menu .st-choice {
+  border-spacing: 12px;
+}
+
+.st-ui dropdown > popover.menu .st-choice > image {
+  color: var(--st-ink);
+  opacity: 0;
+}
+
+.st-ui dropdown > popover.menu .st-choice.st-picked > image {
+  opacity: 1;
+}
+
+/* Text fields. The outline of one in a `st-field` is drawn there (src/field.rs). */
+
+.st-ui entry {
+  all: unset;
+  background-color: var(--st-control);
+  border: var(--st-border) solid var(--st-edge);
+  border-radius: var(--st-control-radius);
+  caret-color: var(--st-ink);
+  color: var(--st-text);
+  min-height: calc(var(--st-control-height) - 8px);
+  padding: 4px 12px;
+  transition: background-color var(--st-state);
+}
+
+/* The icons in a field keep away from its text. */
+.st-ui entry > image {
+  color: var(--st-dim);
+  margin-right: 8px;
+}
+
+.st-ui entry > image.right,
+.st-ui entry.password > image {
+  margin-left: 8px;
+  margin-right: 0;
+}
+
+.st-ui entry > image:dir(rtl) {
+  margin-left: 8px;
+  margin-right: 0;
+}
+
+.st-ui entry > image.right:dir(rtl),
+.st-ui entry.password > image:dir(rtl) {
+  margin-left: 0;
+  margin-right: 8px;
+}
+
+.st-ui entry:hover {
+  background-color: var(--st-hover);
+}
+
+.st-ui entry:focus-within {
+  outline: 2px solid var(--st-ink);
+  outline-offset: -2px;
+}
+
+.st-ui entry > text > placeholder {
+  color: var(--st-dim);
+  opacity: 1;
+}
+
+.st-ui entry > text > selection {
+  background-color: var(--st-fill);
+  color: var(--st-on-fill);
+}
+
+.st-ui entry.error {
+  border-color: var(--st-error);
+  box-shadow: inset 0 0 0 2px var(--st-error);
+}
+
+.st-ui st-field > entry:focus-within,
+.st-ui st-field > spinbutton:focus-within {
+  outline: none;
+}
+
+/* Around the red edge, so that both can be seen. */
+.st-ui entry.error:focus-within {
+  outline-offset: 2px;
+}
+
+.st-ui entry:disabled {
+  opacity: 0.45;
+}
+
+/* A display on the arrangement */
+
+.st-ui .st-canvas {
+  background-color: var(--st-card);
+  border: var(--st-border) solid var(--st-edge);
+  border-radius: var(--st-card-radius);
+  padding: 24px;
+}
+
+.st-ui button.st-tile {
+  border-radius: var(--st-small-radius);
+  padding: 8px;
+}
+
+.st-ui button.st-tile:checked {
+  background-color: var(--st-selected);
+  box-shadow: inset 0 0 0 2px var(--st-ink);
+}
+
+.st-ui button.st-tile:checked:hover {
+  background-color: color-mix(in srgb, var(--st-selected) 60%, var(--st-pressed));
+}
+
+.st-ui button.st-tile:checked:active {
+  background-color: color-mix(in srgb, var(--st-selected) 15%, var(--st-pressed));
+}
+
+/* Off has to look off in every look: no surface, only an edge. */
+.st-ui button.st-tile.off {
+  background-color: transparent;
+  box-shadow: inset 0 0 0 1px var(--st-edge);
+  color: var(--st-dim);
+}
+
+.st-ui button.st-tile.off:hover {
+  box-shadow: inset 0 0 0 1px var(--st-dim);
+}
+
+.st-ui button.st-tile.off:active {
+  background-color: var(--st-hover);
+  box-shadow: inset 0 0 0 1px var(--st-dim);
+  color: var(--st-text);
+}
+
+.st-ui .st-number {
+  background-color: var(--st-card);
+  border-radius: 999px;
+  color: var(--st-text);
+  font-weight: 700;
+  min-width: 14px;
+  padding: 1px 6px;
+}

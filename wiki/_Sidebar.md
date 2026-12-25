@@ -16,6 +16,7 @@
   - [UI Architecture](UI-Architecture.md)
     - [Custom Pages](UI-Custom-Pages.md)
     - [UI Components](UI-Components.md)
+    - [Component Gallery](UI-Gallery.md)
   - [Testing](Testing.md)
     - [Integration Tests](Integration-Tests.md)
     - [GUI Tests](GUI-Tests.md)

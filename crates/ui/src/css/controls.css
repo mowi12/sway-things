@@ -1,0 +1,527 @@
+/* SPDX-FileCopyrightText: 2026 Sway Things contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
+/* GTK's other controls, without a movement of their own. */
+
+/* Check boxes and radio buttons */
+
+.st-ui checkbutton {
+  all: unset;
+  border-radius: var(--st-control-radius);
+  border-spacing: 10px;
+  color: var(--st-text);
+  min-height: 28px;
+}
+
+.st-ui checkbutton > check,
+.st-ui checkbutton > radio {
+  all: unset;
+  -gtk-icon-size: 14px;
+  -gtk-icon-source: none;
+  box-shadow: inset 0 0 0 2px var(--st-knob);
+  min-height: 18px;
+  min-width: 18px;
+  transition: background-color var(--st-state), box-shadow var(--st-state);
+}
+
+.st-ui checkbutton > check {
+  border-radius: 5px;
+}
+
+.st-ui checkbutton > radio {
+  border-radius: 999px;
+}
+
+.st-ui checkbutton:hover > check,
+.st-ui checkbutton:hover > radio {
+  background-color: var(--st-hover);
+}
+
+.st-ui checkbutton:active > check,
+.st-ui checkbutton:active > radio {
+  background-color: var(--st-track-pressed);
+}
+
+.st-ui checkbutton > check:checked,
+.st-ui checkbutton > check:indeterminate {
+  -gtk-icon-source: -gtk-icontheme("object-select-symbolic");
+  background-color: var(--st-fill);
+  box-shadow: none;
+  color: var(--st-on-fill);
+}
+
+.st-ui checkbutton > check:indeterminate {
+  -gtk-icon-source: -gtk-icontheme("list-remove-symbolic");
+}
+
+.st-ui checkbutton:hover > check:checked {
+  background-color: var(--st-fill-hover);
+}
+
+.st-ui checkbutton:active > check:checked {
+  background-color: var(--st-fill-pressed);
+}
+
+.st-ui checkbutton > radio:checked {
+  background-color: var(--st-on-fill);
+  box-shadow: inset 0 0 0 5px var(--st-fill);
+}
+
+.st-ui checkbutton:hover > radio:checked {
+  box-shadow: inset 0 0 0 5px var(--st-fill-hover);
+}
+
+.st-ui checkbutton:active > radio:checked {
+  box-shadow: inset 0 0 0 6px var(--st-fill-pressed);
+}
+
+.st-ui checkbutton:focus-visible {
+  outline: 2px solid var(--st-ink);
+  outline-offset: 2px;
+}
+
+.st-ui checkbutton:disabled {
+  opacity: 0.45;
+}
+
+/* The check box whose tick draws itself (src/check.rs) */
+
+.st-ui .st-check-content {
+  border-spacing: 10px;
+}
+
+.st-ui st-tick {
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1.5px var(--st-knob);
+  color: var(--st-on-fill);
+  min-height: 20px;
+  min-width: 20px;
+  transition: background-color var(--st-state), box-shadow var(--st-state);
+}
+
+.st-ui .st-check:hover st-tick {
+  background-color: var(--st-hover);
+}
+
+.st-ui .st-check:active st-tick {
+  background-color: var(--st-pressed);
+}
+
+.st-ui .st-check.on st-tick {
+  background-color: var(--st-fill);
+  box-shadow: none;
+}
+
+.st-ui .st-check.on:hover st-tick {
+  background-color: var(--st-fill-hover);
+}
+
+.st-ui .st-check.on:active st-tick {
+  background-color: var(--st-fill-pressed);
+}
+
+/* One of two or three, with a highlight that glides (src/segments.rs) */
+
+.st-ui st-segments {
+  background-color: var(--st-control);
+  border: var(--st-border) solid var(--st-edge);
+  border-radius: var(--st-control-radius);
+}
+
+.st-ui st-segments > .st-highlight {
+  background-color: var(--st-fill);
+  border-radius: calc(var(--st-control-radius) - 3px);
+  margin: 3px;
+}
+
+.st-ui st-segments > button,
+.st-ui st-segments > button:hover,
+.st-ui st-segments > button:active,
+.st-ui st-segments > button:checked {
+  background-color: transparent;
+  border: none;
+}
+
+.st-ui st-segments > button {
+  color: var(--st-dim);
+}
+
+.st-ui st-segments > button:hover {
+  color: var(--st-text);
+}
+
+.st-ui st-segments > button:checked {
+  color: var(--st-on-fill);
+}
+
+/* Tabs: the same with a line below them (src/tabs.rs) */
+
+.st-ui st-segments.st-tabs {
+  background-color: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: inset 0 -1px 0 var(--st-line);
+}
+
+.st-ui st-segments.st-tabs > .st-highlight {
+  background-color: transparent;
+  border-radius: 0;
+  box-shadow: inset 0 -3px 0 var(--st-ink);
+  margin: 0;
+}
+
+.st-ui st-segments.st-tabs > button {
+  padding: 5px 14px 7px;
+}
+
+.st-ui st-segments.st-tabs > button:checked {
+  color: var(--st-text);
+}
+
+/* The sidebar, whose highlight glides (src/glide.rs) */
+
+.st-ui st-glide > .st-highlight {
+  background-color: var(--st-selected);
+  border-radius: var(--st-control-radius);
+}
+
+.st-ui st-glide > list.st-nav > row:selected {
+  background-color: transparent;
+}
+
+/* The mark at which a slider clicks into place, away from it and at it (src/slider.rs) */
+
+.st-ui st-slider > .st-mark {
+  color: var(--st-dim);
+}
+
+.st-ui st-slider > .st-mark-on {
+  color: var(--st-ink);
+}
+
+/* Its handle is a tag with the value on it. */
+
+.st-ui st-slider > scale > trough > slider {
+  margin: -9px -7px;
+  min-height: 24px;
+  min-width: 46px;
+}
+
+.st-ui st-slider > .st-tag {
+  color: var(--st-ring-text);
+  font-feature-settings: "tnum";
+  font-size: 0.88em;
+  font-weight: 600;
+}
+
+/* The field in the tag, while a value is typed */
+.st-ui st-slider > text.st-tag-field {
+  background-color: var(--st-window);
+  border-radius: 999px;
+  box-shadow: 0 0 0 2px var(--st-ink);
+  caret-color: var(--st-ink);
+  color: var(--st-text);
+  font-feature-settings: "tnum";
+  font-size: 0.88em;
+  font-weight: 600;
+  min-height: 24px;
+  min-width: 40px;
+  padding: 0 3px;
+}
+
+.st-ui st-slider > text.st-tag-field > selection {
+  background-color: var(--st-fill);
+  color: var(--st-on-fill);
+}
+
+/* A password (src/password.rs). Its dots are drawn in `color`, over the letters. */
+
+.st-ui st-password {
+  color: var(--st-text);
+}
+
+.st-ui st-password.hidden entry > text,
+.st-ui st-password.hidden entry > text > selection {
+  color: transparent;
+}
+
+.st-ui st-password.hidden entry > text > placeholder {
+  color: var(--st-dim);
+}
+
+/* Room for the eye, and for the number before it */
+.st-ui st-password entry > text {
+  margin-right: 50px;
+}
+
+.st-ui st-password entry > text:dir(rtl) {
+  margin-left: 50px;
+  margin-right: 0;
+}
+
+.st-ui st-password > button.st-eye {
+  min-height: 18px;
+  min-width: 18px;
+  padding: 4px;
+}
+
+.st-ui st-password > button.st-eye:checked {
+  background-color: transparent;
+}
+
+.st-ui st-password > button.st-eye:hover {
+  background-color: var(--st-pressed);
+}
+
+.st-ui st-password > .st-count {
+  color: var(--st-dim);
+  font-feature-settings: "tnum";
+  font-size: 0.85em;
+}
+
+.st-ui st-password > .st-missing {
+  color: var(--st-dim);
+}
+
+.st-ui st-password > .st-marked {
+  color: var(--st-on-fill);
+}
+
+/* Icons that change their shape (src/glyph.rs), as large as the icons of GTK */
+
+.st-ui st-glyph {
+  min-height: 16px;
+  min-width: 16px;
+}
+
+.st-ui button.st-heading-button {
+  background-color: transparent;
+  border-color: transparent;
+  font-weight: 600;
+  padding: 2px 6px;
+}
+
+.st-ui button.st-heading-button:hover {
+  background-color: var(--st-hover);
+}
+
+.st-ui button.st-heading-button > box {
+  border-spacing: 6px;
+}
+
+/* The tick that says that something was copied: no box around it */
+
+.st-ui button st-tick.st-copied {
+  background-color: transparent;
+  box-shadow: none;
+  color: var(--st-success);
+}
+
+/* What opens over the page: src/appear.rs */
+
+@keyframes st-appear {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+.st-ui popover.st-appear > contents,
+.st-ui.st-dialog.st-appear {
+  animation: st-appear var(--st-lead) ease-out;
+}
+
+/* How far, with the value as a part of it (src/meter.rs) */
+
+.st-ui st-meter {
+  min-height: 24px;
+}
+
+.st-ui st-meter > .st-line,
+.st-ui st-meter > .st-fill {
+  border-radius: 999px;
+  min-height: 6px;
+}
+
+.st-ui st-meter > .st-line {
+  background-color: var(--st-track);
+}
+
+.st-ui st-meter > .st-fill,
+.st-ui st-meter > label {
+  background-color: var(--st-ring);
+}
+
+.st-ui st-meter > label {
+  border-radius: 999px;
+  color: var(--st-ring-text);
+  font-feature-settings: "tnum";
+  font-size: 0.92em;
+  font-weight: 600;
+  padding: 0 9px;
+}
+
+.st-ui st-meter.low > .st-fill,
+.st-ui st-meter.low > label {
+  background-color: var(--st-warning);
+}
+
+.st-ui st-meter.low > label {
+  color: var(--st-warning-text);
+}
+
+/* A number with buttons that are easy to tell from it (src/number.rs) */
+
+.st-ui .st-number-field {
+  border-spacing: 2px;
+}
+
+.st-ui .st-number-field > st-field > spinbutton {
+  border-radius: var(--st-control-radius) var(--st-small-radius) var(--st-small-radius) var(--st-control-radius);
+  min-width: 60px;
+}
+
+.st-ui .st-number-field > st-field > spinbutton > text {
+  font-feature-settings: "tnum";
+  padding: 4px 10px;
+}
+
+.st-ui .st-number-field button.st-step {
+  background-color: var(--st-pressed);
+  border-radius: var(--st-small-radius);
+}
+
+.st-ui .st-number-field button.st-step:hover {
+  background-color: var(--st-track-hover);
+}
+
+.st-ui .st-number-field button.st-step:active {
+  background-color: var(--st-track-pressed);
+}
+
+.st-ui .st-number-field > button.st-step:last-child {
+  border-radius: var(--st-small-radius) var(--st-control-radius) var(--st-control-radius) var(--st-small-radius);
+}
+
+/* A number to type or to step */
+
+.st-ui spinbutton {
+  all: unset;
+  background-color: var(--st-control);
+  border: var(--st-border) solid var(--st-edge);
+  border-radius: var(--st-control-radius);
+  caret-color: var(--st-ink);
+  color: var(--st-text);
+  transition: background-color var(--st-state);
+}
+
+.st-ui spinbutton:hover {
+  background-color: var(--st-hover);
+}
+
+.st-ui spinbutton > text {
+  all: unset;
+  min-height: calc(var(--st-control-height) - 8px);
+  padding: 4px 4px 4px 12px;
+}
+
+.st-ui spinbutton:focus-within {
+  outline: 2px solid var(--st-ink);
+  outline-offset: -2px;
+}
+
+.st-ui spinbutton:disabled {
+  opacity: 0.45;
+}
+
+/* Menus and other popovers */
+
+.st-ui popover > contents {
+  all: unset;
+  background-color: var(--st-overlay);
+  border-radius: calc(var(--st-control-radius) + 4px);
+  box-shadow: 0 0 0 1px var(--st-edge), 0 6px 20px rgb(0 0 0 / 0.22);
+  color: var(--st-text);
+  margin: 6px;
+  padding: 4px;
+}
+
+.st-ui popover > arrow {
+  all: unset;
+}
+
+.st-ui popover button.st-item-button {
+  background-color: transparent;
+  border-color: transparent;
+  font-weight: normal;
+  padding: 4px 10px;
+}
+
+.st-ui popover button.st-item-button:hover {
+  background-color: var(--st-hover);
+}
+
+.st-ui popover button.st-item-button:active {
+  background-color: var(--st-pressed);
+}
+
+.st-ui popover separator {
+  background-color: var(--st-line);
+  margin: 4px 6px;
+  min-height: 1px;
+}
+
+/* What opens a menu has the look of a button already. */
+.st-ui menubutton {
+  all: unset;
+}
+
+/* Scroll bars */
+
+.st-ui scrollbar,
+.st-ui scrollbar > range,
+.st-ui scrollbar > range > trough {
+  all: unset;
+}
+
+.st-ui scrollbar > range > trough > slider {
+  all: unset;
+  background-color: var(--st-knob);
+  border-radius: 999px;
+  margin: 2px;
+  min-height: 32px;
+  min-width: 5px;
+}
+
+.st-ui scrollbar.horizontal > range > trough > slider {
+  min-height: 5px;
+  min-width: 32px;
+}
+
+.st-ui scrollbar:hover > range > trough > slider {
+  min-width: 8px;
+}
+
+.st-ui scrollbar.horizontal:hover > range > trough > slider {
+  min-height: 8px;
+}
+
+/* A question or a form in a window of its own */
+
+/* Also where it is all there is in the window, as the element with the look itself. */
+.st-ui.st-dialog,
+.st-ui .st-dialog {
+  border-spacing: 14px;
+  padding: 24px 20px 16px;
+}
+
+.st-ui .st-dialog-title {
+  font-size: 1.25em;
+  font-weight: 700;
+}
+
+.st-ui .st-dialog-buttons {
+  border-spacing: 10px;
+  margin-top: 6px;
+}

@@ -1,0 +1,765 @@
+/* SPDX-FileCopyrightText: 2026 Sway Things contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
+/* What is picked from a lot, what helps, and the rest of GTK's parts. */
+
+/* Tooltips (src/tip.rs). They lie beside the content of the window, so `.st-ui` isn't around them.
+ * They stand out from the page by being its opposite. */
+
+tooltip,
+tooltip.background {
+  all: unset;
+}
+
+tooltip > box {
+  all: unset;
+}
+
+tooltip > box > label,
+tooltip > box > .st-tip {
+  background-color: var(--st-text);
+  border-radius: calc(var(--st-control-radius) + 1px);
+  box-shadow: 0 3px 12px rgb(0 0 0 / 0.25);
+  color: var(--st-window);
+  font-size: 0.93em;
+  margin: 6px;
+  padding: 6px 10px;
+}
+
+tooltip .st-key {
+  background-color: color-mix(in srgb, var(--st-window) 18%, transparent);
+  border: none;
+  box-shadow: none;
+  color: var(--st-window);
+}
+
+tooltip > box > .st-tip.st-appear {
+  animation: st-appear var(--st-state) ease-out;
+}
+
+/* Keys as they look on a keyboard */
+
+.st-keys {
+  border-spacing: 4px;
+}
+
+.st-key {
+  background-color: var(--st-control);
+  border: 1px solid var(--st-edge);
+  border-radius: 6px;
+  box-shadow: 0 2px 0 var(--st-line);
+  font-size: 0.88em;
+  font-weight: 600;
+  margin-bottom: 2px;
+  min-width: 14px;
+  padding: 2px 7px;
+}
+
+/* A shortcut to change (src/shortcut.rs) */
+
+.st-ui button.st-shortcut {
+  background-color: transparent;
+  border-color: transparent;
+  padding: 4px 8px;
+}
+
+.st-ui button.st-shortcut:hover {
+  background-color: var(--st-hover);
+}
+
+.st-ui button.st-shortcut.st-listening {
+  background-color: var(--st-selected);
+  border-color: var(--st-ink);
+}
+
+@keyframes st-key-comes {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+.st-ui .st-keys.st-appear > .st-key {
+  animation: st-key-comes var(--st-lead) ease-out;
+}
+
+/* A color to pick, and the button that shows it (src/color_picker.rs) */
+
+.st-ui st-swatch {
+  color: var(--st-text);
+  min-height: 28px;
+  min-width: 28px;
+}
+
+.st-ui button.st-sample {
+  background-color: transparent;
+  border-color: transparent;
+  border-radius: 9px;
+  min-height: 0;
+  min-width: 0;
+  padding: 0;
+}
+
+.st-ui button.st-sample:hover {
+  transform: scale(1.12);
+}
+
+.st-ui button.st-sample:active {
+  transform: scale(0.94);
+}
+
+.st-ui .st-color-picker {
+  border-spacing: 12px;
+  padding: 8px;
+}
+
+.st-ui .st-color-picker grid.st-ready {
+  border-spacing: 8px;
+}
+
+.st-ui st-color-field {
+  border-radius: 10px;
+  outline: 2px solid transparent;
+  outline-offset: 7px;
+  transition: outline-color var(--st-state), outline-offset var(--st-state);
+  min-height: 150px;
+  min-width: 280px;
+}
+
+.st-ui st-color-field:focus-visible {
+  outline: 2px solid var(--st-ink);
+  outline-offset: 2px;
+}
+
+.st-ui st-shade > scale {
+  padding: 0;
+}
+
+.st-ui st-shade > scale > trough,
+.st-ui st-shade > scale > trough > highlight {
+  background-color: transparent;
+}
+
+.st-ui st-shade > scale > trough > slider {
+  background-color: transparent;
+  box-shadow: inset 0 0 0 3px white, 0 0 0 1px rgb(0 0 0 / 0.28);
+}
+
+.st-ui st-shade > scale > trough > slider:hover,
+.st-ui st-shade > scale > trough > slider:active {
+  box-shadow: inset 0 0 0 4px white, 0 0 0 1px rgb(0 0 0 / 0.28);
+}
+
+/* Before and now: one shape, whose larger part is the new color */
+.st-ui .st-color-picker button.st-before:hover,
+.st-ui .st-color-picker button.st-before:active {
+  filter: brightness(1.12);
+  transform: none;
+}
+
+.st-ui .st-color-picker button.st-before st-swatch {
+  min-height: var(--st-control-height);
+  min-width: 20px;
+}
+
+.st-ui .st-color-picker st-swatch.st-now {
+  min-height: var(--st-control-height);
+  min-width: 44px;
+}
+
+.st-ui .st-color-picker entry.st-code {
+  font-family: monospace;
+}
+
+.st-ui menubutton.st-color-button > button {
+  padding: 4px 12px 4px 6px;
+}
+
+.st-ui menubutton.st-color-button > button label {
+  font-family: monospace;
+}
+
+.st-ui menubutton.st-color-button > button st-swatch {
+  min-height: 22px;
+  min-width: 22px;
+}
+
+/* The magnifying glass over a screen (src/loupe.rs) */
+
+.st-ui st-loupe > .st-loupe-code {
+  background-color: rgb(20 20 22 / 0.92);
+  border-radius: 999px;
+  color: white;
+  font-family: monospace;
+  font-weight: 600;
+  padding: 5px 14px 5px 6px;
+}
+
+.st-ui st-loupe > .st-loupe-code > st-swatch {
+  color: white;
+  min-height: 22px;
+  min-width: 22px;
+}
+
+.st-ui .st-loupe-bar {
+  background-color: var(--st-overlay);
+  border-radius: calc(var(--st-control-radius) + 6px);
+  border-spacing: 14px;
+  box-shadow: 0 0 0 1px var(--st-edge), 0 8px 28px rgb(0 0 0 / 0.35);
+  margin: 28px;
+  padding: 8px;
+  transition: opacity var(--st-state);
+}
+
+.st-ui .st-loupe-bar.is-away {
+  opacity: 0;
+}
+
+.st-ui .st-loupe-bar.st-appear {
+  animation: st-appear var(--st-move) ease-out;
+}
+
+/* A date (src/date.rs) */
+
+.st-ui .st-date-picker {
+  border-spacing: 8px;
+}
+
+.st-ui button.st-month {
+  font-weight: 700;
+}
+
+.st-ui calendar {
+  all: unset;
+  color: var(--st-text);
+}
+
+.st-ui calendar > grid {
+  border-spacing: 2px;
+}
+
+.st-ui calendar > grid > label {
+  all: unset;
+  border-radius: var(--st-control-radius);
+  min-height: 34px;
+  min-width: 36px;
+  transition: background-color var(--st-state), color var(--st-state);
+}
+
+.st-ui calendar > grid > label.day-name {
+  color: var(--st-dim);
+  font-size: 0.88em;
+  font-weight: 600;
+  min-height: 24px;
+}
+
+.st-ui calendar > grid > label.day-number:hover:not(.st-picked-day) {
+  background-color: var(--st-hover);
+}
+
+.st-ui calendar > grid > label.other-month {
+  color: var(--st-dim);
+  opacity: 0.6;
+}
+
+.st-ui calendar > grid > label.today {
+  box-shadow: inset 0 0 0 1.5px var(--st-ink);
+  font-weight: 700;
+}
+
+/* The day that is picked. GTK's own selection moves along with the month, so it isn't shown. */
+.st-ui calendar > grid > label.st-picked-day {
+  background-color: var(--st-fill);
+  box-shadow: none;
+  color: var(--st-on-fill);
+  font-weight: 700;
+}
+
+/* Where it is seen from the month before or after */
+.st-ui calendar > grid > label.st-picked-day.other-month {
+  background-color: color-mix(in srgb, var(--st-fill) 35%, transparent);
+  color: var(--st-text);
+  opacity: 1;
+}
+
+.st-ui calendar > grid > label.st-picked-day:hover {
+  background-color: var(--st-fill-hover);
+}
+
+.st-ui calendar > grid > label.st-picked-day.other-month:hover {
+  background-color: color-mix(in srgb, var(--st-fill) 50%, transparent);
+}
+
+.st-ui calendar:focus-visible > grid > label.day-number:focus {
+  outline: 2px solid var(--st-ink);
+  outline-offset: 2px;
+}
+
+@keyframes st-from-end {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+}
+
+@keyframes st-from-end-again {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+}
+
+@keyframes st-from-start {
+  from {
+    opacity: 0;
+    transform: translateX(-28px);
+  }
+}
+
+@keyframes st-from-start-again {
+  from {
+    opacity: 0;
+    transform: translateX(-28px);
+  }
+}
+
+.st-ui calendar.st-from-end > grid {
+  animation: st-from-end var(--st-lead) ease-out;
+}
+
+.st-ui calendar.st-from-end-again > grid {
+  animation: st-from-end-again var(--st-lead) ease-out;
+}
+
+.st-ui calendar.st-from-start > grid {
+  animation: st-from-start var(--st-lead) ease-out;
+}
+
+.st-ui calendar.st-from-start-again > grid {
+  animation: st-from-start-again var(--st-lead) ease-out;
+}
+
+.st-ui grid.st-months {
+  border-spacing: 6px;
+}
+
+.st-ui button.st-month:checked {
+  background-color: var(--st-selected);
+  color: var(--st-ink);
+}
+
+.st-ui grid.st-months > button.st-picked {
+  background-color: var(--st-fill);
+  color: var(--st-on-fill);
+  font-weight: 700;
+}
+
+/* A time */
+
+.st-ui .st-time {
+  border-spacing: 8px;
+  font-size: 1.5em;
+}
+
+.st-ui .st-time spinbutton > text {
+  font-feature-settings: "tnum";
+  font-weight: 600;
+  padding: 6px 8px;
+}
+
+.st-ui .st-time button.st-arrow {
+  min-height: 18px;
+  padding: 0;
+}
+
+/* A font (src/font_picker.rs) */
+
+.st-ui .st-font-picker {
+  border-spacing: 10px;
+  min-width: 320px;
+  padding: 8px;
+}
+
+/* As high for each font, so that nothing moves while the size changes */
+.st-ui st-sample {
+  background-color: var(--st-window);
+  border-radius: var(--st-control-radius);
+  min-height: 104px;
+  padding: 0 14px;
+}
+
+.st-ui listview.st-choices {
+  all: unset;
+}
+
+.st-ui listview.st-choices > row {
+  all: unset;
+  border-radius: var(--st-control-radius);
+  min-height: 28px;
+  padding: 4px 10px;
+  transition: background-color var(--st-state);
+}
+
+.st-ui listview.st-choices > row:hover {
+  background-color: var(--st-hover);
+}
+
+.st-ui listview.st-choices > row:selected {
+  background-color: var(--st-fill);
+  color: var(--st-on-fill);
+}
+
+.st-ui listview.st-choices > row:focus-visible {
+  outline: 2px solid var(--st-ink);
+  outline-offset: -2px;
+}
+
+/* A filter (src/tip.rs) */
+
+.st-ui button.st-chip {
+  border-radius: 999px;
+  min-height: 20px;
+  padding: 3px 14px;
+}
+
+.st-ui button.st-chip:checked {
+  background-color: var(--st-selected);
+  border-color: transparent;
+}
+
+.st-ui button.st-chip st-tick {
+  margin-right: 4px;
+}
+
+/* Where there is nothing yet */
+
+.st-ui .st-empty {
+  border-spacing: 8px;
+  padding: 32px 20px;
+}
+
+.st-ui .st-empty-icon {
+  -gtk-icon-size: 34px;
+  background-color: var(--st-selected);
+  border-radius: 999px;
+  color: var(--st-ink);
+  margin-bottom: 8px;
+  min-height: 76px;
+  min-width: 76px;
+}
+
+.st-ui .st-empty-title {
+  font-size: 1.2em;
+  font-weight: 700;
+}
+
+.st-ui .st-empty.st-appear {
+  animation: st-appear var(--st-move) ease-out;
+}
+
+/* A name that a click turns into a field (src/name.rs) */
+
+.st-ui .st-name-field {
+  border-radius: var(--st-control-radius);
+  color: var(--st-text);
+  padding: 4px 4px 4px 12px;
+  transition: background-color var(--st-state);
+}
+
+.st-ui .st-name-field:hover {
+  background-color: var(--st-hover);
+}
+
+.st-ui .st-name-field.editing {
+  background-color: var(--st-control);
+}
+
+/* The field is what stands out, and its button stays within its edge. */
+.st-ui .st-name-field > button,
+.st-ui .st-name-field > button:hover,
+.st-ui .st-name-field > button:active {
+  background-color: transparent;
+  border-color: transparent;
+  color: var(--st-dim);
+  margin-left: 4px;
+  min-height: 18px;
+  min-width: 18px;
+  padding: 3px;
+  transition: color var(--st-state), opacity var(--st-state);
+}
+
+.st-ui .st-name-field:hover > button,
+.st-ui .st-name-field.editing > button {
+  color: var(--st-ink);
+}
+
+.st-ui .st-name-field.st-saved > button {
+  color: var(--st-success);
+}
+
+.st-ui editablelabel {
+  all: unset;
+  padding: 0;
+}
+
+/* A row that a search leads to (src/reveal.rs). Its color goes away once and doesn't come back. */
+
+@keyframes st-found {
+  from {
+    background-color: var(--st-selected);
+  }
+
+  50% {
+    background-color: var(--st-selected);
+  }
+}
+
+.st-ui .st-item.st-found {
+  animation: st-found 1800ms ease-out;
+}
+
+/* A button with one emoji */
+
+.st-ui menubutton.st-emoji-button > button {
+  min-width: calc(var(--st-control-height) - 2px);
+  padding: 4px 1px;
+}
+
+.st-ui menubutton.st-emoji-button image {
+  -gtk-icon-size: 18px;
+}
+
+/* Below GTK's list of them */
+.st-ui popover.emoji-picker button.st-no-emoji {
+  margin-top: 6px;
+}
+
+@keyframes st-pops {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+
+  60% {
+    opacity: 1;
+    transform: scale(1.18);
+  }
+}
+
+.st-ui .st-pops {
+  animation: st-pops var(--st-move) ease-out;
+}
+
+/* A search (src/search.rs) */
+
+.st-ui st-search {
+  border-radius: var(--st-control-radius);
+}
+
+.st-ui .st-outline {
+  color: var(--st-ink);
+  min-height: var(--st-small-radius);
+  min-width: var(--st-control-radius);
+}
+
+.st-ui st-search > entry {
+  padding-left: var(--st-control-height);
+}
+
+.st-ui st-search > entry:dir(rtl) {
+  padding-left: 12px;
+  padding-right: var(--st-control-height);
+}
+
+/* The outline that closes around it says that it has the focus. */
+.st-ui st-search > entry:focus-within {
+  outline: none;
+}
+
+.st-ui st-search > button.st-glass {
+  background-color: transparent;
+  border-color: transparent;
+  color: var(--st-dim);
+  min-height: 0;
+  min-width: 0;
+  padding: 0;
+}
+
+.st-ui st-search > button.st-glass:hover {
+  color: var(--st-ink);
+}
+
+.st-ui editablelabel text {
+  all: unset;
+  caret-color: var(--st-ink);
+}
+
+/* Enter took the text: the cursor comes back with the next key (src/taken.rs). */
+.st-ui .st-taken text,
+.st-ui .st-taken editablelabel text {
+  caret-color: transparent;
+}
+
+.st-ui editablelabel text > selection {
+  background-color: var(--st-fill);
+  color: var(--st-on-fill);
+}
+
+/* Text of a program or a file (src/code.rs) */
+
+.st-ui st-code .st-code-frame {
+  background-color: var(--st-window);
+  border: 1px solid var(--st-edge);
+  border-radius: var(--st-control-radius);
+}
+
+.st-ui textview,
+.st-ui textview > text {
+  all: unset;
+  background-color: transparent;
+  caret-color: var(--st-ink);
+  color: var(--st-text);
+}
+
+/* The page behind it covers the edge there. */
+.st-ui st-code .st-code-title {
+  background-color: var(--st-window);
+  color: var(--st-dim);
+  font-family: monospace;
+  font-size: 0.88em;
+  padding: 0 6px;
+}
+
+.st-ui st-code .st-code-comment,
+.st-ui st-code .st-code-prompt {
+  color: var(--st-dim);
+}
+
+.st-ui st-code .st-code-name {
+  color: var(--st-ink);
+}
+
+.st-ui st-code .st-code-text {
+  color: var(--st-code-text);
+}
+
+.st-ui st-code .st-code-number,
+.st-ui st-code .st-code-variable {
+  color: var(--st-code-number);
+}
+
+.st-ui st-code button {
+  margin: 6px;
+}
+
+.st-ui st-code .st-code-prompt,
+.st-ui st-code textview {
+  font-family: monospace;
+  font-size: 0.93em;
+}
+
+.st-ui textview > text > selection {
+  background-color: var(--st-fill);
+  color: var(--st-on-fill);
+}
+
+/* Pictures and other tiles to pick one from */
+
+.st-ui flowbox {
+  all: unset;
+  border-spacing: 12px;
+}
+
+.st-ui flowbox > flowboxchild {
+  all: unset;
+  border-radius: 12px;
+  outline: 2px solid transparent;
+  outline-offset: 8px;
+  transition: outline-color var(--st-state), outline-offset var(--st-state), transform var(--st-lead);
+}
+
+.st-ui flowbox > flowboxchild:hover {
+  transform: scale(1.02);
+}
+
+.st-ui flowbox > flowboxchild:active {
+  transform: scale(0.98);
+}
+
+.st-ui flowbox > flowboxchild:focus-visible {
+  outline: 2px solid var(--st-ink);
+  outline-offset: 3px;
+}
+
+/* The ring of the one that is picked (src/tile.rs) */
+.st-ui st-tile {
+  color: var(--st-fill);
+}
+
+.st-ui st-tile > * {
+  color: var(--st-text);
+}
+
+/* GTK's emoji chooser */
+
+.st-ui popover.emoji-picker > contents {
+  padding: 8px;
+}
+
+.st-ui popover.emoji-picker .emoji-toolbar {
+  all: unset;
+  border-top: 1px solid var(--st-line);
+  padding-top: 6px;
+}
+
+.st-ui popover.emoji-picker button.emoji-section {
+  background-color: transparent;
+  border-color: transparent;
+  padding: 4px;
+}
+
+.st-ui popover.emoji-picker button.emoji-section:hover {
+  background-color: var(--st-hover);
+}
+
+.st-ui popover.emoji-picker button.emoji-section:checked {
+  background-color: var(--st-selected);
+}
+
+.st-ui popover.emoji-picker emoji {
+  border-radius: 8px;
+  font-size: 1.45em;
+  padding: 5px;
+  transition: background-color var(--st-state), transform var(--st-press);
+}
+
+.st-ui popover.emoji-picker emoji:hover,
+.st-ui popover.emoji-picker emoji:focus {
+  background-color: var(--st-hover);
+  transform: scale(1.15);
+}
+
+/* The bar on top of a window */
+
+.st-ui headerbar,
+headerbar.st-ui {
+  all: unset;
+  background-color: var(--st-window);
+  color: var(--st-text);
+  min-height: 46px;
+  padding: 0 8px;
+}
+
+.st-ui headerbar windowcontrols > button {
+  background-color: transparent;
+  border-color: transparent;
+  border-radius: 999px;
+  min-height: 22px;
+  min-width: 22px;
+  padding: 3px;
+}
+
+.st-ui headerbar windowcontrols > button:hover {
+  background-color: var(--st-hover);
+}

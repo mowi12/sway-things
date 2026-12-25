@@ -7,6 +7,9 @@
 //! labels built only by their components) and the baseline of the violations that are accepted
 //! until they are repaired.
 //!
+//! It also reads the gallery of the UI library, which has to show every component
+//! ([`gallery`]).
+//!
 //! The checks themselves are the integration tests in `tests/`; this library builds the graph,
 //! evaluates the rules and reads and writes the baseline. It is a dev-only crate: never built by the
 //! distributions, never shipped.
@@ -14,6 +17,7 @@
 pub mod baseline;
 pub mod blocking;
 pub mod calls;
+pub mod gallery;
 pub mod graph;
 pub mod literals;
 pub mod rules;
