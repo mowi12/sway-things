@@ -812,10 +812,8 @@ fn test_only_predicate(meta: &Meta) -> bool {
             };
             if list.path.is_ident("any") {
                 !args.is_empty() && args.iter().all(test_only_predicate)
-            } else if list.path.is_ident("all") {
-                args.iter().any(test_only_predicate)
             } else {
-                false
+                list.path.is_ident("all") && args.iter().any(test_only_predicate)
             }
         }
     }

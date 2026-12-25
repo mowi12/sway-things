@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use std::fmt;
+use std::str::FromStr;
 
 use crate::i18n::Text;
 use crate::msg;
@@ -113,10 +114,10 @@ impl fmt::Display for SwayText {
     }
 }
 
-impl TryFrom<&str> for SwayText {
-    type Error = TextError;
+impl FromStr for SwayText {
+    type Err = TextError;
 
-    fn try_from(text: &str) -> Result<Self, Self::Error> {
+    fn from_str(text: &str) -> Result<Self, Self::Err> {
         Self::new(text)
     }
 }

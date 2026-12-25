@@ -61,7 +61,7 @@ impl Page {
     pub fn read(bytes: &[u8]) -> Result<Self, PageError> {
         match bytes {
             [0xff, 0xd8, ..] => jpeg(bytes),
-            [b'P', b'4' | b'5' | b'6', ..] => pnm(bytes),
+            [b'P', b'4'..=b'6', ..] => pnm(bytes),
             _ => Err(PageError::UnknownFormat),
         }
     }
