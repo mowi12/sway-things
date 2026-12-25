@@ -47,8 +47,8 @@ A setting row's reset, _This machine only_ and ⋮ are small flat buttons (squar
 only when they apply; the line is 28 px tall without them, so nothing moves when they appear and the control ends at the
 row's edge.
 
-The sidebar, page header and footer, back bar, setting row, grouped row, slider with its default mark and the toast are
-widgets of their own.
+The page header and footer, setting row, grouped row, slider with its default mark and the toast are widgets of their
+own.
 
 ## Controls that wait
 
@@ -98,6 +98,9 @@ A control changes its shape instead of being swapped for another one. All of the
   place as the heading of its group, unless the pages below it wouldn't fit. The glass does the same and becomes the
   search field. A page, a second click, a click beside the list or Escape goes back to the icons.
 - **A list to go through** (`Glide`, `Sidebar`): the arrow keys only move the focus. Enter or a click opens a page.
+- **The page beside it** (`Scene`): a page comes in with a short fade and rises 8 px. It has its place from the start,
+  so a click finds it there, and the next page can come at any time. The sidebar keeps its list only while the page has
+  the room it needs (`set_page_needs`). `Tab` goes to the marked page and then on to the page itself.
 - **Everything to press**: when Tab reaches it, an outline comes closer until it is around it. Rows of a list have
   theirs inside and without a movement, as the arrow keys go through them quickly.
 - **A drop-down** (`choices`): the text of the button fades into the new one, its width goes along, and the arrow turns

@@ -83,46 +83,13 @@
   color: var(--st-text);
 }
 
-/* Sidebar */
-st-sidebar {
-  background-color: var(--st-sidebar);
-}
-
-st-sidebar scrolledwindow > viewport > list {
-  background: none;
-}
-
-st-sidebar > box > entry {
-  margin: 8px 8px 4px;
-}
-
-st-sidebar .st-result-place {
+/* Search results */
+st-shell .st-result-place {
   font-size: 0.9em;
 }
 
-st-sidebar .st-no-results {
+st-shell .st-no-results {
   margin: 24px 14px;
-}
-
-st-sidebar .st-group-heading {
-  font-size: 0.8em;
-  font-weight: bold;
-  letter-spacing: 0.06em;
-  margin: 14px 14px 4px;
-}
-
-st-sidebar .st-group-heading.st-first {
-  margin-top: 4px;
-}
-
-/* The line above every group but the first, inset to the rows' text */
-st-sidebar .st-group-separator {
-  margin: 10px 14px 0;
-}
-
-/* The bar with the button back to the sidebar, above the page while the window is narrow */
-.st-back-bar {
-  padding: 6px;
 }
 
 /* Page */
@@ -877,7 +844,7 @@ st-page .st-bar-program .st-attention {
 
 /* The lanes of items */
 st-page .st-bar-lane {
-  padding: 0 8px;
+  padding: 0 6px;
 }
 
 st-page .st-bar-lane-columns > separator {

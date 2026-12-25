@@ -82,9 +82,10 @@ mod imp {
         highlight: OnceCell<gtk::Box>,
         /// 0 for the column of icons, 1 for the list.
         pub open: Cell<f64>,
-        /// The page that is shown, the one before it, and how far the highlight has come.
-        pub picked: Cell<(usize, usize)>,
-        pub before: Cell<(usize, usize)>,
+        /// The page that is shown, if one of them is, the one before it, and how far the highlight
+        /// has come.
+        pub picked: Cell<Option<(usize, usize)>>,
+        pub before: Cell<Option<(usize, usize)>>,
         pub moved: Cell<f64>,
         /// The least height, so that a heading near the end can be scrolled to where it has to be.
         pub least: Cell<i32>,
@@ -120,6 +121,22 @@ mod imp {
     }
 
     impl WidgetImpl for Groups {
+        /// Tab goes to the page that is shown and then on, past the others: the arrow keys are for
+        /// them.
+        fn focus(&self, direction: gtk::DirectionType) -> bool {
+            if !matches!(
+                direction,
+                gtk::DirectionType::TabForward | gtk::DirectionType::TabBackward
+            ) {
+                return self.parent_focus(direction);
+            }
+            let is_inside = self
+                .obj()
+                .state_flags()
+                .contains(gtk::StateFlags::FOCUS_WITHIN);
+            !is_inside && self.first().is_some_and(WidgetExt::grab_focus)
+        }
+
         fn measure(&self, orientation: gtk::Orientation, _: i32) -> (i32, i32, i32, i32) {
             if orientation == gtk::Orientation::Horizontal {
                 return (self.heights().0.min(INSIDE), INSIDE, -1, -1);
@@ -145,8 +162,9 @@ mod imp {
                     below += f64::from(row);
                 }
             }
-            if let Some(highlight) = self.highlight.get() {
-                let [top, wide, high] = self.marked(&places);
+            if let (Some(highlight), Some([top, wide, high])) =
+                (self.highlight.get(), self.marked(&places))
+            {
                 #[expect(
                     clippy::cast_possible_truncation,
                     reason = "the size of a row in pixels"
@@ -164,7 +182,7 @@ mod imp {
         fn snapshot(&self, snapshot: &gtk::Snapshot) {
             let groups = self.obj();
             let open = self.open.get().clamp(0.0, 1.0);
-            if let Some(highlight) = self.highlight.get() {
+            if let Some(highlight) = self.highlight.get().filter(|_| self.picked.get().is_some()) {
                 groups.snapshot_child(highlight, snapshot);
             }
             let places = self.places();
@@ -191,6 +209,28 @@ mod imp {
     }
 
     impl Groups {
+        /// What can have the focus now, from the top.
+        pub fn reachable(&self) -> Vec<&gtk::Button> {
+            self.sections()
+                .iter()
+                .flat_map(|section| std::iter::once(&section.heading).chain(&section.rows))
+                .filter(|part| part.is_focusable())
+                .collect()
+        }
+
+        /// Where the focus goes first: to the page that is shown, or to the icon of its group.
+        pub fn first(&self) -> Option<&gtk::Button> {
+            let picked = self.picked.get().and_then(|(group, page)| {
+                let section = self.sections().get(group)?;
+                let row = section.rows.get(page);
+                row.filter(|row| row.is_focusable())
+                    .or(Some(&section.heading))
+            });
+            picked
+                .filter(|part| part.is_focusable())
+                .or_else(|| self.reachable().first().copied())
+        }
+
         pub fn sections(&self) -> &[Section] {
             self.sections.get().map_or(&[], Vec::as_slice)
         }
@@ -236,7 +276,7 @@ mod imp {
 
         /// The top, the width and the height of the highlight: around the icon of the group in the
         /// column, around the page in the list.
-        fn marked(&self, places: &Places) -> [f64; 3] {
+        fn marked(&self, places: &Places) -> Option<[f64; 3]> {
             let open = self.open.get();
             let (head, row) = self.heights();
             let (head, row) = (f64::from(head), f64::from(row));
@@ -249,9 +289,12 @@ mod imp {
                     between(head, row, open),
                 ]
             };
-            let (before, now) = (around(self.before.get()), around(self.picked.get()));
+            let now = around(self.picked.get()?);
+            let before = self.before.get().map_or(now, around);
             let moved = self.moved.get();
-            std::array::from_fn(|index| between(before[index], now[index], moved))
+            Some(std::array::from_fn(|index| {
+                between(before[index], now[index], moved)
+            }))
         }
     }
 }
@@ -326,17 +369,38 @@ impl Groups {
         })
     }
 
-    pub(super) fn picked(&self) -> (usize, usize) {
+    pub(super) fn picked(&self) -> Option<(usize, usize)> {
         self.imp().picked.get()
     }
 
-    /// Marks a page. The highlight is still at the one before.
-    pub(super) fn mark(&self, page: (usize, usize)) {
+    /// Gives the focus to the page that is shown, or to the icon of its group.
+    pub(super) fn focus_picked(&self) -> bool {
+        self.imp().first().is_some_and(WidgetExt::grab_focus)
+    }
+
+    /// Moves the focus to the next part, or the one before. False at the end, and with the focus
+    /// elsewhere.
+    pub(super) fn step(&self, down: bool) -> bool {
+        let parts = self.imp().reachable();
+        let Some(at) = parts.iter().position(|part| part.is_focus()) else {
+            return false;
+        };
+        let next = if down {
+            Some(at + 1)
+        } else {
+            at.checked_sub(1)
+        };
+        next.and_then(|next| parts.get(next))
+            .is_some_and(|part| part.grab_focus())
+    }
+
+    /// Marks a page, or none. The highlight is still at the one before.
+    pub(super) fn mark(&self, page: Option<(usize, usize)>) {
         let imp = self.imp();
         imp.before.set(imp.picked.replace(page));
         imp.moved.set(0.0);
         for (place, row) in self.pages() {
-            let is_picked = place == page;
+            let is_picked = Some(place) == page;
             if is_picked {
                 row.add_css_class("st-picked");
             } else {

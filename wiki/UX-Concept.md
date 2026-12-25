@@ -31,11 +31,11 @@ a look of its own, calm and flat, and takes its accent color from sway. How its 
 └────────────────────────────┴───────────────────────────────────────────┘
 ```
 
-- **Sidebar** with grouped pages and the search field at the top. The **content pane** on the right.
-- **Lines that grow with scrolling:** below the search field, a horizontal line like the separator between the panes
-  marks the edge once the page list or the results scroll. At the top it is hidden; over the first 50 px of scrolling it
-  grows from the center to the full width, in proportion to the offset, and shrinks again on the way back. It follows
-  the scroll position directly, without an animation, and always takes its 1 px, so nothing below it moves.
+- **Sidebar** with the search field at the top and every page under its group, whose heading has an icon. The **page**
+  is beside it. The marked page has a highlight, which glides there when another one is opened.
+- **Another page** takes the place of the one before at once and fades in while it rises a few pixels, in under 0.2 s.
+  It can be used from the start, so fast switching and going back never wait. Without animations it is just there.
+- **The title bar** is sway's, as for every other window. The app draws none of its own.
 - A **page** has a header (title + one-line description), sections with setting rows, and a footer showing the files
   that page writes to, each with a _Show_ button that opens it in _Generated Config_.
 - **Collapsible sections:** every section header has a chevron; a click, `Enter` or `Space` collapses or expands the
@@ -119,9 +119,7 @@ page of its group.
 | [**Desktop**](UX-Desktop.md) | Window Behavior · Keyboard Shortcuts · Notifications · Apps & Autostart · Screenshots & Clipboard |
 | [**System**](UX-System.md) | Power & Battery · Lock Screen · Region & Time · Accessibility · Environment · About & Maintenance |
 
-A thin line, inset to the rows' text, separates the groups: above every group heading but the first, none between the
-pages of a group and none in the search results. Like the headings, the lines take no focus, so the arrow keys skip
-them.
+Space and the headings separate the groups. The headings take no focus in a wide window, so the arrow keys skip them.
 
 ## Navigation and search
 
@@ -131,33 +129,37 @@ them.
 - **Results replace the page list** while the search field has text. Each shows its title and where it is (_Mouse &
   Touchpad › Touchpad_, or the group of a page); text too long for the sidebar ends in an ellipsis, and the sidebar
   keeps its width. Titles rank before keywords, subtitles and sway directives, and every page is found by its name, with
-  settings or without. The results stay after one is opened, so the next one is a click away. `Enter` in the search
-  field opens the best result, `Down` moves into the results (or the pages), `Up` from the first one goes back to the
-  field. From the page, `Esc` goes back to the result, and once more clears the search.
+  settings or without. The results stay after a setting is opened, so the next one is a click away. `Enter` in the
+  search field opens the best result, `Down` moves into the results (or the pages), `Up` from the first one goes back to
+  the field. From the page, `Esc` goes back to the result, and once more clears the search.
+- **What was found** fades in where the pages were, with the words of the search marked in the titles. A page is where a
+  search ends: opening one brings the pages back.
 - **Keyboard-first:** typing anywhere (or `Ctrl+F`) focuses search; arrow keys move through the sidebar without opening
-  pages; `Enter` (or a click) opens one; `Esc` clears the search or goes back from the page to the sidebar. Every
-  control is reachable with `Tab`. `Ctrl+W` closes the window and `Ctrl+Q` quits, as in GTK apps. Both revert a risky
-  change that waits first, as closing the window does. A dialog closes with `Esc`.
+  pages; `Enter` (or a click) opens one; `Esc` clears the search or goes back from the page to the sidebar. `Tab` goes
+  to the marked page and then past the others to the page itself. Every control there is reachable with `Tab`. `Ctrl+W`
+  closes the window and `Ctrl+Q` quits, as in GTK apps. Both revert a risky change that waits first, as closing the
+  window does. A dialog closes with `Esc`.
 - **Every page is listed** from the start. A page with settings in the registry shows them in rows, by section; a page
   that isn't built yet shows its header and a placeholder saying so.
-- **Narrow mode:** sway often gives the window half a screen or less. Below **960 px** the app shows one pane at a time:
-  the sidebar, then the page with a back button (an arrow) above it. With a larger font the threshold grows to what the
-  sidebar and the page need side by side.
-  - The threshold is the sidebar (240 px plus a 1 px separator) next to the widest page with every row's controls beside
-    its text, with the default fonts of Debian (DejaVu Sans) and Arch Linux, which are wider than most: Window Behavior
-    needs 705 px with DejaVu Sans (712 px on Arch), for the drop-down of the floating modifier's buttons; Windows 682
-    px, Mouse & Touchpad and Keyboard 634 px.
-  - Every page fits a tile a third of a laptop screen wide (544 px: 1646 px at 175 %, less the borders) without
-    scrolling sideways; the rows move their controls below the text there. With DejaVu Sans the pages need 436 px (Mouse
-    & Touchpad, Keyboard) to 517 px (Window Behavior). The page's margins shrink from 32 px to 12 px below 544 px. A
-    window narrower than the open page scrolls it sideways instead of cutting it off.
-  - Opening a page (`Enter`, a click, a search result, a deep link) shows it and moves the focus to its first control.
-    `Esc` or the back button shows the sidebar again, with the focus on the open page or the opened result.
-  - Below the back button, the same line as below the search field grows as the page scrolls. It exists only in narrow
-    mode, together with the back button.
-  - Typing or `Ctrl+F` on the page shows the sidebar with the search field.
-  - The window switches live while it is resized. The open page stays, and so does the pane with the keyboard focus (the
-    page if neither has it); the other pane can't be reached with `Tab` while hidden.
+- **Narrow mode:** sway often gives the window half a screen or less. Below **960 px** only the icons of the groups stay
+  beside the page, in a column of 52 px. With a larger font the threshold grows to what the sidebar and the page need
+  side by side.
+  - A click on an icon spreads the column out into the whole list, which lies over the page. The icon stays under the
+    pointer as the heading of its group. The glass does the same and becomes the search field, as typing or `Ctrl+F` on
+    the page does.
+  - Opening a page (`Enter`, a click, a search result, a deep link) takes the list back to its icons, ends the search
+    and moves the focus to the first control of the page. `Esc` or a click on the page closes the list without opening
+    one. `Esc` on the page goes to the icon of its group.
+  - The threshold is the sidebar (240 px) next to the widest page with every row's controls beside its text, with the
+    default fonts of Debian (DejaVu Sans) and Arch Linux, which are wider than most: Window Behavior needs 705 px with
+    DejaVu Sans (712 px on Arch), for the drop-down of the floating modifier's buttons; Windows 682 px, Mouse & Touchpad
+    and Keyboard 634 px.
+  - Every page fits beside the icons in a tile a third of a laptop screen wide (544 px: 1646 px at 175 %, less the
+    borders) without scrolling sideways; the rows move their controls below the text there. The page's margins shrink
+    from 32 px to 12 px while the page gets narrower than 592 px, down to 492 px. A window narrower than the open page
+    scrolls it sideways instead of cutting it off.
+  - The window switches live while it is resized. The open page and the keyboard focus stay. Whoever is in the list
+    keeps it: it lies over the page then.
 - **Deep links:** `sway-things open displays`, `sway-things open input.keyboard.repeat_rate`: a page id or the key of a
   setting. Waybar modules, bindings and launchers can jump straight to a page or setting; a setting's row is scrolled
   into view (its group expanded), focused and highlighted briefly. A setting of an input type without devices opens just

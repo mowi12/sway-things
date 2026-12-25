@@ -38,7 +38,6 @@ mod notifications;
 mod page_header;
 mod page_view;
 mod pages;
-mod panes;
 mod pickers;
 mod place;
 pub(crate) mod placeholder;
@@ -48,7 +47,6 @@ mod problem;
 mod region;
 mod row_layout;
 mod rows;
-mod scroll_line;
 mod search_button;
 mod services;
 mod setting_row;
@@ -88,14 +86,12 @@ pub use network::{Bus as NetworkBus, NetworkPage};
 pub use page_header::PageHeader;
 pub use page_view::{MAXIMUM_WIDTH, PageView};
 pub use pages::build_page;
-pub use panes::Panes;
 pub use place::Place;
 pub use placeholder::Placeholder;
 pub use power::{LockScreenPage, PowerBatteryPage};
 pub use printers::{PrintersPage, ScanDialog, ScanService, Service as PrintService};
 pub use region::RegionTimePage;
 pub use row_layout::{RowLayout, TEXT_WIDTH};
-pub use scroll_line::{FULL_OFFSET, ScrollLine, scroller_in};
 pub use services::{
     Endpoints, OPEN_LINK, RELOAD_SWAY, SHOW_BINDING, SHOW_GENERATED, SHOW_INSTRUCTIONS, Services,
     confirm_reload, gtk_version, open_link, show_binding, show_generated, show_instructions,

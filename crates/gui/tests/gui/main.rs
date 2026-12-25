@@ -9,7 +9,7 @@
 //!
 //! - `contrast_check`: every page, the welcome screen, the banners and the `gallery` of every
 //!   message drawn in GTK's own theme, light and dark, reach WCAG AA, read from what GTK draws.
-//! - `shell`: the sidebar from the keyboard, deep links, search, narrow mode, the scroll lines.
+//! - `shell`: the sidebar from the keyboard, deep links, search, the page change, narrow mode.
 //! - `rows`, `safety_net`, `reload`, `sections`, `indicators`, `devices`, `editor`: the rows built
 //!   from the registry and what they do.
 //! - `components`: the controls of `sway-things-ui` on a window of their own, with animations on and
@@ -114,11 +114,10 @@ use sway_things_gui::model::Model;
 use sway_things_gui::style;
 use sway_things_gui::theme;
 use sway_things_gui::widgets::{
-    Arrangement, BluetoothBus, BluetoothPage, DeviceSelector, FULL_OFFSET, GdkKeymap,
-    GestureDialog, GroupRow, LayoutList, ModeDialog, NetworkBus, NetworkPage, OptionBrowser,
-    OutputPicker, PageView, PowerBatteryPage, PrintService, PrintersPage, RegionTimePage,
-    RowLayout, ScanDialog, ScanService, SettingRow, ShortcutEditor, ShortcutSheet, SoundPage,
-    SoundServer, TestArea,
+    Arrangement, BluetoothBus, BluetoothPage, DeviceSelector, GdkKeymap, GestureDialog, GroupRow,
+    LayoutList, ModeDialog, NetworkBus, NetworkPage, OptionBrowser, OutputPicker, PageView,
+    PowerBatteryPage, PrintService, PrintersPage, RegionTimePage, RowLayout, ScanDialog,
+    ScanService, SettingRow, ShortcutEditor, ShortcutSheet, SoundPage, SoundServer, TestArea,
 };
 use sway_things_gui::window::{NARROW_WIDTH, Window};
 use sway_things_ui::Switch;
@@ -408,6 +407,10 @@ fn groups_without_settings() -> Vec<Group<'static>> {
             vec![
                 ("keyboard: sidebar".to_owned(), check_sidebar_keyboard()),
                 ("keyboard: Esc goes back".to_owned(), check_escape()),
+                (
+                    "window: pages come in, and nothing moves once it rests".to_owned(),
+                    check_window_rests(),
+                ),
             ]
         }),
         group("components", components::check_components),

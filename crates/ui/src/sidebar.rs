@@ -19,7 +19,7 @@ mod groups;
 use groups::{Groups, between};
 
 /// How wide the column of icons is, and the list, in pixels.
-const WIDTHS: (i32, i32) = (52, 240);
+pub const WIDTHS: (i32, i32) = (52, 240);
 /// How wide it is inside once it is the list, without what the stylesheet leaves at its sides.
 const INSIDE: i32 = 220;
 /// Where the names begin.
@@ -77,8 +77,11 @@ impl Anchor {
     }
 }
 
+/// A width asked for when it is needed.
+type Width = Box<dyn Fn() -> i32>;
+
 mod imp {
-    use std::cell::{Cell, OnceCell};
+    use std::cell::{Cell, OnceCell, RefCell};
     use std::sync::LazyLock;
     use std::time::Duration;
 
@@ -87,7 +90,7 @@ mod imp {
     use gtk::subclass::prelude::*;
     use gtk::{gdk, glib, graphene, gsk};
 
-    use super::{Anchor, Groups, WIDTHS, between};
+    use super::{Anchor, Groups, WIDTHS, Width, between};
     use crate::Search;
     use crate::motion::{self, Spring, Ticker};
 
@@ -102,6 +105,10 @@ mod imp {
         pub area: gtk::ScrolledWindow,
         /// Below this width of the whole, only the icons stay.
         pub least: Cell<i32>,
+        /// How wide the page has to be to have the list beside it, if it is more than that leaves.
+        pub needs: RefCell<Option<Width>>,
+        /// Whether it was ever laid out, and whether it is narrow.
+        fitted: Cell<bool>,
         pub narrow: Cell<bool>,
         /// Whether the list is there in a narrow window, and which group opened it.
         pub open: Cell<bool>,
@@ -121,7 +128,11 @@ mod imp {
         fn default() -> Self {
             let rests = |value| Cell::new(Spring::new(value, motion::SPREAD));
             Self {
-                panel: gtk::Box::new(gtk::Orientation::Vertical, 10),
+                panel: gtk::Box::builder()
+                    .orientation(gtk::Orientation::Vertical)
+                    .spacing(10)
+                    .accessible_role(gtk::AccessibleRole::Navigation)
+                    .build(),
                 shade: gtk::Box::new(gtk::Orientation::Vertical, 0),
                 page: OnceCell::new(),
                 search: OnceCell::new(),
@@ -129,6 +140,8 @@ mod imp {
                 lists: gtk::Stack::new(),
                 area: gtk::ScrolledWindow::new(),
                 least: Cell::default(),
+                needs: RefCell::default(),
+                fitted: Cell::default(),
                 narrow: Cell::default(),
                 open: Cell::default(),
                 from: Cell::default(),
@@ -244,18 +257,42 @@ mod imp {
 
         /// Follows the width of the whole.
         fn fit(&self, width: i32) {
-            let narrow = width < self.least.get();
+            let needs = self.needs.borrow().as_ref().map_or(0, |needs| needs());
+            let narrow = width < self.least.get().max(WIDTHS.1 + needs);
+            let was_fitted = self.fitted.replace(true);
             if self.narrow.replace(narrow) == narrow {
                 return;
             }
-            self.open.set(false);
-            let group = self.groups.get().map_or(0, |groups| groups.picked().0);
+            // Who is in the list stays there: it lies over the page then. But a window doesn't
+            // begin with it.
+            let stays = narrow && was_fitted && self.has_focus_inside();
+            self.open.set(stays);
             // Not while the parts get their places.
             glib::idle_add_local_once(glib::clone!(
                 #[weak(rename_to = sidebar)]
                 self.obj(),
-                move || sidebar.imp().go(group)
+                move || {
+                    let imp = sidebar.imp();
+                    let group = imp.group();
+                    imp.from.set(group);
+                    let is_closed = imp.narrow.get() && !imp.open.get();
+                    let had_focus = is_closed && imp.has_focus_inside();
+                    imp.go(group);
+                    if is_closed {
+                        // Only icons are left of it, not what was found.
+                        sidebar.search().entry().set_text("");
+                    }
+                    if had_focus {
+                        sidebar.focus_page();
+                    }
+                }
             ));
+        }
+
+        /// The group of the page that is shown.
+        pub fn group(&self) -> usize {
+            let picked = self.groups.get().and_then(Groups::picked);
+            picked.map_or(0, |(group, _)| group)
         }
 
         /// Goes to where it belongs now. The heading at `group` keeps its place on the way.
@@ -405,6 +442,9 @@ mod imp {
             if let Some(search) = self.search.get() {
                 search.set_closed(narrow && !open);
             }
+            for (_, row) in self.groups.get().into_iter().flat_map(Groups::pages) {
+                row.set_focusable(open || !narrow);
+            }
             for heading in self.groups.get().into_iter().flat_map(Groups::headings) {
                 // Beside the page, the headings have nothing to open.
                 heading.set_can_target(narrow);
@@ -455,12 +495,21 @@ mod imp {
                 #[upgrade_or]
                 glib::Propagation::Proceed,
                 move |_, key, _, _| {
-                    let way = match key {
-                        gdk::Key::Down | gdk::Key::KP_Down => gtk::DirectionType::TabForward,
-                        gdk::Key::Up | gdk::Key::KP_Up => gtk::DirectionType::TabBackward,
+                    let down = match key {
+                        gdk::Key::Down | gdk::Key::KP_Down => true,
+                        gdk::Key::Up | gdk::Key::KP_Up => false,
                         _ => return glib::Propagation::Proceed,
                     };
-                    sidebar.imp().panel.child_focus(way);
+                    let imp = sidebar.imp();
+                    if imp.groups.get().is_some_and(|groups| groups.step(down)) {
+                        return glib::Propagation::Stop;
+                    }
+                    // From the field into the list, and from its first row back.
+                    imp.panel.child_focus(if down {
+                        gtk::DirectionType::TabForward
+                    } else {
+                        gtk::DirectionType::TabBackward
+                    });
                     glib::Propagation::Stop
                 }
             ));
@@ -525,7 +574,7 @@ impl Sidebar {
         for (group, heading) in groups.iter().zip(list.headings()) {
             crate::tip::tip(heading, group.name, &[]);
         }
-        list.mark((0, 0));
+        list.mark(None);
         imp.go(0);
         imp.listen();
         sidebar
@@ -571,8 +620,12 @@ impl Sidebar {
                 let imp = sidebar.imp();
                 if entry.text().trim().is_empty() {
                     imp.lists.set_visible_child(&imp.area);
-                } else {
-                    imp.lists.set_visible_child(&results);
+                    return;
+                }
+                imp.lists.set_visible_child(&results);
+                // It can get the text of keys that were pressed on the page.
+                if imp.narrow.get() && !imp.open.get() {
+                    sidebar.search_now();
                 }
             }
         ));
@@ -587,6 +640,26 @@ impl Sidebar {
 
     fn list(&self) -> Option<&Groups> {
         self.imp().groups.get()
+    }
+
+    /// What screen readers call the list.
+    pub fn set_name(&self, name: &str) {
+        self.imp()
+            .panel
+            .update_property(&[gtk::accessible::Property::Label(name)]);
+    }
+
+    /// Asks `needs` how wide the page has to be at least to have the list beside it, for a page that
+    /// can get narrower than what is on it.
+    pub fn set_page_needs(&self, needs: impl Fn() -> i32 + 'static) {
+        self.imp().needs.replace(Some(Box::new(needs)));
+        self.queue_resize();
+    }
+
+    /// Changes the width of the whole below which only the icons stay.
+    pub fn set_least(&self, least: i32) {
+        self.imp().least.set(least);
+        self.queue_resize();
     }
 
     /// The search field at its top.
@@ -643,16 +716,20 @@ impl Sidebar {
         }
     }
 
-    /// Goes back to the icons, and on to the page.
-    fn leave_to_page(&self) {
+    /// Goes back to the icons, and on to the page, which has the focus then.
+    pub fn leave_to_page(&self) {
         let imp = self.imp();
         if !imp.open.replace(false) {
             return;
         }
         // The highlight goes to the icon of the group of the page.
-        imp.go(self.list().map_or(0, |list| list.picked().0));
+        imp.go(imp.group());
         self.search().entry().set_text("");
-        if let Some(page) = imp.page.get() {
+        self.focus_page();
+    }
+
+    fn focus_page(&self) {
+        if let Some(page) = self.imp().page.get() {
             page.child_focus(gtk::DirectionType::TabForward);
         }
     }
@@ -660,19 +737,39 @@ impl Sidebar {
     /// Opens the list for a search: the glass becomes the field, which has the focus.
     pub fn search_now(&self) {
         self.open(0);
-        self.search().entry().grab_focus();
+        let entry = self.search().entry().clone();
+        let has_focus = entry.state_flags().contains(gtk::StateFlags::FOCUS_WITHIN);
+        if !has_focus {
+            entry.grab_focus();
+            // Behind what is there already, which isn't replaced by the next key.
+            entry.set_position(-1);
+        }
+    }
+
+    /// Gives the focus to the page that is marked, or to the icon of its group while only those are
+    /// there.
+    pub fn focus_marked(&self) -> bool {
+        self.list().is_some_and(Groups::focus_picked)
+    }
+
+    /// The group of the page that is marked, and its place in it.
+    pub fn marked(&self) -> Option<(usize, usize)> {
+        self.list().and_then(Groups::picked)
+    }
+
+    /// Marks the page at a place in a group, without telling anyone, or none.
+    pub fn mark(&self, page: Option<(usize, usize)>) {
+        let Some(list) = self.list().filter(|list| list.picked() != page) else {
+            return;
+        };
+        list.mark(page);
+        self.imp().follow_mark();
     }
 
     /// Marks the page at `page` of the group at `group` and tells who listens. Whoever leads to a
-    /// page from what was found calls [`Sidebar::close`] after it.
+    /// page from what was found calls [`Sidebar::leave_to_page`] after it.
     pub fn pick(&self, group: usize, page: usize) {
-        let Some(list) = self.list() else {
-            return;
-        };
-        if list.picked() != (group, page) {
-            list.mark((group, page));
-            self.imp().follow_mark();
-        }
+        self.mark(Some((group, page)));
         if let (Ok(group), Ok(page)) = (u32::try_from(group), u32::try_from(page)) {
             self.emit_by_name::<()>("picked", &[&group, &page]);
         }

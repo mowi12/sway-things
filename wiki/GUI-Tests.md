@@ -46,16 +46,20 @@ fails on a dispatch longer than 500 ms. With `SWAY_THINGS_MEASURE_CHANGED` set i
 measurement's lines.
 
 - Keyboard: arrow keys move through the sidebar without opening pages, Enter opens one, Esc goes back from the content.
+- The window at rest: a page comes in when another one is opened, also while the one before is still on its way, sway
+  draws the title bar, and with the animations on the window draws no frames once everything has arrived, on a page,
+  beside the icons and with the list open.
 - Narrow mode: each of the pages whose widths decide the threshold (Mouse & Touchpad, Keyboard, Windows, Window
   Behavior), groups expanded, fits next to the sidebar at the threshold with every row's controls beside its text
   (measured from each row's width beside, since a tiled window can't be resized) and the window can get narrower; every
-  page fits 544 px (a third of a laptop screen) and scrolls sideways when narrower; a slider row shrinks its slider
-  first, then moves its controls below its text and gets higher; a row whose text can't wrap (the tabs of the Wallpaper
-  page) keeps its controls beside it only while it gets its minimum width; narrow (the tests move the threshold, since a
-  tiled window can't be resized), the sidebar comes first, opening a page shows it with the back button and the focus in
-  it, Esc and the back button show the sidebar at the open page, switching keeps the page, the pane with the focus and
-  the focus, a search on the page shows the sidebar with the results and the focused field, a result and a deep link
-  show their page and focus their row, and Esc goes back to the result.
+  page fits beside the icons in 544 px (a third of a laptop screen) and scrolls sideways when narrower; a slider row
+  shrinks its slider first, then moves its controls below its text and gets higher; a row whose text can't wrap (the
+  tabs of the Wallpaper page) keeps its controls beside it only while it gets its minimum width; narrow (the tests move
+  the threshold, since a tiled window can't be resized), only the icons stay beside the page, one of them opens the list
+  over it, opening a page closes the list and moves the focus to the page, Esc goes to the icon of its group, switching
+  keeps the page, the focus and the list for whoever is in it, a search on the page opens the list with the results and
+  the focused field, a result and a deep link show their page and focus their row, and the sidebar is checked for
+  contrast in each of its states, light and dark.
 - Deep links: a link opens its page, a link to a setting tints its row, focuses its control and the tint goes again, one
   to a member of a collapsed group expands the group first, and one to a row hidden for want of devices only opens the
   page.
