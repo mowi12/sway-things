@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-24 18:59+0100\n"
+"POT-Creation-Date: 2026-12-24 19:43+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -14944,7 +14944,7 @@ msgstr ""
 msgid "Picture of {name}"
 msgstr ""
 
-#: crates/gui/src/widgets/displays/mirroring.rs
+#: crates/gui/src/widgets/displays/mirroring.rs crates/gui/src/widgets/note.rs
 msgid "Keep or revert the change first"
 msgstr ""
 
@@ -15311,6 +15311,7 @@ msgid "Clear the search"
 msgstr ""
 
 #: crates/gui/src/widgets/generated.rs
+#: crates/gui/src/widgets/page_view/about.rs
 msgid "Generated Config"
 msgstr ""
 
@@ -15491,8 +15492,8 @@ msgid ""
 "Install dconf, then log in again."
 msgstr ""
 
-#: crates/gui/src/widgets/message.rs crates/gui/src/widgets/problem.rs
-#: crates/gui/src/widgets/toast.rs crates/gui/src/window.rs
+#: crates/gui/src/widgets/message.rs crates/gui/src/widgets/note.rs
+#: crates/gui/src/widgets/problem.rs crates/gui/src/window.rs
 msgid "Dismiss"
 msgstr ""
 
@@ -16386,6 +16387,10 @@ msgid ""
 "light here, remove that line, then turn the night light on here."
 msgstr ""
 
+#: crates/gui/src/widgets/note.rs
+msgid "Undo"
+msgstr ""
+
 #: crates/gui/src/widgets/notifications.rs
 msgid "Imported"
 msgstr ""
@@ -16554,10 +16559,6 @@ msgid "Microphone"
 msgstr ""
 
 #: crates/gui/src/widgets/page_view.rs
-msgid "Reset Page…"
-msgstr ""
-
-#: crates/gui/src/widgets/page_view.rs
 #, rust-format
 msgid "Written to {path}"
 msgstr ""
@@ -16576,45 +16577,16 @@ msgstr ""
 msgid "Arrangement"
 msgstr ""
 
-#: crates/gui/src/widgets/page_view.rs crates/gui/src/widgets/window_presets.rs
-msgid "Color presets"
+#: crates/gui/src/widgets/page_view.rs
+msgid "Color Presets"
 msgstr ""
 
 #: crates/gui/src/widgets/page_view.rs
-msgid "Test area"
+msgid "Test Area"
 msgstr ""
 
 #: crates/gui/src/widgets/page_view.rs
 msgid "On Other Pages"
-msgstr ""
-
-#: crates/gui/src/widgets/page_view.rs
-msgid ""
-"Sway Things no longer sets it. Your config or sway’s defaults decide again."
-msgid_plural ""
-"Sway Things no longer sets them. Your config or sway’s defaults decide again."
-msgstr[0] ""
-msgstr[1] ""
-
-#: crates/gui/src/widgets/page_view.rs
-#, rust-format
-msgid ""
-"{settings} can lock you out, so it keeps its value. Reset it from its row."
-msgid_plural ""
-"{settings} can lock you out, so they keep their values. Reset them from "
-"their rows."
-msgstr[0] ""
-msgstr[1] ""
-
-#: crates/gui/src/widgets/page_view.rs
-#, rust-format
-msgid "Reset {count} stored value of {page}?"
-msgid_plural "Reset {count} stored values of {page}?"
-msgstr[0] ""
-msgstr[1] ""
-
-#: crates/gui/src/widgets/page_view.rs
-msgid "Reset"
 msgstr ""
 
 #: crates/gui/src/widgets/page_view/about.rs
@@ -16829,6 +16801,26 @@ msgstr ""
 #, rust-format
 msgid "Show all checks ({count})"
 msgstr ""
+
+#: crates/gui/src/widgets/page_view/reset.rs
+msgid "Reset Page"
+msgstr ""
+
+#: crates/gui/src/widgets/page_view/reset.rs
+#, rust-format
+msgid "{count} setting of this page was reset"
+msgid_plural "{count} settings of this page were reset"
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/gui/src/widgets/page_view/reset.rs
+#, rust-format
+msgid "{settings} can lock you out and keeps its value. Reset it from its row."
+msgid_plural ""
+"{settings} can lock you out and keep their values. Reset them from their "
+"rows."
+msgstr[0] ""
+msgstr[1] ""
 
 #: crates/gui/src/widgets/page_view/system_details.rs
 msgid "System Details"
@@ -19075,10 +19067,6 @@ msgstr ""
 msgid "Button {number} triple-click"
 msgstr ""
 
-#: crates/gui/src/widgets/toast.rs
-msgid "Undo"
-msgstr ""
-
 #: crates/gui/src/widgets/values.rs
 #, rust-format
 msgid "{value} {unit}"
@@ -19494,6 +19482,10 @@ msgstr ""
 
 #: crates/gui/src/widgets/window_presets.rs
 msgid "Set every window color below to a known palette at once"
+msgstr ""
+
+#: crates/gui/src/widgets/window_presets.rs
+msgid "Color presets"
 msgstr ""
 
 #: crates/gui/src/widgets/window_presets.rs

@@ -6,7 +6,7 @@
 //! the shared line of the sway config while `app.show_directives` is on, and a chevron. It
 //! expands to the members' rows, indented below it, which don't repeat the line.
 //!
-//! The row takes the keyboard focus; `Enter` or `Space` expands and collapses it, like a click.
+//! The row is a button, so a click, `Enter` and `Space` fold and unfold it.
 
 use std::cell::Cell;
 use std::rc::Rc;
@@ -15,26 +15,30 @@ use gtk::prelude::*;
 use gtk::subclass::prelude::*;
 use gtk::{gdk, glib};
 use sway_things_core::registry::{Kind, SettingGroup, Value};
+use sway_things_ui::Unfold;
 
 use super::SettingRow;
+use super::list::list_row;
 use super::setting_row::shows_directives;
 use crate::i18n::{msg, tr, trf};
 use crate::model::Model;
 use crate::style;
 
-/// The style class of the list item of a member row.
+/// The style class of a member's row.
 pub const MEMBER: &str = "st-member";
 
 /// A swatch of the summary and the color it shows.
 type Swatch = (gtk::DrawingArea, Rc<Cell<gdk::RGBA>>);
 
 mod imp {
-    use std::cell::{Cell, OnceCell, RefCell};
+    use std::cell::{OnceCell, RefCell};
 
     use gtk::glib;
     use gtk::prelude::*;
     use gtk::subclass::prelude::*;
     use sway_things_core::registry::SettingGroup;
+    use sway_things_ui::glyph::Shape;
+    use sway_things_ui::{Glyph, Unfold};
 
     use crate::model::Model;
 
@@ -43,17 +47,16 @@ mod imp {
         pub(super) group: OnceCell<SettingGroup>,
         pub(super) model: OnceCell<Model>,
         pub(super) members: OnceCell<Vec<super::SettingRow>>,
-        /// The list item the row is the child of, which takes the focus.
-        pub(super) item: gtk::ListBoxRow,
-        pub(super) expanded: Cell<bool>,
+        /// The button the row is the child of.
+        pub(super) button: gtk::Button,
         pub(super) title: gtk::Label,
         pub(super) line: gtk::Label,
         pub(super) summary: gtk::Box,
         pub(super) summary_text: gtk::Label,
         pub(super) swatches: RefCell<Vec<super::Swatch>>,
-        pub(super) chevron: gtk::Image,
-        /// The list items of the members.
-        pub(super) member_items: OnceCell<Vec<gtk::ListBoxRow>>,
+        pub(super) chevron: Glyph,
+        /// The members' rows.
+        pub(super) body: OnceCell<Unfold>,
     }
 
     impl Default for GroupRow {
@@ -62,21 +65,14 @@ mod imp {
                 group: OnceCell::new(),
                 model: OnceCell::new(),
                 members: OnceCell::new(),
-                // Roles are fixed at construction: the item expands and collapses like a button,
-                // and the chevron says nothing the expanded state doesn't.
-                item: gtk::ListBoxRow::builder()
-                    .accessible_role(gtk::AccessibleRole::Button)
-                    .build(),
-                expanded: Cell::new(false),
+                button: gtk::Button::new(),
                 title: gtk::Label::default(),
                 line: gtk::Label::default(),
                 summary: gtk::Box::default(),
                 summary_text: gtk::Label::default(),
                 swatches: RefCell::default(),
-                chevron: gtk::Image::builder()
-                    .accessible_role(gtk::AccessibleRole::Presentation)
-                    .build(),
-                member_items: OnceCell::new(),
+                chevron: Glyph::new(Shape::Chevron, 0.0),
+                body: OnceCell::new(),
             }
         }
     }
@@ -188,74 +184,42 @@ impl GroupRow {
             layout.set_spacing(12);
         }
 
-        let item = &imp.item;
-        item.set_child(Some(self));
-        item.set_activatable(false);
-        item.set_focusable(true);
-        item.add_css_class("st-group");
-        item.update_property(&[gtk::accessible::Property::Label(title)]);
-        let keys = gtk::EventControllerKey::new();
-        keys.connect_key_pressed(glib::clone!(
+        imp.button.set_child(Some(self));
+        imp.button.add_css_class("flat");
+        imp.button.add_css_class("st-group");
+        imp.button
+            .update_property(&[gtk::accessible::Property::Label(title)]);
+        imp.button.connect_clicked(glib::clone!(
             #[weak(rename_to = row)]
             self,
-            #[upgrade_or]
-            glib::Propagation::Proceed,
-            move |_, key, _, modifiers| row.key_pressed(key, modifiers)
+            move |_| row.toggle()
         ));
-        item.add_controller(keys);
-        let click = gtk::GestureClick::new();
-        click.connect_released(glib::clone!(
-            #[weak(rename_to = row)]
-            self,
-            move |gesture, _, _, _| {
-                gesture.set_state(gtk::EventSequenceState::Claimed);
-                row.toggle();
-            }
-        ));
-        item.add_controller(click);
 
-        let member_items = members
-            .iter()
-            .map(|member| {
-                let item = gtk::ListBoxRow::new();
-                item.set_activatable(false);
-                item.set_focusable(false);
-                item.add_css_class(MEMBER);
-                item.set_child(Some(member));
-                item
-            })
-            .collect();
-        crate::cell::init(&imp.member_items, member_items);
-    }
-
-    /// Toggles the row on `Enter` or `Space` without modifiers.
-    fn key_pressed(&self, key: gdk::Key, modifiers: gdk::ModifierType) -> glib::Propagation {
-        let toggles = matches!(
-            key,
-            gdk::Key::Return
-                | gdk::Key::KP_Enter
-                | gdk::Key::ISO_Enter
-                | gdk::Key::space
-                | gdk::Key::KP_Space
-        );
-        if toggles && (modifiers & gtk::accelerator_get_default_mod_mask()).is_empty() {
-            self.toggle();
-            glib::Propagation::Stop
-        } else {
-            glib::Propagation::Proceed
+        let body = gtk::Box::new(gtk::Orientation::Vertical, 0);
+        for member in members {
+            let item = gtk::Box::new(gtk::Orientation::Vertical, 0);
+            item.add_css_class(MEMBER);
+            item.append(member);
+            body.append(&item);
         }
+        crate::cell::init(&imp.body, Unfold::new(&body));
     }
 
-    /// The list item of the row, which takes the focus.
-    pub fn item(&self) -> &gtk::ListBoxRow {
-        &self.imp().item
+    /// The button of the row, which takes the focus.
+    pub fn button(&self) -> &gtk::Button {
+        &self.imp().button
     }
 
-    /// The list items to put into a section list: the row's, then those of the members.
-    pub fn items(&self) -> Vec<gtk::ListBoxRow> {
-        let mut items = vec![self.item().clone()];
-        items.extend(self.imp().member_items.get().into_iter().flatten().cloned());
-        items
+    /// The row to put into a section list, with the members below the button.
+    pub fn item(&self) -> gtk::ListBoxRow {
+        let whole = gtk::Box::new(gtk::Orientation::Vertical, 0);
+        whole.append(self.button());
+        if let Some(body) = self.imp().body.get() {
+            whole.append(body);
+        }
+        let item = list_row(&whole);
+        item.add_css_class("st-group-item");
+        item
     }
 
     /// The group of the row.
@@ -270,22 +234,25 @@ impl GroupRow {
 
     /// Whether the members are shown.
     pub fn is_expanded(&self) -> bool {
-        self.imp().expanded.get()
+        self.imp().body.get().is_some_and(Unfold::is_open)
     }
 
-    /// Shows or hides the members.
+    /// Unfolds the members at once, for one of them that is shown next.
+    pub fn expand_at_once(&self) {
+        self.set_expanded(true);
+        if let Some(body) = self.imp().body.get() {
+            body.arrive();
+        }
+    }
+
+    /// Unfolds the members or folds them away.
     pub fn set_expanded(&self, expanded: bool) {
         let imp = self.imp();
-        imp.expanded.set(expanded);
-        for item in imp.member_items.get().into_iter().flatten() {
-            item.set_visible(expanded);
+        if let Some(body) = imp.body.get() {
+            body.set_open(expanded);
         }
-        imp.chevron.set_icon_name(Some(if expanded {
-            "pan-down-symbolic"
-        } else {
-            "pan-end-symbolic"
-        }));
-        imp.item
+        imp.chevron.set_level(if expanded { 1.0 } else { 0.0 });
+        imp.button
             .update_state(&[gtk::accessible::State::Expanded(Some(expanded))]);
     }
 
@@ -346,7 +313,7 @@ impl GroupRow {
                 )
             })
             .collect();
-        imp.item
+        imp.button
             .update_property(&[gtk::accessible::Property::Description(&named.join(", "))]);
         for ((area, color), (_, view)) in imp.swatches.borrow().iter().zip(&views) {
             if let Value::Color(value) = &view.value {

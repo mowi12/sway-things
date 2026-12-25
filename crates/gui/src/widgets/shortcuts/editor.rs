@@ -35,6 +35,7 @@ use sway_things_core::bindings::ours::{self, BINDINGS};
 use sway_things_core::bindings::{DEFAULT_MODE, Listing, Row, RowKind, edit, owned};
 use sway_things_core::registry::Value;
 use sway_things_core::sway_config::bindings::{Action, BindCommand, Keymap, Line, Modifiers};
+use sway_things_ui::Folding;
 
 use super::action::ActionPicker;
 use super::{GdkKeymap, parts};
@@ -165,7 +166,8 @@ pub struct Editor {
     locked_screen: Check,
     to_code: Check,
     clashes: gtk::Box,
-    details: gtk::Expander,
+    details: Folding,
+    details_part: gtk::Box,
     remove: gtk::Button,
     restore: gtk::Button,
     owner: gtk::Button,
@@ -412,7 +414,7 @@ impl Editor {
     }
 
     /// The part with the details: the command, the options, where it is.
-    pub fn details(&self) -> &gtk::Expander {
+    pub fn details(&self) -> &Folding {
         &self.details
     }
 
@@ -463,6 +465,7 @@ impl Editor {
         window.add_css_class("st-shortcut-dialog");
         let (status, status_text) = parts::status_line(message::Kind::Success);
         let (locked, locked_text) = parts::status_line(message::Kind::Info);
+        let details_part = gtk::Box::new(gtk::Orientation::Vertical, 0);
         let editor = Self {
             window,
             heading: gtk::Label::new(None),
@@ -483,7 +486,8 @@ impl Editor {
             locked_screen: Check::new(tr(msg!("Also on the lock screen"))),
             to_code: Check::new(tr(msg!("The same key in every keyboard layout"))),
             clashes: gtk::Box::new(gtk::Orientation::Vertical, 6),
-            details: crate::widgets::collapse::expander(tr(msg!("Details"))),
+            details: Folding::new(tr(msg!("Details")), &details_part),
+            details_part,
             remove: gtk::Button::with_label(tr(msg!("Remove"))),
             restore: gtk::Button::with_label(tr(msg!("Back to Your Config's Binding"))),
             owner: gtk::Button::new(),
@@ -804,10 +808,9 @@ impl Editor {
             self.clashes.append(&super::clash_line(clash));
         }
         self.clashes.set_visible(!row.clashes.is_empty());
-        self.details.set_child(Some(&parts::details(
-            model, &row, &listing, keymap, read_only,
-        )));
-        self.details.set_expanded(read_only);
+        self.details_part
+            .append(&parts::details(model, &row, &listing, keymap, read_only));
+        self.details.set_open(read_only);
         // A binding of Sway Things as stored, with `$mod`.
         let items = model.binding_items();
         let stored = match row.kind {

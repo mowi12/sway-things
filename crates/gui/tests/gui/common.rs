@@ -441,3 +441,10 @@ pub(crate) fn shoot(window: &gtk::Window, name: &str) -> Outcome {
     }
     Ok(())
 }
+
+/// The note with _Undo_ over the bottom of the page `content`, if it is shown.
+pub(crate) fn open_note(content: &gtk::Widget) -> Option<sway_things_ui::Message> {
+    all::<sway_things_ui::Message>(content)
+        .into_iter()
+        .find(|message| message.has_css_class("note") && message.open())
+}

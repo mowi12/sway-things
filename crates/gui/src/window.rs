@@ -14,6 +14,7 @@ use sway_things_core::registry::{ConfigFile, Link, Page, Registry};
 
 use crate::i18n::{msg, msg_plural, ntrf, tr, trf};
 use crate::model::Model;
+use crate::widgets::banners::text_of;
 use crate::widgets::dialog::confirm;
 use crate::widgets::{
     BluetoothBus, Endpoints, GeneratedWindow, NetworkBus, OPEN_LINK, PageView, PrintService,
@@ -21,6 +22,7 @@ use crate::widgets::{
     SoundServer, Welcome,
 };
 use sway_things_ui::ask::Weight;
+use sway_things_ui::message::Kind;
 
 /// The width below which only the icons of the sidebar stay, in pixels: the sidebar and the
 /// widest of the pages side by side, wide enough that every row of the page has its controls
@@ -33,9 +35,11 @@ mod imp {
 
     use gtk::glib;
     use gtk::subclass::prelude::*;
+    use sway_things_core::apply::Countdown;
     use sway_things_core::registry::Page;
 
     use crate::model::Model;
+    use crate::widgets::banners::Banners;
     use crate::widgets::{PageView, Services, Sidebar, Welcome};
 
     #[derive(Debug, Default)]
@@ -50,15 +54,12 @@ mod imp {
         /// The page that is shown. None while the welcome screen is.
         pub page: Cell<Option<Page>>,
         pub model: OnceCell<Model>,
-        pub banner: gtk::Revealer,
-        pub banner_text: gtk::Label,
+        /// The messages above the page.
+        pub banners: Banners,
         /// The welcome screen while the include line is missing.
         pub welcome: Welcome,
         /// Whether the user chose to look around instead of the welcome screen.
         pub welcome_dismissed: Cell<bool>,
-        /// The banner with the include status: read-only, or a line that isn't last.
-        pub status: gtk::Revealer,
-        pub status_text: gtk::Label,
         pub status_button: gtk::Button,
         /// Whether the user dismissed the note that the line isn't last.
         pub note_dismissed: Cell<bool>,
@@ -66,19 +67,15 @@ mod imp {
         pub last_page: Cell<Option<Page>>,
         /// Where the pages find the services of the system.
         pub services: Services,
-        /// The banner of the safety net: keep or revert the risky change that waits.
-        pub safety: gtk::Revealer,
-        pub safety_text: gtk::Label,
         pub keep: gtk::Button,
         pub revert: gtk::Button,
+        /// The countdown the banner of the safety net shows.
+        pub countdown: Cell<Option<Countdown>>,
         /// Updates the seconds left while the banner is shown.
         pub safety_tick: RefCell<Option<glib::SourceId>>,
         /// Set when the window was asked to close while a change waited: it closes once the
         /// change is reverted.
         pub closing: Cell<bool>,
-        /// The banner for changes that wait for a reload of sway.
-        pub reload: gtk::Revealer,
-        pub reload_text: gtk::Label,
         pub reload_button: gtk::Button,
         /// The window of "Show generated config", while it is open.
         pub generated: RefCell<Option<crate::widgets::GeneratedWindow>>,
@@ -153,18 +150,7 @@ impl Window {
         imp.scene.set_vexpand(true);
 
         // Problems that aren't one setting's: a generated file that couldn't be written, …
-        let dismiss = gtk::Button::with_label(tr(msg!("Dismiss")));
-        dismiss.connect_clicked(glib::clone!(
-            #[weak(rename_to = window)]
-            self,
-            move |_| window.imp().banner.set_reveal_child(false)
-        ));
-        let banner = crate::widgets::message::banner(
-            crate::widgets::message::Kind::Error,
-            &imp.banner_text,
-            &[&dismiss],
-        );
-        imp.banner.set_child(Some(&banner));
+        imp.banners.problem.set_closable(tr(msg!("Dismiss")));
         model.connect_problem(glib::clone!(
             #[weak(rename_to = window)]
             self,
@@ -177,12 +163,7 @@ impl Window {
             self,
             move |_| window.status_action()
         ));
-        let status = crate::widgets::message::banner(
-            crate::widgets::message::Kind::Info,
-            &imp.status_text,
-            &[&imp.status_button],
-        );
-        imp.status.set_child(Some(&status));
+        imp.banners.status.add_button(&imp.status_button);
 
         self.build_actions();
         self.build_safety_net(model);
@@ -222,9 +203,7 @@ impl Window {
     fn build_content(&self) {
         let imp = self.imp();
         let content = imp.sidebar.content();
-        for banner in [&imp.safety, &imp.status, &imp.reload, &imp.banner] {
-            content.append(banner);
-        }
+        content.append(&imp.banners.stack());
         content.append(&imp.scene);
         let view = imp.sidebar.view();
         view.set_least(NARROW_WIDTH);
@@ -347,10 +326,7 @@ impl Window {
 
     /// The text of the banner with the include status, if it is shown.
     pub fn status_banner(&self) -> Option<String> {
-        let imp = self.imp();
-        imp.status
-            .reveals_child()
-            .then(|| imp.status_text.text().to_string())
+        text_of(&self.imp().banners.status)
     }
 
     /// The button of the banner with the include status.
@@ -408,21 +384,22 @@ impl Window {
             }
             let note = !status.is_last() && !imp.note_dismissed.get();
             if note {
-                imp.status_text.set_text(&status.explanation().translated());
+                let text = status.explanation().translated();
+                imp.banners.status.set_text(&text);
                 imp.status_button.set_label(tr(msg!("Dismiss")));
             }
-            imp.status.set_reveal_child(note);
+            imp.banners.status.set_open(note);
             return;
         }
         imp.welcome.update(&status);
         if imp.welcome_dismissed.get() {
-            imp.status_text.set_text(tr(msg!(
+            imp.banners.status.set_text(tr(msg!(
                 "Not set up yet. Add one line to your sway config to change settings."
             )));
             imp.status_button.set_label(tr(msg!("Show instructions")));
-            imp.status.set_reveal_child(true);
+            imp.banners.status.set_open(true);
         } else {
-            imp.status.set_reveal_child(false);
+            imp.banners.status.set_open(false);
             if !self.is_welcome_shown() {
                 imp.scene.change_to(&imp.welcome);
                 imp.page.set(None);
@@ -448,12 +425,8 @@ impl Window {
             model,
             move |_| model.keep()
         ));
-        let safety = crate::widgets::message::banner(
-            crate::widgets::message::Kind::Warning,
-            &imp.safety_text,
-            &[&imp.revert, &imp.keep],
-        );
-        imp.safety.set_child(Some(&safety));
+        imp.banners.safety.add_button(&imp.keep);
+        imp.banners.safety.add_button(&imp.revert);
         model.connect_changed(glib::clone!(
             #[weak(rename_to = window)]
             self,
@@ -479,7 +452,8 @@ impl Window {
         let imp = self.imp();
         let Some(model) = imp.model.get() else { return };
         let Some(pending) = model.pending_change() else {
-            imp.safety.set_reveal_child(false);
+            imp.banners.safety.set_open(false);
+            imp.countdown.take();
             if let Some(tick) = imp.safety_tick.take() {
                 tick.remove();
             }
@@ -494,15 +468,19 @@ impl Window {
             return;
         };
         let text = safety_text(model, &pending);
-        imp.safety_text.set_text(&text);
-        if imp.safety.reveals_child() {
+        let safety = &imp.banners.safety;
+        safety.set_text(&text);
+        let countdown = pending.countdown();
+        if imp.countdown.replace(Some(countdown)) != Some(countdown) {
+            safety.count_down(Some(countdown.remaining()));
+        }
+        if safety.open() {
             return;
         }
-        imp.safety.set_reveal_child(true);
+        safety.set_open(true);
         // Revert has the focus, so a stray key press undoes the change instead of keeping it.
         GtkWindowExt::set_focus(self, Some(&imp.revert));
-        imp.safety
-            .announce(&text, gtk::AccessibleAnnouncementPriority::High);
+        safety.announce(&text, gtk::AccessibleAnnouncementPriority::High);
         let tick = glib::timeout_add_local(
             Duration::from_millis(250),
             glib::clone!(
@@ -516,7 +494,7 @@ impl Window {
                     if let Some((model, pending)) =
                         model.and_then(|model| Some((model, model.pending_change()?)))
                     {
-                        imp.safety_text.set_text(&safety_text(model, &pending));
+                        imp.banners.safety.set_text(&safety_text(model, &pending));
                         glib::ControlFlow::Continue
                     } else {
                         imp.safety_tick.take();
@@ -539,12 +517,7 @@ impl Window {
             self,
             move |_| window.confirm_reload()
         ));
-        let reload = crate::widgets::message::banner(
-            crate::widgets::message::Kind::Info,
-            &imp.reload_text,
-            &[&imp.reload_button],
-        );
-        imp.reload.set_child(Some(&reload));
+        imp.banners.reload.add_button(&imp.reload_button);
         model.connect_changed(glib::clone!(
             #[weak(rename_to = window)]
             self,
@@ -562,9 +535,9 @@ impl Window {
             .map_or(0, |waiting| waiting.until(Until::Reload).count());
         let active = model.status().is_some_and(|status| status.is_active());
         if count > 0 && active {
-            imp.reload_text.set_text(&reload_text(count));
+            imp.banners.reload.set_text(&reload_text(count));
         }
-        imp.reload.set_reveal_child(count > 0 && active);
+        imp.banners.reload.set_open(count > 0 && active);
         imp.reload_button
             .set_sensitive(model.pending_change().is_none());
     }
@@ -652,10 +625,7 @@ impl Window {
 
     /// The text of the reload banner, if it is shown.
     pub fn reload_banner(&self) -> Option<String> {
-        let imp = self.imp();
-        imp.reload
-            .reveals_child()
-            .then(|| imp.reload_text.text().to_string())
+        text_of(&self.imp().banners.reload)
     }
 
     /// The button of the reload banner.
@@ -665,10 +635,7 @@ impl Window {
 
     /// The text of the safety-net banner, if it is shown.
     pub fn safety_banner(&self) -> Option<String> {
-        let imp = self.imp();
-        imp.safety
-            .reveals_child()
-            .then(|| imp.safety_text.text().to_string())
+        text_of(&self.imp().banners.safety)
     }
 
     /// The Keep button of the safety-net banner.
@@ -816,17 +783,12 @@ impl Window {
 
     /// Shows `message` in the banner above the page.
     pub fn show_problem(&self, message: &str) {
-        let imp = self.imp();
-        imp.banner_text.set_text(message);
-        imp.banner.set_reveal_child(true);
+        self.imp().banners.problem.say(Kind::Error, message);
     }
 
     /// The text of the banner above the page, if it is shown.
     pub fn problem(&self) -> Option<String> {
-        let imp = self.imp();
-        imp.banner
-            .reveals_child()
-            .then(|| imp.banner_text.text().to_string())
+        text_of(&self.imp().banners.problem)
     }
 
     /// The settings of the window.

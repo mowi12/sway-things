@@ -22,6 +22,7 @@ use gtk::glib;
 use gtk::prelude::*;
 use sway_things_core::bar::{WaybarFiles, process, takeover};
 use sway_things_core::registry::{Value, bar as keys};
+use sway_things_ui::Folding;
 
 use super::{Ctx, follow};
 use crate::i18n::{Msg, msg, tr, trf};
@@ -260,9 +261,8 @@ impl Part {
                 lines.add_css_class("monospace");
                 lines.add_css_class(crate::style::DIM);
                 lines.set_selectable(true);
-                let details = crate::widgets::collapse::expander(tr(msg!("What Waybar said")));
-                details.set_child(Some(&lines));
-                self.root.append(&details);
+                self.root
+                    .append(&Folding::new(tr(msg!("What Waybar said")), &lines));
             }
             if let Some(commands) = self.service.borrow().as_ref() {
                 let how = wrapped(tr(msg!(

@@ -19,25 +19,23 @@ pub fn heading(title: &str, first: bool) -> gtk::Label {
     label
 }
 
-/// The heading above a list or a group of rows, without the space around it: small, bold,
-/// tracked capitals. Screen readers get `title` in normal case, not spelled out.
+/// The heading above a list or a group of rows, without the space around it.
 pub fn heading_label(title: &str) -> gtk::Label {
-    let label = gtk::Label::new(Some(&title.to_uppercase()));
+    let label = gtk::Label::new(Some(title));
     label.set_xalign(0.0);
     label.set_accessible_role(gtk::AccessibleRole::Heading);
-    label.add_css_class("st-section-heading");
-    label.update_property(&[gtk::accessible::Property::Label(title)]);
+    label.add_css_class("st-heading");
     label
 }
 
 /// Styles `label` as a section heading; `first` has no space above it.
 pub fn style_heading(label: &gtk::Label, first: bool) {
     label.set_xalign(0.0);
-    label.set_margin_start(4);
+    label.set_margin_start(6);
     label.set_margin_bottom(8);
     label.set_margin_top(if first { 0 } else { 24 });
     label.set_accessible_role(gtk::AccessibleRole::Heading);
-    label.add_css_class("st-section-heading");
+    label.add_css_class("st-heading");
 }
 
 /// A bordered list for the rows of a section named `title`.
@@ -78,10 +76,15 @@ pub fn set_rich_hint(label: &gtk::Label, text: Option<&Rich>) {
     label.set_visible(text.is_some());
 }
 
-/// `child` as a row of a section list. The row itself takes no focus; its controls do.
+/// `child` as a row of a section list, which is there only while `child` is visible. The row itself
+/// takes no focus; its controls do.
 pub fn list_row(child: &impl IsA<gtk::Widget>) -> gtk::ListBoxRow {
     let item = gtk::ListBoxRow::new();
     item.set_child(Some(child));
+    child
+        .bind_property("visible", &item, "visible")
+        .sync_create()
+        .build();
     plain_row(&item);
     item
 }

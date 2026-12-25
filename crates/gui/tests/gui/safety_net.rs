@@ -22,6 +22,10 @@ pub(crate) fn check_safety_net() -> Vec<(String, Outcome)> {
             "safety net: Ctrl+Q reverts, then quits".to_owned(),
             check_quit_reverts(),
         ),
+        (
+            "safety net: only one way back at a time".to_owned(),
+            check_one_way_back(),
+        ),
     ]
 }
 
@@ -223,6 +227,41 @@ pub(crate) fn check_quit_reverts() -> Outcome {
         "the old value wasn't sent before quitting",
     )?;
     ensure(app.windows().is_empty(), "a window of the app stays open")?;
+    Ok(())
+}
+
+/// While a risky change waits, nothing else offers to undo something: a note goes, and what
+/// would show one is greyed out and says why.
+pub(crate) fn check_one_way_back() -> Outcome {
+    let sway = laptop();
+    let fixture = live_fixture(&sway, "version = 1\n\n[input.touchpad]\ntap = true\n")?;
+    let model = &fixture.model;
+    let window = open(&fixture, Page::MouseTouchpad)?;
+    let page = page_view(&window).ok_or("  no page")?;
+    let button = page.reset_button().ok_or("  no Reset Page")?;
+    button.emit_clicked();
+    wait_for_model(model)?;
+    let note = open_note(page.upcast_ref()).ok_or("  no note after the page reset")?;
+    model.set("input.touchpad.natural_scroll", None, Value::Bool(true));
+    let (_, switch) = switch(&window, POINTER_EVENTS)?;
+    switch.set_active(false);
+    wait_for_model(model)?;
+    ensure(
+        window.safety_banner().is_some() && !note.open(),
+        "the note stays while a risky change waits",
+    )?;
+    ensure(
+        !button.is_sensitive()
+            && button.tooltip_text().as_deref() == Some("Keep or revert the change first"),
+        "Reset Page can be pressed while a risky change waits",
+    )?;
+    window.revert_button().emit_clicked();
+    wait_for_model(model)?;
+    ensure(
+        button.is_sensitive() && button.tooltip_text().is_none(),
+        "Reset Page stays greyed out after the revert",
+    )?;
+    window.destroy();
     Ok(())
 }
 

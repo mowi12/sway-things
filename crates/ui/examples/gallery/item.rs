@@ -6,9 +6,8 @@
 
 use gtk::prelude::*;
 use gtk::{glib, pango};
-use sway_things_ui::glyph::Shape;
 use sway_things_ui::message::{Kind, Placement};
-use sway_things_ui::{Glyph, Message, Unfold};
+use sway_things_ui::{Folding, Message};
 
 pub fn label(text: &str, class: &str) -> gtk::Label {
     let label = gtk::Label::builder()
@@ -135,36 +134,10 @@ pub fn section(heading: &str, parts: &[&gtk::Widget]) -> gtk::Box {
 }
 
 /// Like [`section`], but a click on the heading folds the parts away.
-pub fn folding(heading: &str, parts: &[&gtk::Widget]) -> gtk::Box {
-    let chevron = Glyph::new(Shape::Chevron, 1.0);
-    let line = gtk::Box::new(gtk::Orientation::Horizontal, 0);
-    line.append(&gtk::Label::new(Some(heading)));
-    line.append(&chevron);
-    let button = gtk::Button::builder()
-        .child(&line)
-        .halign(gtk::Align::Start)
-        .build();
-    button.add_css_class("st-heading-button");
+pub fn folding(heading: &str, parts: &[&gtk::Widget]) -> Folding {
     let inside = gtk::Box::new(gtk::Orientation::Vertical, 10);
-    inside.set_margin_top(8);
     for part in parts {
         inside.append(*part);
     }
-    let unfold = Unfold::new(&inside);
-    unfold.set_open(true);
-    button.update_state(&[gtk::accessible::State::Expanded(Some(true))]);
-    button.connect_clicked(glib::clone!(
-        #[weak]
-        unfold,
-        move |button| {
-            let open = !unfold.is_open();
-            unfold.set_open(open);
-            chevron.set_level(if open { 1.0 } else { 0.0 });
-            button.update_state(&[gtk::accessible::State::Expanded(Some(open))]);
-        }
-    ));
-    let section = gtk::Box::new(gtk::Orientation::Vertical, 0);
-    section.append(&button);
-    section.append(&unfold);
-    section
+    Folding::section(heading, &inside)
 }

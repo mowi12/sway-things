@@ -7,13 +7,13 @@
 
 The Windows page sets the borders, colors, gaps and title bars of tiled windows, every change live.
 
-- **Color presets:** the first section, _Color presets_, shows a button per palette: Catppuccin (Latte, Frappé,
+- **Color presets:** the first section, _Color Presets_, shows a button per palette: Catppuccin (Latte, Frappé,
   Macchiato, Mocha), Nord, Gruvbox dark and light, Dracula, Solarized dark and light. Each shows a small focused and
   unfocused window in its colors and its name; its tooltip names the palette's home. A click sets every color of the
-  window states and of the focused tab title at once (the app's accent follows the focused border), and a note offers
-  _Undo_, which puts the colors from before it back. The button of the palette whose colors are in effect is checked;
-  once a single color changes, none is, and the colors are the user's own. A reset of a row or of the page works as for
-  any color.
+  window states and of the focused tab title at once (the app's accent follows the focused border), and a
+  [note](UX-Concept.md#notes-with-undo) offers _Undo_, which puts the colors from before it back. The button of the
+  palette whose colors are in effect is checked; once a single color changes, none is, and the colors are the user's
+  own. A reset of a row or of the page works as for any color.
 - **From the wallpaper:** below the palettes, up to five colors taken from the picture a display shows as its wallpaper,
   each as a small focused window in that color. A click sets the focused window's border, title bar, split indicator and
   child border to it (so the app's accent follows), with black or white title text, whichever reads better, and offers
@@ -74,7 +74,7 @@ FONT RENDERING   Smoothing · Hinting · Subpixel order
 
 Waybar, the bar most sway users run, set up without editing JSON and CSS by hand; swaybar as the alternative. A beginner
 can go from the top to the looks and meet no technical word; JSON, CSS and the real option names come only under
-_Advanced_ and in an item's _Advanced_ expander.
+_Advanced_, also in the dialog of an item.
 
 ```text
 ┌ preview ───────────────────────────────────────────────────────────────┐
@@ -184,9 +184,9 @@ PLACEMENT, ADVANCED   displays, reserved space, margins, spacing; your own style
   that side of the screen; or the menu. The focus follows the moved row, and a screen reader hears _Clock moved to End,
   position 2 of 4_. The preview of Waybar mirrors with the page; swaybar's doesn't, as swaybar draws the workspaces on
   the left and the status on the right in any language. Delete or _Remove_ take an item out with a note (_Removed Clock
-  from the bar._ _Undo_) for ten seconds; Ctrl+Z anywhere on the page takes back the last move, removal, size or look,
-  one at a time. Enter or a double click opens an item's settings. With swaybar the lanes stay, greyed, with a sentence
-  that swaybar shows other things and the items stay saved for Waybar.
+  from the bar_) and _Undo_; Ctrl+Z anywhere on the page takes back the last move, removal, size or look, one at a time.
+  Enter or a double click opens an item's settings. With swaybar the lanes stay, greyed, with a sentence that swaybar
+  shows other things and the items stay saved for Waybar.
 - **Groups:** several items as one pill. Until there is one, a tip above the lanes says _Tip: drag an item onto another
   to combine them into one pill._ (dismissible). Dragging an item over the middle of another frames it and shows _Drop
   to group_; dropping makes a group of both at that place, named from them (_Network & Audio_ for two of that category,

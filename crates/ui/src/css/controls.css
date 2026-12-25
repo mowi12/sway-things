@@ -331,6 +331,26 @@
   border-spacing: 6px;
 }
 
+.st-ui st-folding > st-unfold > * {
+  margin-top: 8px;
+}
+
+/* Details that only some need: src/folding.rs */
+.st-ui st-folding.st-detail > button.st-heading-button {
+  font-weight: normal;
+  /* The title starts where the text around it does. */
+  margin-left: -7px;
+}
+
+.st-ui st-folding.st-detail > button.st-heading-button:dir(rtl) {
+  margin-left: 0;
+  margin-right: -7px;
+}
+
+.st-ui st-folding.st-detail > st-unfold > * {
+  margin-top: 4px;
+}
+
 /* The tick that says that something was copied: no box around it */
 
 .st-ui button st-tick.st-copied {
@@ -340,6 +360,16 @@
 }
 
 /* What opens over the page: src/appear.rs */
+
+@keyframes st-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.st-ui .st-fades-in {
+  animation: st-fade-in var(--st-move) ease-out;
+}
 
 @keyframes st-appear {
   from {

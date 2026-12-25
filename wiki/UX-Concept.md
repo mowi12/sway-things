@@ -38,16 +38,17 @@ a look of its own, calm and flat, and takes its accent color from sway. How its 
 - **The title bar** is sway's, as for every other window. The app draws none of its own.
 - A **page** has a header (title + one-line description), sections with setting rows, and a footer showing the files
   that page writes to, each with a _Show_ button that opens it in _Generated Config_.
-- **Collapsible sections:** every section header has a chevron; a click, `Enter` or `Space` collapses or expands the
-  section. Sections start expanded. Which ones are collapsed is remembered per machine across restarts while the
-  preference _Remember collapsed sections_ is on (the default); off, all sections are expanded again at the next start.
-  Opening a setting through search or a deep link expands its section for the moment without storing that.
+- **Sections that fold:** every section has its title above its card, with a chevron. A click, `Enter` or `Space` on the
+  title folds the section or unfolds it, and the page scrolls along until all of it shows. Sections start unfolded.
+  Which ones are folded is remembered per machine across restarts while the preference _Remember collapsed sections_ is
+  on (the default); off, all sections are unfolded again at the next start. Opening a setting through search or a deep
+  link unfolds its section for the moment without storing that.
 - **Generated config** is a window of its own, so it can be tiled next to the app and watched while settings change. A
   tab per generated file shows what Sway Things writes to it for the current settings (also while read-only, since
   showing writes nothing), with its path, and a copy button in the corner of the text, as on a code snippet. A file
   changed outside Sway Things gets a banner with _Show the file on disk_ and _Overwrite…_, which asks first and needs
   the include line; a file Sway Things didn't make is never written. The window reads the files again whenever it gets
-  the focus. About & Maintenance opens it from its "Generated config" section.
+  the focus. About & Maintenance opens it from its "Generated Config" section.
 - **About** is the first section of About & Maintenance, part of the page (and so of search and deep links): four rows
   with the value selectable, the version of Sway Things, the running compositor (for SwayFX with the sway it is based
   on), the distribution (`PRETTY_NAME`) and the graphics card that drives the displays, read again each time the section
@@ -76,7 +77,7 @@ a look of its own, calm and flat, and takes its accent color from sway. How its 
   checks (N)_. In a session, a _Reload sway_ row ends the list: _Reload…_ asks as the reload banner does and can't be
   pressed while a risky change waits. Below the list, _Copy Report_ copies the system details and every finding as
   `sway-things doctor` prints them, then says _Copied_ for two seconds.
-- **Backup & Restore** follows "Generated config" on About & Maintenance, with two rows. _History_ says how many
+- **Backup & Restore** follows "Generated Config" on About & Maintenance, with two rows. _History_ says how many
   snapshots there are and when the newest was taken (read each time the section shows), and _Show…_ opens a modal dialog
   that lists them newest first: each row is the local time, which expands to every setting that differs from now
   (_Section › Title: now → then_, or _Same as now_), with _Restore…_. _Export or import_ has _Export…_, a Save dialog
@@ -101,9 +102,9 @@ a look of its own, calm and flat, and takes its accent color from sway. How its 
   what the pointer is on.
 - **Grouped rows:** settings that are values of one directive (the five colors of `client.focused`) share one row with
   the group's title (_Focused window_), a compact summary of their values (a swatch per color, else the values), the
-  directive once in monospace (while _Show sway directives_ is on) and a chevron. It starts collapsed; a click, `Enter`
-  or `Space` expands it to the members' rows, indented below it, which don't repeat the directive. A link to a member
-  expands its group first.
+  directive once in monospace (while _Show sway directives_ is on) and a chevron. It starts folded; a click, `Enter` or
+  `Space` unfolds the members' rows, indented below it, which don't repeat the directive. A link to a member unfolds its
+  group first.
 
 ## Pages
 
@@ -177,17 +178,17 @@ Space and the headings separate the groups. The headings take no focus in a wide
 
   ```text
   ┌────────────────────────────────────────────────────────────────────────┐
-  │ Keep the change to Mouse › Enabled? Reverting in 12 s  [Revert] [Keep] │
+  │ Keep the change to Mouse › Enabled? Reverting in 12 s  [Keep] [Revert] │
   └────────────────────────────────────────────────────────────────────────┘
   ```
 
-  The banner sits above the page and names the setting by section and title, and the device for a change of one device
-  (_Mouse › MX Master 3 › Enabled_). Nothing is saved until _Keep_; _Revert_, the end of the countdown (the safety-net
-  timeout preference) or closing the window (`Ctrl+W`, `Ctrl+Q`) puts the old value back, and the row shows it again.
-  While the change waits, its row shows the tried value. When the banner appears, _Revert_ gets the focus, so a stray
-  key press undoes the change instead of keeping it, and screen readers announce the banner. One risky change at a time:
-  another one is refused at its row until this one is kept or reverted. The last output, the last keyboard and the last
-  pointing device can't be disabled; the row says why.
+  The banner sits above the page, with the time that is left along its edge, and names the setting by section and title,
+  and the device for a change of one device (_Mouse › MX Master 3 › Enabled_). Nothing is saved until _Keep_; _Revert_,
+  the end of the countdown (the safety-net timeout preference) or closing the window (`Ctrl+W`, `Ctrl+Q`) puts the old
+  value back, and the row shows it again. While the change waits, its row shows the tried value. When the banner
+  appears, _Revert_ gets the focus, so a stray key press undoes the change instead of keeping it, and screen readers
+  announce the banner. One risky change at a time: another one is refused at its row until this one is kept or reverted.
+  The last output, the last keyboard and the last pointing device can't be disabled; the row says why.
 - **Badges** for settings that can't apply live: "Applies after re-login" (environment variables, Xwayland), "Applies
   after reload".
 - **Reload banner:** once a change that applies after a reload is saved in a running session, a banner above every page
@@ -205,12 +206,22 @@ Space and the headings separate the groups. The headings take no focus in a wide
   set back to the value sway runs with no longer counts, and the banner goes after any reload of sway, also one from a
   key binding or `swaymsg reload`. Without a session nothing waits: sway reads the files when it starts.
 
+## Notes with Undo
+
+A click that changed or removed several things at once, or something no single control brings back, shows a note over
+the bottom of the page: a page was reset, a palette or a look was applied, an item of the bar was removed. It says what
+happened, stays ten seconds and offers _Undo_. `Ctrl+Z` does the same, except while a text is typed.
+
+Keeping and undoing never meet. The banner asks only about a change that could take away the screen, the keyboard, the
+pointer or the bar, and nothing is saved until it is answered. What a note is about is saved already. When a risky
+change begins to wait, the note goes, and what would show one is greyed out and says _Keep or revert the change first_.
+
 ## Per-setting indicators
 
 A row stays lean: status as small badges (icon and text) under the sway line, the row's own actions as small flat
 buttons beside the title. Badges are labels, never buttons. The reset, _This machine only_ and ⋮ buttons appear beside
 the title only when they apply, and the title's line is as tall as they are, so neither the control nor the row's height
-moves when they appear: a slider being dragged stays under the pointer when its first change stores a value. Every
+moves when they fade in: a slider being dragged stays under the pointer when its first change stores a value. Every
 control ends at the row's edge, without room kept free for them.
 
 | Indicator | When | Shown as | Actions |
@@ -227,10 +238,11 @@ control ends at the row's edge, without room kept free for them.
 - The ⋮ button appears only on a row with a conflict. _Let my config win_ isn't offered for risky settings; their reset
   goes through the safety net. _Open Config in Editor_ opens the file at the line in the
   [user's editor](#opening-the-config-in-an-editor).
-- **Reset page…** in the page header removes every stored value of the page after asking. Values of risky settings stay:
-  the question names them and says to reset them from their rows, so a page reset never needs the safety net. The button
-  can't be pressed while there is nothing it would remove. What the user's config sets comes back at once, as with _Let
-  my config win_; the wallpaper collections stay.
+- **Reset Page** in the page header removes every stored value of the page at once, and a [note](#notes-with-undo) takes
+  it back. Values of risky settings stay: the note names them and says to reset them from their rows, so a page reset
+  never needs the safety net. The button is always there and can't be pressed while there is nothing it would remove.
+  What the user's config sets comes back at once, as with _Let my config win_; the wallpaper collections stay. _Undo_
+  puts every value back into the file it was in, except where the user made another change meanwhile.
 - **Back to the default** on the Wallpaper page: the default (the user's own `bg` line, else none; for one display, the
   wallpaper of all displays) is always the first tile of the pictures, wherever its file lies, and _Use Default_ beside
   what the edited display shows goes back to it. Trying a picture never loses the way back. A fit or color chosen while

@@ -69,17 +69,17 @@
   what the binding does (`Row::description`, else the command) and the keycaps, between them only a warning sign (not in
   effect), a lock (`locked_reason`) or the ↶ button (`bindings::edit::restore`), the reasons as tooltips and accessible
   descriptions. Activating a row opens the `Editor` dialog for it, a modal `gtk::Window` with the keys, the line that
-  says whether they are free, the clashes, the action, the details (`gtk::Expander`) and _Remove_ / _Back to Your
-  Config's Binding_ / _Save_; their changes store the list `bindings::edit` makes (`Model::set` of
-  `shortcuts.bindings`). A binding that isn't `Row::editable` opens it read only, with a button to the setting that owns
-  it (`owner`, opened through `Window::open_link`). The binding of another page's setting (`RowKind::App`,
-  `RowKind::Feature`) shows only the key field: _Save_ and _Remove_ store what `bindings::owned::rekey` and
-  `owned::remove` return (`shortcuts::store_changes`, which sets or resets each setting). The list leaves a `Finder`
-  behind (`shortcuts::take_finder`), which the page view keeps: `PageView::point_to_binding` tints the row of the
-  binding whose keys are a given setting (`owned::row_of`) like a link's, focuses it and scrolls it to the middle of the
-  page, looking it up and centering it again on each frame until it stays put (the rows above a page just built still
-  change height, and the list may be built again), for the window's `show-binding` action (`widgets::show_binding`). Its
-  key field listens with an `EventControllerKey` in the capture phase and asks for every key
+  says whether they are free, the clashes, the action, the details (`Folding`) and _Remove_ / _Back to Your Config's
+  Binding_ / _Save_; their changes store the list `bindings::edit` makes (`Model::set` of `shortcuts.bindings`). A
+  binding that isn't `Row::editable` opens it read only, with a button to the setting that owns it (`owner`, opened
+  through `Window::open_link`). The binding of another page's setting (`RowKind::App`, `RowKind::Feature`) shows only
+  the key field: _Save_ and _Remove_ store what `bindings::owned::rekey` and `owned::remove` return
+  (`shortcuts::store_changes`, which sets or resets each setting). The list leaves a `Finder` behind
+  (`shortcuts::take_finder`), which the page view keeps: `PageView::point_to_binding` tints the row of the binding whose
+  keys are a given setting (`owned::row_of`) like a link's, focuses it and scrolls it to the middle of the page, looking
+  it up and centering it again on each frame until it stays put (the rows above a page just built still change height,
+  and the list may be built again), for the window's `show-binding` action (`widgets::show_binding`). Its key field
+  listens with an `EventControllerKey` in the capture phase and asks for every key
   (`gdk::Toplevel::inhibit_system_shortcuts`) while it does, taking the keysym of the key's first level in the event's
   layout, so Shift+1 is `Shift+1` as sway's raw keysyms see it; the modifiers held meanwhile list the keys taken with
   them. The apps it offers are `gio::AppInfo::all()` with the field codes of their command lines left out. The list item
@@ -159,7 +159,7 @@
   returns, so the choice takes over the binding that opens it already. The keys of the terminal and launcher use the key
   rows of Screenshots & Clipboard (`capture::follow`). The `AutostartList` (`apps/autostart.rs`), above the runner's row
   in the "Autostart" section, puts Sway Things' entries, the XDG autostart entries and the user's `exec` lines in one
-  section list (`widgets::list`) and the entries that don't start in this session in a second one in an expander, a line
+  section list (`widgets::list`) and the entries that don't start in this session in a second one that unfolds, a line
   each, rebuilt when the model changes; its switches change `autostart.entries` and `autostart.hidden` item by item
   (`Model::list`, `Model::set`). A click on a line opens its details (`apps/dialogs.rs`), where _Remove_ changes
   `autostart.entries` and _Start Now_ starts the entry (`Model::start_autostart`, whose queue has the core start it:
@@ -248,15 +248,15 @@
   not shown (`parts::is_hidden`); their widgets stand for them in deep links (`parts::anchors`). In their place the
   lanes (`lanes.rs`): three `ListBox`es side by side, the same width each; a row is dragged (`DragSource` with the lane
   and place, `DropTarget` on the lane with a line where it lands), moved with Alt and the arrows, or from its ⋯ menu;
-  the focus follows a moved row, a move is announced, and a removal shows a note with _Undo_ (`toast.rs`). A folded lane
-  or group hides its list; what is folded is kept with the collapsed sections (`Model::set_collapsed`), and `Folding`
-  holds what a drag or _Find an Item_ opens for the moment, which is never stored. _Add Item…_ opens the picker
-  (`picker.rs`: a search, the catalog and the templates by category, badges for what is missing). An item's dialog
-  (`dialog.rs`) has basic rows per item that fill in the advanced form: a field per option of the catalog, numbers
-  checked against their range, drop-downs with waybar's default first, and the options the catalog doesn't know (or a
-  value of another type, like `"interval": "once"`) as JSON; a command of the user's has its own rows (`script.rs`) with
-  _Test_, which runs it off the main loop. Above the height the sizes, above the colors the looks as cards
-  (`presets.rs`: each card's bar is `mimic::mini_bar` of the first items, with the look's stylesheet from
+  the focus follows a moved row, a move is announced, and a removal shows a note with _Undo_ (`note.rs`). A folded lane
+  or group hides its list; what is folded is kept with the collapsed sections (`Model::set_collapsed`), and
+  `lanes::Folding` holds what a drag or _Find an Item_ opens for the moment, which is never stored. _Add Item…_ opens
+  the picker (`picker.rs`: a search, the catalog and the templates by category, badges for what is missing). An item's
+  dialog (`dialog.rs`) has basic rows per item that fill in the advanced form: a field per option of the catalog,
+  numbers checked against their range, drop-downs with waybar's default first, and the options the catalog doesn't know
+  (or a value of another type, like `"interval": "once"`) as JSON; a command of the user's has its own rows
+  (`script.rs`) with _Test_, which runs it off the main loop. Above the height the sizes, above the colors the looks as
+  cards (`presets.rs`: each card's bar is `mimic::mini_bar` of the first items, with the look's stylesheet from
   `Model::bar_preset_css` confined to a class of its own in one provider, loaded again only when its text changed, at
   real size, scaled down by a CSS `transform` and cut to the card), below the text color its contrast, below the status
   command the files (`files.rs`). Module and file names, the user's config lines, Waybar's options and a command's

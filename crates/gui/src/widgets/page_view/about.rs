@@ -57,8 +57,7 @@ const COPIED_FOR: Duration = Duration::from_secs(2);
 pub(super) fn about_section(model: &Model, body: &gtk::Box, services: &Services) -> Section {
     let title = msg!("About");
     let section = Section::new(model, Page::About, title.msgid(), tr(title), true);
-    body.append(&section.header);
-    body.append(&section.body);
+    body.append(&section.folding);
     let list = gtk::ListBox::new();
     list.set_selection_mode(gtk::SelectionMode::None);
     list.add_css_class("st-section");
@@ -238,18 +237,17 @@ pub(super) fn link_button(label: &str, icon: &str, uri: &'static str) -> gtk::Bu
     button
 }
 
-/// The "Generated config" section of About & Maintenance: a row that opens the window with the
+/// The "Generated Config" section of About & Maintenance: a row that opens the window with the
 /// files Sway Things writes.
 pub(super) fn generated_section(model: &Model, body: &gtk::Box) -> Section {
-    let title = msg!("Generated config");
+    let title = msg!("Generated Config");
     let section = Section::new(model, Page::About, title.msgid(), tr(title), false);
-    body.append(&section.header);
-    body.append(&section.body);
+    body.append(&section.folding);
     let list = gtk::ListBox::new();
     list.set_selection_mode(gtk::SelectionMode::None);
     list.add_css_class("st-section");
     list.update_property(&[gtk::accessible::Property::Label(tr(title))]);
-    let title = gtk::Label::new(Some(tr(title)));
+    let title = gtk::Label::new(Some(tr(msg!("Generated config"))));
     title.set_xalign(0.0);
     let subtitle = gtk::Label::new(Some(tr(msg!(
         "What Sway Things writes for your sway config to include, and which files were changed \

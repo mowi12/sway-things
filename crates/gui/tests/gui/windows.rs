@@ -447,9 +447,8 @@ pub(crate) fn check_color_presets() -> Outcome {
     );
     wait_for_model(&fixture.model)?;
 
-    all::<gtk::Button>(presets.upcast_ref())
-        .into_iter()
-        .find(|button| button.label().as_deref() == Some("Undo"))
+    let note = window.content().and_then(|content| open_note(&content));
+    button_in(note.ok_or("  no note")?.upcast_ref(), "Undo")
         .ok_or("  no Undo")?
         .emit_clicked();
     wait_for_model(&fixture.model)?;

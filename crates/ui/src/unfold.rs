@@ -118,11 +118,10 @@ mod imp {
                 let (minimum, natural, _, _) = child.measure(orientation, -1);
                 return (minimum, natural, -1, -1);
             }
-            let (minimum, natural, _, _) = child.measure(orientation, for_size);
-            let open = self.shown();
-            let late = self.late.get();
-            let part = |size: i32| pixels(size, open, late);
-            (part(minimum), part(natural), -1, -1)
+            // It gets the height it wants, so less room than that would cut it off.
+            let (_, natural, _, _) = child.measure(orientation, for_size);
+            let part = pixels(natural, self.shown(), self.late.get());
+            (part, part, -1, -1)
         }
 
         fn size_allocate(&self, width: i32, height: i32, _: i32) {
@@ -213,6 +212,12 @@ mod imp {
             if follow.as_mut().is_some_and(|follow| !follow.go(part)) {
                 *follow = None;
             }
+        }
+
+        /// Ends the way at once, also that of the area around.
+        pub fn stop(&self) {
+            self.follow.take();
+            self.arrive();
         }
 
         /// Ends the way at once.
@@ -308,6 +313,11 @@ impl Unfold {
     /// Unfolds it or folds it away, from wherever it is on its way.
     pub fn set_open(&self, open: bool) {
         self.imp().set_open(open);
+    }
+
+    /// Ends the movement: it is unfolded or folded away at once, and nothing scrolls along.
+    pub fn arrive(&self) {
+        self.imp().stop();
     }
 
     /// Whether it is unfolded or on its way there.

@@ -25,8 +25,8 @@ use sway_things_ui::style::{ROOT, Sheet};
 use sway_things_ui::tile;
 use sway_things_ui::tokens::Wishes;
 use sway_things_ui::{
-    Check, Code, ColorPicker, DatePicker, Field, FontPicker, Glide, Glyph, Message, Meter, Pages,
-    Password, Scene, Search, Segments, Shortcut, Sidebar, Slider, Swap, Unfold, WaitButton,
+    Check, Code, ColorPicker, DatePicker, Field, Folding, FontPicker, Glide, Glyph, Message, Meter,
+    Pages, Password, Scene, Search, Segments, Shortcut, Sidebar, Slider, Swap, Unfold, WaitButton,
     choices, copy_button, glyph, reveal, tabs,
 };
 
@@ -306,10 +306,45 @@ fn check_long_command() -> Outcome {
     Ok(())
 }
 
+/// A click on the title says that the user did it, and what is folded away can't be reached.
+fn check_folding() -> Outcome {
+    animated(|| {
+        let inside = gtk::Button::with_label("Inside");
+        let folding = Folding::new("Details", &inside);
+        let turned = Rc::new(RefCell::new(Vec::new()));
+        let heard = Rc::clone(&turned);
+        folding.connect_turned(move |_, open, by_user| heard.borrow_mut().push((open, by_user)));
+        let window = shown(&folding)?;
+        ensure(!folding.is_open(), "  details start unfolded")?;
+        ensure(!inside.is_mapped(), "  what is folded away can be reached")?;
+        folding.head().emit_clicked();
+        ensure(
+            folding.is_open() && inside.is_mapped(),
+            "  a click doesn't unfold it",
+        )?;
+        folding.set_open_at_once(false);
+        ensure(
+            !folding.is_open() && !inside.is_mapped(),
+            "  it still folds, although it should be folded at once",
+        )?;
+        folding.set_open(false);
+        ensure(
+            *turned.borrow() == [(true, true), (false, false)],
+            &format!("  it said {:?}", turned.borrow()),
+        )?;
+        ensure(
+            Folding::section("Pointer", &gtk::Label::new(None)).is_open(),
+            "  a section starts folded",
+        )?;
+        window.destroy();
+        Ok(())
+    })
+}
+
 /// A window that closes is freed with everything in it: no component holds on to it.
 fn check_windows_go() -> Outcome {
     let scale = gtk::Scale::with_range(gtk::Orientation::Horizontal, 0.0, 1.0, 0.1);
-    let parts: [(&str, gtk::Widget); 5] = [
+    let parts: [(&str, gtk::Widget); 6] = [
         (
             "a message",
             Message::new(Kind::Error, Placement::Row, "Gone").upcast(),
@@ -323,6 +358,10 @@ fn check_windows_go() -> Outcome {
         (
             "an unfolding part",
             Unfold::new(&gtk::Label::new(Some("More"))).upcast(),
+        ),
+        (
+            "a folding part",
+            Folding::new("Details", &gtk::Label::new(Some("More"))).upcast(),
         ),
     ];
     drop(scale);
@@ -1769,6 +1808,25 @@ fn check_tabs_scroll() -> Outcome {
     animated(check)
 }
 
+/// What is unfolded gets the height it wants also where there is little room: with less than that
+/// its end would be cut off.
+fn check_unfold_height() -> Outcome {
+    let part = gtk::ScrolledWindow::builder()
+        .min_content_height(40)
+        .child(&gtk::Box::builder().height_request(120).build())
+        .propagate_natural_height(true)
+        .build();
+    let (_, wanted, _, _) = part.measure(gtk::Orientation::Vertical, 200);
+    let unfold = Unfold::new(&part);
+    unfold.set_open(true);
+    unfold.arrive();
+    let (least, _, _, _) = unfold.measure(gtk::Orientation::Vertical, 200);
+    ensure(
+        wanted >= 120 && least == wanted,
+        &format!("  {least} px instead of {wanted} px"),
+    )
+}
+
 /// What unfolds below the area scrolls into view, unless the user looks at something else.
 fn check_unfold_scroll() -> Outcome {
     let check = || {
@@ -1942,6 +2000,10 @@ pub(crate) fn check_components() -> Vec<(String, Outcome)> {
             check_long_command(),
         ),
         (
+            "components: a folding part turns with its title, and can open at once".to_owned(),
+            check_folding(),
+        ),
+        (
             "components: a window that closes is freed".to_owned(),
             check_windows_go(),
         ),
@@ -2044,6 +2106,10 @@ pub(crate) fn check_components() -> Vec<(String, Outcome)> {
         (
             "components: tabs that scroll to a higher page".to_owned(),
             check_tabs_scroll(),
+        ),
+        (
+            "components: an unfolded part gets the height it wants".to_owned(),
+            check_unfold_height(),
         ),
         (
             "components: a part that unfolds into view".to_owned(),

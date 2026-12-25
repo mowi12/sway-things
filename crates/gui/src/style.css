@@ -106,21 +106,12 @@ st-page-header > .title-1 {
   font-size: 1.6em;
 }
 
-/* Sections of setting rows */
-.st-section-heading {
-  font-size: 0.8em;
-  font-weight: bold;
-  letter-spacing: 0.06em;
+/* A section of a page: its title folds it (crates/ui/src/folding.rs) */
+st-page st-folding.st-page-section {
+  margin-top: 18px;
 }
 
-/* The header of a section: its title and a chevron, a button that collapses the section */
-st-page button.st-section-header {
-  margin: 18px 0 2px;
-  padding: 6px 4px;
-  min-height: 0;
-}
-
-st-page button.st-section-header.st-first {
+st-page st-folding.st-page-section.st-first {
   margin-top: 0;
 }
 
@@ -139,8 +130,13 @@ list.st-section.st-compact > row {
   padding: 6px 12px;
 }
 
+/* The line between two rows ends before the edges of the card, while the color of a row reaches
+   them. */
 list.st-section > row:not(:last-child) {
-  border-bottom: 1px solid var(--st-line);
+  background-image: linear-gradient(var(--st-line), var(--st-line));
+  background-position: center bottom;
+  background-repeat: no-repeat;
+  background-size: calc(100% - 32px) 1px;
 }
 
 /* The project's links below the versions on About & Maintenance. */
@@ -191,9 +187,34 @@ st-page .st-about-links button {
   padding: 4px 10px;
 }
 
-/* A group of settings of one directive: its row, then the members' rows, indented */
+/* A group of settings of one directive: a button as wide as the card, then the members' rows,
+   indented */
 st-page list.st-section > row.st-member {
   padding-left: 40px;
+}
+
+st-page list.st-section > row.st-group-item {
+  padding: 0;
+}
+
+st-page button.st-group {
+  border-radius: var(--st-card-radius);
+  font-weight: inherit;
+  padding: 12px 16px;
+}
+
+st-page st-unfold .st-member {
+  background-image: linear-gradient(var(--st-line), var(--st-line));
+  background-position: 40px top;
+  background-repeat: no-repeat;
+  background-size: calc(100% - 56px) 1px;
+  padding: 12px 16px 12px 40px;
+  transition: background-color var(--st-found) ease-out;
+}
+
+st-page st-unfold .st-member.st-highlight {
+  background-color: var(--st-selected);
+  transition: none;
 }
 
 /* What went wrong with a row, below it: the row has the space around it already. */
@@ -455,10 +476,9 @@ st-page .st-page-footer > box > label {
   margin: 12px;
 }
 
-/* Banner above the page */
-.st-banner {
-  padding: 10px 16px;
-  border-bottom: 1px solid var(--st-line);
+/* The messages above the page */
+.st-banners > st-message .st-frame {
+  margin: 10px 0 4px;
 }
 
 /* Welcome screen while the include line is missing */
@@ -591,7 +611,7 @@ st-display-canvas > button.st-display-tile.st-off:checked {
 }
 
 .st-shortcuts .st-shortcut-heading {
-  margin: 22px 0 8px 4px;
+  margin: 22px 0 8px 6px;
 }
 
 .st-shortcuts .st-shortcut-heading.st-first {
@@ -728,14 +748,6 @@ list.st-compact .st-device-row {
   background-color: var(--st-control);
 }
 
-/* A part that folds: the chevron at the end of its title instead of GTK's arrow in front */
-expander-widget.st-expander > box > title > expander {
-  min-width: 0;
-  min-height: 0;
-  margin: 0;
-  -gtk-icon-source: none;
-}
-
 /* Environment: the list of variables like the autostart list. */
 .st-environment {
   margin-bottom: 14px;
@@ -833,10 +845,6 @@ st-page .st-bar-program {
 }
 
 /* The details of the card: how the bar runs */
-st-page .st-bar-details > box {
-  margin-top: 8px;
-}
-
 /* The program's state, bold when something needs the user */
 st-page .st-bar-program .st-attention {
   font-weight: bold;

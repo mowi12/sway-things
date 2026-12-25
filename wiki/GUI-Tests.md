@@ -10,8 +10,8 @@ draws no frames in a container): the window with each page open (config lines sh
 own theme in light and dark and scrolled through a window height at a time, must reach WCAG AA contrast (4.5:1, large
 text 3:1). The check reads what GTK draws: the render nodes say where each text is and which colors are painted under it
 (after opacity; the worst stop of a gradient), and the rendered pixels give the text color as the user sees it. The same
-check runs on a gallery that only the tests build (`gallery.rs`): every kind of message inline, framed and as a banner,
-and every block of one, so a message a page shows only in a rare state is checked too.
+check runs on a gallery that only the tests build (`gallery.rs`): every kind of message inline and framed, and every
+block of one, so a message a page shows only in a rare state is checked too.
 
 GTK runs on one thread, so the tests are a plain program (`harness = false`) that runs its checks group by group
 (`links`, `bluetooth`, `contrast (dark)`, …) and reports every check at the end. A check that panics fails its group
@@ -61,7 +61,7 @@ measurement's lines.
   the focused field, a result and a deep link show their page and focus their row, and the sidebar is checked for
   contrast in each of its states, light and dark.
 - Deep links: a link opens its page, a link to a setting tints its row, focuses its control and the tint goes again, one
-  to a member of a collapsed group expands the group first, and one to a row hidden for want of devices only opens the
+  to a member of a folded group unfolds the group first, and one to a row hidden for want of devices only opens the
   page.
 - Welcome: without the include line the window opens on the welcome screen with the line, _Look around first_ and
   opening a page lead to the pages with the banner, whose button leads back, its spinner turns again after coming back
@@ -78,27 +78,28 @@ measurement's lines.
   highlight of a row of options reaches the picked one, also after it was hidden. The others are what
   [UI Components](UI-Components.md#controls-that-wait) says about them: with the keys, a click or a drag, at the edge of
   the window and for screen readers. The stylesheet loads without an error in light, dark and high contrast.
-- Sections: a header collapses its section with a click or Enter and expands it again, `ui.toml` follows, a section
-  collapsed in the file starts collapsed, with the preference off none does and nothing is written, and a deep link into
-  a collapsed section expands it without storing that.
+- Sections: a title folds its section with a click or Enter and unfolds it again, `ui.toml` follows, a section folded in
+  the file starts folded, with the preference off none does and nothing is written, and a deep link into a folded
+  section unfolds it without storing that.
 - Rows: every page shows a row per setting in registry order, each control takes the focus, a change reaches the
   settings, a value typed on a slider is stored as typed and makes the track longer if it is beyond it, a slider keeps
   its place when the reset buttons appear, a SwayFX setting on sway is locked and says why, a setting that applies after
   a reload has that badge and one that applies after a re-login its own, a change without the include line shows its
   error, and the config line shows only while `app.show_directives` is on, in rows of every page, and follows a switch
   at once.
-- Groups: the colors of `client.focused` are the members of one collapsed group row, which shows a swatch per color and
-  the line once (not in the members), follows a change, and expands and collapses with `Enter` and `Space`.
+- Groups: the colors of `client.focused` are the members of one folded group row, which shows a swatch per color and the
+  line once (not in the members), follows a change, and unfolds and folds with `Enter` and `Space`.
 - Safety net: switching pointers off shows the banner with _Revert_ focused and the tried value in the row, _Keep_
   stores it, _Revert_, the countdown, closing the window and quitting (`app.quit`, the action of `Ctrl+Q`) put the old
-  value back, the only pointer can't be switched off, and the page with the banner is checked for contrast in light and
-  dark.
+  value back, the only pointer can't be switched off, the note of a page reset goes when a risky change begins to wait,
+  _Reset Page_ is greyed out until it is decided and says why, and the page with the banner is checked for contrast in
+  light and dark.
 - Indicators: a stored value has a reset button and a machine toggle (which moves it to the host overlay; the reset
   removes it), a line before the include shows _Overridden_ and one after it _Your config wins_, both with the ⋮ menu
   showing file:line and the line, _Let my config win_ hands the setting back to the config, a risky reset shows the
-  safety-net banner and is removed on Keep, a device's own value resets to the value of all mice, a page reset removes
-  all but risky values, an unsupported setting shows its requirement as a badge, and the page with the indicators is
-  checked for contrast in light and dark.
+  safety-net banner and is removed on Keep, a device's own value resets to the value of all mice, _Reset Page_ removes
+  all but risky values, names those in its note, and _Undo_ puts the others back, an unsupported setting shows its
+  requirement as a badge, and the page with the indicators is checked for contrast in light and dark.
 - Keyboard page: a layout moved with its variant is one change with one banner and Keep stores both, a layout added is
   gone after Revert, the last layout can't be removed, the swap switch and an option of the browser try the options
   through the safety net, the model is a drop-down, and _Active layout_ lists sway's layouts and switches them.

@@ -25,6 +25,7 @@ use sway_things_core::generate::Locations;
 use sway_things_core::ipc::Compositor;
 use sway_things_core::registry::{ConfigFile, Msg, Page};
 use sway_things_core::system::Details;
+use sway_things_ui::Folding;
 
 use super::Section;
 use super::about::read_details;
@@ -71,8 +72,7 @@ struct Ui {
 pub(super) fn checkup_section(model: &Model, body: &gtk::Box, services: &Services) -> Section {
     let title = msg!("Checkup");
     let section = Section::new(model, Page::About, title.msgid(), tr(title), false);
-    body.append(&section.header);
-    body.append(&section.body);
+    body.append(&section.folding);
     let list = gtk::ListBox::new();
     list.set_selection_mode(gtk::SelectionMode::None);
     list.add_css_class("st-section");
@@ -528,7 +528,7 @@ fn severity_kind(severity: Severity) -> message::Kind {
 }
 
 /// _Show all checks (N)_: the ok findings, folded.
-fn all_checks(ok: &[&Finding]) -> gtk::Expander {
+fn all_checks(ok: &[&Finding]) -> Folding {
     let list = gtk::Box::new(gtk::Orientation::Vertical, 6);
     list.set_margin_top(8);
     for finding in ok {
@@ -543,10 +543,8 @@ fn all_checks(ok: &[&Finding]) -> gtk::Expander {
         row.append(&text);
         list.append(&row);
     }
-    let expander = crate::widgets::collapse::expander(&trf(
-        msg!("Show all checks ({count})"),
-        &[("count", &ok.len())],
-    ));
-    expander.set_child(Some(&list));
-    expander
+    Folding::new(
+        &trf(msg!("Show all checks ({count})"), &[("count", &ok.len())]),
+        &list,
+    )
 }

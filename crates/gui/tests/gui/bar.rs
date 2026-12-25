@@ -942,17 +942,14 @@ fn check_bar_parts() -> Outcome {
         !list_value(model, keys::MODULES_RIGHT)?.contains(&removed),
         &format!("  Delete left {removed}"),
     )?;
-    let toast = all::<gtk::Revealer>(&content)
-        .into_iter()
-        .find(gtk::Revealer::reveals_child)
-        .ok_or_else(|| "  no note after the removal".to_owned())?;
+    let note = open_note(&content).ok_or_else(|| "  no note after the removal".to_owned())?;
     ensure(
-        all_texts(toast.upcast_ref())
+        all_texts(note.upcast_ref())
             .iter()
             .any(|text| text.starts_with("Removed ")),
         "  the note doesn't say what was removed",
     )?;
-    button_with(toast.upcast_ref(), "Undo")?.emit_clicked();
+    button_with(note.upcast_ref(), "Undo")?.emit_clicked();
     wait_for_model(model)?;
     ensure(
         list_value(model, keys::MODULES_RIGHT)?.last() == Some(&removed),
@@ -1155,11 +1152,8 @@ fn check_presets(fixture: &Fixture, window: &Window) -> Outcome {
         card.has_css_class("st-current"),
         "  the card isn't marked as in use",
     )?;
-    let toast = all::<gtk::Revealer>(&content)
-        .into_iter()
-        .find(gtk::Revealer::reveals_child)
-        .ok_or_else(|| "  no note after the look".to_owned())?;
-    button_with(toast.upcast_ref(), "Undo")?.emit_clicked();
+    let note = open_note(&content).ok_or_else(|| "  no note after the look".to_owned())?;
+    button_with(note.upcast_ref(), "Undo")?.emit_clicked();
     wait_for_model(model)?;
     ensure(
         value(model, keys::THEME)? == Some(Value::Choice("waybar".to_owned())),
@@ -1227,11 +1221,11 @@ fn check_handover(scheme: &str) -> Outcome {
     let content = window
         .content()
         .ok_or_else(|| "  no content pane".to_owned())?;
-    let details = all::<gtk::Expander>(&content)
+    let details = all::<sway_things_ui::Folding>(&content)
         .into_iter()
-        .find(|expander| expander.has_css_class("st-bar-details"))
+        .find(|folding| folding.has_css_class("st-bar-details"))
         .ok_or_else(|| "  no details".to_owned())?;
-    ensure(details.is_expanded(), "  the details didn't open")?;
+    ensure(details.is_open(), "  the details didn't open")?;
     let said = all_texts(details.upcast_ref()).join("\n");
     ensure(
         said.contains("“Use Sway Things' Bar” above")

@@ -48,7 +48,7 @@ use super::{Ctx, dialog, follow_present, picker};
 use crate::i18n::{Msg, msg, msg_plural, ntrf, tr, tr_rich, trf};
 use crate::widgets::RowLayout;
 use crate::widgets::message;
-use crate::widgets::toast::Toast;
+use crate::widgets::note::{Note, not_while_risky};
 
 /// How to move a row, for its tooltip and accessible description.
 const HOW_TO_MOVE: Msg = msg!(
@@ -255,27 +255,27 @@ impl Lanes {
         let root = gtk::Box::new(gtk::Orientation::Vertical, 10);
         root.add_css_class("st-bar-lanes");
         ctx.set_voice(&root);
-        let note = gtk::Label::new(None);
-        crate::widgets::text::wrap(&note);
-        note.add_css_class(crate::style::DIM);
-        root.append(&note);
+        let hint = gtk::Label::new(None);
+        crate::widgets::text::wrap(&hint);
+        hint.add_css_class(crate::style::DIM);
+        root.append(&hint);
         let tip = tip();
         root.append(&tip);
         let flow = gtk::Box::new(gtk::Orientation::Horizontal, 0);
         flow.add_css_class("st-bar-lane-columns");
         root.append(&flow);
+        not_while_risky(ctx.model(), &flow);
         let weak = Rc::downgrade(ctx);
-        let toast = Toast::new(move || {
+        let note = Note::new(&root, move || {
             if let Some(ctx) = weak.upgrade() {
                 ctx.undo();
             }
         });
-        root.append(toast.widget());
         let folding = Rc::new(Folding::default());
         let lanes: Rc<Vec<Rc<Lane>>> = Rc::new(
             LANES
                 .iter()
-                .map(|(key, title)| Lane::new(ctx, key, tr(*title), &toast, &folding))
+                .map(|(key, title)| Lane::new(ctx, key, tr(*title), &note, &folding))
                 .collect(),
         );
         root.insert_child_after(&finder(ctx, &lanes, &folding), Some(&tip));
@@ -308,18 +308,18 @@ impl Lanes {
                 matches!(ctx.value(keys::BACKEND), Some(Value::Choice(id)) if id == "swaybar");
             match (&locked, swaybar) {
                 (Some(_), true) => {
-                    note.set_text(tr(msg!(
+                    hint.set_text(tr(msg!(
                         "swaybar doesn't show these items. It shows only the workspaces, the \
                          binding mode and the text of a status command. The items stay saved for \
                          Waybar."
                     )));
-                    note.set_visible(true);
+                    hint.set_visible(true);
                 }
                 (Some(reason), false) => {
-                    note.set_text(reason);
-                    note.set_visible(true);
+                    hint.set_text(reason);
+                    hint.set_visible(true);
                 }
-                (None, _) => note.set_visible(false),
+                (None, _) => hint.set_visible(false),
             }
         });
         Self { root }
@@ -475,7 +475,7 @@ struct Lane {
     list: gtk::ListBox,
     add: gtk::Button,
     count: gtk::Label,
-    toast: Toast,
+    note: Note,
     folding: Rc<Folding>,
     /// The groups' cards, to fold them.
     groups: RefCell<Vec<GroupFold>>,
@@ -492,7 +492,7 @@ impl Lane {
         ctx: &Rc<Ctx>,
         key: &'static str,
         title: &str,
-        toast: &Toast,
+        note: &Note,
         folding: &Rc<Folding>,
     ) -> Rc<Self> {
         let root = gtk::Box::new(gtk::Orientation::Vertical, 0);
@@ -574,7 +574,7 @@ impl Lane {
             list,
             add,
             count,
-            toast: toast.clone(),
+            note: note.clone(),
             folding: folding.clone(),
             groups: RefCell::new(Vec::new()),
             shown: RefCell::new(Vec::new()),
@@ -1015,12 +1015,12 @@ impl Lane {
             gtk::accessible::Property::Description(tr(HOW_TO_MOVE)),
         ]);
         let entries = match group {
-            Some((_, drawer)) => member_menu(place, count, name, drawer, &self.toast),
-            None => item_menu(place, count, name, &self.toast),
+            Some((_, drawer)) => member_menu(place, count, name, drawer, &self.note),
+            None => item_menu(place, count, name, &self.note),
         };
         menu.set_popover(Some(&popover(ctx, entries)));
         drag_source(&row, &content, place);
-        add_keys(ctx, &row, place, &self.toast);
+        add_keys(ctx, &row, place, &self.note);
         row
     }
 
@@ -1142,7 +1142,7 @@ impl Lane {
                 name,
                 drawer,
                 members.len(),
-                &self.toast,
+                &self.note,
                 &editable,
             ),
         )));
@@ -1236,7 +1236,7 @@ impl Lane {
         focus.connect_leave(move |_| leave());
         row.add_controller(focus);
         drag_source(&row, &header, place);
-        add_keys(ctx, &row, place, &self.toast);
+        add_keys(ctx, &row, place, &self.note);
         self.fold_keys(ctx, &row, name);
         self.rows
             .borrow_mut()
@@ -1515,7 +1515,7 @@ fn lane_moves(place: Place, entries: &mut Vec<Option<Entry>>) {
 }
 
 /// The menu of the item at `place` of a lane (one of `count`).
-fn item_menu(place: Place, count: usize, name: &str, toast: &Toast) -> Vec<Option<Entry>> {
+fn item_menu(place: Place, count: usize, name: &str, note: &Note) -> Vec<Option<Entry>> {
     let Place::Lane(_, index) = place else {
         return Vec::new();
     };
@@ -1544,12 +1544,12 @@ fn item_menu(place: Place, count: usize, name: &str, toast: &Toast) -> Vec<Optio
         ),
     ];
     lane_moves(place, &mut entries);
-    let toast = toast.clone();
+    let note = note.clone();
     entries.push(None);
     entries.push(Entry::new(
         tr(msg!("Remove")),
         true,
-        Box::new(move |ctx, _| remove(ctx, place, &toast)),
+        Box::new(move |ctx, _| remove(ctx, place, &note)),
     ));
     entries
 }
@@ -1560,7 +1560,7 @@ fn member_menu(
     count: usize,
     name: &str,
     drawer: bool,
-    toast: &Toast,
+    note: &Note,
 ) -> Vec<Option<Entry>> {
     let Place::Member(lane, group, member) = place else {
         return Vec::new();
@@ -1596,12 +1596,12 @@ fn member_menu(
         true,
         Box::new(move |ctx, _| move_to(ctx, place, Place::Lane(lane, group + 1))),
     ));
-    let toast = toast.clone();
+    let note = note.clone();
     entries.push(None);
     entries.push(Entry::new(
         tr(msg!("Remove")),
         true,
-        Box::new(move |ctx, _| remove(ctx, place, &toast)),
+        Box::new(move |ctx, _| remove(ctx, place, &note)),
     ));
     entries
 }
@@ -1614,7 +1614,7 @@ fn group_menu(
     name: &str,
     drawer: Option<Drawer>,
     members: usize,
-    toast: &Toast,
+    note: &Note,
     editable: &gtk::EditableLabel,
 ) -> Vec<Option<Entry>> {
     let Place::Lane(_, index) = place else {
@@ -1697,7 +1697,7 @@ fn group_menu(
         true,
         Box::new(move |ctx, _| ungroup(ctx, place)),
     ));
-    let toast = toast.clone();
+    let note = note.clone();
     entries.push(Entry::new(
         &ntrf(
             msg_plural!(
@@ -1708,16 +1708,16 @@ fn group_menu(
             &[("count", &members)],
         ),
         true,
-        Box::new(move |ctx, _| remove(ctx, place, &toast)),
+        Box::new(move |ctx, _| remove(ctx, place, &note)),
     ));
     entries
 }
 
 /// The keys of a row: Alt and the arrows move it, Delete removes it.
-fn add_keys(ctx: &Rc<Ctx>, row: &gtk::ListBoxRow, place: Place, toast: &Toast) {
+fn add_keys(ctx: &Rc<Ctx>, row: &gtk::ListBoxRow, place: Place, note: &Note) {
     let keys = gtk::EventControllerKey::new();
     let weak = Rc::downgrade(ctx);
-    let toast = toast.clone();
+    let note = note.clone();
     keys.connect_key_pressed(move |controller, pressed, _, modifiers| {
         let Some(ctx) = weak.upgrade() else {
             return glib::Propagation::Proceed;
@@ -1756,7 +1756,7 @@ fn add_keys(ctx: &Rc<Ctx>, row: &gtk::ListBoxRow, place: Place, toast: &Toast) {
                 glib::Propagation::Stop
             }
             gdk::Key::Delete | gdk::Key::KP_Delete | gdk::Key::BackSpace => {
-                remove(&ctx, place, &toast);
+                remove(&ctx, place, &note);
                 glib::Propagation::Stop
             }
             _ => glib::Propagation::Proceed,
@@ -2067,7 +2067,7 @@ fn ungroup(ctx: &Rc<Ctx>, place: Place) {
 
 /// Removes the item at `place` (a group with its members), as one step of Ctrl+Z, with a note
 /// to undo it.
-pub(crate) fn remove(ctx: &Rc<Ctx>, place: Place, toast: &Toast) {
+pub(crate) fn remove(ctx: &Rc<Ctx>, place: Place, note: &Note) {
     let mut lists = lists(ctx);
     let before = ctx.modules();
     let mut modules = before.clone();
@@ -2109,7 +2109,7 @@ pub(crate) fn remove(ctx: &Rc<Ctx>, place: Place, toast: &Toast) {
         }
     }
     commit(ctx, before, &lists, modules);
-    toast.show(&trf(REMOVED, &[("item", &title)]));
+    note.show(&trf(REMOVED, &[("item", &title)]));
 }
 
 /// Where a drop at a point lands.

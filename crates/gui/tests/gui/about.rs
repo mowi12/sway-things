@@ -20,10 +20,10 @@ pub(crate) const ABOUT_TEXTS: [&str; 7] = [
 /// headings), the rows of what doesn't run in tests (no bus, no sound server, no session) and the
 /// tools.
 const DETAILS_TEXTS: [&str; 18] = [
-    "SOFTWARE",
-    "SERVICES",
-    "HARDWARE",
-    "TOOLS",
+    "Software",
+    "Services",
+    "Hardware",
+    "Tools",
     "GTK",
     "Kernel",
     "NetworkManager",
@@ -209,7 +209,7 @@ pub(crate) fn check_checkup() -> Outcome {
         "  Check Again can't be pressed after the checkup",
     )?;
     ensure(
-        !all::<gtk::Expander>(&content).is_empty(),
+        !all::<sway_things_ui::Folding>(&content).is_empty(),
         "  the ok findings have no Show all checks",
     )?;
     // The fixture never saves, so the generated files are missing.
@@ -321,16 +321,16 @@ pub(crate) fn check_backup() -> Outcome {
         .ok_or_else(|| "  the history dialog has no content".to_owned())?;
     ensure(
         run_until(Duration::from_secs(5), || {
-            !all::<gtk::Expander>(&body).is_empty()
+            !all::<sway_things_ui::Folding>(&body).is_empty()
         }),
         "  the history lists no snapshot",
     )?;
     let restore = button_labeled(&body, "Restore…")
         .ok_or_else(|| "  a snapshot has no Restore…".to_owned())?;
     ensure(restore.is_sensitive(), "  Restore… can't be pressed")?;
-    // A collapsed expander keeps its child out of the tree: expanded, it shows what differs.
-    for expander in all::<gtk::Expander>(&body) {
-        expander.set_expanded(true);
+    // Unfolded, it shows what differs.
+    for folding in all::<sway_things_ui::Folding>(&body) {
+        folding.set_open(true);
     }
     let lines: Vec<String> = all::<gtk::Label>(&body)
         .iter()

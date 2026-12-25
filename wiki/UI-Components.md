@@ -11,21 +11,24 @@ The look, with its colors, sizes and components, is in `crates/ui`. The building
 
 | Foundation | Rule |
 | --- | --- |
-| Corner radius | 6 px for small parts (tiles on a canvas, keycaps), 8 px for inner boxes and icon tiles, 10 px for every frame, card, list and toast, a pill (`999px`) for badges and chips. Exceptions: the Identify overlay (18 px) and an inner radius derived from its frame (a 6 px tile with a 2 px border gets 4 px) |
+| Corner radius | 6 px for small parts (tiles on a canvas, keycaps), 8 px for inner boxes and icon tiles, 10 px for every frame, card, list and note, a pill (`999px`) for badges and chips. Exceptions: the Identify overlay (18 px) and an inner radius derived from its frame (a 6 px tile with a 2 px border gets 4 px) |
 | Tint of a small box | 6 % of the text color (`alpha(currentColor, 0.06)`); canvases, stages and compact cards 4 % |
 | Secondary text | `style::DIM` (`.st-dim`, the token `--st-dim`) at full size, never a smaller font or GTK's `.caption` or `.dim-label` (too faint for 4.5:1). Only the monospace sway directive under a row's title is smaller (0.85 em) |
 | Signs | never colored text: a [message](#messages) puts its sign in the color of its kind, on the first line of the text, and the text in the normal color |
 | Text that wraps | `text::wrapped`, `text::dim`, `text::styled`, or `text::wrap` and `text::wrap_centered` on a label of its own: aligned to the start (or centered), wrapping also within long words such as paths |
-| Heading above a list | `list::heading_label` (or `list::heading` with the space around it): 0.8 em, bold, 0.06 em tracking, capitals, at full strength; screen readers get it in normal case |
+| Heading above a list | `list::heading_label` (or `list::heading` with the space around it): bold, as written, never in capitals |
 | Title inside a card or tile | GTK's `.heading` |
-| Collapse indicator | a chevron at the end of the title: `pan-end` folded, `pan-down` open. Section headers draw it; every other folding part uses `collapse::expander` instead of GTK's arrow in front |
+| What folds | `sway_things_ui::Folding`: a title that is a button, with a chevron right after it that turns, and what it folds below. `Folding::section` for a section of a page, `Folding::new` for details inside a card, lighter and folded at first. Never GTK's expander with its arrow in front |
+| Lines in a card | between two rows only, and they end before the edges of the card. A row whose content is hidden is gone with its line (`list::list_row`) |
 | Selection mark | an inset 2 px ring in the accent (`box-shadow: inset 0 0 0 2px var(--st-accent)`) on every chooser: window presets, bar looks, wallpaper grids and displays, the picked display tile, the listening shortcut field. Where the state needs words, a [badge](#one-component-each) says it too (the bar look _In use_) |
 
 ## One component each
 
 | Component | Helper | Options |
 | --- | --- | --- |
-| Message | `message::new`, `message::framed`, `message::banner` and the rest of [the family](#messages) | a kind and a placement: inline, framed on a page, or as a banner above it |
+| Message | `message::new`, `message::framed` and the rest of [the family](#messages) | a kind and a placement: inline, or framed on a page |
+| Banner above the page | `banners::Banners` | the library's `Message` (`Placement::Banner`): a problem (Error), the include status (Info), the safety net (Warning), the reload (Info) |
+| Note with _Undo_ | `note::Note` | made with the part of the page it is about and what takes the change back; `show` says what happened over the bottom of the page for ten seconds. `note::not_while_risky` greys out what would show one while a risky change waits |
 | Status icon | `message::icon`, `message::set_icon` | the sign of a kind alone, centered on its line; decoration unless it gets a tooltip and an accessible label |
 | Badge | `badge::badge` | outline or accent (a hint for the moment, such as what a drop does); an optional icon; attention (warning outline and icon) |
 | Note under a row | a setting row's own note in its text column; a page's notes in `message::notes` below the row | plain secondary text or messages; the row of the notes shows only while they say something |
@@ -36,7 +39,7 @@ The look, with its colors, sizes and components, is in `crates/ui`. The building
 | Fields | `fields::framed`, `fields::boxed`, `fields::search`, `fields::password`, `fields::drop_down`, `fields::searched_drop_down` | an entry, a number, a search, a password and a drop-down of GTK in the frame of the library. `fields::labeled` puts the label above one for a form |
 | Tabs | `sway_things_ui::tabs`, `tabs::with_actions` | with buttons for the tab shown, `with_actions`: the buttons at the end of the row of tabs, below the tabs at the start when the row is too narrow (a `RowLayout` with `set_below_at_start`) |
 | Text to copy | `CopyBlock` | command or line; the welcome screen keeps its labeled _Copy_; `copy_block::install_command` for the command that installs packages |
-| Open in Editor | `editor::button` | opens a file at a line in the user's editor; a failure goes to the problem banner |
+| Open in Editor | `editor::button` | opens a file at a line in the user's editor; a failure goes to the banner for problems |
 | Code view | `sway_things_ui::Code` | a file or what a program printed, with the path on the edge and the copy button in the corner; `copy_block::copy_names` names the button |
 | Pickers | `pickers::ColorPick`, `pickers::FontPick`, `pickers::date_picker`, `pickers::time` | those of the library with their names, the ready colors and the color from the screen. Showing the value again that a picker already has does nothing, so a drag isn't disturbed |
 | Question | `dialog::confirm`, `dialog::is_confirmed`, `dialog::tell` | over the window of a widget, with the weight of the answer |
@@ -44,11 +47,10 @@ The look, with its colors, sizes and components, is in `crates/ui`. The building
 | Text with verbatim parts | `text::wrapped`, `text::dim`, `verbatim::label`, `verbatim::set`, `list::set_rich_hint` | a `Rich` text from `trf_rich`, `tr_rich` or `Text::rich`: paths, commands and variable names in monospace, set as Pango attributes on plain text, never as markup. Every message, `dialog::text`, `Placeholder` and the notes of setting rows take one |
 
 A setting row's reset, _This machine only_ and ⋮ are small flat buttons (square, 12 px icons) on the title's line, shown
-only when they apply; the line is 28 px tall without them, so nothing moves when they appear and the control ends at the
-row's edge.
+only when they apply; the line is 28 px tall without them, so nothing moves when they fade in (`fades_in`) and the
+control ends at the row's edge.
 
-The page header and footer, setting row, grouped row, slider with its default mark and the toast are widgets of their
-own.
+The page header and footer, setting row, grouped row and slider with its default mark are widgets of their own.
 
 ## Controls that wait
 
@@ -87,8 +89,10 @@ A control changes its shape instead of being swapped for another one. All of the
   memory. Only its length is read. When the eye opens, the dots fade out and the letters fade in. `set_needed` shows a
   small ring for each character that is still missing, exactly where its dot will be. The page says it in words too, as
   screen readers don't hear the rings. While the letters show, the rings come right after them.
-- **What opens below the visible area** (`Unfold`, so sections and messages too): the area scrolls along until all of it
-  shows, with what it belongs to always in view. If that is out of view, the area stays where the user is.
+- **What folds** (`Folding`): the chevron turns while the content unfolds. Where a link or a choice of the user leads
+  into it, `set_open_at_once` opens it without a movement.
+- **What opens below the visible area** (`Unfold`, so sections, groups and messages too): the area scrolls along until
+  all of it shows, with what it belongs to always in view. If that is out of view, the area stays where the user is.
 - **Everything to type in** (`Field`): once it has the focus, an outline closes around it. Texts, numbers, passwords,
   searches, times and names share it. While what is typed is wrong, the outline goes around the red edge.
 - **Enter in a field** takes what was typed: the outline opens again and the cursor goes. The focus stays, so Tab goes
@@ -212,7 +216,6 @@ The accent's ink (`--st-ink`) is the accent made readable on the background.
 | --- | --- | --- |
 | Inline | `message::new`, `message::wrap` (a label of its own), `message::line` (with buttons) | the sign and the text, 8 px apart, no frame. `message::show_as` and `message::set_kind` switch the kind, for a hint that turns into an error |
 | Framed on a page | `message::framed`, `message::fill`, `message::command` (a text and a command to copy) | a neutral frame (the look's border), 12 px apart |
-| Banner above the page | `message::banner` | the sign, the text and the buttons across the top of the page: the problem (Error), the include status (Info), the safety net (Warning), the reload (Info) |
 
 Every placement shares one anatomy: the sign sits on the first line of the text, also when the text wraps; the content
 follows in `message::blocks`; buttons end the message, centered on it (`message::add_button`), and a tip ends with ✕.

@@ -398,9 +398,9 @@ pub(crate) fn check_apps_screen(screenshots: Option<&Path>, scheme: &str) -> Out
     let content = window
         .content()
         .ok_or_else(|| "  no content pane".to_owned())?;
-    for more in all::<gtk::Expander>(&content) {
+    for more in all::<sway_things_ui::Folding>(&content) {
         if more.has_css_class("st-autostart-more") {
-            more.set_expanded(true);
+            more.set_open(true);
         }
     }
     let mut problems = String::new();

@@ -73,10 +73,7 @@ pub(crate) fn check_group_row() -> Outcome {
     )?;
     ensure(!group.is_expanded(), "the group starts expanded")?;
     ensure(
-        group
-            .members()
-            .iter()
-            .all(|member| member.parent().is_some_and(|item| !item.is_visible())),
+        group.members().iter().all(|member| !member.is_mapped()),
         "a collapsed group shows its members",
     )?;
     let expected = fixture
@@ -139,52 +136,30 @@ pub(crate) fn check_group_row() -> Outcome {
     Ok(())
 }
 
-/// The group row takes the focus, and `Enter` and `Space` expand and collapse it; its accessible
-/// state follows.
+/// The group row takes the focus, and `Enter` and `Space` expand and collapse it.
 pub(crate) fn check_group_keyboard() -> Outcome {
     let fixture = fixture(SWAYFX, STORED, USERS, true)?;
     let window = open(&fixture, Page::Windows)?;
     let group = group(&window, "windows.focused")?;
-    let item = group.item();
+    let button = group.button();
     ensure(
-        item.is_focusable() && item.grab_focus(),
+        button.is_focusable() && button.grab_focus(),
         "the group row can't take the focus",
     )?;
-    let keys = item
-        .observe_controllers()
-        .into_iter()
-        .filter_map(Result::ok)
-        .find_map(|controller| controller.downcast::<gtk::EventControllerKey>().ok())
-        .ok_or_else(|| "  the group row doesn't listen to keys".to_owned())?;
-    let press = |key: gtk::gdk::Key| -> bool {
-        use gtk::glib::translate::IntoGlib as _;
-        keys.emit_by_name::<bool>(
-            "key-pressed",
-            &[&key.into_glib(), &0u32, &gtk::gdk::ModifierType::empty()],
-        )
+    // `activate` is what Enter and Space do on the focused button, which clicks a moment later.
+    // Members that are folded away can't be reached.
+    let turns = |expanded: bool| {
+        button.activate();
+        run_until(Duration::from_secs(2), || {
+            group.is_expanded() == expanded
+                && group
+                    .members()
+                    .iter()
+                    .all(|member| member.is_mapped() == expanded)
+        })
     };
-    let members_shown = || {
-        group
-            .members()
-            .iter()
-            .all(|member| member.parent().is_some_and(|item| item.is_visible()))
-    };
-    ensure(
-        press(gtk::gdk::Key::Return) && group.is_expanded() && members_shown(),
-        "Enter doesn't expand the group",
-    )?;
-    ensure(
-        press(gtk::gdk::Key::space) && !group.is_expanded() && !members_shown(),
-        "Space doesn't collapse the group",
-    )?;
-    ensure(
-        press(gtk::gdk::Key::KP_Enter) && group.is_expanded(),
-        "Enter on the keypad doesn't expand the group",
-    )?;
-    ensure(
-        !press(gtk::gdk::Key::a) && group.is_expanded(),
-        "another key toggles the group",
-    )?;
+    ensure(turns(true), "Enter doesn't expand the group")?;
+    ensure(turns(false), "Enter doesn't collapse the group")?;
     window.destroy();
     Ok(())
 }

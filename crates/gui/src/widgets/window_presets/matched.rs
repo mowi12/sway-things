@@ -24,7 +24,7 @@ use sway_things_core::theme::palette;
 use super::{Step, drawing, select, snapshot, value};
 use crate::i18n::{msg, tr};
 use crate::model::Model;
-use crate::widgets::toast::Toast;
+use crate::widgets::note::{Note, not_while_risky};
 use crate::widgets::wallpaper::{palette_of, pictures_shown};
 
 /// How many colors are offered at most.
@@ -47,12 +47,12 @@ pub(super) struct Matched {
     reading: Cell<u64>,
     model: Model,
     before: Rc<RefCell<Option<Step>>>,
-    toast: Toast,
+    note: Note,
 }
 
 impl Matched {
-    /// The part, applied through `model`; `before` and `toast` are the presets', for _Undo_.
-    pub(super) fn new(model: &Model, before: Rc<RefCell<Option<Step>>>, toast: Toast) -> Rc<Self> {
+    /// The part, applied through `model`; `before` and `note` are the presets', for _Undo_.
+    pub(super) fn new(model: &Model, before: Rc<RefCell<Option<Step>>>, note: Note) -> Rc<Self> {
         let root = gtk::Box::new(gtk::Orientation::Vertical, 6);
         root.add_css_class("st-window-match");
         let head = gtk::Box::new(gtk::Orientation::Horizontal, 8);
@@ -83,6 +83,7 @@ impl Matched {
         empty.set_visible(false);
         root.append(&head);
         root.append(&flow);
+        not_while_risky(model, &flow);
         root.append(&empty);
         let matched = Rc::new(Self {
             root,
@@ -94,7 +95,7 @@ impl Matched {
             reading: Cell::new(0),
             model: model.clone(),
             before,
-            toast,
+            note,
         });
         let weak = Rc::downgrade(&matched);
         matched.displays.connect_selected_notify(move |_| {
@@ -234,7 +235,7 @@ impl Matched {
             for (key, value) in palette::focused_values(color) {
                 matched.model.set(key, None, value);
             }
-            matched.toast.show(tr(msg!(
+            matched.note.show(tr(msg!(
                 "Applied a color of the wallpaper to the focused window"
             )));
         });
