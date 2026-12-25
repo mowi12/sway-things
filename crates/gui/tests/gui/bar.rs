@@ -1729,17 +1729,21 @@ fn check_bar_rows() -> Outcome {
         .ok_or_else(|| "  the page doesn't scroll".to_owned())?;
     let end = scroller.vadjustment();
     end.set_value(end.upper());
-    settle(&window)?;
-    let preview = all::<gtk::Box>(view.upcast_ref())
-        .into_iter()
-        .find(|widget| widget.has_css_class("st-bar-preview"))
-        .and_then(|preview| preview.compute_bounds(&scroller))
-        .ok_or_else(|| "  no preview".to_owned())?;
+    let place = || {
+        all::<gtk::Box>(view.upcast_ref())
+            .into_iter()
+            .find(|widget| widget.has_css_class("st-bar-preview"))
+            .and_then(|preview| preview.compute_bounds(&scroller))
+            .map(|bounds| bounds.y())
+    };
     ensure(
-        end.value() > 200.0 && (0.0..40.0).contains(&preview.y()),
+        end.value() > 200.0
+            && run_until(Duration::from_secs(5), || {
+                place().is_some_and(|y| (0.0..40.0).contains(&y))
+            }),
         &format!(
-            "  the preview is at {} with the page scrolled by {}",
-            preview.y(),
+            "  the preview is at {:?} with the page scrolled by {}",
+            place(),
             end.value()
         ),
     )?;

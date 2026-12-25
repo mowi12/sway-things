@@ -170,8 +170,8 @@ pub enum Card {
     Compact,
 }
 
-/// Makes `widget` a card: framed with the theme's border and 10 px corners, its title (if any)
-/// in GTK's heading style.
+/// Makes `widget` a card: a surface of its own with 10 px corners, its title (if any)
+/// a heading.
 pub fn card(widget: &impl IsA<gtk::Widget>, look: Card) {
     widget.add_css_class("st-card");
     if look == Card::Compact {

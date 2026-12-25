@@ -605,15 +605,6 @@ st-page list.st-shortcut-list > row.st-shortcut-item {
   padding: 12px 16px;
 }
 
-/* The ↶ button keeps the row as high as the others. */
-.st-shortcut-row > button.circular,
-.st-gesture-row > button.circular {
-  min-width: 26px;
-  min-height: 26px;
-  padding: 0;
-  margin: -2px 0;
-}
-
 .st-shortcut-command {
   font-family: monospace;
   font-size: 0.95em;
@@ -680,10 +671,6 @@ button.st-shortcut-capture.st-capturing {
 
 .st-shortcut-buttons {
   margin-top: 8px;
-}
-
-button.st-capture-keys {
-  font-weight: bold;
 }
 
 /* Apps & Autostart: the apps in the drop-downs, the notes below a row (only when something goes
