@@ -516,7 +516,7 @@ tooltip > box > .st-tip.st-appear {
 }
 
 .st-ui .st-item.st-found {
-  animation: st-found 1800ms ease-out;
+  animation: st-found var(--st-found) ease-out;
 }
 
 /* A button with one emoji */

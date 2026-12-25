@@ -126,11 +126,7 @@ pub(super) fn provider_for(widget: &impl IsA<gtk::Widget>) -> gtk::CssProvider {
         provider.stop_signal_emission_by_name("parsing-error");
     });
     if let Some(display) = gtk::gdk::Display::default() {
-        gtk::style_context_add_provider_for_display(
-            &display,
-            &provider,
-            gtk::STYLE_PROVIDER_PRIORITY_USER + 2,
-        );
+        gtk::style_context_add_provider_for_display(&display, &provider, crate::style::USERS_BAR);
     }
     let removed = provider.clone();
     widget.as_ref().connect_destroy(move |_| {

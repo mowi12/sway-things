@@ -48,8 +48,7 @@ pub fn copy_button(names: Names, copy: impl Fn(&gtk::Button) + 'static) -> gtk::
     let timer = std::rc::Rc::new(timer);
     button.connect_clicked(move |button| {
         copy(button);
-        let time = motion::STATE.mul_f64(motion::slowdown());
-        stack.set_transition_duration(u32::try_from(time.as_millis()).unwrap_or(0));
+        stack.set_transition_duration(motion::milliseconds(motion::STATE));
         stack.set_visible_child(&tick);
         tick.draw(true);
         name(button, &names.copied);

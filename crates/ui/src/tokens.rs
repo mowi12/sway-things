@@ -6,7 +6,6 @@
 //! The stylesheet uses nothing else, so light, dark, high contrast and the accent change only
 //! this block. Values reach CSS as numbers and [`Rgb`] colors, never as text from outside.
 
-use std::fmt::Write as _;
 use std::time::Duration;
 
 use sway_things_core::command::Color;
@@ -257,7 +256,8 @@ impl Colors {
             dim: readable(
                 over(card, if high { 0.85 } else { 0.66 }),
                 &surfaces,
-                minimum,
+                // Room for thin strokes, which are drawn paler than their color.
+                minimum + 0.5,
             ),
             line: over(card, if high { 0.60 } else { 0.10 }),
             edge: over(card, if high { 0.75 } else { 0.18 }),
@@ -349,6 +349,7 @@ pub fn css(wishes: Wishes, selector: &str) -> String {
         ("state", motion::STATE),
         ("lead", motion::LEAD),
         ("move", motion::MOVE),
+        ("found", motion::FOUND),
     ] {
         put(name, milliseconds(duration));
     }
@@ -357,11 +358,7 @@ pub fn css(wishes: Wishes, selector: &str) -> String {
 }
 
 fn milliseconds(duration: Duration) -> String {
-    let mut text = String::new();
-    let slowed = duration.mul_f64(motion::slowdown());
-    // Writing to a string can't fail.
-    write!(text, "{}ms", slowed.as_millis()).unwrap_or_default();
-    text
+    format!("{}ms", motion::milliseconds(duration))
 }
 
 #[cfg(test)]

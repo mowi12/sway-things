@@ -94,7 +94,7 @@ pub(super) fn about_section(model: &Model, body: &gtk::Box, services: &Services)
             }
         });
     });
-    let links = gtk::Box::new(gtk::Orientation::Horizontal, 12);
+    let links = gtk::Box::new(gtk::Orientation::Horizontal, 0);
     links.set_halign(gtk::Align::Center);
     links.add_css_class("st-about-links");
     for (label, icon, uri) in PROJECT_LINKS {

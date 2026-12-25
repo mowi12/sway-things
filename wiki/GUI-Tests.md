@@ -189,10 +189,11 @@ measurement's lines.
 - Reload: a change of a setting for the config only shows the reload banner with the count, a change for the next login
   doesn't add to it, and the reload saves the generated file, sends `reload` and hides the banner; the page with the
   banner is checked for contrast in light and dark.
-- Theme: the accent stylesheet carries the stored focus color, follows a change of it and is empty once
-  `app.accent_source` asks for the theme's accent. Apps Look & Feel, with GSettings in memory: a theme set with another
-  tool shows in its row as GSettings', _Dark_ goes to `color-scheme` as `prefer-dark` and a reset resets the key, and a
-  font row shows the stored font in a button.
+- Theme: the look carries the stored focus color, follows a change of it and takes its own blue once `app.accent_source`
+  asks for it. It follows what GTK knows of dark and of more contrast, and a new window has it too. A `gtk.css` that
+  paints everything red and blue changes not one pixel. Apps Look & Feel, with GSettings in memory: a theme set with
+  another tool shows in its row as GSettings', _Dark_ goes to `color-scheme` as `prefer-dark` and a reset resets the
+  key, and a font row shows the stored font in a button.
 - Bar: with Waybar the page says the bar in words and shows three lanes in Waybar's default layout; Alt+↓ moves a row
   within its lane and keeps the focus on it, Alt+→ to the next lane, Ctrl+Z takes the move back, the ⋯ menu and a drop
   move rows too, Delete removes one and the note's _Undo_ brings it back; the picker's search finds an item and Enter

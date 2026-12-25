@@ -13,8 +13,8 @@ takes over and rewrites the config.
 > mainstream desktop, and it respects a hand-written config completely.
 
 "Feels like GNOME Settings or macOS System Settings" refers to the **structure and behavior** (sidebar of pages, search,
-instant apply, safety net), **not the look**. Sway Things follows the user's GTK theme and uses the sway focus color as
-its accent.
+instant apply, safety net), **not the look**. Sway Things has a look of its own and uses the sway focus color as its
+accent.
 
 ## Target users
 

@@ -13,11 +13,12 @@ use sway_things_core::outputs::{SCALE, layout};
 use sway_things_core::registry::Value;
 use sway_things_core::sway_outputs::Rect;
 
+use sway_things_ui::motion;
+
 use super::geometry::{percent, scale_for_grip, scale_with_grip, take_slot};
 use super::labels::tile_labels;
 use super::{
-    Canvas, DRAG_START, Drag, ESCAPES, Layout, Placed, SETTLING, SLIDE, SNAP_DISTANCE, Tile,
-    UNDO_STEPS,
+    Canvas, DRAG_START, Drag, ESCAPES, Layout, Placed, SETTLING, SNAP_DISTANCE, Tile, UNDO_STEPS,
 };
 use crate::i18n::{msg, tr};
 
@@ -405,7 +406,7 @@ impl Canvas {
                 .slide
                 .borrow()
                 .as_ref()
-                .is_none_or(|(_, since)| since.elapsed() >= SLIDE);
+                .is_none_or(|(_, since)| since.elapsed() >= motion::LEAD);
             if done {
                 imp.slide.replace(None);
                 glib::ControlFlow::Break
@@ -424,7 +425,7 @@ impl Canvas {
         let Some(start) = from.get(identifier) else {
             return target;
         };
-        let t = (since.elapsed().as_secs_f64() / SLIDE.as_secs_f64()).min(1.0);
+        let t = (since.elapsed().as_secs_f64() / motion::LEAD.as_secs_f64()).min(1.0);
         // Ease out: fast at first, gently at the end.
         let eased = 1.0 - (1.0 - t).powi(3);
         let lerp = |a: f64, b: f64| a + (b - a) * eased;

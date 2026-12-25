@@ -21,6 +21,7 @@ gtk4-layer-shell.workspace = true
 pangocairo.workspace = true
 serde_json.workspace = true
 sway-things-core = { path = "../core" }
+sway-things-ui = { path = "../ui" }
 
 [build-dependencies]
 glib-build-tools.workspace = true
@@ -28,7 +29,6 @@ glib-build-tools.workspace = true
 [dev-dependencies]
 async-io.workspace = true
 sway-things-core = { path = "../core", features = ["test-support"] }
-sway-things-ui = { path = "../ui" }
 tempfile.workspace = true
 zbus.workspace = true
 

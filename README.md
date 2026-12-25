@@ -92,8 +92,8 @@ Sway Things covers it all in one window:
   keyboard layout, revert after 15 seconds unless you press _Keep_.
 - **Transparent.** See every file the app generates and which of your own config lines conflict with a setting. Reset
   any setting to its default.
-- **Made for sway.** Built for sway and SwayFX, not ported from another desktop. It follows your GTK theme, light or
-  dark, and its accent color is your sway focus color.
+- **Made for sway.** Built for sway and SwayFX, not ported from another desktop. It is light or dark like your other
+  apps, and its accent color is your sway focus color.
 - **No root, no daemon.** It runs as your user. System changes go through polkit. Nothing keeps running in the
   background.
 - **Shareable.** One settings file for your dotfiles, with optional per-machine overrides.

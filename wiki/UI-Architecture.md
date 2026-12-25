@@ -3,7 +3,7 @@
 > Part of the [architecture](Architecture.md). How the GTK app is built: the window, pages built from the registry, the
 > custom pages, and translations. The behavior it implements is in the [UX Concept](UX-Concept.md).
 
-- Plain **gtk4-rs**. No libadwaita, because it overrides the user's GTK theme. No Relm4, because standard rows are
+- Plain **gtk4-rs**. No libadwaita, because the app has components of its own. No Relm4, because standard rows are
   generated from the registry anyway, and custom widgets need plain gtk-rs.
 - `GtkApplication` with app_id **`io.github.mowi12.SwayThings`**, unique on the session bus: starting
   `sway-things-gui [<link>]` again hands the command line to the running instance (`HANDLES_COMMAND_LINE`), which opens
@@ -111,10 +111,10 @@
   (`sway-things-gui: changed: part <name>, M µs`, inside an emission before its lines); the Wallpaper page does so for
   the stages of its refresh and of the line of what the edited output shows, the Bar page for the stylesheets, the
   current look and the small bars of the looks and for the stylesheets and the items of the preview, and `theme.rs` for
-  loading the accent stylesheet. Every step whose name ends in `load` loads a stylesheet, so the emissions that restyle
-  the whole window can be told from the rest. In every build, `SWAY_THINGS_LOG_STALLS=<ms>` (50 if the value isn't a
-  number) starts a timer of high priority that ticks every 5 ms; a tick that comes that much later writes to stderr how
-  long the main context was blocked and which operation of the model's queue was in progress
+  loading the stylesheet of the look. Every step whose name ends in `load` loads a stylesheet, so the emissions that
+  restyle the whole window can be told from the rest. In every build, `SWAY_THINGS_LOG_STALLS=<ms>` (50 if the value
+  isn't a number) starts a timer of high priority that ticks every 5 ms; a tick that comes that much later writes to
+  stderr how long the main context was blocked and which operation of the model's queue was in progress
   (`sway-things-gui: main context blocked for M ms at T s, while Persist was in progress`; `stalls.rs`). An operation
   that awaits work elsewhere is named too, so the name is a hint, not the cause. Until the main window painted its first
   frame, the line ends in `before the window's first frame` instead: GTK builds, lays out and draws the whole window
@@ -156,27 +156,28 @@
   belongs to that page, and its callbacks don't run while another page is shown. The page is noted as stale, and when it
   is shown again (`Model::showing`), only its callbacks run, once, as for a change of anything. What isn't built for a
   page (the window, the sidebar, dialogs, a page built outside a window) follows every `changed`.
-- Our own CSS (`crates/gui/src/style.css`) covers structure only. Colors come from the GTK theme. Secondary text uses
-  `.st-dim` (opacity 0.75) instead of the theme's `.dim-label` (0.55), which stays below 4.5:1 in GTK's own theme. The
-  foundations, the shared components and their helpers, and the construction kits of dialogs, item rows, cards and
-  display stages are in [UI Components](UI-Components.md). The [Component Gallery](UI-Gallery.md) shows those of
-  `crates/ui`.
-- States that carry meaning (a display that is off on the canvas) are in `crates/gui/src/style-states.css`, loaded above
-  the user's own `gtk.css` (`STYLE_PROVIDER_PRIORITY_USER + 1`), which otherwise styles every button alike.
-- Icons the themes don't have (the globe, code brackets and bug of the project links) are Lucide's, as symbolic SVGs in
-  `crates/gui/resources/` that GTK recolors with the text color. `build.rs` compiles them into a GResource bundle in the
-  binary, which `icons::register` adds to the icon theme at startup, so nothing extra is installed.
+- **Stylesheets:** the look's own, with its tokens and components, comes from `crates/ui`. What only the app's pages
+  have is in `crates/gui/src/style.css`, with every color from a token (`var(--st-…)`). GTK lets a later layer win over
+  a more specific rule, so the layers have an order (`style.rs`): the look above the user's `gtk.css`, the pages above
+  the look (`PAGES`), then the bar's previews (`PREVIEWS`), which look like Waybar, and the user's own bar styles in
+  them (`USERS_BAR`). The foundations, the shared components and their helpers, and the construction kits of dialogs,
+  item rows, cards and display stages are in [UI Components](UI-Components.md). The [Component Gallery](UI-Gallery.md)
+  shows those of `crates/ui`.
+- The icons of the sidebar's groups and those the themes don't have (the globe, code brackets and bug of the project
+  links) are Lucide's, as symbolic SVGs in `crates/gui/resources/` that GTK recolors with the text color. `build.rs`
+  compiles them into a GResource bundle in the binary, which `icons::register` adds to the icon theme at startup, so
+  nothing extra is installed. The gallery reads the same files.
 - **Theming** (`crates/gui/src/theme.rs`): the accent is the `windows.focused.child_border` value a row shows (stored,
-  else the user's config line, else sway's `#285577`). GTK's own theme compiles its accent into literal colors, so a
-  generated stylesheet above the app's own colors the accented parts (checked switches and check buttons, slider fills,
-  selections, suggested actions, focus rings, links) and sets the theme's named accent colors. Fills get the exact color
-  with black or white text, whichever contrasts more; where the accent is drawn on the window background it is shifted
-  in lightness until it reaches 4.5:1 there. The stylesheet is rebuilt when the color, `app.accent_source` or the
-  light/dark style changes; with `app.accent_source = "theme"` it is empty. GTK 4.20 and newer follow the desktop's
-  light/dark preference; before 4.20 the app reads `org.freedesktop.appearance color-scheme` from the XDG Settings
-  portal through the core's `environment::portals::appearance` (zbus) and follows its changes. The WCAG math (luminance,
-  contrast ratio, text on a fill, a color made readable on a background) lives in `crates/core/src/theme.rs`, shared
-  with the GUI's contrast check.
+  else the user's config line, else sway's `#285577`), or the look's own blue with `app.accent_source = "theme"`. The
+  accent, dark or light and more contrast are the wishes (`tokens::Wishes`) that the library computes every color from.
+  Fills get the exact accent with black or white text, whichever contrasts more; where it is drawn on a background it is
+  shifted in lightness until it reaches 4.5:1 there. The stylesheet is rebuilt when a wish changes. The app sets GTK's
+  theme to its built-in one, so the parts without a style of their own look the same everywhere, and a base rule of the
+  library takes away what the user's `gtk.css` paints. The fonts still come through. GTK 4.20 and newer tell whether the
+  desktop wants dark and more contrast; before 4.20 the app reads `color-scheme` and `contrast` of
+  `org.freedesktop.appearance` from the XDG Settings portal through the core's `environment::portals::appearance` (zbus)
+  and follows their changes. The WCAG math (luminance, contrast ratio, text on a fill, a color made readable on a
+  background) lives in `crates/core/src/theme.rs`, shared with the GUI's contrast check.
 - **No page reaches for the window**: a widget never downcasts `root()` to the window. What a page needs comes with its
   constructor (the model, the `Services`), and what it asks of the window goes through the window's actions:
   `win.show-generated` (`widgets::show_generated`) and `win.open-link` (`widgets::open_link`). So the widgets depend on

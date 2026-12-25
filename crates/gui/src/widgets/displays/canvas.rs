@@ -70,8 +70,6 @@ const GUIDE_WIDTH: f64 = 2.0;
 const SLOT_WIDTH: f64 = 4.0;
 /// How big the grip in the corner of a tile is, in pixels.
 const GRIP: i32 = 14;
-/// How long the tiles slide to their new places after a drop.
-const SLIDE: Duration = Duration::from_millis(200);
 
 /// An output on the canvas.
 #[derive(Debug, Clone)]

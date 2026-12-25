@@ -202,7 +202,7 @@ impl Window {
         self.build_actions();
         self.build_safety_net(model);
         self.build_reload(model);
-        crate::theme::follow_accent(self, model);
+        crate::theme::follow(model);
 
         imp.welcome.set_model(model);
         imp.welcome.connect_look_around(glib::clone!(
@@ -240,7 +240,6 @@ impl Window {
         let imp = self.imp();
         self.build_back();
         let content = gtk::Box::new(gtk::Orientation::Vertical, 0);
-        content.add_css_class("view");
         content.set_hexpand(true);
         content.append(&imp.back_bar);
         content.append(&imp.back_line);

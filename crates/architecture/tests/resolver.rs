@@ -1222,3 +1222,93 @@ fn a_use_of_a_static_runs_its_initializer() -> Result {
     );
     Ok(())
 }
+
+#[test]
+fn a_control_of_gtk_that_has_a_component_is_found_once_per_module() -> Result {
+    let ui = unit(
+        "ui",
+        Some("sway_things_ui"),
+        &[("lib.rs", "fn f() { gtk::Switch::new(); }")],
+    );
+    let gui = unit(
+        "gui",
+        None,
+        &[
+            (
+                "lib.rs",
+                "mod made; mod held; mod grouped; mod in_macro; mod fine;",
+            ),
+            (
+                "made.rs",
+                "fn f() { gtk::Switch::new(); gtk::Switch::new(); gtk::SearchEntry::new(); }",
+            ),
+            // A component has the entry inside, so its type may be named.
+            (
+                "held.rs",
+                "struct S { bar: gtk::ProgressBar, entry: gtk::SearchEntry }",
+            ),
+            ("grouped.rs", "use gtk::{Label, Spinner};"),
+            (
+                "in_macro.rs",
+                "fn f() { vec![gtk::Scale::new(), gtk::Label::new()]; }",
+            ),
+            (
+                "fine.rs",
+                "fn f() { gtk::Button::new(); sway_things_ui::Switch::new(); }\n#[cfg(test)]\nfn t() { gtk::Switch::new(); }",
+            ),
+        ],
+    );
+    let graph = Graph::build(&[ui, gui])?;
+    let mut reported = violations(rules::gtk_controls(&graph));
+    reported.sort();
+    assert_eq!(
+        reported,
+        [
+            found(rules::COMPONENTS, "gui::grouped", "gtk::Spinner"),
+            found(rules::COMPONENTS, "gui::held", "gtk::ProgressBar"),
+            found(rules::COMPONENTS, "gui::in_macro", "gtk::Scale"),
+            found(rules::COMPONENTS, "gui::made", "gtk::SearchEntry"),
+            found(rules::COMPONENTS, "gui::made", "gtk::Switch"),
+        ]
+    );
+    Ok(())
+}
+
+#[test]
+fn how_long_something_moves_is_said_only_in_the_motion_module() -> Result {
+    let ui = unit(
+        "ui",
+        Some("sway_things_ui"),
+        &[
+            ("lib.rs", "pub mod motion; mod part;"),
+            (
+                "motion.rs",
+                "fn f() { stack.set_transition_duration(150); }",
+            ),
+            (
+                "part.rs",
+                "fn f() { stack.set_transition_duration(150); stack.set_transition_duration(time); }",
+            ),
+        ],
+    );
+    let graph = Graph::build(&[ui])?;
+    let sheet = "/* takes 1s\n   or 2s */ a { transition: color 150ms; }\n\
+                 b { transition: color var(--st-state), top 1.5s; color: #1555ms; width: 20px; }\n\
+                 .st-2s { animation: st-8s var(--st-move); }";
+    let sheets = [("page.css".to_owned(), sheet.to_owned())];
+    let all = rules::durations(&graph, &sheets);
+    let lines: Vec<&str> = all.iter().map(|one| one.location.as_str()).collect();
+    assert_eq!(
+        lines,
+        ["crates/ui/src/part.rs:1", "page.css:2", "page.css:3"]
+    );
+    assert_eq!(
+        violations(all),
+        [
+            found(rules::MOTION, "page.css", "1.5s"),
+            found(rules::MOTION, "page.css", "150ms"),
+            found(rules::MOTION, "ui::part", "set_transition_duration"),
+        ]
+    );
+    Ok(())
+}

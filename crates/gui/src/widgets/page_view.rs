@@ -372,7 +372,7 @@ impl PageView {
                 (
                     section.id.clone(),
                     section.header.clone(),
-                    section.body.get_visible(),
+                    section.expanded.get(),
                 )
             })
             .collect()
@@ -424,9 +424,9 @@ impl PageView {
         // A collapsed section counts as shown: pointing to the row opens it.
         let sections = self.imp().sections.borrow();
         let collapsible = |widget: &gtk::Widget| {
-            sections
-                .iter()
-                .any(|section| section.body.upcast_ref::<gtk::Widget>() == widget)
+            sections.iter().any(|section| {
+                section.offered.get() && section.body.upcast_ref::<gtk::Widget>() == widget
+            })
         };
         let mut widget = Some(start);
         while let Some(shown) = widget {
@@ -790,7 +790,7 @@ pub(super) fn follow_daemon(sections: &[Section], shown: Option<&ShowDaemon>) {
     };
     let mako = ui_state::section_id(msg!("mako").msgid());
     let swaync = ui_state::section_id("swaync");
-    let parts: Vec<(Daemon, gtk::Button, gtk::Box)> = sections
+    let parts: Vec<(Daemon, Section)> = sections
         .iter()
         .filter_map(|section| {
             let daemon = if section.id == mako {
@@ -800,17 +800,15 @@ pub(super) fn follow_daemon(sections: &[Section], shown: Option<&ShowDaemon>) {
             } else {
                 return None;
             };
-            Some((daemon, section.header.clone(), section.body.clone()))
+            Some((daemon, section.clone()))
         })
         .collect();
     shown.replace(Some(Box::new(move |daemon: Option<Daemon>| {
-        for (of, header, body) in &parts {
-            let visible = match daemon {
+        for (of, section) in &parts {
+            section.offer(match daemon {
                 Some(Daemon::Mako | Daemon::Swaync) => daemon == Some(*of),
                 _ => true,
-            };
-            header.set_visible(visible);
-            body.set_visible(visible);
+            });
         }
     })));
 }
@@ -1074,6 +1072,10 @@ pub(crate) struct Section {
     header: gtk::Button,
     chevron: gtk::Image,
     body: gtk::Box,
+    /// Whether it is expanded, also while it isn't offered.
+    expanded: Rc<Cell<bool>>,
+    /// Whether the page has it at the moment.
+    offered: Rc<Cell<bool>>,
 }
 
 impl Section {
@@ -1106,6 +1108,8 @@ impl Section {
             header,
             chevron,
             body,
+            expanded: Rc::default(),
+            offered: Rc::new(Cell::new(true)),
         };
         section.show(!model.is_collapsed(page, &section.id));
         let toggled = section.clone();
@@ -1113,7 +1117,7 @@ impl Section {
             #[weak]
             model,
             move |_| {
-                let expanded = !toggled.body.get_visible();
+                let expanded = !toggled.expanded.get();
                 toggled.show(expanded);
                 model.set_collapsed(page, &toggled.id, !expanded);
             }
@@ -1123,7 +1127,8 @@ impl Section {
 
     /// Shows the body if `expanded`, otherwise only the header.
     fn show(&self, expanded: bool) {
-        self.body.set_visible(expanded);
+        self.expanded.set(expanded);
+        self.body.set_visible(expanded && self.offered.get());
         self.chevron.set_icon_name(Some(if expanded {
             "pan-down-symbolic"
         } else {
@@ -1131,5 +1136,12 @@ impl Section {
         }));
         self.header
             .update_state(&[gtk::accessible::State::Expanded(Some(expanded))]);
+    }
+
+    /// Puts it on the page if `offered`, as expanded as it was, or takes it away.
+    fn offer(&self, offered: bool) {
+        self.offered.set(offered);
+        self.header.set_visible(offered);
+        self.body.set_visible(offered && self.expanded.get());
     }
 }

@@ -4,8 +4,29 @@
 //! The crates of the workspace that the architecture tests read.
 
 use std::path::Path;
+use std::{fs, io};
 
 use crate::graph::{Files, Unit};
+
+/// The stylesheets of the UI library and the app, each with its path from `root`.
+///
+/// # Errors
+///
+/// If a directory or a file can't be read.
+pub fn stylesheets(root: &Path) -> io::Result<Vec<(String, String)>> {
+    let mut sheets = Vec::new();
+    for dir in ["crates/gui/src", "crates/ui/src/css"] {
+        for entry in fs::read_dir(root.join(dir))? {
+            let path = entry?.path();
+            if path.extension().is_some_and(|kind| kind == "css") {
+                let name = path.file_name().unwrap_or_default().to_string_lossy();
+                sheets.push((format!("{dir}/{name}"), fs::read_to_string(&path)?));
+            }
+        }
+    }
+    sheets.sort();
+    Ok(sheets)
+}
 
 /// The UI library, and the gallery as the unit `gallery`, read from the workspace at `root`. They
 /// are a graph of their own: the rules for the code of the app don't count for the gallery.

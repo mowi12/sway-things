@@ -2,15 +2,92 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
-/* Structure only: colors come from the GTK theme. */
+/* What the pages need beside the look of the components (crates/ui/src/css/). Colors, corners and
+   durations are its tokens. */
 
-/* Secondary text. The theme's .dim-label (opacity 0.55) stays below 4.5:1; this level passes in
-   light and dark (checked by crates/gui/tests/gui.rs). */
-.st-dim {
-  opacity: 0.75;
+/* GTK's own controls, where no component of the app stands for them */
+
+.st-ui switch {
+  all: unset;
+  background-color: var(--st-track);
+  border-radius: 999px;
+  transition: background-color var(--st-state);
+}
+
+.st-ui switch:hover {
+  background-color: var(--st-track-hover);
+}
+
+.st-ui switch:checked {
+  background-color: var(--st-fill);
+}
+
+.st-ui switch:checked:hover {
+  background-color: var(--st-fill-hover);
+}
+
+.st-ui switch > slider {
+  all: unset;
+  background-color: var(--st-knob);
+  border-radius: 999px;
+  margin: 3px;
+  min-height: 18px;
+  min-width: 18px;
+}
+
+.st-ui switch:checked > slider {
+  background-color: var(--st-on-fill);
+}
+
+.st-ui switch > image {
+  color: transparent;
+}
+
+.st-ui switch:focus-visible {
+  outline: 2px solid var(--st-ink);
+  outline-offset: 2px;
+}
+
+.st-ui switch:disabled {
+  opacity: 0.45;
+}
+
+.st-ui notebook {
+  background-color: var(--st-card);
+  border: var(--st-border) solid var(--st-edge);
+}
+
+.st-ui notebook > stack {
+  background: none;
+}
+
+.st-ui notebook > header {
+  background: none;
+  border-bottom: 1px solid var(--st-line);
+}
+
+.st-ui notebook > header tab {
+  background: none;
+  border: none;
+  color: var(--st-dim);
+  font-weight: 500;
+  padding: 6px 14px;
+}
+
+.st-ui notebook > header tab:hover {
+  color: var(--st-text);
+}
+
+.st-ui notebook > header tab:checked {
+  box-shadow: inset 0 -3px var(--st-ink);
+  color: var(--st-text);
 }
 
 /* Sidebar */
+st-sidebar {
+  background-color: var(--st-sidebar);
+}
+
 st-sidebar scrolledwindow > viewport > list {
   background: none;
 }
@@ -82,8 +159,9 @@ st-page button.st-section-header.st-first {
 
 /* A framed list, on a page or in a dialog: regular rows, or compact ones for pickers */
 list.st-section {
-  border: 1px solid @borders;
-  border-radius: 10px;
+  background-color: var(--st-card);
+  border: var(--st-border) solid var(--st-edge);
+  border-radius: var(--st-card-radius);
 }
 
 list.st-section > row {
@@ -95,7 +173,7 @@ list.st-section.st-compact > row {
 }
 
 list.st-section > row:not(:last-child) {
-  border-bottom: 1px solid @borders;
+  border-bottom: 1px solid var(--st-line);
 }
 
 /* The project's links below the versions on About & Maintenance. */
@@ -104,26 +182,22 @@ st-page .st-about-copy {
 }
 
 /* The sign of a message and a status icon (widgets/message.rs): the color of its kind, the text
-   beside it in the normal color. The accent as ink on the background: the accent from sway's focus
-   color brings its own (theme.rs), the theme's is mixed toward the text, which lightens it in dark
-   and darkens it in light, so the sign stays above 3:1. */
-@define-color st_accent_ink mix(@theme_selected_bg_color, @theme_fg_color, 0.35);
-
+   beside it in the normal color. */
 image.st-sign.st-info,
 image.st-sign.st-tip {
-  color: @st_accent_ink;
+  color: var(--st-info);
 }
 
 image.st-sign.st-warning {
-  color: @warning_color;
+  color: var(--st-warning);
 }
 
 image.st-sign.st-error {
-  color: @error_color;
+  color: var(--st-error);
 }
 
 image.st-sign.st-success {
-  color: @success_color;
+  color: var(--st-success);
 }
 
 /* The notes below a row (message::notes), in the row's padding */
@@ -141,7 +215,13 @@ image.st-sign.st-success {
 }
 
 st-page .st-about-links {
+  border-spacing: 4px;
   margin-top: 6px;
+}
+
+/* All three fit a third of a laptop screen. */
+st-page .st-about-links button {
+  padding: 4px 10px;
 }
 
 /* A group of settings of one directive: its row, then the members' rows, indented */
@@ -152,11 +232,11 @@ st-page list.st-section > row.st-member {
 /* The row a deep link points to: tinted with the accent at once, fading back. Without animations
    GTK skips the transition. */
 st-page list.st-section > row {
-  transition: background-color 1s ease-out;
+  transition: background-color var(--st-found) ease-out;
 }
 
 st-page list.st-section > row.st-highlight {
-  background-color: alpha(@theme_selected_bg_color, 0.18);
+  background-color: var(--st-selected);
   transition: none;
 }
 
@@ -185,38 +265,39 @@ st-page .st-section-hint {
   margin: 0 4px;
 }
 
-/* A framed message on a page (widgets/message.rs): framed like a section list */
+/* A message on a page (widgets/message.rs): a card like a section list */
 .st-notice {
+  background-color: var(--st-card);
+  border: var(--st-border) solid var(--st-edge);
+  border-radius: var(--st-card-radius);
   padding: 10px 12px;
-  border: 1px solid @borders;
-  border-radius: 10px;
 }
 
-/* A card: framed, 16 px inside; a compact card in a grid or a lane, 10 px inside and tinted */
+/* A card: 16 px inside; a compact card in a grid or a lane, 10 px inside and set off from the card
+   around it */
 .st-card {
-  border: 1px solid @borders;
-  border-radius: 10px;
   padding: 16px;
 }
 
 .st-card.st-compact {
   padding: 10px;
-  background-color: alpha(currentColor, 0.04);
+  background-color: var(--st-control);
 }
 
 /* Wallpaper page */
 
-/* The editor of a collection: framed like a list, its parts apart by lines */
+/* The editor of a collection: a card like a list, its parts apart by lines */
 st-page .st-wallpaper-editor {
-  border: 1px solid @borders;
-  border-radius: 10px;
+  background-color: var(--st-card);
+  border: var(--st-border) solid var(--st-edge);
+  border-radius: var(--st-card-radius);
 }
 
 /* The space the display tiles stand in, as the Displays canvas */
 st-wallpaper-stage {
-  background-color: alpha(currentColor, 0.04);
-  border: 1px solid @borders;
-  border-radius: 10px;
+  background-color: var(--st-sidebar);
+  border: 1px solid var(--st-line);
+  border-radius: var(--st-card-radius);
 }
 
 st-wallpaper-stage > button.st-wallpaper-tile {
@@ -229,7 +310,7 @@ st-wallpaper-stage > button.st-wallpaper-tile {
 
 /* The display whose wallpaper is edited */
 st-wallpaper-stage > button.st-wallpaper-tile.st-editing {
-  border-color: @theme_selected_bg_color;
+  border-color: var(--st-ink);
 }
 
 st-page .st-wallpaper-screen {
@@ -249,8 +330,8 @@ st-display-canvas .st-display-number {
   border-radius: 999px;
   font-size: 0.8em;
   font-weight: bold;
-  background-color: @theme_bg_color;
-  color: @theme_fg_color;
+  background-color: var(--st-overlay);
+  color: var(--st-text);
 }
 
 /* The name on a picture: of the collection on a display tile, or Default; opaque, so the
@@ -260,8 +341,8 @@ st-page .st-wallpaper-badge {
   padding: 2px 8px;
   border-radius: 999px;
   font-size: 0.8em;
-  background-color: @theme_bg_color;
-  color: @theme_fg_color;
+  background-color: var(--st-overlay);
+  color: var(--st-text);
 }
 
 /* Tabs: a notebook framed with the corners of every other box */
@@ -271,18 +352,14 @@ box.st-tabs {
 }
 
 /* Tabs with the buttons of the tab shown (tabs::WithActions): one framed box drawn like a
-   notebook, its row of tabs and buttons in the color of a notebook's header, the pages below */
+   notebook, the pages below its row of tabs and buttons */
 box.st-tabs {
-  border: 1px solid @borders;
-}
-
-box.st-tabs > stack {
-  background-color: @theme_base_color;
+  background-color: var(--st-card);
+  border: var(--st-border) solid var(--st-edge);
 }
 
 .st-tab-bar {
-  background-color: mix(@theme_bg_color, @borders, 0.5);
-  border-bottom: 1px solid @borders;
+  border-bottom: 1px solid var(--st-line);
 }
 
 notebook.st-tab-row,
@@ -314,7 +391,7 @@ st-page .st-wallpaper-swatch {
 }
 
 st-page .st-wallpaper-swatch {
-  border: 1px solid alpha(currentColor, 0.15);
+  border: 1px solid var(--st-edge);
 }
 
 /* The picture behind a collection's first, so it looks like a stack */
@@ -327,8 +404,8 @@ st-page .st-wallpaper-folder {
   margin: 6px;
   padding: 4px;
   border-radius: 999px;
-  background-color: alpha(@theme_bg_color, 0.9);
-  color: @theme_fg_color;
+  background-color: var(--st-overlay);
+  color: var(--st-text);
 }
 
 /* The download mark on the tile of the Sway Things photos */
@@ -351,7 +428,7 @@ st-page .st-wallpaper-grid > flowboxchild {
 st-page .st-wallpaper-grid > flowboxchild:selected {
   background-color: transparent;
   color: inherit;
-  box-shadow: inset 0 0 0 2px @theme_selected_bg_color;
+  box-shadow: inset 0 0 0 2px var(--st-ink);
 }
 
 st-page .st-wallpaper-chips > flowboxchild {
@@ -378,13 +455,14 @@ st-page .st-wallpaper-row {
 }
 
 st-page .st-wallpaper-row:not(:last-child) {
-  border-bottom: 1px solid @borders;
+  border-bottom: 1px solid var(--st-line);
 }
 
 /* Test area of the Mouse & Touchpad page */
 st-test-area {
-  border: 1px solid @borders;
-  border-radius: 10px;
+  background-color: var(--st-card);
+  border: var(--st-border) solid var(--st-edge);
+  border-radius: var(--st-card-radius);
 }
 
 st-test-area .st-test-pad {
@@ -393,7 +471,7 @@ st-test-area .st-test-pad {
 }
 
 st-test-area > scrolledwindow {
-  border-left: 1px solid @borders;
+  border-left: 1px solid var(--st-line);
 }
 
 st-test-area .st-test-lines {
@@ -402,27 +480,22 @@ st-test-area .st-test-lines {
 
 /* Badges under a row's line: an icon and a short text */
 
-/* A badge: outlined, or filled with the accent; one that needs attention has its outline and
-   icon in the theme's warning color, the text in the normal color for contrast */
-.st-badge {
-  font-size: 0.85em;
-  border: 1px solid @borders;
-  border-radius: 999px;
-  padding: 1px 9px 1px 7px;
+/* A badge filled with the accent, and one that needs attention, with a sign in its icon */
+.st-badge.st-accent {
+  background-color: var(--st-fill);
+  color: var(--st-on-fill);
 }
 
-.st-badge.st-accent {
-  border-color: @theme_selected_bg_color;
-  background-color: @theme_selected_bg_color;
-  color: @theme_selected_fg_color;
+.st-badge.st-accent > image {
+  color: inherit;
 }
 
 .st-badge.st-attention {
-  border-color: @warning_color;
+  background-color: var(--st-on-warning);
 }
 
 .st-badge.st-attention > image {
-  color: @warning_color;
+  color: var(--st-warning);
 }
 
 /* The line of the user's config in a row's ⋮ menu */
@@ -447,10 +520,11 @@ st-page .st-page-footer > box > label {
   margin: 12px;
 }
 
-/* A code view: framed monospace text, the copy button in its corner */
+/* A code view: monospace text on a card, the copy button in its corner */
 .st-code {
-  border: 1px solid @borders;
-  border-radius: 10px;
+  background-color: var(--st-card);
+  border: var(--st-border) solid var(--st-edge);
+  border-radius: var(--st-card-radius);
 }
 
 .st-code-copy {
@@ -465,7 +539,7 @@ st-page .st-page-footer > box > label {
 /* Banner above the page */
 .st-banner {
   padding: 10px 16px;
-  border-bottom: 1px solid @borders;
+  border-bottom: 1px solid var(--st-line);
 }
 
 /* Welcome screen while the include line is missing */
@@ -475,26 +549,22 @@ st-welcome .st-welcome-content {
 }
 
 st-welcome .st-include-line {
-  border: 1px solid @borders;
-  border-radius: 8px;
+  background-color: var(--st-card);
+  border: var(--st-border) solid var(--st-edge);
+  border-radius: var(--st-control-radius);
   padding: 10px 12px;
 }
 
 /* A command or line to copy (widgets/copy_block.rs): set off from the text around it */
 .st-copy-block {
-  background-color: alpha(currentColor, 0.06);
-  border: 1px solid alpha(currentColor, 0.12);
-  border-radius: 8px;
+  background-color: var(--st-control);
+  border: var(--st-border) solid var(--st-edge);
+  border-radius: var(--st-control-radius);
   padding: 4px 4px 4px 12px;
 }
 
 .st-copy-block > label {
   padding: 6px 0;
-}
-
-/* The prompt on the block's tint: the dim level of the page would fall below 4.5:1 here. */
-.st-copy-block > label.st-dim {
-  opacity: 0.8;
 }
 
 /* Placeholder for pages that aren't built yet */
@@ -524,9 +594,9 @@ st-placeholder > image {
 
 /* The arrangement of the displays: the outputs as tiles on a canvas */
 st-display-canvas {
-  background-color: alpha(currentColor, 0.04);
-  border: 1px solid @borders;
-  border-radius: 10px;
+  background-color: var(--st-sidebar);
+  border: 1px solid var(--st-line);
+  border-radius: var(--st-card-radius);
 }
 
 st-display-canvas > button.st-display-tile {
@@ -545,13 +615,13 @@ st-display-canvas .st-display-details {
 st-display-canvas > .st-display-grip {
   min-width: 0;
   min-height: 0;
-  border-right: 2px solid alpha(currentColor, 0.55);
-  border-bottom: 2px solid alpha(currentColor, 0.55);
+  border-right: 2px solid var(--st-dim);
+  border-bottom: 2px solid var(--st-dim);
   border-bottom-right-radius: 4px;
 }
 
 st-display-canvas > .st-display-grip:hover {
-  border-color: @theme_selected_bg_color;
+  border-color: var(--st-ink);
 }
 
 /* The map of the Workspaces page, below the placement rows */
@@ -566,14 +636,14 @@ st-display-canvas > .st-display-grip:hover {
 
 /* The guide lines while a display is dragged: the accent, like a selection */
 st-display-canvas > .st-display-guide {
-  background-color: @theme_selected_bg_color;
+  background-color: var(--st-ink);
   min-width: 0;
   min-height: 0;
 }
 
 /* While the numbers are shown on the displays, the tiles are outlined in the accent */
 st-display-canvas.st-identifying > button.st-display-tile {
-  box-shadow: inset 0 0 0 3px @theme_selected_bg_color;
+  box-shadow: inset 0 0 0 3px var(--st-ink);
 }
 
 /* The number shown on a display by "Identify": a window of its own on the overlay layer */
@@ -592,7 +662,23 @@ window.st-identify .st-identify-name {
 }
 
 st-display-canvas.st-identifying > button.st-display-tile.st-off:not(:checked) {
-  box-shadow: inset 0 0 0 3px @theme_selected_bg_color;
+  box-shadow: inset 0 0 0 3px var(--st-ink);
+}
+
+/* An output that is off: parked beside the others, a thin grey outline instead of a fill, also
+   when picked (then the outline is in the accent) */
+st-display-canvas > button.st-display-tile.st-off,
+st-display-canvas > button.st-display-tile.st-off:checked,
+st-display-canvas > button.st-display-tile.st-off:hover {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--st-knob);
+  color: var(--st-text);
+}
+
+/* The picked output: the selection ring, on and off alike */
+st-display-canvas > button.st-display-tile:checked,
+st-display-canvas > button.st-display-tile.st-off:checked {
+  box-shadow: inset 0 0 0 2px var(--st-ink);
 }
 
 /* Keyboard Shortcuts, in the manner of GNOME Settings: a search field, then few groups of one-line
@@ -640,10 +726,10 @@ st-page list.st-shortcut-list > row.st-shortcut-item {
 .st-keycap {
   min-width: 16px;
   padding: 2px 8px 3px;
-  border: 1px solid alpha(currentColor, 0.18);
-  border-radius: 6px;
-  background-color: alpha(currentColor, 0.06);
-  box-shadow: inset 0 -2px alpha(currentColor, 0.12);
+  border: 1px solid var(--st-edge);
+  border-radius: var(--st-small-radius);
+  background-color: var(--st-control);
+  box-shadow: inset 0 -2px var(--st-edge);
   font-size: 0.9em;
   font-weight: bold;
 }
@@ -684,7 +770,7 @@ button.st-shortcut-capture {
 }
 
 button.st-shortcut-capture.st-capturing {
-  box-shadow: inset 0 0 0 2px @theme_selected_bg_color;
+  box-shadow: inset 0 0 0 2px var(--st-ink);
 }
 
 .st-shortcut-capture-hint {
@@ -739,8 +825,8 @@ list.st-compact .st-device-row {
 
 /* The tile an item row starts with */
 .st-icon-tile {
-  border-radius: 8px;
-  background-color: alpha(currentColor, 0.06);
+  border-radius: var(--st-control-radius);
+  background-color: var(--st-control);
 }
 
 /* A part that folds: the chevron at the end of its title instead of GTK's arrow in front */
@@ -806,7 +892,7 @@ st-page .st-bar-preview {
    as they will. */
 st-page .st-bar-backdrop {
   border-radius: 10px;
-  border: 1px solid @borders;
+  border: 1px solid var(--st-line);
   background-color: #1d2430;
   background-image: linear-gradient(160deg, #3a4b63, #1d2430 65%);
 }
@@ -814,6 +900,27 @@ st-page .st-bar-backdrop {
 st-page .st-bar-backdrop scrolledwindow,
 st-page .st-bar-backdrop viewport {
   background: none;
+  box-shadow: none;
+}
+
+/* The scrollbar of the Bar page's preview, at its bottom edge below the bar: a thin light
+   slider on a dark band over the wallpaper. */
+st-page .st-bar-backdrop scrollbar.st-bar-scrollbar {
+  background-color: alpha(black, 0.35);
+  border: none;
+  padding: 3px 8px;
+}
+
+st-page .st-bar-backdrop scrollbar.st-bar-scrollbar slider {
+  min-height: 6px;
+  border: none;
+  border-radius: 999px;
+  background-color: alpha(white, 0.55);
+}
+
+st-page .st-bar-backdrop scrollbar.st-bar-scrollbar slider:hover,
+st-page .st-bar-backdrop scrollbar.st-bar-scrollbar slider:active {
+  background-color: alpha(white, 0.85);
 }
 
 /* The wallpaper beside the bar */
@@ -888,11 +995,11 @@ st-page .st-bar-lane-empty {
 
 /* Where a dragged item lands: a line above or below the row under the pointer */
 st-page list.st-bar-lane-list > row.st-drop-before {
-  box-shadow: inset 0 2px @theme_selected_bg_color;
+  box-shadow: inset 0 2px var(--st-ink);
 }
 
 st-page list.st-bar-lane-list > row.st-drop-after {
-  box-shadow: inset 0 -2px @theme_selected_bg_color;
+  box-shadow: inset 0 -2px var(--st-ink);
 }
 
 st-page .st-bar-lane-add {
@@ -923,29 +1030,30 @@ st-page .st-bar-member-badge.st-bar-always {
 
 /* A drop into a group frames it; a drop onto an item makes a group of both */
 st-page list.st-bar-lane-list > row.st-drop-into .st-bar-group-card {
-  border-color: @theme_selected_bg_color;
-  box-shadow: inset 0 0 0 1px @theme_selected_bg_color;
+  border-color: var(--st-ink);
+  box-shadow: inset 0 0 0 1px var(--st-ink);
 }
 
 st-page row.st-drop-combine {
-  box-shadow: inset 0 0 0 2px @theme_selected_bg_color;
-  background: alpha(@theme_selected_bg_color, 0.12);
+  box-shadow: inset 0 0 0 2px var(--st-ink);
+  background-color: var(--st-selected);
 }
 
 st-page list.st-bar-group-list > row.st-drop-before {
-  box-shadow: inset 0 2px @theme_selected_bg_color;
+  box-shadow: inset 0 2px var(--st-ink);
 }
 
 st-page list.st-bar-group-list > row.st-drop-after {
-  box-shadow: inset 0 -2px @theme_selected_bg_color;
+  box-shadow: inset 0 -2px var(--st-ink);
 }
 
 /* The note with Undo after a removal or a preset */
 .st-toast {
   margin-top: 8px;
   padding: 8px 8px 8px 14px;
-  border-radius: 10px;
-  background-color: alpha(currentColor, 0.06);
+  border-radius: var(--st-card-radius);
+  background-color: var(--st-overlay);
+  box-shadow: 0 0 0 1px var(--st-edge);
 }
 
 .st-bar-menu {
@@ -959,6 +1067,22 @@ st-page button.st-bar-preset {
   border-radius: 10px;
 }
 
+/* The looks of the Bar page: the one in use has the selection ring and an "In use" badge, the
+   others answer the pointer. */
+st-page button.st-bar-preset {
+  border: 1px solid var(--st-edge);
+  background-color: var(--st-control);
+}
+
+st-page button.st-bar-preset:hover {
+  border-color: var(--st-knob);
+  background-color: var(--st-hover);
+}
+
+st-page button.st-bar-preset.st-current {
+  box-shadow: inset 0 0 0 2px var(--st-ink);
+}
+
 /* The window color presets */
 
 st-page button.st-window-preset {
@@ -967,7 +1091,7 @@ st-page button.st-window-preset {
 }
 
 st-page button.st-window-preset.st-current {
-  box-shadow: inset 0 0 0 2px @theme_selected_bg_color;
+  box-shadow: inset 0 0 0 2px var(--st-ink);
 }
 
 /* A card's small bar over a slice of the wallpaper */

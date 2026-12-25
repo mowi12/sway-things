@@ -42,7 +42,7 @@ restating them. Keep it that way: a fact belongs in one place.
 │   ├── gui/         # `sway-things-gui`: gtk4-rs app, rows built from the registry, custom pages in src/widgets/;
 │   │                #   tests/gui/ and gui_pseudo.rs need a display and run in the sway containers
 │   ├── ui/          # components, motion and stylesheets of the app's own look, without access to settings or sway;
-│   │                #   examples/gallery/ shows them; not a default member yet, no page uses it
+│   │                #   examples/gallery/ shows them
 │   ├── cli-docs/    # dev-only generator of data/man and data/completions; not a default member, never shipped
 │   └── architecture/
 │                    # dev-only architecture tests: layers, cycles, literals, stand-ins, baseline.toml; not a

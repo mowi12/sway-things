@@ -77,7 +77,7 @@ pub fn build() -> gtk::Application {
             crate::stalls::watch();
             style::load();
             icons::register();
-            theme::follow_color_scheme();
+            theme::follow_portal();
             let open = gio::ActionEntry::builder("open")
                 .parameter_type(Some(&String::static_variant_type()))
                 .activate(glib::clone!(
