@@ -56,12 +56,12 @@ impl Mirroring {
         texts.append(&title);
         texts.append(&subtitle);
         texts.append(&note);
-        let source = gtk::DropDown::from_strings(&[]);
+        let source = crate::widgets::fields::drop_down(&[]);
         source.set_valign(gtk::Align::Center);
         source.update_property(&[gtk::accessible::Property::Label(tr(msg!(
             "What the display shows"
         )))]);
-        let scaling = gtk::DropDown::from_strings(&[
+        let scaling = crate::widgets::fields::drop_down(&[
             tr(msg!("Fit")),
             tr(msg!("Cover")),
             tr(msg!("Exact Multiples")),

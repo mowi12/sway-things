@@ -18,6 +18,7 @@ use gtk::glib;
 use gtk::prelude::*;
 
 use crate::i18n::{msg, tr, trf};
+use sway_things_ui::{Slider, Toggle};
 
 /// How long after the last move of the slider the server's reports are ignored for it.
 const HOLD: Duration = Duration::from_millis(800);
@@ -38,9 +39,8 @@ pub enum Kind {
 #[derive(Clone)]
 pub struct VolumeControl {
     line: gtk::Box,
-    mute: gtk::ToggleButton,
-    scale: gtk::Scale,
-    percent: gtk::Label,
+    mute: Toggle,
+    slider: Slider,
     kind: Kind,
     state: Rc<State>,
 }
@@ -61,35 +61,32 @@ struct State {
     mute_name: RefCell<String>,
     /// The level the server reported last, shown once the slider is let go.
     reported: Cell<Option<f64>>,
+    /// How far the slider goes, a fraction.
+    loudest: Cell<f64>,
 }
 
 impl VolumeControl {
     /// A control named `name` for screen readers ("Output volume").
     pub fn new(name: &str, kind: Kind) -> Self {
-        let mute = gtk::ToggleButton::new();
+        let mute = Toggle::default();
         mute.add_css_class("flat");
         mute.set_valign(gtk::Align::Center);
-        let scale = gtk::Scale::with_range(gtk::Orientation::Horizontal, 0.0, 1.0, 0.01);
-        scale.set_draw_value(false);
-        scale.set_hexpand(true);
-        scale.set_width_request(140);
-        scale.set_valign(gtk::Align::Center);
-        scale.set_increments(0.05, 0.1);
-        scale.update_property(&[gtk::accessible::Property::Label(name)]);
-        let percent = gtk::Label::new(None);
-        percent.set_width_chars(5);
-        percent.set_xalign(1.0);
-        percent.add_css_class("numeric");
+        let slider = Slider::over((0.0, 100.0), 1.0, |percent| {
+            trf(msg!("{percent} %"), &[("percent", &percent.round())])
+        });
+        slider.set_hexpand(true);
+        slider.set_width_request(140);
+        slider.set_valign(gtk::Align::Center);
+        slider.scale().set_increments(5.0, 10.0);
+        slider.set_name_for_readers(name);
         let line = gtk::Box::new(gtk::Orientation::Horizontal, 6);
         line.set_hexpand(true);
         line.append(&mute);
-        line.append(&scale);
-        line.append(&percent);
+        line.append(&slider);
         let control = Self {
             line,
             mute,
-            scale,
-            percent,
+            slider,
             kind,
             state: Rc::default(),
         };
@@ -104,24 +101,29 @@ impl VolumeControl {
         &self.line
     }
 
-    /// The slider, for tests.
-    pub fn scale(&self) -> &gtk::Scale {
-        &self.scale
+    /// The slider, in percent; for tests.
+    pub fn slider(&self) -> &Slider {
+        &self.slider
     }
 
     /// The mute button, for tests.
-    pub fn mute_button(&self) -> &gtk::ToggleButton {
+    pub fn mute_button(&self) -> &Toggle {
         &self.mute
     }
 
     /// Names the slider `volume` and the mute button `mute` for screen readers, such as
     /// "Volume of Firefox" and "Mute Firefox".
     pub fn set_names(&self, volume: &str, mute: &str) {
-        self.scale
-            .update_property(&[gtk::accessible::Property::Label(volume)]);
+        self.slider.set_name_for_readers(volume);
         if *self.state.mute_name.borrow() != mute {
             self.state.mute_name.replace(mute.to_owned());
-            self.show_level(self.scale.value(), self.mute.is_active());
+            show_muted(
+                &self.mute,
+                self.kind,
+                &self.state,
+                self.level(),
+                self.mute.is_active(),
+            );
         }
     }
 
@@ -145,64 +147,49 @@ impl VolumeControl {
                 .is_some_and(|until| Instant::now() < until);
         // Above the loudest offered (set elsewhere), the slider reaches the level.
         let loudest = loudest.max(level).max(1.0);
-        let adjustment = self.scale.adjustment();
-        if (adjustment.upper() - loudest).abs() > f64::EPSILON {
-            adjustment.set_upper(loudest);
-            self.scale.clear_marks();
-            if loudest > 1.0 {
-                self.scale.add_mark(1.0, gtk::PositionType::Bottom, None);
-            }
+        if (state.loudest.replace(loudest) - loudest).abs() > f64::EPSILON {
+            self.slider.set_range(0.0, loudest * 100.0);
+            // Louder than this can distort.
+            self.slider.set_mark((loudest > 1.0).then_some(100.0));
         }
         if !held {
-            self.scale.set_value(level);
+            self.slider.show(level * 100.0);
         }
         self.mute.set_active(muted);
-        self.show_level(self.scale.value(), muted);
+        show_muted(&self.mute, self.kind, state, self.level(), muted);
         state.updating.set(false);
     }
 
-    fn show_level(&self, level: f64, muted: bool) {
-        show_level(
-            &self.percent,
-            &self.mute,
-            self.kind,
-            &self.state,
-            level,
-            muted,
-        );
+    /// The level at the slider, a fraction.
+    fn level(&self) -> f64 {
+        self.slider.value() / 100.0
     }
 
     /// Connects the slider and the mute button. The handlers hold the widgets weakly, so a
     /// control whose row goes is freed with it.
     fn connect(&self) {
-        let (percent, mute, kind) = (self.percent.downgrade(), self.mute.downgrade(), self.kind);
+        let (mute, kind) = (self.mute.downgrade(), self.kind);
         let state = Rc::clone(&self.state);
-        self.scale.connect_value_changed(move |scale| {
-            let (Some(percent), Some(mute)) = (percent.upgrade(), mute.upgrade()) else {
+        let shown = self.slider.downgrade();
+        self.slider.scale().connect_value_changed(move |scale| {
+            let Some(mute) = mute.upgrade() else {
                 return;
             };
-            let level = scale.value();
-            show_level(&percent, &mute, kind, &state, level, mute.is_active());
+            let level = scale.value() / 100.0;
+            show_muted(&mute, kind, &state, level, mute.is_active());
             if state.updating.get() {
                 return;
             }
             state.held_until.set(Some(Instant::now() + HOLD));
-            send_level(&state, level, scale.downgrade());
+            send_level(&state, level, shown.clone());
         });
-        let (percent, scale) = (self.percent.downgrade(), self.scale.downgrade());
+        let slider = self.slider.downgrade();
         let state = Rc::clone(&self.state);
         self.mute.connect_toggled(move |mute| {
-            let (Some(percent), Some(scale)) = (percent.upgrade(), scale.upgrade()) else {
+            let Some(slider) = slider.upgrade() else {
                 return;
             };
-            show_level(
-                &percent,
-                mute,
-                kind,
-                &state,
-                scale.value(),
-                mute.is_active(),
-            );
+            show_muted(mute, kind, &state, slider.value() / 100.0, mute.is_active());
             if state.updating.get() {
                 return;
             }
@@ -214,21 +201,8 @@ impl VolumeControl {
     }
 }
 
-/// Shows `level` (a fraction) in percent in `percent`, and `muted` on `mute`.
-fn show_level(
-    percent: &gtk::Label,
-    mute: &gtk::ToggleButton,
-    kind: Kind,
-    state: &State,
-    level: f64,
-    muted: bool,
-) {
-    #[expect(
-        clippy::cast_possible_truncation,
-        reason = "a level is 0 … 1.5 or a little more, a few hundred percent at most"
-    )]
-    let shown = (level * 100.0).round() as i64;
-    percent.set_text(&trf(msg!("{percent} %"), &[("percent", &shown)]));
+/// Shows `muted` on `mute`, with the icon of `level` (a fraction).
+fn show_muted(mute: &Toggle, kind: Kind, state: &State, level: f64, muted: bool) {
     mute.set_icon_name(icon(kind, level, muted));
     // The button's name stays; its pressed state says whether it is muted.
     let tooltip = if muted {
@@ -237,11 +211,11 @@ fn show_level(
         tr(msg!("Mute"))
     };
     mute.set_tooltip_text(Some(tooltip));
-    mute.update_property(&[gtk::accessible::Property::Label(&state.mute_name.borrow())]);
+    mute.set_name_for_readers(&state.mute_name.borrow());
 }
 
 /// Sends `level` with `state`'s sender, or keeps it for after the request on its way.
-fn send_level(state: &Rc<State>, level: f64, scale: glib::WeakRef<gtk::Scale>) {
+fn send_level(state: &Rc<State>, level: f64, slider: glib::WeakRef<Slider>) {
     if state.busy.get() {
         state.wanted.set(Some(level));
         return;
@@ -267,10 +241,11 @@ fn send_level(state: &Rc<State>, level: f64, scale: glib::WeakRef<gtk::Scale>) {
                 .held_until
                 .get()
                 .is_some_and(|until| Instant::now() < until);
-        if let (false, Some(scale), Some(reported)) = (held, scale.upgrade(), state.reported.get())
+        if let (false, Some(slider), Some(reported)) =
+            (held, slider.upgrade(), state.reported.get())
         {
             state.updating.set(true);
-            scale.set_value(reported);
+            slider.show(reported * 100.0);
             state.updating.set(false);
         }
     });

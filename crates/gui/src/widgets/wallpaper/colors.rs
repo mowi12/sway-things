@@ -6,13 +6,14 @@
 use std::rc::Rc;
 
 use gtk::prelude::*;
-use gtk::{gdk, gio, glib};
+use gtk::{gdk, glib};
 use sway_things_core::command::Color;
 use sway_things_core::registry::Value;
 use sway_things_core::registry::wallpaper::{COLOR, IMAGE};
 
 use super::{COLORS, Ui, index};
 use crate::i18n::{msg, tr};
+use crate::widgets::pickers::ColorPick;
 
 impl Ui {
     /// The colors to pick.
@@ -39,28 +40,18 @@ impl Ui {
     }
 
     /// _Other Color…_, beside the tabs.
-    pub(super) fn color_actions(self: &Rc<Self>) -> gtk::Button {
-        let other = gtk::Button::with_label(tr(msg!("Other Color…")));
+    pub(super) fn color_actions(self: &Rc<Self>) -> gtk::MenuButton {
         let weak = Rc::downgrade(self);
-        other.connect_clicked(move |button| {
-            let Some(ui) = weak.upgrade() else { return };
-            let dialog = gtk::ColorDialog::new();
-            dialog.set_with_alpha(false);
-            let window = button.root().and_downcast::<gtk::Window>();
-            let initial = ui.color.rgba();
-            let weak = Rc::downgrade(&ui);
-            dialog.choose_rgba(
-                window.as_ref(),
-                Some(&initial),
-                gio::Cancellable::NONE,
-                move |rgba| {
-                    if let (Some(ui), Ok(rgba)) = (weak.upgrade(), rgba) {
-                        ui.pick_color(color_of(&rgba));
-                    }
-                },
-            );
+        let other = ColorPick::labeled(tr(msg!("Other Color…")), move || {
+            Some(weak.upgrade()?.color.color())
         });
-        other
+        let weak = Rc::downgrade(self);
+        other.connect_picked(move |color| {
+            if let Some(ui) = weak.upgrade() {
+                ui.pick_color(color);
+            }
+        });
+        other.button
     }
 
     /// Fills the edited output with `color` alone.
@@ -79,30 +70,4 @@ impl Ui {
 pub(super) fn solid(color: Color) -> gdk::Texture {
     let bytes = glib::Bytes::from_owned(color.channels());
     gdk::MemoryTexture::new(1, 1, gdk::MemoryFormat::R8g8b8, &bytes, 3).upcast()
-}
-
-/// `color` for GTK.
-pub(super) fn rgba(color: Color) -> gdk::RGBA {
-    let [red, green, blue] = color.channels();
-    gdk::RGBA::new(
-        f32::from(red) / 255.0,
-        f32::from(green) / 255.0,
-        f32::from(blue) / 255.0,
-        1.0,
-    )
-}
-
-/// The color of `rgba`, without its transparency.
-pub(super) fn color_of(rgba: &gdk::RGBA) -> Color {
-    #[allow(
-        clippy::cast_possible_truncation,
-        clippy::cast_sign_loss,
-        reason = "clamped to 0 ..= 255 first"
-    )]
-    let channel = |value: f32| (value.clamp(0.0, 1.0) * 255.0).round() as u8;
-    Color::rgb(
-        channel(rgba.red()),
-        channel(rgba.green()),
-        channel(rgba.blue()),
-    )
 }

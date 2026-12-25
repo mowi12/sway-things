@@ -28,6 +28,9 @@ use sway_things_core::bar::tilde;
 use super::dialog::Form;
 use crate::i18n::{Msg, msg, tr, trf};
 use crate::style;
+use crate::widgets::copy_block::copy_names;
+use sway_things_ui::Code;
+use sway_things_ui::code::Language;
 
 /// The cost of running every so many seconds.
 const COST: Msg = msg!("Runs {count} times a minute");
@@ -106,17 +109,13 @@ pub fn basic(content: &gtk::Box, form: &Rc<Form>) {
         "Choose the program's file"
     )))]);
     let program_line = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-    program_line.append(&program);
+    program_line.append(&crate::widgets::fields::framed(&program));
     program_line.append(&choose);
     let arguments = gtk::TextBuffer::new(None);
-    let arguments_view = gtk::TextView::with_buffer(&arguments);
-    arguments_view.set_monospace(true);
-    arguments_view.set_size_request(-1, 64);
-    arguments_view.update_property(&[gtk::accessible::Property::Label(tr(msg!(
-        "Arguments, one per line"
-    )))]);
-    let frame = gtk::Frame::new(None);
-    frame.set_child(Some(&arguments_view));
+    let frame = sway_things_ui::field::lines(&arguments, tr(msg!("Arguments, one per line")), 72);
+    if let Some(view) = frame.child() {
+        view.add_css_class("monospace");
+    }
     if let Some((first, rest)) = words.as_ref().and_then(|words| words.split_first()) {
         program.set_text(first);
         arguments.set_text(&rest.join("\n"));
@@ -171,7 +170,7 @@ pub fn basic(content: &gtk::Box, form: &Rc<Form>) {
         });
     });
 
-    let mode = gtk::DropDown::from_strings(&[
+    let mode = crate::widgets::fields::drop_down(&[
         tr(msg!("Every few seconds")),
         tr(msg!("Once, printing a line per update")),
         tr(msg!("When it gets a signal")),
@@ -210,8 +209,8 @@ pub fn basic(content: &gtk::Box, form: &Rc<Form>) {
     mode.update_property(&[gtk::accessible::Property::Label(tr(msg!("Runs")))]);
     runs_line.append(&runs_title);
     runs_line.append(&mode);
-    runs_line.append(&seconds);
-    runs_line.append(&signal);
+    runs_line.append(&crate::widgets::fields::boxed(&seconds));
+    runs_line.append(&crate::widgets::fields::boxed(&signal));
     runs.append(&runs_line);
     runs.append(&cost);
     list.append(&crate::widgets::list::list_row(&runs));
@@ -275,7 +274,7 @@ pub fn basic(content: &gtk::Box, form: &Rc<Form>) {
     seconds.connect_value_changed(move |_| on_seconds());
     signal.connect_value_changed(move |_| apply_mode());
 
-    let output = gtk::DropDown::from_strings(&[
+    let output = crate::widgets::fields::drop_down(&[
         tr(msg!("Plain text")),
         tr(msg!("JSON: text, tooltip, class")),
     ]);
@@ -304,12 +303,14 @@ pub fn basic(content: &gtk::Box, form: &Rc<Form>) {
         "Runs it once now, without a shell, and shows what it prints"
     ))));
     test.set_sensitive(editable);
-    let result = crate::widgets::text::wrapped("");
-    result.set_selectable(true);
-    result.add_css_class("monospace");
-    result.add_css_class("st-bar-test-result");
+    let result = Code::new(
+        tr(msg!("What it prints")),
+        "",
+        Language::Plain,
+        copy_names(tr(msg!("Copy contents"))),
+    );
+    result.set_wraps();
     result.set_visible(false);
-    let result_frame = crate::widgets::code_view::frame(&result, None);
     let test_line = gtk::Box::new(gtk::Orientation::Horizontal, 12);
     let test_note = gtk::Label::new(Some(tr(msg!(
         "Waybar runs this command. Sway Things runs it only once, for “Test”."
@@ -323,7 +324,7 @@ pub fn basic(content: &gtk::Box, form: &Rc<Form>) {
     let test_box = gtk::Box::new(gtk::Orientation::Vertical, 8);
     test_box.add_css_class("st-bar-basic-row");
     test_box.append(&test_line);
-    test_box.append(&result_frame);
+    test_box.append(&result);
     list.append(&crate::widgets::list::list_row(&test_box));
     let (program, arguments) = (program.downgrade(), arguments.downgrade());
     let (mode, seconds, output) = (mode.downgrade(), seconds.downgrade(), output.downgrade());

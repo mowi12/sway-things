@@ -36,6 +36,7 @@ use sway_things_core::network::{
     ActiveConnection, AgentEvent, Connection, Device, Error, Network, NetworkManager, SavedNetwork,
     Snapshot,
 };
+use sway_things_ui::{Switch, WaitButton};
 
 use super::{Placeholder, search_button};
 use crate::i18n::{Rich, msg, tr, tr_rich, trf};
@@ -45,6 +46,8 @@ use crate::widgets::list::{
 };
 use crate::widgets::live::follow_changes;
 use crate::widgets::message;
+use crate::widgets::problem::Problem;
+use crate::widgets::system_switch::SystemSwitch;
 
 /// How long to collect a burst of changes before reading the snapshot again.
 const THROTTLE: Duration = Duration::from_millis(200);
@@ -77,6 +80,27 @@ enum Target {
     Vpn(Connection, Option<ActiveConnection>),
 }
 
+/// What runs on a row.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Work {
+    Connect,
+    Disconnect,
+    Forget,
+    Remove,
+}
+
+impl Work {
+    /// What the row says meanwhile.
+    fn text(self) -> &'static str {
+        tr(match self {
+            Self::Connect => msg!("Connecting…"),
+            Self::Disconnect => msg!("Disconnecting…"),
+            Self::Forget => msg!("Forgetting…"),
+            Self::Remove => msg!("Removing…"),
+        })
+    }
+}
+
 /// The widgets of a row, kept across refreshes so focus and state stay. A row uses its button or
 /// its switch, not both.
 #[derive(Debug, Clone)]
@@ -85,8 +109,10 @@ struct NetRow {
     icon: gtk::Image,
     name: gtk::Label,
     status: gtk::Label,
-    button: gtk::Button,
-    switch: gtk::Switch,
+    button: WaitButton,
+    switch: SystemSwitch,
+    /// What went wrong with the row, below its line.
+    problem: Problem,
     menu: gtk::MenuButton,
     details: gtk::Button,
     edit: gtk::Button,
@@ -105,8 +131,11 @@ mod imp {
     use gtk::subclass::prelude::*;
     use sway_things_core::network::{NetworkManager, Snapshot};
 
-    use super::NetRow;
+    use sway_things_ui::Busy;
+
     use super::dialogs::Opened;
+    use super::{NetRow, SystemSwitch, Work};
+    use crate::widgets::problem::Problem;
     use sway_things_core::network::Keep;
 
     #[derive(Default)]
@@ -120,7 +149,7 @@ mod imp {
         /// The note about a captive portal.
         pub portal: gtk::Box,
         pub portal_open: gtk::Button,
-        /// The error of the last action that failed.
+        /// What went wrong with the page as a whole.
         pub error: gtk::Label,
         /// The Wi-Fi section: the adapter drop-down and the switch.
         pub wifi: gtk::ListBox,
@@ -130,7 +159,7 @@ mod imp {
         pub adapter_row: gtk::ListBoxRow,
         pub adapters: gtk::DropDown,
         pub adapter_names: gtk::StringList,
-        pub power: gtk::Switch,
+        pub power: SystemSwitch,
         pub power_subtitle: gtk::Label,
         /// Shown instead of the known and other networks while Wi-Fi is off.
         pub off: gtk::Box,
@@ -148,13 +177,14 @@ mod imp {
         pub manual: Cell<bool>,
         /// The scan asked for with _Search_, until NetworkManager has the new list.
         pub requested: RefCell<Option<glib::JoinHandle<()>>>,
-        /// Where the spinner is: replaced each time searching shows, since a spinner's
-        /// animation stops when it leaves the screen and doesn't start again by itself.
-        pub spinner_slot: gtk::Box,
-        pub spinner: RefCell<Option<gtk::Spinner>>,
+        pub busy: Busy,
         pub others: gtk::ListBox,
         /// The last row of the other networks.
         pub hidden_row: gtk::ListBoxRow,
+        /// The ring of the hidden network's row while it connects, its line, and what went wrong.
+        pub hidden_busy: sway_things_ui::Busy,
+        pub hidden_line: gtk::Label,
+        pub hidden_problem: Problem,
         pub others_hint: gtk::Label,
         pub wired_heading: gtk::Label,
         pub wired: gtk::ListBox,
@@ -176,8 +206,10 @@ mod imp {
         pub selected: RefCell<Option<String>>,
         /// The rows by key.
         pub(super) rows: RefCell<HashMap<String, NetRow>>,
-        /// What runs on which row (its key), as the row shows it.
-        pub(super) running: RefCell<HashMap<String, &'static str>>,
+        /// What runs on which row (its key).
+        pub(super) running: RefCell<HashMap<String, Work>>,
+        /// The rows whose connection was canceled and hasn't ended yet, and the device it is on.
+        pub(super) canceled: RefCell<HashMap<String, String>>,
         /// The open dialog of the secret agent, and the connection it is about.
         pub prompt: RefCell<Option<(String, Opened)>>,
         /// What becomes of the sign-in of each VPN (by path) once it is up.
@@ -256,7 +288,6 @@ mod imp {
     impl WidgetImpl for NetworkPage {
         fn map(&self) {
             self.parent_map();
-            self.obj().new_spinner();
             self.obj().update_scan();
             self.obj().update_agent();
         }
@@ -314,8 +345,8 @@ impl NetworkPage {
     }
 
     /// The Wi-Fi switch, for tests.
-    pub fn wifi_switch(&self) -> &gtk::Switch {
-        &self.imp().power
+    pub fn wifi_switch(&self) -> &Switch {
+        self.imp().power.widget()
     }
 
     /// The adapter drop-down, for tests.
@@ -329,8 +360,8 @@ impl NetworkPage {
         (imp.portal.is_visible(), imp.portal_open.is_visible())
     }
 
-    /// The name, status and button label (or the switch's position) of each row of a list:
-    /// `known`, `others`, `wired` or `vpns`; for tests.
+    /// The name, status and button label (or what a click on it does while it waits, or the
+    /// switch's position) of each row of a list: `known`, `others`, `wired` or `vpns`; for tests.
     pub fn rows(&self, list: &str) -> Vec<(String, String, String)> {
         let imp = self.imp();
         let list = match list {
@@ -347,13 +378,13 @@ impl NetworkPage {
                 .values()
                 .find(|row| row.row.upcast_ref::<gtk::Widget>() == &widget)
             {
-                let control = if row.switch.is_visible() {
-                    if row.switch.is_active() { "on" } else { "off" }.to_owned()
+                let switch = row.switch.widget();
+                let control = if switch.is_visible() {
+                    if switch.active() { "on" } else { "off" }.to_owned()
                 } else if row.button.is_visible() {
                     row.button
-                        .label()
-                        .map(|label| label.to_string())
-                        .unwrap_or_default()
+                        .tooltip_text()
+                        .map_or_else(|| row.button.text(), Into::into)
                 } else {
                     String::new()
                 };
@@ -375,7 +406,7 @@ impl NetworkPage {
 
     /// The button of the row named `name`, for tests.
     pub fn row_button(&self, name: &str) -> Option<gtk::Button> {
-        self.find_row(name).map(|row| row.button)
+        self.find_row(name).map(|row| row.button.upcast())
     }
 
     /// Whether the page waits for the VPN at `path` to come up to keep or forget its sign-in,
@@ -399,8 +430,15 @@ impl NetworkPage {
     }
 
     /// The switch of the row named `name`, for tests.
-    pub fn row_switch(&self, name: &str) -> Option<gtk::Switch> {
-        self.find_row(name).map(|row| row.switch)
+    pub fn row_switch(&self, name: &str) -> Option<Switch> {
+        self.find_row(name).map(|row| row.switch.widget().clone())
+    }
+
+    /// What went wrong with the row named `name`, as it says below it, for tests.
+    pub fn row_problem(&self, name: &str) -> String {
+        self.find_row(name)
+            .map(|row| row.problem.text())
+            .unwrap_or_default()
     }
 
     /// Makes the agent look for the VPN plugins in `dirs`, for tests with fake plugins (see
@@ -430,6 +468,17 @@ impl NetworkPage {
         self.imp().nmcli.replace(Some(program));
     }
 
+    /// The row that connects to a hidden network, for tests.
+    pub fn hidden_row(&self) -> &gtk::ListBoxRow {
+        &self.imp().hidden_row
+    }
+
+    /// What the row of the hidden network says, and whether it waits; for tests.
+    pub fn hidden_says(&self) -> (String, bool) {
+        let imp = self.imp();
+        (imp.hidden_line.text().into(), imp.hidden_busy.is_visible())
+    }
+
     /// The window of the open dialog: the agent's, else the page's own; for tests.
     pub fn open_dialog(&self) -> Option<gtk::Window> {
         let imp = self.imp();
@@ -440,27 +489,24 @@ impl NetworkPage {
             .or_else(|| imp.dialog.borrow().clone())
     }
 
-    /// The text of the error at the top; empty without one. For tests.
+    /// Everything that went wrong, as the page and its rows say it; empty without a problem. For
+    /// tests.
     pub fn error_text(&self) -> String {
-        let error = &self.imp().error;
-        if error.is_visible() {
-            error.text().to_string()
-        } else {
-            String::new()
+        let imp = self.imp();
+        let mut texts = vec![imp.power.problem().text(), imp.hidden_problem.text()];
+        texts.extend(imp.rows.borrow().values().map(|row| row.problem.text()));
+        if imp.error.is_visible() {
+            texts.push(imp.error.text().into());
         }
+        texts.retain(|text| !text.is_empty());
+        texts.join("\n")
     }
 
-    /// Whether a turning spinner shows, next to the heading or in the Search button; for
+    /// Whether a turning ring shows, next to the heading or in the Search button; for
     /// tests.
     pub fn is_searching(&self) -> bool {
         let imp = self.imp();
-        let heading = imp.searching.is_visible()
-            && imp
-                .spinner
-                .borrow()
-                .as_ref()
-                .is_some_and(gtk::Spinner::is_spinning);
-        heading || search_button::is_spinning(&imp.search)
+        imp.busy.is_mapped() || search_button::is_busy(&imp.search)
     }
 
     /// The row named `name`.
@@ -518,7 +564,7 @@ impl NetworkPage {
 
         imp.others_heading
             .set_orientation(gtk::Orientation::Horizontal);
-        // The heading and the spinner, with the margins of every heading line; the Search button
+        // The heading and the ring, with the margins of every heading line; the Search button
         // lies over the line (see `search_button::over`).
         let line = gtk::Box::new(gtk::Orientation::Horizontal, 8);
         line.set_margin_top(24);
@@ -528,8 +574,8 @@ impl NetworkPage {
         others.set_margin_bottom(0);
         line.append(&others);
         imp.searching.set_spacing(6);
-        imp.spinner_slot.set_valign(gtk::Align::Center);
-        imp.searching.append(&imp.spinner_slot);
+        imp.busy.set_valign(gtk::Align::Center);
+        imp.searching.append(&imp.busy);
         imp.searching_label.set_text(tr(msg!("Searching")));
         imp.searching_label.add_css_class(style::DIM);
         imp.searching.append(&imp.searching_label);
@@ -592,6 +638,7 @@ impl NetworkPage {
     fn build_wifi(&self) {
         let imp = self.imp();
         section(&imp.wifi, tr(msg!("Wi-Fi")));
+        sway_things_ui::choices(&imp.adapters);
         imp.adapters.set_model(Some(&imp.adapter_names));
         imp.adapters.set_valign(gtk::Align::Center);
         imp.adapters
@@ -614,19 +661,25 @@ impl NetworkPage {
         imp.wifi.append(&imp.adapter_row);
 
         imp.power_subtitle.add_css_class(style::DIM);
-        imp.power.set_valign(gtk::Align::Center);
         imp.power
+            .widget()
             .update_property(&[gtk::accessible::Property::Label(tr(msg!("Wi-Fi")))]);
         let weak = self.downgrade();
-        imp.power.connect_state_set(move |_, on| {
-            weak.upgrade()
-                .map_or(glib::Propagation::Proceed, |page| page.wifi_changed(on))
-        });
-        imp.wifi.append(&list_row(&row(
+        let done = self.downgrade();
+        imp.power.connect(
+            move |on| actions::switch_wifi(weak.clone(), on),
+            || {},
+            move || {
+                if let Some(page) = done.upgrade() {
+                    page.render();
+                }
+            },
+        );
+        imp.wifi.append(&list_row(&imp.power.row(&row(
             &gtk::Label::new(Some(tr(msg!("Wi-Fi")))),
             &imp.power_subtitle,
-            &[imp.power.upcast_ref()],
-        )));
+            &[imp.power.widget().upcast_ref()],
+        ))));
         // Its explanation of a hardware block is longer than a line.
         imp.power_subtitle
             .set_ellipsize(gtk::pango::EllipsizeMode::None);
@@ -636,21 +689,41 @@ impl NetworkPage {
     /// The last row of the other networks: "Connect to Hidden Network…".
     fn build_hidden_row(&self) {
         let imp = self.imp();
+        let line = gtk::Box::new(gtk::Orientation::Horizontal, 12);
+        imp.hidden_line.set_xalign(0.0);
+        imp.hidden_line.set_hexpand(true);
+        imp.hidden_line
+            .set_ellipsize(gtk::pango::EllipsizeMode::End);
+        line.append(&imp.hidden_line);
+        line.append(&imp.hidden_busy);
+        line.append(&crate::widgets::list::chevron());
         imp.hidden_row
-            .set_child(Some(&action_line(tr(msg!("Connect to Hidden Network…")))));
-        imp.hidden_row
-            .update_property(&[gtk::accessible::Property::Label(tr(msg!(
-                "Connect to Hidden Network…"
-            )))]);
+            .set_child(Some(&imp.hidden_problem.below(&line, &imp.hidden_row)));
+        self.show_hidden(None);
         imp.others.append(&imp.hidden_row);
         let weak = self.downgrade();
         imp.others.connect_row_activated(move |_, row| {
             if let Some(page) = weak.upgrade() {
                 if row == &page.imp().hidden_row {
-                    page.ask_hidden();
+                    page.hidden_clicked();
                 }
             }
         });
+    }
+
+    /// Shows that the hidden network `connecting` is on its way, or offers to connect to one.
+    fn show_hidden(&self, connecting: Option<&str>) {
+        let imp = self.imp();
+        let text = match connecting {
+            Some(network) => trf(msg!("Connecting to “{network}”…"), &[("network", &network)]),
+            None => tr(msg!("Connect to Hidden Network…")).to_owned(),
+        };
+        imp.hidden_line.set_text(&text);
+        imp.hidden_busy.set_visible(connecting.is_some());
+        let row = &imp.hidden_row;
+        row.set_tooltip_text(connecting.map(|_| tr(msg!("Cancel"))));
+        row.update_property(&[gtk::accessible::Property::Label(&text)]);
+        row.update_state(&[gtk::accessible::State::Busy(connecting.is_some())]);
     }
 
     /// The last row of the VPNs: "Add VPN…".
@@ -934,16 +1007,19 @@ impl NetworkPage {
             placeholder.add_command(command);
         }
         if placeholder.replace_in(&imp.missing) && turn_on {
-            let button = gtk::Button::with_label(tr(msg!("Turn On")));
-            button.set_halign(gtk::Align::Center);
+            let button = WaitButton::new(tr(msg!("Turn On")));
             button.add_css_class("suggested-action");
+            let line = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+            line.set_halign(gtk::Align::Center);
+            line.append(&button);
+            let problem = Problem::default();
+            imp.missing.append(&problem.below(&line, &button));
             let weak = self.downgrade();
-            button.connect_clicked(move |_| {
+            button.connect_clicked(move |button| {
                 if let Some(page) = weak.upgrade() {
-                    page.turn_on_networking();
+                    page.turn_on_networking(button, &problem);
                 }
             });
-            imp.missing.append(&button);
         }
         imp.controls.set_visible(false);
         imp.missing.set_visible(true);
@@ -977,14 +1053,14 @@ fn update_menu(row: &NetRow, name: &str, items: [bool; 3], idle: bool) {
 }
 
 /// Marks what runs on the row with `key` and shows it.
-fn set_running(page: &glib::WeakRef<NetworkPage>, key: &str, label: Option<&'static str>) {
+fn set_running(page: &glib::WeakRef<NetworkPage>, key: &str, work: Option<Work>) {
     let Some(page) = page.upgrade() else {
         return;
     };
     {
         let mut running = page.imp().running.borrow_mut();
-        match label {
-            Some(label) => running.insert(key.to_owned(), label),
+        match work {
+            Some(work) => running.insert(key.to_owned(), work),
             None => running.remove(key),
         };
     }

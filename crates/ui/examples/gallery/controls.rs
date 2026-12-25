@@ -8,11 +8,12 @@ use std::time::Duration;
 
 use gtk::glib;
 use gtk::prelude::*;
-use sway_things_ui::ask::{Question, ask};
+use sway_things_ui::ask::{Question, Weight, ask, choose, tell};
 use sway_things_ui::glyph::Shape;
 use sway_things_ui::number::{Names, number};
 use sway_things_ui::{
-    Check, Glyph, Meter, Password, Segments, Switch, appear, choices, open_inward, tabs,
+    Check, Glyph, Meter, Password, Radio, Segments, Switch, Toggle, appear, choices, open_inward,
+    tabs, tabs_and_pages,
 };
 
 use super::item::{card, content, label, row, section};
@@ -20,12 +21,40 @@ use super::page::{scale, slider};
 
 fn radios() -> gtk::Box {
     let line = gtk::Box::new(gtk::Orientation::Horizontal, 20);
-    let first = gtk::CheckButton::with_label("Every display");
-    let second = gtk::CheckButton::with_label("Only this one");
-    second.set_group(Some(&first));
+    let first = Radio::new("Every display", None);
+    let second = Radio::new("Only this one", Some(&first));
     first.set_active(true);
     line.append(&first);
     line.append(&second);
+    line
+}
+
+fn sizes() -> Segments {
+    let sizes = Segments::new(&["Small", "Medium", "Large"]);
+    sizes.show(None);
+    if let Some(large) = sizes.option(2) {
+        large.set_sensitive(false);
+        large.set_tooltip_text(Some("Doesn't fit the screen"));
+    }
+    sizes
+}
+
+/// Buttons that stay pressed.
+fn toggles() -> gtk::Box {
+    let line = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+    let speaker = Glyph::new(Shape::Speaker, 1.0);
+    let mute = Toggle::new("Mute", &speaker);
+    mute.connect_toggled(move |mute| speaker.set_level(if mute.is_active() { -1.0 } else { 1.0 }));
+    let machine = Toggle::new(
+        "This machine only",
+        &gtk::Image::from_icon_name("computer-symbolic"),
+    );
+    machine.set_active(true);
+    for (toggle, tip) in [(mute, "Mute"), (machine, "This machine only")] {
+        toggle.add_css_class("image-button");
+        toggle.set_tooltip_text(Some(tip));
+        line.append(&toggle);
+    }
     line
 }
 
@@ -100,6 +129,28 @@ fn device_tabs() -> gtk::Box {
         .map(|(name, page)| (*name, page.upcast_ref()))
         .collect();
     tabs(&pages)
+}
+
+/// Tabs that share their row with a button.
+fn tabs_beside() -> gtk::Box {
+    let pages = ["What is in the folder", "What was put together"].map(|text| {
+        let text = label(text, "st-dim");
+        text.set_xalign(0.0);
+        text.set_margin_top(12);
+        text
+    });
+    let (tabs, pages) = tabs_and_pages(&[
+        ("Pictures", pages[0].upcast_ref()),
+        ("Collections", pages[1].upcast_ref()),
+    ]);
+    tabs.set_hexpand(true);
+    let line = gtk::Box::new(gtk::Orientation::Horizontal, 12);
+    line.append(&tabs);
+    line.append(&gtk::Button::with_label("New Collection…"));
+    let whole = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    whole.append(&line);
+    whole.append(&pages);
+    whole
 }
 
 /// A button with an icon that changes with each click.
@@ -181,9 +232,52 @@ fn question(button: &gtk::Button) {
             text: "You need its key again to connect later",
             cancel: "Cancel",
             action: "Forget",
-            removes: true,
+            weight: Weight::Removes,
         },
         |_| {},
+    );
+}
+
+/// Asks before something that can be done again, but not at once.
+fn careful_question(button: &gtk::Button) {
+    let parent = button.root().and_downcast::<gtk::Window>();
+    ask(
+        parent.as_ref(),
+        Question {
+            title: "Reload sway?",
+            text: "Displays can flicker for a moment, and a mode that is active ends",
+            cancel: "Cancel",
+            action: "Reload",
+            weight: Weight::Careful,
+        },
+        |_| {},
+    );
+}
+
+/// Asks which of several ways it goes on.
+fn choice(button: &gtk::Button) {
+    let parent = button.root().and_downcast::<gtk::Window>();
+    choose(
+        parent.as_ref(),
+        (
+            "These keys belong to “Open Terminal”",
+            "Choose new keys for it, or replace it and leave it without keys",
+        ),
+        &["Replace", "Choose New Keys…"],
+        1,
+        "Cancel",
+        |_| {},
+    );
+}
+
+/// Says something that has no place on a page.
+fn notice(button: &gtk::Button) {
+    let parent = button.root().and_downcast::<gtk::Window>();
+    tell(
+        parent.as_ref(),
+        "Nothing to import",
+        "The file has the same settings as this computer",
+        "Close",
     );
 }
 
@@ -238,6 +332,22 @@ fn download(meter: &Meter) {
     });
 }
 
+/// Shows a made-up voice on `meter`.
+fn speak(meter: &Meter) {
+    let tick = Cell::new(0_u32);
+    meter.set(0.3, "");
+    let meter = meter.downgrade();
+    glib::timeout_add_local(Duration::from_millis(100), move || {
+        let Some(meter) = meter.upgrade() else {
+            return glib::ControlFlow::Break;
+        };
+        let at = f64::from(tick.replace(tick.get().wrapping_add(1)));
+        let loud = (at * 0.9).sin().abs() * (at * 0.13).sin().max(0.0);
+        meter.set(loud * 0.8, "");
+        glib::ControlFlow::Continue
+    });
+}
+
 fn bars() -> gtk::Box {
     let [photos, black, cyan] = [(); 3].map(|()| {
         let meter = Meter::new();
@@ -248,10 +358,19 @@ fn bars() -> gtk::Box {
     black.set(0.7, "70 %");
     cyan.set(0.1, "10 %, almost empty");
     cyan.add_css_class("low");
+    let voice = Meter::bare();
+    voice.set_width_request(260);
+    speak(&voice);
     card(&[
         row("Downloading photos", "", "", &photos),
         row("Black toner", "", "", &black),
         row("Cyan toner", "", "", &cyan),
+        row(
+            "Microphone",
+            "Too fast to read, so it has no number",
+            "",
+            &voice,
+        ),
     ])
 }
 
@@ -275,6 +394,18 @@ fn fields() -> gtk::Box {
             "One of two or three",
             "",
             &Segments::new(&["Top", "Bottom", "Hidden"]),
+        ),
+        row(
+            "Size",
+            "What is set is none of them, and one can't be picked",
+            "",
+            &sizes(),
+        ),
+        row(
+            "Pressed buttons",
+            "They stay pressed while it is on",
+            "",
+            &toggles(),
         ),
         row("Acceleration", "One of several", "", &modes),
         row(
@@ -303,9 +434,23 @@ fn fields() -> gtk::Box {
 pub fn page() -> gtk::Box {
     let dialog = gtk::Button::with_label("Forget…");
     dialog.connect_clicked(question);
+    let careful = gtk::Button::with_label("Reload…");
+    careful.connect_clicked(careful_question);
+    let several = gtk::Button::with_label("Save…");
+    several.connect_clicked(choice);
+    let one = gtk::Button::with_label("Import…");
+    one.connect_clicked(notice);
     let opens = card(&[
         row("Phone", "A menu with more actions", "", &menu()),
         row("Office", "A question in a window of its own", "", &dialog),
+        row(
+            "Reload sway",
+            "A question about something that isn't removed",
+            "",
+            &careful,
+        ),
+        row("Shortcut", "A question with several answers", "", &several),
+        row("Settings", "A message without a place on a page", "", &one),
     ]);
     let content = content();
     content.append(&label("Controls", "st-title"));
@@ -313,6 +458,9 @@ pub fn page() -> gtk::Box {
     content.append(&section("Bars", &[bars().upcast_ref()]));
     content.append(&section("Menus and dialogs", &[opens.upcast_ref()]));
     content.append(&section("Icons that change", &[icons().upcast_ref()]));
-    content.append(&section("Tabs", &[device_tabs().upcast_ref()]));
+    content.append(&section(
+        "Tabs",
+        &[device_tabs().upcast_ref(), tabs_beside().upcast_ref()],
+    ));
     content
 }

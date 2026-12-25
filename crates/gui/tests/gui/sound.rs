@@ -69,16 +69,16 @@ pub(crate) fn check_sound() -> Outcome {
         }),
         "  choosing HDMI didn't make it the default output",
     )?;
-    let (scale, mute) = page.output_volume().ok_or("  no output volume")?;
+    let (slider, mute) = page.output_volume().ok_or("  no output volume")?;
     ensure(
         run_until(Duration::from_secs(5), || {
             page.output_name().as_deref() == Some("hdmi")
         }),
         "  the page didn't follow the new default output",
     )?;
-    check_sound_device_volume(&page, &stand_in, &scale, &mute)?;
+    check_sound_device_volume(&page, &stand_in, &slider, &mute)?;
     let music = page.app_volume("Music").ok_or("  no volume for Music")?;
-    music.set_value(0.25);
+    music.scale().set_value(25.0);
     ensure(
         run_until(Duration::from_secs(5), || {
             pactl(&["list", "sink-inputs"]).contains(" 25%")
@@ -86,12 +86,12 @@ pub(crate) fn check_sound() -> Outcome {
         "  the app's volume didn't reach the server",
     )?;
     ensure(
-        (scale.adjustment().upper() - 1.0).abs() < f64::EPSILON,
+        (slider.scale().adjustment().upper() - 100.0).abs() < f64::EPSILON,
         "  the slider goes above 100 % without the preference",
     )?;
     page.set_above_100(true);
     ensure(
-        (scale.adjustment().upper() - 1.5).abs() < f64::EPSILON,
+        (slider.scale().adjustment().upper() - 150.0).abs() < f64::EPSILON,
         "  the slider doesn't go to 150 % with the preference",
     )?;
     ensure(
@@ -110,8 +110,8 @@ pub(crate) fn check_sound() -> Outcome {
 pub(crate) fn check_sound_device_volume(
     page: &SoundPage,
     stand_in: &SoundStandIn,
-    scale: &gtk::Scale,
-    mute: &gtk::ToggleButton,
+    slider: &sway_things_ui::Slider,
+    mute: &sway_things_ui::Toggle,
 ) -> Outcome {
     if !stand_in.device_volume_works("hdmi") {
         println!("note: this PipeWire doesn't change the volume of virtual devices");
@@ -120,9 +120,9 @@ pub(crate) fn check_sound_device_volume(
     let pactl = |args: &[&str]| stand_in.pactl(args).unwrap_or_default();
     // The probe's own change has to be over before the slider is moved.
     run_until(Duration::from_secs(5), || {
-        (scale.value() - 1.0).abs() < 0.01
+        (slider.value() - 100.0).abs() < 1.0
     });
-    scale.set_value(0.5);
+    slider.scale().set_value(50.0);
     ensure(
         run_until(Duration::from_secs(5), || {
             pactl(&["get-sink-volume", "hdmi"]).contains(" 50%")
@@ -146,9 +146,9 @@ pub(crate) fn check_sound_device_volume(
         .map_err(|error| format!("  pactl: {error}"))?;
     ensure(
         run_until(Duration::from_secs(5), || {
-            (scale.value() - 0.8).abs() < 0.01
+            (slider.value() - 80.0).abs() < 1.0
         }),
-        &format!("  the slider didn't follow the server: {}", scale.value()),
+        &format!("  the slider didn't follow the server: {}", slider.value()),
     )?;
     // Unmuted again, for the screenshot.
     mute.set_active(false);

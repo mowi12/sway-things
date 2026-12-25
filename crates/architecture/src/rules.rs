@@ -177,25 +177,14 @@ pub const SIGN_ICONS: &[&str] = &[
 
 /// The calls outside [`COMPONENT_MODULES`] that [`COMPONENTS`] allows, each with its reason:
 /// module, method and why. They make something else than a label wrap.
-pub const COMPONENT_EXCEPTIONS: &[(&str, &str, &str)] = &[
-    (
-        "gui::widgets::region::clock",
-        "set_wrap",
-        "a spin button that wraps around from the last value to the first, not a label",
-    ),
-    (
-        "gui::widgets::bar::dialog",
-        "set_wrap_mode",
-        "the text view of a script, which wraps its lines like the editor it stands in for",
-    ),
-];
+pub const COMPONENT_EXCEPTIONS: &[(&str, &str, &str)] = &[];
 
 /// The GTK controls that a component of the UI library stands in for, with that component. The GUI
 /// may name the first ones nowhere.
 pub const REPLACED: &[(&str, &str)] = &[
     ("AlertDialog", "ask::ask"),
     ("Calendar", "DatePicker"),
-    ("CheckButton", "Check"),
+    ("CheckButton", "Check` or `sway_things_ui::Radio"),
     ("ColorDialog", "color_picker"),
     ("ColorDialogButton", "color_picker"),
     ("EmojiChooser", "name::emoji_button"),
@@ -206,15 +195,18 @@ pub const REPLACED: &[(&str, &str)] = &[
     ("Notebook", "tabs"),
     ("ProgressBar", "Meter"),
     ("Revealer", "Unfold"),
-    ("Scale", "Slider"),
     ("Spinner", "Busy"),
     ("Switch", "Switch"),
-    ("ToggleButton", "Segments"),
+    ("ToggleButton", "Segments` or `sway_things_ui::Toggle"),
 ];
 
 /// The GTK controls that a component has inside and hands out, with that component: the GUI may
 /// name their type, but not make one.
-pub const INSIDE: &[(&str, &str)] = &[("PasswordEntry", "Password"), ("SearchEntry", "Search")];
+pub const INSIDE: &[(&str, &str)] = &[
+    ("PasswordEntry", "Password"),
+    ("Scale", "Slider"),
+    ("SearchEntry", "Search"),
+];
 
 /// The GTK controls that a module of the GUI may use beside the components, each with its reason:
 /// module, type and why.

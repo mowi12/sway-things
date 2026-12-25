@@ -64,7 +64,7 @@ fn check_notifications_dnd() -> Outcome {
     window.show_page(Page::Notifications);
     settle(&window)?;
     let content = window.content().ok_or("  no content pane")?;
-    let switch = all::<gtk::Switch>(&content)
+    let switch = all::<Switch>(&content)
         .into_iter()
         .next()
         .ok_or("  the page has no switch")?;
@@ -76,7 +76,7 @@ fn check_notifications_dnd() -> Outcome {
     });
     ensure(on, "the switch didn't turn swaync's Do Not Disturb on")?;
     async_io::block_on(test_bus.set_dnd(&server, false)).map_err(|error| error.to_string())?;
-    let followed = run_until(Duration::from_secs(8), || !switch.is_active());
+    let followed = run_until(Duration::from_secs(8), || !switch.active());
     ensure(followed, "the switch didn't follow swaync's Do Not Disturb")?;
     let test = buttons_labeled(&window, "Send Test Notification");
     let test = test.first().ok_or("  no Send Test Notification button")?;

@@ -208,7 +208,6 @@ pub(super) fn row(model: &Model, setting: &'static Setting) -> Option<SettingRow
     cursor::follow(model, &row);
     look::follow(&row);
     capture::follow(model, &row);
-    night_light::follow(&row);
     apps::follow(&row);
     environment::follow(model, &row);
     Some(row)

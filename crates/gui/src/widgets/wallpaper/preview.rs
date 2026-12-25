@@ -7,7 +7,7 @@
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
-use gtk::gio;
+use gtk::glib;
 use gtk::prelude::*;
 use sway_things_core::registry::Value;
 use sway_things_core::registry::wallpaper::{COLOR, FILL};
@@ -16,11 +16,13 @@ use sway_things_core::sway_outputs::{Output, Rect};
 use sway_things_core::wallpaper::{self, Collection};
 
 use super::collections::describe;
-use super::colors::{color_of, rgba, solid};
+use super::colors::solid;
 use super::images::{own_size_into, set_frame_color, thumbnail_into, when_readable};
-use super::{FITS, Kind, Look, Ui};
+use super::{FITS, Kind, Look, Ui, index_of};
 use crate::i18n::{msg, tr, trf};
 use crate::model::measure::part;
+use crate::widgets::dialog::{is_confirmed, window_of};
+use sway_things_ui::ask::Weight;
 
 /// The size of a screen whose size isn't known, in pixels.
 const SCREEN: (i32, i32) = (1920, 1080);
@@ -69,20 +71,14 @@ impl Ui {
 
         // The fits in the middle below the preview, the color at the end.
         let controls = gtk::CenterBox::new();
-        let fits = gtk::Box::new(gtk::Orientation::Horizontal, 0);
-        fits.add_css_class("linked");
-        fits.update_property(&[gtk::accessible::Property::Label(tr(msg!("Fit")))]);
-        for fit in &self.fits {
-            fits.append(fit);
-        }
-        controls.set_center_widget(Some(&fits));
-        controls.set_end_widget(Some(&self.color));
+        controls.set_center_widget(Some(&self.fits));
+        controls.set_end_widget(Some(&self.color.button));
         card.append(&controls);
 
         let weak = Rc::downgrade(self);
         self.same.connect_active_notify(move |switch| {
             if let Some(ui) = weak.upgrade() {
-                ui.switch_same(switch.is_active());
+                ui.switch_same(switch.active());
             }
         });
         let weak = Rc::downgrade(self);
@@ -97,24 +93,18 @@ impl Ui {
                 ui.use_default();
             }
         });
-        for (fit, (id, _)) in self.fits.iter().zip(FITS) {
-            let weak = Rc::downgrade(self);
-            fit.connect_toggled(move |button| {
-                if let (Some(ui), true) = (weak.upgrade(), button.is_active()) {
-                    if !ui.syncing.get() {
-                        ui.take_over();
-                        ui.set(FILL, Value::Choice(id.to_owned()));
-                    }
-                }
-            });
-        }
         let weak = Rc::downgrade(self);
-        self.color.connect_rgba_notify(move |button| {
+        self.fits.connect_picked(move |_, picked| {
+            if let (Some(ui), Some((id, _))) = (weak.upgrade(), FITS.get(index_of(picked))) {
+                ui.take_over();
+                ui.set(FILL, Value::Choice((*id).to_owned()));
+            }
+        });
+        let weak = Rc::downgrade(self);
+        self.color.connect_picked(move |color| {
             if let Some(ui) = weak.upgrade() {
-                if !ui.syncing.get() {
-                    ui.take_over();
-                    ui.set(COLOR, Value::Color(color_of(&button.rgba())));
-                }
+                ui.take_over();
+                ui.set(COLOR, Value::Color(color));
             }
         });
         card
@@ -344,11 +334,9 @@ impl Ui {
                 Some(Value::Choice(fill)) => fill,
                 _ => "fill".to_owned(),
             };
-            for (button, (id, _)) in self.fits.iter().zip(FITS) {
-                button.set_active(id == fill);
-                button.set_sensitive(!matches!(look, Look::Color));
-            }
-            self.color.set_rgba(&rgba(color));
+            self.fits.show(FITS.iter().position(|(id, _)| *id == fill));
+            self.fits.set_sensitive(!matches!(look, Look::Color));
+            self.color.show(color);
         });
         part("wallpaper current frame color", || set_frame_color(color));
     }
@@ -413,22 +401,24 @@ impl Ui {
             self.refresh();
             return;
         }
-        let dialog = gtk::AlertDialog::builder()
-            .message(tr(msg!("Use the same wallpaper on all displays?")))
-            .detail(tr(msg!(
-                "The wallpapers set for single displays are removed, and every display shows the \
-                 wallpaper set for all of them"
-            )))
-            .buttons([tr(msg!("Cancel")), tr(msg!("Use the Same Wallpaper"))])
-            .cancel_button(0)
-            .default_button(1)
-            .modal(true)
-            .build();
-        let window = self.body.root().and_downcast::<gtk::Window>();
         let weak = Rc::downgrade(self);
-        dialog.choose(window.as_ref(), gio::Cancellable::NONE, move |answer| {
+        let window = window_of(&self.body);
+        glib::spawn_future_local(async move {
+            let is_yes = is_confirmed(
+                window.as_ref(),
+                (
+                    tr(msg!("Use the same wallpaper on all displays?")),
+                    tr(msg!(
+                        "The wallpapers set for single displays are removed, and every display \
+                         shows the wallpaper set for all of them"
+                    )),
+                ),
+                tr(msg!("Use the Same Wallpaper")),
+                Weight::Plain,
+            )
+            .await;
             let Some(ui) = weak.upgrade() else { return };
-            if answer == Ok(1) {
+            if is_yes {
                 for (key, output) in &own {
                     ui.model.reset(key, Some(output));
                 }

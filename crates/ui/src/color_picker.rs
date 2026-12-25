@@ -84,6 +84,8 @@ mod imp {
         /// While it shows a color, its parts report nothing.
         pub shows: Cell<bool>,
         pub changed: RefCell<Vec<Changed>>,
+        /// Told when it is shown another color.
+        pub shown: RefCell<Vec<Box<dyn Fn()>>>,
         pub format: Cell<Format>,
         /// Told when the code is written in another way.
         pub rewritten: RefCell<Vec<Box<dyn Fn()>>>,
@@ -98,6 +100,7 @@ mod imp {
                 alpha: Cell::new(u8::MAX),
                 shows: Cell::default(),
                 changed: RefCell::default(),
+                shown: RefCell::default(),
                 format: Cell::default(),
                 rewritten: RefCell::default(),
             }
@@ -465,6 +468,9 @@ impl ColorPicker {
         imp.alpha.set(color.alpha().unwrap_or(u8::MAX));
         self.show(By::Click);
         self.keep();
+        for shown in imp.shown.borrow().iter() {
+            shown();
+        }
     }
 
     /// Makes the color it has now the one from before.
@@ -585,6 +591,19 @@ pub fn color_button(picker: &ColorPicker, name: &str) -> gtk::MenuButton {
             code.show_text(&picker.code(), None, Way::Cut);
         }
     ));
+    let shown = glib::clone!(
+        #[weak]
+        picker,
+        #[weak]
+        swatch,
+        #[weak]
+        code,
+        move || {
+            swatch.set_color(picker.color());
+            code.show_text(&picker.code(), None, Way::Cut);
+        }
+    );
+    picker.imp().shown.borrow_mut().push(Box::new(shown));
     let rewritten = glib::clone!(
         #[weak]
         picker,

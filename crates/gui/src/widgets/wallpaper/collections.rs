@@ -18,10 +18,14 @@ use sway_things_core::wallpaper::{
 
 use super::images::frame;
 use super::pictures::picture_filter;
-use super::{Editor, Look, PER_ROW, TILE, Ui, grid, index, label, linked, row, text_block};
+use super::{
+    Editor, Look, PER_ROW, TILE, Ui, grid, index, index_of, label, row, segments, text_block,
+};
 use crate::i18n::{msg, msg_plural, ntrf, tr, trf};
 use crate::style;
+use crate::widgets::dialog::{confirm, window_of};
 use crate::widgets::setting_row::tilde;
+use sway_things_ui::ask::Weight;
 
 impl Ui {
     /// _New Collection…_: a name, then _Create_.
@@ -43,7 +47,7 @@ impl Ui {
         let create = gtk::Button::with_label(tr(msg!("Create")));
         create.add_css_class("suggested-action");
         create.set_sensitive(false);
-        content.append(&entry);
+        content.append(&crate::widgets::fields::framed(&entry));
         content.append(&hint);
         content.append(&create);
         popover.set_child(Some(&content));
@@ -130,19 +134,14 @@ impl Ui {
     /// Connects the controls of the collection editor.
     pub(super) fn connect_editor(self: &Rc<Self>) {
         let editor = &self.editor;
-        for (button, id) in editor.changes.iter().zip(["login", "daily", "interval"]) {
+        for (segments, key, ids) in [
+            (&editor.changes, CHANGE, &["login", "daily", "interval"][..]),
+            (&editor.orders, ORDER, &["shuffle", "in_order"]),
+        ] {
             let weak = Rc::downgrade(self);
-            button.connect_toggled(move |button| {
-                if let (Some(ui), true) = (weak.upgrade(), button.is_active()) {
-                    ui.set_open(CHANGE, Value::Choice(id.to_owned()));
-                }
-            });
-        }
-        for (button, id) in editor.orders.iter().zip(["shuffle", "in_order"]) {
-            let weak = Rc::downgrade(self);
-            button.connect_toggled(move |button| {
-                if let (Some(ui), true) = (weak.upgrade(), button.is_active()) {
-                    ui.set_open(ORDER, Value::Choice(id.to_owned()));
+            segments.connect_picked(move |_, picked| {
+                if let (Some(ui), Some(id)) = (weak.upgrade(), ids.get(index_of(picked))) {
+                    ui.set_open(key, Value::Choice((*id).to_owned()));
                 }
             });
         }
@@ -395,40 +394,36 @@ impl Ui {
         let Some(name) = self.open.borrow().clone() else {
             return;
         };
-        let dialog = gtk::AlertDialog::builder()
-            .message(trf(
-                msg!("Delete the collection {name}?"),
-                &[("name", &name)],
-            ))
-            .detail(tr(msg!(
-                "The pictures stay where they are. Displays that show the collection show their \
-                 color instead."
-            )))
-            .buttons([tr(msg!("Cancel")), tr(msg!("Delete"))])
-            .cancel_button(0)
-            .default_button(0)
-            .modal(true)
-            .build();
-        let window = self.body.root().and_downcast::<gtk::Window>();
         let weak = Rc::downgrade(self);
-        dialog.choose(window.as_ref(), gio::Cancellable::NONE, move |answer| {
-            let (Some(ui), Ok(1)) = (weak.upgrade(), answer) else {
-                return;
-            };
-            if let Some(state) = ui.model.state() {
-                for shown in wallpaper::shown(&state) {
-                    if shown.collection.name == name {
-                        ui.model.reset(COLLECTION, shown.output.as_deref());
+        let collection = name.clone();
+        confirm(
+            window_of(&self.body).as_ref(),
+            (
+                &trf(msg!("Delete the collection {name}?"), &[("name", &name)]),
+                tr(msg!(
+                    "The pictures stay where they are. Displays that show the collection show their \
+                     color instead."
+                )),
+            ),
+            tr(msg!("Delete")),
+            Weight::Removes,
+            move || {
+                let Some(ui) = weak.upgrade() else { return };
+                if let Some(state) = ui.model.state() {
+                    for shown in wallpaper::shown(&state) {
+                        if shown.collection.name == collection {
+                            ui.model.reset(COLLECTION, shown.output.as_deref());
+                        }
+                    }
+                    for key in [PICTURES, CHANGE, INTERVAL, ORDER] {
+                        if state.get(key, Some(&collection)).is_some() {
+                            ui.model.reset(key, Some(&collection));
+                        }
                     }
                 }
-                for key in [PICTURES, CHANGE, INTERVAL, ORDER] {
-                    if state.get(key, Some(&name)).is_some() {
-                        ui.model.reset(key, Some(&name));
-                    }
-                }
-            }
-            ui.open.replace(None);
-        });
+                ui.open.replace(None);
+            },
+        );
     }
 
     /// Builds the editor card; its buttons need the page.
@@ -449,13 +444,11 @@ impl Ui {
             tr(msg!("Change picture")),
             tr(msg!("Also when sway starts")),
         );
-        let changes = linked(&editor.changes);
-        changes.update_property(&[gtk::accessible::Property::Label(tr(msg!("Change picture")))]);
         let interval = gtk::Box::new(gtk::Orientation::Horizontal, 6);
-        interval.append(&editor.interval);
+        interval.append(&crate::widgets::fields::boxed(&editor.interval));
         interval.append(&editor.unit);
         let controls = gtk::Box::new(gtk::Orientation::Horizontal, 10);
-        controls.append(&changes);
+        controls.append(&editor.changes);
         controls.append(&interval);
         change.append(&change_text);
         change.append(&controls);
@@ -463,10 +456,8 @@ impl Ui {
 
         let order = gtk::Box::new(gtk::Orientation::Horizontal, 10);
         let order_text = text_block(tr(msg!("Order")), "");
-        let orders = linked(&editor.orders);
-        orders.update_property(&[gtk::accessible::Property::Label(tr(msg!("Order")))]);
         order.append(&order_text);
-        order.append(&orders);
+        order.append(&editor.orders);
         card.append(&row(&order));
 
         let members = gtk::Box::new(gtk::Orientation::Vertical, 10);
@@ -508,28 +499,22 @@ impl Editor {
         card.add_css_class("st-wallpaper-editor");
         let name = label("st-wallpaper-title");
         name.add_css_class("heading");
-        let changes: Vec<gtk::ToggleButton> = [msg!("At login"), msg!("Daily"), msg!("Every…")]
-            .into_iter()
-            .map(|text| gtk::ToggleButton::with_label(tr(text)))
-            .collect();
-        for change in changes.iter().skip(1) {
-            change.set_group(changes.first());
-        }
+        let changes = segments(
+            tr(msg!("Change picture")),
+            &[tr(msg!("At login")), tr(msg!("Daily")), tr(msg!("Every…"))],
+        );
         let interval = gtk::SpinButton::with_range(1.0, 999.0, 1.0);
         interval.update_property(&[gtk::accessible::Property::Label(tr(msg!("Interval")))]);
-        let unit = gtk::DropDown::from_strings(&[
+        let unit = crate::widgets::fields::drop_down(&[
             tr(msg!("minutes")),
             tr(msg!("hours")),
             tr(msg!("days")),
         ]);
         unit.update_property(&[gtk::accessible::Property::Label(tr(msg!("Unit")))]);
-        let orders: Vec<gtk::ToggleButton> = [msg!("Shuffle"), msg!("In order")]
-            .into_iter()
-            .map(|text| gtk::ToggleButton::with_label(tr(text)))
-            .collect();
-        for order in orders.iter().skip(1) {
-            order.set_group(orders.first());
-        }
+        let orders = segments(
+            tr(msg!("Order")),
+            &[tr(msg!("Shuffle")), tr(msg!("In order"))],
+        );
         let count = label("heading");
         let members = grid(tr(msg!("Pictures of the collection")), PER_ROW);
         Self {
@@ -564,11 +549,12 @@ impl Editor {
             Change::Daily => 1,
             Change::Every(_) => 2,
         };
-        for (index, button) in self.changes.iter().enumerate() {
-            button.set_active(index == active);
-            if index > 0 {
-                button.set_sensitive(timers);
-            }
+        self.changes.show(Some(active));
+        for index in 0..=2 {
+            let Some(button) = self.changes.option(index) else {
+                continue;
+            };
+            button.set_sensitive(index == 0 || timers);
             let tooltip = match index {
                 1.. if !timers => Some(msg!(
                     "Needs systemd. Without it, pictures change only at \
@@ -598,9 +584,8 @@ impl Editor {
         let every = matches!(collection.change, Change::Every(_));
         self.interval.set_sensitive(every && timers);
         self.unit.set_sensitive(every && timers);
-        for (button, order) in self.orders.iter().zip([Order::Shuffle, Order::InOrder]) {
-            button.set_active(collection.order == order);
-        }
+        self.orders
+            .show(Some(usize::from(collection.order != Order::Shuffle)));
         let pictures = collection.pictures(Some(&glib::home_dir())).len();
         self.count.set_text(&ntrf(
             msg_plural!("{count} picture in {name}", "{count} pictures in {name}"),

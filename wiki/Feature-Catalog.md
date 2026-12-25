@@ -246,8 +246,8 @@ filter, ICC profile) · 🟡 custom modes / modelines · 🟡 show which profile
 - [x] 🟡 Keys for workspaces 11–20 (`$mod+Ctrl+1…0`, with Shift to move the window) and to move a workspace to another
       display (`$mod+Ctrl+Shift` with the arrows or `hjkl`), each behind a switch, with the clashes with the user's own
       bindings below it
-- [x] 🟢 Workspace names / icons: a name per number (`1:web`), an emoji in front from GTK's emoji chooser, kept by
-      sway's default keys bound with the name, shown by the bars without the number and on the map
+- [x] 🟢 Workspace names / icons: a name per number (`1:web`), an emoji in front from a list, kept by sway's default
+      keys bound with the name, shown by the bars without the number and on the map
 
 ### Wallpaper
 

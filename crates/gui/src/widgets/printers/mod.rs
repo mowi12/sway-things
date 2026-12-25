@@ -44,6 +44,9 @@ use super::list::{heading, hint, labels_in, remove_row, section};
 use super::{Placeholder, search_button};
 use crate::i18n::{Rich, msg, tr};
 use crate::style;
+use crate::widgets::message;
+use crate::widgets::problem::Problem;
+use sway_things_ui::{Busy, WaitButton};
 
 /// How often the page asks CUPS whether its state changed while it is on screen.
 const POLL: Duration = Duration::from_secs(2);
@@ -111,7 +114,7 @@ pub(super) struct ScanParts {
     /// The hints for what is missing.
     hints: gtk::Box,
     again: gtk::Button,
-    spinner: gtk::Spinner,
+    busy: Busy,
     /// _Open Document Scanner_, or another scan app.
     app: gtk::Button,
     searching: std::cell::Cell<bool>,
@@ -136,7 +139,11 @@ struct PrinterRow {
     problem: gtk::Image,
     /// The small bars of the ink or toner.
     levels: gtk::Box,
-    resume: gtk::Button,
+    resume: WaitButton,
+    /// Turns while the page does something with the printer.
+    busy: Busy,
+    /// What went wrong with the printer, below its line.
+    trouble: Problem,
 }
 
 mod imp {
@@ -358,7 +365,7 @@ impl PrintersPage {
             .rows
             .borrow()
             .get(name)
-            .map(|row| row.resume.clone())
+            .map(|row| row.resume.clone().upcast())
     }
 
     /// The button with the jobs waiting on the printer `name`; for tests.
@@ -400,14 +407,16 @@ impl PrintersPage {
         self.imp().details.borrow().clone()
     }
 
-    /// The error shown at the top; empty if none.
+    /// What went wrong, as the printers' lines or the top of the page say it; empty if nothing.
     pub fn error_text(&self) -> String {
-        let error = &self.imp().error;
-        if error.is_visible() {
-            error.text().to_string()
-        } else {
-            String::new()
+        let imp = self.imp();
+        let rows = imp.rows.borrow();
+        let mut texts: Vec<String> = rows.values().map(|row| row.trouble.text()).collect();
+        if imp.error.is_visible() {
+            texts.push(imp.error.text().into());
         }
+        texts.retain(|text| !text.is_empty());
+        texts.join("\n")
     }
 
     /// The note about the default printer shown at the top; empty if none.
@@ -489,13 +498,15 @@ impl PrintersPage {
         imp.missing.set_visible(false);
         imp.controls.set_orientation(gtk::Orientation::Vertical);
 
-        for (label, class) in [(&imp.error, "error"), (&imp.note, style::DIM)] {
-            crate::widgets::text::wrap(label);
-            label.set_margin_bottom(12);
-            label.add_css_class(class);
-            label.set_visible(false);
-            imp.controls.append(label);
-        }
+        imp.error.set_visible(false);
+        let error = message::wrap(message::Kind::Error, &imp.error);
+        error.set_margin_bottom(12);
+        imp.controls.append(&error);
+        crate::widgets::text::wrap(&imp.note);
+        imp.note.set_margin_bottom(12);
+        imp.note.add_css_class(style::DIM);
+        imp.note.set_visible(false);
+        imp.controls.append(&imp.note);
 
         let line = gtk::Box::new(gtk::Orientation::Horizontal, 8);
         line.set_margin_bottom(8);
@@ -688,13 +699,33 @@ impl PrintersPage {
         }
     }
 
-    /// Shows `message` at the top, and in the open details, or hides it when empty.
+    /// Shows `message` at the top, or hides it when empty.
     pub(super) fn show_error(&self, message: &str) {
         let error = &self.imp().error;
         error.set_text(message);
         error.set_visible(!message.is_empty());
-        if let Some(details) = self.imp().details.borrow().as_ref() {
-            details.show_error(message);
+    }
+
+    /// Says what went wrong with `key` (a printer's name, or `job:ID`) at its line, and in the
+    /// open details, which cover the line. It is at the top if the line is gone. An empty `text`
+    /// folds it away: another try begins.
+    pub(super) fn say_trouble(&self, key: &str, text: &str) {
+        let imp = self.imp();
+        let (rows, details) = (imp.rows.borrow(), imp.details.borrow());
+        let at_job = details.as_ref().and_then(|details| details.trouble(key));
+        let at_printer = rows.get(key).map(|row| row.trouble.clone());
+        if at_job.is_none() {
+            if let Some(details) = details.as_ref() {
+                details.show_error(text);
+            }
+        }
+        match at_job.or(at_printer) {
+            Some(trouble) if text.is_empty() => trouble.clear(),
+            Some(trouble) => trouble.say(&text.to_owned().into()),
+            None => self.show_error(text),
+        }
+        if text.is_empty() {
+            self.show_error("");
         }
     }
 

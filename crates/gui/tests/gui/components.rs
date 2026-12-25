@@ -11,7 +11,7 @@ use super::*;
 use gtk::gdk;
 use gtk::glib::translate::IntoGlib as _;
 use sway_things_core::command::Color;
-use sway_things_ui::ask::{Question, ask};
+use sway_things_ui::ask::{Question, Weight, ask, choose, tell};
 use sway_things_ui::code::Language;
 use sway_things_ui::color_picker;
 use sway_things_ui::date;
@@ -26,8 +26,8 @@ use sway_things_ui::tile;
 use sway_things_ui::tokens::Wishes;
 use sway_things_ui::{
     Check, Code, ColorPicker, DatePicker, Field, FontPicker, Glide, Glyph, Message, Meter, Pages,
-    Password, Search, Segments, Shortcut, Sidebar, Slider, Swap, Switch, Unfold, WaitButton,
-    choices, copy_button, glyph, reveal, tabs,
+    Password, Search, Segments, Shortcut, Sidebar, Slider, Swap, Unfold, WaitButton, choices,
+    copy_button, glyph, reveal, tabs,
 };
 
 /// Long enough for every movement to end.
@@ -99,6 +99,24 @@ fn check_instant() -> Outcome {
         switch.state_flags().contains(gtk::StateFlags::CHECKED),
         "it isn't :checked while it is on",
     )?;
+    window.destroy();
+    Ok(())
+}
+
+/// A change the system makes on its own: the switch waits for it without asking for it, and a
+/// click asks for the opposite.
+fn check_expected() -> Outcome {
+    let (switch, asked) = asking();
+    let window = shown(&switch)?;
+    switch.expect(true);
+    is(&switch, (true, false, true), "while the system turns it on")?;
+    ensure(asked.borrow().is_empty(), "it asked for the change itself")?;
+    switch.set_state(true);
+    is(&switch, (true, true, false), "once it is on")?;
+    switch.set_state(false);
+    switch.expect(true);
+    switch.activate();
+    ensure(*asked.borrow() == [false], "a click didn't ask for off")?;
     window.destroy();
     Ok(())
 }
@@ -237,6 +255,91 @@ fn check_shown_later() -> Outcome {
 
 /// A message unfolds below its control, can't be reached while it is folded away, and gives the
 /// focus back when it is closed.
+/// A long command breaks its lines and takes the height it needs from the start, also in a narrow
+/// place, and asks for one line where there is room.
+fn check_long_command() -> Outcome {
+    let names = copy_button::Names {
+        copy: "Copy".to_owned(),
+        copied: "Copied".to_owned(),
+    };
+    let text = "sudo systemctl enable --now some-service.socket another-service.socket";
+    let code = Code::new("Command", text, Language::Command, names);
+    let window = gtk::Window::new();
+    window.set_child(Some(&code));
+    let high = |width| code.measure(gtk::Orientation::Vertical, width).0;
+    let (_, wide, ..) = code.measure(gtk::Orientation::Horizontal, -1);
+    ensure(high(wide) >= 32, &format!("  {} px high", high(wide)))?;
+    ensure(
+        high(wide / 3) > high(wide) + 20,
+        &format!(
+            "  {} px where it is narrow, {} px else",
+            high(wide / 3),
+            high(wide)
+        ),
+    )?;
+    window.set_child(None::<&gtk::Widget>);
+    window.destroy();
+    let column = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    column.append(&code);
+    column.set_size_request(wide / 3, -1);
+    column.set_halign(gtk::Align::Start);
+    code.set_hexpand(false);
+    let window = shown(&column)?;
+    ensure(
+        code.height() >= high(code.width()),
+        &format!("  gets {} px of {}", code.height(), high(code.width())),
+    )?;
+    let view = all::<gtk::TextView>(code.upcast_ref())
+        .into_iter()
+        .next()
+        .ok_or("  no text")?;
+    let last = view.iter_location(&view.buffer().end_iter());
+    ensure(
+        last.y() > 0 && last.y() + last.height() <= view.height(),
+        &format!(
+            "  the last line ends at {} of {} px",
+            last.y() + last.height(),
+            view.height()
+        ),
+    )?;
+    window.destroy();
+    Ok(())
+}
+
+/// A window that closes is freed with everything in it: no component holds on to it.
+fn check_windows_go() -> Outcome {
+    let scale = gtk::Scale::with_range(gtk::Orientation::Horizontal, 0.0, 1.0, 0.1);
+    let parts: [(&str, gtk::Widget); 5] = [
+        (
+            "a message",
+            Message::new(Kind::Error, Placement::Row, "Gone").upcast(),
+        ),
+        ("a wait button", WaitButton::new("Connect").upcast()),
+        (
+            "a slider",
+            Slider::new(&scale, |value| format!("{value:.2}")).upcast(),
+        ),
+        ("a password", Password::new().upcast()),
+        (
+            "an unfolding part",
+            Unfold::new(&gtk::Label::new(Some("More"))).upcast(),
+        ),
+    ];
+    drop(scale);
+    for (name, part) in parts {
+        let window = shown(&part)?;
+        drop(part);
+        let gone = window.downgrade();
+        window.destroy();
+        drop(window);
+        ensure(
+            run_until(ARRIVES, || gone.upgrade().is_none()),
+            &format!("  a window with {name} stays after it closed"),
+        )?;
+    }
+    Ok(())
+}
+
 fn check_message() -> Outcome {
     animated(|| {
         let button = gtk::Button::with_label("Connect");
@@ -335,6 +438,33 @@ fn check_segments() -> Outcome {
         )?;
         segments.pick(0);
         ensure(*heard.borrow() == [2, 0], "it doesn't say what is picked")?;
+        // What is set is shown without telling anybody, also if it is none of them.
+        segments.show(Some(1));
+        ensure(segments.picked() == Some(1), "it doesn't show what is set")?;
+        segments.show(None);
+        ensure(segments.picked().is_none(), "one stays picked")?;
+        ensure(
+            all::<gtk::ToggleButton>(segments.upcast_ref())
+                .iter()
+                .all(|button| !button.is_active()),
+            "one stays pressed",
+        )?;
+        run_until(ARRIVES, || !segments.is_moving());
+        if let Some(first) = segments.option(0) {
+            first.set_visible(false);
+        }
+        segments.show(Some(2));
+        settle(&window)?;
+        ensure(
+            arrived(segments.last_child()),
+            "it isn't at its place at once",
+        )?;
+        ensure(*heard.borrow() == [2, 0], "it says what it only shows")?;
+        segments.pick(1);
+        ensure(
+            *heard.borrow() == [2, 0, 1],
+            "it no longer says what is picked",
+        )?;
         window.destroy();
         Ok(())
     })
@@ -597,7 +727,7 @@ fn check_loupe() -> Outcome {
         .into_iter()
         .find_map(|part| part.downcast::<Segments>().ok())
         .ok_or("  no choice of the level")?;
-    ensure(levels.picked() == 1, "the bar doesn't follow the key")?;
+    ensure(levels.picked() == Some(1), "the bar doesn't follow the key")?;
     press(&window, gdk::Key::Return)?;
     let found = picked.borrow().clone();
     let expected = Color::rgb(WIDE / 2 - 1, HIGH / 2 - 2, 77);
@@ -1360,6 +1490,60 @@ fn check_reveal() -> Outcome {
     Ok(())
 }
 
+/// With several answers Enter takes the one that is meant, each says which it is, and closing it
+/// from elsewhere is no answer. A message has one button, which closes it.
+fn check_choice() -> Outcome {
+    let open = |answers: &Rc<RefCell<Vec<Option<usize>>>>| {
+        let list = Rc::clone(answers);
+        choose(
+            None,
+            ("Whose keys are they?", "Several lines\nof text"),
+            &["Replace", "Choose New Keys…"],
+            1,
+            "Cancel",
+            move |answer| list.borrow_mut().push(answer),
+        )
+    };
+    for (button, expected) in [(0, None), (1, Some(0)), (2, Some(1))] {
+        let answers = Rc::default();
+        let window = open(&answers);
+        settle(&window)?;
+        let buttons = all::<gtk::Button>(window.upcast_ref());
+        ensure(buttons.len() == 3, "  it doesn't have three buttons")?;
+        ensure(
+            window.default_widget().as_ref() == Some(buttons[2].upcast_ref()),
+            "  Enter doesn't take the answer that is meant",
+        )?;
+        buttons[button].emit_clicked();
+        let answers = answers.borrow().clone();
+        ensure(
+            answers == [expected],
+            &format!("  button {button} answers {answers:?}"),
+        )?;
+    }
+    let answers = Rc::default();
+    let window = open(&answers);
+    settle(&window)?;
+    window.close();
+    ensure(*answers.borrow() == [None], "  closing it is an answer")?;
+    let window = tell(None, "Nothing to import", "<b>It is all there</b>", "Close");
+    settle(&window)?;
+    let shown = all::<gtk::Label>(window.upcast_ref());
+    ensure(
+        shown
+            .iter()
+            .any(|label| label.label() == "<b>It is all there</b>" && !label.uses_markup()),
+        "  the message isn't plain text",
+    )?;
+    let buttons = all::<gtk::Button>(window.upcast_ref());
+    ensure(buttons.len() == 1, "  a message has more than one button")?;
+    buttons[0].emit_clicked();
+    ensure(
+        !window.is_visible(),
+        "  the button doesn't close the message",
+    )
+}
+
 /// A question is answered once, and closing its window means no.
 fn check_question() -> Outcome {
     let question = Question {
@@ -1367,7 +1551,7 @@ fn check_question() -> Outcome {
         text: "",
         cancel: "Cancel",
         action: "Forget",
-        removes: true,
+        weight: Weight::Removes,
     };
     for (class, expected) in [(Some("destructive-action"), true), (None, false)] {
         let answers: Rc<RefCell<Vec<bool>>> = Rc::default();
@@ -1636,6 +1820,10 @@ pub(crate) fn check_components() -> Vec<(String, Outcome)> {
             check_answers(),
         ),
         (
+            "components: a switch while the system changes by itself".to_owned(),
+            check_expected(),
+        ),
+        (
             "components: a switch moves and rests".to_owned(),
             check_moves(),
         ),
@@ -1643,6 +1831,14 @@ pub(crate) fn check_components() -> Vec<(String, Outcome)> {
         (
             "components: a wait that began before it was shown".to_owned(),
             check_shown_later(),
+        ),
+        (
+            "components: a long command has room for all its lines".to_owned(),
+            check_long_command(),
+        ),
+        (
+            "components: a window that closes is freed".to_owned(),
+            check_windows_go(),
         ),
         (
             "components: a message unfolds and closes".to_owned(),
@@ -1679,6 +1875,10 @@ pub(crate) fn check_components() -> Vec<(String, Outcome)> {
         (
             "components: a question with one answer".to_owned(),
             check_question(),
+        ),
+        (
+            "components: a question with several answers, and a message".to_owned(),
+            check_choice(),
         ),
         (
             "components: a search and its glass".to_owned(),

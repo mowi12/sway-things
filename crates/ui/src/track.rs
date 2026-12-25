@@ -90,8 +90,8 @@ pub fn place(scale: &gtk::Scale, value: f64) -> Option<f64> {
     Some(f64::from(track.x()) + long / 2.0 + (f64::from(track.width()) - long) * part)
 }
 
-/// The value for the handle at `place`, in whole steps: the opposite of [`place`].
-pub fn value(scale: &gtk::Scale, place: f64) -> Option<f64> {
+/// The value for the handle at `place`, in whole steps of `step`: the opposite of [`place`].
+pub fn value(scale: &gtk::Scale, place: f64, step: f64) -> Option<f64> {
     let adjustment = scale.adjustment();
     let (low, high) = (adjustment.lower(), adjustment.upper());
     let (from, to) = (self::place(scale, low)?, self::place(scale, high)?);
@@ -99,7 +99,6 @@ pub fn value(scale: &gtk::Scale, place: f64) -> Option<f64> {
         return None;
     }
     let value = low + (high - low) * (place - from) / (to - from);
-    let step = adjustment.step_increment();
     let value = if step > 0.0 {
         low + ((value - low) / step).round() * step
     } else {
@@ -160,7 +159,9 @@ pub fn follow_pointer(
         } else {
             return glib::Propagation::Proceed;
         };
-        if let Some(value) = held(taken, to).or_else(|| value(scale, to)) {
+        if let Some(value) =
+            held(taken, to).or_else(|| value(scale, to, scale.adjustment().step_increment()))
+        {
             scale.set_value(value);
         }
         glib::Propagation::Stop

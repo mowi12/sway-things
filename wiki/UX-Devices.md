@@ -38,7 +38,7 @@ Things, so it has no reset, no indicators and no generated file. Every change ap
 - **Output:** _Output device_, a drop-down of the devices sound can play on, sorted by name, the default chosen (a
   default the page doesn't list, such as one not known yet, shows as _Another device_, and choosing a listed one makes
   it the default); _Connector_ (speakers, headphones, line out) where the device has more than one that is plugged in;
-  _Volume_ with the mute button, the slider and the level in percent.
+  _Volume_ with the mute button, the slider and the level in percent on its handle.
 - **Input:** _Input device_ (the monitors of the outputs aren't offered), _Connector_, _Volume_ with mute, and _Input
   level_, a meter that moves with the default input while the page is on screen: not on a hidden workspace, where the
   window is suspended, so it doesn't keep the microphone in use ("Speak to test the microphone"). While the meter runs,
@@ -53,10 +53,10 @@ Things, so it has no reset, no indicators and no generated file. Every change ap
   "Connectors and sound quality". _Pro Audio_ is left out unless it is in use: its raw channels don't route HDMI or
   headphones the usual way, so it is a trap for anyone who isn't setting up a studio (Advanced… still offers it).
 - **Sliders:** a move is sent at once, and what the server reports while the slider moves, while a request is on its way
-  and a moment after doesn't move it back. A change the server refuses (a profile the headset can't run) shows its
-  error, and the drop-down goes back to what the server has. Sliders go to 100 %; the app preference _Allow volume above
-  100 %_ lets them go to 150 % with a mark at 100 %. A volume set above the range elsewhere still shows, with the slider
-  reaching it.
+  and a moment after doesn't move it back. A change the server refuses (a profile the headset can't run) shows its error
+  below its row until the next try, and the drop-down goes back to what the server has. Sliders go to 100 %; the app
+  preference _Allow volume above 100 %_ lets them go to 150 % with a mark at 100 %. A volume set above the range
+  elsewhere still shows, with the slider reaching it.
 - **Long names:** a drop-down is as wide as its names need, up to 40 characters, and shrinks to 12 on a narrow page; a
   longer name is shortened with an ellipsis, whole in its list and its tooltip, so the page fits a third of a laptop
   screen.

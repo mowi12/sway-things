@@ -132,7 +132,7 @@ pub(crate) fn check_xkb_options() -> Outcome {
     let content = window
         .content()
         .ok_or_else(|| "  no content pane".to_owned())?;
-    let swap_switch = all::<gtk::Switch>(&content)
+    let swap_switch = all::<Switch>(&content)
         .into_iter()
         .find(|switch| {
             switch.accessible_role() == gtk::AccessibleRole::Switch
@@ -150,7 +150,7 @@ pub(crate) fn check_xkb_options() -> Outcome {
     window.revert_button().emit_clicked();
     wait_for_model(&fixture.model)?;
     ensure(
-        !swap_switch.is_active(),
+        !swap_switch.active(),
         "  the switch doesn't show the old value",
     )?;
 

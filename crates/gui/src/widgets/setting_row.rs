@@ -57,7 +57,7 @@ pub(super) fn every_instance(model: &Model, setting: &Setting) -> Option<Value> 
     let every = sway_things_core::registry::Registry::builtin().get(setting.overrides()?)?;
     model.view(every, None).map(|view| view.value)
 }
-use self::controls::{color, control, number, show_value};
+use self::controls::{control, number, show_value};
 pub(crate) use self::indicators::tilde;
 use self::indicators::{conflict_line, note};
 use std::cell::RefCell;
@@ -68,13 +68,15 @@ use gtk::prelude::*;
 use gtk::subclass::prelude::*;
 use sway_things_core::outputs;
 use sway_things_core::paths::Layer;
-use sway_things_core::registry::{Font, Scope, Setting, Value};
+use sway_things_core::registry::{Scope, Setting, Value};
+use sway_things_ui::{Field, Slider, Switch, Toggle};
 
 use super::RowLayout;
 use crate::i18n::{msg, tr, tr_rich};
 use crate::model::Model;
 use crate::style;
 use crate::widgets::message;
+use crate::widgets::pickers::{ColorPick, FontPick};
 
 /// The width of a slider when there is room, in pixels.
 const SLIDER_WIDTH: i32 = 200;
@@ -103,21 +105,29 @@ pub(in crate::widgets) fn reads(
 /// The control of a row.
 #[derive(Debug)]
 enum Control {
-    Toggle(gtk::Switch),
+    Toggle(Switch),
     Number {
-        scale: gtk::Scale,
+        slider: Slider,
+        whole: bool,
+    },
+    /// A number whose range is too fine for a slider; `field` is `spin` with its buttons.
+    Field {
         spin: gtk::SpinButton,
+        field: gtk::Box,
         whole: bool,
     },
     Choice {
         dropdown: gtk::DropDown,
         ids: Vec<&'static str>,
     },
-    Color(gtk::ColorDialogButton),
-    Text(gtk::Entry),
-    /// A font description, shown as it is stored ("Adwaita Sans 11") in that font, and picked
-    /// with GTK's font dialog. GTK's own font button names a font that isn't installed "None".
-    Font(gtk::Button),
+    Color(ColorPick),
+    /// A text; `field` is `entry` with its outline.
+    Text {
+        entry: gtk::Entry,
+        field: Field,
+    },
+    /// A font description, shown as it is stored ("Adwaita Sans 11") in that font.
+    Font(FontPick),
     /// A text picked from known values; a value that isn't one of them is added to the end.
     Pick {
         dropdown: gtk::DropDown,
@@ -133,15 +143,34 @@ impl Control {
     fn widgets(&self) -> Vec<gtk::Widget> {
         match self {
             Self::Toggle(switch) => vec![switch.clone().upcast()],
-            Self::Number { scale, spin, .. } => vec![spin.clone().upcast(), scale.clone().upcast()],
+            Self::Number { slider, .. } => vec![slider.clone().upcast()],
+            Self::Field { field, .. } => vec![field.clone().upcast()],
             Self::Choice { dropdown, .. } | Self::Pick { dropdown, .. } => {
                 vec![dropdown.clone().upcast()]
             }
-            Self::Color(button) => vec![button.clone().upcast()],
-            Self::Font(button) => vec![button.clone().upcast()],
-            Self::Text(entry) => vec![entry.clone().upcast()],
+            Self::Color(pick) => vec![pick.button.clone().upcast()],
+            Self::Font(pick) => vec![pick.button.clone().upcast()],
+            Self::Text { field, .. } => vec![field.clone().upcast()],
             Self::None => Vec::new(),
         }
+    }
+}
+
+impl Control {
+    /// The widget screen readers read out, which has the name of the setting.
+    fn spoken(&self) -> Option<gtk::Widget> {
+        match self {
+            Self::Number { slider, .. } => Some(slider.scale().clone().upcast()),
+            Self::Field { spin, .. } => Some(spin.clone().upcast()),
+            Self::Text { entry, .. } => Some(entry.clone().upcast()),
+            _ => self.widgets().into_iter().next(),
+        }
+    }
+}
+
+fn name_for_readers(control: &Control, name: &str) {
+    if let Some(spoken) = control.spoken() {
+        spoken.update_property(&[gtk::accessible::Property::Label(name)]);
     }
 }
 
@@ -165,6 +194,7 @@ mod imp {
     use gtk::prelude::*;
     use gtk::subclass::prelude::*;
     use sway_things_core::registry::{Setting, Value};
+    use sway_things_ui::Toggle;
 
     use crate::model::Model;
 
@@ -203,7 +233,7 @@ mod imp {
         /// Controls a page added after the first ([`super::SettingRow::add_control`]).
         pub(super) added: RefCell<Vec<gtk::Widget>>,
         pub(super) reset: gtk::Button,
-        pub(super) machine: gtk::ToggleButton,
+        pub(super) machine: Toggle,
         pub(super) conflict: gtk::MenuButton,
         pub(super) conflict_title: gtk::Label,
         pub(super) conflict_place: gtk::Label,
@@ -271,16 +301,7 @@ impl SettingRow {
     ) -> Option<Self> {
         let labels: Vec<&str> = choices.iter().map(|(_, label)| label.as_str()).collect();
         let labels = gtk::StringList::new(&labels);
-        let dropdown = gtk::DropDown::new(
-            Some(labels.clone()),
-            Some(gtk::PropertyExpression::new(
-                gtk::StringObject::static_type(),
-                gtk::Expression::NONE,
-                "string",
-            )),
-        );
-        dropdown.set_enable_search(true);
-        dropdown.set_search_match_mode(gtk::StringFilterMatchMode::Substring);
+        let dropdown = crate::widgets::fields::searched_drop_down(&labels);
         dropdown.set_valign(gtk::Align::Center);
         let control = Control::Pick {
             dropdown,
@@ -350,8 +371,8 @@ impl SettingRow {
         imp.error.set_visible(false);
         imp.controls.set_spacing(12);
         imp.controls.set_valign(gtk::Align::Center);
+        name_for_readers(&control, title);
         for widget in control.widgets() {
-            widget.update_property(&[gtk::accessible::Property::Label(title)]);
             imp.controls.append(&widget);
         }
         self.build_indicators(title, &title_line);
@@ -406,7 +427,7 @@ impl SettingRow {
     }
 
     /// The "This machine only" toggle, if the value is stored.
-    pub fn machine_toggle(&self) -> Option<gtk::ToggleButton> {
+    pub fn machine_toggle(&self) -> Option<Toggle> {
         let machine = &self.imp().machine;
         machine.is_visible().then(|| machine.clone())
     }
@@ -521,6 +542,14 @@ impl SettingRow {
         self.imp().device.borrow().clone()
     }
 
+    /// The entry of a text setting, to say something else while it is empty.
+    pub fn entry(&self) -> Option<&gtk::Entry> {
+        match self.imp().control.get() {
+            Some(Control::Text { entry, .. }) => Some(entry),
+            _ => None,
+        }
+    }
+
     /// The widgets that change the value.
     pub fn controls(&self) -> Vec<gtk::Widget> {
         let mut widgets: Vec<gtk::Widget> = self
@@ -588,6 +617,13 @@ impl SettingRow {
         imp.controls
             .insert_child_after(widget, imp.controls.first_child().as_ref());
         imp.added.borrow_mut().push(widget.clone().upcast());
+    }
+
+    /// Names the control `name` for screen readers, where that isn't the title of the setting.
+    pub fn set_control_name(&self, name: &str) {
+        if let Some(control) = self.imp().control.get() {
+            name_for_readers(control, name);
+        }
     }
 
     /// Calls `callback` when the row is pointed at another device ([`SettingRow::set_device`]).
@@ -735,12 +771,15 @@ impl SettingRow {
         for widget in control.widgets() {
             widget.set_sensitive(reason.is_none());
             widget.set_tooltip_text(reason.as_deref());
-            match &reason {
-                Some(reason) => {
-                    widget.update_property(&[gtk::accessible::Property::Description(reason)]);
-                }
-                None => widget.reset_property(gtk::AccessibleProperty::Description),
+        }
+        match (&reason, control.spoken()) {
+            (Some(reason), Some(spoken)) => {
+                spoken.update_property(&[gtk::accessible::Property::Description(reason)]);
             }
+            (None, Some(spoken)) => {
+                spoken.reset_property(gtk::AccessibleProperty::Description);
+            }
+            (_, None) => {}
         }
     }
 
@@ -758,7 +797,8 @@ impl SettingRow {
                     }
                 ));
             }
-            Control::Number { scale, spin, whole } => self.connect_number(scale, spin, *whole),
+            Control::Number { slider, whole } => self.connect_slider(slider, *whole),
+            Control::Field { spin, whole, .. } => self.connect_field(spin, *whole),
             Control::Choice { dropdown, ids } => {
                 let ids = ids.clone();
                 dropdown.connect_selected_notify(glib::clone!(
@@ -772,25 +812,21 @@ impl SettingRow {
                     }
                 ));
             }
-            Control::Color(button) => {
-                button.connect_rgba_notify(glib::clone!(
+            Control::Color(pick) => {
+                pick.connect_picked(glib::clone!(
                     #[weak(rename_to = row)]
                     self,
-                    move |button| {
-                        if let Some(color) = color(&button.rgba()) {
-                            row.send(Value::Color(color));
-                        }
-                    }
+                    move |color| row.send(Value::Color(color))
                 ));
             }
-            Control::Font(button) => {
-                button.connect_clicked(glib::clone!(
+            Control::Font(pick) => {
+                pick.connect_picked(glib::clone!(
                     #[weak(rename_to = row)]
                     self,
-                    move |button| row.pick_font(button)
+                    move |font| row.send(Value::Text(font.to_owned()))
                 ));
             }
-            Control::Text(entry) => {
+            Control::Text { entry, .. } => {
                 entry.connect_activate(glib::clone!(
                     #[weak(rename_to = row)]
                     self,
@@ -813,43 +849,26 @@ impl SettingRow {
         }
     }
 
-    /// Sends a number from `scale` or `spin`, which follow each other; `whole` for a whole
-    /// number.
-    fn connect_number(&self, scale: &gtk::Scale, spin: &gtk::SpinButton, whole: bool) {
-        scale.connect_value_changed(glib::clone!(
+    /// Sends the number of `slider`; `whole` for a whole number.
+    fn connect_slider(&self, slider: &Slider, whole: bool) {
+        slider.scale().connect_value_changed(glib::clone!(
             #[weak(rename_to = row)]
             self,
-            #[weak]
-            spin,
-            move |scale| {
-                if row.imp().updating.get() {
-                    return;
-                }
-                let value = scale.value();
-                row.imp().updating.set(true);
-                spin.set_value(value);
-                row.imp().updating.set(false);
-                row.send_number(number(value, whole));
-            }
+            move |scale| row.send_number(number(scale.value(), whole))
         ));
+        if self.defers() {
+            self.follow_presses(slider.upcast_ref());
+        }
+    }
+
+    /// Sends the number of `spin`; `whole` for a whole number.
+    fn connect_field(&self, spin: &gtk::SpinButton, whole: bool) {
         spin.connect_value_changed(glib::clone!(
             #[weak(rename_to = row)]
             self,
-            #[weak]
-            scale,
-            move |spin| {
-                if row.imp().updating.get() {
-                    return;
-                }
-                let value = spin.value();
-                row.imp().updating.set(true);
-                scale.set_value(value);
-                row.imp().updating.set(false);
-                row.send_number(number(value, whole));
-            }
+            move |spin| row.send_number(number(spin.value(), whole))
         ));
         if self.defers() {
-            self.follow_presses(scale.upcast_ref());
             self.follow_presses(spin.upcast_ref());
         }
     }
@@ -974,43 +993,6 @@ impl SettingRow {
             item.set_selectable(why.is_none());
         });
         dropdown.set_list_factory(Some(&factory));
-    }
-
-    /// Opens GTK's font dialog at the font in effect and sends the font picked there.
-    fn pick_font(&self, button: &gtk::Button) {
-        let Some(label) = button.child().and_downcast::<gtk::Label>() else {
-            return;
-        };
-        let current = gtk::pango::FontDescription::from_string(&label.text());
-        let window = self.root().and_downcast::<gtk::Window>();
-        let dialog = gtk::FontDialog::new();
-        dialog.set_title(tr(self.setting().map_or(msg!("Font"), Setting::title)));
-        if self.setting().and_then(Setting::font) == Some(Font::Monospace) {
-            // The dialog lists families, or faces once one is picked.
-            dialog.set_filter(Some(&gtk::CustomFilter::new(|item| {
-                let family = match item.downcast_ref::<gtk::pango::FontFace>() {
-                    Some(face) => face.family(),
-                    None => match item.downcast_ref::<gtk::pango::FontFamily>() {
-                        Some(family) => family.clone(),
-                        None => return true,
-                    },
-                };
-                family.is_monospace()
-            })));
-        }
-        glib::spawn_future_local(glib::clone!(
-            #[weak(rename_to = row)]
-            self,
-            async move {
-                // Cancelling the dialog is an error too; nothing changes then.
-                if let Ok(font) = dialog
-                    .choose_font_future(window.as_ref(), Some(&current))
-                    .await
-                {
-                    row.send(Value::Text(font.to_str().to_string()));
-                }
-            }
-        ));
     }
 
     /// Sends the text of `entry` if it differs from the value in effect.

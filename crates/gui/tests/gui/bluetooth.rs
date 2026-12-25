@@ -90,7 +90,7 @@ pub(crate) fn check_bluetooth() -> Outcome {
     )?;
     ensure(
         run_until(Duration::from_secs(5), || page.is_searching()),
-        "  no turning spinner while looking for devices",
+        "  no turning ring while looking for devices",
     )?;
     ensure(
         !page.search_button().is_visible(),
@@ -456,7 +456,7 @@ pub(crate) fn check_bluetooth_manual(dark: bool) -> Outcome {
         !run_until(Duration::from_secs(2), || calls("StartDiscovery") > 0),
         "  the page looked for devices without Search",
     )?;
-    ensure(!page.is_searching(), "  a spinner without a search")?;
+    ensure(!page.is_searching(), "  a ring without a search")?;
     ensure(page.search_button().is_visible(), "  no Search button")?;
     shoot(&window, &format!("bluetooth-manual-idle-{style}"))?;
     page.search_button().emit_clicked();
@@ -466,7 +466,7 @@ pub(crate) fn check_bluetooth_manual(dark: bool) -> Outcome {
     )?;
     ensure(
         run_until(Duration::from_secs(5), || page.is_searching()),
-        "  no turning spinner while searching",
+        "  no turning ring while searching",
     )?;
     ensure(
         page.search_text() == "Stop",
@@ -637,16 +637,16 @@ pub(crate) fn check_bluetooth_off_while_connecting(
     // Whatever refreshes meanwhile, the knob stays off.
     run_until(Duration::from_millis(500), || false);
     ensure(
-        !power.is_active(),
+        !power.active(),
         "  the knob went back on while BlueZ hadn't answered",
     )?;
     ensure(
         run_until(Duration::from_secs(10), || {
-            !power.state() && !power.is_active()
+            !power.state() && !power.active()
         }),
         &format!(
             "  Bluetooth didn't turn off: active {}, state {}",
-            power.is_active(),
+            power.active(),
             power.state()
         ),
     )?;

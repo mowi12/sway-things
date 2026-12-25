@@ -60,7 +60,7 @@ impl Matched {
         title.add_css_class("heading");
         title.set_xalign(0.0);
         title.set_hexpand(true);
-        let displays = gtk::DropDown::from_strings(&[]);
+        let displays = crate::widgets::fields::drop_down(&[]);
         displays.set_valign(gtk::Align::Center);
         displays.set_visible(false);
         displays.update_property(&[gtk::accessible::Property::Label(tr(msg!("Display")))]);

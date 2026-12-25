@@ -48,8 +48,10 @@ use super::setting_row::tilde;
 use super::{Place, SettingRow};
 use crate::i18n::{Msg, msg, msg_plural, ntrf, tr, trf};
 use crate::model::Model;
+use crate::widgets::dialog::{confirm, window_of};
 use crate::widgets::message;
-use crate::widgets::placeholder::{Placeholder, Size as PlaceholderSize};
+use crate::widgets::placeholder::Placeholder;
+use sway_things_ui::ask::Weight;
 
 pub use action_row::ActionRow;
 pub(crate) use editor::store_changes;
@@ -204,13 +206,10 @@ pub fn take_finder() -> Option<Finder> {
 impl ShortcutList {
     /// The list, following `model` until it is gone.
     pub fn new(model: &Model) -> Self {
-        let search = gtk::SearchEntry::new();
-        search.set_placeholder_text(Some(tr(msg!("Search by action or keys"))));
-        search.set_hexpand(true);
+        let field = crate::widgets::fields::search(tr(msg!("Search by action or keys")));
+        let search = field.entry().clone();
+        field.set_hexpand(true);
         search.add_css_class("st-shortcut-search");
-        search.update_property(&[gtk::accessible::Property::Label(tr(msg!(
-            "Search shortcuts"
-        )))]);
         let add = gtk::Button::new();
         let add_content = gtk::Box::new(gtk::Orientation::Horizontal, 6);
         add_content.append(&gtk::Image::from_icon_name("list-add-symbolic"));
@@ -234,10 +233,10 @@ impl ShortcutList {
         )))]);
         let bar = gtk::Box::new(gtk::Orientation::Horizontal, 12);
         bar.add_css_class("st-shortcut-bar");
-        bar.append(&search);
+        bar.append(&field);
         bar.append(&add);
         bar.append(&more);
-        let empty = Placeholder::sized(PlaceholderSize::List, "", "", "");
+        let empty = Placeholder::new("", "", "");
         empty.set_visible(false);
         let lists = gtk::Box::new(gtk::Orientation::Vertical, 0);
         let root = gtk::Box::new(gtk::Orientation::Vertical, 0);
@@ -694,32 +693,24 @@ fn confirm_mode_removal(
             &[("keys", &keys_of(&removal.kept))],
         ));
     }
-    let dialog = gtk::AlertDialog::builder()
-        .message(trf(
-            msg!("Remove the mode \u{201c}{mode}\u{201d}?"),
-            &[("mode", &mode)],
-        ))
-        .detail(detail)
-        .buttons([tr(msg!("Cancel")), tr(msg!("Remove"))])
-        .cancel_button(0)
-        .default_button(0)
-        .modal(true)
-        .build();
-    let window = button.root().and_downcast::<gtk::Window>();
     let mode = mode.to_owned();
-    dialog.choose(
-        window.as_ref(),
-        gio::Cancellable::NONE,
+    confirm(
+        window_of(button).as_ref(),
+        (
+            &trf(
+                msg!("Remove the mode \u{201c}{mode}\u{201d}?"),
+                &[("mode", &mode)],
+            ),
+            &detail,
+        ),
+        tr(msg!("Remove")),
+        Weight::Removes,
         glib::clone!(
             #[weak]
             model,
-            move |answer| {
-                if answer == Ok(1) {
-                    store(&model, |listing, items| {
-                        modes::remove(listing, items, &mode)
-                    });
-                }
-            }
+            move || store(&model, |listing, items| {
+                modes::remove(listing, items, &mode)
+            })
         ),
     );
 }

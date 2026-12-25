@@ -95,6 +95,7 @@ impl DeviceSelector {
         imp.title.set_parent(&selector);
 
         imp.labels.append(all_of_type_start(kind));
+        sway_things_ui::choices(&imp.dropdown);
         imp.dropdown.set_model(Some(&imp.labels));
         imp.dropdown.set_valign(gtk::Align::Center);
         imp.dropdown

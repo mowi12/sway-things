@@ -54,21 +54,6 @@ pub fn files(page: Page) -> Vec<ConfigFile> {
     }
 }
 
-/// Makes the latitude and longitude number fields: their sliders are of little use.
-pub fn follow(row: &SettingRow) {
-    let Some(setting) = row.setting() else {
-        return;
-    };
-    if ![LATITUDE, LONGITUDE].contains(&setting.key()) {
-        return;
-    }
-    for control in row.controls() {
-        if control.is::<gtk::Scale>() {
-            control.set_visible(false);
-        }
-    }
-}
-
 /// What goes below a row of the night light.
 pub fn below(model: &Model, row: &SettingRow) -> Vec<gtk::Widget> {
     match row.setting().map(Setting::key) {

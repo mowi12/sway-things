@@ -241,6 +241,29 @@ if conn == '/':
 ret = self.activate_connection(self, conn, args[1], args[2])
 ";
 
+/// After [`ACTIVATE`]: the connection is on its way, and up `WAIT` milliseconds later if it still
+/// exists.
+const ON_ITS_WAY: &str = "\
+from gi.repository import GLib
+def show(connection, device, path=str(ret), objects=objects, dbus=dbus):
+    NM = 'org.freedesktop.NetworkManager'
+    if path not in objects:
+        return False
+    ac = objects[path]
+    ac.UpdateProperties(NM + '.Connection.Active', {'State': dbus.UInt32(connection)})
+    for d in ac.Get(NM + '.Connection.Active', 'Devices'):
+        objects[d].UpdateProperties(NM + '.Device', {'State': dbus.UInt32(device)})
+    return False
+show(1, 50)
+GLib.timeout_add(WAIT, show, 2, 100)
+";
+
+/// `ActivateConnection` of a connection NetworkManager can't start.
+const REFUSE: &str = "\
+raise dbus.exceptions.DBusException(
+    'The connection was refused', name='org.freedesktop.NetworkManager.Failed')
+";
+
 /// `DeactivateConnection`: disconnects the connection's own devices only.
 const DEACTIVATE: &str = "\
 NM = 'org.freedesktop.NetworkManager'
@@ -760,6 +783,48 @@ impl StandIn {
     pub async fn cancel_secrets(&self, agent: &str, connection: &str) -> Result<(), Error> {
         self.call(MANAGER_PATH, TEST, "CancelSecrets", &(agent, connection))
             .await
+    }
+
+    /// Makes every saved connection take `wait` until it is up, as with a server or an access
+    /// point that is slow to answer.
+    ///
+    /// # Errors
+    ///
+    /// If the stand-in refuses.
+    pub async fn connect_waits(&self, wait: Duration) -> Result<(), Error> {
+        let later = ON_ITS_WAY.replace("WAIT", &wait.as_millis().to_string());
+        self.replace_activate(&format!("{ACTIVATE}{later}")).await
+    }
+
+    /// Makes NetworkManager refuse to start any connection, saved or new.
+    ///
+    /// # Errors
+    ///
+    /// If the stand-in refuses.
+    pub async fn connect_refuses(&self) -> Result<(), Error> {
+        self.replace_activate(REFUSE).await?;
+        self.add_method(
+            MANAGER_PATH,
+            "org.freedesktop.NetworkManager",
+            "AddAndActivateConnection",
+            "a{sa{sv}}oo",
+            "oo",
+            REFUSE,
+        )
+        .await
+    }
+
+    /// Replaces `ActivateConnection` with the Python `code`.
+    async fn replace_activate(&self, code: &str) -> Result<(), Error> {
+        self.add_method(
+            MANAGER_PATH,
+            "org.freedesktop.NetworkManager",
+            "ActivateConnection",
+            "ooo",
+            "o",
+            code,
+        )
+        .await
     }
 
     /// Changes properties of `interface` on the object at `path`, with `PropertiesChanged`.

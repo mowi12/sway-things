@@ -45,9 +45,9 @@ a look of its own, calm and flat, and takes its accent color from sway. How its 
 - **Generated config** is a window of its own, so it can be tiled next to the app and watched while settings change. A
   tab per generated file shows what Sway Things writes to it for the current settings (also while read-only, since
   showing writes nothing), with its path, and a copy button in the corner of the text, as on a code snippet. A file
-  changed outside Sway Things gets a banner with _Show File on Disk_ and _Overwrite…_, which asks first and needs the
-  include line; a file Sway Things didn't make is never written. The window reads the files again whenever it gets the
-  focus. About & Maintenance opens it from its "Generated config" section.
+  changed outside Sway Things gets a banner with _Show the file on disk_ and _Overwrite…_, which asks first and needs
+  the include line; a file Sway Things didn't make is never written. The window reads the files again whenever it gets
+  the focus. About & Maintenance opens it from its "Generated config" section.
 - **About** is the first section of About & Maintenance, part of the page (and so of search and deep links): four rows
   with the value selectable, the version of Sway Things, the running compositor (for SwayFX with the sway it is based
   on), the distribution (`PRETTY_NAME`) and the graphics card that drives the displays, read again each time the section
@@ -92,11 +92,13 @@ a look of its own, calm and flat, and takes its accent color from sway. How its 
 - **Narrow rows:** a row keeps its controls beside the text while the text keeps 160 px next to them; a slider shrinks
   from 200 to 120 px first. On a narrower row the controls move below the text, aligned to the end, so the text never
   gets squeezed. Each row decides for itself: a switch stays beside its text where a slider has already moved below.
-- **Sliders** mark the setting's default on their track and snap to it while dragged with the pointer (within 2 % of the
-  range), so the default is easy to hit. Arrow keys, Page Up/Down and the number field stay exact. A display's scale is
-  sent only once the pointer is let go and the control stood still for 0.6 s, so steps in a row are one change: the
-  display (often the one the app is on) changes size under the pointer with each one, and a change while the button is
-  down would move what the pointer is on.
+- **Sliders** have their value on the handle and mark the setting's default on their track, which holds a handle that is
+  dragged over it, so the default is easy to hit. Arrow keys and Page Up/Down go step by step. A double click on the
+  handle, Enter or a digit makes it a field for any value the setting accepts, also one beyond the track, which gets
+  longer then. A number too fine for a slider, as a latitude, has a number field instead. A display's scale is sent only
+  once the pointer is let go and the control stood still for 0.6 s, so steps in a row are one change: the display (often
+  the one the app is on) changes size under the pointer with each one, and a change while the button is down would move
+  what the pointer is on.
 - **Grouped rows:** settings that are values of one directive (the five colors of `client.focused`) share one row with
   the group's title (_Focused window_), a compact summary of their values (a swatch per color, else the values), the
   directive once in monospace (while _Show sway directives_ is on) and a chevron. It starts collapsed; a click, `Enter`

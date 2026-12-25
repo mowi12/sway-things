@@ -21,6 +21,7 @@ use sway_things_core::sway_config::bindings::Keymap;
 
 use super::{groups, labels, title_of};
 use crate::i18n::{msg, tr};
+use crate::widgets::dialog::tell;
 
 /// The columns of a page.
 const COLUMNS: usize = 2;
@@ -385,12 +386,11 @@ fn layout_height(layout: &pango::Layout) -> f64 {
 
 /// Says what went wrong when the sheet couldn't be printed or written: `error`.
 fn report(window: &gtk::Window, error: &str) {
-    let dialog = gtk::AlertDialog::builder()
-        .message(tr(msg!("The shortcuts couldn't be printed")))
-        .detail(error)
-        .modal(true)
-        .build();
-    dialog.show(Some(window));
+    tell(
+        Some(window),
+        tr(msg!("The shortcuts couldn't be printed")),
+        error,
+    );
 }
 
 /// A new, empty file next to `path` to write it in first: hidden, named after it, created only

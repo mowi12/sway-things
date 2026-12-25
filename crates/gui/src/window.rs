@@ -14,11 +14,13 @@ use sway_things_core::registry::{ConfigFile, Link, Page, Registry};
 
 use crate::i18n::{msg, msg_plural, ntrf, tr, trf};
 use crate::model::Model;
+use crate::widgets::dialog::confirm;
 use crate::widgets::{
     BluetoothBus, Endpoints, GeneratedWindow, NetworkBus, OPEN_LINK, PageView, Panes, PrintService,
     RELOAD_SWAY, SHOW_BINDING, SHOW_GENERATED, SHOW_INSTRUCTIONS, ScanService, Sidebar,
     SoundServer, Welcome,
 };
+use sway_things_ui::ask::Weight;
 
 /// The width of the sidebar, in pixels.
 const SIDEBAR_WIDTH: i32 = 240;
@@ -752,25 +754,15 @@ impl Window {
             );
             detail = format!("{detail}\n\n{relogin_text}");
         }
-        let dialog = gtk::AlertDialog::builder()
-            .message(tr(msg!("Reload sway?")))
-            .detail(detail)
-            .buttons([tr(msg!("Cancel")), tr(msg!("Reload"))])
-            .cancel_button(0)
-            .default_button(0)
-            .modal(true)
-            .build();
-        dialog.choose(
-            Some(self),
-            gtk::gio::Cancellable::NONE,
+        confirm(
+            Some(self.upcast_ref()),
+            (tr(msg!("Reload sway?")), &detail),
+            tr(msg!("Reload")),
+            Weight::Careful,
             glib::clone!(
                 #[weak]
                 model,
-                move |answer| {
-                    if answer == Ok(1) {
-                        model.reload_sway();
-                    }
-                }
+                move || model.reload_sway()
             ),
         );
     }

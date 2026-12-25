@@ -12,6 +12,8 @@ use futures_lite::{Stream, StreamExt};
 use gtk::glib;
 
 use crate::i18n::{msg, tr};
+use crate::widgets::dialog::is_confirmed;
+use sway_things_ui::ask::Weight;
 
 /// Calls `refresh` after each change of `changes`, at most every `throttle`: the changes that
 /// come while it waits are taken together, so a burst (a scan, a volume dragged elsewhere) reads
@@ -35,13 +37,11 @@ where
 /// names it, `detail` says what forgetting does. Plain text: the dialog doesn't read markup.
 /// True if the user chose _Forget_; _Cancel_ is the default.
 pub async fn confirm_forget(message: &str, detail: &str, window: Option<&gtk::Window>) -> bool {
-    let dialog = gtk::AlertDialog::builder()
-        .message(message)
-        .detail(detail)
-        .buttons([tr(msg!("Cancel")), tr(msg!("Forget"))])
-        .cancel_button(0)
-        .default_button(0)
-        .modal(true)
-        .build();
-    matches!(dialog.choose_future(window).await, Ok(1))
+    is_confirmed(
+        window,
+        (message, detail),
+        tr(msg!("Forget")),
+        Weight::Removes,
+    )
+    .await
 }

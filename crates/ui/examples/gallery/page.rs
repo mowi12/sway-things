@@ -105,6 +105,15 @@ fn answered_button(stage: &Rc<Stage>, button: &WaitButton, problem: &Message, ne
     });
 }
 
+/// Several lines, such as the arguments of a program.
+fn lines_row() -> gtk::Box {
+    let buffer = gtk::TextBuffer::new(None);
+    buffer.set_text("--format\n%H:%M");
+    let field = sway_things_ui::field::lines(&buffer, "Arguments", 72);
+    field.set_size_request(220, -1);
+    row("Arguments", "One per line", "", &field)
+}
+
 /// A name that can't have spaces: the message goes by itself once it is right.
 fn name_row() -> gtk::Box {
     let entry = gtk::Entry::builder()
@@ -344,7 +353,7 @@ fn connections(stage: &Rc<Stage>) -> gtk::Box {
     wrong.add_button(&next);
     answered_button(stage, &connect, &wrong, &next);
     add_message(&wifi_row, &wrong);
-    card(&[vpn_row, wifi_row, name_row()])
+    card(&[vpn_row, wifi_row, name_row(), lines_row()])
 }
 
 /// Turning the display off is a risky change: it goes back unless it is kept.

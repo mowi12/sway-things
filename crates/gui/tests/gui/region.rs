@@ -42,7 +42,7 @@ pub(crate) fn check_region_time() -> Outcome {
         &format!("  the time zone: {:?}", time.zone_text()),
     )?;
     ensure(
-        time.ntp_switch().is_active() && !time.time_button().is_sensitive(),
+        time.ntp_switch().active() && !time.time_button().is_sensitive(),
         "  automatic time isn't on, or the clock can be set while it is",
     )?;
     time.ntp_switch().set_active(false);
@@ -56,16 +56,12 @@ pub(crate) fn check_region_time() -> Outcome {
     time.ntp_switch().set_active(true);
     ensure(
         run_until(Duration::from_secs(5), || {
-            time.help().command() == "timedatectl set-ntp true"
+            time.ntp_problem().1 == "timedatectl set-ntp true"
         }),
-        &format!(
-            "  polkit's refusal: {:?}, {:?}",
-            time.help().text(),
-            time.help().command()
-        ),
+        &format!("  polkit's refusal: {:?}", time.ntp_problem()),
     )?;
     ensure(
-        run_until(Duration::from_secs(5), || !time.ntp_switch().is_active()),
+        run_until(Duration::from_secs(5), || !time.ntp_switch().active()),
         "  the switch didn't go back after the refusal",
     )?;
     async_io::block_on(stand_in.set_timezone_elsewhere("Asia/Tokyo"))

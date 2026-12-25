@@ -28,6 +28,7 @@ use crate::i18n::{msg, tr, trf};
 use crate::model::Model;
 use crate::style;
 use crate::widgets::message;
+use sway_things_ui::name::{emoji_button, show_emoji};
 
 /// What the list shows, to build it again only when that changed.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -263,34 +264,51 @@ fn name_row(model: &Model, number: u32, in_config: Option<&String>) -> Option<gt
         None => String::new(),
     };
     row.set_heading(&title, &subtitle);
-    for control in row.controls() {
-        control.update_property(&[gtk::accessible::Property::Label(&trf(
-            msg!("Name of workspace {number}"),
-            &[("number", &instance)],
-        ))]);
-        if let Some(entry) = control.downcast_ref::<gtk::Entry>() {
-            entry.set_placeholder_text(Some(in_config.map_or(tr(msg!("No name")), String::as_str)));
-        }
-    }
-    let chooser = gtk::EmojiChooser::new();
-    let button = gtk::MenuButton::new();
-    button.set_icon_name("face-smile-symbolic");
-    button.add_css_class("flat");
-    button.set_valign(gtk::Align::Center);
-    button.set_popover(Some(&chooser));
-    button.set_tooltip_text(Some(tr(msg!("Put an emoji in front of the name"))));
-    button.update_property(&[gtk::accessible::Property::Label(&trf(
-        msg!("Choose an emoji for workspace {number}"),
+    row.set_control_name(&trf(
+        msg!("Name of workspace {number}"),
         &[("number", &instance)],
-    ))]);
+    ));
+    if let Some(entry) = row.entry() {
+        entry.set_placeholder_text(Some(in_config.map_or(tr(msg!("No name")), String::as_str)));
+    }
     let picked = row.clone();
-    chooser.connect_emoji_picked(move |_, emoji| {
-        let name = match picked.value() {
-            Some(Value::Text(name)) => name,
-            _ => String::new(),
-        };
-        picked.change(Value::Text(names::with_icon(&name, emoji)));
-    });
+    let name_now = move || match picked.value() {
+        Some(Value::Text(name)) => name,
+        _ => String::new(),
+    };
+    let picked = row.clone();
+    let button = emoji_button(
+        &trf(
+            msg!("Choose an emoji for workspace {number}"),
+            &[("number", &instance)],
+        ),
+        tr(msg!("No Emoji")),
+        names::icon_of(&name_now()),
+        move |emoji| {
+            let name = name_now();
+            picked.change(Value::Text(match emoji {
+                Some(emoji) => names::with_icon(&name, emoji),
+                None => names::without_icon(&name),
+            }));
+        },
+    );
+    button.set_valign(gtk::Align::Center);
+    button.set_tooltip_text(Some(tr(msg!("Put an emoji in front of the name"))));
+    if let Some(entry) = row.entry() {
+        // The emoji can be typed too, and goes with a reset.
+        let shown = RefCell::new(names::icon_of(&entry.text()).map(str::to_owned));
+        entry.connect_changed(glib::clone!(
+            #[weak]
+            button,
+            move |entry| {
+                let icon = names::icon_of(&entry.text()).map(str::to_owned);
+                if *shown.borrow() != icon {
+                    show_emoji(&button, icon.as_deref());
+                    shown.replace(icon);
+                }
+            }
+        ));
+    }
     row.add_control(&button);
     Some(super::list::list_row(&row))
 }

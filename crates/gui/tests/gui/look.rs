@@ -148,7 +148,7 @@ pub(crate) fn check_look_gsettings() -> Outcome {
     Ok(())
 }
 
-/// The interface font shows as it is stored, in a button that opens the font dialog.
+/// The interface font shows as it is stored, in a button that opens the font picker.
 pub(crate) fn check_look_font() -> Outcome {
     let fixture = fixture(
         SWAY,
@@ -158,15 +158,18 @@ pub(crate) fn check_look_font() -> Outcome {
     )?;
     let window = open(&fixture, Page::AppsLookFeel)?;
     let font = row(&window, "look.font")?;
-    let label = font
+    let button = font
         .controls()
         .into_iter()
-        .find_map(|control| control.downcast::<gtk::Button>().ok())
-        .and_then(|button| button.child().and_downcast::<gtk::Label>())
-        .ok_or_else(|| "  the font row has no button with a label".to_owned())?;
+        .find_map(|control| control.downcast::<gtk::MenuButton>().ok())
+        .ok_or_else(|| "  the font row has no button".to_owned())?;
+    let shows: Vec<_> = all::<gtk::Label>(button.upcast_ref())
+        .iter()
+        .map(|label| label.text().to_string())
+        .collect();
     ensure(
-        label.text() == "Cantarell Bold 12",
-        &format!("the font row shows {:?}", label.text()),
+        shows.iter().any(|text| text == "Cantarell Bold 12"),
+        &format!("  the font row shows {shows:?}"),
     )?;
     window.destroy();
     Ok(())

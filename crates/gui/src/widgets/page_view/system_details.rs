@@ -20,6 +20,7 @@ use crate::i18n::{msg, tr};
 use crate::style;
 use crate::widgets::Services;
 use crate::widgets::list::list_row;
+use sway_things_ui::Busy;
 
 /// Opens the dialog over the window of `from`, for the running or installed `compositor` and the
 /// sway that listens on `sway`.
@@ -54,11 +55,10 @@ pub(super) fn show(
     content.set_margin_bottom(18);
     content.set_margin_start(20);
     content.set_margin_end(20);
-    let spinner = gtk::Spinner::new();
-    spinner.set_halign(gtk::Align::Center);
-    spinner.set_margin_top(24);
-    spinner.start();
-    content.append(&spinner);
+    let busy = Busy::default();
+    busy.set_halign(gtk::Align::Center);
+    busy.set_margin_top(24);
+    content.append(&busy);
     let scroller = gtk::ScrolledWindow::builder()
         .hscrollbar_policy(gtk::PolicyType::Never)
         .child(&content)
@@ -84,12 +84,12 @@ pub(super) fn show(
         #[weak]
         content,
         #[weak]
-        spinner,
+        busy,
         #[weak]
         copy,
         async move {
             let read = read_details(compositor, sway, endpoints).await;
-            content.remove(&spinner);
+            content.remove(&busy);
             for group in read.groups() {
                 append_group(&content, &group, read.manager.is_some());
             }

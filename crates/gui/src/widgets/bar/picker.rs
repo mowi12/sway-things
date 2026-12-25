@@ -24,6 +24,8 @@ use sway_things_core::bar::{Modules, tilde};
 use super::lanes::{self, lane_name};
 use super::{Ctx, dialog};
 use crate::i18n::{Msg, msg, tr, trf};
+use crate::widgets::dialog::{confirm, tell, window_of};
+use sway_things_ui::ask::{Weight, choose};
 
 /// The picker's title.
 const TITLE: Msg = msg!("Add an Item to the {lane}");
@@ -77,10 +79,9 @@ pub fn open(ctx: &Rc<Ctx>, anchor: &gtk::Widget, key: &'static str) {
     heading.set_xalign(0.0);
     heading.set_accessible_role(gtk::AccessibleRole::Heading);
     header.append(&heading);
-    let search = gtk::SearchEntry::new();
-    search.set_placeholder_text(Some(tr(msg!("Search items"))));
-    search.update_property(&[gtk::accessible::Property::Label(tr(msg!("Search items")))]);
-    header.append(&search);
+    let field = crate::widgets::fields::search(tr(msg!("Search items")));
+    let search = field.entry().clone();
+    header.append(&field);
     root.append(&header);
     let body = gtk::Box::new(gtk::Orientation::Vertical, 0);
     body.add_css_class("st-bar-picker-body");
@@ -390,25 +391,15 @@ fn confirm_network(
     network: Msg,
 ) {
     let detail = format!("{}\n\n{}", tr(network), tr(NETWORK_RUNS));
-    let dialog = gtk::AlertDialog::builder()
-        .message(tr(NETWORK))
-        .detail(detail)
-        .buttons([tr(msg!("Cancel")), tr(ADD_ANYWAY)])
-        .cancel_button(0)
-        .default_button(0)
-        .modal(true)
-        .build();
-    let window = anchor.root().and_downcast::<gtk::Window>();
     let weak = Rc::downgrade(ctx);
-    let anchor = anchor.downgrade();
-    dialog.choose(
-        window.as_ref(),
-        gtk::gio::Cancellable::NONE,
-        move |answer| {
-            let (Some(ctx), Some(anchor)) = (weak.upgrade(), anchor.upgrade()) else {
-                return;
-            };
-            if answer.ok() == Some(1) {
+    let shown = anchor.downgrade();
+    confirm(
+        window_of(anchor).as_ref(),
+        (tr(NETWORK), &detail),
+        tr(ADD_ANYWAY),
+        Weight::Careful,
+        move || {
+            if let (Some(ctx), Some(anchor)) = (weak.upgrade(), shown.upgrade()) {
                 add_template(&ctx, &anchor, key, template);
             }
         },
@@ -452,38 +443,31 @@ fn choose_main(
     template: &'static Template,
 ) {
     let agents = templates::AGENTS;
-    let mut buttons: Vec<String> = agents
+    let names: Vec<String> = agents
         .iter()
         .map(|agent| templates::agent_name(agent).unwrap_or(agent).to_owned())
         .collect();
-    buttons.push(tr(msg!("Cancel")).to_owned());
-    let dialog = gtk::AlertDialog::builder()
-        .message(tr(msg!("Which agent do you use most?")))
-        .detail(tr(msg!(
-            "It always shows in the pill, with its more critical limit. The other joins it only at \
-             80 % or at its limit, and hovering the pill shows each in detail. Only agents you are \
-             logged in to show."
-        )))
-        .buttons(buttons.iter().map(String::as_str).collect::<Vec<_>>())
-        .cancel_button(i32::try_from(agents.len()).unwrap_or(2))
-        .default_button(0)
-        .modal(true)
-        .build();
-    let window = anchor.root().and_downcast::<gtk::Window>();
+    let names: Vec<&str> = names.iter().map(String::as_str).collect();
     let weak = Rc::downgrade(ctx);
-    let anchor = anchor.downgrade();
-    dialog.choose(
-        window.as_ref(),
-        gtk::gio::Cancellable::NONE,
+    let shown = anchor.downgrade();
+    choose(
+        window_of(anchor).as_ref(),
+        (
+            tr(msg!("Which agent do you use most?")),
+            tr(msg!(
+                "It always shows in the pill, with its more critical limit. The other joins it only at \
+                 80 % or at its limit, and hovering the pill shows each in detail. Only agents you are \
+                 logged in to show."
+            )),
+        ),
+        &names,
+        0,
+        tr(msg!("Cancel")),
         move |answer| {
-            let (Some(ctx), Some(anchor)) = (weak.upgrade(), anchor.upgrade()) else {
+            let (Some(ctx), Some(anchor)) = (weak.upgrade(), shown.upgrade()) else {
                 return;
             };
-            let Some(main) = answer
-                .ok()
-                .and_then(|at| usize::try_from(at).ok())
-                .and_then(|at| agents.get(at))
-            else {
+            let Some(main) = answer.and_then(|at| agents.get(at)) else {
                 return;
             };
             let (Some(_), Some(files)) = (
@@ -528,21 +512,15 @@ fn install(ctx: &Ctx, anchor: &gtk::Widget, template: &Template) -> Option<Map<S
     let window = anchor.root().and_downcast::<gtk::Window>();
     match installed {
         Err(error) => {
-            gtk::AlertDialog::builder()
-                .message(tr(TEMPLATE_FAILED))
-                .detail(error)
-                .modal(true)
-                .build()
-                .show(window.as_ref());
+            tell(window.as_ref(), tr(TEMPLATE_FAILED), &error);
             return None;
         }
         Ok(templates::Installed::Kept(path)) => {
-            gtk::AlertDialog::builder()
-                .message(tr(SCRIPT_KEPT))
-                .detail(trf(SCRIPT_KEPT_DETAIL, &[("file", &tilde(&path))]))
-                .modal(true)
-                .build()
-                .show(window.as_ref());
+            tell(
+                window.as_ref(),
+                tr(SCRIPT_KEPT),
+                &trf(SCRIPT_KEPT_DETAIL, &[("file", &tilde(&path))]),
+            );
         }
         Ok(_) => {}
     }

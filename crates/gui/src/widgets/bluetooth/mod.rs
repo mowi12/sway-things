@@ -33,6 +33,7 @@ use sway_things_core::bluetooth::{
     valid_pin,
 };
 use sway_things_core::delegate;
+use sway_things_ui::{Switch, WaitButton};
 
 use self::dialogs::{Field, Spec};
 use super::search_button;
@@ -41,6 +42,8 @@ use crate::style;
 use crate::widgets::list::{heading, hint, list_row, plain_row, row, section_list};
 use crate::widgets::live::follow_changes;
 use crate::widgets::message;
+use crate::widgets::problem::{Problem, Trouble};
+use crate::widgets::system_switch::{Answer, SystemSwitch};
 
 /// How long to collect a burst of changes before reading the snapshot again.
 const THROTTLE: Duration = Duration::from_millis(200);
@@ -111,8 +114,10 @@ struct DeviceRow {
     status: gtk::Label,
     /// The battery's level and whether it charges, as an icon; hidden without a battery.
     battery: gtk::Image,
-    button: gtk::Button,
+    button: WaitButton,
     menu: gtk::MenuButton,
+    /// What went wrong with the device, below its line.
+    problem: Problem,
     /// Whether the row is in the list of paired devices.
     paired: bool,
 }
@@ -128,8 +133,10 @@ mod imp {
     use sway_things_core::bluetooth::Snapshot;
     use sway_things_core::bluetooth::rfkill::Block;
 
+    use sway_things_ui::Busy;
+
     use super::dialogs::Dialog;
-    use super::{Action, DeviceRow};
+    use super::{Action, DeviceRow, SystemSwitch};
 
     #[derive(Default)]
     pub struct BluetoothPage {
@@ -143,16 +150,14 @@ mod imp {
         pub adapter_row: gtk::ListBoxRow,
         pub adapters: gtk::DropDown,
         pub adapter_names: gtk::StringList,
-        pub power: gtk::Switch,
+        pub power: SystemSwitch,
         pub power_subtitle: gtk::Label,
         /// The ⋮ menu of the adapter, with "Rename…".
         pub adapter_menu: gtk::MenuButton,
         pub adapter_rename: gtk::Button,
-        pub visible: gtk::Switch,
+        pub visible: SystemSwitch,
         pub visible_subtitle: gtk::Label,
-        /// Why the soft block couldn't be lifted, with the command to do it.
-        pub unblock_help: gtk::Box,
-        /// The error of the last action that failed.
+        /// What went wrong with the page as a whole.
         pub error: gtk::Label,
         /// Shown instead of the devices while the radio is off.
         pub off: gtk::Box,
@@ -172,10 +177,7 @@ mod imp {
         pub manual: Cell<bool>,
         /// The adapter a search started with _Search_ runs on, and when it ends.
         pub requested: RefCell<Option<(String, glib::SourceId)>>,
-        /// Where the spinner is: it is replaced each time searching shows, since a spinner's
-        /// animation stops when it leaves the screen and doesn't start again by itself.
-        pub spinner_slot: gtk::Box,
-        pub spinner: RefCell<Option<gtk::Spinner>>,
+        pub busy: Busy,
         pub others: gtk::ListBox,
         pub others_hint: gtk::Label,
         /// The "Advanced…" button for the page header, if blueman is installed.
@@ -188,9 +190,6 @@ mod imp {
         pub selected: RefCell<Option<String>>,
         /// The rfkill block of the Bluetooth radios; `None` without rfkill.
         pub block: Cell<Option<Block>>,
-        /// The position of the power switch while BlueZ hasn't answered turning the radio on or
-        /// off; a refresh meanwhile doesn't move it back.
-        pub power_pending: Cell<Option<bool>>,
         /// The adapter the page asked to look for devices.
         pub discovery: RefCell<Option<String>>,
         /// The rows by device path.
@@ -242,7 +241,6 @@ mod imp {
     impl WidgetImpl for BluetoothPage {
         fn map(&self) {
             self.parent_map();
-            self.obj().new_spinner();
             self.obj().update_discovery();
         }
 
@@ -304,13 +302,13 @@ impl BluetoothPage {
     }
 
     /// The power switch, for tests.
-    pub fn power_switch(&self) -> &gtk::Switch {
-        &self.imp().power
+    pub fn power_switch(&self) -> &Switch {
+        self.imp().power.widget()
     }
 
     /// The "Visible to other devices" switch, for tests.
-    pub fn visible_switch(&self) -> &gtk::Switch {
-        &self.imp().visible
+    pub fn visible_switch(&self) -> &Switch {
+        self.imp().visible.widget()
     }
 
     /// The "Rename…" item of the adapter's ⋮ menu, for tests.
@@ -318,8 +316,8 @@ impl BluetoothPage {
         &self.imp().adapter_rename
     }
 
-    /// The name, status and button label of each row of the paired devices (`mine`) or the
-    /// others, in order; for tests.
+    /// The name, status and button of each row of the paired devices (`mine`) or the others, in
+    /// order: the button's label, or what a click on it does while it waits. For tests.
     pub fn device_rows(&self, mine: bool) -> Vec<(String, String, String)> {
         let imp = self.imp();
         let list = if mine { &imp.mine } else { &imp.others };
@@ -335,9 +333,8 @@ impl BluetoothPage {
                     row.name.text().to_string(),
                     row.status.text().to_string(),
                     row.button
-                        .label()
-                        .map(|label| label.to_string())
-                        .unwrap_or_default(),
+                        .tooltip_text()
+                        .map_or_else(|| row.button.text(), Into::into),
                 ));
             }
             child = widget.next_sibling();
@@ -371,7 +368,7 @@ impl BluetoothPage {
             .borrow()
             .values()
             .find(|row| row.name.text() == name)
-            .map(|row| row.button.clone())
+            .map(|row| row.button.clone().upcast())
     }
 
     /// The window of the open pairing dialog, for tests.
@@ -383,14 +380,17 @@ impl BluetoothPage {
             .map(|(_, dialog)| dialog.window().clone())
     }
 
-    /// The text of the error under the controls; empty without one. For tests.
+    /// Everything that went wrong, as the page and its rows say it; empty without a problem. For
+    /// tests.
     pub fn error_text(&self) -> String {
-        let error = &self.imp().error;
-        if error.is_visible() {
-            error.text().to_string()
-        } else {
-            String::new()
+        let imp = self.imp();
+        let mut texts = vec![imp.power.problem().text(), imp.visible.problem().text()];
+        texts.extend(imp.rows.borrow().values().map(|row| row.problem.text()));
+        if imp.error.is_visible() {
+            texts.push(imp.error.text().into());
         }
+        texts.retain(|text| !text.is_empty());
+        texts.join("\n")
     }
 
     /// Lays out the widgets.
@@ -405,6 +405,7 @@ impl BluetoothPage {
 
         imp.controls.append(&heading(tr(msg!("Bluetooth")), true));
         let section = section_list(tr(msg!("Bluetooth")));
+        sway_things_ui::choices(&imp.adapters);
         imp.adapters.set_model(Some(&imp.adapter_names));
         imp.adapters.set_valign(gtk::Align::Center);
         imp.adapters
@@ -427,20 +428,29 @@ impl BluetoothPage {
         section.append(&imp.adapter_row);
 
         imp.power_subtitle.add_css_class(style::DIM);
-        imp.power.set_valign(gtk::Align::Center);
         imp.power
+            .widget()
             .update_property(&[gtk::accessible::Property::Label(tr(msg!("Bluetooth")))]);
         let weak = self.downgrade();
-        imp.power.connect_state_set(move |_, on| {
-            weak.upgrade()
-                .map_or(glib::Propagation::Proceed, |page| page.power_changed(on))
-        });
+        let done = self.downgrade();
+        imp.power.connect(
+            move |on| switch_power(weak.clone(), on),
+            || {},
+            move || {
+                if let Some(page) = done.upgrade() {
+                    page.render();
+                }
+            },
+        );
         self.build_adapter_menu();
-        section.append(&list_row(&row(
+        section.append(&list_row(&imp.power.row(&row(
             &gtk::Label::new(Some(tr(msg!("Bluetooth")))),
             &imp.power_subtitle,
-            &[imp.power.upcast_ref(), imp.adapter_menu.upcast_ref()],
-        )));
+            &[
+                imp.power.widget().upcast_ref(),
+                imp.adapter_menu.upcast_ref(),
+            ],
+        ))));
         // Its explanations of a block are longer than a line.
         imp.power_subtitle
             .set_ellipsize(gtk::pango::EllipsizeMode::None);
@@ -448,9 +458,6 @@ impl BluetoothPage {
 
         self.build_visible_row(&section);
         imp.controls.append(&section);
-
-        self.build_unblock_help();
-        imp.controls.append(&imp.unblock_help);
 
         imp.error.set_visible(false);
         let error = message::wrap(message::Kind::Error, &imp.error);
@@ -477,12 +484,12 @@ impl BluetoothPage {
         imp.devices.append(&imp.others_hint);
     }
 
-    /// The heading of the other devices, with the spinner and the Search button.
+    /// The heading of the other devices, with the ring and the Search button.
     fn build_others_heading(&self) {
         let imp = self.imp();
         imp.others_heading
             .set_orientation(gtk::Orientation::Horizontal);
-        // The heading and the spinner, with the margins of every heading line; the Search button
+        // The heading and the ring, with the margins of every heading line; the Search button
         // lies over the line (see `search_button::over`).
         let line = gtk::Box::new(gtk::Orientation::Horizontal, 8);
         line.set_margin_top(24);
@@ -492,8 +499,8 @@ impl BluetoothPage {
         others.set_margin_bottom(0);
         line.append(&others);
         imp.searching.set_spacing(6);
-        imp.spinner_slot.set_valign(gtk::Align::Center);
-        imp.searching.append(&imp.spinner_slot);
+        imp.busy.set_valign(gtk::Align::Center);
+        imp.searching.append(&imp.busy);
         imp.searching_label.set_text(tr(msg!("Searching")));
         imp.searching_label.add_css_class(style::DIM);
         imp.searching.append(&imp.searching_label);
@@ -517,21 +524,27 @@ impl BluetoothPage {
     fn build_visible_row(&self, section: &gtk::ListBox) {
         let imp = self.imp();
         imp.visible_subtitle.add_css_class(style::DIM);
-        imp.visible.set_valign(gtk::Align::Center);
         imp.visible
+            .widget()
             .update_property(&[gtk::accessible::Property::Label(tr(msg!(
                 "Visible to other devices"
             )))]);
         let weak = self.downgrade();
-        imp.visible.connect_state_set(move |_, on| {
-            weak.upgrade()
-                .map_or(glib::Propagation::Proceed, |page| page.visible_changed(on))
-        });
-        section.append(&list_row(&row(
+        let done = self.downgrade();
+        imp.visible.connect(
+            move |on| switch_visible(weak.clone(), on),
+            || {},
+            move || {
+                if let Some(page) = done.upgrade() {
+                    page.render();
+                }
+            },
+        );
+        section.append(&list_row(&imp.visible.row(&row(
             &gtk::Label::new(Some(tr(msg!("Visible to other devices")))),
             &imp.visible_subtitle,
-            &[imp.visible.upcast_ref()],
-        )));
+            &[imp.visible.widget().upcast_ref()],
+        ))));
     }
 
     /// The adapter's ⋮ menu with "Rename…".
@@ -558,21 +571,6 @@ impl BluetoothPage {
         imp.adapter_menu
             .set_tooltip_text(Some(tr(msg!("More actions"))));
         imp.adapter_menu.add_css_class("flat");
-    }
-
-    /// The box that says why the soft block couldn't be lifted, with the command to copy.
-    fn build_unblock_help(&self) {
-        let help = &self.imp().unblock_help;
-        help.set_orientation(gtk::Orientation::Vertical);
-        help.set_spacing(6);
-        help.set_margin_top(8);
-        help.set_visible(false);
-        let text = gtk::Label::new(Some(
-            "Bluetooth is blocked, and Sway Things has no access to /dev/rfkill to lift the \
-             block. Run this in a terminal:",
-        ));
-        help.append(&message::wrap(message::Kind::Error, &text));
-        help.append(crate::widgets::CopyBlock::command(UNBLOCK_COMMAND).widget());
     }
 
     /// Connects to BlueZ, shows what it reports and follows its changes and the agent's questions
@@ -651,8 +649,9 @@ impl BluetoothPage {
                     return;
                 };
                 page.imp().block.set(Some(block));
-                if !block.soft {
-                    page.imp().unblock_help.set_visible(false);
+                let problem = page.imp().power.problem();
+                if !block.soft && !problem.command().is_empty() {
+                    problem.clear();
                 }
                 page.render();
             }
@@ -763,70 +762,6 @@ impl BluetoothPage {
         }
     }
 
-    /// The handler of the power switch: turns the radio on (lifting a soft block first) or off.
-    /// Turning it off cancels the connections and pairings that run first, since BlueZ may hold
-    /// the change until they end. The switch keeps the new position until BlueZ answers.
-    fn power_changed(&self, on: bool) -> glib::Propagation {
-        let imp = self.imp();
-        if imp.power_pending.get() == Some(on) {
-            return glib::Propagation::Stop;
-        }
-        let adapter = imp.selected.borrow().clone().and_then(|path| {
-            let snapshot = imp.snapshot.borrow();
-            let powered = snapshot.as_ref()?.adapter(&path)?.powered;
-            Some((path, powered))
-        });
-        let (Some(bluez), Some((path, powered))) = (imp.bluez.borrow().clone(), adapter) else {
-            return glib::Propagation::Proceed;
-        };
-        if powered == on {
-            return glib::Propagation::Proceed;
-        }
-        let soft = imp.block.get().is_some_and(|block| block.soft);
-        let canceled = if on { Vec::new() } else { self.cancel_all() };
-        imp.power_pending.set(Some(on));
-        self.render();
-        let weak = self.downgrade();
-        glib::spawn_future_local(async move {
-            for (device, action) in &canceled {
-                actions::cancel_call(&bluez, *action, device).await;
-            }
-            if on && soft {
-                if rfkill::unblock().is_err() {
-                    if let Some(page) = weak.upgrade() {
-                        page.imp().power_pending.set(None);
-                        page.imp().unblock_help.set_visible(true);
-                        page.render();
-                    }
-                    return;
-                }
-                glib::timeout_future(UNBLOCK_SETTLE).await;
-            }
-            let result = bluez.set_powered(&path, on).await;
-            let snapshot = bluez.snapshot().await;
-            let Some(page) = weak.upgrade() else {
-                return;
-            };
-            let blocked = matches!(result, Err(Error::Blocked));
-            page.imp().unblock_help.set_visible(blocked);
-            page.show_error(&match result {
-                Ok(()) | Err(Error::Blocked) => String::new(),
-                Err(error) => trf(
-                    if on {
-                        msg!("Couldn't turn Bluetooth on: {error}")
-                    } else {
-                        msg!("Couldn't turn Bluetooth off: {error}")
-                    },
-                    &[("error", &error.text().translated())],
-                ),
-            });
-            // BlueZ answered: from here on the switch shows what it reports.
-            page.imp().power_pending.set(None);
-            page.show(snapshot);
-        });
-        glib::Propagation::Stop
-    }
-
     /// Marks every connection and pairing that runs as canceled; returns them, for
     /// [`actions::cancel_call`].
     fn cancel_all(&self) -> Vec<(String, Action)> {
@@ -835,18 +770,6 @@ impl BluetoothPage {
             .into_iter()
             .filter(|(device, action)| self.mark_canceled(device, *action))
             .collect()
-    }
-
-    /// Puts a new, turning spinner next to "Searching".
-    fn new_spinner(&self) {
-        let imp = self.imp();
-        if let Some(old) = imp.spinner.take() {
-            imp.spinner_slot.remove(&old);
-        }
-        let spinner = gtk::Spinner::new();
-        spinner.set_spinning(true);
-        imp.spinner_slot.append(&spinner);
-        imp.spinner.replace(Some(spinner));
     }
 }
 
@@ -1011,24 +934,29 @@ fn update_row(
     });
     row.status.set_tooltip_text(note);
     row.battery.set_tooltip_text(note);
-    let cancelable = running.is_some_and(Action::cancelable);
-    let label = match running {
-        Some(_) if cancelable => tr(msg!("Cancel")),
-        Some(action) => action.running(),
-        None if device.connected => tr(msg!("Disconnect")),
-        None => tr(msg!("Connect")),
-    };
-    row.button.set_label(label);
-    row.button.set_sensitive(if cancelable {
-        !canceled
+    let label = tr(if device.connected {
+        msg!("Disconnect")
     } else {
-        powered && running.is_none()
+        msg!("Connect")
     });
+    // What a click does now, or what runs if nothing can stop it.
+    let click = match running {
+        Some(action) if action.cancelable() && !canceled => tr(msg!("Cancel")),
+        Some(action) => action.running(),
+        None => label,
+    };
+    if running.is_some() {
+        row.button.begin();
+    } else {
+        row.button.finish(label);
+    }
+    row.button.set_tooltip_text(running.map(|_| click));
+    row.button.set_sensitive(powered || running.is_some());
     row.button
         .update_property(&[gtk::accessible::Property::Label(&trf(
             // TRANSLATORS: The button of a device for screen readers: "Connect Headphones".
             msg!("{action} {device}"),
-            &[("action", &label), ("device", &device.name)],
+            &[("action", &click), ("device", &device.name)],
         ))]);
     row.menu.set_visible(device.paired);
     row.menu.set_sensitive(running.is_none());
@@ -1037,6 +965,89 @@ fn update_row(
             msg!("More actions for {device}"),
             &[("device", &device.name)],
         ))]);
+}
+
+/// Turns the radio of the selected adapter on (lifting a soft block first) or off. Turning it off
+/// cancels the connections and pairings that run first, since BlueZ may hold the change until
+/// they end.
+async fn switch_power(weak: glib::WeakRef<BluetoothPage>, on: bool) -> Answer {
+    let asked = weak.upgrade().and_then(|page| {
+        let imp = page.imp();
+        let bluez = imp.bluez.borrow().clone()?;
+        let path = imp.selected.borrow().clone()?;
+        let soft = imp.block.get().is_some_and(|block| block.soft);
+        let canceled = if on { Vec::new() } else { page.cancel_all() };
+        page.render();
+        Some((bluez, path, soft, canceled))
+    });
+    let Some((bluez, path, soft, canceled)) = asked else {
+        return Err(gone());
+    };
+    for (device, action) in &canceled {
+        actions::cancel_call(&bluez, *action, device).await;
+    }
+    if on && soft {
+        if rfkill::unblock().is_err() {
+            return Err(blocked());
+        }
+        glib::timeout_future(UNBLOCK_SETTLE).await;
+    }
+    let result = bluez.set_powered(&path, on).await;
+    refresh(&weak, &bluez).await;
+    result.map_err(|error| match error {
+        Error::Blocked => blocked(),
+        error => trf(
+            if on {
+                msg!("Couldn't turn Bluetooth on: {error}")
+            } else {
+                msg!("Couldn't turn Bluetooth off: {error}")
+            },
+            &[("error", &error.text().translated())],
+        )
+        .into(),
+    })
+}
+
+/// Shows the computer to other devices, or hides it from them.
+async fn switch_visible(weak: glib::WeakRef<BluetoothPage>, on: bool) -> Answer {
+    let asked = weak.upgrade().and_then(|page| {
+        let bluez = page.imp().bluez.borrow().clone()?;
+        let path = page.imp().selected.borrow().clone()?;
+        Some((bluez, path))
+    });
+    let Some((bluez, path)) = asked else {
+        return Err(gone());
+    };
+    let result = bluez.set_discoverable(&path, on).await;
+    refresh(&weak, &bluez).await;
+    result.map_err(|error| {
+        trf(
+            if on {
+                msg!("Couldn't make the computer visible: {error}")
+            } else {
+                msg!("Couldn't hide the computer: {error}")
+            },
+            &[("error", &error.text().translated())],
+        )
+        .into()
+    })
+}
+
+/// The adapter or BlueZ went away before it could change.
+fn gone() -> Trouble {
+    tr(msg!("The Bluetooth adapter is gone")).to_owned().into()
+}
+
+/// The soft block stays, with the command that lifts it.
+fn blocked() -> Trouble {
+    Trouble {
+        text: tr(msg!(
+            "Bluetooth is blocked, and Sway Things isn't allowed to lift the block. This command \
+             does."
+        ))
+        .to_owned(),
+        command: Some(UNBLOCK_COMMAND.to_owned()),
+    }
 }
 
 /// Marks what runs on the device at `path` and shows it.

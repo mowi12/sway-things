@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Sway Things contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! The welcome screen and the read-only banner, with their spinner.
+//! The welcome screen and the read-only banner, with their ring.
 
 use super::*;
 /// The welcome screen and a page with the read-only banner, checked like the pages.
@@ -37,7 +37,7 @@ pub(crate) fn check_welcome() -> Outcome {
     window.present();
     settle(&window)?;
     ensure(window.is_welcome_shown(), "the welcome screen isn't shown")?;
-    ensure(window.welcome().is_waiting(), "the spinner doesn't spin")?;
+    ensure(window.welcome().is_waiting(), "the ring doesn't spin")?;
     ensure(
         window.welcome().line().starts_with("include ")
             && window.welcome().line().ends_with("/*.conf"),
@@ -64,7 +64,7 @@ pub(crate) fn check_welcome() -> Outcome {
     )?;
     ensure(
         !window.welcome().is_waiting(),
-        "the spinner spins while hidden",
+        "the ring spins while hidden",
     )?;
     ensure(
         window.page() == Page::ALL.first().copied(),
@@ -84,7 +84,7 @@ pub(crate) fn check_welcome() -> Outcome {
     )?;
     ensure(
         window.welcome().is_waiting(),
-        "the spinner doesn't spin after coming back",
+        "the ring doesn't spin after coming back",
     )?;
     // Picking a page from the sidebar counts as looking around.
     window.show_page(Page::Keyboard);
@@ -169,13 +169,13 @@ pub(crate) fn check_not_last() -> Outcome {
     Ok(())
 }
 
-/// The welcome screen: its spinner, looking around and back, closing once the line is there,
+/// The welcome screen: its ring, looking around and back, closing once the line is there,
 /// and a line that isn't last.
 pub(crate) fn check_welcomes(settings: &gtk::Settings) -> Vec<(String, Outcome)> {
     vec![
         (
-            "welcome: the spinner turns after coming back".to_owned(),
-            check_spinner(settings),
+            "welcome: the ring turns after coming back".to_owned(),
+            check_ring(settings),
         ),
         ("welcome: look around and back".to_owned(), check_welcome()),
         (

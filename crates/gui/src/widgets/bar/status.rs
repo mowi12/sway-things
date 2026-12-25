@@ -23,8 +23,10 @@ use sway_things_core::registry::{Value, bar as keys};
 
 use crate::i18n::{Msg, Rich, msg, tr, tr_rich, trf, trf_rich};
 use crate::model::Model;
+use crate::widgets::dialog::{confirm, tell, window_of};
 use crate::widgets::message;
 use crate::widgets::{CopyBlock, CopyKind};
+use sway_things_ui::ask::Weight;
 
 // Messages used inside `glib::clone!` blocks, which xgettext can't look into.
 /// The title of the import's question.
@@ -36,7 +38,6 @@ const IMPORT_DETAIL: Msg = msg!(
      Things."
 );
 /// The buttons of the question.
-const CANCEL: Msg = msg!("Cancel");
 /// The button that imports.
 const IMPORT: Msg = msg!("Import");
 /// The heading of what the import couldn't take over.
@@ -826,28 +827,20 @@ impl Status {
 
 /// Asks before the import, then imports.
 fn ask_import(button: &gtk::Button, model: &Model, found: Found) {
-    let dialog = gtk::AlertDialog::builder()
-        .message(tr(IMPORT_QUESTION))
-        .detail(trf(IMPORT_DETAIL, &[("file", &tilde(&found.config))]))
-        .buttons([tr(CANCEL), tr(IMPORT)])
-        .cancel_button(0)
-        .default_button(1)
-        .modal(true)
-        .build();
-    let window = button.root().and_downcast::<gtk::Window>();
-    dialog.choose(
-        window.as_ref(),
-        gtk::gio::Cancellable::NONE,
+    confirm(
+        window_of(button).as_ref(),
+        (
+            tr(IMPORT_QUESTION),
+            &trf(IMPORT_DETAIL, &[("file", &tilde(&found.config))]),
+        ),
+        tr(IMPORT),
+        Weight::Plain,
         glib::clone!(
             #[weak]
             model,
             #[weak]
             button,
-            move |answer| {
-                if answer == Ok(1) {
-                    run_import(&button, &model, &found);
-                }
-            }
+            move || run_import(&button, &model, &found)
         ),
     );
 }
@@ -869,11 +862,7 @@ fn run_import(button: &gtk::Button, model: &Model, found: &Found) {
             let imported = match read {
                 Ok(Ok(imported)) => imported,
                 Ok(Err(error)) => {
-                    gtk::AlertDialog::builder()
-                        .message(error.text().translated())
-                        .modal(true)
-                        .build()
-                        .show(window.as_ref());
+                    tell(window.as_ref(), &error.text().translated(), "");
                     return;
                 }
                 Err(_) => return,
@@ -889,12 +878,14 @@ fn run_import(button: &gtk::Button, model: &Model, found: &Found) {
                     .iter()
                     .map(sway_things_core::i18n::Text::translated)
                     .collect();
-                gtk::AlertDialog::builder()
-                    .message(tr(IMPORT_NOTES))
-                    .detail(notes.join("\n"))
-                    .modal(true)
-                    .build()
-                    .show(window.as_ref());
+                tell(
+                    window.as_ref(),
+                    tr(IMPORT_NOTES),
+                    &notes.join(
+                        "
+",
+                    ),
+                );
             }
         }
     ));

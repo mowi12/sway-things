@@ -246,18 +246,15 @@ pub(crate) fn pixels_of(window: &Window, widget: &gtk::Widget) -> Result<Vec<u8>
     Ok(pixels)
 }
 
-/// Whether the spinner of the welcome screen looks different within a few seconds. A slow machine
-/// can take a while to lay out a new spinner and to draw the next frame of its animation, so this
+/// Whether the ring of the welcome screen looks different within a few seconds. A slow machine
+/// can take a while to lay out a new ring and to draw the next frame of its animation, so this
 /// keeps looking instead of comparing two fixed moments.
-pub(crate) fn spinner_turns(window: &Window) -> Result<bool, String> {
-    let spinner = window
-        .welcome()
-        .spinner()
-        .ok_or_else(|| "  no spinner".to_owned())?;
+pub(crate) fn ring_turns(window: &Window) -> Result<bool, String> {
+    let ring = window.welcome().busy().clone();
     let deadline = Instant::now() + Duration::from_secs(3);
     let mut first: Option<Vec<u8>> = None;
     while Instant::now() < deadline {
-        let pixels = pixels_of(window, spinner.upcast_ref())?;
+        let pixels = pixels_of(window, ring.upcast_ref())?;
         if !pixels.is_empty() {
             match &first {
                 None => first = Some(pixels),
@@ -270,15 +267,15 @@ pub(crate) fn spinner_turns(window: &Window) -> Result<bool, String> {
     Ok(false)
 }
 
-/// The spinner of the welcome screen turns when it opens, and again after looking around.
-pub(crate) fn check_spinner(settings: &gtk::Settings) -> Outcome {
+/// The ring of the welcome screen turns when it opens, and again after looking around.
+pub(crate) fn check_ring(settings: &gtk::Settings) -> Outcome {
     let fixture = fixture(SWAYFX, STORED, USERS, false)?;
     settings.set_gtk_enable_animations(true);
     let window = Window::with_model(&fixture.model);
     window.present();
     let outcome = (|| {
         settle(&window)?;
-        ensure(spinner_turns(&window)?, "the spinner doesn't turn")?;
+        ensure(ring_turns(&window)?, "the ring doesn't turn")?;
         window.look_around();
         settle(&window)?;
         window.status_button().emit_clicked();
@@ -288,8 +285,8 @@ pub(crate) fn check_spinner(settings: &gtk::Settings) -> Outcome {
             "the welcome screen didn't come back",
         )?;
         ensure(
-            spinner_turns(&window)?,
-            "the spinner doesn't turn after coming back",
+            ring_turns(&window)?,
+            "the ring doesn't turn after coming back",
         )
     })();
     window.destroy();

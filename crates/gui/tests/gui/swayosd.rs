@@ -52,12 +52,7 @@ fn server_note(window: &Window) -> Option<String> {
     all::<gtk::Box>(&content)
         .into_iter()
         .find(|note| note.has_css_class("st-shortcut-osd") && note.is_visible())
-        .and_then(|note| {
-            all::<gtk::Label>(note.upcast_ref())
-                .iter()
-                .map(|label| label.text().to_string())
-                .reduce(|all, text| format!("{all}\n{text}"))
-        })
+        .map(|note| all_texts(note.upcast_ref()).join("\n"))
 }
 
 fn check_osd_switch() -> Outcome {
@@ -80,8 +75,8 @@ fn check_osd_switch() -> Outcome {
     let fixture = fixture_with_path(stored, USERS, bin.path())?;
     let window = open(&fixture, Page::KeyboardShortcuts)?;
     let osd = row(&window, VOLUME_OSD)?;
-    let switch = find::<gtk::Switch>(osd.upcast_ref())
-        .ok_or_else(|| "  the display has no switch".to_owned())?;
+    let switch =
+        find::<Switch>(osd.upcast_ref()).ok_or_else(|| "  the display has no switch".to_owned())?;
     ensure(
         osd.is_sensitive() && server_note(&window).is_none(),
         "  the display's switch is off but grey or with a note",
@@ -158,7 +153,7 @@ fn check_osd_server() -> Outcome {
     ensure(
         note.contains("isn't running")
             && note.contains("\nexec swayosd-server\n")
-            && note.ends_with("\nswaymsg exec swayosd-server"),
+            && note.contains("\nswaymsg exec swayosd-server"),
         &format!("  without a server the note says {note:?}"),
     )?;
     window.destroy();

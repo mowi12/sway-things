@@ -18,7 +18,11 @@ use sway_things_core::network::{Security, VpnField, check_password, check_ssid};
 
 use crate::i18n::{Msg, msg, tr, trf};
 use crate::style;
+use crate::widgets::dialog::is_confirmed;
+use crate::widgets::fields::{self, Typed, entry, labeled, secret};
 use crate::widgets::message;
+use sway_things_ui::ask::Weight;
+use sway_things_ui::{Busy, Check, Password};
 
 /// The securities the hidden network dialog offers, with their labels.
 const HIDDEN_SECURITY: [(Security, Msg); 3] = [
@@ -188,7 +192,8 @@ pub fn password(
     crate::widgets::text::wrap_centered(&body);
     body.set_max_width_chars(40);
     content.append(&body);
-    let (entry, hint) = password_field(&content, spec.security);
+    let (password, hint) = password_field(&content, spec.security);
+    let entry = password.entry().clone();
     if spec.saved_note {
         let note = gtk::Label::new(Some(tr(msg!("Saved for all users of this computer"))));
         note.set_xalign(0.0);
@@ -248,20 +253,8 @@ pub fn vpn(
         .zip(remembered.iter().copied().chain(std::iter::repeat(false)))
         .zip(may_keep.iter().copied().chain(std::iter::repeat(false)))
         .map(|((field, remembered), may_keep)| {
-            let entry: gtk::Editable = if field.secret {
-                gtk::PasswordEntry::builder()
-                    .show_peek_icon(true)
-                    .activates_default(true)
-                    .build()
-                    .upcast()
-            } else {
-                gtk::Entry::builder()
-                    .activates_default(true)
-                    .build()
-                    .upcast()
-            };
-            entry.set_text(&field.value);
-            labeled(&content, &field.label, &entry);
+            let Typed { entry, shown } = typed(field);
+            labeled(&content, &field.label, &entry, &shown);
             let remember = may_keep.then(|| remember_choice(remembered));
             if let Some(remember) = &remember {
                 content.append(remember);
@@ -281,7 +274,7 @@ pub fn vpn(
                     .collect(),
                 choices
                     .iter()
-                    .map(|choice| choice.as_ref().is_some_and(gtk::CheckButton::is_active))
+                    .map(|choice| choice.as_ref().is_some_and(CheckButtonExt::is_active))
                     .collect(),
             )));
         });
@@ -297,11 +290,17 @@ pub fn vpn(
     dialog
 }
 
+/// What a sign-in dialog asks with, and what is put in the dialog for it.
+struct Shown {
+    widget: gtk::Widget,
+    shown: gtk::Widget,
+}
+
 /// Reads the answer of the field a sign-in dialog shows.
-type Reading = Rc<RefCell<Option<(String, Box<dyn Fn() -> String>, Option<gtk::CheckButton>)>>>;
+type Reading = Rc<RefCell<Option<(String, Box<dyn Fn() -> String>, Option<Check>)>>>;
 
 /// The sign-in to an OpenConnect VPN: one dialog that walks through the steps, showing the field
-/// openconnect asks for with the server's message, then a spinner until the next one.
+/// openconnect asks for with the server's message, then a ring until the next one.
 #[derive(Clone)]
 pub struct SignInDialog {
     dialog: Dialog<()>,
@@ -335,11 +334,11 @@ impl SignInDialog {
         content.append(&fields);
         let status = gtk::Box::new(gtk::Orientation::Horizontal, 8);
         status.set_halign(gtk::Align::Center);
-        let spinner = gtk::Spinner::new();
-        spinner.start();
+        let busy = Busy::default();
+        busy.set_valign(gtk::Align::Center);
         let status_label = gtk::Label::new(None);
         status_label.add_css_class(style::DIM);
-        status.append(&spinner);
+        status.append(&busy);
         status.append(&status_label);
         content.append(&status);
         let accept = dialog
@@ -383,47 +382,42 @@ impl SignInDialog {
         while let Some(child) = self.fields.first_child() {
             self.fields.remove(&child);
         }
-        let (widget, read): (gtk::Widget, Box<dyn Fn() -> String>) = if field.choices.is_empty() {
-            let entry: gtk::Editable = if field.secret {
-                gtk::PasswordEntry::builder()
-                    .show_peek_icon(true)
-                    .activates_default(true)
-                    .build()
-                    .upcast()
+        let (Shown { widget, shown }, read): (_, Box<dyn Fn() -> String>) =
+            if field.choices.is_empty() {
+                let Typed { entry, shown } = typed(field);
+                let reading = entry.clone();
+                let widget = entry.upcast();
+                (
+                    Shown { widget, shown },
+                    Box::new(move || reading.text().to_string()),
+                )
             } else {
-                gtk::Entry::builder()
-                    .activates_default(true)
-                    .build()
-                    .upcast()
+                let labels: Vec<&str> = field.choices.iter().map(String::as_str).collect();
+                let choice = crate::widgets::fields::drop_down(&labels);
+                if let Some(at) = field
+                    .choices
+                    .iter()
+                    .position(|choice| *choice == field.value)
+                    .and_then(|at| u32::try_from(at).ok())
+                {
+                    choice.set_selected(at);
+                }
+                let choices = field.choices.clone();
+                let reading = choice.clone();
+                let widget = choice.upcast::<gtk::Widget>();
+                let shown = widget.clone();
+                (
+                    Shown { widget, shown },
+                    Box::new(move || {
+                        usize::try_from(reading.selected())
+                            .ok()
+                            .and_then(|i| choices.get(i))
+                            .cloned()
+                            .unwrap_or_default()
+                    }),
+                )
             };
-            entry.set_text(&field.value);
-            let reading = entry.clone();
-            (entry.upcast(), Box::new(move || reading.text().to_string()))
-        } else {
-            let labels: Vec<&str> = field.choices.iter().map(String::as_str).collect();
-            let choice = gtk::DropDown::from_strings(&labels);
-            if let Some(at) = field
-                .choices
-                .iter()
-                .position(|choice| *choice == field.value)
-                .and_then(|at| u32::try_from(at).ok())
-            {
-                choice.set_selected(at);
-            }
-            let choices = field.choices.clone();
-            let reading = choice.clone();
-            (
-                choice.upcast(),
-                Box::new(move || {
-                    usize::try_from(reading.selected())
-                        .ok()
-                        .and_then(|i| choices.get(i))
-                        .cloned()
-                        .unwrap_or_default()
-                }),
-            )
-        };
-        labeled(&self.fields, &field.label, &widget);
+        labeled(&self.fields, &field.label, &widget, &shown);
         let remember = remember.map(remember_choice);
         if let Some(remember) = &remember {
             self.fields.append(remember);
@@ -441,7 +435,7 @@ impl SignInDialog {
         self.waiting(tr(msg!("Continue the sign-in in your browser…")));
     }
 
-    /// Shows the spinner while openconnect works.
+    /// Shows the ring while openconnect works.
     fn working(&self) {
         self.waiting(tr(msg!("Signing in…")));
     }
@@ -472,8 +466,8 @@ impl SignInDialog {
 }
 
 /// The choice to remember the answer of the field above it, on if it is `remembered`.
-fn remember_choice(remembered: bool) -> gtk::CheckButton {
-    let remember = gtk::CheckButton::with_label(tr(msg!("Remember")));
+fn remember_choice(remembered: bool) -> Check {
+    let remember = Check::new(tr(msg!("Remember")));
     remember.set_active(remembered);
     remember.add_css_class("st-vpn-remember");
     remember
@@ -488,18 +482,19 @@ pub fn hidden(
     done: impl FnOnce(Option<Hidden>) + 'static,
 ) -> Dialog<Hidden> {
     let (dialog, content) = Dialog::new(parent, tr(msg!("Connect to Hidden Network")), done);
-    let ssid = gtk::Entry::builder().activates_default(true).build();
-    labeled(&content, tr(msg!("Network name")), &ssid);
+    let Typed { entry: ssid, shown } = entry("");
+    labeled(&content, tr(msg!("Network name")), &ssid, &shown);
     let labels: Vec<&str> = HIDDEN_SECURITY
         .iter()
         .map(|(_, label)| tr(*label))
         .collect();
-    let security = gtk::DropDown::from_strings(&labels);
+    let security = crate::widgets::fields::drop_down(&labels);
     security.set_selected(1);
-    labeled(&content, tr(msg!("Security")), &security);
+    labeled(&content, tr(msg!("Security")), &security, &security);
     let password_box = gtk::Box::new(gtk::Orientation::Vertical, 12);
     content.append(&password_box);
-    let (entry, hint) = password_field(&password_box, Security::Personal);
+    let (password, hint) = password_field(&password_box, Security::Personal);
+    let entry = password.entry().clone();
     let chosen = |dropdown: &gtk::DropDown| {
         usize::try_from(dropdown.selected())
             .ok()
@@ -520,9 +515,12 @@ pub fn hidden(
             hint,
             #[weak]
             password_box,
+            #[weak]
+            password,
             move || {
                 let kind = chosen(&security);
                 password_box.set_visible(kind.needs_password());
+                password.set_needed(needed(kind));
                 hint.set_text(password_hint(kind));
                 let password_ok =
                     !kind.needs_password() || check_password(kind, &entry.text()).is_ok();
@@ -598,31 +596,47 @@ pub async fn confirm_forget(name: &str, window: Option<&gtk::Window>) -> bool {
 
 /// Asks whether to remove the VPN `name`.
 pub async fn confirm_remove_vpn(name: &str, window: Option<&gtk::Window>) -> bool {
-    let dialog = gtk::AlertDialog::builder()
-        .message(trf(msg!("Remove VPN “{vpn}”?"), &[("vpn", &name)]))
-        .detail(tr(msg!(
-            "Its settings and keys are removed from this computer for all users"
-        )))
-        .buttons([tr(msg!("Cancel")), tr(msg!("Remove"))])
-        .cancel_button(0)
-        .default_button(0)
-        .modal(true)
-        .build();
-    matches!(dialog.choose_future(window).await, Ok(1))
+    is_confirmed(
+        window,
+        (
+            &trf(msg!("Remove VPN “{vpn}”?"), &[("vpn", &name)]),
+            tr(msg!(
+                "Its settings and keys are removed from this computer for all users"
+            )),
+        ),
+        tr(msg!("Remove")),
+        Weight::Removes,
+    )
+    .await
 }
 
 /// A labeled password field for `security` in `content`, with the hint below; both returned.
-fn password_field(content: &gtk::Box, security: Security) -> (gtk::PasswordEntry, gtk::Label) {
-    let entry = gtk::PasswordEntry::builder()
-        .show_peek_icon(true)
-        .activates_default(true)
-        .build();
-    labeled(content, tr(msg!("Password")), &entry);
+fn password_field(content: &gtk::Box, security: Security) -> (Password, gtk::Label) {
+    let password = fields::password();
+    password.set_needed(needed(security));
+    labeled(content, tr(msg!("Password")), password.entry(), &password);
     let hint = gtk::Label::new(Some(password_hint(security)));
     hint.set_xalign(0.0);
     content.append(&message::wrap(message::Kind::Error, &hint));
     message::show_as(&hint, message::Kind::Plain);
-    (entry, hint)
+    (password, hint)
+}
+
+/// How many characters a password for `security` has at least, as far as the field shows it.
+fn needed(security: Security) -> u16 {
+    match security {
+        Security::Personal => 8,
+        _ => 0,
+    }
+}
+
+/// What can be typed in for `field`, filled in with its value.
+fn typed(field: &VpnField) -> Typed {
+    if field.secret {
+        secret(&field.value)
+    } else {
+        entry(&field.value)
+    }
 }
 
 /// What a password for `security` must be.
@@ -643,16 +657,4 @@ fn show_validity(hint: &gtk::Label, valid: bool) {
             message::Kind::Error
         },
     );
-}
-
-/// Puts `label` above `field` in `content`, labeling it for screen readers.
-fn labeled(content: &gtk::Box, label: &str, field: &impl IsA<gtk::Widget>) {
-    let label = gtk::Label::new(Some(label));
-    label.set_xalign(0.0);
-    label.add_css_class(style::DIM);
-    field
-        .upcast_ref::<gtk::Widget>()
-        .update_relation(&[gtk::accessible::Relation::LabelledBy(&[label.upcast_ref()])]);
-    content.append(&label);
-    content.append(field);
 }

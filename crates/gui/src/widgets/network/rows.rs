@@ -3,19 +3,22 @@
 
 //! The rows of the Network page: the known and other Wi-Fi networks, the cables and the VPNs, made
 //! once per network and updated in place from each snapshot.
-use gtk::glib;
 use gtk::prelude::*;
 use gtk::subclass::prelude::*;
 use sway_things_core::network::{
     ActiveConnection, ActiveState, Connection, Connectivity, Device, DeviceState, Network,
     SavedNetwork, Snapshot, signal_level,
 };
+use sway_things_ui::WaitButton;
 
+use super::actions::switch_row;
 use super::text::{first_address, hex, security_text, signal_icon, signal_label, vpn_kind};
-use super::{NetRow, NetworkPage, update_menu};
+use super::{NetRow, NetworkPage, Work, update_menu};
 use crate::i18n::{msg, tr, trf};
 use crate::style;
 use crate::widgets::list::{arrange, list_row, remove_row, row, set_hint};
+use crate::widgets::problem::Problem;
+use crate::widgets::system_switch::SystemSwitch;
 
 impl NetworkPage {
     /// Shows the snapshot: the sections and their rows.
@@ -101,7 +104,7 @@ impl NetworkPage {
         &self,
         snapshot: &Snapshot,
         device: Option<&Device>,
-        running: &std::collections::HashMap<String, &'static str>,
+        running: &std::collections::HashMap<String, Work>,
         keys: &mut Vec<String>,
     ) -> (Vec<String>, Vec<String>) {
         let imp = self.imp();
@@ -112,9 +115,10 @@ impl NetworkPage {
             .map(|d| snapshot.networks(&d.path))
             .unwrap_or_default();
 
-        imp.power.set_active(snapshot.wifi_enabled);
-        imp.power.set_state(snapshot.wifi_enabled);
-        imp.power.set_sensitive(snapshot.wifi_hardware_enabled);
+        imp.power.show(snapshot.wifi_enabled);
+        imp.power
+            .widget()
+            .set_sensitive(snapshot.wifi_hardware_enabled);
         let current = networks.iter().find(|n| n.active.is_some());
         imp.power_subtitle.set_text(
             &if !snapshot.wifi_enabled || !snapshot.wifi_hardware_enabled {
@@ -135,13 +139,9 @@ impl NetworkPage {
         );
 
         imp.search.set_sensitive(on);
-        // The regular scans of automatic mode; in manual mode the spinner is in the Search button.
+        // The regular scans of automatic mode; in manual mode the ring is in the Search button.
         let searching = on && imp.scan.borrow().is_some();
-        let started = searching && !imp.searching.is_visible();
         imp.searching.set_visible(searching);
-        if started {
-            self.new_spinner();
-        }
 
         let (mut known, mut others) = (Vec::new(), Vec::new());
         if let (true, Some(device)) = (on, device) {
@@ -193,7 +193,7 @@ impl NetworkPage {
     pub(super) fn render_wired(
         &self,
         devices: &[&Device],
-        running: &std::collections::HashMap<String, &'static str>,
+        running: &std::collections::HashMap<String, Work>,
         keys: &mut Vec<String>,
     ) -> Vec<String> {
         let imp = self.imp();
@@ -223,7 +223,7 @@ impl NetworkPage {
         &self,
         snapshot: &Snapshot,
         vpns: &[&Connection],
-        running: &std::collections::HashMap<String, &'static str>,
+        running: &std::collections::HashMap<String, Work>,
         keys: &mut Vec<String>,
     ) -> Vec<String> {
         let mut shown = Vec::new();
@@ -261,8 +261,7 @@ impl NetworkPage {
         let name = gtk::Label::new(None);
         let status = gtk::Label::new(None);
         status.add_css_class(style::DIM);
-        let button = gtk::Button::new();
-        button.set_valign(gtk::Align::Center);
+        let button = WaitButton::new(tr(msg!("Connect")));
         button.set_visible(!switched);
         let weak = self.downgrade();
         let id = key.to_owned();
@@ -271,15 +270,24 @@ impl NetworkPage {
                 page.main_action(&id);
             }
         });
-        let switch = gtk::Switch::new();
-        switch.set_valign(gtk::Align::Center);
-        switch.set_visible(switched);
-        let weak = self.downgrade();
-        let id = key.to_owned();
-        switch.connect_state_set(move |_, on| {
-            weak.upgrade()
-                .map_or(glib::Propagation::Proceed, |page| page.switched(&id, on))
-        });
+        let switch = SystemSwitch::default();
+        switch.widget().set_visible(switched);
+        let (weak, id) = (self.downgrade(), key.to_owned());
+        let (cancel, canceled) = (self.downgrade(), key.to_owned());
+        let done = self.downgrade();
+        switch.connect(
+            move |on| switch_row(weak.clone(), id.clone(), on),
+            move || {
+                if let Some(page) = cancel.upgrade() {
+                    page.cancel_switch(&canceled);
+                }
+            },
+            move || {
+                if let Some(page) = done.upgrade() {
+                    page.render();
+                }
+            },
+        );
 
         let more = crate::widgets::menu::Menu::new(tr(msg!("More actions")));
         let item = |label: &str, action: fn(&Self, &str)| {
@@ -300,16 +308,27 @@ impl NetworkPage {
         let line = row(
             &name,
             &status,
-            &[button.upcast_ref(), switch.upcast_ref(), menu.upcast_ref()],
+            &[
+                button.upcast_ref(),
+                switch.widget().upcast_ref(),
+                menu.upcast_ref(),
+            ],
         );
         line.prepend(&crate::widgets::list::icon_tile(&icon));
+        let (content, problem) = if switched {
+            (switch.row(&line), switch.problem().clone())
+        } else {
+            let problem = Problem::default();
+            (problem.below(&line, &button), problem)
+        };
         NetRow {
-            row: list_row(&line),
+            row: list_row(&content),
             icon,
             name,
             status,
             button,
             switch,
+            problem,
             menu,
             details,
             edit,
@@ -323,7 +342,7 @@ impl NetworkPage {
         &self,
         row: &NetRow,
         network: &Network,
-        running: Option<&'static str>,
+        running: Option<Work>,
     ) {
         let editor = self.imp().editor.get();
         let level = signal_level(network.strength);
@@ -334,7 +353,7 @@ impl NetworkPage {
         // Untrusted: plain text, never markup.
         row.name.set_text(&network.name);
         let active = network.active.as_ref().map(|a| a.state);
-        let state = running.or(match active {
+        let state = running.map(Work::text).or(match active {
             Some(ActiveState::Activated) => Some(tr(msg!("Connected"))),
             Some(ActiveState::Activating | ActiveState::Unknown) => Some(tr(msg!("Connecting…"))),
             Some(ActiveState::Deactivating) => Some(tr(msg!("Disconnecting…"))),
@@ -348,20 +367,35 @@ impl NetworkPage {
             status.push(tr(msg!("needs nm-connection-editor")));
         }
         row.status.set_text(&status.join(" \u{b7} "));
-        let label = match running {
-            Some(running) => running,
-            None if active.is_some_and(|a| a != ActiveState::Deactivated) => tr(msg!("Disconnect")),
-            None if set_up => tr(msg!("Set Up…")),
-            None => tr(msg!("Connect")),
+        let on_its_way = matches!(active, Some(ActiveState::Activating | ActiveState::Unknown));
+        let label = tr(match active {
+            Some(ActiveState::Activated | ActiveState::Deactivating) => msg!("Disconnect"),
+            _ if set_up => msg!("Set Up…"),
+            _ => msg!("Connect"),
+        });
+        // What a click does now, or what runs if nothing can stop it.
+        let waits = match running {
+            Some(Work::Connect) => Some(tr(msg!("Cancel"))),
+            Some(work) => Some(work.text()),
+            None if on_its_way => Some(tr(msg!("Cancel"))),
+            None if active == Some(ActiveState::Deactivating) => Some(Work::Disconnect.text()),
+            None => None,
         };
-        row.button.set_label(label);
+        if waits.is_some() {
+            row.button.begin();
+        } else {
+            row.button.finish(label);
+        }
+        row.button.set_tooltip_text(waits);
         row.button.set_visible(!set_up || editor);
-        row.button.set_sensitive(running.is_none());
         row.button
             .update_property(&[gtk::accessible::Property::Label(&trf(
                 // TRANSLATORS: The button of a network for screen readers: "Connect Home".
                 msg!("{action} {network}"),
-                &[("action", &label), ("network", &network.name)],
+                &[
+                    ("action", &waits.unwrap_or(label)),
+                    ("network", &network.name),
+                ],
             ))]);
         let saved = !network.saved.is_empty();
         update_menu(
@@ -381,13 +415,13 @@ impl NetworkPage {
         &self,
         row: &NetRow,
         network: &SavedNetwork,
-        running: Option<&'static str>,
+        running: Option<Work>,
     ) {
         row.icon.set_icon_name(Some(signal_icon(0)));
         row.icon.set_visible(true);
         row.name.set_text(&network.name);
         row.status
-            .set_text(running.unwrap_or(tr(msg!("Not in range"))));
+            .set_text(running.map_or(tr(msg!("Not in range")), Work::text));
         row.button.set_visible(false);
         update_menu(
             row,
@@ -403,18 +437,23 @@ impl NetworkPage {
         row: &NetRow,
         device: &Device,
         title: &str,
-        running: Option<&'static str>,
+        running: Option<Work>,
     ) {
         row.icon.set_visible(false);
         row.name.set_text(title);
-        let state = running.unwrap_or(tr(match device.state {
-            DeviceState::Connected => msg!("Connected"),
-            DeviceState::Connecting | DeviceState::NeedAuth => msg!("Connecting…"),
-            DeviceState::Disconnecting => msg!("Disconnecting…"),
-            DeviceState::Unavailable => msg!("Cable unplugged"),
-            DeviceState::Failed => msg!("Couldn't connect"),
-            _ => msg!("Off"),
-        }));
+        let state = running.map_or_else(
+            || {
+                tr(match device.state {
+                    DeviceState::Connected => msg!("Connected"),
+                    DeviceState::Connecting | DeviceState::NeedAuth => msg!("Connecting…"),
+                    DeviceState::Disconnecting => msg!("Disconnecting…"),
+                    DeviceState::Unavailable => msg!("Cable unplugged"),
+                    DeviceState::Failed => msg!("Couldn't connect"),
+                    _ => msg!("Off"),
+                })
+            },
+            Work::text,
+        );
         let mut status = vec![state.to_owned()];
         if running.is_none() && device.state == DeviceState::Connected {
             if let Some(speed) = device.speed {
@@ -425,21 +464,16 @@ impl NetworkPage {
             }
         }
         row.status.set_text(&status.join(" \u{b7} "));
-        let on = matches!(
-            device.state,
-            DeviceState::Connected
-                | DeviceState::Connecting
-                | DeviceState::NeedAuth
-                | DeviceState::Failed
-        );
-        row.switch.set_active(on);
-        row.switch.set_state(on);
+        match device.state {
+            DeviceState::Connecting | DeviceState::NeedAuth => row.switch.show_going(true),
+            DeviceState::Disconnecting => row.switch.show_going(false),
+            state => row.switch.show(state == DeviceState::Connected),
+        }
+        let switch = row.switch.widget();
         // Without a cable there is nothing to switch: the row only says so.
-        row.switch
-            .set_visible(device.state != DeviceState::Unavailable);
-        row.switch.set_sensitive(running.is_none());
-        row.switch
-            .update_property(&[gtk::accessible::Property::Label(title)]);
+        switch.set_visible(device.state != DeviceState::Unavailable);
+        switch.set_sensitive(running.is_none() || row.switch.is_running());
+        switch.update_property(&[gtk::accessible::Property::Label(title)]);
         let uuid = self.connection_of(device.active_connection.as_deref());
         update_menu(
             row,
@@ -459,16 +493,21 @@ impl NetworkPage {
         row: &NetRow,
         vpn: &Connection,
         active: Option<&ActiveConnection>,
-        running: Option<&'static str>,
+        running: Option<Work>,
     ) {
         row.icon.set_visible(false);
         row.name.set_text(&vpn.name);
-        let state = running.unwrap_or(tr(match active.map(|a| a.state) {
-            Some(ActiveState::Activated) => msg!("Connected"),
-            Some(ActiveState::Activating | ActiveState::Unknown) => msg!("Connecting…"),
-            Some(ActiveState::Deactivating) => msg!("Disconnecting…"),
-            _ => msg!("Off"),
-        }));
+        let state = running.map_or_else(
+            || {
+                tr(match active.map(|a| a.state) {
+                    Some(ActiveState::Activated) => msg!("Connected"),
+                    Some(ActiveState::Activating | ActiveState::Unknown) => msg!("Connecting…"),
+                    Some(ActiveState::Deactivating) => msg!("Disconnecting…"),
+                    _ => msg!("Off"),
+                })
+            },
+            Work::text,
+        );
         let mut status = vec![vpn_kind(&vpn.kind).to_owned(), state.to_owned()];
         if running.is_none() {
             if let Some(address) = first_address(active.and_then(|a| a.ip4.as_ref())) {
@@ -476,12 +515,14 @@ impl NetworkPage {
             }
         }
         row.status.set_text(&status.join(" \u{b7} "));
-        let on = active.is_some_and(|a| a.state != ActiveState::Deactivated);
-        row.switch.set_active(on);
-        row.switch.set_state(on);
-        row.switch.set_sensitive(running.is_none());
-        row.switch
-            .update_property(&[gtk::accessible::Property::Label(&vpn.name)]);
+        match active.map(|a| a.state) {
+            Some(ActiveState::Activating | ActiveState::Unknown) => row.switch.show_going(true),
+            Some(ActiveState::Deactivating) => row.switch.show_going(false),
+            state => row.switch.show(state == Some(ActiveState::Activated)),
+        }
+        let switch = row.switch.widget();
+        switch.set_sensitive(running.is_none() || row.switch.is_running());
+        switch.update_property(&[gtk::accessible::Property::Label(&vpn.name)]);
         row.forget.set_label(tr(msg!("Remove…")));
         update_menu(
             row,

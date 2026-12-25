@@ -16,9 +16,10 @@ use sway_things_core::network::NetworkManager;
 use sway_things_core::network::wireguard::{self, ALL_TRAFFIC, Import, Peer, Routing, WireGuard};
 
 use super::dialogs::Dialog;
-use super::form::{Input, entry, error_label, input, labeled, named, secret};
+use super::form::{Input, error_label, input};
 use crate::i18n::{msg, tr, trf};
 use crate::style;
+use crate::widgets::fields::{boxed, entry, labeled, secret};
 use crate::widgets::message;
 
 /// The WireGuard file named `file_name` with the `text`: what it holds with the suggested name,
@@ -301,20 +302,20 @@ fn build_fields(fields: &gtk::Box, start: &Start) -> (Form, gtk::Button) {
     let name = input(
         fields,
         tr(msg!("Name")),
-        named(entry(&wireguard.name), "name"),
+        entry(&wireguard.name).named("name"),
         None,
     );
     let (private_key, public_key, public_key_line, generate) = key_fields(fields, wireguard);
     let addresses = input(
         fields,
         tr(msg!("Addresses")),
-        named(entry(&wireguard.addresses.join(", ")), "addresses"),
+        entry(&wireguard.addresses.join(", ")).named("addresses"),
         Some(tr(msg!("For example 10.0.0.2/24"))),
     );
     let dns = input(
         fields,
         tr(msg!("DNS Servers")),
-        named(entry(&wireguard.dns.join(", ")), "dns"),
+        entry(&wireguard.dns.join(", ")).named("dns"),
         Some(tr(msg!("Optional"))),
     );
 
@@ -326,22 +327,19 @@ fn build_fields(fields: &gtk::Box, start: &Start) -> (Form, gtk::Button) {
     let peer_key = input(
         fields,
         tr(msg!("Public Key")),
-        named(entry(&first.public_key), "peer-key"),
+        entry(&first.public_key).named("peer-key"),
         None,
     );
     let endpoint = input(
         fields,
         tr(msg!("Endpoint")),
-        named(
-            entry(first.endpoint.as_deref().unwrap_or_default()),
-            "endpoint",
-        ),
+        entry(first.endpoint.as_deref().unwrap_or_default()).named("endpoint"),
         Some(tr(msg!("For example vpn.example.org:51820"))),
     );
     let allowed = input(
         fields,
         tr(msg!("Allowed IPs")),
-        named(entry(&first.allowed_ips.join(", ")), "allowed-ips"),
+        entry(&first.allowed_ips.join(", ")).named("allowed-ips"),
         None,
     );
     let routing = crate::widgets::text::wrapped(String::new());
@@ -351,15 +349,17 @@ fn build_fields(fields: &gtk::Box, start: &Start) -> (Form, gtk::Button) {
     let preshared = input(
         fields,
         tr(msg!("Preshared Key")),
-        named(
-            secret(first.preshared_key.as_deref().unwrap_or_default()),
-            "preshared-key",
-        ),
+        secret(first.preshared_key.as_deref().unwrap_or_default()).named("preshared-key"),
         Some(tr(msg!("Optional"))),
     );
     let keepalive = gtk::SpinButton::with_range(0.0, f64::from(u16::MAX), 1.0);
     keepalive.set_value(f64::from(first.keepalive.unwrap_or(0)));
-    labeled(fields, tr(msg!("Keepalive in Seconds")), &keepalive);
+    labeled(
+        fields,
+        tr(msg!("Keepalive in Seconds")),
+        &keepalive,
+        &boxed(&keepalive),
+    );
     let keepalive_hint = gtk::Label::new(Some(tr(msg!("0 sends none"))));
     keepalive_hint.set_xalign(0.0);
     keepalive_hint.add_css_class(style::DIM);
@@ -390,12 +390,13 @@ fn key_fields(
     fields: &gtk::Box,
     wireguard: &WireGuard,
 ) -> (Input, gtk::Label, gtk::Box, gtk::Button) {
-    let key = named(secret(&wireguard.private_key), "private-key");
+    let key = secret(&wireguard.private_key).named("private-key");
     let generate = gtk::Button::with_label(tr(msg!("Generate")));
     generate.set_tooltip_text(Some(tr(msg!("Make a new key pair"))));
     let line = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+    let (key, shown) = (key.entry, key.shown);
     key.set_hexpand(true);
-    line.append(&key);
+    line.append(&shown);
     line.append(&generate);
     let label = gtk::Label::new(Some(tr(msg!("Private Key"))));
     label.set_xalign(0.0);
@@ -418,8 +419,10 @@ fn key_fields(
         public_name.upcast_ref()
     ])]);
     let copy_source = public.clone();
-    let copy = crate::widgets::code_view::copy_button(move || copy_source.text().to_string());
-    copy.set_tooltip_text(Some(tr(msg!("Copy the public key for the server"))));
+    let copy = sway_things_ui::copy_button::copy_button(
+        crate::widgets::copy_block::copy_names(tr(msg!("Copy the public key for the server"))),
+        move |button| button.clipboard().set_text(&copy_source.text()),
+    );
     let public_line = gtk::Box::new(gtk::Orientation::Horizontal, 8);
     public_line.append(&public_name);
     public_line.append(&public);

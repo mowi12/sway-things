@@ -167,9 +167,7 @@ pub(crate) fn check_editor_command_error() -> Outcome {
     let window = open(&fixture, Page::About)?;
     let editor = row(&window, "app.editor_command")?;
     let entry = editor
-        .controls()
-        .into_iter()
-        .find_map(|control| control.downcast::<gtk::Entry>().ok())
+        .entry()
         .ok_or_else(|| "  the editor row has no entry".to_owned())?;
     ensure(
         entry

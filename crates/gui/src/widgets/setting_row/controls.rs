@@ -1,27 +1,23 @@
 // SPDX-FileCopyrightText: 2026 Sway Things contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! The control of a row: which widget a value type gets, the number control with its snapping
-//! to the default, and how a value is shown in it.
-use std::str::FromStr;
+//! The control of a row: which widget a value type gets, the number control with the mark
+//! of its default, and how a value is shown in it.
 
 use gtk::glib;
 use gtk::prelude::*;
-use sway_things_core::command::Color;
-use sway_things_core::registry::{Kind, Registry, Setting, Value};
+use sway_things_core::registry::{Font, Kind, Registry, Setting, Value};
+use sway_things_ui::{Slider, Switch};
 
 use super::{Control, DIRECTIVES_KEY, SLIDER_MINIMUM_WIDTH};
 use crate::i18n::tr;
 use crate::model::Model;
+use crate::widgets::pickers::{ColorPick, FontPick};
 
 /// The control for the value type of `setting`, or `None` if it has none.
 pub(super) fn control(setting: &'static Setting) -> Option<Control> {
     Some(match setting.kind() {
-        Kind::Bool { .. } => {
-            let switch = gtk::Switch::new();
-            switch.set_valign(gtk::Align::Center);
-            Control::Toggle(switch)
-        }
+        Kind::Bool { .. } => Control::Toggle(Switch::new()),
         Kind::Integer { min, max, .. } => {
             #[expect(
                 clippy::cast_precision_loss,
@@ -33,28 +29,17 @@ pub(super) fn control(setting: &'static Setting) -> Option<Control> {
         Kind::Decimal { min, max, .. } => number_control(setting, (*min, *max), false)?,
         Kind::Choice { choices, .. } => {
             let labels: Vec<&str> = choices.iter().map(|choice| tr(choice.label)).collect();
-            let dropdown = gtk::DropDown::from_strings(&labels);
+            let dropdown = crate::widgets::fields::drop_down(&labels);
             dropdown.set_valign(gtk::Align::Center);
             Control::Choice {
                 dropdown,
                 ids: choices.iter().map(|choice| choice.id).collect(),
             }
         }
-        Kind::Color { alpha, .. } => {
-            let dialog = gtk::ColorDialog::new();
-            dialog.set_with_alpha(*alpha);
-            let button = gtk::ColorDialogButton::new(Some(dialog));
-            button.set_valign(gtk::Align::Center);
-            Control::Color(button)
-        }
+        Kind::Color { alpha, .. } => Control::Color(ColorPick::new(tr(setting.title()), *alpha)),
         Kind::Text { .. } if setting.font().is_some() => {
-            let label = gtk::Label::new(None);
-            label.set_ellipsize(gtk::pango::EllipsizeMode::End);
-            label.set_max_width_chars(28);
-            let button = gtk::Button::new();
-            button.set_child(Some(&label));
-            button.set_valign(gtk::Align::Center);
-            Control::Font(button)
+            let monospace = setting.font() == Some(Font::Monospace);
+            Control::Font(FontPick::new(tr(setting.title()), monospace))
         }
         Kind::Text { .. } => {
             let entry = gtk::Entry::new();
@@ -68,7 +53,8 @@ pub(super) fn control(setting: &'static Setting) -> Option<Control> {
                 entry.set_max_width_chars(width.max(20));
             }
             entry.set_valign(gtk::Align::Center);
-            Control::Text(entry)
+            let field = crate::widgets::fields::framed(&entry);
+            Control::Text { entry, field }
         }
         Kind::List { .. } => Control::None,
     })
@@ -78,33 +64,26 @@ pub(super) fn control(setting: &'static Setting) -> Option<Control> {
 /// value is sent: clicks on its buttons in a row become one change.
 pub(super) const COMMIT_DELAY: std::time::Duration = std::time::Duration::from_millis(600);
 
-/// The share of a slider's range around the default in which dragging locks to the default.
-const SNAP_ZONE: f64 = 0.02;
+/// With more steps than this a pointer can't pick a value on a slider: a place on the map.
+const MOST_STEPS: f64 = 10_000.0;
 
-/// Whether a slider dragged to `value` snaps to `default`: while `value` is within [`SNAP_ZONE`]
-/// of the range `min` to `max` from it. Then the result is `default`; `None` leaves the slider at
-/// `value`. A default outside the range never snaps.
-pub(super) fn snap(value: f64, default: f64, (min, max): (f64, f64)) -> Option<f64> {
-    let zone = (max - min).abs() * SNAP_ZONE;
-    let in_range = (min.min(max)..=min.max(max)).contains(&default);
-    (in_range && (value - default).abs() <= zone).then_some(default)
-}
-
-/// A slider over the slider range and a number field for every value the setting accepts. The
-/// slider has a mark at the setting's default and snaps to it while it is dragged; keyboard steps
-/// and the number field stay exact.
+/// A slider over the slider range, with the setting's default marked, in which every value the
+/// setting accepts can be typed. A range too fine for a slider gets a number field.
 pub(super) fn number_control(
     setting: &Setting,
     (min, max): (f64, f64),
     whole: bool,
 ) -> Option<Control> {
-    let slider = setting.slider()?;
-    let scale = gtk::Scale::with_range(
-        gtk::Orientation::Horizontal,
-        slider.min,
-        slider.max,
-        slider.step,
-    );
+    let range = setting.slider()?;
+    let places = digits(range.step, whole);
+    if (range.max - range.min) / range.step > MOST_STEPS {
+        let spin = gtk::SpinButton::with_range(min, max, range.step);
+        spin.set_digits(places);
+        spin.set_width_chars(7);
+        let field = crate::widgets::fields::boxed(&spin);
+        field.set_valign(gtk::Align::Center);
+        return Some(Control::Field { spin, field, whole });
+    }
     #[expect(
         clippy::cast_precision_loss,
         reason = "the ranges of whole-number settings are far below 2^52"
@@ -114,33 +93,28 @@ pub(super) fn number_control(
         Value::Decimal(number) => Some(number),
         _ => None,
     };
-    let range = (slider.min, slider.max);
-    if let Some(default) = default.filter(|default| (slider.min..=slider.max).contains(default)) {
-        scale.add_mark(default, gtk::PositionType::Bottom, None);
-        // A pointer drag or click moves the slider with `Jump`; keys and the wheel step.
-        scale.connect_change_value(move |scale, scroll, value| {
-            if scroll != gtk::ScrollType::Jump {
-                return glib::Propagation::Proceed;
-            }
-            match snap(value, default, range) {
-                Some(snapped) => {
-                    scale.set_value(snapped);
-                    glib::Propagation::Stop
-                }
-                None => glib::Propagation::Proceed,
-            }
-        });
-    }
-    scale.set_draw_value(false);
+    let slider = Slider::over((range.min, range.max), range.step, move |value| {
+        shown(value, places)
+    });
+    slider.set_limits(min, max);
+    slider.set_mark(default.filter(|default| (range.min..=range.max).contains(default)));
     // At its minimum on a narrow row; the row lets it grow to `SLIDER_WIDTH` when there is room.
-    scale.set_size_request(SLIDER_MINIMUM_WIDTH, -1);
-    scale.set_hexpand(true);
-    scale.set_valign(gtk::Align::Center);
-    let spin = gtk::SpinButton::with_range(min, max, slider.step);
-    spin.set_digits(digits(slider.step, whole));
-    spin.set_width_chars(5);
-    spin.set_valign(gtk::Align::Center);
-    Some(Control::Number { scale, spin, whole })
+    slider.set_size_request(SLIDER_MINIMUM_WIDTH, -1);
+    slider.set_hexpand(true);
+    slider.set_valign(gtk::Align::Center);
+    Some(Control::Number { slider, whole })
+}
+
+/// `value` with `places` decimal places, or with up to four if it was typed more exactly.
+fn shown(value: f64, places: u32) -> String {
+    let places = usize::try_from(places).unwrap_or(0);
+    (places..=4)
+        .map(|places| format!("{value:.places$}"))
+        .find(|text| {
+            text.parse::<f64>()
+                .is_ok_and(|shown| (shown - value).abs() < 5e-5)
+        })
+        .unwrap_or_else(|| format!("{value:.4}"))
 }
 
 /// The decimal places for numbers in steps of `step`.
@@ -171,25 +145,30 @@ pub(super) fn number(value: f64, whole: bool) -> Value {
     }
 }
 
+fn show_number(control: &Control, value: f64) {
+    match control {
+        Control::Number { slider, .. } => slider.show(value),
+        Control::Field { spin, .. } => spin.set_value(value),
+        _ => {}
+    }
+}
+
 /// Puts `value` into the control.
 pub(super) fn show_value(control: &Control, setting: &Setting, value: &Value) {
     match (control, value) {
         (Control::Toggle(switch), Value::Bool(on)) => {
-            switch.set_active(*on);
             switch.set_state(*on);
         }
-        (Control::Number { scale, spin, .. }, Value::Integer(number)) => {
+        (Control::Number { .. } | Control::Field { .. }, Value::Integer(number)) => {
             #[expect(
                 clippy::cast_precision_loss,
                 reason = "the ranges of whole-number settings are far below 2^52"
             )]
             let number = *number as f64;
-            spin.set_value(number);
-            scale.set_value(number);
+            show_number(control, number);
         }
-        (Control::Number { scale, spin, .. }, Value::Decimal(number)) => {
-            spin.set_value(*number);
-            scale.set_value(*number);
+        (Control::Number { .. } | Control::Field { .. }, Value::Decimal(number)) => {
+            show_number(control, *number);
         }
         (Control::Choice { dropdown, ids }, Value::Choice(id)) => {
             if let Some(index) = ids.iter().position(|known| known == id) {
@@ -198,25 +177,9 @@ pub(super) fn show_value(control: &Control, setting: &Setting, value: &Value) {
                 }
             }
         }
-        (Control::Color(button), Value::Color(color)) => {
-            if let Ok(rgba) = gtk::gdk::RGBA::parse(color.to_string()) {
-                button.set_rgba(&rgba);
-            }
-        }
-        (Control::Font(button), Value::Text(text)) => {
-            if let Some(label) = button.child().and_downcast::<gtk::Label>() {
-                if label.text() != *text {
-                    label.set_text(text);
-                    // In the font itself, at the size of the label: the size is in the text.
-                    let mut font = gtk::pango::FontDescription::from_string(text);
-                    font.unset_fields(gtk::pango::FontMask::SIZE);
-                    let attributes = gtk::pango::AttrList::new();
-                    attributes.insert(gtk::pango::AttrFontDesc::new(&font));
-                    label.set_attributes(Some(&attributes));
-                }
-            }
-        }
-        (Control::Text(entry), Value::Text(text)) => {
+        (Control::Color(pick), Value::Color(color)) => pick.show(*color),
+        (Control::Font(pick), Value::Text(text)) => pick.show(text),
+        (Control::Text { entry, .. }, Value::Text(text)) => {
             if entry.text() != *text {
                 entry.set_text(text);
                 // GTK's GPU renderers can leave a few pixels of a longer text before (seen with a
@@ -259,28 +222,6 @@ pub(super) fn show_value(control: &Control, setting: &Setting, value: &Value) {
     }
 }
 
-/// The color of `rgba`, with an alpha only if it isn't opaque.
-pub(super) fn color(rgba: &gtk::gdk::RGBA) -> Option<Color> {
-    #[expect(
-        clippy::cast_possible_truncation,
-        clippy::cast_sign_loss,
-        reason = "the channel is clamped to 0 ..= 255 first"
-    )]
-    let channel = |value: f32| (value.clamp(0.0, 1.0) * 255.0).round() as u8;
-    let (red, green, blue, alpha) = (
-        channel(rgba.red()),
-        channel(rgba.green()),
-        channel(rgba.blue()),
-        channel(rgba.alpha()),
-    );
-    let text = if alpha == 0xff {
-        format!("#{red:02x}{green:02x}{blue:02x}")
-    } else {
-        format!("#{red:02x}{green:02x}{blue:02x}{alpha:02x}")
-    };
-    Color::from_str(&text).ok()
-}
-
 /// Whether rows show the line of the sway config, as the preference `app.show_directives` says.
 pub(in crate::widgets) fn shows_directives(model: &Model) -> bool {
     Registry::builtin()
@@ -291,7 +232,7 @@ pub(in crate::widgets) fn shows_directives(model: &Model) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{digits, number, snap};
+    use super::{digits, number, shown};
     use sway_things_core::registry::Value;
 
     #[test]
@@ -304,24 +245,11 @@ mod tests {
     }
 
     #[test]
-    fn a_dragged_slider_snaps_to_the_default_within_two_percent() {
-        // A range of 2 (-1 to 1): the zone is 0.04 on each side of the default.
-        let range = (-1.0, 1.0);
-        assert_eq!(snap(0.04, 0.0, range), Some(0.0));
-        assert_eq!(snap(-0.04, 0.0, range), Some(0.0));
-        assert_eq!(snap(0.02, 0.0, range), Some(0.0));
-        assert_eq!(snap(0.0401, 0.0, range), None);
-        assert_eq!(snap(-0.05, 0.0, range), None);
-        // Negative values only.
-        assert_eq!(snap(-49.5, -50.0, (-100.0, 0.0)), Some(-50.0));
-        assert_eq!(snap(-47.9, -50.0, (-100.0, 0.0)), None);
-        // A default at either end snaps from inside the range.
-        assert_eq!(snap(1.5, 0.0, (0.0, 100.0)), Some(0.0));
-        assert_eq!(snap(2.5, 0.0, (0.0, 100.0)), None);
-        assert_eq!(snap(98.0, 100.0, (0.0, 100.0)), Some(100.0));
-        assert_eq!(snap(97.9, 100.0, (0.0, 100.0)), None);
-        // A default outside the range never snaps.
-        assert_eq!(snap(10.5, 5.0, (10.0, 4000.0)), None);
+    fn a_number_shows_what_was_typed() {
+        assert_eq!(shown(30.0, 0), "30");
+        assert_eq!(shown(0.3, 2), "0.30");
+        assert_eq!(shown(0.337, 2), "0.337");
+        assert_eq!(shown(-0.2, 1), "-0.2");
     }
 
     #[test]

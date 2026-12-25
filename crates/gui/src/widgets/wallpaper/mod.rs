@@ -39,11 +39,13 @@ use sway_things_core::registry::wallpaper::{COLOR, FILL, IMAGE};
 use sway_things_core::registry::{Registry, Value};
 use sway_things_core::sway_outputs::Output;
 use sway_things_core::wallpaper::{CHANGE, COLLECTION, INTERVAL, ORDER, PICTURES};
+use sway_things_ui::{Segments, Switch};
 
 use crate::i18n::{Msg, msg, tr, trf};
 use crate::model::Model;
 use crate::model::measure::part;
 use crate::style;
+use crate::widgets::pickers::ColorPick;
 use crate::widgets::setting_row::tilde;
 use sway_things_core::participant::Done;
 
@@ -207,7 +209,7 @@ struct Ui {
     body: gtk::Box,
     error: gtk::Label,
     notices: gtk::Box,
-    same: gtk::Switch,
+    same: Switch,
     preview: stage::Stage,
     /// What the edited output shows: its kind as an icon, its name, the kind with where it is,
     /// and for a collection its pictures and when they change.
@@ -221,8 +223,8 @@ struct Ui {
     warning: gtk::Label,
     next: gtk::Button,
     use_default: gtk::Button,
-    fits: Vec<gtk::ToggleButton>,
-    color: gtk::ColorDialogButton,
+    fits: Segments,
+    color: ColorPick,
     folder_button: gtk::MenuButton,
     chips: gtk::FlowBox,
     pictures: gtk::FlowBox,
@@ -257,10 +259,10 @@ struct Ui {
 struct Editor {
     card: gtk::Box,
     name: gtk::Label,
-    changes: Vec<gtk::ToggleButton>,
+    changes: Segments,
     interval: gtk::SpinButton,
     unit: gtk::DropDown,
-    orders: Vec<gtk::ToggleButton>,
+    orders: Segments,
     count: gtk::Label,
     members: gtk::FlowBox,
     /// The collection `members` show, and its entries in order.
@@ -276,8 +278,7 @@ impl Ui {
         error.set_visible(false);
         let notices = gtk::Box::new(gtk::Orientation::Vertical, 6);
 
-        let same = gtk::Switch::new();
-        same.set_valign(gtk::Align::Center);
+        let same = Switch::new();
         let preview = stage::Stage::default();
         let kind = gtk::Image::from_icon_name(Kind::Picture.icon());
         kind.set_valign(gtk::Align::Start);
@@ -294,21 +295,11 @@ impl Ui {
         next.set_valign(gtk::Align::Center);
         let use_default = gtk::Button::with_label(tr(msg!("Use Default")));
         use_default.set_valign(gtk::Align::Center);
-        let fits: Vec<gtk::ToggleButton> = FITS
-            .iter()
-            .map(|(_, name)| gtk::ToggleButton::with_label(tr(*name)))
-            .collect();
-        for fit in fits.iter().skip(1) {
-            fit.set_group(fits.first());
-        }
-        let dialog = gtk::ColorDialog::new();
-        dialog.set_with_alpha(false);
-        let color = gtk::ColorDialogButton::new(Some(dialog));
-        color.set_valign(gtk::Align::Center);
-        color.set_tooltip_text(Some(tr(msg!("Background color"))));
-        color.update_property(&[gtk::accessible::Property::Label(tr(msg!(
-            "Background color"
-        )))]);
+        let fits = segments(tr(msg!("Fit")), &FITS.each_ref().map(|(_, name)| tr(*name)));
+        let color = ColorPick::new(tr(msg!("Background color")), false);
+        color
+            .button
+            .set_tooltip_text(Some(tr(msg!("Background color"))));
 
         let folder_button = gtk::MenuButton::new();
         let chips = gtk::FlowBox::new();
@@ -380,7 +371,6 @@ impl Ui {
 
     /// The tabs: pictures, collections and colors, each with its button beside the tabs.
     fn tabs(self: &Rc<Self>) -> gtk::Box {
-        let tabs = crate::widgets::tabs::WithActions::new();
         let pages = [
             (
                 self.pictures_tab().upcast::<gtk::Widget>(),
@@ -398,12 +388,15 @@ impl Ui {
                 self.color_actions().upcast(),
             ),
         ];
-        for (page, title, actions) in &pages {
+        for (page, _, actions) in &pages {
             page.add_css_class("st-wallpaper-tab");
             actions.add_css_class("st-wallpaper-actions");
-            tabs.append(page, title, Some(actions));
         }
-        tabs.widget().clone()
+        let pages: Vec<(&str, &gtk::Widget, &gtk::Widget)> = pages
+            .iter()
+            .map(|(page, title, actions)| (*title, page, actions))
+            .collect();
+        crate::widgets::tabs::with_actions(&pages)
     }
 
     /// The output whose values are edited; `None` for every output.
@@ -558,7 +551,7 @@ impl Ui {
         self.syncing.set(true);
         part("wallpaper notice", || self.refresh_notice());
         let separate = self.is_separate();
-        self.same.set_active(!separate);
+        self.same.set_state(!separate);
         let outputs = part("wallpaper outputs", || self.outputs());
         if separate {
             let selected = self.selected.borrow().clone();
@@ -620,15 +613,17 @@ fn row(content: &impl IsA<gtk::Widget>) -> gtk::Box {
     row
 }
 
-/// `buttons` side by side as one control.
-fn linked(buttons: &[gtk::ToggleButton]) -> gtk::Box {
-    let linked = gtk::Box::new(gtk::Orientation::Horizontal, 0);
-    linked.add_css_class("linked");
-    linked.set_valign(gtk::Align::Center);
-    for button in buttons {
-        linked.append(button);
-    }
-    linked
+/// One of `options`, named `name` for screen readers.
+fn segments(name: &str, options: &[&str]) -> Segments {
+    let segments = Segments::new(options);
+    segments.set_valign(gtk::Align::Center);
+    segments.update_property(&[gtk::accessible::Property::Label(name)]);
+    segments
+}
+
+/// The index of a list for the option `picked` of [`Segments`].
+fn index_of(picked: u32) -> usize {
+    usize::try_from(picked).unwrap_or(usize::MAX)
 }
 
 /// A grid of tiles, named `name` for screen readers.

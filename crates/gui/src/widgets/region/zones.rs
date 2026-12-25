@@ -29,12 +29,9 @@ pub fn open(
     let (window, content) = super::dialog(parent, title, true);
     window.set_default_size(crate::widgets::dialog::Width::Small.pixels(), 520);
 
-    let search = gtk::SearchEntry::new();
-    search.set_placeholder_text(Some(tr(msg!("Search for a city or region"))));
-    search.update_property(&[gtk::accessible::Property::Label(tr(msg!(
-        "Search time zones"
-    )))]);
-    content.append(&search);
+    let field = crate::widgets::fields::search(tr(msg!("Search for a city or region")));
+    let search = field.entry().clone();
+    content.append(&field);
 
     let list = gtk::ListBox::new();
     list.set_selection_mode(gtk::SelectionMode::Single);

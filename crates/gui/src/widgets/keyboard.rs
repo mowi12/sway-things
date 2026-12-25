@@ -101,7 +101,8 @@ fn keyboard_for(model: &Model, device: Option<&str>) -> Option<Device> {
 fn active_layout(model: &Model, row: &SettingRow) -> gtk::Widget {
     let title = tr(msg!("Active layout"));
     let labels = gtk::StringList::new(&[]);
-    let dropdown = gtk::DropDown::new(Some(labels.clone()), gtk::Expression::NONE);
+    let dropdown = crate::widgets::fields::drop_down(&[]);
+    dropdown.set_model(Some(&labels));
     dropdown.update_property(&[gtk::accessible::Property::Label(title)]);
     let updating = std::rc::Rc::new(std::cell::Cell::new(false));
     dropdown.connect_selected_notify(glib::clone!(
@@ -184,6 +185,6 @@ fn try_it() -> gtk::Widget {
     title.add_css_class("st-row-title");
     title.set_xalign(0.0);
     content.append(&title);
-    content.append(&entry);
+    content.append(&crate::widgets::fields::framed(&entry));
     content.upcast()
 }

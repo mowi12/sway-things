@@ -8,14 +8,6 @@
 
 use super::*;
 
-/// The labels' texts in `widget` and below it.
-fn texts(widget: &gtk::Widget) -> Vec<String> {
-    all::<gtk::Label>(widget)
-        .iter()
-        .map(|label| label.text().to_string())
-        .collect()
-}
-
 /// The open window titled `title`, waited for.
 fn window_titled(title: &str) -> Result<gtk::Window, String> {
     let mut found = None;
@@ -35,7 +27,9 @@ fn button_with(widget: &gtk::Widget, label: &str) -> Result<gtk::Button, String>
         .into_iter()
         .find(|button| {
             button.label().as_deref() == Some(label)
-                || texts(button.upcast_ref()).iter().any(|text| text == label)
+                || all_texts(button.upcast_ref())
+                    .iter()
+                    .any(|text| text == label)
         })
         .ok_or_else(|| format!("  no button \"{label}\""))
 }
@@ -371,7 +365,7 @@ fn check_bar_group_width() -> Outcome {
     // mpd isn't installed: its row has a warning once that was checked.
     ensure(
         run_until(Duration::from_secs(5), || {
-            texts(&content)
+            all_texts(&content)
                 .iter()
                 .any(|text| text == "Needs a program that isn't installed")
         }),
@@ -558,7 +552,7 @@ fn check_bar_fold() -> Outcome {
     settle(&window)?;
     ensure(!inner.is_visible(), "  ← doesn't fold the group")?;
     ensure(
-        texts(card.upcast_ref())
+        all_texts(card.upcast_ref())
             .iter()
             .any(|text| text == "2 items"),
         "  the folded card doesn't count its items",
@@ -953,7 +947,7 @@ fn check_bar_parts() -> Outcome {
         .find(gtk::Revealer::reveals_child)
         .ok_or_else(|| "  no note after the removal".to_owned())?;
     ensure(
-        texts(toast.upcast_ref())
+        all_texts(toast.upcast_ref())
             .iter()
             .any(|text| text.starts_with("Removed ")),
         "  the note doesn't say what was removed",
@@ -1090,9 +1084,9 @@ fn check_command(fixture: &Fixture, window: &Window) -> Outcome {
         .ok_or_else(|| "  no choice of the output".to_owned())?;
     output.set_selected(1);
     button_with(dialog.upcast_ref(), "Test")?.emit_clicked();
-    let result = all::<gtk::Label>(dialog.upcast_ref())
+    let result = all::<sway_things_ui::Code>(dialog.upcast_ref())
         .into_iter()
-        .find(|label| label.has_css_class("st-bar-test-result"))
+        .next()
         .ok_or_else(|| "  no result of the test".to_owned())?;
     run_until(Duration::from_secs(10), || {
         result.text().contains("Exit code")
@@ -1140,7 +1134,7 @@ fn check_presets(fixture: &Fixture, window: &Window) -> Outcome {
         .into_iter()
         .find(|button| {
             button.has_css_class("st-bar-preset")
-                && texts(button.upcast_ref())
+                && all_texts(button.upcast_ref())
                     .iter()
                     .any(|text| text == "Floating islands")
         })
@@ -1185,7 +1179,7 @@ fn check_switch(fixture: &Fixture, window: &Window) -> Outcome {
     let radios = all::<gtk::CheckButton>(dialog.upcast_ref());
     ensure(radios.len() == 3, &format!("  {} programs", radios.len()))?;
     radios[1].set_active(true);
-    let said = texts(dialog.upcast_ref()).join("\n");
+    let said = all_texts(dialog.upcast_ref()).join("\n");
     ensure(
         said.contains("Not shown by swaybar") && said.contains("stay saved"),
         &format!("  the dialog says {said:?}"),
@@ -1238,7 +1232,7 @@ fn check_handover(scheme: &str) -> Outcome {
         .find(|expander| expander.has_css_class("st-bar-details"))
         .ok_or_else(|| "  no details".to_owned())?;
     ensure(details.is_expanded(), "  the details didn't open")?;
-    let said = texts(details.upcast_ref()).join("\n");
+    let said = all_texts(details.upcast_ref()).join("\n");
     ensure(
         said.contains("“Use Sway Things' Bar” above")
             && !said.contains("Remove that whole bar")
@@ -1251,7 +1245,7 @@ fn check_handover(scheme: &str) -> Outcome {
     on_disk(exec)?;
     fixture.model.set_status(fixture.status(exec, true));
     settle(&window)?;
-    let said = texts(details.upcast_ref()).join("\n");
+    let said = all_texts(details.upcast_ref()).join("\n");
     for step in [
         "Sway Things never changes your files",
         "1.\nRun this in a terminal.",
@@ -1283,7 +1277,7 @@ fn check_handover(scheme: &str) -> Outcome {
         .model
         .set_status(fixture.status("set $mod Mod4\n", true));
     settle(&window)?;
-    let said = texts(details.upcast_ref()).join("\n");
+    let said = all_texts(details.upcast_ref()).join("\n");
     ensure(
         said.contains("Sway Things starts waybar with its own config when sway starts")
             && !said.contains("Run this in a terminal"),
@@ -1553,7 +1547,7 @@ fn check_bar_preview() -> Outcome {
 
 /// The labels' texts in `widget` and below it, joined.
 fn all_text(widget: &gtk::Widget) -> String {
-    texts(widget).join("\n")
+    all_texts(widget).join("\n")
 }
 
 /// Where the user's sway config starts their own waybar in a `bar` block: _Use Sway Things'
@@ -1851,7 +1845,11 @@ fn look_card(content: &gtk::Widget, title: &str) -> Result<gtk::Button, String> 
     all::<gtk::Button>(content)
         .into_iter()
         .filter(|button| button.has_css_class("st-bar-preset"))
-        .find(|button| texts(button.upcast_ref()).iter().any(|text| text == title))
+        .find(|button| {
+            all_texts(button.upcast_ref())
+                .iter()
+                .any(|text| text == title)
+        })
         .ok_or_else(|| format!("  no look {title:?}"))
 }
 
@@ -1891,7 +1889,7 @@ fn check_bar_own_style() -> Outcome {
     ensure(
         own.is_visible()
             && own.has_css_class("st-current")
-            && texts(own.upcast_ref())
+            && all_texts(own.upcast_ref())
                 .iter()
                 .any(|text| text == "style.css"),
         "  Your style isn't the look in use, with its file named",
@@ -2017,7 +2015,7 @@ fn check_bar_groups() -> Outcome {
         .content()
         .ok_or_else(|| "  no content pane".to_owned())?;
     ensure(
-        texts(&content)
+        all_texts(&content)
             .iter()
             .any(|text| text.starts_with("Tip: drag an item onto another")),
         "  no tip about groups",
@@ -2078,7 +2076,7 @@ fn check_bar_groups() -> Outcome {
     )?;
     let card = row_named(&lane[2], "group/audio")?;
     ensure(
-        texts(card.upcast_ref())
+        all_texts(card.upcast_ref())
             .iter()
             .any(|text| text == "2 items"),
         "  the card doesn't count its items",
@@ -2105,7 +2103,7 @@ fn check_bar_groups() -> Outcome {
         "  the menu didn't make a drawer",
     )?;
     let card = row_named(&lane[2], "group/audio")?;
-    let said = texts(card.upcast_ref());
+    let said = all_texts(card.upcast_ref());
     ensure(
         said.iter().any(|text| text == "Always shown")
             && said.iter().any(|text| text == "Shown on hover"),
@@ -2183,10 +2181,10 @@ fn check_bar_groups() -> Outcome {
     shown.destroy();
     popover.set_child(Some(&entries));
     ensure(
-        texts(&entries)
+        all_texts(&entries)
             .iter()
             .any(|text| text == "Open Toward the Left")
-            && texts(&entries).iter().any(|text| text == "Ungroup"),
+            && all_texts(&entries).iter().any(|text| text == "Ungroup"),
         "  the group's menu lacks the drawer's direction or Ungroup",
     )?;
     let battery = row_named(&lane[2], "battery")?;
@@ -2243,7 +2241,7 @@ fn check_bar_groups() -> Outcome {
     let pill_click = controller_of::<gtk::GestureClick>(&outer)?;
     pill_click.emit_by_name::<()>("released", &[&1i32, &5.0f64, &5.0f64]);
     let dialog = window_titled("Audio")?;
-    let said = texts(dialog.upcast_ref());
+    let said = all_texts(dialog.upcast_ref());
     ensure(
         said.iter()
             .any(|text| text == "Show the others only on hover")

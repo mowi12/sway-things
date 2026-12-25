@@ -521,16 +521,7 @@ fn fill_preview(labels: &[gtk::Label], keywords: Option<&HashMap<String, String>
 /// A drop-down of `choices` (value and label) with search, at `selected`.
 fn locale_dropdown(choices: &[(String, String)], selected: &str, name: &str) -> gtk::DropDown {
     let labels: Vec<&str> = choices.iter().map(|(_, label)| label.as_str()).collect();
-    let dropdown = gtk::DropDown::new(
-        Some(gtk::StringList::new(&labels)),
-        Some(gtk::PropertyExpression::new(
-            gtk::StringObject::static_type(),
-            gtk::Expression::NONE,
-            "string",
-        )),
-    );
-    dropdown.set_enable_search(true);
-    dropdown.set_search_match_mode(gtk::StringFilterMatchMode::Substring);
+    let dropdown = crate::widgets::fields::searched_drop_down(&gtk::StringList::new(&labels));
     dropdown.update_property(&[gtk::accessible::Property::Label(name)]);
     let index = choices
         .iter()

@@ -28,26 +28,23 @@ pub(crate) fn check_safety_net() -> Vec<(String, Outcome)> {
 pub(crate) const POINTER_EVENTS: &str = "input.pointer.events";
 
 /// The switch of the row of `key` on the open page of `window`.
-pub(crate) fn switch(window: &Window, key: &str) -> Result<(SettingRow, gtk::Switch), String> {
+pub(crate) fn switch(window: &Window, key: &str) -> Result<(SettingRow, Switch), String> {
     let row = row(window, key)?;
     let switch = row
         .controls()
         .into_iter()
-        .find_map(|control| control.downcast::<gtk::Switch>().ok())
+        .find_map(|control| control.downcast::<Switch>().ok())
         .ok_or_else(|| format!("  the row of {key} has no switch"))?;
     Ok((row, switch))
 }
 
 /// A window on the Mouse & Touchpad page in the session of `sway`, after pointers were switched
 /// off with the safety net: the banner is up.
-pub(crate) fn tried(
-    sway: &FakeSway,
-    stored: &str,
-) -> Result<(Fixture, Window, gtk::Switch), String> {
+pub(crate) fn tried(sway: &FakeSway, stored: &str) -> Result<(Fixture, Window, Switch), String> {
     let fixture = live_fixture(sway, stored)?;
     let window = open(&fixture, Page::MouseTouchpad)?;
     let (row, switch) = switch(&window, POINTER_EVENTS)?;
-    ensure(switch.is_active(), "pointers are off before the change")?;
+    ensure(switch.active(), "pointers are off before the change")?;
     switch.set_active(false);
     wait_for_model(&fixture.model)?;
     ensure(row.error().is_none(), "the tried change shows an error")?;
@@ -84,7 +81,7 @@ pub(crate) fn check_keep() -> Outcome {
         GtkWindowExt::focus(&window).as_ref() == Some(window.revert_button().upcast_ref()),
         "Revert doesn't have the focus",
     )?;
-    ensure(!switch.is_active(), "the row doesn't show the tried value")?;
+    ensure(!switch.active(), "the row doesn't show the tried value")?;
     ensure(
         shown(&fixture.model, POINTER_EVENTS)? == (Value::Bool(false), false),
         "the tried value isn't shown or is already stored",
@@ -99,7 +96,7 @@ pub(crate) fn check_keep() -> Outcome {
         shown(&fixture.model, POINTER_EVENTS)? == (Value::Bool(false), true),
         "the kept value isn't stored",
     )?;
-    ensure(!switch.is_active(), "the row lost the kept value")?;
+    ensure(!switch.active(), "the row lost the kept value")?;
     window.destroy();
     Ok(())
 }
@@ -114,7 +111,7 @@ pub(crate) fn check_revert() -> Outcome {
         window.safety_banner().is_none(),
         "the banner stays after Revert",
     )?;
-    ensure(switch.is_active(), "the row doesn't show the old value")?;
+    ensure(switch.active(), "the row doesn't show the old value")?;
     ensure(
         shown(&fixture.model, POINTER_EVENTS)? == (Value::Bool(true), false),
         "the reverted value is stored",
@@ -138,7 +135,7 @@ pub(crate) fn check_countdown() -> Outcome {
         window.safety_banner().is_none() && !fixture.model.is_busy()
     });
     ensure(reverted, "the change wasn't reverted within 8 s")?;
-    ensure(switch.is_active(), "the row doesn't show the old value")?;
+    ensure(switch.active(), "the row doesn't show the old value")?;
     ensure(
         shown(&fixture.model, POINTER_EVENTS)? == (Value::Bool(true), false),
         "the reverted value is stored",
@@ -164,7 +161,7 @@ pub(crate) fn check_lockout() -> Outcome {
         error.contains("wasn't changed"),
         &format!("the row says {error:?}"),
     )?;
-    ensure(switch.is_active(), "the row doesn't show the old value")?;
+    ensure(switch.active(), "the row doesn't show the old value")?;
     ensure(
         sway.commands().is_empty(),
         "a command was sent for the refused change",

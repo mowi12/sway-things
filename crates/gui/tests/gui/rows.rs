@@ -18,8 +18,8 @@ pub(crate) fn check_setting_rows() -> Vec<(String, Outcome)> {
         ),
         ("rows: a failed change shows why".to_owned(), check_failed()),
         (
-            "rows: a dragged slider snaps to the default, keys don't".to_owned(),
-            check_slider_snap(),
+            "rows: a value typed on a slider is stored as typed".to_owned(),
+            check_slider_types(),
         ),
         (
             "rows: a control keeps its place when the reset buttons appear".to_owned(),
@@ -255,10 +255,9 @@ pub(crate) fn check_rows() -> Outcome {
             .iter()
             .flat_map(SettingRow::controls)
             .filter(|control| {
-                !control.is_focusable()
-                    && control
-                        .first_child()
-                        .is_none_or(|child| !child.is_focusable())
+                !all::<gtk::Widget>(control)
+                    .iter()
+                    .any(WidgetExt::is_focusable)
             })
             .map(|control| control.type_().name().to_owned())
             .collect();
@@ -271,50 +270,57 @@ pub(crate) fn check_rows() -> Outcome {
     Ok(())
 }
 
-/// Pointer speed (default 0, slider -1 to 1, stored 0.3): a drag near 0 lands exactly on 0, one
-/// outside the zone and a key step land where they are.
-pub(crate) fn check_slider_snap() -> Outcome {
+/// Pointer speed (default 0, slider -1 to 1): a typed value is stored as it was typed, also
+/// one between two steps, and a gap beyond its slider makes the track longer.
+pub(crate) fn check_slider_types() -> Outcome {
     let fixture = fixture(SWAYFX, STORED, USERS, true)?;
     let window = open(&fixture, Page::MouseTouchpad)?;
-    let speed = row(&window, "input.touchpad.pointer_accel")?;
-    let scale = speed
-        .controls()
-        .into_iter()
-        .find_map(|control| control.downcast::<gtk::Scale>().ok())
-        .ok_or_else(|| "  the pointer speed has no slider".to_owned())?;
-    let stored = |fixture: &Fixture| -> Result<Value, String> {
-        let setting = Registry::builtin()
-            .get("input.touchpad.pointer_accel")
-            .ok_or_else(|| "  no pointer speed setting".to_owned())?;
-        fixture
-            .model
-            .view(setting, None)
-            .map(|view| view.value)
-            .ok_or_else(|| "  no settings".to_owned())
-    };
-    // How GTK reports a pointer drag, and an arrow key.
-    let mv = |scroll: gtk::ScrollType, value: f64| {
-        scale.emit_by_name::<bool>("change-value", &[&scroll, &value]);
-    };
-    for (scroll, to, expected) in [
-        (gtk::ScrollType::Jump, 0.03, 0.0),
-        (gtk::ScrollType::Jump, -0.04, 0.0),
-        (gtk::ScrollType::Jump, 0.05, 0.05),
-        (gtk::ScrollType::StepLeft, 0.03, 0.03),
-    ] {
-        mv(scroll, to);
+    let types = |window: &Window, key: &str, text: &str, expected: &Value| -> Outcome {
+        let slider = slider_of(&row(window, key)?)?;
+        slider.scale().grab_focus();
+        let field = all::<gtk::Text>(slider.upcast_ref())
+            .into_iter()
+            .next()
+            .ok_or_else(|| "  nothing to type in".to_owned())?;
+        slider.type_value();
+        ensure(slider.is_typing(), "the handle doesn't become a field")?;
+        field.set_text(text);
+        field.emit_activate();
         wait_for_model(&fixture.model)?;
+        let setting = Registry::builtin()
+            .get(key)
+            .ok_or_else(|| format!("  no {key}"))?;
+        let stored = fixture.model.view(setting, None).map(|view| view.value);
         ensure(
-            (scale.value() - expected).abs() < 1e-9,
-            &format!("  {scroll:?} to {to} left the slider at {}", scale.value()),
-        )?;
-        ensure(
-            stored(&fixture)? == Value::Decimal(expected),
-            &format!("  {scroll:?} to {to} stored {:?}", stored(&fixture)?),
-        )?;
-    }
+            stored.as_ref() == Some(expected),
+            &format!("  {text} stored {stored:?}"),
+        )
+    };
+    let speed = "input.touchpad.pointer_accel";
+    types(&window, speed, "0.337", &Value::Decimal(0.337))?;
+    types(&window, speed, "7", &Value::Decimal(1.0))?;
+    window.show_page(Page::WindowBehavior);
+    settle(&window)?;
+    window.destroy();
+    let window = open(&fixture, Page::Windows)?;
+    let gap = "windows.gaps.inner";
+    types(&window, gap, "90", &Value::Integer(90))?;
+    let slider = slider_of(&row(&window, gap)?)?;
+    let end = || slider.scale().adjustment().upper();
+    ensure(end() >= 90.0, "the track isn't as long as the value")?;
+    fixture.model.set(gap, None, Value::Integer(10));
+    wait_for_model(&fixture.model)?;
+    ensure(end() < 90.0, "the track stays longer than its range")?;
     window.destroy();
     Ok(())
+}
+
+/// The slider of `row`.
+fn slider_of(row: &SettingRow) -> Result<sway_things_ui::Slider, String> {
+    row.controls()
+        .into_iter()
+        .find_map(|control| control.downcast().ok())
+        .ok_or_else(|| "  the row has no slider".to_owned())
 }
 
 /// The slider of a setting without a stored value stays where it is once a change stores one
@@ -324,12 +330,8 @@ pub(crate) fn check_control_stays() -> Outcome {
     let window = open(&fixture, Page::MouseTouchpad)?;
     let key = "input.touchpad.scroll_factor";
     let speed = row(&window, key)?;
-    let scale = speed
-        .controls()
-        .into_iter()
-        .find_map(|control| control.downcast::<gtk::Scale>().ok())
-        .ok_or_else(|| "  the scroll speed has no slider".to_owned())?;
-    let bounds = |scale: &gtk::Scale| {
+    let scale = slider_of(&speed)?;
+    let bounds = |scale: &sway_things_ui::Slider| {
         scale
             .compute_bounds(&window)
             .map(|rect| (rect.x(), rect.width()))
@@ -363,9 +365,9 @@ pub(crate) fn check_change() -> Outcome {
     let switch = tap
         .controls()
         .into_iter()
-        .find_map(|control| control.downcast::<gtk::Switch>().ok())
+        .find_map(|control| control.downcast::<Switch>().ok())
         .ok_or_else(|| "  the tap row has no switch".to_owned())?;
-    ensure(!switch.is_active(), "tap is on before the change")?;
+    ensure(!switch.active(), "tap is on before the change")?;
     switch.set_active(true);
     wait_for_model(&fixture.model)?;
     let setting = Registry::builtin()

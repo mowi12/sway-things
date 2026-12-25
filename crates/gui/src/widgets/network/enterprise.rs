@@ -17,6 +17,7 @@ use sway_things_core::network::enterprise::{
 use super::dialogs::Dialog;
 use crate::i18n::{msg, tr, trf};
 use crate::style;
+use crate::widgets::fields::{Typed, entry, labeled, secret};
 use crate::widgets::message;
 
 /// The sign-in methods, as the drop-down offers them: their own names.
@@ -280,12 +281,17 @@ pub fn form(
 /// the server check.
 fn build_fields(fields: &gtk::Box) -> Form {
     let method = dropdown(&METHODS.map(|(_, label)| label), "method");
-    labeled(fields, tr(msg!("Sign-in method")), &method);
-    let identity = input(fields, tr(msg!("User name")), entry("identity"), None);
+    labeled(fields, tr(msg!("Sign-in method")), &method, &method);
+    let identity = input(
+        fields,
+        tr(msg!("User name")),
+        entry("").named("identity"),
+        None,
+    );
     let anonymous = input(
         fields,
         tr(msg!("Anonymous identity")),
-        entry("anonymous-identity"),
+        entry("").named("anonymous-identity"),
         Some(tr(msg!(
             "Optional, sent before the connection is encrypted"
         ))),
@@ -294,11 +300,16 @@ fn build_fields(fields: &gtk::Box) -> Form {
     let password_part = gtk::Box::new(gtk::Orientation::Vertical, 12);
     fields.append(&password_part);
     let inner = dropdown(&INNER.map(|(_, label)| label), "inner");
-    labeled(&password_part, tr(msg!("Inner authentication")), &inner);
+    labeled(
+        &password_part,
+        tr(msg!("Inner authentication")),
+        &inner,
+        &inner,
+    );
     let password = input(
         &password_part,
         tr(msg!("Password")),
-        secret("password"),
+        secret("").named("password"),
         None,
     );
 
@@ -309,22 +320,24 @@ fn build_fields(fields: &gtk::Box) -> Form {
         &certificate_part,
         tr(msg!("Your certificate")),
         &client_cert.button,
+        &client_cert.button,
     );
     let private_key = file_pick("private-key");
     labeled(
         &certificate_part,
         tr(msg!("Your private key")),
         &private_key.button,
+        &private_key.button,
     );
     let key_password = input(
         &certificate_part,
         tr(msg!("Password of the private key")),
-        secret("key-password"),
+        secret("").named("key-password"),
         Some(tr(msg!("Optional"))),
     );
 
     let (server, ca_part, ca_cert) = server_fields(fields);
-    let domain = input(fields, tr(msg!("Domain")), entry("domain"), None);
+    let domain = input(fields, tr(msg!("Domain")), entry("").named("domain"), None);
     let domain_hint = hint(fields, "");
     let unchecked = message::new(
         message::Kind::Warning,
@@ -368,17 +381,22 @@ fn server_fields(fields: &gtk::Box) -> (gtk::DropDown, gtk::Box, FilePick) {
     choices[FILE as usize] = tr(msg!("With a CA certificate"));
     choices[NONE as usize] = tr(msg!("Don't check"));
     let server = dropdown(&choices, "server-check");
-    labeled(fields, tr(msg!("Check the server")), &server);
+    labeled(fields, tr(msg!("Check the server")), &server, &server);
     let ca_part = gtk::Box::new(gtk::Orientation::Vertical, 12);
     fields.append(&ca_part);
     let ca_cert = file_pick("ca-cert");
-    labeled(&ca_part, tr(msg!("CA certificate")), &ca_cert.button);
+    labeled(
+        &ca_part,
+        tr(msg!("CA certificate")),
+        &ca_cert.button,
+        &ca_cert.button,
+    );
     (server, ca_part, ca_cert)
 }
 
 /// A drop-down of `labels`, with the widget name `name` by which tests find it.
 fn dropdown(labels: &[&str], name: &str) -> gtk::DropDown {
-    let dropdown = gtk::DropDown::from_strings(labels);
+    let dropdown = crate::widgets::fields::drop_down(labels);
     dropdown.set_widget_name(name);
     dropdown
 }
@@ -397,23 +415,6 @@ fn file_pick(name: &str) -> FilePick {
     }
 }
 
-/// An entry named `name`.
-fn entry(name: &str) -> gtk::Editable {
-    let entry = gtk::Entry::builder().activates_default(true).build();
-    entry.set_widget_name(name);
-    entry.upcast()
-}
-
-/// A password entry named `name`.
-fn secret(name: &str) -> gtk::Editable {
-    let entry = gtk::PasswordEntry::builder()
-        .show_peek_icon(true)
-        .activates_default(true)
-        .build();
-    entry.set_widget_name(name);
-    entry.upcast()
-}
-
 /// A dim hint saying `text` below a field in `fields`.
 fn hint(fields: &gtk::Box, text: &str) -> gtk::Label {
     let hint = gtk::Label::new(Some(text));
@@ -425,8 +426,8 @@ fn hint(fields: &gtk::Box, text: &str) -> gtk::Label {
 
 /// Puts `field`, labeled `label`, with `note` below it if given and room for its error, into
 /// `fields`.
-fn input(fields: &gtk::Box, label: &str, field: gtk::Editable, note: Option<&str>) -> Input {
-    labeled(fields, label, &field);
+fn input(fields: &gtk::Box, label: &str, field: Typed, note: Option<&str>) -> Input {
+    labeled(fields, label, &field.entry, &field.shown);
     if let Some(note) = note {
         hint(fields, note);
     }
@@ -434,19 +435,7 @@ fn input(fields: &gtk::Box, label: &str, field: gtk::Editable, note: Option<&str
     error.set_visible(false);
     fields.append(&message::wrap(message::Kind::Error, &error));
     Input {
-        entry: field,
+        entry: field.entry,
         error,
     }
-}
-
-/// Puts `label` above `field` in `fields`, labeling it for screen readers.
-fn labeled(fields: &gtk::Box, label: &str, field: &impl IsA<gtk::Widget>) {
-    let label = gtk::Label::new(Some(label));
-    label.set_xalign(0.0);
-    label.add_css_class(style::DIM);
-    field
-        .upcast_ref::<gtk::Widget>()
-        .update_relation(&[gtk::accessible::Relation::LabelledBy(&[label.upcast_ref()])]);
-    fields.append(&label);
-    fields.append(field);
 }

@@ -143,7 +143,7 @@ mod imp {
         /// What had the focus last, apart from the message itself.
         came_from: glib::WeakRef<gtk::Widget>,
         /// Listens to where the focus goes in the window.
-        watch: RefCell<Option<(gtk::Window, glib::SignalHandlerId)>>,
+        watch: RefCell<Option<(glib::WeakRef<gtk::Window>, glib::SignalHandlerId)>>,
         /// The control that has the message as its description now.
         described: RefCell<Option<glib::WeakRef<gtk::Widget>>>,
     }
@@ -227,12 +227,15 @@ mod imp {
                 message,
                 move |window| message.imp().remember(window)
             ));
-            self.watch.replace(Some((window, watch)));
+            // Weak: the window holds the message, and would stay for good once it closes.
+            self.watch.replace(Some((window.downgrade(), watch)));
         }
 
         fn unroot(&self) {
             if let Some((window, watch)) = self.watch.take() {
-                window.disconnect(watch);
+                if let Some(window) = window.upgrade() {
+                    window.disconnect(watch);
+                }
             }
             self.parent_unroot();
         }

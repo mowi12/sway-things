@@ -14,6 +14,7 @@ use super::{CardRow, Side, SoundPage, StreamRow, fill, report, shorten_names};
 use crate::i18n::{msg, tr, trf};
 use crate::style;
 use crate::widgets::list::{list_row, row, set_hint};
+use crate::widgets::problem::Problem;
 
 /// Updates the row of `stream`: its icon, name, what it plays and its volume.
 pub(super) fn update_stream_row(
@@ -214,9 +215,10 @@ impl SoundPage {
             Kind::Playing
         };
         let volume = VolumeControl::new(tr(msg!("App volume")), kind);
-        let weak = self.downgrade();
+        let problem = Problem::default();
+        let (weak, about) = (self.downgrade(), problem.clone());
         let level = std::rc::Rc::new(move |level: f64| {
-            let weak = weak.clone();
+            let (weak, about) = (weak.clone(), about.clone());
             let sent: std::pin::Pin<Box<dyn Future<Output = ()>>> = Box::pin(async move {
                 let Some((sound, stream)) = weak
                     .upgrade()
@@ -233,13 +235,18 @@ impl SoundPage {
                 } else {
                     sound.set_playing_volume(index, &volume).await
                 };
-                report(&weak, result, msg!("The volume wasn’t changed: {error}"));
+                report(
+                    &weak,
+                    &about,
+                    result,
+                    msg!("The volume wasn’t changed: {error}"),
+                );
             });
             sent
         });
-        let weak = self.downgrade();
+        let (weak, about) = (self.downgrade(), problem.clone());
         let muted = std::rc::Rc::new(move |muted: bool| {
-            let weak = weak.clone();
+            let (weak, about) = (weak.clone(), about.clone());
             let sent: std::pin::Pin<Box<dyn Future<Output = ()>>> = Box::pin(async move {
                 let Some(sound) = weak
                     .upgrade()
@@ -252,7 +259,12 @@ impl SoundPage {
                 } else {
                     sound.set_playing_muted(index, muted).await
                 };
-                report(&weak, result, msg!("The mute wasn’t changed: {error}"));
+                report(
+                    &weak,
+                    &about,
+                    result,
+                    msg!("The mute wasn’t changed: {error}"),
+                );
             });
             sent
         });
@@ -269,11 +281,12 @@ impl SoundPage {
         line.append(&texts);
         line.append(volume.widget());
         StreamRow {
-            row: list_row(&line),
+            row: list_row(&problem.below(&line, volume.slider())),
             icon,
             name,
             detail,
             volume,
+            problem,
         }
     }
 
@@ -331,7 +344,7 @@ impl SoundPage {
         let name = gtk::Label::new(None);
         let detail = gtk::Label::new(Some(tr(msg!("Connectors and sound quality"))));
         detail.add_css_class(style::DIM);
-        let choice = gtk::DropDown::from_strings(&[]);
+        let choice = crate::widgets::fields::drop_down(&[]);
         choice.set_valign(gtk::Align::Center);
         shorten_names(&choice);
         let weak = self.downgrade();
@@ -340,11 +353,14 @@ impl SoundPage {
                 page.profile_chosen(index, choice.selected());
             }
         });
+        let problem = Problem::default();
+        let line = row(&name, &detail, &[choice.upcast_ref()]);
         CardRow {
-            row: list_row(&row(&name, &detail, &[choice.upcast_ref()])),
+            row: list_row(&problem.below(&line, &choice)),
             name,
             choice,
             profiles: RefCell::default(),
+            problem,
         }
     }
 }

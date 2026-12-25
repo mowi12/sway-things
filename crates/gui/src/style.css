@@ -229,6 +229,12 @@ st-page list.st-section > row.st-member {
   padding-left: 40px;
 }
 
+/* What went wrong with a row, below it: the row has the space around it already. */
+list.st-section > row st-message.at-row .st-frame {
+  margin-bottom: 0;
+  margin-top: 12px;
+}
+
 /* The row a deep link points to: tinted with the accent at once, fading back. Without animations
    GTK skips the transition. */
 st-page list.st-section > row {
@@ -345,32 +351,20 @@ st-page .st-wallpaper-badge {
   color: var(--st-text);
 }
 
-/* Tabs: a notebook framed with the corners of every other box */
-notebook.st-tabs,
-box.st-tabs {
-  border-radius: 10px;
-}
-
-/* Tabs with the buttons of the tab shown (tabs::WithActions): one framed box drawn like a
-   notebook, the pages below its row of tabs and buttons */
+/* Tabs with the buttons of the tab shown (tabs.rs): one framed box, the pages below its row of
+   tabs and buttons, with one line below both */
 box.st-tabs {
   background-color: var(--st-card);
   border: var(--st-border) solid var(--st-edge);
+  border-radius: 10px;
 }
 
 .st-tab-bar {
   border-bottom: 1px solid var(--st-line);
 }
 
-notebook.st-tab-row,
-notebook.st-tab-row > stack {
-  background: none;
-  min-height: 0;
-}
-
-notebook.st-tab-row > header {
-  background: none;
-  border: none;
+.st-ui .st-tab-bar > st-segments.st-tabs {
+  box-shadow: none;
 }
 
 /* The tabs of pictures, collections and colors, with the shown tab's buttons beside them */
@@ -435,12 +429,6 @@ st-page .st-wallpaper-chips > flowboxchild {
   padding: 0;
 }
 
-st-page button.st-wallpaper-chip {
-  border-radius: 999px;
-  padding: 2px 12px;
-  min-height: 0;
-}
-
 /* The button that removes a picture from a collection, small on its corner, dark (osd) so it
    shows on any picture */
 st-page .st-wallpaper-remove {
@@ -478,26 +466,6 @@ st-test-area .st-test-lines {
   padding: 12px 16px;
 }
 
-/* Badges under a row's line: an icon and a short text */
-
-/* A badge filled with the accent, and one that needs attention, with a sign in its icon */
-.st-badge.st-accent {
-  background-color: var(--st-fill);
-  color: var(--st-on-fill);
-}
-
-.st-badge.st-accent > image {
-  color: inherit;
-}
-
-.st-badge.st-attention {
-  background-color: var(--st-on-warning);
-}
-
-.st-badge.st-attention > image {
-  color: var(--st-warning);
-}
-
 /* The line of the user's config in a row's ⋮ menu */
 .st-conflict-details {
   padding: 8px 10px 10px;
@@ -520,22 +488,6 @@ st-page .st-page-footer > box > label {
   margin: 12px;
 }
 
-/* A code view: monospace text on a card, the copy button in its corner */
-.st-code {
-  background-color: var(--st-card);
-  border: var(--st-border) solid var(--st-edge);
-  border-radius: var(--st-card-radius);
-}
-
-.st-code-copy {
-  margin: 6px;
-}
-
-.st-code-text,
-.st-bar-test-result {
-  padding: 10px 12px;
-}
-
 /* Banner above the page */
 .st-banner {
   padding: 10px 16px;
@@ -555,29 +507,9 @@ st-welcome .st-include-line {
   padding: 10px 12px;
 }
 
-/* A command or line to copy (widgets/copy_block.rs): set off from the text around it */
-.st-copy-block {
-  background-color: var(--st-control);
-  border: var(--st-border) solid var(--st-edge);
-  border-radius: var(--st-control-radius);
-  padding: 4px 4px 4px 12px;
-}
-
-.st-copy-block > label {
-  padding: 6px 0;
-}
-
-/* Placeholder for pages that aren't built yet */
+/* In place of a page's content or of a list */
 st-placeholder {
-  margin-top: 48px;
-}
-
-st-placeholder.st-list {
-  margin: 36px 0 24px;
-}
-
-st-placeholder > image {
-  margin-bottom: 12px;
+  margin: 24px 0;
 }
 
 /* Bluetooth pairing dialogs: the code to compare or type, and the digits already typed */

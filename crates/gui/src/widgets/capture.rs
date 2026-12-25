@@ -39,7 +39,9 @@ use super::shortcuts::{self, GdkKeymap};
 use crate::i18n::{Msg, Rich, msg, tr, trf, trf_rich};
 use crate::model::Model;
 use crate::style;
+use crate::widgets::dialog::{confirm, window_of};
 use crate::widgets::list;
+use sway_things_ui::ask::Weight;
 
 // Messages used inside `glib::clone!` blocks, which xgettext can't look into: they are marked
 // out here.
@@ -83,11 +85,7 @@ pub fn follow(model: &Model, row: &SettingRow) {
     if Shortcut::of(key).is_none() && !is_app_keys(key) {
         return;
     }
-    let Some(entry) = row
-        .controls()
-        .into_iter()
-        .find_map(|widget| widget.downcast::<gtk::Entry>().ok())
-    else {
+    let Some(entry) = row.entry() else {
         return;
     };
     entry.set_visible(false);
@@ -350,27 +348,20 @@ fn own_history(model: &Model) -> Option<String> {
 
 /// Asks, then removes every entry of the history.
 fn confirm_clear(button: &gtk::Button) {
-    let dialog = gtk::AlertDialog::builder()
-        .message(tr(msg!("Clear the clipboard history?")))
-        .detail(tr(msg!(
-            "Every entry is removed, but what is on the clipboard now stays"
-        )))
-        .buttons([tr(msg!("Cancel")), tr(msg!("Clear"))])
-        .cancel_button(0)
-        .default_button(0)
-        .modal(true)
-        .build();
-    let window = button.root().and_downcast::<gtk::Window>();
-    dialog.choose(
-        window.as_ref(),
-        gtk::gio::Cancellable::NONE,
+    confirm(
+        window_of(button).as_ref(),
+        (
+            tr(msg!("Clear the clipboard history?")),
+            tr(msg!(
+                "Every entry is removed, but what is on the clipboard now stays"
+            )),
+        ),
+        tr(msg!("Clear")),
+        Weight::Removes,
         glib::clone!(
             #[weak]
             button,
-            move |answer| {
-                if answer != Ok(1) {
-                    return;
-                }
+            move || {
                 glib::spawn_future_local(async move {
                     // `cliphist wipe` is waited for: off the main context.
                     if let Ok(Err(error)) = gtk::gio::spawn_blocking(clipboard::clear).await {

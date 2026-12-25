@@ -661,7 +661,8 @@ impl RefreshRates {
 
     fn new(row: &SettingRow) -> Self {
         let labels = gtk::StringList::new(&[]);
-        let dropdown = gtk::DropDown::new(Some(labels.clone()), gtk::Expression::NONE);
+        let dropdown = crate::widgets::fields::drop_down(&[]);
+        dropdown.set_model(Some(&labels));
         dropdown.set_valign(gtk::Align::Center);
         dropdown.update_property(&[gtk::accessible::Property::Label(tr(msg!("Refresh rate")))]);
         dropdown.set_tooltip_text(Some(tr(msg!("Refresh rate"))));

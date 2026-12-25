@@ -29,15 +29,18 @@ The look, with its colors, sizes and components, is in `crates/ui`. The building
 | Status icon | `message::icon`, `message::set_icon` | the sign of a kind alone, centered on its line; decoration unless it gets a tooltip and an accessible label |
 | Badge | `badge::badge` | outline or accent (a hint for the moment, such as what a drop does); an optional icon; attention (warning outline and icon) |
 | Note under a row | a setting row's own note in its text column; a page's notes in `message::notes` below the row | plain secondary text or messages; the row of the notes shows only while they say something |
-| Empty state | `Placeholder::new`, `Placeholder::sized`, `Placeholder::failed` | page (64 px icon, `title-2`) or list (48 px icon, `title-3`); `failed` with the error sign for what can't be read; `set` changes what it says, `add_command` puts a command that helps below it, `replace_in` leaves one that says the same in place |
+| Empty state | `Placeholder::new`, `Placeholder::failed` | a large icon, what is missing and what to do about it, in place of a page's content or of a list; `failed` with the error sign for what can't be read; `set` changes what it says, `add_command` puts a command that helps below it, `replace_in` leaves one that says the same in place |
 | Framed list | `list::section_list`, `list::section` | regular rows (12 / 16 px), or compact ones (6 / 12 px) with `list::compact` for pickers in dialogs |
 | Leading icon of a row | `list::icon_tile` | a 32 px tile with 8 px corners and a 16 px icon; app icons are drawn at 32 px without a tile |
 | ⋮ menu | `menu::Menu` | items with `item`, or own buttons with `add`; `menu::style_item` styles an item of another popover |
-| Search field | `gtk::SearchEntry` | the stock height |
-| Tabs | `tabs::notebook`, `tabs::style`, `tabs::WithActions` | a `gtk::Notebook` with 10 px corners, as tall as the tab shown; with buttons for the tab shown, `WithActions`: the buttons at the end of the row of tabs, below the tabs at the start when the row is too narrow (a `RowLayout` with `set_below_at_start`) |
+| Fields | `fields::framed`, `fields::boxed`, `fields::search`, `fields::password`, `fields::drop_down`, `fields::searched_drop_down` | an entry, a number, a search, a password and a drop-down of GTK in the frame of the library. `fields::labeled` puts the label above one for a form |
+| Tabs | `sway_things_ui::tabs`, `tabs::with_actions` | with buttons for the tab shown, `with_actions`: the buttons at the end of the row of tabs, below the tabs at the start when the row is too narrow (a `RowLayout` with `set_below_at_start`) |
 | Text to copy | `CopyBlock` | command or line; the welcome screen keeps its labeled _Copy_; `copy_block::install_command` for the command that installs packages |
 | Open in Editor | `editor::button` | opens a file at a line in the user's editor; a failure goes to the problem banner |
-| Code view | `code_view::frame`, `code_view::text_view` | framed monospace text; the copy button in the corner where there is something to copy |
+| Code view | `sway_things_ui::Code` | a file or what a program printed, with the path on the edge and the copy button in the corner; `copy_block::copy_names` names the button |
+| Pickers | `pickers::ColorPick`, `pickers::FontPick`, `pickers::date_picker`, `pickers::time` | those of the library with their names, the ready colors and the color from the screen. Showing the value again that a picker already has does nothing, so a drag isn't disturbed |
+| Question | `dialog::confirm`, `dialog::is_confirmed`, `dialog::tell` | over the window of a widget, with the weight of the answer |
+| What went wrong with a row | `problem::Problem` | unfolds below the row, stays until the next try or ✕, and can hold a command that does the same |
 | Text with verbatim parts | `text::wrapped`, `text::dim`, `verbatim::label`, `verbatim::set`, `list::set_rich_hint` | a `Rich` text from `trf_rich`, `tr_rich` or `Text::rich`: paths, commands and variable names in monospace, set as Pango attributes on plain text, never as markup. Every message, `dialog::text`, `Placeholder` and the notes of setting rows take one |
 
 A setting row's reset, _This machine only_ and ⋮ are small flat buttons (square, 12 px icons) on the title's line, shown
@@ -49,8 +52,8 @@ widgets of their own.
 
 ## Controls that wait
 
-`crates/ui` holds the components of the app's own look. Pages don't use them yet: `just gallery` shows them in every
-state. A new component [starts there](UI-Gallery.md#from-the-idea-to-the-page) before a page uses it.
+`crates/ui` holds the components of the app's own look. `just gallery` shows them in every state. A new component
+[starts there](UI-Gallery.md#from-the-idea-to-the-page) before a page uses it.
 
 - **Switch** (`sway_things_ui::Switch`): works like `gtk::Switch`, with `active` for what the user wants and `state` for
   what the system confirmed. A handler of `state-set` that returns `Propagation::Stop` answers later with `set_state`,
@@ -69,10 +72,12 @@ state. A new component [starts there](UI-Gallery.md#from-the-idea-to-the-page) b
 A control changes its shape instead of being swapped for another one. All of them jump without animations.
 
 - **Check box** (`Check`): the tick draws itself and runs out the same way.
+- **Radio button** (`Radio`): one of a group, of which exactly one is on.
+- **Pressed button** (`Toggle`): a picture that stays pressed while it is on, such as _Mute_ beside a volume.
 - **One of two or three** (`Segments`) and **tabs** (`tabs`): one highlight, or one line, stretches over to the next
-  one. The page of a tab (`Pages`) fades out before the next one fades in, and the height glides along. If the next page
-  ends below the visible area, the area scrolls along until all of it shows, with the tabs and their heading always in
-  view.
+  one. `show` shows what is set, also none of them, and `pick` is a click. The page of a tab (`Pages`) fades out before
+  the next one fades in, and the height glides along. If the next page ends below the visible area, the area scrolls
+  along until all of it shows, with the tabs and their heading always in view.
 - **Sidebar** (`Glide`): the same for the picked row of a list.
 - **Number** (`number`): a field with _less_ and _more_ side by side at its end. They go on while they are held and stop
   at the limits. The arrow keys and scrolling work as in GTK's field, so Tab stops only there.
@@ -152,7 +157,10 @@ A control changes its shape instead of being swapped for another one. All of the
   before it that isn't copied, wraps if it is long, and colors only its programs, texts and variables.
 - **Nothing here yet** (`tip::empty`): a large icon, what is missing and what to do about it.
 - **Question** (`ask::ask`): in a window of its own, only before something that can't be taken back. The button that
-  does it is named after what it does. If it removes something, Enter cancels.
+  does it is named after what it does. Its `Weight` says how much it warns: `Plain` (Enter does it), `Careful` (Enter
+  cancels) or `Removes` (Enter cancels and the button is red). `ask::choose` has a button for each of several answers,
+  and `ask::tell` says what a page has no place for, such as an import that has nothing to import. Pages use `confirm`,
+  `is_confirmed` (for a task that goes on with the answer) and `tell` of `widgets/dialog.rs`.
 - **Styled as GTK has them:** emoji chooser and header bar.
 
 ### Messages that unfold
@@ -233,7 +241,7 @@ Some parts hold different content each time, so they share a kit instead of one 
   form with many parts), extra large 760 (a preview beside the form).
 - **A window to read or browse** (System Details, the backup history, the generated config): a header bar with close and
   its own actions.
-- **A confirmation:** a `gtk::AlertDialog`.
+- **A confirmation:** a [question](#what-helps-and-asks) of the UI library.
 
 ### Item row
 
@@ -258,21 +266,18 @@ The Displays canvas and the Wallpaper page's displays: a 4 % surface with the lo
 corners and the display's number in a pill; the picked tile shows the selection mark; an output that is off has a 1 px
 outline. While Identify runs, the tiles get a 3 px ring.
 
-## GTK widgets
+## Which control
 
 - **Buttons:** the default style for text buttons in rows and footers; flat only for icon buttons (↺, ⋮, ×, copy) and
   menu items; `suggested-action` for the one main action of a dialog; `destructive-action` only to confirm removing
   something; no circular buttons; a linked group for 2–3 exclusive options.
-- **On and off:** a switch for a setting that applies at once, check buttons to pick items of a list or options in a
-  dialog, toggle buttons for icon toggles and linked segments.
-- **One of several:** a drop-down for 4 or more options or long names; a linked toggle group for 2–3 short options seen
-  together; chips only as filters over a grid.
-- **Levels:** a `LevelBar` for an amount, a `ProgressBar` for the progress of a task, a bar of its own only where the
-  color carries meaning (toner and ink).
-- **Pickers:** GTK's color, font, date and emoji pickers and spin buttons as they come, without CSS of our own, until
-  the pages use [those of `crates/ui`](#controls-that-show-their-change).
-- **Loading:** a spinner always comes with text that names the step; inside a button it replaces the icon, never the
-  label.
+- **On and off:** a `Switch` for a setting that applies at once, a `Check` to pick items of a list or options in a
+  dialog, a `Toggle` for an icon that is on or off.
+- **One of several:** a drop-down for many options or long names; `Segments` for a few short ones seen together; a
+  `Radio` per option where each needs a text; chips only as filters over a grid.
+- **Levels:** a `Meter` for an amount and for the progress of a task, with the number on it. `Meter::bare` has none, for
+  a level that changes too fast to read. A bar of its own only where the color carries meaning (toner and ink).
+- **Loading:** a ring always comes with text that names the step; inside a button it replaces the icon, never the label.
 
 ## One-offs
 

@@ -106,10 +106,9 @@
   clashes of its `RowKind::Feature` row in `Model::bindings`. Below the switches: the missing programs and their
   packages (`capture::tools`), the launcher, recorder and editor in use; below a file name, the next name (every second
   while on screen); below the history, the password note, the user's own history (`clipboard::own_history`, or a foreign
-  watcher) and _Clear History…_ after an `AlertDialog`; below the recording switch, while `record::running` finds a
-  recording (looked for every two seconds while on screen), _Stop_, which runs `sway-things record`. The history's
-  watcher follows its switch and size through the model's `Op::AfterChange`. Its footer names `50-bindings.conf` and
-  `80-hooks.conf`.
+  watcher) and _Clear History…_ after a question; below the recording switch, while `record::running` finds a recording
+  (looked for every two seconds while on screen), _Stop_, which runs `sway-things record`. The history's watcher follows
+  its switch and size through the model's `Op::AfterChange`. Its footer names `50-bindings.conf` and `80-hooks.conf`.
 - **Brightness & Night Light page** (`crates/gui/src/widgets/brightness.rs`, `night_light.rs`): `PageView` starts the
   page with a "Brightness" section (`brightness::panel`), then the night light's rows from the registry with its parts
   through `page_view/parts.rs`. The panel builds a row for the screen's backlight and one for the keyboard light from

@@ -704,7 +704,11 @@ pub(crate) fn check_row_wrap() -> Outcome {
     let view = page_view(&window).ok_or("  no page view")?;
     let row = rows(view.upcast_ref())
         .into_iter()
-        .find(|row| row.controls().iter().any(ObjectExt::is::<gtk::Scale>))
+        .find(|row| {
+            row.controls()
+                .iter()
+                .any(ObjectExt::is::<sway_things_ui::Slider>)
+        })
         .ok_or("  no slider row")?;
     let beside = row.beside_width();
     let (minimum, natural, _, _) = row.measure(gtk::Orientation::Horizontal, -1);

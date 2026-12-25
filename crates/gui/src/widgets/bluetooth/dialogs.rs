@@ -109,7 +109,7 @@ impl Dialog {
                 .build();
             entry.update_relation(&[gtk::accessible::Relation::LabelledBy(&[label.upcast_ref()])]);
             content.append(&label);
-            content.append(&entry);
+            content.append(&crate::widgets::fields::framed(&entry));
             (entry, field.valid)
         });
 

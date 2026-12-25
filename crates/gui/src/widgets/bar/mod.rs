@@ -47,6 +47,7 @@ use super::SettingRow;
 use crate::i18n::{Msg, msg, tr, trf};
 use crate::model::Model;
 use crate::widgets::message;
+use sway_things_ui::{Check, Segments};
 
 /// One step Ctrl+Z takes back: the settings it changed with their values before, `None` where
 /// nothing was stored.
@@ -542,7 +543,7 @@ fn outputs(model: &Model, row: &SettingRow) -> gtk::Widget {
                 }
             }
             for name in names {
-                let check = gtk::CheckButton::with_label(&name);
+                let check = Check::new(&name);
                 check.set_active(chosen.contains(&name));
                 check.set_sensitive(row.locked().is_none());
                 check.connect_toggled(glib::clone!(
@@ -602,7 +603,7 @@ const SIZES: [Size; 4] = [
     },
 ];
 
-/// The sizes as linked buttons: each sets the height and the size of the font together, which
+/// The sizes: each sets the height and the size of the font together, which
 /// is what makes a bar easy to read.
 fn sizes(ctx: &Rc<Ctx>) -> gtk::Widget {
     let title = gtk::Label::new(Some(tr(msg!("Size"))));
@@ -615,51 +616,44 @@ fn sizes(ctx: &Rc<Ctx>) -> gtk::Widget {
     texts.set_hexpand(true);
     texts.append(&title);
     texts.append(&subtitle);
-    let buttons = gtk::Box::new(gtk::Orientation::Horizontal, 0);
-    buttons.add_css_class("linked");
-    buttons.set_valign(gtk::Align::Center);
-    buttons.set_accessible_role(gtk::AccessibleRole::Group);
-    buttons.update_property(&[gtk::accessible::Property::Label(tr(msg!("Size")))]);
-    let mut toggles: Vec<gtk::ToggleButton> = Vec::new();
-    for size in &SIZES {
-        let button = gtk::ToggleButton::with_label(tr(size.title));
-        if let Some(first) = toggles.first() {
-            button.set_group(Some(first));
-        }
-        let (height, text) = (size.height, size.text);
-        let weak = Rc::downgrade(ctx);
-        button.connect_clicked(move |button| {
-            let Some(ctx) = weak.upgrade() else { return };
-            if !button.is_active() || size_of(&ctx) == Some((height, text)) {
-                return;
-            }
-            let font = match ctx.value(keys::FONT) {
-                Some(Value::Text(font)) => font,
-                _ => String::new(),
-            };
-            ctx.remember(ctx.snapshot(&[keys::HEIGHT, keys::FONT]));
-            ctx.model().set(keys::HEIGHT, None, Value::Integer(height));
-            ctx.model().set(
-                keys::FONT,
-                None,
-                Value::Text(style::font_with_size(&font, Some(text))),
-            );
-        });
-        buttons.append(&button);
-        toggles.push(button);
-    }
+    let sizes = Segments::new(&SIZES.each_ref().map(|size| tr(size.title)));
+    sizes.set_valign(gtk::Align::Center);
+    sizes.update_property(&[gtk::accessible::Property::Label(tr(msg!("Size")))]);
+    let weak = Rc::downgrade(ctx);
+    sizes.connect_picked(move |_, picked| {
+        let size = usize::try_from(picked)
+            .ok()
+            .and_then(|picked| SIZES.get(picked));
+        let (Some(ctx), Some(size)) = (weak.upgrade(), size) else {
+            return;
+        };
+        let font = match ctx.value(keys::FONT) {
+            Some(Value::Text(font)) => font,
+            _ => String::new(),
+        };
+        ctx.remember(ctx.snapshot(&[keys::HEIGHT, keys::FONT]));
+        ctx.model()
+            .set(keys::HEIGHT, None, Value::Integer(size.height));
+        ctx.model().set(
+            keys::FONT,
+            None,
+            Value::Text(style::font_with_size(&font, Some(size.text))),
+        );
+    });
     let line = gtk::Box::new(gtk::Orientation::Horizontal, 12);
     line.add_css_class("st-bar-sizes");
     line.append(&texts);
-    line.append(&buttons);
+    line.append(&sizes);
     let weak = Rc::downgrade(ctx);
     follow(ctx.model(), &line, move || {
         let Some(ctx) = weak.upgrade() else { return };
         let current = size_of(&ctx);
-        for (toggle, size) in toggles.iter().zip(&SIZES) {
-            toggle.set_active(current == Some((size.height, size.text)));
-        }
-        buttons.set_sensitive(ctx.locked(keys::HEIGHT).is_none() && ctx.writable());
+        sizes.show(
+            SIZES
+                .iter()
+                .position(|size| current == Some((size.height, size.text))),
+        );
+        sizes.set_sensitive(ctx.locked(keys::HEIGHT).is_none() && ctx.writable());
     });
     line.upcast()
 }

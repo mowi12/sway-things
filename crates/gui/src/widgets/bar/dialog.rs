@@ -26,11 +26,13 @@ use serde_json::{Map, Number, Value as Json};
 use sway_things_core::bar::catalog::{self, Kind, Opt};
 use sway_things_core::bar::groups::{self, Drawer};
 use sway_things_core::bar::is_module_name;
+use sway_things_ui::{Radio, Switch};
 
 use super::preview::{item_title, now};
 use super::{Ctx, lanes, script};
 use crate::i18n::{Msg, msg, tr, trf};
 use crate::style;
+use crate::widgets::dialog::{tell, window_of};
 use crate::widgets::message;
 
 /// A field whose value isn't a number.
@@ -202,12 +204,8 @@ fn build(ctx: &Rc<Ctx>, anchor: &gtk::Widget, name: &str, add_to: Option<&'stati
     let modules = match ctx.model().bar().modules() {
         Some(Ok(modules)) => modules,
         Some(Err(error)) => {
-            let window = anchor.root().and_downcast::<gtk::Window>();
-            gtk::AlertDialog::builder()
-                .message(error.text().translated())
-                .modal(true)
-                .build()
-                .show(window.as_ref());
+            let window = window_of(anchor);
+            tell(window.as_ref(), &error.text().translated(), "");
             return;
         }
         None => return,
@@ -495,15 +493,11 @@ fn clock(form: &Rc<Form>) -> Vec<gtk::Widget> {
     let choices = gtk::Box::new(gtk::Orientation::Vertical, 4);
     choices.set_accessible_role(gtk::AccessibleRole::RadioGroup);
     choices.update_property(&[gtk::accessible::Property::Label(tr(msg!("Clock format")))]);
-    let mut group: Option<gtk::CheckButton> = None;
+    let mut group: Option<Radio> = None;
     let mut known = false;
     for format in FORMATS {
-        let button = gtk::CheckButton::with_label(&catalog::preview("clock", format, now()));
-        if let Some(first) = &group {
-            button.set_group(Some(first));
-        } else {
-            group = Some(button.clone());
-        }
+        let button = Radio::new(&catalog::preview("clock", format, now()), group.as_ref());
+        group.get_or_insert_with(|| button.clone());
         if format == current {
             button.set_active(true);
             known = true;
@@ -525,8 +519,7 @@ fn clock(form: &Rc<Form>) -> Vec<gtk::Widget> {
         choices.append(&button);
     }
     if !known {
-        let own = gtk::CheckButton::with_label(&trf(OWN_FORMAT, &[("format", &current)]));
-        own.set_group(group.as_ref());
+        let own = Radio::new(&trf(OWN_FORMAT, &[("format", &current)]), group.as_ref());
         own.set_active(true);
         choices.append(&own);
     }
@@ -565,7 +558,7 @@ fn shows(
         at = Some(formats.len());
     }
     let strings: Vec<&str> = labels.iter().map(String::as_str).collect();
-    let dropdown = gtk::DropDown::from_strings(&strings);
+    let dropdown = crate::widgets::fields::drop_down(&strings);
     if let Some(at) = at.and_then(|at| u32::try_from(at).ok()) {
         dropdown.set_selected(at);
     } else {
@@ -605,7 +598,7 @@ fn level(form: &Rc<Form>, state: &'static str, title: Msg, default: i64) -> gtk:
         form.set_other("states", Some(Json::Object(states)));
     });
     let unit = gtk::Box::new(gtk::Orientation::Horizontal, 6);
-    unit.append(&spin);
+    unit.append(&crate::widgets::fields::boxed(&spin));
     unit.append(&gtk::Label::new(Some("%")));
     spin.update_property(&[gtk::accessible::Property::Label(tr(title))]);
     line(tr(title), &unit)
@@ -648,15 +641,17 @@ fn group_rows(form: &Rc<Form>) -> Vec<gtk::Widget> {
     items.set_xalign(1.0);
     items.add_css_class(style::DIM);
     let current = drawer_of(form);
-    let drawer = gtk::Switch::new();
-    drawer.set_active(current.is_some());
-    let direction =
-        gtk::DropDown::from_strings(&[tr(msg!("Toward the left")), tr(msg!("Toward the right"))]);
+    let drawer = Switch::new();
+    drawer.set_state(current.is_some());
+    let direction = crate::widgets::fields::drop_down(&[
+        tr(msg!("Toward the left")),
+        tr(msg!("Toward the right")),
+    ]);
     direction.set_selected(u32::from(!current.unwrap_or_default().to_left));
     let duration = gtk::SpinButton::with_range(0.0, f64::from(groups::MAX_DURATION), 50.0);
     duration.set_value(f64::from(current.unwrap_or_default().duration));
-    let click = gtk::Switch::new();
-    click.set_active(current.is_some_and(|drawer| drawer.on_click));
+    let click = Switch::new();
+    click.set_state(current.is_some_and(|drawer| drawer.on_click));
     let dependent: Vec<gtk::Widget> = vec![
         direction.clone().upcast(),
         duration.clone().upcast(),
@@ -685,12 +680,12 @@ fn group_rows(form: &Rc<Form>) -> Vec<gtk::Widget> {
                 duration.upcast_ref(),
                 click.upcast_ref(),
             ] {
-                widget.set_sensitive(drawer.is_active());
+                widget.set_sensitive(drawer.active());
             }
-            let wanted = drawer.is_active().then(|| Drawer {
+            let wanted = drawer.active().then(|| Drawer {
                 duration: u32::try_from(duration.value_as_int()).unwrap_or(250),
                 to_left: direction.selected() == 0,
-                on_click: click.is_active(),
+                on_click: click.active(),
             });
             set_drawer(&form, wanted);
         }
@@ -709,7 +704,10 @@ fn group_rows(form: &Rc<Form>) -> Vec<gtk::Widget> {
         line(tr(msg!("Items")), &items),
         line(tr(msg!("Show the others only on hover")), &drawer),
         line(tr(msg!("The others slide out")), &direction),
-        line(tr(msg!("Slide time (milliseconds)")), &duration),
+        line(
+            tr(msg!("Slide time (milliseconds)")),
+            &crate::widgets::fields::boxed(&duration),
+        ),
         line(tr(msg!("Open on a click instead of on hover")), &click),
     ]
 }
@@ -732,7 +730,7 @@ fn number(
             form.set_text(key, &spin.value_as_int().to_string());
         }
     });
-    line(tr(title), &spin)
+    line(tr(title), &crate::widgets::fields::boxed(&spin))
 }
 
 /// A switch for the on/off field `key`, which is `default` while not set; `inverted` where the
@@ -748,12 +746,12 @@ fn switch(
         .choice(key)
         .and_then(|value| value.as_bool())
         .unwrap_or(if inverted { !default } else { default });
-    let switch = gtk::Switch::new();
-    switch.set_active(value != inverted);
+    let switch = Switch::new();
+    switch.set_state(value != inverted);
     let weak = Rc::downgrade(form);
     switch.connect_active_notify(move |switch| {
         if let Some(form) = weak.upgrade() {
-            form.set_choice(key, Some(&Json::Bool(switch.is_active() != inverted)));
+            form.set_choice(key, Some(&Json::Bool(switch.active() != inverted)));
         }
     });
     line(tr(title), &switch)
@@ -777,7 +775,7 @@ fn format_row(form: &Rc<Form>, name: &str) -> gtk::Widget {
     let row = gtk::Box::new(gtk::Orientation::Vertical, 6);
     row.add_css_class("st-bar-basic-row");
     row.append(&title);
-    row.append(&entry);
+    row.append(&crate::widgets::fields::framed(&entry));
     row.append(&preview(&entry, name));
     row.upcast()
 }
@@ -815,16 +813,10 @@ fn form(
     content.append(&other);
     let buffer = gtk::TextBuffer::new(None);
     buffer.set_text(&pretty(&others));
-    let text = gtk::TextView::with_buffer(&buffer);
-    text.add_css_class("monospace");
-    text.set_monospace(true);
-    text.set_wrap_mode(gtk::WrapMode::WordChar);
-    text.set_size_request(-1, 120);
-    text.update_property(&[gtk::accessible::Property::Label(tr(msg!(
-        "Other options (JSON)"
-    )))]);
-    let frame = gtk::Frame::new(None);
-    frame.set_child(Some(&text));
+    let frame = sway_things_ui::field::lines(&buffer, tr(msg!("Other options (JSON)")), 120);
+    if let Some(view) = frame.child() {
+        view.add_css_class("monospace");
+    }
     content.append(&frame);
     let error = gtk::Label::new(None);
     crate::widgets::text::wrap(&error);
@@ -933,7 +925,7 @@ fn field_for(option: &Opt, current: Option<&Json>) -> (Field, bool) {
 
 /// A drop-down of `labels` for `values`, with `current` picked if it is one of them.
 fn choice(labels: &[&str], values: Vec<Option<Json>>, current: Option<&Json>) -> (Field, bool) {
-    let dropdown = gtk::DropDown::from_strings(labels);
+    let dropdown = crate::widgets::fields::drop_down(labels);
     let at = values
         .iter()
         .position(|value| value.as_ref() == current)
@@ -959,7 +951,10 @@ fn labeled(content: &gtk::Box, label: &str, widget: &impl IsA<gtk::Widget>) {
     widget
         .as_ref()
         .update_property(&[gtk::accessible::Property::Label(label)]);
-    content.append(widget);
+    match widget.dynamic_cast_ref::<gtk::Entry>() {
+        Some(entry) => content.append(&crate::widgets::fields::framed(entry)),
+        None => content.append(widget),
+    }
 }
 
 /// The preview under a format field, following what is typed.

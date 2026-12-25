@@ -12,6 +12,8 @@ use gtk::{gio, glib};
 use sway_things_core::registry::wallpaper::{FOLDER, IMAGE};
 use sway_things_core::registry::{Registry, Value};
 use sway_things_core::wallpaper::{self, EXTENSIONS};
+use sway_things_ui::Toggle;
+use sway_things_ui::tip::chip;
 
 use super::colors::solid;
 use super::images::frame;
@@ -172,30 +174,26 @@ impl Ui {
             names
         };
         self.chips.set_visible(!subfolders.is_empty());
-        let all = gtk::ToggleButton::with_label(tr(msg!("All")));
-        all.add_css_class("st-wallpaper-chip");
+        let all = chip(tr(msg!("All")));
         all.set_active(true);
-        self.chips.append(&all);
+        self.add_chip(&all, None);
+        for name in subfolders {
+            let chip = chip(&name);
+            chip.set_group(Some(&all));
+            self.add_chip(&chip, Some(name));
+        }
+    }
+
+    /// Adds `chip`, which shows only the pictures of `subfolder`, or all of them.
+    fn add_chip(self: &Rc<Self>, chip: &Toggle, subfolder: Option<String>) {
+        self.chips.append(chip);
         let weak = Rc::downgrade(self);
-        all.connect_toggled(move |button| {
+        chip.connect_toggled(move |button| {
             if let (Some(ui), true) = (weak.upgrade(), button.is_active()) {
-                ui.chip.replace(None);
+                ui.chip.replace(subfolder.clone());
                 ui.fill_pictures();
             }
         });
-        for name in subfolders {
-            let chip = gtk::ToggleButton::with_label(&name);
-            chip.add_css_class("st-wallpaper-chip");
-            chip.set_group(Some(&all));
-            self.chips.append(&chip);
-            let weak = Rc::downgrade(self);
-            chip.connect_toggled(move |button| {
-                if let (Some(ui), true) = (weak.upgrade(), button.is_active()) {
-                    ui.chip.replace(Some(name.clone()));
-                    ui.fill_pictures();
-                }
-            });
-        }
     }
 
     /// The pictures of the folder, or of the chosen subfolder.

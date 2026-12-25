@@ -274,3 +274,21 @@ impl Field {
         self.imp().follow();
     }
 }
+
+/// A field for several lines of `buffer`, at least `high` pixels high, which `name` names for
+/// screen readers. In CSS its text is `textview.st-lines`.
+pub fn lines(buffer: &gtk::TextBuffer, name: &str, high: i32) -> Field {
+    let view = gtk::TextView::builder()
+        .buffer(buffer)
+        .wrap_mode(gtk::WrapMode::WordChar)
+        .accepts_tab(false)
+        .left_margin(12)
+        .right_margin(12)
+        .top_margin(8)
+        .bottom_margin(8)
+        .height_request(high)
+        .build();
+    view.add_css_class("st-lines");
+    view.update_property(&[gtk::accessible::Property::Label(name)]);
+    Field::new(&view)
+}

@@ -66,6 +66,8 @@ mod imp {
         /// While it shows a font, its parts report nothing.
         pub shows: Cell<bool>,
         pub changed: RefCell<Vec<Changed>>,
+        /// Told when it is shown another font.
+        pub shown: RefCell<Vec<Changed>>,
     }
 
     #[glib::object_subclass]
@@ -207,6 +209,9 @@ impl FontPicker {
         self.show_styles();
         self.show_sample();
         imp.shows.set(was_showing);
+        for shown in imp.shown.borrow().iter() {
+            shown(font);
+        }
     }
 
     /// Scrolls to the font that is picked.
@@ -577,10 +582,16 @@ pub fn font_button(picker: &FontPicker, name: &str) -> gtk::MenuButton {
         .popover(&popover)
         .build();
     button.update_property(&[gtk::accessible::Property::Label(name)]);
-    picker.connect_changed(glib::clone!(
+    let follow = glib::clone!(
         #[weak]
         label,
-        move |font| show(&label, font)
-    ));
+        move |font: &pango::FontDescription| show(&label, font)
+    );
+    picker
+        .imp()
+        .shown
+        .borrow_mut()
+        .push(Box::new(follow.clone()));
+    picker.connect_changed(follow);
     button
 }

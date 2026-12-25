@@ -11,7 +11,7 @@
 //! and the limit, and polkit lets the active session change both without a password. Names,
 //! reasons and app IDs come from the daemons and are only ever shown as plain label text.
 
-use std::cell::{Cell, RefCell};
+use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -22,6 +22,7 @@ use sway_things_core::power::{
     Battery, Bus, Error, PowerProfiles, Profile, Profiles, State, Upower,
 };
 use sway_things_core::registry::{Registry, Value};
+use sway_things_ui::{Meter, Segments, Switch};
 
 use self::idle::IdleSection;
 use self::lock_screen::LockScreenSection;
@@ -32,6 +33,7 @@ use crate::style;
 use crate::widgets::list::{heading, hint, list_row, row, section, set_hint, set_rich_hint};
 use crate::widgets::live::follow_changes;
 use crate::widgets::message;
+use crate::widgets::system_switch::{Answer, SystemSwitch};
 
 /// How long to collect a burst of changes before reading a daemon again.
 const THROTTLE: Duration = Duration::from_millis(100);
@@ -273,26 +275,21 @@ struct ProfileInner {
     list: gtk::ListBox,
     /// Shown instead of the list while the daemon isn't there.
     missing: gtk::Label,
-    /// The slider with a stop per profile the computer offers, from the least power on the left.
-    scale: gtk::Scale,
-    /// What the profile at the slider does.
+    /// Where the options are, which are made once it is known what the computer offers.
+    modes: gtk::Box,
+    /// An option per profile the computer offers, from the least power on the left.
+    options: RefCell<Option<Segments>>,
+    /// What the picked profile does.
     description: gtk::Label,
-    /// The names of the stops under the slider: the first at the left edge, the last at the
-    /// right, the others centered, so none sticks out of the row.
-    names: gtk::Box,
-    /// The profiles at the slider's stops, as last shown.
-    stops: RefCell<Vec<Profile>>,
-    /// The profile the daemon has, as last shown, so a stop moved back to it sends nothing.
-    active: Cell<Option<Profile>>,
+    /// The profiles of the options, as last shown.
+    offered: RefCell<Vec<Profile>>,
     aware_row: gtk::ListBoxRow,
-    aware: gtk::Switch,
+    aware: SystemSwitch,
     /// Why performance is reduced, and the apps that hold a profile.
     notes: gtk::Label,
     /// Why the last change failed.
     error: gtk::Label,
     profiles: RefCell<Option<PowerProfiles>>,
-    /// Set while the buttons are moved to the daemon's state, so that isn't taken for a change.
-    updating: Cell<bool>,
     tasks: RefCell<Vec<glib::JoinHandle<()>>>,
 }
 
@@ -313,86 +310,57 @@ impl ProfileSection {
         section(&list, title);
         let missing = gtk::Label::new(None);
         hint(&missing);
-        let scale = gtk::Scale::with_range(gtk::Orientation::Horizontal, 0.0, 2.0, 1.0);
-        scale.set_draw_value(false);
-        // Whole numbers only: the slider snaps to the stops while it is dragged.
-        scale.set_round_digits(0);
-        scale.set_digits(0);
-        scale.set_hexpand(true);
-        scale.set_margin_start(8);
-        scale.set_margin_end(8);
-        scale.update_property(&[gtk::accessible::Property::Label(tr(msg!("Power mode")))]);
+        let modes = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+        modes.set_valign(gtk::Align::Center);
         let description = subtitle();
-        let mode = gtk::Box::new(gtk::Orientation::Vertical, 6);
-        mode.append(&row(
+        list.append(&list_row(&row(
             &gtk::Label::new(Some(tr(msg!("Power mode")))),
             &description,
-            &[],
-        ));
-        mode.append(&scale);
-        let names = gtk::Box::new(gtk::Orientation::Horizontal, 0);
-        names.set_homogeneous(true);
-        names.set_margin_start(8);
-        names.set_margin_end(8);
-        mode.append(&names);
-        list.append(&list_row(&mode));
-        let aware = gtk::Switch::new();
-        aware.set_valign(gtk::Align::Center);
+            &[modes.upcast_ref()],
+        )));
+        let aware = SystemSwitch::default();
         let aware_title = tr(msg!("Save power on battery"));
-        aware.update_property(&[gtk::accessible::Property::Label(aware_title)]);
+        aware
+            .widget()
+            .update_property(&[gtk::accessible::Property::Label(aware_title)]);
         let aware_subtitle = subtitle();
         aware_subtitle.set_text(tr(msg!(
             "Lowers the power use by itself while the computer runs on battery"
         )));
-        let aware_row = list_row(&row(
+        let aware_row = list_row(&aware.row(&row(
             &gtk::Label::new(Some(aware_title)),
             &aware_subtitle,
-            &[aware.upcast_ref()],
-        ));
+            &[aware.widget().upcast_ref()],
+        )));
         list.append(&aware_row);
         let inner = Rc::new(ProfileInner {
             list,
             missing,
-            scale,
+            modes,
+            options: RefCell::default(),
             description,
-            names,
-            stops: RefCell::default(),
-            active: Cell::new(None),
+            offered: RefCell::default(),
             aware_row,
             aware,
             notes: note(false),
             error: note(true),
             profiles: RefCell::default(),
-            updating: Cell::new(false),
             tasks: RefCell::default(),
         });
         content.append(&inner.missing);
         content.append(&inner.list);
         content.append(&inner.notes);
         content.append(&message::wrap(message::Kind::Error, &inner.error));
-        let weak = Rc::downgrade(&inner);
-        inner.scale.connect_value_changed(move |scale| {
-            let Some(inner) = weak.upgrade() else {
-                return;
-            };
-            let Some(profile) = stop(&inner.stops.borrow(), scale.value()) else {
-                return;
-            };
-            inner.description.set_text(tr(profile.description()));
-            scale.update_property(&[gtk::accessible::Property::ValueText(tr(profile.title()))]);
-            if !inner.updating.get() && inner.active.get() != Some(profile) {
-                Self { inner }.set_profile(profile);
-            }
-        });
-        let weak = Rc::downgrade(&inner);
-        inner.aware.connect_state_set(move |_, on| {
-            if let Some(inner) = weak.upgrade() {
-                if !inner.updating.get() {
-                    Self { inner }.set_battery_aware(on);
-                }
-            }
-            glib::Propagation::Stop
-        });
+        let changes = Rc::downgrade(&inner);
+        let done = Rc::downgrade(&inner);
+        inner.aware.connect(
+            move |on| set_battery_aware(changes.clone(), on),
+            || {},
+            move || {
+                let weak = done.clone();
+                glib::spawn_future_local(async move { refresh_profiles(&weak).await });
+            },
+        );
         let section = Self { inner };
         section.show(Err(Error::Unavailable(msg!("Connecting…").into())));
         section
@@ -430,11 +398,6 @@ impl ProfileSection {
         self.change(move |profiles| async move { profiles.set_profile(profile).await });
     }
 
-    /// Turns saving power on battery on or off, then shows what the daemon has.
-    fn set_battery_aware(&self, on: bool) {
-        self.change(move |profiles| async move { profiles.set_battery_aware(on).await });
-    }
-
     /// Sends a change through `send`; a failure shows under the section.
     fn change<F, R>(&self, send: F)
     where
@@ -462,72 +425,59 @@ impl ProfileSection {
         self.inner.tasks.borrow_mut().push(task);
     }
 
-    /// Puts a stop on the slider per profile in `available`, with its name under it.
-    fn set_stops(&self, available: &[Profile]) {
+    /// Offers the profiles `available`.
+    fn offer(&self, available: &[Profile]) {
         let inner = &self.inner;
-        inner.scale.clear_marks();
-        while let Some(child) = inner.names.first_child() {
-            inner.names.remove(&child);
+        if let Some(before) = inner.options.take() {
+            inner.modes.remove(&before);
         }
-        let last = available.len().saturating_sub(1);
-        for (index, profile) in available.iter().enumerate() {
-            inner
-                .scale
-                .add_mark(index_value(index), gtk::PositionType::Bottom, None);
-            let name = gtk::Label::new(Some(tr(profile.title())));
-            name.add_css_class(style::DIM);
-            name.set_ellipsize(gtk::pango::EllipsizeMode::End);
-            name.set_xalign(if index == 0 {
-                0.0
-            } else if index == last {
-                1.0
-            } else {
-                0.5
-            });
-            inner.names.append(&name);
-        }
-        inner.scale.set_range(0.0, index_value(last.max(1)));
-        inner.stops.replace(available.to_vec());
+        let titles: Vec<&str> = available
+            .iter()
+            .map(|profile| tr(profile.title()))
+            .collect();
+        let options = Segments::new(&titles);
+        options.update_property(&[gtk::accessible::Property::Label(tr(msg!("Power mode")))]);
+        let weak = Rc::downgrade(inner);
+        options.connect_picked(move |_, picked| {
+            let Some(inner) = weak.upgrade() else {
+                return;
+            };
+            let picked = usize::try_from(picked).ok();
+            let profile = picked.and_then(|picked| inner.offered.borrow().get(picked).copied());
+            if let Some(profile) = profile {
+                inner.description.set_text(tr(profile.description()));
+                Self { inner }.set_profile(profile);
+            }
+        });
+        inner.modes.append(&options);
+        inner.options.replace(Some(options));
+        inner.offered.replace(available.to_vec());
     }
 
     /// Shows what the daemon reports, or why it can't be read.
     fn show(&self, read: Result<Profiles, Error>) {
         let inner = &self.inner;
-        inner.updating.set(true);
         match read {
             Ok(profiles) => {
                 inner.list.set_visible(true);
                 set_hint(&inner.missing, None);
-                if *inner.stops.borrow() != profiles.available {
-                    self.set_stops(&profiles.available);
+                if *inner.offered.borrow() != profiles.available {
+                    self.offer(&profiles.available);
                 }
-                inner.active.set(profiles.active);
                 let at = profiles
                     .active
                     .and_then(|active| profiles.available.iter().position(|p| *p == active));
-                inner
-                    .scale
-                    .set_sensitive(at.is_some() && profiles.available.len() > 1);
-                if let Some(index) = at {
-                    inner.scale.set_value(index_value(index));
+                if let Some(options) = &*inner.options.borrow() {
+                    options.show(at);
+                    options.set_sensitive(at.is_some() && profiles.available.len() > 1);
                 }
                 if let Some(active) = profiles.active {
                     inner.description.set_text(tr(active.description()));
-                    inner
-                        .scale
-                        .update_property(&[gtk::accessible::Property::ValueText(tr(
-                            active.title()
-                        ))]);
                 }
                 inner
                     .aware_row
                     .set_visible(profiles.battery_aware.is_some());
-                inner
-                    .aware
-                    .set_state(profiles.battery_aware.unwrap_or(false));
-                inner
-                    .aware
-                    .set_active(profiles.battery_aware.unwrap_or(false));
+                inner.aware.show(profiles.battery_aware.unwrap_or(false));
                 let mut notes = Vec::new();
                 if let Some(degraded) = profiles.degraded_text() {
                     notes.push(degraded.translated());
@@ -574,37 +524,43 @@ impl ProfileSection {
                 set_rich_hint(&inner.error, Some(&error.text().rich()));
             }
         }
-        inner.updating.set(false);
     }
 
-    /// The profiles at the slider's stops and which one it is at, for tests.
+    /// The profiles offered and which one is picked, for tests.
     pub fn shown(&self) -> Vec<(Profile, bool)> {
         if !self.inner.list.is_visible() {
             return Vec::new();
         }
-        let at = stop(&self.inner.stops.borrow(), self.inner.scale.value());
+        let options = self.inner.options.borrow();
+        let picked = options.as_ref().and_then(Segments::picked);
         self.inner
-            .stops
+            .offered
             .borrow()
             .iter()
-            .map(|profile| (*profile, Some(*profile) == at))
+            .enumerate()
+            .map(|(index, profile)| (*profile, Some(index) == picked))
             .collect()
     }
 
-    /// Moves the slider to `profile`, as a drag does, for tests.
+    /// Picks `profile`, as a click does, for tests.
     pub fn choose(&self, profile: Profile) {
-        let index = self.inner.stops.borrow().iter().position(|p| *p == profile);
-        if let Some(index) = index {
-            self.inner.scale.set_value(index_value(index));
+        let index = self
+            .inner
+            .offered
+            .borrow()
+            .iter()
+            .position(|p| *p == profile);
+        if let (Some(index), Some(options)) = (index, &*self.inner.options.borrow()) {
+            options.pick(index);
         }
     }
 
     /// The switch _Save power on battery_ if it shows, for tests.
-    pub fn battery_aware(&self) -> Option<gtk::Switch> {
+    pub fn battery_aware(&self) -> Option<Switch> {
         self.inner
             .aware_row
             .is_visible()
-            .then(|| self.inner.aware.clone())
+            .then(|| self.inner.aware.widget().clone())
     }
 
     /// The texts shown under the section: why the daemon is missing, the notes and the error;
@@ -616,27 +572,6 @@ impl ProfileSection {
             .map(|label| label.text().to_string())
             .collect()
     }
-}
-
-/// The slider's value of the stop at `index`.
-#[allow(
-    clippy::cast_precision_loss,
-    reason = "a handful of stops, far below f64's exact integers"
-)]
-fn index_value(index: usize) -> f64 {
-    index as f64
-}
-
-/// The profile at the stop nearest to `value` among `stops`.
-#[allow(
-    clippy::cast_possible_truncation,
-    clippy::cast_sign_loss,
-    reason = "rounded and clamped to the stops first"
-)]
-fn stop(stops: &[Profile], value: f64) -> Option<Profile> {
-    let last = stops.len().checked_sub(1)?;
-    let index = value.round().clamp(0.0, index_value(last)) as usize;
-    stops.get(index).copied()
 }
 
 /// Reads the daemon again and shows it; false once the section is gone.
@@ -679,24 +614,25 @@ impl Drop for BatteryInner {
     }
 }
 
+/// From how many percent on a battery is almost empty.
+const LOW: u8 = 10;
+
 /// The widgets of one battery, updated in place, so the switch keeps its focus.
 struct BatteryView {
     root: gtk::Box,
     charge: gtk::Label,
-    level: gtk::LevelBar,
+    level: Meter,
     health_row: gtk::ListBoxRow,
     health: gtk::Label,
     limit_row: gtk::ListBoxRow,
     limit_subtitle: gtk::Label,
-    limit: gtk::Switch,
+    limit: SystemSwitch,
     /// Who set a limit that isn't UPower's.
     limit_note: gtk::Label,
     /// Opens the dialog that changes the limits; only where the kernel has them.
     change: gtk::Button,
     /// The limit as last shown, for the dialog.
     current: Rc<RefCell<Option<sway_things_core::power::ChargeLimit>>>,
-    /// Set while the switch is moved to UPower's state.
-    updating: Rc<Cell<bool>>,
 }
 
 impl BatterySection {
@@ -788,9 +724,9 @@ impl BatterySection {
         root.append(&list);
 
         let charge = subtitle();
-        let level = gtk::LevelBar::for_interval(0.0, 100.0);
+        let level = Meter::new();
         level.set_valign(gtk::Align::Center);
-        level.set_size_request(120, -1);
+        level.set_size_request(160, -1);
         level.update_property(&[gtk::accessible::Property::Label(tr(msg!("Charge")))]);
         list.append(&list_row(&row(
             &gtk::Label::new(Some(tr(msg!("Charge")))),
@@ -806,40 +742,37 @@ impl BatterySection {
         ));
         list.append(&health_row);
 
-        let limit = gtk::Switch::new();
-        limit.set_valign(gtk::Align::Center);
+        let limit = SystemSwitch::default();
         let limit_title = tr(msg!("Limit charging to protect the battery"));
-        limit.update_property(&[gtk::accessible::Property::Label(limit_title)]);
+        limit
+            .widget()
+            .update_property(&[gtk::accessible::Property::Label(limit_title)]);
         let limit_subtitle = subtitle();
         let edit = gtk::Button::with_label(tr(msg!("Change…")));
         edit.set_valign(gtk::Align::Center);
         edit.update_property(&[gtk::accessible::Property::Label(tr(msg!(
             "Change the charge limit"
         )))]);
-        let limit_row = list_row(&row(
+        let limit_row = list_row(&limit.row(&row(
             &gtk::Label::new(Some(limit_title)),
             &limit_subtitle,
-            &[edit.upcast_ref(), limit.upcast_ref()],
-        ));
+            &[edit.upcast_ref(), limit.widget().upcast_ref()],
+        )));
         list.append(&limit_row);
         let limit_note = note(false);
         root.append(&limit_note);
-        let error = note(true);
-        root.append(&message::wrap(message::Kind::Error, &error));
 
-        let updating = Rc::new(Cell::new(false));
-        let weak = Rc::downgrade(&self.inner);
+        let changes = Rc::downgrade(&self.inner);
+        let done = Rc::downgrade(&self.inner);
         let path = battery.path.clone();
-        let flag = Rc::clone(&updating);
-        let shown_error = error.clone();
-        limit.connect_state_set(move |_, on| {
-            if !flag.get() {
-                if let Some(inner) = weak.upgrade() {
-                    Self { inner }.set_limit(&path, on, &shown_error);
-                }
-            }
-            glib::Propagation::Stop
-        });
+        limit.connect(
+            move |on| set_limit(changes.clone(), path.clone(), on),
+            || {},
+            move || {
+                let weak = done.clone();
+                glib::spawn_future_local(async move { refresh_batteries(&weak).await });
+            },
+        );
         let current: Rc<RefCell<Option<sway_things_core::power::ChargeLimit>>> = Rc::default();
         let weak = Rc::downgrade(&self.inner);
         let shown = Rc::clone(&current);
@@ -874,27 +807,7 @@ impl BatterySection {
             limit_note,
             change: edit,
             current,
-            updating,
         }
-    }
-
-    /// Switches the charge limit of the battery at `path`; a failure shows in `error`.
-    fn set_limit(&self, path: &str, on: bool, error: &gtk::Label) {
-        let Some(upower) = self.inner.upower.borrow().clone() else {
-            return;
-        };
-        let weak = Rc::downgrade(&self.inner);
-        let path = path.to_owned();
-        let error = error.clone();
-        let task = glib::spawn_future_local(async move {
-            let sent = upower.set_charge_limit(&path, on).await;
-            set_hint(
-                &error,
-                sent.err().map(|error| error.text().translated()).as_deref(),
-            );
-            refresh_batteries(&weak).await;
-        });
-        self.inner.tasks.borrow_mut().push(task);
     }
 
     /// The texts of the rows of the batteries, for tests.
@@ -906,10 +819,12 @@ impl BatterySection {
     }
 
     /// The charge limit's switch of the first battery if it shows, for tests.
-    pub fn limit(&self) -> Option<gtk::Switch> {
+    pub fn limit(&self) -> Option<Switch> {
         let views = self.inner.views.borrow();
         let (_, view) = views.first()?;
-        view.limit_row.is_visible().then(|| view.limit.clone())
+        view.limit_row
+            .is_visible()
+            .then(|| view.limit.widget().clone())
     }
 }
 
@@ -939,12 +854,17 @@ impl BatteryView {
             }),
             _ => None,
         };
-        let parts: Vec<String> = [Some(percent), Some(state.to_owned()), left]
+        let parts: Vec<String> = [Some(state.to_owned()), left]
             .into_iter()
             .flatten()
             .collect();
         self.charge.set_text(&parts.join(" · "));
-        self.level.set_value(f64::from(battery.percent));
+        self.level.set(f64::from(battery.percent) / 100.0, &percent);
+        if battery.percent <= LOW && battery.state == State::Discharging {
+            self.level.add_css_class("low");
+        } else {
+            self.level.remove_css_class("low");
+        }
 
         let mut health = Vec::new();
         if let Some(percent) = battery.health {
@@ -970,11 +890,8 @@ impl BatteryView {
 
         self.limit_row.set_visible(battery.limit.is_some());
         if let Some(limit) = &battery.limit {
-            self.updating.set(true);
-            self.limit.set_state(limit.enabled);
-            self.limit.set_active(limit.enabled);
-            self.limit.set_sensitive(limit.switchable());
-            self.updating.set(false);
+            self.limit.show(limit.enabled);
+            self.limit.widget().set_sensitive(limit.switchable());
             let others: Vec<String> = limit
                 .others()
                 .map(|file| file.display().to_string())
@@ -1021,6 +938,34 @@ impl BatteryView {
             set_hint(&self.limit_note, None);
         }
     }
+}
+
+/// Turns saving power on battery on or off.
+async fn set_battery_aware(weak: std::rc::Weak<ProfileInner>, on: bool) -> Answer {
+    let Some(profiles) = weak
+        .upgrade()
+        .and_then(|inner| inner.profiles.borrow().clone())
+    else {
+        return Ok(());
+    };
+    profiles
+        .set_battery_aware(on)
+        .await
+        .map_err(|error| error.text().translated().into())
+}
+
+/// Switches the charge limit of the battery at `path`.
+async fn set_limit(weak: std::rc::Weak<BatteryInner>, path: String, on: bool) -> Answer {
+    let Some(upower) = weak
+        .upgrade()
+        .and_then(|inner| inner.upower.borrow().clone())
+    else {
+        return Ok(());
+    };
+    upower
+        .set_charge_limit(&path, on)
+        .await
+        .map_err(|error| error.text().translated().into())
 }
 
 /// Reads UPower again and shows the batteries; false once the section is gone. Without UPower

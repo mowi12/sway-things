@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-24 16:05+0100\n"
+"POT-Creation-Date: 2026-12-24 18:30+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -654,7 +654,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. TRANSLATORS: Shown while a wallpaper photo is downloaded, e.g. "3/11 Lake".
-#: crates/cli/src/wallpaper.rs crates/gui/src/widgets/wallpaper/photos.rs
+#: crates/cli/src/wallpaper.rs
 #, rust-format
 msgid "{number}/{count} {title}"
 msgstr ""
@@ -821,6 +821,7 @@ msgid "Needs power-profiles-daemon or tuned-ppd"
 msgstr ""
 
 #: crates/core/src/bar/catalog.rs crates/gui/src/widgets/bar/dialog.rs
+#: crates/gui/src/widgets/pickers.rs
 msgid "Format"
 msgstr ""
 
@@ -1229,7 +1230,7 @@ msgid "The output of a command or script of yours"
 msgstr ""
 
 #: crates/core/src/bar/catalog.rs crates/gui/src/widgets/apps/dialogs.rs
-#: crates/gui/src/widgets/bar/script.rs
+#: crates/gui/src/widgets/bar/script.rs crates/gui/src/widgets/copy_block.rs
 #: crates/gui/src/widgets/shortcuts/parts.rs
 msgid "Command"
 msgstr ""
@@ -1271,7 +1272,7 @@ msgid "Command that prints the file"
 msgstr ""
 
 #: crates/core/src/bar/catalog.rs crates/core/src/registry/cursor.rs
-#: crates/gui/src/widgets/bar/mod.rs
+#: crates/gui/src/widgets/bar/mod.rs crates/gui/src/widgets/pickers.rs
 msgid "Size"
 msgstr ""
 
@@ -4540,7 +4541,7 @@ msgstr ""
 msgid "Sway’s focus color"
 msgstr ""
 
-#: crates/core/src/registry/app.rs
+#: crates/core/src/registry/app.rs crates/gui/src/widgets/pickers.rs
 msgid "Blue"
 msgstr ""
 
@@ -5453,6 +5454,7 @@ msgstr ""
 
 #: crates/core/src/registry/bar.rs crates/core/src/registry/lock_screen.rs
 #: crates/core/src/registry/look.rs crates/core/src/registry/notifications.rs
+#: crates/gui/src/widgets/pickers.rs
 #: crates/gui/src/widgets/power/lock_screen.rs
 msgid "Style"
 msgstr ""
@@ -5474,6 +5476,7 @@ msgid "shape"
 msgstr ""
 
 #: crates/core/src/registry/bar.rs crates/core/src/registry/windows.rs
+#: crates/gui/src/widgets/pickers.rs
 msgid "Opacity"
 msgstr ""
 
@@ -5528,7 +5531,6 @@ msgid "room"
 msgstr ""
 
 #: crates/core/src/registry/bar.rs crates/core/src/registry/notifications.rs
-#: crates/gui/src/widgets/setting_row.rs
 msgid "Font"
 msgstr ""
 
@@ -8275,7 +8277,6 @@ msgstr ""
 #: crates/core/src/registry/wallpaper.rs
 #: crates/gui/src/widgets/displays/mirroring.rs
 #: crates/gui/src/widgets/wallpaper/mod.rs
-#: crates/gui/src/widgets/wallpaper/preview.rs
 msgid "Fit"
 msgstr ""
 
@@ -8325,7 +8326,7 @@ msgstr ""
 msgid "Inside the ring"
 msgstr ""
 
-#: crates/core/src/registry/lock_screen.rs
+#: crates/core/src/registry/lock_screen.rs crates/gui/src/widgets/copy_block.rs
 msgid "Line"
 msgstr ""
 
@@ -8540,7 +8541,7 @@ msgstr ""
 msgid "symbols"
 msgstr ""
 
-#: crates/core/src/registry/look.rs
+#: crates/core/src/registry/look.rs crates/gui/src/widgets/pickers.rs
 msgid "Fonts"
 msgstr ""
 
@@ -12566,7 +12567,7 @@ msgstr ""
 msgid "Added already"
 msgstr ""
 
-#: crates/gui/src/widgets/apps/dialogs.rs
+#: crates/gui/src/widgets/apps/dialogs.rs crates/gui/src/widgets/dialog.rs
 #: crates/gui/src/widgets/network/dialogs.rs
 #: crates/gui/src/widgets/power/limit.rs crates/gui/src/widgets/power/logind.rs
 #: crates/gui/src/widgets/printers/details.rs
@@ -12790,24 +12791,17 @@ msgid "Which bar should Sway Things set up?"
 msgstr ""
 
 #: crates/gui/src/widgets/bar/backend.rs crates/gui/src/widgets/bar/dialog.rs
-#: crates/gui/src/widgets/bar/picker.rs crates/gui/src/widgets/bar/status.rs
+#: crates/gui/src/widgets/bar/picker.rs
 #: crates/gui/src/widgets/bluetooth/dialogs.rs
-#: crates/gui/src/widgets/bluetooth/mod.rs crates/gui/src/widgets/capture.rs
+#: crates/gui/src/widgets/bluetooth/mod.rs crates/gui/src/widgets/dialog.rs
 #: crates/gui/src/widgets/environment/variables.rs
-#: crates/gui/src/widgets/generated.rs crates/gui/src/widgets/live.rs
 #: crates/gui/src/widgets/network/dialogs.rs
-#: crates/gui/src/widgets/page_view.rs
-#: crates/gui/src/widgets/page_view/backup.rs
-#: crates/gui/src/widgets/printers/details.rs
-#: crates/gui/src/widgets/printers/dialogs.rs
+#: crates/gui/src/widgets/network/mod.rs crates/gui/src/widgets/network/rows.rs
+#: crates/gui/src/widgets/pickers.rs crates/gui/src/widgets/printers/details.rs
 #: crates/gui/src/widgets/printers/scan.rs crates/gui/src/widgets/region/mod.rs
 #: crates/gui/src/widgets/shortcuts/editor.rs
 #: crates/gui/src/widgets/shortcuts/gesture_dialog.rs
-#: crates/gui/src/widgets/shortcuts/mod.rs
 #: crates/gui/src/widgets/shortcuts/mode_dialog.rs
-#: crates/gui/src/widgets/wallpaper/collections.rs
-#: crates/gui/src/widgets/wallpaper/photos.rs
-#: crates/gui/src/widgets/wallpaper/preview.rs crates/gui/src/window.rs
 msgid "Cancel"
 msgstr ""
 
@@ -13018,6 +13012,11 @@ msgstr ""
 
 #: crates/gui/src/widgets/bar/files.rs
 msgid "Waybar's Files"
+msgstr ""
+
+#: crates/gui/src/widgets/bar/files.rs crates/gui/src/widgets/bar/script.rs
+#: crates/gui/src/widgets/generated.rs
+msgid "Copy contents"
 msgstr ""
 
 #: crates/gui/src/widgets/bar/files.rs
@@ -13693,6 +13692,10 @@ msgid "Runs it once now, without a shell, and shows what it prints"
 msgstr ""
 
 #: crates/gui/src/widgets/bar/script.rs
+msgid "What it prints"
+msgstr ""
+
+#: crates/gui/src/widgets/bar/script.rs
 msgid "Waybar runs this command. Sway Things runs it only once, for “Test”."
 msgstr ""
 
@@ -14059,16 +14062,6 @@ msgid "Leave it empty to use the adapter's own name"
 msgstr ""
 
 #: crates/gui/src/widgets/bluetooth/actions.rs
-#, rust-format
-msgid "Couldn't make the computer visible: {error}"
-msgstr ""
-
-#: crates/gui/src/widgets/bluetooth/actions.rs
-#, rust-format
-msgid "Couldn't hide the computer: {error}"
-msgstr ""
-
-#: crates/gui/src/widgets/bluetooth/actions.rs
 msgid "Leave it empty to use the name the device announces"
 msgstr ""
 
@@ -14091,19 +14084,18 @@ msgid "Pairing…"
 msgstr ""
 
 #: crates/gui/src/widgets/bluetooth/mod.rs
-#: crates/gui/src/widgets/network/actions.rs
-#: crates/gui/src/widgets/network/rows.rs crates/gui/src/widgets/power/mod.rs
+#: crates/gui/src/widgets/network/mod.rs crates/gui/src/widgets/network/rows.rs
+#: crates/gui/src/widgets/power/mod.rs
 msgid "Connecting…"
 msgstr ""
 
 #: crates/gui/src/widgets/bluetooth/mod.rs
-#: crates/gui/src/widgets/network/actions.rs
-#: crates/gui/src/widgets/network/rows.rs
+#: crates/gui/src/widgets/network/mod.rs crates/gui/src/widgets/network/rows.rs
 msgid "Disconnecting…"
 msgstr ""
 
 #: crates/gui/src/widgets/bluetooth/mod.rs
-#: crates/gui/src/widgets/network/actions.rs
+#: crates/gui/src/widgets/network/mod.rs
 msgid "Forgetting…"
 msgstr ""
 
@@ -14165,7 +14157,6 @@ msgstr ""
 
 #: crates/gui/src/widgets/bluetooth/mod.rs
 #: crates/gui/src/widgets/network/mod.rs
-#: crates/gui/src/widgets/printers/dialogs.rs
 #: crates/gui/src/widgets/printers/scanners.rs
 msgid "Searching"
 msgstr ""
@@ -14190,16 +14181,6 @@ msgstr ""
 #: crates/gui/src/widgets/network/mod.rs
 #, rust-format
 msgid "The page doesn't update on its own: {error}"
-msgstr ""
-
-#: crates/gui/src/widgets/bluetooth/mod.rs
-#, rust-format
-msgid "Couldn't turn Bluetooth on: {error}"
-msgstr ""
-
-#: crates/gui/src/widgets/bluetooth/mod.rs
-#, rust-format
-msgid "Couldn't turn Bluetooth off: {error}"
 msgstr ""
 
 #: crates/gui/src/widgets/bluetooth/mod.rs
@@ -14308,6 +14289,7 @@ msgid "Disconnect"
 msgstr ""
 
 #: crates/gui/src/widgets/bluetooth/mod.rs
+#: crates/gui/src/widgets/bluetooth/rows.rs
 #: crates/gui/src/widgets/network/dialogs.rs
 #: crates/gui/src/widgets/network/enterprise.rs
 #: crates/gui/src/widgets/network/rows.rs
@@ -14323,6 +14305,36 @@ msgstr ""
 #: crates/gui/src/widgets/bluetooth/mod.rs
 #, rust-format
 msgid "More actions for {device}"
+msgstr ""
+
+#: crates/gui/src/widgets/bluetooth/mod.rs
+#, rust-format
+msgid "Couldn't turn Bluetooth on: {error}"
+msgstr ""
+
+#: crates/gui/src/widgets/bluetooth/mod.rs
+#, rust-format
+msgid "Couldn't turn Bluetooth off: {error}"
+msgstr ""
+
+#: crates/gui/src/widgets/bluetooth/mod.rs
+#, rust-format
+msgid "Couldn't make the computer visible: {error}"
+msgstr ""
+
+#: crates/gui/src/widgets/bluetooth/mod.rs
+#, rust-format
+msgid "Couldn't hide the computer: {error}"
+msgstr ""
+
+#: crates/gui/src/widgets/bluetooth/mod.rs
+msgid "The Bluetooth adapter is gone"
+msgstr ""
+
+#: crates/gui/src/widgets/bluetooth/mod.rs
+msgid ""
+"Bluetooth is blocked, and Sway Things isn't allowed to lift the block. This "
+"command does."
 msgstr ""
 
 #: crates/gui/src/widgets/bluetooth/mod.rs
@@ -14466,8 +14478,9 @@ msgid "Looking for external displays…"
 msgstr ""
 
 #: crates/gui/src/widgets/brightness.rs crates/gui/src/widgets/power/mod.rs
+#: crates/gui/src/widgets/printers/scan.rs
 #: crates/gui/src/widgets/printers/supplies.rs
-#: crates/gui/src/widgets/sound/volume.rs
+#: crates/gui/src/widgets/sound/mod.rs crates/gui/src/widgets/sound/volume.rs
 #, rust-format
 msgid "{percent} %"
 msgstr ""
@@ -14619,17 +14632,6 @@ msgstr ""
 msgid "Change on Keyboard Shortcuts"
 msgstr ""
 
-#: crates/gui/src/widgets/code_view.rs
-msgid "Copy contents"
-msgstr ""
-
-#: crates/gui/src/widgets/code_view.rs crates/gui/src/widgets/copy_block.rs
-#: crates/gui/src/widgets/page_view/about.rs
-#: crates/gui/src/widgets/page_view/checkup.rs
-#: crates/gui/src/widgets/welcome.rs
-msgid "Copied"
-msgstr ""
-
 #: crates/gui/src/widgets/copy_block.rs
 msgid "Copy Command"
 msgstr ""
@@ -14638,6 +14640,13 @@ msgstr ""
 #: crates/gui/src/widgets/page_view/checkup.rs
 #: crates/gui/src/widgets/setting_row/indicators.rs
 msgid "Copy Line"
+msgstr ""
+
+#: crates/gui/src/widgets/copy_block.rs
+#: crates/gui/src/widgets/page_view/about.rs
+#: crates/gui/src/widgets/page_view/checkup.rs
+#: crates/gui/src/widgets/pickers.rs crates/gui/src/widgets/welcome.rs
+msgid "Copied"
 msgstr ""
 
 #: crates/gui/src/widgets/cursor.rs
@@ -15284,22 +15293,33 @@ msgid ""
 "+alternate} where it is set. $$ is a $, and quotes keep spaces."
 msgstr ""
 
+#: crates/gui/src/widgets/fields.rs
+msgid "Less"
+msgstr ""
+
+#: crates/gui/src/widgets/fields.rs crates/gui/src/widgets/page_view/checkup.rs
+msgid "More"
+msgstr ""
+
+#: crates/gui/src/widgets/fields.rs
+msgid "Show the password"
+msgstr ""
+
+#: crates/gui/src/widgets/fields.rs crates/gui/src/widgets/pickers.rs
+msgid "Clear the search"
+msgstr ""
+
 #: crates/gui/src/widgets/generated.rs
 msgid "Generated Config"
 msgstr ""
 
 #: crates/gui/src/widgets/generated.rs
-msgid "Show File on Disk"
+msgid "Show the file on disk"
 msgstr ""
 
 #: crates/gui/src/widgets/generated.rs
 #: crates/gui/src/widgets/page_view/checkup.rs
 msgid "Overwrite…"
-msgstr ""
-
-#: crates/gui/src/widgets/generated.rs
-#, rust-format
-msgid "Copy the contents of {file}"
 msgstr ""
 
 #: crates/gui/src/widgets/generated.rs
@@ -15470,8 +15490,8 @@ msgid ""
 "Install dconf, then log in again."
 msgstr ""
 
-#: crates/gui/src/widgets/message.rs crates/gui/src/widgets/toast.rs
-#: crates/gui/src/window.rs
+#: crates/gui/src/widgets/message.rs crates/gui/src/widgets/problem.rs
+#: crates/gui/src/widgets/toast.rs crates/gui/src/window.rs
 msgid "Dismiss"
 msgstr ""
 
@@ -15507,32 +15527,7 @@ msgstr ""
 
 #: crates/gui/src/widgets/network/actions.rs
 #, rust-format
-msgid "Couldn't connect the cable: {error}"
-msgstr ""
-
-#: crates/gui/src/widgets/network/actions.rs
-#, rust-format
-msgid "Couldn't disconnect the cable: {error}"
-msgstr ""
-
-#: crates/gui/src/widgets/network/actions.rs
-#, rust-format
-msgid "Couldn't connect “{vpn}”: {error}"
-msgstr ""
-
-#: crates/gui/src/widgets/network/actions.rs
-#, rust-format
-msgid "Couldn't disconnect “{vpn}”: {error}"
-msgstr ""
-
-#: crates/gui/src/widgets/network/actions.rs
-#, rust-format
 msgid "Couldn't forget “{network}”: {error}"
-msgstr ""
-
-#: crates/gui/src/widgets/network/actions.rs
-#: crates/gui/src/widgets/printers/actions.rs
-msgid "Removing…"
 msgstr ""
 
 #: crates/gui/src/widgets/network/actions.rs
@@ -15578,6 +15573,40 @@ msgid "Type"
 msgstr ""
 
 #: crates/gui/src/widgets/network/actions.rs
+#: crates/gui/src/widgets/network/mod.rs
+msgid "Turn On"
+msgstr ""
+
+#: crates/gui/src/widgets/network/actions.rs
+#, rust-format
+msgid "Couldn't turn networking on: {error}"
+msgstr ""
+
+#: crates/gui/src/widgets/network/actions.rs
+msgid "The connection is gone"
+msgstr ""
+
+#: crates/gui/src/widgets/network/actions.rs
+#, rust-format
+msgid "Couldn't connect “{vpn}”: {error}"
+msgstr ""
+
+#: crates/gui/src/widgets/network/actions.rs
+#, rust-format
+msgid "Couldn't disconnect “{vpn}”: {error}"
+msgstr ""
+
+#: crates/gui/src/widgets/network/actions.rs
+#, rust-format
+msgid "Couldn't connect the cable: {error}"
+msgstr ""
+
+#: crates/gui/src/widgets/network/actions.rs
+#, rust-format
+msgid "Couldn't disconnect the cable: {error}"
+msgstr ""
+
+#: crates/gui/src/widgets/network/actions.rs
 #, rust-format
 msgid "Couldn't turn Wi-Fi on: {error}"
 msgstr ""
@@ -15585,11 +15614,6 @@ msgstr ""
 #: crates/gui/src/widgets/network/actions.rs
 #, rust-format
 msgid "Couldn't turn Wi-Fi off: {error}"
-msgstr ""
-
-#: crates/gui/src/widgets/network/actions.rs
-#, rust-format
-msgid "Couldn't turn networking on: {error}"
 msgstr ""
 
 #: crates/gui/src/widgets/network/actions.rs
@@ -15832,6 +15856,11 @@ msgid "Choose File…"
 msgstr ""
 
 #: crates/gui/src/widgets/network/mod.rs
+#: crates/gui/src/widgets/printers/actions.rs
+msgid "Removing…"
+msgstr ""
+
+#: crates/gui/src/widgets/network/mod.rs
 msgid "Open nm-connection-editor for VPNs, 802.1X networks and more"
 msgstr ""
 
@@ -15866,6 +15895,11 @@ msgstr ""
 
 #: crates/gui/src/widgets/network/mod.rs
 msgid "The Wi-Fi adapter this page shows"
+msgstr ""
+
+#: crates/gui/src/widgets/network/mod.rs crates/gui/src/widgets/network/rows.rs
+#, rust-format
+msgid "Connecting to “{network}”…"
 msgstr ""
 
 #: crates/gui/src/widgets/network/mod.rs
@@ -15907,10 +15941,6 @@ msgstr ""
 
 #: crates/gui/src/widgets/network/mod.rs
 msgid "Wi-Fi is off"
-msgstr ""
-
-#: crates/gui/src/widgets/network/mod.rs
-msgid "Turn On"
 msgstr ""
 
 #: crates/gui/src/widgets/network/mod.rs
@@ -16052,11 +16082,6 @@ msgstr ""
 #: crates/gui/src/widgets/network/rows.rs
 #, rust-format
 msgid "Connected to “{network}”"
-msgstr ""
-
-#: crates/gui/src/widgets/network/rows.rs
-#, rust-format
-msgid "Connecting to “{network}”…"
 msgstr ""
 
 #: crates/gui/src/widgets/network/rows.rs
@@ -16386,6 +16411,10 @@ msgstr ""
 
 #: crates/gui/src/widgets/notifications.rs
 msgid "Shortcut for the notification panel"
+msgstr ""
+
+#: crates/gui/src/widgets/notifications.rs
+msgid "No notification daemon is running"
 msgstr ""
 
 #: crates/gui/src/widgets/notifications.rs
@@ -16796,10 +16825,6 @@ msgid "Go to Setting"
 msgstr ""
 
 #: crates/gui/src/widgets/page_view/checkup.rs
-msgid "More"
-msgstr ""
-
-#: crates/gui/src/widgets/page_view/checkup.rs
 #, rust-format
 msgid "Show all checks ({count})"
 msgstr ""
@@ -16814,6 +16839,159 @@ msgstr ""
 
 #: crates/gui/src/widgets/pages.rs
 msgid "Settings can't be loaded"
+msgstr ""
+
+#: crates/gui/src/widgets/pickers.rs
+msgid "Red"
+msgstr ""
+
+#: crates/gui/src/widgets/pickers.rs
+msgid "Orange"
+msgstr ""
+
+#: crates/gui/src/widgets/pickers.rs
+msgid "Yellow"
+msgstr ""
+
+#: crates/gui/src/widgets/pickers.rs
+msgid "Green"
+msgstr ""
+
+#: crates/gui/src/widgets/pickers.rs
+msgid "Teal"
+msgstr ""
+
+#: crates/gui/src/widgets/pickers.rs
+msgid "Violet"
+msgstr ""
+
+#: crates/gui/src/widgets/pickers.rs
+msgid "Pink"
+msgstr ""
+
+#: crates/gui/src/widgets/pickers.rs
+msgid "White"
+msgstr ""
+
+#: crates/gui/src/widgets/pickers.rs
+msgid "Light gray"
+msgstr ""
+
+#: crates/gui/src/widgets/pickers.rs crates/gui/src/widgets/printers/scan.rs
+msgid "Gray"
+msgstr ""
+
+#: crates/gui/src/widgets/pickers.rs
+msgid "Dark gray"
+msgstr ""
+
+#: crates/gui/src/widgets/pickers.rs
+msgid "Night"
+msgstr ""
+
+#: crates/gui/src/widgets/pickers.rs
+msgid "Black"
+msgstr ""
+
+#: crates/gui/src/widgets/pickers.rs
+msgid "Sand"
+msgstr ""
+
+#: crates/gui/src/widgets/pickers.rs
+msgid "Brown"
+msgstr ""
+
+#: crates/gui/src/widgets/pickers.rs
+msgid "Shade"
+msgstr ""
+
+#: crates/gui/src/widgets/pickers.rs
+msgid "Hue"
+msgstr ""
+
+#: crates/gui/src/widgets/pickers.rs
+msgid "Code of the color"
+msgstr ""
+
+#: crates/gui/src/widgets/pickers.rs
+msgid "Back to the color from before"
+msgstr ""
+
+#: crates/gui/src/widgets/pickers.rs crates/gui/src/widgets/welcome.rs
+msgid "Copy"
+msgstr ""
+
+#: crates/gui/src/widgets/pickers.rs
+msgid "Pick from the screen"
+msgstr ""
+
+#: crates/gui/src/widgets/pickers.rs
+msgid "Zoom"
+msgstr ""
+
+#: crates/gui/src/widgets/pickers.rs
+msgid "Scroll to zoom"
+msgstr ""
+
+#: crates/gui/src/widgets/pickers.rs
+msgid "Nothing can be shown over the whole screen here"
+msgstr ""
+
+#: crates/gui/src/widgets/pickers.rs
+msgid "The picture of the screen can't be read"
+msgstr ""
+
+#: crates/gui/src/widgets/pickers.rs
+msgid "Search fonts"
+msgstr ""
+
+#: crates/gui/src/widgets/pickers.rs
+msgid "Smaller"
+msgstr ""
+
+#: crates/gui/src/widgets/pickers.rs
+msgid "Larger"
+msgstr ""
+
+#. TRANSLATORS: Shows a font: a sentence with as many different letters as possible.
+#: crates/gui/src/widgets/pickers.rs
+msgid "The quick brown fox jumps over the lazy dog"
+msgstr ""
+
+#: crates/gui/src/widgets/pickers.rs
+msgid "No font has this name"
+msgstr ""
+
+#: crates/gui/src/widgets/pickers.rs
+msgid "Before"
+msgstr ""
+
+#: crates/gui/src/widgets/pickers.rs
+msgid "After"
+msgstr ""
+
+#: crates/gui/src/widgets/pickers.rs
+msgid "Pick a month"
+msgstr ""
+
+#: crates/gui/src/widgets/pickers.rs
+msgid "Pick a year"
+msgstr ""
+
+#: crates/gui/src/widgets/pickers.rs
+msgid "Hour"
+msgstr ""
+
+#: crates/gui/src/widgets/pickers.rs
+msgid "Minute"
+msgstr ""
+
+#: crates/gui/src/widgets/pickers.rs
+msgid "Later"
+msgstr ""
+
+#: crates/gui/src/widgets/pickers.rs
+msgid "Earlier"
 msgstr ""
 
 #: crates/gui/src/widgets/placeholder.rs
@@ -16953,7 +17131,7 @@ msgid "Start charging again below"
 msgstr ""
 
 #: crates/gui/src/widgets/power/limit.rs
-msgid "Remove Limit"
+msgid "Remove the limit"
 msgstr ""
 
 #: crates/gui/src/widgets/power/limit.rs
@@ -17045,7 +17223,7 @@ msgid ""
 msgstr ""
 
 #: crates/gui/src/widgets/power/logind.rs
-msgid "Remove Drop-in"
+msgid "Remove the drop-in"
 msgstr ""
 
 #: crates/gui/src/widgets/power/logind.rs
@@ -17279,6 +17457,10 @@ msgstr ""
 #: crates/gui/src/widgets/printers/actions.rs
 #, rust-format
 msgid "CUPS's web interface can't be opened: {error}"
+msgstr ""
+
+#: crates/gui/src/widgets/printers/actions.rs
+msgid "The printer is gone"
 msgstr ""
 
 #: crates/gui/src/widgets/printers/details.rs
@@ -17579,10 +17761,6 @@ msgid "Reading what the scanner can do…"
 msgstr ""
 
 #: crates/gui/src/widgets/printers/scan.rs
-msgid "Gray"
-msgstr ""
-
-#: crates/gui/src/widgets/printers/scan.rs
 msgid "Black and white"
 msgstr ""
 
@@ -17639,7 +17817,7 @@ msgstr ""
 
 #: crates/gui/src/widgets/printers/scan.rs
 #, rust-format
-msgid "Scanning page {page}… {percent} %"
+msgid "Scanning page {page}…"
 msgstr ""
 
 #: crates/gui/src/widgets/printers/scan.rs
@@ -17732,24 +17910,6 @@ msgid "Level unknown"
 msgstr ""
 
 #: crates/gui/src/widgets/region/clock.rs
-#: crates/gui/src/widgets/region/language.rs
-msgid "Date"
-msgstr ""
-
-#: crates/gui/src/widgets/region/clock.rs
-msgid "Hour"
-msgstr ""
-
-#: crates/gui/src/widgets/region/clock.rs
-msgid "Minute"
-msgstr ""
-
-#: crates/gui/src/widgets/region/clock.rs
-#: crates/gui/src/widgets/region/language.rs
-msgid "Time"
-msgstr ""
-
-#: crates/gui/src/widgets/region/clock.rs
 #, rust-format
 msgid "In the time zone {zone}"
 msgstr ""
@@ -17757,6 +17917,14 @@ msgstr ""
 #: crates/gui/src/widgets/region/clock.rs
 #: crates/gui/src/widgets/region/language.rs
 msgid "Set"
+msgstr ""
+
+#: crates/gui/src/widgets/region/language.rs
+msgid "Date"
+msgstr ""
+
+#: crates/gui/src/widgets/region/language.rs
+msgid "Time"
 msgstr ""
 
 #: crates/gui/src/widgets/region/language.rs
@@ -17890,10 +18058,6 @@ msgstr ""
 
 #: crates/gui/src/widgets/region/zones.rs
 msgid "Search for a city or region"
-msgstr ""
-
-#: crates/gui/src/widgets/region/zones.rs
-msgid "Search time zones"
 msgstr ""
 
 #: crates/gui/src/widgets/region/zones.rs
@@ -18288,10 +18452,6 @@ msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/mod.rs
 msgid "Search by action or keys"
-msgstr ""
-
-#: crates/gui/src/widgets/shortcuts/mod.rs
-msgid "Search shortcuts"
 msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/mod.rs
@@ -19185,13 +19345,19 @@ msgstr[1] ""
 msgid "The other photos are kept. “Download” tries the missing ones again."
 msgstr ""
 
+#. TRANSLATORS: The photo that is downloaded now, such as "3 of 11".
 #: crates/gui/src/widgets/wallpaper/photos.rs
-msgid "Remove the downloaded photos?"
+#, rust-format
+msgid "{number} of {count}"
 msgstr ""
 
 #: crates/gui/src/widgets/wallpaper/photos.rs
 #, rust-format
 msgid "“Download” brings them back to {folder}."
+msgstr ""
+
+#: crates/gui/src/widgets/wallpaper/photos.rs
+msgid "Remove the downloaded photos?"
 msgstr ""
 
 #: crates/gui/src/widgets/wallpaper/pictures.rs
@@ -19280,10 +19446,6 @@ msgstr ""
 
 #: crates/gui/src/widgets/wallpaper/preview.rs
 msgid "Use the Same Wallpaper"
-msgstr ""
-
-#: crates/gui/src/widgets/welcome.rs
-msgid "Copy"
 msgstr ""
 
 #: crates/gui/src/widgets/welcome.rs
@@ -19445,12 +19607,16 @@ msgid "No name"
 msgstr ""
 
 #: crates/gui/src/widgets/workspace_names.rs
-msgid "Put an emoji in front of the name"
+#, rust-format
+msgid "Choose an emoji for workspace {number}"
 msgstr ""
 
 #: crates/gui/src/widgets/workspace_names.rs
-#, rust-format
-msgid "Choose an emoji for workspace {number}"
+msgid "No Emoji"
+msgstr ""
+
+#: crates/gui/src/widgets/workspace_names.rs
+msgid "Put an emoji in front of the name"
 msgstr ""
 
 #: crates/gui/src/widgets/workspaces.rs

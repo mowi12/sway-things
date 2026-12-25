@@ -6,8 +6,8 @@
 use gtk::prelude::*;
 use gtk::{glib, pango};
 
-use crate::appear;
 use crate::motion;
+use crate::{Toggle, appear};
 
 /// How wide a text gets before it wraps, in characters.
 const WIDE: i32 = 44;
@@ -62,7 +62,7 @@ pub fn keys(names: &[&str]) -> gtk::Box {
 }
 
 /// A filter that is on or off, whose tick opens beside its name. In CSS it is `button.st-chip`.
-pub fn chip(name: &str) -> gtk::ToggleButton {
+pub fn chip(name: &str) -> Toggle {
     let tick = crate::check::Tick::default();
     tick.add_css_class("st-copied");
     let opens = gtk::Revealer::builder()
@@ -72,9 +72,8 @@ pub fn chip(name: &str) -> gtk::ToggleButton {
     let content = gtk::Box::new(gtk::Orientation::Horizontal, 0);
     content.append(&opens);
     content.append(&gtk::Label::new(Some(name)));
-    let chip = gtk::ToggleButton::builder().child(&content).build();
+    let chip = Toggle::new(name, &content);
     chip.add_css_class("st-chip");
-    chip.update_property(&[gtk::accessible::Property::Label(name)]);
     chip.connect_toggled(glib::clone!(
         #[weak]
         opens,

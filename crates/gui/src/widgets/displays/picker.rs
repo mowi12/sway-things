@@ -77,7 +77,8 @@ impl OutputPicker {
         crate::widgets::text::wrap(&title);
         title.add_css_class("st-row-title");
         let labels = gtk::StringList::new(&[tr(ALL_DISPLAYS)]);
-        let dropdown = gtk::DropDown::new(Some(labels.clone()), gtk::Expression::NONE);
+        let dropdown = crate::widgets::fields::drop_down(&[]);
+        dropdown.set_model(Some(&labels));
         dropdown.set_valign(gtk::Align::Center);
         dropdown.update_property(&[gtk::accessible::Property::Label(tr(msg!("Settings for")))]);
         let root = gtk::Box::new(gtk::Orientation::Horizontal, 24);

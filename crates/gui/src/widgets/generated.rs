@@ -7,11 +7,13 @@
 //! written to show it, so it works while Sway Things is read-only too.
 //!
 //! A file that was changed outside Sway Things gets a banner: its changes stay until the user
-//! overwrites it, after a confirmation. _Show File on Disk_ shows what is there instead. A file
+//! overwrites it, after a confirmation. _Show the file on disk_ shows what is there instead. A file
 //! Sway Things didn't make is never written, so it only offers that view.
 //!
 //! The window follows every change of the settings, and reads the files again whenever it gets
 //! the focus, after the user may have edited one elsewhere.
+
+use std::cell::Cell;
 
 use gtk::glib;
 use gtk::prelude::*;
@@ -24,19 +26,26 @@ use super::setting_row::tilde;
 use crate::i18n::{msg, tr, trf};
 use crate::model::Model;
 use crate::style;
+use crate::widgets::copy_block::copy_names;
+use crate::widgets::dialog::confirm;
+use sway_things_ui::ask::Weight;
+use sway_things_ui::code::Language;
+use sway_things_ui::{Check, Code};
 
 /// The widgets of one file's tab.
 #[derive(Debug)]
 pub(crate) struct FileView {
     file: ConfigFile,
-    path: gtk::Label,
-    copy: gtk::Button,
     note: gtk::Label,
     banner: gtk::Revealer,
     banner_text: gtk::Label,
-    on_disk: gtk::ToggleButton,
+    on_disk: Check,
     overwrite: gtk::Button,
-    text: gtk::TextView,
+    code: Code,
+    /// Whether the path is on the edge of the frame already.
+    titled: Cell<bool>,
+    /// All of it.
+    page: gtk::Box,
 }
 
 mod imp {
@@ -50,7 +59,8 @@ mod imp {
     #[derive(Debug, Default)]
     pub struct GeneratedWindow {
         pub(super) model: OnceCell<Model>,
-        pub(super) tabs: gtk::Notebook,
+        /// The tabs, and the pages in their order.
+        pub(super) tabs: OnceCell<sway_things_ui::Segments>,
         pub(super) files: RefCell<Vec<super::FileView>>,
     }
 
@@ -88,16 +98,23 @@ impl GeneratedWindow {
         self.set_title(Some(tr(msg!("Generated Config"))));
         self.set_default_size(760, 560);
 
-        imp.tabs.set_vexpand(true);
-        imp.tabs.add_css_class("st-generated-tabs");
-        crate::widgets::tabs::style(&imp.tabs);
-        self.set_child(Some(&imp.tabs));
-
         let files = model.generated_files().unwrap_or_default();
         let views: Vec<FileView> = files
             .iter()
             .map(|generated| self.add_file(generated.file()))
             .collect();
+        let pages: Vec<(&str, &gtk::Widget)> = views
+            .iter()
+            .map(|view| (view.file.file_name(), view.page.upcast_ref()))
+            .collect();
+        let (tabs, pages) = sway_things_ui::tabs_and_pages(&pages);
+        pages.set_vexpand(true);
+        let whole = gtk::Box::new(gtk::Orientation::Vertical, 0);
+        whole.add_css_class("st-generated-tabs");
+        whole.append(&tabs);
+        whole.append(&pages);
+        self.set_child(Some(&whole));
+        crate::cell::init(&imp.tabs, tabs);
         imp.files.replace(views);
         self.refresh();
 
@@ -126,30 +143,24 @@ impl GeneratedWindow {
         self.add_controller(shortcuts);
     }
 
-    /// Adds the tab of `file` to the stack.
+    /// The page of `file`.
     fn add_file(&self, file: ConfigFile) -> FileView {
         let view = FileView {
             file,
-            path: gtk::Label::new(None),
-            copy: crate::widgets::code_view::bare_copy_button(),
             note: gtk::Label::new(None),
             banner: gtk::Revealer::new(),
             banner_text: gtk::Label::new(None),
-            on_disk: gtk::ToggleButton::with_label(tr(msg!("Show File on Disk"))),
+            on_disk: Check::new(tr(msg!("Show the file on disk"))),
             overwrite: gtk::Button::with_label(tr(msg!("Overwrite…"))),
-            text: gtk::TextView::new(),
+            code: Code::new(
+                file.file_name(),
+                "",
+                Language::Sway,
+                copy_names(tr(msg!("Copy contents"))),
+            ),
+            titled: Cell::default(),
+            page: gtk::Box::new(gtk::Orientation::Vertical, 8),
         };
-        view.path.set_hexpand(true);
-        crate::widgets::text::wrap(&view.path);
-        view.path.set_selectable(true);
-        view.path.set_focusable(false);
-        view.path.add_css_class("monospace");
-        view.copy
-            .update_property(&[gtk::accessible::Property::Label(&trf(
-                msg!("Copy the contents of {file}"),
-                &[("file", &file.file_name())],
-            ))]);
-
         crate::widgets::text::wrap(&view.note);
         view.note.add_css_class(style::DIM);
 
@@ -158,40 +169,21 @@ impl GeneratedWindow {
         let banner = crate::widgets::message::framed(
             crate::widgets::message::Kind::Warning,
             &view.banner_text,
-            &[view.on_disk.upcast_ref::<gtk::Button>()],
+            &[&view.overwrite],
         );
-        crate::widgets::message::add_button(&banner, &view.overwrite);
-        view.banner.set_child(Some(&banner));
+        let changed = gtk::Box::new(gtk::Orientation::Vertical, 8);
+        changed.append(&banner);
+        changed.append(&view.on_disk);
+        view.banner.set_child(Some(&changed));
 
-        view.text.set_editable(false);
-        view.text.set_monospace(true);
-        // Room for the copy button at the end of the first lines.
-        view.text.set_right_margin(48);
-        view.text.set_wrap_mode(gtk::WrapMode::None);
-        view.text.add_css_class("st-code-text");
-        view.text
-            .update_property(&[gtk::accessible::Property::Label(file.file_name())]);
-        let scroller = gtk::ScrolledWindow::new();
-        scroller.set_child(Some(&view.text));
-        scroller.set_vexpand(true);
-        let code = crate::widgets::code_view::frame(&scroller, Some(&view.copy));
+        view.code.set_fills();
 
-        let page = gtk::Box::new(gtk::Orientation::Vertical, 8);
+        let page = &view.page;
         page.add_css_class("st-generated-page");
-        page.append(&view.path);
         page.append(&view.note);
         page.append(&view.banner);
-        page.append(&code);
-        page.set_widget_name(file.file_name());
-        self.imp()
-            .tabs
-            .append_page(&page, Some(&gtk::Label::new(Some(file.file_name()))));
+        page.append(&view.code);
 
-        view.copy.connect_clicked(glib::clone!(
-            #[weak(rename_to = window)]
-            self,
-            move |button| window.copy(file, button)
-        ));
         view.on_disk.connect_toggled(glib::clone!(
             #[weak(rename_to = window)]
             self,
@@ -207,46 +199,37 @@ impl GeneratedWindow {
 
     /// Shows the tab of `file`.
     pub fn show_file(&self, file: ConfigFile) {
-        let tabs = &self.imp().tabs;
-        let index = (0..tabs.n_pages()).find(|&index| {
-            tabs.nth_page(Some(index))
-                .is_some_and(|page| page.widget_name() == file.file_name())
-        });
-        if let Some(index) = index {
-            tabs.set_current_page(Some(index));
+        let imp = self.imp();
+        let index = imp.files.borrow().iter().position(|view| view.file == file);
+        if let (Some(tabs), Some(index)) = (imp.tabs.get(), index) {
+            tabs.pick(index);
         }
     }
 
     /// The file whose tab is shown.
     pub fn shown_file(&self) -> Option<ConfigFile> {
-        let tabs = &self.imp().tabs;
-        let name = tabs.nth_page(tabs.current_page())?.widget_name();
-        ConfigFile::ALL
-            .into_iter()
-            .find(|file| file.file_name() == name.as_str())
+        let imp = self.imp();
+        let index = imp.tabs.get()?.picked()?;
+        imp.files.borrow().get(index).map(|view| view.file)
     }
 
     /// The text shown for `file`, its banner if it is shown, and whether it can be overwritten.
     pub fn file_state(&self, file: ConfigFile) -> Option<(String, Option<String>, bool)> {
         let files = self.imp().files.borrow();
         let view = files.iter().find(|view| view.file == file)?;
-        let buffer = view.text.buffer();
-        let text = buffer
-            .text(&buffer.start_iter(), &buffer.end_iter(), false)
-            .to_string();
         let banner = view
             .banner
             .reveals_child()
             .then(|| view.banner_text.text().to_string());
         Some((
-            text,
+            view.code.text(),
             banner,
             view.overwrite.is_sensitive() && view.overwrite.is_visible(),
         ))
     }
 
-    /// The _Show File on Disk_ button of `file`.
-    pub fn on_disk_button(&self, file: ConfigFile) -> Option<gtk::ToggleButton> {
+    /// The _Show the file on disk_ button of `file`.
+    pub fn on_disk_button(&self, file: ConfigFile) -> Option<Check> {
         let files = self.imp().files.borrow();
         files
             .iter()
@@ -281,15 +264,6 @@ impl GeneratedWindow {
         }
     }
 
-    /// Copies the text shown for `file`, and says so on `button` for a moment.
-    fn copy(&self, file: ConfigFile, button: &gtk::Button) {
-        let Some((text, _, _)) = self.file_state(file) else {
-            return;
-        };
-        self.clipboard().set_text(&text);
-        crate::widgets::code_view::show_copied(button);
-    }
-
     /// Asks whether to overwrite `file`, and has the model write it on yes.
     fn confirm_overwrite(&self, file: ConfigFile) {
         if let Some(model) = self.imp().model.get() {
@@ -302,40 +276,32 @@ impl GeneratedWindow {
 /// Sway Things, and has `model` write it on yes.
 pub fn confirm_overwrite(widget: &impl IsA<gtk::Widget>, model: &Model, file: ConfigFile) {
     let window = widget.root().and_downcast::<gtk::Window>();
-    let dialog = gtk::AlertDialog::builder()
-        .message(trf(
-            msg!("Overwrite {file}?"),
-            &[("file", &file.file_name())],
-        ))
-        .detail(tr(msg!(
-            "The changes made to it outside Sway Things are lost. It gets what Sway Things \
-             generates from your settings."
-        )))
-        .buttons([tr(msg!("Cancel")), tr(msg!("Overwrite"))])
-        .cancel_button(0)
-        .default_button(0)
-        .modal(true)
-        .build();
-    dialog.choose(
+    confirm(
         window.as_ref(),
-        gtk::gio::Cancellable::NONE,
+        (
+            &trf(msg!("Overwrite {file}?"), &[("file", &file.file_name())]),
+            tr(msg!(
+                "The changes made to it outside Sway Things are lost. It gets what Sway Things \
+             generates from your settings."
+            )),
+        ),
+        tr(msg!("Overwrite")),
+        Weight::Removes,
         glib::clone!(
             #[weak]
             model,
-            move |answer| {
-                if answer == Ok(1) {
-                    model.overwrite(file);
-                }
-            }
+            move || model.overwrite(file)
         ),
     );
 }
 
 impl FileView {
-    /// Shows `generated`, or with _Show File on Disk_ the file as it is (`on_disk`), with the
+    /// Shows `generated`, or with _Show the file on disk_ the file as it is (`on_disk`), with the
     /// banner if it was changed outside. `writable`: whether Sway Things may write files now.
     fn show(&self, generated: &GeneratedFile, on_disk: &OnDisk, writable: bool) {
-        self.path.set_text(&tilde(&on_disk.path));
+        if !self.titled.replace(true) {
+            self.code.set_title(&tilde(&on_disk.path));
+        }
         let (banner, can_overwrite) = match &on_disk.ownership {
             Ok(Ownership::Edited) => (
                 Some(
@@ -388,11 +354,9 @@ impl FileView {
             Some(content) if self.on_disk.is_active() => content.clone(),
             _ => generated.text(),
         };
-        let buffer = self.text.buffer();
-        let shown = buffer.text(&buffer.start_iter(), &buffer.end_iter(), false);
         // Unchanged text keeps the scroll position and the selection.
-        if shown.as_str() != text {
-            buffer.set_text(&text);
+        if self.code.text() != text {
+            self.code.set_text(&text);
         }
     }
 }

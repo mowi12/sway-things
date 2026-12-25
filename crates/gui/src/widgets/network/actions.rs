@@ -11,16 +11,19 @@ use sway_things_core::network::{
     ActiveState, Device, DeviceState, Network, NetworkManager, Security, band, new_vpn,
     signal_level,
 };
+use sway_things_ui::WaitButton;
 
 use super::dialogs::PasswordSpec;
 use super::text::{
     device_details, failed, hex, ip_details, security_name, signal_quality, vpn_kind,
 };
 use super::{
-    HIDDEN, NetworkPage, Target, add_vpn, dialogs, enterprise, plugin_vpn, refresh, set_running,
-    wireguard,
+    HIDDEN, NetworkPage, Target, Work, add_vpn, dialogs, enterprise, plugin_vpn, refresh,
+    set_running, wireguard,
 };
 use crate::i18n::{msg, tr, trf};
+use crate::widgets::problem::Problem;
+use crate::widgets::system_switch::Answer;
 
 impl NetworkPage {
     /// What the row with `key` stands for now.
@@ -72,18 +75,23 @@ impl NetworkPage {
             .map(|c| c.uuid.clone())
     }
 
-    /// What a network row's button does: connect (asking for a password if needed), disconnect,
-    /// or set up a network the page can't connect to by itself.
+    /// What a network row's button does: connect (asking for a password if needed), cancel that
+    /// while it runs, disconnect, or set up a network the page can't connect to by itself.
     pub(super) fn main_action(&self, key: &str) {
         let Some(Target::Network(network, device)) = self.target(key) else {
             return;
         };
-        if self.imp().running.borrow().contains_key(key) {
-            return;
+        match self.running(key) {
+            Some(Work::Connect) => {
+                self.cancel(key, device.path);
+                return;
+            }
+            Some(_) => return,
+            None => {}
         }
         if network.active.is_some() {
             let name = network.name.clone();
-            self.run(key, tr(msg!("Disconnecting…")), move |nm| async move {
+            self.run(key, Work::Disconnect, move |nm| async move {
                 nm.disconnect_device(&device.path).await.map_err(|error| {
                     failed(
                         msg!("Couldn't disconnect from “{network}”: {error}"),
@@ -190,6 +198,15 @@ impl NetworkPage {
         });
     }
 
+    /// Asks for a hidden network, or cancels the connection to the one asked for.
+    pub(super) fn hidden_clicked(&self) {
+        let device = self.imp().selected.borrow().clone();
+        match device.filter(|_| self.running(HIDDEN).is_some()) {
+            Some(device) => self.cancel(HIDDEN, device),
+            None => self.ask_hidden(),
+        }
+    }
+
     /// Asks for a hidden network and connects to it.
     pub(super) fn ask_hidden(&self) {
         let Some(device) = self.imp().selected.borrow().clone() else {
@@ -205,6 +222,7 @@ impl NetworkPage {
             let Some((ssid, security, password)) = hidden else {
                 return;
             };
+            page.show_hidden(Some(&ssid));
             page.run_connection(HIDDEN, move |nm| async move {
                 let active = nm
                     .connect_hidden(&device, &ssid, security, password.as_deref())
@@ -383,67 +401,58 @@ impl NetworkPage {
         self.imp().dialog.replace(Some(dialog.window().clone()));
     }
 
-    /// The handler of a wired or VPN row's switch.
-    pub(super) fn switched(&self, key: &str, on: bool) -> glib::Propagation {
-        if self.imp().running.borrow().contains_key(key) {
-            return glib::Propagation::Stop;
+    /// What runs on the row with `key`.
+    fn running(&self, key: &str) -> Option<Work> {
+        self.imp().running.borrow().get(key).copied()
+    }
+
+    /// Cancels the connection to the network of the row with `key`, which runs on `device`.
+    /// [`run_connection`](Self::run_connection) drops its result.
+    fn cancel(&self, key: &str, device: String) {
+        let imp = self.imp();
+        let Some(nm) = imp.nm.borrow().clone() else {
+            return;
+        };
+        let first = imp
+            .canceled
+            .borrow_mut()
+            .insert(key.to_owned(), device.clone())
+            .is_none();
+        if first {
+            glib::spawn_future_local(async move { stop(&nm, &device).await });
+        }
+    }
+
+    /// Ends the connection that the switch of the row with `key` is starting. If it is too early
+    /// for that, the switch turns it off once it is up.
+    pub(super) fn cancel_switch(&self, key: &str) {
+        let Some(nm) = self.imp().nm.borrow().clone() else {
+            return;
+        };
+        if self.running(key) != Some(Work::Connect) {
+            return;
         }
         match self.target(key) {
             Some(Target::Wired(device)) => {
-                let is_on = matches!(
-                    device.state,
-                    DeviceState::Connected
-                        | DeviceState::Connecting
-                        | DeviceState::NeedAuth
-                        | DeviceState::Failed
-                );
-                if is_on == on {
-                    return glib::Propagation::Proceed;
-                }
-                if on {
-                    self.run_connection(key, move |nm| async move {
-                        let result = match nm.connect_device(&device.path).await {
-                            Ok(active) => nm.wait_connected(&active, Some(&device.path)).await,
-                            Err(error) => Err(error),
-                        };
-                        result.map_err(|error| {
-                            failed(msg!("Couldn't connect the cable: {error}"), "", &error)
-                        })
-                    });
-                } else {
-                    self.run(key, tr(msg!("Disconnecting…")), move |nm| async move {
-                        nm.disconnect_device(&device.path).await.map_err(|error| {
-                            failed(msg!("Couldn't disconnect the cable: {error}"), "", &error)
-                        })
-                    });
-                }
+                glib::spawn_future_local(async move { stop(&nm, &device.path).await });
             }
-            Some(Target::Vpn(vpn, active)) => {
-                let is_on = active
-                    .as_ref()
-                    .is_some_and(|a| a.state != ActiveState::Deactivated);
-                if is_on == on {
-                    return glib::Propagation::Proceed;
-                }
-                let name = vpn.name.clone();
-                if on {
-                    self.run_connection(key, move |nm| async move {
-                        nm.connect_vpn(&vpn.path).await.map_err(|error| {
-                            failed(msg!("Couldn't connect “{vpn}”: {error}"), &name, &error)
-                        })
-                    });
-                } else if let Some(active) = active {
-                    self.run(key, tr(msg!("Disconnecting…")), move |nm| async move {
-                        nm.deactivate(&active.path).await.map_err(|error| {
-                            failed(msg!("Couldn't disconnect “{vpn}”: {error}"), &name, &error)
-                        })
-                    });
-                }
+            Some(Target::Vpn(vpn, _)) => {
+                glib::spawn_future_local(async move {
+                    // Asked now: it may have started after the page last looked.
+                    let Ok(snapshot) = nm.snapshot().await else {
+                        return;
+                    };
+                    if let Some(active) = snapshot.active_of(&vpn.path) {
+                        #[allow(
+                            clippy::let_underscore_must_use,
+                            reason = "it may have ended meanwhile, and the connection reports what came of it"
+                        )]
+                        let _ = nm.deactivate(&active.path).await;
+                    }
+                });
             }
-            _ => return glib::Propagation::Proceed,
+            _ => {}
         }
-        // The switch shows the new position; its state follows once NetworkManager reports it.
-        glib::Propagation::Stop
     }
 
     /// Forgets the saved network of the row with `key`, or removes its VPN, asking first.
@@ -465,7 +474,7 @@ impl NetworkPage {
                 return;
             }
             if let Some(page) = weak.upgrade() {
-                page.run(&id, tr(msg!("Forgetting…")), move |nm| async move {
+                page.run(&id, Work::Forget, move |nm| async move {
                     nm.forget(&saved).await.map_err(|error| {
                         failed(msg!("Couldn't forget “{network}”: {error}"), &name, &error)
                     })
@@ -485,7 +494,7 @@ impl NetworkPage {
                 return;
             }
             if let Some(page) = weak.upgrade() {
-                page.run(&id, tr(msg!("Removing…")), move |nm| async move {
+                page.run(&id, Work::Remove, move |nm| async move {
                     nm.forget(&[path]).await.map_err(|error| {
                         failed(msg!("Couldn't remove “{vpn}”: {error}"), &name, &error)
                     })
@@ -501,7 +510,7 @@ impl NetworkPage {
         };
         let (name, path) = (vpn.name, vpn.path);
         self.imp().keep.borrow_mut().remove(&path);
-        self.run(key, tr(msg!("Forgetting…")), move |nm| async move {
+        self.run(key, Work::Forget, move |nm| async move {
             nm.forget_sign_in(&path).await.map_err(|error| {
                 failed(
                     msg!("Couldn't forget the sign-in of “{vpn}”: {error}"),
@@ -618,102 +627,219 @@ impl NetworkPage {
         self.imp().dialog.replace(Some(dialog.window().clone()));
     }
 
-    /// Runs `action` for the row with `key`, which shows `label` meanwhile; its error shows at
-    /// the top.
-    pub(super) fn run<F, Fut>(&self, key: &str, label: &'static str, action: F)
+    /// Runs `action` for the row with `key`, which shows that `work` runs meanwhile. What goes
+    /// wrong shows below the row.
+    pub(super) fn run<F, Fut>(&self, key: &str, work: Work, action: F)
     where
         F: FnOnce(NetworkManager) -> Fut + 'static,
-        Fut: std::future::Future<Output = Result<(), String>> + 'static,
+        Fut: Future<Output = Result<(), String>> + 'static,
     {
         let Some(nm) = self.imp().nm.borrow().clone() else {
             return;
         };
+        self.clear_problem(key);
         let weak = self.downgrade();
         let key = key.to_owned();
-        set_running(&weak, &key, Some(label));
         glib::spawn_future_local(async move {
-            let result = action(nm.clone()).await;
-            set_running(&weak, &key, None);
-            if let Some(page) = weak.upgrade() {
-                page.show_error(&result.err().unwrap_or_default());
+            let result = follow_work(&weak, &nm, &key, work, action(nm.clone())).await;
+            if let Some(page) = weak.upgrade().filter(|_| key == HIDDEN) {
+                page.show_hidden(None);
             }
-            refresh(&weak, &nm).await;
+            if let (Err(error), Some(page)) = (result, weak.upgrade()) {
+                page.say_problem(&key, error);
+            }
         });
     }
 
-    /// Runs `action`, a connection the page starts, for the row with `key`: our agent stays
-    /// registered until it has finished, so it can ask for a password again.
+    /// Runs `action`, a connection the page starts, for the row with `key`. Nothing is said if it
+    /// was canceled.
     pub(super) fn run_connection<F, Fut>(&self, key: &str, action: F)
     where
         F: FnOnce(NetworkManager) -> Fut + 'static,
-        Fut: std::future::Future<Output = Result<(), String>> + 'static,
+        Fut: Future<Output = Result<(), String>> + 'static,
     {
-        let imp = self.imp();
-        imp.pending.set(imp.pending.get() + 1);
-        self.update_agent();
         let weak = self.downgrade();
-        self.run(key, tr(msg!("Connecting…")), move |nm| async move {
-            let result = action(nm).await;
-            if let Some(page) = weak.upgrade() {
-                let pending = &page.imp().pending;
-                pending.set(pending.get().saturating_sub(1));
-                page.update_agent();
+        let id = key.to_owned();
+        self.run(key, Work::Connect, move |nm| async move {
+            let result = action(nm.clone()).await;
+            let canceled = weak
+                .upgrade()
+                .and_then(|page| page.imp().canceled.borrow_mut().remove(&id));
+            let Some(device) = canceled else {
+                return result;
+            };
+            if result.is_ok() {
+                // It was up before the cancel arrived.
+                stop(&nm, &device).await;
             }
-            result
+            Ok(())
         });
     }
 
-    /// The handler of the Wi-Fi switch.
-    pub(super) fn wifi_changed(&self, on: bool) -> glib::Propagation {
-        let imp = self.imp();
-        let enabled = imp.snapshot.borrow().as_ref().map(|s| s.wifi_enabled);
-        let (Some(nm), Some(enabled)) = (imp.nm.borrow().clone(), enabled) else {
-            return glib::Propagation::Proceed;
-        };
-        if enabled == on {
-            return glib::Propagation::Proceed;
+    /// Says below the row with `key` what went wrong with it, or at the top without such a row.
+    fn say_problem(&self, key: &str, text: String) {
+        if key == HIDDEN {
+            self.imp().hidden_problem.say(&text.into());
+        } else if let Some(row) = self.imp().rows.borrow().get(key) {
+            row.problem.say(&text.into());
+        } else {
+            self.show_error(&text);
         }
-        let weak = self.downgrade();
-        glib::spawn_future_local(async move {
-            let result = nm.set_wifi_enabled(on).await;
-            if let Some(page) = weak.upgrade() {
-                page.show_error(&match result {
-                    Ok(()) => String::new(),
-                    Err(error) => trf(
-                        if on {
-                            msg!("Couldn't turn Wi-Fi on: {error}")
-                        } else {
-                            msg!("Couldn't turn Wi-Fi off: {error}")
-                        },
-                        &[("error", &error.text().translated())],
-                    ),
-                });
-            }
-            refresh(&weak, &nm).await;
-        });
-        glib::Propagation::Stop
     }
 
-    /// Turns networking back on.
-    pub(super) fn turn_on_networking(&self) {
+    /// Folds away what went wrong with the row with `key`: another try begins.
+    fn clear_problem(&self, key: &str) {
+        self.show_error("");
+        if key == HIDDEN {
+            self.imp().hidden_problem.clear();
+        } else if let Some(row) = self.imp().rows.borrow().get(key) {
+            row.problem.clear();
+        }
+    }
+
+    /// Turns networking back on, as `button` asks; `problem` says why it failed.
+    pub(super) fn turn_on_networking(&self, button: &WaitButton, problem: &Problem) {
         let Some(nm) = self.imp().nm.borrow().clone() else {
             return;
         };
+        if button.is_waiting() {
+            return;
+        }
+        problem.clear();
+        button.begin();
         let weak = self.downgrade();
+        let (button, problem) = (button.clone(), problem.clone());
         glib::spawn_future_local(async move {
             let result = nm.set_networking_enabled(true).await;
-            if let Some(page) = weak.upgrade() {
-                page.show_error(&match result {
-                    Ok(()) => String::new(),
-                    Err(error) => trf(
-                        msg!("Couldn't turn networking on: {error}"),
-                        &[("error", &error.text().translated())],
-                    ),
-                });
-            }
             refresh(&weak, &nm).await;
+            button.finish(tr(msg!("Turn On")));
+            if let Err(error) = result {
+                let text = trf(
+                    msg!("Couldn't turn networking on: {error}"),
+                    &[("error", &error.text().translated())],
+                );
+                problem.say(&text.into());
+            }
         });
     }
+}
+
+/// Awaits `action`, during which `work` runs on the row with `key`, and reads the network again
+/// before the row shows that it is over. Our agent stays registered while something connects, so
+/// it can ask for a password again.
+async fn follow_work(
+    weak: &glib::WeakRef<NetworkPage>,
+    nm: &NetworkManager,
+    key: &str,
+    work: Work,
+    action: impl Future<Output = Result<(), String>>,
+) -> Result<(), String> {
+    let connects = work == Work::Connect;
+    if let (true, Some(page)) = (connects, weak.upgrade()) {
+        let pending = &page.imp().pending;
+        pending.set(pending.get() + 1);
+        page.update_agent();
+    }
+    set_running(weak, key, Some(work));
+    let result = action.await;
+    if let (true, Some(page)) = (connects, weak.upgrade()) {
+        let pending = &page.imp().pending;
+        pending.set(pending.get().saturating_sub(1));
+        page.update_agent();
+    }
+    refresh(weak, nm).await;
+    set_running(weak, key, None);
+    result
+}
+
+/// Ends what runs on `device`: a connection, or the way there.
+async fn stop(nm: &NetworkManager, device: &str) {
+    #[allow(
+        clippy::let_underscore_must_use,
+        reason = "it may have ended meanwhile, and the connection reports what came of it"
+    )]
+    let _ = nm.disconnect_device(device).await;
+}
+
+/// Connects or disconnects the cable or the VPN of the row with `key`, for its switch.
+pub(super) async fn switch_row(weak: glib::WeakRef<NetworkPage>, key: String, on: bool) -> Answer {
+    let found = weak.upgrade().and_then(|page| {
+        let nm = page.imp().nm.borrow().clone()?;
+        Some((nm, page.target(&key)?))
+    });
+    let Some((nm, target)) = found else {
+        return Err(tr(msg!("The connection is gone")).to_owned().into());
+    };
+    let work = if on { Work::Connect } else { Work::Disconnect };
+    let result = match target {
+        Target::Wired(device) => {
+            follow_work(&weak, &nm, &key, work, switch_cable(&nm, &device, on)).await
+        }
+        Target::Vpn(vpn, active) => {
+            let change = async {
+                match active {
+                    _ if on => nm.connect_vpn(&vpn.path).await.map_err(|error| {
+                        failed(msg!("Couldn't connect “{vpn}”: {error}"), &vpn.name, &error)
+                    }),
+                    Some(active) => nm.deactivate(&active.path).await.map_err(|error| {
+                        failed(
+                            msg!("Couldn't disconnect “{vpn}”: {error}"),
+                            &vpn.name,
+                            &error,
+                        )
+                    }),
+                    None => Ok(()),
+                }
+            };
+            follow_work(&weak, &nm, &key, work, change).await
+        }
+        Target::Network(..) | Target::Away(_) => Ok(()),
+    };
+    result.map_err(Into::into)
+}
+
+/// Connects the cable in `device` and waits until it is up, or disconnects it.
+async fn switch_cable(nm: &NetworkManager, device: &Device, on: bool) -> Result<(), String> {
+    if on {
+        let result = match nm.connect_device(&device.path).await {
+            Ok(active) => nm.wait_connected(&active, Some(&device.path)).await,
+            Err(error) => Err(error),
+        };
+        return result
+            .map_err(|error| failed(msg!("Couldn't connect the cable: {error}"), "", &error));
+    }
+    if !matches!(
+        device.state,
+        DeviceState::Connected | DeviceState::Connecting | DeviceState::NeedAuth
+    ) {
+        return Ok(());
+    }
+    nm.disconnect_device(&device.path)
+        .await
+        .map_err(|error| failed(msg!("Couldn't disconnect the cable: {error}"), "", &error))
+}
+
+/// Turns Wi-Fi on or off, for its switch.
+pub(super) async fn switch_wifi(weak: glib::WeakRef<NetworkPage>, on: bool) -> Answer {
+    let Some(nm) = weak
+        .upgrade()
+        .and_then(|page| page.imp().nm.borrow().clone())
+    else {
+        return Err(tr(msg!("The connection is gone")).to_owned().into());
+    };
+    let result = nm.set_wifi_enabled(on).await;
+    refresh(&weak, &nm).await;
+    result.map_err(|error| {
+        trf(
+            if on {
+                msg!("Couldn't turn Wi-Fi on: {error}")
+            } else {
+                msg!("Couldn't turn Wi-Fi off: {error}")
+            },
+            &[("error", &error.text().translated())],
+        )
+        .into()
+    })
 }
 
 /// Imports the file `name` at `path` with the plugin `importer` through `nm`, if the plugin is

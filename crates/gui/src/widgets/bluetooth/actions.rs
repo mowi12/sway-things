@@ -10,7 +10,7 @@ use sway_things_core::bluetooth::{Bluez, Device};
 
 use super::dialogs::Dialog;
 use super::{Action, BluetoothPage, dialogs, refresh, rename_spec, set_running};
-use crate::i18n::{msg, tr, trf};
+use crate::i18n::{msg, tr};
 
 impl BluetoothPage {
     /// The device at `path`, as last read.
@@ -43,7 +43,7 @@ impl BluetoothPage {
         self.run(action, path);
     }
 
-    /// Runs `action` on the device at `path`; a failure shows under the controls. Pairing goes on
+    /// Runs `action` on the device at `path`; a failure shows below its row. Pairing goes on
     /// to connect; forgetting asks first, renaming asks for the name.
     pub(super) fn run(&self, action: Action, path: &str) {
         let imp = self.imp();
@@ -64,6 +64,9 @@ impl BluetoothPage {
                 && !dialogs::confirm_forget(&device.name, window.as_ref()).await
             {
                 return;
+            }
+            if let Some(page) = weak.upgrade() {
+                page.clear_problem(&device.path);
             }
             let mut action = action;
             let result = loop {
@@ -96,10 +99,9 @@ impl BluetoothPage {
             };
             set_running(&weak, &device.path, None);
             if let Some(page) = weak.upgrade() {
-                page.show_error(&match result {
-                    Ok(()) => String::new(),
-                    Err(error) => action.failure(&device.name, &error),
-                });
+                if let Err(error) = result {
+                    page.say_problem(&device.path, action.failure(&device.name, &error));
+                }
             }
             refresh(&weak, &bluez).await;
         });
@@ -164,53 +166,18 @@ impl BluetoothPage {
                 glib::spawn_future_local(async move {
                     let result = bluez.set_adapter_alias(&path, &name).await;
                     if let Some(page) = weak.upgrade() {
-                        page.show_error(&match result {
-                            Ok(()) => String::new(),
-                            Err(error) => Action::Rename.failure(&old, &error),
-                        });
+                        let problem = page.imp().power.problem();
+                        match result {
+                            Ok(()) => problem.clear(),
+                            Err(error) => {
+                                problem.say(&Action::Rename.failure(&old, &error).into());
+                            }
+                        }
                     }
                     refresh(&weak, &bluez).await;
                 });
             },
         );
-    }
-
-    /// The handler of the "Visible to other devices" switch.
-    pub(super) fn visible_changed(&self, on: bool) -> glib::Propagation {
-        let imp = self.imp();
-        let adapter = imp.selected.borrow().clone().and_then(|path| {
-            let snapshot = imp.snapshot.borrow();
-            let discoverable = snapshot.as_ref()?.adapter(&path)?.discoverable;
-            Some((path, discoverable))
-        });
-        let (Some(bluez), Some((path, discoverable))) = (imp.bluez.borrow().clone(), adapter)
-        else {
-            return glib::Propagation::Proceed;
-        };
-        if discoverable == on {
-            return glib::Propagation::Proceed;
-        }
-        let weak = self.downgrade();
-        glib::spawn_future_local(async move {
-            let result = bluez.set_discoverable(&path, on).await;
-            if let Some(page) = weak.upgrade() {
-                page.show_error(&match result {
-                    Ok(()) => String::new(),
-                    Err(error) => trf(
-                        if on {
-                            msg!("Couldn't make the computer visible: {error}")
-                        } else {
-                            msg!("Couldn't hide the computer: {error}")
-                        },
-                        &[("error", &error.text().translated())],
-                    ),
-                });
-            }
-            // A refused change puts the switch back.
-            refresh(&weak, &bluez).await;
-        });
-        // The switch shows the new position; its state follows once BlueZ reports it.
-        glib::Propagation::Stop
     }
 
     /// Asks for a new name for `device` and sets it.
@@ -235,10 +202,10 @@ impl BluetoothPage {
                     let result = bluez.set_alias(&path, &name).await;
                     set_running(&weak, &path, None);
                     if let Some(page) = weak.upgrade() {
-                        page.show_error(&match result {
-                            Ok(()) => String::new(),
-                            Err(error) => Action::Rename.failure(&old, &error),
-                        });
+                        page.clear_problem(&path);
+                        if let Err(error) = result {
+                            page.say_problem(&path, Action::Rename.failure(&old, &error));
+                        }
                     }
                     refresh(&weak, &bluez).await;
                 });

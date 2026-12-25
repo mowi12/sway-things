@@ -11,10 +11,8 @@ Locking, turning the screens off and suspending after a while are on the [Lock S
 
 ```text
 POWER MODE
-Power mode
+Power mode                         [ Power Saver | Balanced | Performance ]
 Standard performance and power use
-  ●────────────────────────●────────────────────────●
-Power Saver               Balanced            Performance
 Save power on battery                                       [  ●]
 Lowers the power use by itself while the computer runs on battery
 Performance is reduced because the computer is on your lap
@@ -39,13 +37,11 @@ These are system settings, kept by logind. …
                                                             [Change…]
 ```
 
-- **Power mode:** a slider with a stop per profile the computer offers, from the least power on the left; it snaps to
-  the stops while dragged and switches when it lands on another one. The stops' names sit under it (the first at the
-  left edge, the last at the right), and the line above says what the profile at the slider does. A change made
-  elsewhere (a key, a bar, `powerprofilesctl`) shows within a moment. _Save power on battery_ shows only with
-  power-profiles-daemon 0.30 or later. Below the slider: why performance is reduced, and each app that holds a profile
-  (_com.example.Game keeps Performance on: Playing_). Without the daemon, a line says that switching needs
-  power-profiles-daemon or tuned-ppd; the slider comes once it starts.
+- **Power mode:** the profiles the computer offers side by side, from the least power on the left. The line below the
+  title says what the picked one does. A change made elsewhere (a key, a bar, `powerprofilesctl`) shows within a moment.
+  _Save power on battery_ shows only with power-profiles-daemon 0.30 or later. Below the section: why performance is
+  reduced, and each app that holds a profile (_com.example.Game keeps Performance on: Playing_). Without the daemon, a
+  line says that switching needs power-profiles-daemon or tuned-ppd; the profiles come once it starts.
 - **Battery:** a section per battery of the computer (named by maker and model when there are several): the charge with
   the state and the time left or until full, the health (capacity against the design, the charge cycles, the technology;
   each only where the battery reports it), and the charge limit where the firmware has one, with its limits. On a
@@ -56,8 +52,8 @@ These are system settings, kept by logind. …
 - **Change…** (where the kernel has thresholds) opens a dialog with _Stop charging at_ and _Start charging again below_.
   Sway Things can't write the system's limits, so it shows the command that does, to copy: it writes
   `/etc/tmpfiles.d/sway-things-battery.conf` and applies it, now and at every start. Another file that sets the limit
-  too is named with a warning; _Remove Limit_ (once that file exists) gives the command that removes it. The page reads
-  the limit again when the dialog closes.
+  too is named with a warning; _Remove the limit_ (once that file exists) gives the command that removes it. The page
+  reads the limit again when the dialog closes.
 - **Lid and Power Button** (after Battery; hidden without logind): what logind does _When the Lid Closes_, _On battery_,
   _Plugged in_ (_Suspend (as on battery)_ while nothing is set for it) and _With another display on_, and _When the
   Power Button Is Pressed_ and when it is _Held down_, in words, read only. A note says these are the system's settings.
@@ -67,8 +63,8 @@ These are system settings, kept by logind. …
   logind does now stays a choice). Sway Things can't write the system's settings, so it shows the command that does, to
   copy: it writes `/etc/systemd/logind.conf.d/90-sway-things.conf` and has logind read it at once, keeping the session.
   Picking _Lock the screen_ while _Lock and Turn Off_ on the Lock Screen page is off says that nothing would lock then.
-  _Remove Drop-in_ (once that file exists) gives the command that removes it. The section reads logind again when the
-  dialog closes and when the page comes back.
+  _Remove the drop-in_ (once that file exists) gives the command that removes it. The section reads logind again when
+  the dialog closes and when the page comes back.
 - **A refused change** (polkit, in a session that isn't the active one) shows its reason under the section, and the
   controls go back to what the daemon has.
 - From a key or a bar module: `sway-things power-profile set power-saver`; no key is bound by default.
@@ -173,7 +169,7 @@ date, time and NTP.
   answered a change, the switch keeps its new position and the section's controls are insensitive.
 - **Date & time:** the date and time in the system's zone, in the user's formats, updated every second while the page is
   on screen, and _Set…_ while automatic time is off (the tooltip says to turn it off first otherwise): a dialog with a
-  calendar, the hour and the minute, starting at now, with _Set_ and _Cancel_.
+  calendar with ways to jump to a month or a year, the hour and the minute, starting at now, with _Set_ and _Cancel_.
 - **Password:** every change goes through polkit, whose agent asks for an administrator's password. When polkit refuses,
   the section says why (no agent may be running: start one with sway) and shows the `timedatectl` command that does the
   same in a terminal, with _Copy_.

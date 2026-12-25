@@ -223,7 +223,7 @@ fn check_switch_place() -> Outcome {
     let scroller = page_scroller(&window)?;
     // The volume keys go: their rows above the switch go with them, the switch stays in place.
     let volume = row(&window, "shortcuts.media.volume")?;
-    let switch = find::<gtk::Switch>(volume.upcast_ref())
+    let switch = find::<Switch>(volume.upcast_ref())
         .ok_or_else(|| "  the volume keys have no switch".to_owned())?;
     // Low on screen: the page gets shorter below the switch too, so higher up, the page would
     // end before the switch is back in place, and the check would only see GTK keep the page at

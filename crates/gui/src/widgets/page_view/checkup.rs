@@ -34,6 +34,7 @@ use crate::style;
 use crate::widgets::Services;
 use crate::widgets::list::list_row;
 use crate::widgets::message;
+use sway_things_ui::Busy;
 
 /// The label of the button that copies the report.
 const COPY_REPORT: Msg = msg!("Copy Report");
@@ -49,7 +50,7 @@ struct Ui {
     services: Services,
     list: glib::WeakRef<gtk::ListBox>,
     icon: gtk::Image,
-    spinner: gtk::Spinner,
+    busy: Busy,
     summary: gtk::Label,
     again: gtk::Button,
     /// The rows of the last run, between the summary and _Reload sway_.
@@ -78,8 +79,8 @@ pub(super) fn checkup_section(model: &Model, body: &gtk::Box, services: &Service
     list.update_property(&[gtk::accessible::Property::Label(tr(title))]);
 
     let icon = message::icon(message::Kind::Plain);
-    let spinner = gtk::Spinner::new();
-    spinner.set_valign(gtk::Align::Center);
+    let busy = Busy::default();
+    busy.set_valign(gtk::Align::Center);
     let summary = gtk::Label::new(None);
     summary.set_hexpand(true);
     crate::widgets::text::wrap(&summary);
@@ -88,7 +89,7 @@ pub(super) fn checkup_section(model: &Model, body: &gtk::Box, services: &Service
     again.set_valign(gtk::Align::Center);
     let top = gtk::Box::new(gtk::Orientation::Horizontal, 12);
     top.append(&icon);
-    top.append(&spinner);
+    top.append(&busy);
     top.append(&summary);
     top.append(&again);
     list.append(&list_row(&top));
@@ -111,7 +112,7 @@ pub(super) fn checkup_section(model: &Model, body: &gtk::Box, services: &Service
         services: services.clone(),
         list: weak_list,
         icon,
-        spinner,
+        busy,
         summary,
         again,
         rows: RefCell::new(Vec::new()),
@@ -254,8 +255,7 @@ impl Ui {
         self.again.set_sensitive(false);
         self.copy.set_sensitive(false);
         self.icon.set_visible(false);
-        self.spinner.set_visible(true);
-        self.spinner.start();
+        self.busy.set_visible(true);
         self.summary.set_text(tr(msg!("Checking…")));
     }
 
@@ -263,8 +263,7 @@ impl Ui {
     fn show(self: &Rc<Self>, done: &Done<'_>) {
         self.running.set(false);
         self.again.set_sensitive(true);
-        self.spinner.stop();
-        self.spinner.set_visible(false);
+        self.busy.set_visible(false);
         message::set_icon(&self.icon, severity_kind(done.diagnosis.severity()));
         self.icon.set_visible(true);
         let summary = report::plain(&[report::summary(done.diagnosis)]);
