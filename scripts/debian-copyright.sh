@@ -66,6 +66,7 @@ text_source() {
     MIT) echo LICENSE-MIT license-mit only:LICENSE ;;
     Unicode-3.0) echo LICENSE-UNICODE ;;
     Unlicense) echo UNLICENSE ;;
+    Zlib) echo LICENSE-ZLIB ;;
     *) echo only:LICENSE ;;
   esac
 }
