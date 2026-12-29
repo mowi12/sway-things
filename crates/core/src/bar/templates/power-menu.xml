@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+SPDX-FileCopyrightText: 2026 Sway Things contributors
+SPDX-License-Identifier: GPL-3.0-or-later
+# Sway Things template: the menu of a waybar module. It is yours once copied; waybar reads it.
+
+What each entry runs is in the module's "menu-actions", by the entry's id.
+-->
+<interface>
+  <object class="GtkMenu" id="menu">
+    <property name="name">power-menu</property>
+    <child>
+      <object class="GtkMenuItem" id="lock">
+        <property name="label">Lock</property>
+      </object>
+    </child>
+    <child>
+      <object class="GtkMenuItem" id="suspend">
+        <property name="label">Suspend</property>
+      </object>
+    </child>
+    <child>
+      <object class="GtkSeparatorMenuItem" id="separator" />
+    </child>
+    <child>
+      <object class="GtkMenuItem" id="log-out">
+        <property name="label">Log Out</property>
+      </object>
+    </child>
+    <child>
+      <object class="GtkMenuItem" id="restart">
+        <property name="label">Restart</property>
+      </object>
+    </child>
+    <child>
+      <object class="GtkMenuItem" id="shut-down">
+        <property name="label">Shut Down</property>
+      </object>
+    </child>
+  </object>
+</interface>

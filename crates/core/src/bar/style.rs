@@ -670,6 +670,7 @@ pub fn generated(
     css.push_str(&button_rules(look, inner));
     css.push_str(&state_rules(look));
     css.push_str(&pomodoro_rules(look));
+    css.push_str(&power_menu_rules(look));
     for (agent, url) in logos {
         let id: String = agent.chars().filter(char::is_ascii_alphanumeric).collect();
         if id.is_empty() {
@@ -806,6 +807,35 @@ fn state_rules(look: &Look) -> String {
         warning = css_color(warning, 1.0),
         critical = css_color(critical, 1.0),
         on_critical = css_color(text_on(critical, text), 1.0),
+    );
+    css
+}
+
+/// The menu of the power button (the template's `#power-menu`), in the look's colors. The menus
+/// of apps in the tray stay as the theme draws them.
+fn power_menu_rules(look: &Look) -> String {
+    let Colors {
+        background,
+        text,
+        focused,
+        ..
+    } = look.colors;
+    let mut css = String::new();
+    push!(
+        css,
+        "#power-menu {{\n    background-color: {back};\n    background-image: none;\n    \
+         border: 1px solid {edge};\n    padding: 4px;\n}}\n\n\
+         #power-menu menuitem {{\n    background-image: none;\n    color: {text};\n    \
+         padding: 6px 12px;\n    border-radius: {radius}px;\n}}\n\n\
+         #power-menu menuitem:hover {{\n    background-color: {focused};\n    \
+         color: {on_focused};\n}}\n\n\
+         #power-menu separator {{\n    background-color: {edge};\n    margin: 4px 0;\n}}\n\n",
+        back = css_color(background, 1.0),
+        edge = css_color(text, 0.2),
+        text = css_color(text, 1.0),
+        radius = look.radius.clamp(0, 8),
+        focused = css_color(focused, 1.0),
+        on_focused = css_color(text_on(focused, text), 1.0),
     );
     css
 }

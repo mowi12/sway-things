@@ -381,7 +381,7 @@ include.
 - [ ] 🟡 Keep-or-revert after a change of the bar (15 s), and a history of the last applied bars
 - [ ] 🟡 Export and import of the bar as one file, also from the command line
 - [ ] 🟡 Thresholds with colored zones for CPU, memory, temperature and disk; a state simulator under the preview
-- [ ] 🟡 More items: microphone, media player filter, notifications (swaync, mako), power menu, privacy indicators
+- [x] 🟡 More items: microphone, media player filter, notifications (swaync, mako), power menu, privacy indicators
 - [x] 🟢 Lanes named Start / End and mirrored for right-to-left languages
 - [x] 🟢 Warning when an icon font (Nerd Font, Font Awesome) is missing
 - **Maybe:** 🟡 multiple bars

@@ -1603,7 +1603,7 @@ msgid "Power menu"
 msgstr ""
 
 #: crates/core/src/bar/templates.rs
-msgid "Lock, suspend, log out, restart or shut down, asked first with swaynag"
+msgid "A menu to lock, suspend, log out, restart or shut down"
 msgstr ""
 
 #: crates/core/src/bar/templates.rs

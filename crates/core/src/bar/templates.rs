@@ -60,7 +60,9 @@ pub struct Template {
     pub needs: &'static [&'static str],
     /// The script: its file name and text, if it has one.
     pub script: Option<(&'static str, &'static str)>,
-    /// The module definition as JSON; `$SCRIPT` stands for the script's path, quoted for a
+    /// The menu it opens, for waybar's `menu-file`: its file name and text, if it has one.
+    pub menu: Option<(&'static str, &'static str)>,
+    /// The module definition as JSON; `$MENU` stands for the menu's path, `$SCRIPT` stands for the script's path, quoted for a
     /// shell, and for a template with [`Template::parts`], `$MAIN` and `$OTHER` for the agents,
     /// the main one first ([`Template::chooses_main`]).
     pub module: &'static str,
@@ -98,6 +100,7 @@ const MAKO_NOTIFICATIONS: Template = Template {
     group: Group::General,
     needs: &["makoctl"],
     script: Some(NOTIFICATIONS),
+    menu: None,
     module: r#"{"exec": "$SCRIPT mako", "return-type": "json", "interval": 5, "signal": 8,
         "format": "{icon}{}", "format-icons": {"default": "🔔", "dnd-notification": "🔕",
         "dnd-none": "🔕"}, "on-click": "$SCRIPT toggle"}"#,
@@ -121,6 +124,7 @@ pub const TEMPLATES: &[Template] = &[
         group: Group::General,
         needs: &[],
         script: Some(("pomodoro.sh", include_str!("templates/pomodoro.sh"))),
+        menu: None,
         module: r#"{"exec": "$SCRIPT", "return-type": "json", "interval": 1, "signal": 10,
             "tooltip": true,
             "on-click": "$SCRIPT toggle", "on-click-right": "$SCRIPT reset",
@@ -137,6 +141,7 @@ pub const TEMPLATES: &[Template] = &[
         group: Group::General,
         needs: &["fuser"],
         script: Some(("camera.sh", include_str!("templates/camera.sh"))),
+        menu: None,
         module: r#"{"exec": "$SCRIPT", "return-type": "json", "interval": 3}"#,
         name: None,
         parts: &[],
@@ -154,6 +159,7 @@ pub const TEMPLATES: &[Template] = &[
         script: None,
         // Waybar's own scrolling and `.muted` are the output's, so both are set here and in the
         // stylesheet.
+        menu: None,
         module: r#"{"format": "{format_source}", "format-source": "{volume}% \uf130",
             "format-source-muted": "\uf131", "tooltip-format": "{source_desc}",
             "on-click": "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle",
@@ -170,6 +176,7 @@ pub const TEMPLATES: &[Template] = &[
         group: Group::General,
         needs: &[],
         script: Some(("updates.sh", include_str!("templates/updates.sh"))),
+        menu: None,
         module: r#"{"exec": "$SCRIPT", "return-type": "json", "interval": 1800}"#,
         name: None,
         parts: &[],
@@ -187,6 +194,7 @@ pub const TEMPLATES: &[Template] = &[
             "battery-notify.sh",
             include_str!("templates/battery-notify.sh"),
         )),
+        menu: None,
         module: r#"{"exec": "$SCRIPT", "return-type": "json", "interval": 60}"#,
         name: None,
         parts: &[],
@@ -199,6 +207,7 @@ pub const TEMPLATES: &[Template] = &[
         group: Group::General,
         needs: &["nmcli"],
         script: Some(("vpn.sh", include_str!("templates/vpn.sh"))),
+        menu: None,
         module: r#"{"exec": "$SCRIPT", "return-type": "json", "interval": 30,
             "on-click": "nm-connection-editor"}"#,
         name: None,
@@ -214,6 +223,7 @@ pub const TEMPLATES: &[Template] = &[
         group: Group::General,
         needs: &[],
         script: Some(("system-load.sh", include_str!("templates/system-load.sh"))),
+        menu: None,
         module: r#"{"exec": "$SCRIPT", "return-type": "json", "interval": 5}"#,
         name: None,
         parts: &[],
@@ -222,12 +232,15 @@ pub const TEMPLATES: &[Template] = &[
     Template {
         id: "power",
         title: msg!("Power menu"),
-        description: msg!("Lock, suspend, log out, restart or shut down, asked first with swaynag"),
+        description: msg!("A menu to lock, suspend, log out, restart or shut down"),
         group: Group::General,
-        needs: &["swaynag"],
+        needs: &[],
         script: None,
-        module: r#"{"format": "⏻", "tooltip-format": "Power",
-            "on-click": "swaynag -t warning -m 'Power' -Z 'Lock' 'loginctl lock-session' -Z 'Suspend' 'systemctl suspend' -Z 'Log out' 'swaymsg exit' -Z 'Restart' 'systemctl reboot' -Z 'Shut down' 'systemctl poweroff'"}"#,
+        menu: Some(("power-menu.xml", include_str!("templates/power-menu.xml"))),
+        module: r#"{"format": "⏻", "tooltip-format": "Power", "menu": "on-click",
+            "menu-file": "$MENU", "menu-actions": {"lock": "loginctl lock-session",
+            "suspend": "systemctl suspend", "log-out": "swaymsg exit",
+            "restart": "systemctl reboot", "shut-down": "systemctl poweroff"}}"#,
         name: None,
         parts: &[],
         network: None,
@@ -242,6 +255,7 @@ pub const TEMPLATES: &[Template] = &[
         group: Group::General,
         needs: &["swaync-client"],
         script: Some(NOTIFICATIONS),
+        menu: None,
         module: r#"{"exec": "$SCRIPT swaync", "return-type": "json", "escape": true,
             "format": "{icon}{}", "format-icons": {"default": "🔔", "dnd-notification": "🔕",
             "dnd-none": "🔕", "inhibited-notification": "🔕", "inhibited-none": "🔕",
@@ -263,6 +277,7 @@ pub const TEMPLATES: &[Template] = &[
         group: Group::AgentUsage,
         needs: &["curl", "jq"],
         script: Some(AI_USAGE),
+        menu: None,
         module: r#"{"orientation": "inherit",
             "modules": ["group/ai-usage-head", "custom/ai-detail#$OTHER",
                 "custom/ai-detail#$MAIN"],
@@ -317,6 +332,7 @@ pub const TEMPLATES: &[Template] = &[
         group: Group::AgentUsage,
         needs: &["curl", "jq"],
         script: Some(AI_USAGE),
+        menu: None,
         module: r#"{"exec": "$SCRIPT show claude", "return-type": "json", "interval": 60,
             "signal": 9, "tooltip": true, "on-click": "$SCRIPT refresh claude",
             "on-click-right": "$SCRIPT open claude"}"#,
@@ -338,6 +354,7 @@ pub const TEMPLATES: &[Template] = &[
         group: Group::AgentUsage,
         needs: &["curl", "jq"],
         script: Some(AI_USAGE),
+        menu: None,
         module: r#"{"exec": "$SCRIPT show codex", "return-type": "json", "interval": 60,
             "signal": 9, "tooltip": true, "on-click": "$SCRIPT refresh codex",
             "on-click-right": "$SCRIPT open codex"}"#,
@@ -387,6 +404,7 @@ impl Template {
         match self.id {
             "microphone" => "audio-input-microphone-symbolic",
             "notifications" => "preferences-system-notifications-symbolic",
+            "power" => "system-shutdown-symbolic",
             _ => "utilities-terminal-symbolic",
         }
     }
@@ -413,6 +431,11 @@ impl Template {
         self.script.map(|(name, _)| files.scripts().join(name))
     }
 
+    /// Where its menu goes among `files`, if it has one: next to the scripts.
+    pub fn menu_path(&self, files: &WaybarFiles) -> Option<PathBuf> {
+        self.menu.map(|(name, _)| files.scripts().join(name))
+    }
+
     /// Its module definition with the script at its place among `files`.
     pub fn definition(&self, files: &WaybarFiles) -> Map<String, Value> {
         self.definitions(files, AGENTS[0])
@@ -433,6 +456,11 @@ impl Template {
             .script_path(files)
             .map(|path| crate::shell::path(&path))
             .unwrap_or_default();
+        // Waybar expands it as a shell does words, so it is quoted like a script's.
+        let menu = self
+            .menu_path(files)
+            .map(|path| crate::shell::path(&path))
+            .unwrap_or_default();
         let main = AGENTS
             .iter()
             .copied()
@@ -445,6 +473,7 @@ impl Template {
             .unwrap_or("");
         let fill = |text: &str, script: &str| {
             text.replace("$SCRIPT", script)
+                .replace("$MENU", &menu)
                 .replace("$PANEL", PANEL_LINE)
                 .replace("$MAIN", main)
                 .replace("$OTHER", other)
@@ -505,7 +534,7 @@ impl Template {
             .collect()
     }
 
-    /// Copies its script to `files` (executable). A copy that is there is replaced only while it
+    /// Copies its script (executable) and its menu to `files`. A copy that is there is replaced only while it
     /// is exactly one Sway Things shipped (this version or an older one, by its SHA-256 in
     /// [`SHIPPED`]); one the user changed stays as it is, and so does any other file there.
     ///
@@ -521,14 +550,25 @@ impl Template {
         files: &WaybarFiles,
         _access: &crate::include::WriteAccess,
     ) -> Result<Installed, BarError> {
-        let (Some((name, text)), Some(path)) = (self.script, self.script_path(files)) else {
-            return Ok(Installed::NoScript);
-        };
-        install_script(&path, name, text)
+        let mut done = Installed::NoScript;
+        for (file, path, mode) in [
+            (self.menu, self.menu_path(files), 0o644),
+            (self.script, self.script_path(files), 0o755),
+        ] {
+            let (Some((name, text)), Some(path)) = (file, path) else {
+                continue;
+            };
+            let installed = install_file(&path, name, text, mode)?;
+            // One the user changed is what the page tells of.
+            if !matches!(done, Installed::Kept(_)) {
+                done = installed;
+            }
+        }
+        Ok(done)
     }
 }
 
-/// The SHA-256 of every version of a template's script that Sway Things shipped before this
+/// The SHA-256 of every version of a template's script or menu that Sway Things shipped before this
 /// one, by file name. A copy with one of them is replaced by the version of now; the version of
 /// now needs no entry. Add the hash of a script here when it changes after a release.
 pub const SHIPPED: &[(&str, &str)] = &[];
@@ -536,7 +576,7 @@ pub const SHIPPED: &[(&str, &str)] = &[];
 /// What [`Template::install`] did.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Installed {
-    /// The template has no script.
+    /// The template has neither a script nor a menu.
     NoScript,
     /// The script was copied (or a copy of an older version replaced).
     Written,
@@ -558,13 +598,13 @@ fn sha256(bytes: &[u8]) -> String {
         })
 }
 
-/// Writes `text` (the script `name`) to `path` with the executable bits, unless a file there
-/// isn't a version Sway Things shipped.
+/// Writes `text` (the script or menu `name`) to `path` with the permissions `mode`, unless a
+/// file there isn't a version Sway Things shipped.
 ///
 /// # Blocking
 ///
 /// Writes the script, synced to the disk.
-fn install_script(path: &Path, name: &str, text: &str) -> Result<Installed, BarError> {
+fn install_file(path: &Path, name: &str, text: &str, mode: u32) -> Result<Installed, BarError> {
     use std::os::unix::fs::PermissionsExt as _;
     let io = |error: std::io::Error| BarError::Io(path.to_owned(), error.to_string());
     match std::fs::read(path) {
@@ -582,7 +622,7 @@ fn install_script(path: &Path, name: &str, text: &str) -> Result<Installed, BarE
         Err(error) => return Err(io(error)),
     }
     crate::atomic::write(path, text).map_err(io)?;
-    std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o755)).map_err(io)?;
+    std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode)).map_err(io)?;
     Ok(Installed::Written)
 }
 
@@ -865,6 +905,43 @@ mod tests {
     }
 
     #[test]
+    fn every_entry_of_the_power_menu_runs_one_command() {
+        let files = WaybarFiles {
+            dir: PathBuf::from("/x/sway things/waybar"),
+        };
+        let power = find("power").unwrap();
+        let definition = power.definition(&files);
+        assert_eq!(
+            definition["menu-file"],
+            "'/x/sway things/waybar/scripts/power-menu.xml'"
+        );
+        let (_, menu) = power.menu.unwrap();
+        assert!(menu.contains(MARKER));
+        assert!(menu.contains(concat!("SPDX-License-", "Identifier: GPL-3.0-or-later")));
+        let document = roxmltree::Document::parse(menu).unwrap();
+        let mut entries: Vec<&str> = document
+            .descendants()
+            .filter(|node| node.attribute("class") == Some("GtkMenuItem"))
+            .filter_map(|node| node.attribute("id"))
+            .collect();
+        entries.sort_unstable();
+        let actions = definition["menu-actions"].as_object().unwrap();
+        let mut ids: Vec<&str> = actions.keys().map(String::as_str).collect();
+        ids.sort_unstable();
+        assert_eq!(ids, entries);
+        // Words only: nothing for a shell to read.
+        for command in actions.values() {
+            let command = command.as_str().unwrap();
+            assert!(
+                command
+                    .chars()
+                    .all(|char| char.is_ascii_lowercase() || " -".contains(char)),
+                "{command}"
+            );
+        }
+    }
+
+    #[test]
     fn a_template_shows_what_is_known_without_running_it() {
         let shows = |id: &str| find(id).unwrap().shows((0, 0, 0));
         assert!(shows("microphone").unwrap().starts_with("64%"));
@@ -989,8 +1066,21 @@ mod tests {
             Ok(Installed::Kept(path.clone()))
         );
         assert_eq!(
-            find("power").unwrap().install(&files, &access),
+            find("microphone").unwrap().install(&files, &access),
             Ok(Installed::NoScript)
+        );
+        // A menu is only read, and an edited one stays as well.
+        let power = find("power").unwrap();
+        assert_eq!(power.install(&files, &access), Ok(Installed::Written));
+        let menu = power.menu_path(&files).unwrap();
+        assert_eq!(
+            std::fs::metadata(&menu).unwrap().permissions().mode() & 0o777,
+            0o644
+        );
+        std::fs::write(&menu, "<interface/>").unwrap();
+        assert_eq!(
+            power.install(&files, &access),
+            Ok(Installed::Kept(menu.clone()))
         );
         assert_eq!(
             sha256(b"abc"),
