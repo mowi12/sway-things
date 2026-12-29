@@ -30,6 +30,7 @@ pub mod import;
 pub mod jsonc;
 pub mod modules;
 pub mod preview;
+pub mod privacy;
 pub mod process;
 pub mod script;
 mod session;

@@ -13458,6 +13458,18 @@ msgid "Open on a click instead of on hover"
 msgstr ""
 
 #: crates/gui/src/widgets/bar/dialog.rs
+msgid "Show when the screen is shared"
+msgstr ""
+
+#: crates/gui/src/widgets/bar/dialog.rs
+msgid "Show when the microphone records"
+msgstr ""
+
+#: crates/gui/src/widgets/bar/dialog.rs
+msgid "Show when an app plays sound"
+msgstr ""
+
+#: crates/gui/src/widgets/bar/dialog.rs
 msgid "waybar's default"
 msgstr ""
 

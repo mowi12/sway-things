@@ -254,11 +254,12 @@ ADVANCED your own stylesheet, swaybar's status command, the files Sway Things wr
   with the time now (_14:32_, _2:32 PM_, _14:32:05_, _Sat 21 Nov 14:32_, …; seconds update every second), what the
   battery, volume, network and keyboard layout show, the battery's _Warn below_ and _Critical below_, the workspaces of
   every display and switching with the scroll wheel, the window title's length and icon, the tray's sizes, the one media
-  player to show and the players to ignore; for other items the format with what it shows and how often it updates.
-  _Advanced: every option_ (collapsed where there are basic rows) has a field per option the catalog knows, with the
-  option's real name, format strings with _Shows as_, numbers checked against their range, choices with waybar's default
-  first, and the rest of its options as JSON, kept as they are. The basic rows fill in the advanced fields; _Save_
-  stores it, _Reset to Default_ goes back to waybar's default definition.
+  player to show and the players to ignore, what the privacy item watches (the screen, the microphone, apps that play
+  sound; the last one stays on, because waybar goes back to its default without any); for other items the format with
+  what it shows and how often it updates. _Advanced: every option_ (collapsed where there are basic rows) has a field
+  per option the catalog knows, with the option's real name, format strings with _Shows as_, numbers checked against
+  their range, choices with waybar's default first, and the rest of its options as JSON, kept as they are. The basic
+  rows fill in the advanced fields; _Save_ stores it, _Reset to Default_ goes back to waybar's default definition.
 - **Your own command:** a name, the program (typed, or _Choose…_ a file) and its arguments, one per line; how it runs
   (_Every few seconds_ with what it costs, _Runs 60 times a minute_; _Once, printing a line per update_; _When it gets a
   signal_, with the `pkill -RTMIN+n waybar` that triggers it) and whether it prints plain text or JSON. Sway Things

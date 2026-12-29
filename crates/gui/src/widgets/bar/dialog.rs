@@ -6,7 +6,7 @@
 //! - **Basic**: a few rows in plain words, for the items most bars have: the clock's format as
 //!   examples with the time now, what the battery, volume and network show, the battery's
 //!   warning levels, the workspaces of every display, the window title's length, the media
-//!   players; for a command of the user's, the program, its arguments, how often it runs and a test run ([`script`]);
+//!   players, what the privacy item watches; for a command of the user's, the program, its arguments, how often it runs and a test run ([`script`]);
 //!   else the format with what it shows.
 //! - **Advanced** (folded): every option the catalog knows as a field (format strings with
 //!   what they show, numbers checked against their range, choices with waybar's default first),
@@ -26,6 +26,7 @@ use serde_json::{Map, Number, Value as Json};
 use sway_things_core::bar::catalog::{self, Kind, Opt};
 use sway_things_core::bar::groups::{self, Drawer};
 use sway_things_core::bar::is_module_name;
+use sway_things_core::bar::privacy::{self, Watched};
 use sway_things_ui::Folding;
 use sway_things_ui::{Radio, Switch};
 
@@ -439,6 +440,7 @@ fn basic(content: &gtk::Box, form: &Rc<Form>, name: &str) -> bool {
                 msg!("firefox, chromium"),
             ),
         ],
+        "privacy" => privacy_rows(form),
         "custom" => {
             script::basic(content, form);
             return true;
@@ -788,6 +790,58 @@ fn typed(form: &Rc<Form>, key: &'static str, title: Msg, hint: Msg) -> gtk::Widg
         }
     });
     line(tr(title), &crate::widgets::fields::framed(&entry))
+}
+
+/// A switch per thing the privacy item shows while an app uses it. The last one on can't be
+/// switched off: waybar would go back to its default.
+fn privacy_rows(form: &Rc<Form>) -> Vec<gtk::Widget> {
+    const OPTION: &str = "modules";
+    let switches = Watched::ALL.map(|watched| (watched, Switch::new()));
+    let show = {
+        let switches = switches
+            .each_ref()
+            .map(|(watched, switch)| (*watched, switch.downgrade()));
+        move |form: &Form| {
+            let list = form.other(OPTION);
+            for (watched, switch) in &switches {
+                let Some(switch) = switch.upgrade() else {
+                    continue;
+                };
+                let on = privacy::watches(list.as_ref(), *watched);
+                switch.set_state(on);
+                let only = on && privacy::with(list.as_ref(), *watched, false).is_none();
+                switch.set_sensitive(!only);
+            }
+        }
+    };
+    show(form);
+    for (watched, switch) in &switches {
+        let watched = *watched;
+        let weak = Rc::downgrade(form);
+        let show = show.clone();
+        switch.connect_active_notify(move |switch| {
+            let Some(form) = weak.upgrade() else { return };
+            let list = form.other(OPTION);
+            if privacy::watches(list.as_ref(), watched) == switch.active() {
+                return;
+            }
+            if let Some(list) = privacy::with(list.as_ref(), watched, switch.active()) {
+                form.set_other(OPTION, Some(list));
+            }
+            show(&form);
+        });
+    }
+    switches
+        .iter()
+        .map(|(watched, switch)| {
+            let title = match watched {
+                Watched::Screen => msg!("Show when the screen is shared"),
+                Watched::Microphone => msg!("Show when the microphone records"),
+                Watched::Playback => msg!("Show when an app plays sound"),
+            };
+            line(tr(title), switch)
+        })
+        .collect()
 }
 
 /// The format of an item in a field, with what it shows below it.
