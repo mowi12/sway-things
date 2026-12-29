@@ -7,6 +7,7 @@ mod accessibility;
 pub(crate) mod app_opacity;
 pub(crate) mod app_picker;
 mod apps;
+mod automatic_style;
 pub(crate) mod banners;
 mod bar;
 pub(crate) mod beneath;

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-29 23:45+0100\n"
+"POT-Creation-Date: 2026-12-29 23:48+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -13138,6 +13138,48 @@ msgstr ""
 msgid ""
 "Nothing starts them in this session. Install dex, or use a systemd user "
 "session, to have them started."
+msgstr ""
+
+#. TRANSLATORS: The style of the apps now, and the time it turns, such as 20:00.
+#: crates/gui/src/widgets/automatic_style.rs
+#, rust-format
+msgid "Light until {time}"
+msgstr ""
+
+#. TRANSLATORS: The style of the apps now, and the time it turns, such as 07:00.
+#: crates/gui/src/widgets/automatic_style.rs
+#, rust-format
+msgid "Dark until {time}"
+msgstr ""
+
+#: crates/gui/src/widgets/automatic_style.rs
+#, rust-format
+msgid "Light until sunset at {time}"
+msgstr ""
+
+#: crates/gui/src/widgets/automatic_style.rs
+#, rust-format
+msgid "Dark until sunrise at {time}"
+msgstr ""
+
+#: crates/gui/src/widgets/automatic_style.rs
+msgid "Light all day, because the sun doesn’t set"
+msgstr ""
+
+#: crates/gui/src/widgets/automatic_style.rs
+msgid "Dark all day, because the sun doesn’t rise"
+msgstr ""
+
+#: crates/gui/src/widgets/automatic_style.rs
+msgid ""
+"darkman runs and turns the style itself, so this schedule waits. Stop "
+"darkman to use it."
+msgstr ""
+
+#: crates/gui/src/widgets/automatic_style.rs
+msgid ""
+"There is no systemd user session to turn the style at that time. It turns "
+"when sway starts or reloads."
 msgstr ""
 
 #: crates/gui/src/widgets/bar/backend.rs

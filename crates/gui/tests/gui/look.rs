@@ -15,6 +15,10 @@ pub(crate) fn check_look() -> Vec<(String, Outcome)> {
             check_look_font(),
         ),
         (
+            "look: the automatic style shows its schedule and until when it stays".to_owned(),
+            check_look_automatic(),
+        ),
+        (
             "look: a value GSettings refuses shows under its row".to_owned(),
             check_look_refused(),
         ),
@@ -38,6 +42,64 @@ impl GSettingsStore for NoSchema {
     fn check(&self, key: GSettingsKey, _: &Value) -> Result<(), GSettingsError> {
         Err(GSettingsError::NoSchema { key })
     }
+}
+
+/// The rows of the automatic style show only with it, in place of the one GTK theme, and the note
+/// below it says until when it stays, or what is wrong with the times.
+pub(crate) fn check_look_automatic() -> Outcome {
+    const ITS_OWN: [&str; 5] = [
+        "look.schedule",
+        "look.dark_from",
+        "look.dark_to",
+        "look.gtk_theme_light",
+        "look.gtk_theme_dark",
+    ];
+    let stored = "version = 1\n\n[look]\nstyle = \"auto\"\nschedule = \"times\"\n";
+    let fixture = fixture(SWAY, stored, USERS, true)?;
+    let window = open(&fixture, Page::AppsLookFeel)?;
+    let shows = |key: &str| row(&window, key).is_ok_and(|row| row.is_mapped());
+    let said = || {
+        let content = window.content();
+        content.map_or_else(Vec::new, |content| {
+            all::<gtk::Label>(&content)
+                .iter()
+                .filter(|label| label.is_mapped())
+                .map(|label| label.text().to_string())
+                .collect()
+        })
+    };
+    let until = |text: &String| text == "Dark until 07:00" || text == "Light until 20:00";
+    let ready = run_until(Duration::from_secs(5), || {
+        ITS_OWN.iter().all(|key| shows(key)) && said().iter().any(until)
+    });
+    ensure(ready, &format!("the page says {:?}", said()))?;
+    ensure(!shows("look.gtk_theme"), "the one GTK theme shows too")?;
+    let theme = row(&window, "look.gtk_theme_dark")?;
+    ensure(theme.dropdown().is_some(), "the dark theme is no drop-down")?;
+
+    let set = |key: &'static str, value: Value| {
+        fixture.model.set(key, None, value);
+        wait_for_model(&fixture.model)
+    };
+    set("look.dark_to", Value::Text("20:00".to_owned()))?;
+    let wrong = run_until(Duration::from_secs(5), || {
+        said()
+            .iter()
+            .any(|text| text.contains("Set two different times"))
+    });
+    ensure(wrong, "two equal times aren't a problem")?;
+
+    set("look.style", Value::Choice("prefer-light".to_owned()))?;
+    let gone = run_until(Duration::from_secs(5), || {
+        !ITS_OWN.iter().any(|key| shows(key)) && shows("look.gtk_theme")
+    });
+    ensure(gone, "the schedule still shows with the light style")?;
+    ensure(
+        !said().iter().any(|text| text.contains("different times")),
+        "the note stays",
+    )?;
+    window.destroy();
+    Ok(())
 }
 
 /// A style GSettings can't take is stored, and its row says that apps keep their own.
@@ -130,7 +192,7 @@ pub(crate) fn check_look_gsettings() -> Outcome {
         .into_iter()
         .find_map(|control| control.downcast::<gtk::DropDown>().ok())
         .ok_or_else(|| "  the style row has no drop-down".to_owned())?;
-    // Default, Light, Dark.
+    // Default, Light, Dark, Automatic.
     choice.set_selected(2);
     wait_for_model(&fixture.model)?;
     ensure(

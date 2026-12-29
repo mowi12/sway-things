@@ -16,6 +16,10 @@ use crate::themes;
 const CURSOR_THEME: &str = sway_things_core::registry::cursor::THEME;
 /// The key of the GTK theme.
 const GTK_THEME: &str = sway_things_core::registry::look::GTK_THEME;
+/// The key of the GTK theme by day.
+const GTK_THEME_LIGHT: &str = sway_things_core::registry::look::GTK_THEME_LIGHT;
+/// The key of the GTK theme at night.
+const GTK_THEME_DARK: &str = sway_things_core::registry::look::GTK_THEME_DARK;
 /// The key of the icon theme.
 const ICON_THEME: &str = sway_things_core::registry::look::ICON_THEME;
 
@@ -85,7 +89,7 @@ pub fn theme_choices(setting: &Setting) -> Option<Vec<(String, String)>> {
             .collect()
     };
     match setting.key() {
-        GTK_THEME => Some(choices(themes::gtk())),
+        GTK_THEME | GTK_THEME_LIGHT | GTK_THEME_DARK => Some(choices(themes::gtk())),
         ICON_THEME => Some(choices(themes::icon())),
         _ => None,
     }
@@ -101,7 +105,7 @@ fn look_label(setting: &Setting, value: &str) -> Option<String> {
             .map_or_else(|| value.to_owned(), |theme| theme.title.clone())
     };
     match setting.key() {
-        GTK_THEME => Some(title(themes::gtk())),
+        GTK_THEME | GTK_THEME_LIGHT | GTK_THEME_DARK => Some(title(themes::gtk())),
         ICON_THEME => Some(title(themes::icon())),
         _ => None,
     }

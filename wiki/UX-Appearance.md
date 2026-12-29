@@ -51,8 +51,11 @@ of Sway Things' own shows what GSettings has now ([GSettings](Backends-Desktop-I
 
 ```text
 STYLE
-Style                                                   [No preference ▾]
-GTK theme                                                     [Adwaita ▾]
+Style                                                       [Automatic ▾]
+Dark until sunrise at 08:17
+Schedule                                            [Sunset to sunrise ▾]
+Light GTK theme                                               [Adwaita ▾]
+Dark GTK theme                                           [Adwaita-dark ▾]
 Qt apps                                                     [Qt's own ▾]
 Sets QT_QPA_PLATFORMTHEME. “Follow the style” turns Qt 6 apps dark with the style.
 Icons                                                         [Adwaita ▾]
@@ -63,6 +66,11 @@ FONT RENDERING   Smoothing · Hinting · Subpixel order
 - **Notes at the top:** GSettings has no `org.gnome.desktop.interface` or dconf isn't installed (nothing on the page
   reaches apps then); no Settings portal reports the style (install xdg-desktop-portal-gtk); the session didn't read
   Sway Things' environment.d file, with the line to run before sway starts, as on Region & Time.
+- **Style:** _No preference_, _Light_, _Dark_ or _Automatic_, light by day and dark at night. Only the rows of the style
+  chosen show: with _Automatic_ the schedule (_Sunset to sunrise_, or _Fixed times_ with _From_ and _To_) and a GTK
+  theme for each half, else the one GTK theme. Below _Automatic_: until when it stays light or dark, or what keeps it
+  from turning (two equal times, a time zone without a place, no systemd). While darkman runs, that it turns the style
+  instead ([Automatic style](Backends-Desktop-Integration.md#automatic-style)).
 - **GTK theme and icons:** drop-downs of the installed themes, the icon themes with a few of their icons.
 - **Qt apps:** _Qt's own_ (the default, writes nothing), _Follow the style_ (Qt 6 apps follow _Style_ live), _Like GTK
   apps_ (Qt 6 apps take the colors of the GTK theme), _qt5ct and qt6ct_, _Kvantum_. A look no Qt can load is insensitive

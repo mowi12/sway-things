@@ -207,7 +207,8 @@ measurement's lines.
   asks for it. It follows what GTK knows of dark and of more contrast, and a new window has it too. A `gtk.css` that
   paints everything red and blue changes not one pixel. Apps Look & Feel, with GSettings in memory: a theme set with
   another tool shows in its row as GSettings', _Dark_ goes to `color-scheme` as `prefer-dark` and a reset resets the
-  key, and a font row shows the stored font in a button.
+  key, and a font row shows the stored font in a button. _Automatic_ shows its schedule and two GTK themes in place of
+  the one, says until when it stays and that two equal times are a problem, and _Light_ hides all of it.
 - Bar: with Waybar the page says the bar in words and shows three lanes in Waybar's default layout; Alt+↓ moves a row
   within its lane and keeps the focus on it, Alt+→ to the next lane, Ctrl+Z takes the move back, the ⋯ menu and a drop
   move rows too, Delete removes one and the note's _Undo_ brings it back; the picker's search finds an item and Enter

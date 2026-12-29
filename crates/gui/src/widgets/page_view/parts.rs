@@ -20,9 +20,9 @@ use super::{
 use crate::model::Model;
 use crate::widgets::displays::{self, Arrangement};
 use crate::widgets::{
-    AppOpacity, SettingRow, WorkspaceGaps, accessibility, app_opacity, apps, bar, capture, cursor,
-    environment, keyboard, look, night_light, notifications, shortcuts, workspace_gaps,
-    workspace_keys,
+    AppOpacity, SettingRow, WorkspaceGaps, accessibility, app_opacity, apps, automatic_style, bar,
+    capture, cursor, environment, keyboard, look, night_light, notifications, shortcuts,
+    workspace_gaps, workspace_keys,
 };
 
 /// What the parts above the rows hand to the rest of the page.
@@ -208,6 +208,7 @@ pub(super) fn row(model: &Model, setting: &'static Setting) -> Option<SettingRow
     }?;
     cursor::follow(model, &row);
     look::follow(&row);
+    automatic_style::follow(model, &row);
     capture::follow(model, &row);
     apps::follow(&row);
     environment::follow(model, &row);
@@ -267,6 +268,7 @@ pub(super) fn below(model: &Model, page: Page, row: &SettingRow) -> Vec<gtk::Wid
     }
     let mut widgets = keyboard::below(model, row);
     widgets.extend(environment::below(model, row));
+    widgets.extend(automatic_style::below(model, row));
     widgets.extend(look::below(model, row));
     widgets.extend(shortcuts::below(model, row));
     widgets.extend(apps::below(model, row));
