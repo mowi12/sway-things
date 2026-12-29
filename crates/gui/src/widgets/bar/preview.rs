@@ -197,6 +197,11 @@ fn swaybar_look(font: Option<style::CssFont>) -> Look {
 pub(crate) fn item_title(_modules: &Modules, name: &str) -> String {
     let kind = kind_of(name);
     let instance = name.split_once('#').map(|(_, instance)| instance);
+    if !kind.starts_with("custom/")
+        && let Some(template) = templates::of_item(name)
+    {
+        return tr(template.title).to_owned();
+    }
     if let Some(title) = part_title(name) {
         return title;
     }

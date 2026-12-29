@@ -859,8 +859,14 @@ pub fn category(name: &str) -> Category {
     }
 }
 
+/// The format of a sound item that shows only the microphone, by its `format-source`.
+pub const MICROPHONE_FORMAT: &str = "{format_source}";
+
 /// The symbolic icon of module `name`, from the icon theme.
 pub fn icon(name: &str) -> &'static str {
+    if let Some(template) = super::templates::of_item(name) {
+        return template.icon();
+    }
     match find(name).map_or("", |module| module.name) {
         "clock" => "preferences-system-time-symbolic",
         "battery" => "battery-good-symbolic",
@@ -940,6 +946,13 @@ pub fn sample(
                 .find_map(|key| definition.get(*key)?.as_str())
         })
         .unwrap_or_else(|| built_in(name));
+    let format = if format == MICROPHONE_FORMAT {
+        definition
+            .and_then(|definition| definition.get("format-source")?.as_str())
+            .unwrap_or("{volume}%")
+    } else {
+        format
+    };
     if format.is_empty() {
         return None;
     }

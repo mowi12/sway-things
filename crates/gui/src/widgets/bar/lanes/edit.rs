@@ -422,14 +422,15 @@ pub(crate) fn add_item(ctx: &Rc<Ctx>, key: &'static str, name: &str) {
 }
 
 /// A name for another item of `kind` that no lane or group has yet: `kind`, else `kind#2`,
-/// `kind#3`, …
+/// `kind#3`, …; `kind-2`, `kind-3`, … for one that names an instance itself.
 pub(crate) fn free_name(ctx: &Ctx, kind: &str) -> String {
     let taken = ctx.modules().shown(&lists(ctx));
     if !taken.iter().any(|name| name == kind) {
         return kind.to_owned();
     }
+    let mark = if kind.contains('#') { '-' } else { '#' };
     (2..=taken.len() + 2)
-        .map(|n| format!("{kind}#{n}"))
+        .map(|n| format!("{kind}{mark}{n}"))
         .find(|name| !taken.contains(name))
         .unwrap_or_else(|| kind.to_owned())
 }

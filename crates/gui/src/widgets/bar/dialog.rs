@@ -351,6 +351,13 @@ fn basic(content: &gtk::Box, form: &Rc<Form>, name: &str) -> bool {
             rows.push(level(form, "critical", msg!("Critical below"), 15));
             rows
         }
+        "pulseaudio" if form.text("format") == catalog::MICROPHONE_FORMAT => vec![shows(
+            form,
+            name,
+            "format-source",
+            msg!("Shows"),
+            &["{volume}% \u{f130}", "{volume}%", "\u{f130}"],
+        )],
         "pulseaudio" | "wireplumber" => vec![
             shows(
                 form,

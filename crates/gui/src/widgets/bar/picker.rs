@@ -225,7 +225,7 @@ fn pick_row(ctx: &Ctx, modules: &Modules, pick: Pick) -> (gtk::ListBoxRow, Strin
             template.module_name(),
             tr(template.title),
             tr(template.description),
-            "utilities-terminal-symbolic",
+            template.icon(),
         ),
         Pick::Command => (
             "custom/".to_owned(),
@@ -287,8 +287,13 @@ fn pick_row(ctx: &Ctx, modules: &Modules, pick: Pick) -> (gtk::ListBoxRow, Strin
             modules.definition(module.name).as_ref(),
             super::preview::now(),
         ),
-        _ => None,
+        Pick::Template(template) => template.shows(super::preview::now()),
+        Pick::Command => None,
     };
+    // Without the symbols of an icon font, which a label shows as boxes.
+    let sample = sample
+        .map(|sample| super::preview::spoken(&sample))
+        .filter(|sample| !sample.is_empty());
     let content = gtk::Box::new(gtk::Orientation::Horizontal, 12);
     content.add_css_class("st-bar-pick");
     let image = gtk::Image::from_icon_name(icon);

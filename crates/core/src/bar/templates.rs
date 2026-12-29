@@ -113,6 +113,27 @@ pub const TEMPLATES: &[Template] = &[
         network: None,
     },
     Template {
+        id: "microphone",
+        title: msg!("Microphone"),
+        description: msg!(
+            "Volume of the microphone and whether it is muted. Click to mute it, scroll to change \
+             the volume."
+        ),
+        group: Group::General,
+        needs: &["wpctl"],
+        script: None,
+        // Waybar's own scrolling and `.muted` are the output's, so both are set here and in the
+        // stylesheet.
+        module: r#"{"format": "{format_source}", "format-source": "{volume}% \uf130",
+            "format-source-muted": "\uf131", "tooltip-format": "{source_desc}",
+            "on-click": "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle",
+            "on-scroll-up": "wpctl set-volume -l 1 @DEFAULT_AUDIO_SOURCE@ 1%+",
+            "on-scroll-down": "wpctl set-volume @DEFAULT_AUDIO_SOURCE@ 1%-"}"#,
+        name: Some("pulseaudio#microphone"),
+        parts: &[],
+        network: None,
+    },
+    Template {
         id: "updates",
         title: msg!("Updates available"),
         description: msg!("How many package updates there are, hidden while there are none"),
@@ -306,9 +327,17 @@ impl Template {
         match self.id {
             "camera" => Category::Privacy,
             "updates" | "battery-notify" | "system-load" => Category::System,
-            "vpn" => Category::NetworkAudio,
+            "vpn" | "microphone" => Category::NetworkAudio,
             "power" | "notifications" => Category::Basics,
             _ => Category::Custom,
+        }
+    }
+
+    /// The symbolic icon of its item, from the icon theme.
+    pub fn icon(&self) -> &'static str {
+        match self.id {
+            "microphone" => "audio-input-microphone-symbolic",
+            _ => "utilities-terminal-symbolic",
         }
     }
 
@@ -395,6 +424,23 @@ impl Template {
             out.push((fill(name, ""), parse(json)));
         }
         out
+    }
+
+    /// What its item shows, for the picker, as far as it can be told without running anything:
+    /// a sample of the template, waybar's own text or a format without placeholders.
+    pub fn shows(&self, now: (u32, u32, u32)) -> Option<String> {
+        let name = self.module_name();
+        if let Some((text, _)) = sample(&name) {
+            return (!text.is_empty()).then_some(text);
+        }
+        let definition = self.definition(&WaybarFiles {
+            dir: PathBuf::new(),
+        });
+        if !name.starts_with("custom/") {
+            return super::catalog::sample(&name, Some(&definition), now);
+        }
+        let format = definition.get("format")?.as_str()?;
+        (!format.contains('{')).then(|| format.to_owned())
     }
 
     /// The programs it needs that aren't installed.
@@ -547,6 +593,19 @@ pub fn sample(name: &str) -> Option<(String, Vec<&'static str>)> {
     }
 }
 
+/// The template that adds item `name`, also as another one (`pulseaudio#microphone-2`).
+pub fn of_item(name: &str) -> Option<&'static Template> {
+    TEMPLATES.iter().find(|template| {
+        name.strip_prefix(template.module_name().as_str())
+            .is_some_and(|rest| {
+                rest.is_empty()
+                    || rest
+                        .strip_prefix(['-', '#'])
+                        .is_some_and(|number| number.parse::<u32>().is_ok())
+            })
+    })
+}
+
 /// The template with `id`.
 pub fn find(id: &str) -> Option<&'static Template> {
     TEMPLATES.iter().find(|template| template.id == id)
@@ -605,6 +664,7 @@ mod tests {
             ("camera", Category::Privacy),
             ("updates", Category::System),
             ("vpn", Category::NetworkAudio),
+            ("microphone", Category::NetworkAudio),
             ("power", Category::Basics),
             ("notifications", Category::Basics),
             ("pomodoro", Category::Custom),
@@ -617,6 +677,50 @@ mod tests {
         assert_eq!(
             sample("custom/ai-usage#codex").map(|(text, _)| text),
             Some("Codex 󰅐 42%".to_owned())
+        );
+    }
+
+    #[test]
+    fn the_template_of_an_item_is_found_by_its_name() {
+        let id = |name: &str| of_item(name).map(|template| template.id);
+        assert_eq!(id("pulseaudio#microphone"), Some("microphone"));
+        assert_eq!(id("pulseaudio#microphone-2"), Some("microphone"));
+        assert_eq!(id("custom/vpn#3"), Some("vpn"));
+        assert_eq!(id("pulseaudio"), None);
+        assert_eq!(id("pulseaudio#microphones"), None);
+        assert_eq!(id("custom/vpn-home"), None);
+    }
+
+    #[test]
+    fn a_template_shows_what_is_known_without_running_it() {
+        let shows = |id: &str| find(id).unwrap().shows((0, 0, 0));
+        assert!(shows("microphone").unwrap().starts_with("64%"));
+        assert_eq!(shows("power").as_deref(), Some("⏻"));
+        assert!(shows("pomodoro").is_some());
+        // Only its script knows.
+        assert_eq!(shows("updates"), None);
+        assert_eq!(shows("ai-usage"), None);
+    }
+
+    #[test]
+    fn the_microphone_never_changes_the_output() {
+        let files = WaybarFiles {
+            dir: PathBuf::from("/w"),
+        };
+        let definition = find("microphone").unwrap().definition(&files);
+        assert_eq!(
+            definition["format"],
+            super::super::catalog::MICROPHONE_FORMAT
+        );
+        // Without them waybar scrolls the volume of the output.
+        for key in ["on-click", "on-scroll-up", "on-scroll-down"] {
+            let command = definition[key].as_str().unwrap();
+            assert!(command.contains("@DEFAULT_AUDIO_SOURCE@"), "{command}");
+        }
+        assert!(
+            super::super::catalog::sample("pulseaudio#microphone", Some(&definition), (0, 0, 0))
+                .unwrap()
+                .starts_with("64%")
         );
     }
 

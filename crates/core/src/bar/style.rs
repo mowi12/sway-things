@@ -791,7 +791,8 @@ fn state_rules(look: &Look) -> String {
         css,
         "{quiet} {{\n    color: {dim};\n}}\n\n\
          {ok} {{\n    color: {ok_color};\n}}\n\n\
-         {warning_selector},\n#network.disconnected,\n#pulseaudio.muted,\n#wireplumber.muted {{\n    \
+         {warning_selector},\n#network.disconnected,\n#pulseaudio.muted:not(.microphone),\n\
+         #pulseaudio.microphone.source-muted,\n#wireplumber.muted {{\n    \
          color: {warning};\n}}\n\n\
          {critical_selector},\n#temperature.critical {{\n    color: {critical};\n}}\n\n\
          #battery.critical:not(.charging) {{\n    background-color: {critical};\n    \

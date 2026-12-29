@@ -1535,6 +1535,17 @@ msgid "A camera icon while any app has a camera open"
 msgstr ""
 
 #: crates/core/src/bar/templates.rs
+#: crates/gui/src/widgets/notification_panel.rs
+msgid "Microphone"
+msgstr ""
+
+#: crates/core/src/bar/templates.rs
+msgid ""
+"Volume of the microphone and whether it is muted. Click to mute it, scroll "
+"to change the volume."
+msgstr ""
+
+#: crates/core/src/bar/templates.rs
 msgid "Updates available"
 msgstr ""
 
@@ -16998,10 +17009,6 @@ msgstr ""
 
 #: crates/gui/src/widgets/notification_panel.rs
 msgid "The panel shows them once “Buttons” is picked in its widgets"
-msgstr ""
-
-#: crates/gui/src/widgets/notification_panel.rs
-msgid "Microphone"
 msgstr ""
 
 #: crates/gui/src/widgets/notification_panel.rs

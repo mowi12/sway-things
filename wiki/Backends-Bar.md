@@ -32,7 +32,8 @@ its definition there.
   server, power-profiles-daemon's D-Bus service file) and the options of its form with their types (format, text,
   command, whole or decimal number within a range, on/off, a choice, a list of names), after the man pages of waybar
   0.16. `preview` fills a format's placeholders with sample values, a clock's `{:%H:%M}` with the time, and drops Pango
-  markup.
+  markup. `bar::privacy` reads and changes the list of what the privacy module watches (`modules`) and keeps the options
+  of its entries.
 - **waybar's files** (`bar::waybar`, `bar::WaybarFiles`): `config.jsonc` is made by `serde_json` from the settings and
   the definitions of every module the bar shows (members of groups too), so it is valid JSON by construction; waybar has
   no option to check a config without showing a bar, and one it can't read ends it, also at a reload. `style.css` only
@@ -205,13 +206,13 @@ its definition there.
 - **Templates** (`bar::templates`): custom modules the page offers, each a module definition and for most a POSIX `sh`
   script that ships inside the program (`crates/core/src/bar/templates/*.sh`, GPL, with our SPDX header and the line
   `# Sway Things template:`): a pomodoro timer, camera in use, updates available, a low battery warning, VPN status, the
-  highest system load, a power menu (swaynag) and swaync's notification center. The pomodoro timer reports its phase as
-  classes (`work`, `short`, `long`, `paused`, `ending`; stopped `idle` or `ready` with `next-<phase>`) for the looks,
-  waits for a click between phases and redraws the bar at once with signal 10. A template that reaches the network says
-  what it sends where in `Template::network`, and the page asks before it adds it: the check for updates (`checkupdates`
-  on Arch) and the unofficial usage limits of command line agents (Claude Code, Codex; `Group::AgentUsage`, in the
-  picker's _Custom_), all from one script, `ai-usage.sh`, whose modes are the parts of the agents' pill (`head`,
-  `alert`, `detail`) or one agent (`show`). They read the login where the vendor's tool keeps it
+  highest system load, the microphone, a power menu (swaynag) and swaync's notification center. The pomodoro timer
+  reports its phase as classes (`work`, `short`, `long`, `paused`, `ending`; stopped `idle` or `ready` with
+  `next-<phase>`) for the looks, waits for a click between phases and redraws the bar at once with signal 10. A template
+  that reaches the network says what it sends where in `Template::network`, and the page asks before it adds it: the
+  check for updates (`checkupdates` on Arch) and the unofficial usage limits of command line agents (Claude Code, Codex;
+  `Group::AgentUsage`, in the picker's _Custom_), all from one script, `ai-usage.sh`, whose modes are the parts of the
+  agents' pill (`head`, `alert`, `detail`) or one agent (`show`). They read the login where the vendor's tool keeps it
   (`~/.claude/.credentials.json`, `~/.codex/auth.json`) and never renew it (an expired one says to run the tool once),
   send it only to that vendor's endpoint (`api.anthropic.com`, `chatgpt.com`), as a header on curl's standard input
   (never on a command line), with curl's own User-Agent and without starting another program, keep nothing but the
@@ -222,8 +223,10 @@ its definition there.
   command Sway Things writes for them is the quoted script with words, no shell code. The pill's template is several
   definitions (`Template::parts`): `group/ai-usage`, a drawer whose first member, `group/ai-usage-head`, holds the main
   agent's `custom/ai-usage#<agent>` and the other's `custom/ai-alert#<agent>`, with `custom/ai-detail#<agent>` in the
-  drawer. The looks draw an agent's picture where `~/.config/sway-things/waybar/icons/<agent>.svg` exists
-  (`templates::logos`), the script then leaves out its name.
+  drawer. The microphone is no script but a second instance of waybar's sound module, `pulseaudio#microphone`, whose
+  format is `{format_source}`. Waybar scrolls the output's volume and sets `.muted` for the output on it too, so its
+  definition scrolls with `wpctl` and the looks color it by `.source-muted`. The looks draw an agent's picture where
+  `~/.config/sway-things/waybar/icons/<agent>.svg` exists (`templates::logos`), the script then leaves out its name.
 - **Groups** (`bar::groups`): a group is an item of a lane whose members are in its definition in `bar.jsonc`
   (`"modules"`, a drawer's options under `"drawer"`: `transition-duration`, `transition-left-to-right`,
   `click-to-reveal`, `children-class`), so a member is in exactly one place. `group`, `ungroup` and `move_item` change
