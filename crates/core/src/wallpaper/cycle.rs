@@ -18,7 +18,7 @@
 //! midnight. Without systemd, pictures change at login only.
 
 use std::collections::BTreeSet;
-use std::ffi::OsString;
+use std::ffi::{OsStr, OsString};
 use std::fmt;
 use std::hash::{BuildHasher, Hasher};
 use std::io;
@@ -39,6 +39,7 @@ use crate::msg;
 use crate::paths::escape;
 use crate::registry::{Registry, RenderError, Value};
 use crate::state::State;
+use crate::systemd::{self, stop_timers};
 
 /// The name of the timer and service units, for every output; one output's add
 /// `-<identifier>`, [escaped](escape).
@@ -570,37 +571,9 @@ pub fn unit(output: Option<&str>) -> String {
     }
 }
 
-/// Whether a systemd user manager runs for this user, so timers can change the pictures.
-pub fn has_timers() -> bool {
-    std::env::var_os("XDG_RUNTIME_DIR")
-        .map(PathBuf::from)
-        .is_some_and(|dir| dir.join("systemd").join("private").exists())
-}
-
-/// The `sway-things` program for the timer: next to the running program, else from `PATH`.
-pub fn program() -> PathBuf {
-    std::env::current_exe()
-        .ok()
-        .and_then(|exe| Some(exe.parent()?.join("sway-things")))
-        .filter(|program| program.is_file())
-        .unwrap_or_else(|| PathBuf::from("sway-things"))
-}
-
 /// Stops the timer of `output` (`None`: every output), if one runs.
 pub async fn unschedule(output: Option<&str>) {
     stop_timers(&format!("{}.timer", unit(output))).await;
-}
-
-/// Stops the timers that match `pattern`, if any run.
-async fn stop_timers(pattern: &str) {
-    #[allow(
-        clippy::let_underscore_must_use,
-        reason = "a timer that doesn't run is stopped already, and without systemd there is nothing to stop"
-    )]
-    let _ = async_process::Command::new("systemctl")
-        .args(["--user", "stop", "--quiet", pattern])
-        .output()
-        .await;
 }
 
 /// Starts the timer that changes the picture of `output` (`None`: every output) for `change`, in
@@ -629,44 +602,18 @@ pub async fn schedule(
             ]
         }
     };
-    let mut command = async_process::Command::new("systemd-run");
-    command
-        .args([
-            "--user".to_owned(),
-            "--quiet".to_owned(),
-            "--collect".to_owned(),
-            format!("--unit={}", unit(output)),
-        ])
-        .args(when)
-        .arg("--timer-property=AccuracySec=1s");
-    // The timer's service runs outside the session: it needs the socket of this sway, and the
-    // state folder this process uses.
-    for variable in ["SWAYSOCK", "XDG_STATE_HOME"] {
-        if let Some(value) = std::env::var_os(variable) {
-            let mut assignment = OsString::from(format!("--setenv={variable}="));
-            assignment.push(value);
-            command.arg(assignment);
-        }
-    }
-    command
-        .arg("--")
-        .arg(program)
-        .args(["wallpaper", "next", "--due"]);
+    let mut command: Vec<&OsStr> = vec![program.as_os_str()];
+    command.extend(["wallpaper", "next", "--due"].map(OsStr::new));
     // An argument of its own, never a shell's word.
     if let Some(identifier) = output {
-        command.args(["--device", identifier]);
+        command.extend(["--device", identifier].map(OsStr::new));
     }
-    let finished = command
-        .output()
+    // The timer's service runs outside the session: it needs the socket of this sway, and the
+    // state folder this process uses.
+    let variables = ["SWAYSOCK", "XDG_STATE_HOME"];
+    systemd::start_timer(&unit(output), &when, &variables, &command)
         .await
-        .map_err(|error| CycleError::Systemd(error.to_string()))?;
-    if finished.status.success() {
-        Ok(())
-    } else {
-        Err(CycleError::Systemd(
-            String::from_utf8_lossy(&finished.stderr).trim().to_owned(),
-        ))
-    }
+        .map_err(CycleError::Systemd)
 }
 
 /// A timer that changes the picture of an output's collection.

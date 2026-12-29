@@ -338,6 +338,13 @@ _arguments "${_arguments_options[@]}" : \
 '--help[Print help]' \
 && ret=0
 ;;
+(style)
+_arguments "${_arguments_options[@]}" : \
+'--color=[Controls when to use color]:WHEN:(auto always never)' \
+'-h[Print help]' \
+'--help[Print help]' \
+&& ret=0
+;;
 (idle)
 _arguments "${_arguments_options[@]}" : \
 '--color=[Controls when to use color]:WHEN:(auto always never)' \
@@ -540,6 +547,10 @@ _arguments "${_arguments_options[@]}" : \
 && ret=0
 ;;
 (night-light)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(style)
 _arguments "${_arguments_options[@]}" : \
 && ret=0
 ;;
@@ -1071,6 +1082,10 @@ _arguments "${_arguments_options[@]}" : \
 _arguments "${_arguments_options[@]}" : \
 && ret=0
 ;;
+(style)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
 (idle)
 _arguments "${_arguments_options[@]}" : \
 ":: :_sway-things__subcmd__help__subcmd__hook__subcmd__idle_commands" \
@@ -1535,6 +1550,7 @@ _sway-things__subcmd__help__subcmd__hook_commands() {
 'wallpaper:Show the next picture of each wallpaper collection whose time has come, and start the timers of those that change daily or after an interval\: run when sway starts while a display shows a collection' \
 'clipboard:Start the watcher of the clipboard history (wl-paste --watch cliphist store) if the Screenshots & Clipboard page has the history on, and end it if not\: run at every start and reload of sway while it is on' \
 'night-light:Start the night light'\''s tool (wlsunset or gammastep) as the Brightness & Night Light page says, and end it if the night light is off\: run at every start and reload of sway while it is on. A night light your config starts itself, or that runs already, is left alone' \
+'style:Give apps the light or dark style and the GTK theme it is time for, and start the timer that turns them\: run at every start and reload of sway while the style of Apps Look & Feel is Automatic, and by that timer. While darkman runs, the style is left to it' \
 'idle:Start swayidle as the Lock Screen page says, and end it if its switch is off\: run at every start and reload of sway while it is on. A swayidle your config starts itself, or that runs already, is left alone. With an action, do what swayidle asks\: swayidle runs these' \
 'launch:Start an installed app by its desktop file ID, as its desktop entry says (in a terminal if it asks for one)\: the autostart entries of Sway Things that are apps run this' \
 'autostart:Hand the session'\''s variables to the systemd user session and start the XDG autostart entries through it (xdg-desktop-autostart.target)\: run at login while Sway Things starts them with systemd' \
@@ -1641,6 +1657,11 @@ _sway-things__subcmd__help__subcmd__hook__subcmd__panel_commands() {
 _sway-things__subcmd__help__subcmd__hook__subcmd__quick_commands() {
     local commands; commands=()
     _describe -t commands 'sway-things help hook quick commands' commands "$@"
+}
+(( $+functions[_sway-things__subcmd__help__subcmd__hook__subcmd__style_commands] )) ||
+_sway-things__subcmd__help__subcmd__hook__subcmd__style_commands() {
+    local commands; commands=()
+    _describe -t commands 'sway-things help hook style commands' commands "$@"
 }
 (( $+functions[_sway-things__subcmd__help__subcmd__hook__subcmd__timezone_commands] )) ||
 _sway-things__subcmd__help__subcmd__hook__subcmd__timezone_commands() {
@@ -1811,6 +1832,7 @@ _sway-things__subcmd__hook_commands() {
 'wallpaper:Show the next picture of each wallpaper collection whose time has come, and start the timers of those that change daily or after an interval\: run when sway starts while a display shows a collection' \
 'clipboard:Start the watcher of the clipboard history (wl-paste --watch cliphist store) if the Screenshots & Clipboard page has the history on, and end it if not\: run at every start and reload of sway while it is on' \
 'night-light:Start the night light'\''s tool (wlsunset or gammastep) as the Brightness & Night Light page says, and end it if the night light is off\: run at every start and reload of sway while it is on. A night light your config starts itself, or that runs already, is left alone' \
+'style:Give apps the light or dark style and the GTK theme it is time for, and start the timer that turns them\: run at every start and reload of sway while the style of Apps Look & Feel is Automatic, and by that timer. While darkman runs, the style is left to it' \
 'idle:Start swayidle as the Lock Screen page says, and end it if its switch is off\: run at every start and reload of sway while it is on. A swayidle your config starts itself, or that runs already, is left alone. With an action, do what swayidle asks\: swayidle runs these' \
 'launch:Start an installed app by its desktop file ID, as its desktop entry says (in a terminal if it asks for one)\: the autostart entries of Sway Things that are apps run this' \
 'autostart:Hand the session'\''s variables to the systemd user session and start the XDG autostart entries through it (xdg-desktop-autostart.target)\: run at login while Sway Things starts them with systemd' \
@@ -1856,6 +1878,7 @@ _sway-things__subcmd__hook__subcmd__help_commands() {
 'wallpaper:Show the next picture of each wallpaper collection whose time has come, and start the timers of those that change daily or after an interval\: run when sway starts while a display shows a collection' \
 'clipboard:Start the watcher of the clipboard history (wl-paste --watch cliphist store) if the Screenshots & Clipboard page has the history on, and end it if not\: run at every start and reload of sway while it is on' \
 'night-light:Start the night light'\''s tool (wlsunset or gammastep) as the Brightness & Night Light page says, and end it if the night light is off\: run at every start and reload of sway while it is on. A night light your config starts itself, or that runs already, is left alone' \
+'style:Give apps the light or dark style and the GTK theme it is time for, and start the timer that turns them\: run at every start and reload of sway while the style of Apps Look & Feel is Automatic, and by that timer. While darkman runs, the style is left to it' \
 'idle:Start swayidle as the Lock Screen page says, and end it if its switch is off\: run at every start and reload of sway while it is on. A swayidle your config starts itself, or that runs already, is left alone. With an action, do what swayidle asks\: swayidle runs these' \
 'launch:Start an installed app by its desktop file ID, as its desktop entry says (in a terminal if it asks for one)\: the autostart entries of Sway Things that are apps run this' \
 'autostart:Hand the session'\''s variables to the systemd user session and start the XDG autostart entries through it (xdg-desktop-autostart.target)\: run at login while Sway Things starts them with systemd' \
@@ -1968,6 +1991,11 @@ _sway-things__subcmd__hook__subcmd__help__subcmd__panel_commands() {
 _sway-things__subcmd__hook__subcmd__help__subcmd__quick_commands() {
     local commands; commands=()
     _describe -t commands 'sway-things hook help quick commands' commands "$@"
+}
+(( $+functions[_sway-things__subcmd__hook__subcmd__help__subcmd__style_commands] )) ||
+_sway-things__subcmd__hook__subcmd__help__subcmd__style_commands() {
+    local commands; commands=()
+    _describe -t commands 'sway-things hook help style commands' commands "$@"
 }
 (( $+functions[_sway-things__subcmd__hook__subcmd__help__subcmd__timezone_commands] )) ||
 _sway-things__subcmd__hook__subcmd__help__subcmd__timezone_commands() {
@@ -2100,6 +2128,11 @@ _sway-things__subcmd__hook__subcmd__panel_commands() {
 _sway-things__subcmd__hook__subcmd__quick_commands() {
     local commands; commands=()
     _describe -t commands 'sway-things hook quick commands' commands "$@"
+}
+(( $+functions[_sway-things__subcmd__hook__subcmd__style_commands] )) ||
+_sway-things__subcmd__hook__subcmd__style_commands() {
+    local commands; commands=()
+    _describe -t commands 'sway-things hook style commands' commands "$@"
 }
 (( $+functions[_sway-things__subcmd__hook__subcmd__timezone_commands] )) ||
 _sway-things__subcmd__hook__subcmd__timezone_commands() {

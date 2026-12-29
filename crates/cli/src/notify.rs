@@ -230,6 +230,7 @@ pub(super) async fn run_notification_hook(
         | Hook::Lid { .. }
         | Hook::Clipboard
         | Hook::NightLight
+        | Hook::Style
         | Hook::Idle { .. }
         | Hook::Timezone
         | Hook::Launch { .. }

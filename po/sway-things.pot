@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-29 22:28+0100\n"
+"POT-Creation-Date: 2026-12-29 23:48+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -337,6 +337,10 @@ msgstr ""
 #: crates/cli/src/hook.rs
 #, rust-format
 msgid "The time zone is now {zone}."
+msgstr ""
+
+#: crates/cli/src/hook.rs
+msgid "darkman runs and turns the style itself, so Sway Things leaves it alone"
 msgstr ""
 
 #: crates/cli/src/hook.rs
@@ -3588,6 +3592,28 @@ msgstr ""
 msgid "sway rejected `{command}`: {message}"
 msgstr ""
 
+#: crates/core/src/look/schedule.rs
+#, rust-format
+msgid ""
+"The time zone {zone} has no place to take sunset and sunrise from. Use fixed "
+"times."
+msgstr ""
+
+#: crates/core/src/look/schedule.rs
+msgid ""
+"The time zone isn't known, so sunset and sunrise can't be worked out. Use "
+"fixed times."
+msgstr ""
+
+#: crates/core/src/look/schedule.rs
+msgid "It can't turn dark and light at the same time. Set two different times."
+msgstr ""
+
+#: crates/core/src/look/schedule.rs crates/core/src/wallpaper/cycle.rs
+#, rust-format
+msgid "the timer can't be started: {error}"
+msgstr ""
+
 #: crates/core/src/manifest/other.rs
 #, rust-format
 msgid ""
@@ -4785,8 +4811,9 @@ msgstr ""
 msgid "Blue"
 msgstr ""
 
-#: crates/core/src/registry/app.rs crates/gui/src/widgets/cursor.rs
-#: crates/gui/src/widgets/displays/mod.rs
+#. TRANSLATORS: The style that is light by day and dark at night.
+#: crates/core/src/registry/app.rs crates/core/src/registry/look.rs
+#: crates/gui/src/widgets/cursor.rs crates/gui/src/widgets/displays/mod.rs
 msgid "Automatic"
 msgstr ""
 
@@ -8434,7 +8461,7 @@ msgstr ""
 msgid "The time and date in the indicator, with swaylock-effects"
 msgstr ""
 
-#: crates/core/src/registry/lock_screen.rs
+#: crates/core/src/registry/lock_screen.rs crates/core/src/registry/look.rs
 #: crates/core/src/registry/night_light.rs crates/core/src/registry/page.rs
 msgid "time"
 msgstr ""
@@ -8669,6 +8696,14 @@ msgstr ""
 msgid "Dark"
 msgstr ""
 
+#: crates/core/src/registry/look.rs crates/core/src/registry/night_light.rs
+msgid "Sunset to sunrise"
+msgstr ""
+
+#: crates/core/src/registry/look.rs crates/core/src/registry/night_light.rs
+msgid "Fixed times"
+msgstr ""
+
 #: crates/core/src/registry/look.rs
 msgid "Standard (grayscale)"
 msgstr ""
@@ -8734,6 +8769,79 @@ msgid "prefer dark"
 msgstr ""
 
 #: crates/core/src/registry/look.rs
+msgid "automatic"
+msgstr ""
+
+#: crates/core/src/registry/look.rs crates/core/src/registry/night_light.rs
+msgid "sunset"
+msgstr ""
+
+#: crates/core/src/registry/look.rs
+msgid "darkman"
+msgstr ""
+
+#: crates/core/src/registry/look.rs crates/core/src/registry/night_light.rs
+msgid "Schedule"
+msgstr ""
+
+#: crates/core/src/registry/look.rs
+msgid "When the style is dark"
+msgstr ""
+
+#: crates/core/src/registry/look.rs
+msgid "schedule"
+msgstr ""
+
+#: crates/core/src/registry/look.rs crates/core/src/registry/night_light.rs
+msgid "sunrise"
+msgstr ""
+
+#: crates/core/src/registry/look.rs crates/core/src/registry/night_light.rs
+#: crates/gui/src/widgets/apps/dialogs.rs
+msgid "From"
+msgstr ""
+
+#: crates/core/src/registry/look.rs
+msgid "When it turns dark, as HH:MM"
+msgstr ""
+
+#: crates/core/src/registry/look.rs crates/core/src/registry/night_light.rs
+msgid "evening"
+msgstr ""
+
+#: crates/core/src/registry/look.rs crates/core/src/registry/night_light.rs
+msgid "To"
+msgstr ""
+
+#: crates/core/src/registry/look.rs
+msgid "When it turns light again, as HH:MM"
+msgstr ""
+
+#: crates/core/src/registry/look.rs crates/core/src/registry/night_light.rs
+msgid "morning"
+msgstr ""
+
+#: crates/core/src/registry/look.rs
+msgid "Light GTK theme"
+msgstr ""
+
+#: crates/core/src/registry/look.rs
+msgid "By day, for GTK apps that don’t follow the style"
+msgstr ""
+
+#: crates/core/src/registry/look.rs
+msgid "gtk"
+msgstr ""
+
+#: crates/core/src/registry/look.rs
+msgid "Dark GTK theme"
+msgstr ""
+
+#: crates/core/src/registry/look.rs
+msgid "At night, for GTK apps that don’t follow the style"
+msgstr ""
+
+#: crates/core/src/registry/look.rs
 msgid "GTK theme"
 msgstr ""
 
@@ -8741,10 +8849,6 @@ msgstr ""
 msgid ""
 "For GTK apps without libadwaita, which don't follow the style. Pick a dark "
 "theme for them too."
-msgstr ""
-
-#: crates/core/src/registry/look.rs
-msgid "gtk"
 msgstr ""
 
 #: crates/core/src/registry/look.rs
@@ -8961,14 +9065,6 @@ msgid "gammastep"
 msgstr ""
 
 #: crates/core/src/registry/night_light.rs
-msgid "Sunset to sunrise"
-msgstr ""
-
-#: crates/core/src/registry/night_light.rs
-msgid "Fixed times"
-msgstr ""
-
-#: crates/core/src/registry/night_light.rs
 msgid "Always on"
 msgstr ""
 
@@ -9017,18 +9113,6 @@ msgid "The program that changes the colors of the displays"
 msgstr ""
 
 #: crates/core/src/registry/night_light.rs
-msgid "Schedule"
-msgstr ""
-
-#: crates/core/src/registry/night_light.rs
-msgid "sunset"
-msgstr ""
-
-#: crates/core/src/registry/night_light.rs
-msgid "sunrise"
-msgstr ""
-
-#: crates/core/src/registry/night_light.rs
 #: crates/gui/src/widgets/printers/details.rs
 msgid "Location"
 msgstr ""
@@ -9065,28 +9149,11 @@ msgid "Degrees east, negative for west"
 msgstr ""
 
 #: crates/core/src/registry/night_light.rs
-#: crates/gui/src/widgets/apps/dialogs.rs
-msgid "From"
-msgstr ""
-
-#: crates/core/src/registry/night_light.rs
 msgid "When the night starts, as HH:MM"
 msgstr ""
 
 #: crates/core/src/registry/night_light.rs
-msgid "evening"
-msgstr ""
-
-#: crates/core/src/registry/night_light.rs
-msgid "To"
-msgstr ""
-
-#: crates/core/src/registry/night_light.rs
 msgid "When the night ends, as HH:MM"
-msgstr ""
-
-#: crates/core/src/registry/night_light.rs
-msgid "morning"
 msgstr ""
 
 #: crates/core/src/registry/night_light.rs
@@ -12480,11 +12547,6 @@ msgstr ""
 msgid "the picture can't be changed: {error}"
 msgstr ""
 
-#: crates/core/src/wallpaper/cycle.rs
-#, rust-format
-msgid "the timer can't be started: {error}"
-msgstr ""
-
 #: crates/core/src/wallpaper/photos/download.rs
 msgid "curl isn't installed"
 msgstr ""
@@ -13076,6 +13138,48 @@ msgstr ""
 msgid ""
 "Nothing starts them in this session. Install dex, or use a systemd user "
 "session, to have them started."
+msgstr ""
+
+#. TRANSLATORS: The style of the apps now, and the time it turns, such as 20:00.
+#: crates/gui/src/widgets/automatic_style.rs
+#, rust-format
+msgid "Light until {time}"
+msgstr ""
+
+#. TRANSLATORS: The style of the apps now, and the time it turns, such as 07:00.
+#: crates/gui/src/widgets/automatic_style.rs
+#, rust-format
+msgid "Dark until {time}"
+msgstr ""
+
+#: crates/gui/src/widgets/automatic_style.rs
+#, rust-format
+msgid "Light until sunset at {time}"
+msgstr ""
+
+#: crates/gui/src/widgets/automatic_style.rs
+#, rust-format
+msgid "Dark until sunrise at {time}"
+msgstr ""
+
+#: crates/gui/src/widgets/automatic_style.rs
+msgid "Light all day, because the sun doesn’t set"
+msgstr ""
+
+#: crates/gui/src/widgets/automatic_style.rs
+msgid "Dark all day, because the sun doesn’t rise"
+msgstr ""
+
+#: crates/gui/src/widgets/automatic_style.rs
+msgid ""
+"darkman runs and turns the style itself, so this schedule waits. Stop "
+"darkman to use it."
+msgstr ""
+
+#: crates/gui/src/widgets/automatic_style.rs
+msgid ""
+"There is no systemd user session to turn the style at that time. It turns "
+"when sway starts or reloads."
 msgstr ""
 
 #: crates/gui/src/widgets/bar/backend.rs

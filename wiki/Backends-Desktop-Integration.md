@@ -54,6 +54,32 @@ wallpaper tool (swaybg, swww, wpaperd, hyprpaper, mpvpaper, waypaper, azote, …
 `output … bg`, so the Wallpaper page names them, one notice per program with its lines, and a button that opens the
 first in the editor. A line that runs `sway-things` itself isn't one.
 
+## Automatic style
+
+`look.style` set to `auto` is light by day and dark at night (`crates/core/src/look/schedule.rs`). GSettings has no such
+value: it gets `prefer-light` or `prefer-dark` and, for GTK apps that don't follow the style, the GTK theme picked for
+each (`look.gtk_theme_light`, `look.gtk_theme_dark`), always both together. While it is on, the stored `look.gtk_theme`
+isn't used, `hook gsettings` leaves both keys alone, and the row doesn't call them changed elsewhere. A style that
+doesn't turn brings the stored GTK theme back; without one, the key keeps the theme of the last turn.
+
+- **When it turns:** from sunset to sunrise, or at two fixed times. The sun's times are worked out on the computer
+  (`look/sun.rs`, within a minute or two of the published ones), for the location entered by hand for the night light,
+  else for the place of the time zone. Where the sun doesn't set or rise that day, the style stays and is looked at
+  again a day later. A time zone without a place (UTC) and two equal times are reported, and nothing is written.
+- **What turns it:** `sway-things hook style`, run by `80-hooks.conf` at every start and reload of sway and by a
+  transient timer (`systemd-run --user`, no unit file). Fixed times are one timer that comes back every day in local
+  time; for sunset and sunrise the hook starts the timer for the next one each time. A turn missed during suspend
+  happens on waking up. Each timer is `sway-things-style-<milliseconds>`, since the hook starts the next one while its
+  own service still has its name. A change of a setting writes the values at once, and the timer follows once the
+  settings stood still.
+- **When it stops:** the hook ends the timer once the style is another one, or the sway that started it is gone, so it
+  never changes the style of another desktop.
+- **Without systemd** the style turns only when sway starts or reloads, which the page says.
+- **darkman** does the same job. While it runs (its control socket takes a connection, or its name is on the session
+  bus), the hook changes nothing and starts no timer, and the page says so. darkman isn't the backend, since it has no
+  fixed times and Debian and Ubuntu don't package it
+  ([Sway Reference](Sway-Reference-Desktop-Integration.md#environment-and-portals)).
+
 ## Wallpaper collections
 
 `crates/core/src/wallpaper/` holds the collections: named sets of pictures and folders (a folder adds the pictures in

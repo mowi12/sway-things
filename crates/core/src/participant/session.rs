@@ -6,7 +6,10 @@
 
 use super::{Change, Context, FollowUp, Line, Participant, Source};
 use crate::command::{self, Hook};
+use crate::look::schedule::{self, Schedule};
+use crate::registry::look::{GTK_THEME, STYLE};
 use crate::registry::{ConfigFile, Setting, Value};
+use crate::state::State;
 
 /// The line that runs `sway-things hook <hook>` in `80-hooks.conf`, for the settings `keys`.
 fn hook_line(hook: Hook, keys: Vec<&'static str>) -> (ConfigFile, Line) {
@@ -26,9 +29,11 @@ impl Participant for Gsettings {
         let keys: Vec<&'static str> = ctx
             .registry
             .iter()
-            .filter(|setting| setting.gsettings().is_some())
+            .filter(|setting| {
+                setting.gsettings().is_some()
+                    && crate::gsettings::stored(ctx.state, setting).is_some()
+            })
             .map(Setting::key)
-            .filter(|key| ctx.state.get(key, None).is_some())
             .collect();
         if keys.is_empty() {
             return Vec::new();
@@ -85,6 +90,43 @@ impl Participant for NightLight {
         vec![FollowUp::SyncNightLight {
             settings: crate::night_light::Settings::of(change.state),
             external,
+        }]
+    }
+}
+
+/// The automatic style: `sway-things hook style` while it is chosen, which writes the style it is
+/// time for and starts the timer that turns it; after a change, the timer follows.
+pub(super) struct Style;
+
+impl Participant for Style {
+    fn lines(&self, ctx: &Context<'_>) -> Vec<(ConfigFile, Line)> {
+        if Schedule::of(ctx.state).is_none() {
+            return Vec::new();
+        }
+        vec![hook_line(Hook::Style, vec![STYLE])]
+    }
+
+    fn gsettings(&self, key: &str, state: &State) -> Vec<(&'static str, Value)> {
+        if !schedule::KEYS.contains(&key) {
+            return Vec::new();
+        }
+        if let Some(schedule) = Schedule::of(state) {
+            return schedule.values_now();
+        }
+        // The GTK theme picked by hand comes back with a style that doesn't turn.
+        let theme = (key == STYLE).then(|| state.get(GTK_THEME, None)).flatten();
+        theme
+            .map(|theme| (GTK_THEME, theme.clone()))
+            .into_iter()
+            .collect()
+    }
+
+    fn follow_ups(&self, change: &Change<'_>) -> Vec<FollowUp> {
+        if !change.touches(&schedule::KEYS) {
+            return Vec::new();
+        }
+        vec![FollowUp::SyncStyle {
+            schedule: Schedule::of(change.state),
         }]
     }
 }

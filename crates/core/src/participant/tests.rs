@@ -49,6 +49,36 @@ fn the_night_light_follows_unless_the_user_s_config_starts_one() {
 }
 
 #[test]
+fn the_timer_of_the_automatic_style_follows_what_it_goes_by() {
+    let (_dir, automatic) = state("version = 1\n\n[look]\nstyle = \"auto\"\n", "version = 1\n");
+    let (_dir, dark) = state(
+        "version = 1\n\n[look]\nstyle = \"prefer-dark\"\n",
+        "version = 1\n",
+    );
+    let follows = |key: &str, state| {
+        follow_ups(&Change {
+            keys: &[key],
+            state,
+            config: None,
+        })
+    };
+    for key in crate::look::schedule::KEYS {
+        assert!(
+            follows(key, &automatic)
+                .iter()
+                .any(|follow_up| matches!(follow_up, FollowUp::SyncStyle { schedule: Some(_) })),
+            "{key}"
+        );
+    }
+    // Another style stops it.
+    assert_eq!(
+        follows(crate::registry::look::STYLE, &dark),
+        [FollowUp::SyncStyle { schedule: None }]
+    );
+    assert_eq!(follows(crate::registry::look::ICON_THEME, &automatic), []);
+}
+
+#[test]
 fn swayidle_follows_unless_the_user_s_config_starts_one() {
     let (_dir, state) = state("version = 1\n\n[idle]\nenabled = true\n", "version = 1\n");
     let keys = [crate::power::idle::LOCK_AFTER];

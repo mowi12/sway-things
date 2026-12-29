@@ -37,13 +37,14 @@ pub use collection::{
     Order, PICTURES, expand, home, is_collection_name, is_picture, pictures_in, tilde,
 };
 pub use cycle::{
-    Cycle, CycleError, Moment, Shown, Timer, current, first_picture, has_timers, is_due, point,
-    prepare, program, reschedule, schedule, shown, shown_on, timers, unit, unschedule,
+    Cycle, CycleError, Moment, Shown, Timer, current, first_picture, is_due, point, prepare,
+    reschedule, schedule, shown, shown_on, timers, unit, unschedule,
 };
 pub(crate) use cycle::{random, start_command};
 pub use outlook::{Outlook, Upcoming, outlook};
 
 use crate::sway_config::{Directive, SwayConfig};
+pub use crate::systemd::{has_timers, program};
 
 /// Programs that set the wallpaper on wlroots compositors.
 const TOOLS: &[&str] = &[

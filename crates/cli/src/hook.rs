@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Sway Things contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! The hooks generated config runs: `gsettings`, `wallpaper` and `waybar` in the session,
+//! The hooks generated config runs: `gsettings`, `style`, `wallpaper` and `waybar` in the session,
 //! `displays`, `workspaces`, `mirror` and `new-display` through
 //! [`sway_things_core::outputs::hooks`], `clipboard` through
 //! [`sway_things_core::capture::clipboard`], `launch` and `autostart` through
@@ -17,8 +17,9 @@ use sway_things_core::capture::clipboard::{self, Synced};
 use sway_things_core::capture::{self as capture, HISTORY, Settings};
 use sway_things_core::command::LidAction;
 use sway_things_core::generate::Validate;
-use sway_things_core::i18n::{Text, trf};
+use sway_things_core::i18n::{Text, tr, trf};
 use sway_things_core::ipc::IpcError;
+use sway_things_core::look::schedule::{self, Schedule};
 use sway_things_core::msg;
 use sway_things_core::outputs::hooks::{self, HookEnv};
 use sway_things_core::paths::Paths;
@@ -113,6 +114,7 @@ async fn run_app_hook(hook: &Hook, err: &mut Stream<'_>) -> Option<Exit> {
         | Hook::Lid { .. }
         | Hook::Clipboard
         | Hook::NightLight
+        | Hook::Style
         | Hook::Idle { .. }
         | Hook::Timezone
         | Hook::Wallpaper
@@ -155,6 +157,7 @@ pub(super) async fn run_without_session(
         | Hook::Lid { .. }
         | Hook::Wallpaper
         | Hook::NightLight
+        | Hook::Style
         | Hook::Idle { action: None }
         | Hook::Waybar => Exit::Ok,
     }
@@ -217,6 +220,7 @@ pub(super) async fn run_hook<V: Validate>(
             return notify::run_notification_hook(hook, socket.as_deref(), io.out, io.err).await;
         }
         Hook::NightLight => return super::light::hook_night_light(session, io),
+        Hook::Style => return hook_style(session, io).await,
         Hook::Idle { action: None } => return super::idle::hook_idle(session, io),
         Hook::Idle {
             action: Some(action),
@@ -302,6 +306,35 @@ pub(super) fn hook_gsettings<V: Validate>(session: &Session<V>, io: &mut Io<'_, 
     } else {
         Exit::Failure
     }
+}
+
+/// `hook style`: writes the style and the GTK theme it is time for to GSettings and starts the timer
+/// for the next turn ([`schedule::follow`]). Quiet, unless darkman runs, which turns the style
+/// itself, or the style can't follow the time. Once the sway that started the timer is gone, it
+/// only stops it.
+pub(super) async fn hook_style<V: Validate>(session: &Session<V>, io: &mut Io<'_, '_, '_>) -> Exit {
+    let program = sway_things_core::systemd::program();
+    let mut wanted = Schedule::of(session.applier.state());
+    if wanted.is_some() && schedule::session_is_gone().await {
+        wanted = None;
+    } else if wanted.is_some() && schedule::darkman_runs().await {
+        io.warn(tr(msg!(
+            "darkman runs and turns the style itself, so Sway Things leaves it alone"
+        )));
+        wanted = None;
+    }
+    let mut exit = Exit::Ok;
+    if let Some(schedule) = &wanted {
+        for error in schedule.write(session.applier.gsettings_store()) {
+            io.error(error.text().translated());
+            exit = Exit::Failure;
+        }
+    }
+    if let Err(error) = schedule::follow(wanted.as_ref(), &program).await {
+        io.error(error.translated());
+        exit = Exit::Failure;
+    }
+    exit
 }
 
 /// The switch and the number of entries of the clipboard history in the settings files of the

@@ -144,7 +144,7 @@ Sway Things covers it all in one window:
 
 - **Windows:** focus colors with presets like Catppuccin or Nord, gaps, borders, SwayFX blur, shadows and rounded
   corners
-- **Apps Look & Feel:** light or dark style, GTK theme, icons, fonts, the look of Qt apps
+- **Apps Look & Feel:** light or dark style, also by the time of day, GTK theme, icons, fonts, the look of Qt apps
 - **Bar:** waybar or swaybar, items from a picker, a preview over your wallpaper, templates
 
 ### Desktop

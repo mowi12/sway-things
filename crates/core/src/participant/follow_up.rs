@@ -7,7 +7,9 @@
 //! returns what they say ([`Done`]) for the front ends to report.
 
 use crate::capture::clipboard;
+use crate::i18n::Text;
 use crate::ipc::IpcError;
+use crate::look::schedule::{self, Schedule};
 use crate::night_light;
 use crate::outputs::lid;
 use crate::power::idle;
@@ -30,6 +32,11 @@ pub enum FollowUp {
         settings: night_light::Settings,
         /// Whether the user's config starts a night light itself.
         external: bool,
+    },
+    /// The timer of the automatic style follows its settings ([`schedule::follow`]).
+    SyncStyle {
+        /// The automatic style; `None` stops the timer.
+        schedule: Option<Schedule>,
     },
     /// swayidle follows the idle settings ([`idle::sync_with`]).
     SyncIdle {
@@ -77,6 +84,8 @@ pub enum Done {
         /// Whether the user's config starts a night light itself.
         external: bool,
     },
+    /// The timer of the automatic style.
+    Style(Result<(), Text>),
     /// swayidle; `external` as the follow-up said.
     Idle {
         /// What the sync did.
@@ -107,6 +116,14 @@ impl FollowUp {
                     .await,
                 external,
             },
+            Self::SyncStyle { schedule } => {
+                // darkman turns the style while it runs.
+                let schedule = match schedule {
+                    Some(_) if schedule::darkman_runs().await => None,
+                    schedule => schedule,
+                };
+                Done::Style(schedule::follow(schedule.as_ref(), &crate::systemd::program()).await)
+            }
             Self::SyncIdle { settings, external } => Done::Idle {
                 result: blocking::unblock(move || idle::sync_with(|| settings, external)).await,
                 external,
@@ -149,13 +166,13 @@ impl FollowUp {
 impl FollowUp {
     /// Whether the session has what it does from its start, for the stored settings: the hook
     /// at login started the timers of the collections, and every change since started them
-    /// again. Starting them once more would put the next picture off. The hook gave the open
-    /// workspaces their names too. The night light's tool, swayidle and the clipboard history's
+    /// again. Starting them once more would put the next picture off. The hooks gave the open
+    /// workspaces their names and started the timer of the automatic style too. The night light's tool, swayidle and the clipboard history's
     /// watcher follow once more instead, since the hook may have found their lock held.
     pub(crate) fn in_place_at_start(&self) -> bool {
         matches!(
             self,
-            Self::RescheduleWallpaper { .. } | Self::NameWorkspaces { .. }
+            Self::RescheduleWallpaper { .. } | Self::NameWorkspaces { .. } | Self::SyncStyle { .. }
         )
     }
 }

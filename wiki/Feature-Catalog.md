@@ -326,7 +326,8 @@ filter, ICC profile) · 🟡 custom modes / modelines · 🟡 show which profile
       aren't installed insensitive, a button that opens qt6ct, qt5ct or Kvantum Manager
 - [x] 🟢 Font rendering: antialiasing, hinting, subpixel order
 - [x] 🟢 Text scaling factor
-- [ ] 🟡 Automatic dark mode by time of day (darkman backend)
+- [x] 🟡 Automatic dark mode by time of day: from sunset to sunrise or at fixed times, with a GTK theme for light and
+      one for dark, turned by a systemd user timer; darkman is left alone while it runs
 
 ### Bar
 

@@ -31,6 +31,8 @@ pub enum Hook {
     Clipboard,
     /// `night-light`: starts or ends the night light's tool.
     NightLight,
+    /// `style`: writes the light or dark style it is time for, and starts the timer that turns it.
+    Style,
     /// `idle [action]`: starts or ends swayidle; with an [`IdleAction`], what swayidle runs.
     Idle,
     /// `launch <id>`: starts an app by its desktop file ID.
@@ -81,9 +83,12 @@ impl Hook {
             Self::Displays | Self::Workspaces | Self::Mirror | Self::NewDisplay | Self::Lid => {
                 Needs::Client
             }
-            Self::Gsettings | Self::Wallpaper | Self::NightLight | Self::Idle | Self::Waybar => {
-                Needs::Session
-            }
+            Self::Gsettings
+            | Self::Wallpaper
+            | Self::NightLight
+            | Self::Style
+            | Self::Idle
+            | Self::Waybar => Needs::Session,
         }
     }
 
@@ -94,7 +99,7 @@ impl Hook {
     }
 
     /// Every hook.
-    pub const ALL: [Self; 18] = [
+    pub const ALL: [Self; 19] = [
         Self::Gsettings,
         Self::Displays,
         Self::Workspaces,
@@ -104,6 +109,7 @@ impl Hook {
         Self::Wallpaper,
         Self::Clipboard,
         Self::NightLight,
+        Self::Style,
         Self::Idle,
         Self::Launch,
         Self::Autostart,
@@ -127,6 +133,7 @@ impl Hook {
             Self::Wallpaper => "wallpaper",
             Self::Clipboard => "clipboard",
             Self::NightLight => "night-light",
+            Self::Style => "style",
             Self::Idle => "idle",
             Self::Launch => "launch",
             Self::Autostart => "autostart",
@@ -381,6 +388,7 @@ mod tests {
                 Hook::Gsettings,
                 Hook::Wallpaper,
                 Hook::NightLight,
+                Hook::Style,
                 Hook::Idle,
                 Hook::Waybar
             ]
@@ -395,6 +403,7 @@ mod tests {
                 Hook::Gsettings,
                 Hook::Wallpaper,
                 Hook::NightLight,
+                Hook::Style,
                 Hook::Idle
             ]
         );

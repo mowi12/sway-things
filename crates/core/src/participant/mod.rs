@@ -96,6 +96,12 @@ pub trait Participant: Sync {
         Vec::new()
     }
 
+    /// What GSettings gets after a change of the setting `key` besides that setting's own value:
+    /// the keys of settings and the value for each.
+    fn gsettings(&self, _key: &str, _state: &State) -> Vec<(&'static str, Value)> {
+        Vec::new()
+    }
+
     /// Whether a change of `key` is applied as a change of the bindings: as the difference of
     /// the whole table to what the user's config binds ([`crate::bindings::live`]).
     fn binds(&self, _key: &str) -> bool {
@@ -136,6 +142,7 @@ pub static PARTICIPANTS: &[&dyn Participant] = &[
     &session::Gsettings,
     &session::Clipboard,
     &session::NightLight,
+    &session::Style,
     &session::Idle,
     &session::Lid,
     &session::Workspaces,
@@ -153,6 +160,15 @@ pub fn lines(ctx: &Context<'_>) -> Vec<(ConfigFile, Line)> {
     PARTICIPANTS
         .iter()
         .flat_map(|participant| participant.lines(ctx))
+        .collect()
+}
+
+/// What GSettings gets after a change of the setting `key` besides its own value, of every
+/// participant ([`Participant::gsettings`]).
+pub fn gsettings(key: &str, state: &State) -> Vec<(&'static str, Value)> {
+    PARTICIPANTS
+        .iter()
+        .flat_map(|participant| participant.gsettings(key, state))
         .collect()
 }
 

@@ -33,6 +33,8 @@
 //! ```
 
 pub mod qt;
+pub mod schedule;
+mod sun;
 #[cfg(test)]
 mod tests;
 
