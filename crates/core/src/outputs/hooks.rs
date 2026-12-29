@@ -145,6 +145,7 @@ pub(crate) async fn run_on(
         | Hook::Wallpaper
         | Hook::Clipboard
         | Hook::NightLight
+        | Hook::Style
         | Hook::Idle
         | Hook::Timezone
         | Hook::Launch

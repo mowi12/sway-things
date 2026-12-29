@@ -3004,6 +3004,64 @@ fn apps_look_and_feel_lives_in_gsettings_only() {
 }
 
 #[test]
+fn the_automatic_style_gives_gsettings_what_it_is_time_for() {
+    use crate::gsettings::MemoryGSettings;
+    use crate::registry::look::{
+        AUTOMATIC, DARK_FROM, DARK_TO, GTK_THEME, GTK_THEME_DARK, GTK_THEME_LIGHT, SCHEDULE, STYLE,
+    };
+
+    let text = |text: &str| Value::Text(text.to_owned());
+    let store = MemoryGSettings::default();
+    let mut setup = Setup::offline("version = 1\n");
+    setup.applier.set_gsettings(Box::new(store.clone()));
+    let written = || {
+        ["color-scheme", "gtk-theme"].map(|key| {
+            match store.get("org.gnome.desktop.interface", key) {
+                Some(Value::Text(text)) => text,
+                other => format!("{other:?}"),
+            }
+        })
+    };
+    setup.set(GTK_THEME, text("Mine")).unwrap();
+    setup.set(GTK_THEME_LIGHT, text("Day")).unwrap();
+    setup.set(GTK_THEME_DARK, text("Night")).unwrap();
+    setup
+        .set(SCHEDULE, Value::Choice("times".to_owned()))
+        .unwrap();
+    assert_eq!(written(), ["None", "Mine"]);
+
+    // Dark for the hours around now, so the test doesn't depend on the time it runs at.
+    let now = jiff::ZonedDateTime::now().time();
+    let hours = |hours: i64| {
+        let time = now.wrapping_add(jiff::SignedDuration::from_hours(hours));
+        text(&time.strftime("%H:%M").to_string())
+    };
+    setup.set(DARK_FROM, hours(-6)).unwrap();
+    setup.set(DARK_TO, hours(6)).unwrap();
+    setup
+        .set(STYLE, Value::Choice(AUTOMATIC.to_owned()))
+        .unwrap();
+    assert_eq!(written(), ["prefer-dark", "Night"]);
+
+    // Every setting it goes by shows at once.
+    setup.set(DARK_FROM, hours(3)).unwrap();
+    assert_eq!(written(), ["prefer-light", "Day"]);
+    setup.set(GTK_THEME_LIGHT, text("Noon")).unwrap();
+    assert_eq!(written(), ["prefer-light", "Noon"]);
+
+    // The hook of the stored values leaves both alone, and so does the theme of the other styles.
+    assert_eq!(setup.applier.copy_stored_to_gsettings(), []);
+    setup.set(GTK_THEME, text("Other")).unwrap();
+    assert_eq!(written(), ["prefer-light", "Noon"]);
+
+    // That theme comes back with a style that doesn't turn.
+    setup
+        .set(STYLE, Value::Choice("prefer-dark".to_owned()))
+        .unwrap();
+    assert_eq!(written(), ["prefer-dark", "Other"]);
+}
+
+#[test]
 fn persisting_has_the_parts_of_the_session_keep_their_files_before_the_generated_ones() {
     use crate::notifications::files::Files;
     use crate::registry::notifications::POSITION;

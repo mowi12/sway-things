@@ -1,0 +1,28 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH sway-things-hook-style 1 "" "Sway Things 0.15.0" "Sway Things Manual"
+.SH NAME
+sway\-things\-hook\-style \- Give apps the light or dark style and the GTK theme it is time for, and start the timer that turns them: run at every start and reload of sway while the style of Apps Look & Feel is Automatic, and by that timer. While darkman runs, the style is left to it
+.SH SYNOPSIS
+\fBsway\-things hook style\fR [\fB\-\-color\fR] [\fB\-h\fR|\fB\-\-help\fR] 
+.SH DESCRIPTION
+Give apps the light or dark style and the GTK theme it is time for, and start the timer that turns them: run at every start and reload of sway while the style of Apps Look & Feel is Automatic, and by that timer. While darkman runs, the style is left to it
+.SH OPTIONS
+.TP
+\fB\-\-color\fR \fI<WHEN>\fR [default: auto]
+Controls when to use color
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+auto
+.IP \(bu 2
+always
+.IP \(bu 2
+never
+.RE
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help

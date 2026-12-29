@@ -13,6 +13,7 @@
 //! style they are told in Sway Things' environment.d file ([`crate::environment`]).
 
 use super::environment::Variable;
+use super::night_light::check_time;
 use super::{Apply, Choice, Font, Page, Setting, Value, ValueError, When};
 use crate::msg;
 
@@ -26,7 +27,25 @@ const MAX_LENGTH: usize = 255;
 pub const GTK_THEME: &str = "look.gtk_theme";
 /// The icon theme.
 pub const ICON_THEME: &str = "look.icon_theme";
-const STYLE: &str = "look.style";
+/// Light, dark, or both in turn ([`AUTOMATIC`]).
+pub const STYLE: &str = "look.style";
+/// The choice of [`STYLE`] that follows the time of day. GSettings doesn't know it: it gets light
+/// or dark, whichever it is time for ([`crate::look::schedule`]).
+pub const AUTOMATIC: &str = "auto";
+/// The choice of [`STYLE`] for light, as GSettings calls it.
+pub const LIGHT: &str = "prefer-light";
+/// The choice of [`STYLE`] for dark, as GSettings calls it.
+pub const DARK: &str = "prefer-dark";
+/// What the automatic style goes by: `sunset` or `times`.
+pub const SCHEDULE: &str = "look.schedule";
+/// When it turns dark with fixed times, `HH:MM`.
+pub const DARK_FROM: &str = "look.dark_from";
+/// When it turns light again with fixed times, `HH:MM`.
+pub const DARK_TO: &str = "look.dark_to";
+/// The GTK theme of the automatic style while it is light.
+pub const GTK_THEME_LIGHT: &str = "look.gtk_theme_light";
+/// The GTK theme of the automatic style while it is dark.
+pub const GTK_THEME_DARK: &str = "look.gtk_theme_dark";
 const ANTIALIASING: &str = "look.antialiasing";
 /// The text size.
 pub const TEXT_SCALE: &str = "look.text_scale";
@@ -51,8 +70,15 @@ pub const QT_THEMES: &[Choice] = &[
 const STYLES: &[Choice] = &[
     // TRANSLATORS: No light or dark style asked for: apps choose, most of them light.
     Choice::new("default", msg!("No preference")),
-    Choice::new("prefer-light", msg!("Light")),
-    Choice::new("prefer-dark", msg!("Dark")),
+    Choice::new(LIGHT, msg!("Light")),
+    Choice::new(DARK, msg!("Dark")),
+    // TRANSLATORS: The style that is light by day and dark at night.
+    Choice::new(AUTOMATIC, msg!("Automatic")),
+];
+
+const SCHEDULES: &[Choice] = &[
+    Choice::new("sunset", msg!("Sunset to sunrise")),
+    Choice::new("times", msg!("Fixed times")),
 ];
 
 const ANTIALIASING_MODES: &[Choice] = &[
@@ -121,11 +147,25 @@ fn qt_theme(value: &Value) -> Vec<Variable> {
     }
 }
 
-#[expect(
-    clippy::too_many_lines,
-    reason = "one builder per setting, read best as a list"
-)]
+/// Whether GSettings gets the value of `key` from the time of day instead of the settings, with
+/// `style` stored for [`STYLE`].
+pub fn follows_the_time(key: &str, style: Option<&Value>) -> bool {
+    (key == STYLE || key == GTK_THEME)
+        && matches!(style, Some(Value::Choice(id)) if id == AUTOMATIC)
+}
+
 pub(super) fn settings() -> Vec<Setting> {
+    let mut settings = style();
+    settings.extend(themes());
+    settings.extend(fonts());
+    settings
+}
+
+/// The style, and what the automatic one goes by.
+fn style() -> Vec<Setting> {
+    let page = Page::AppsLookFeel;
+    let automatic = When::OneOf(&[AUTOMATIC]);
+    let times = When::OneOf(&["times"]);
     vec![
         Setting::choice(STYLE, Page::AppsLookFeel, "default", STYLES)
             .section(msg!("Style"))
@@ -138,9 +178,66 @@ pub(super) fn settings() -> Vec<Setting> {
                 msg!("night"),
                 msg!("color scheme"),
                 msg!("prefer dark"),
+                msg!("automatic"),
+                msg!("sunset"),
+                msg!("darkman"),
             ])
             .gsettings(INTERFACE, "color-scheme")
             .build(),
+        Setting::choice(SCHEDULE, page, "sunset", SCHEDULES)
+            .section(msg!("Style"))
+            .title(msg!("Schedule"))
+            .subtitle(msg!("When the style is dark"))
+            .depends_on(STYLE, automatic)
+            .keywords(&[
+                msg!("schedule"),
+                msg!("sunset"),
+                msg!("sunrise"),
+                msg!("time"),
+            ])
+            .build(),
+        Setting::text(DARK_FROM, page, "20:00")
+            .section(msg!("Style"))
+            .title(msg!("From"))
+            .subtitle(msg!("When it turns dark, as HH:MM"))
+            .check_text(check_time)
+            .depends_on(SCHEDULE, times)
+            .keywords(&[msg!("time"), msg!("evening")])
+            .build(),
+        Setting::text(DARK_TO, page, "07:00")
+            .section(msg!("Style"))
+            .title(msg!("To"))
+            .subtitle(msg!("When it turns light again, as HH:MM"))
+            .check_text(check_time)
+            .depends_on(SCHEDULE, times)
+            .keywords(&[msg!("time"), msg!("morning")])
+            .build(),
+        Setting::text(GTK_THEME_LIGHT, page, "Adwaita")
+            .section(msg!("Style"))
+            .title(msg!("Light GTK theme"))
+            .subtitle(msg!(
+                "By day, for GTK apps that don\u{2019}t follow the style"
+            ))
+            .keywords(&[msg!("theme"), msg!("gtk")])
+            .check_text(check_theme)
+            .depends_on(STYLE, automatic)
+            .build(),
+        Setting::text(GTK_THEME_DARK, page, "Adwaita-dark")
+            .section(msg!("Style"))
+            .title(msg!("Dark GTK theme"))
+            .subtitle(msg!(
+                "At night, for GTK apps that don\u{2019}t follow the style"
+            ))
+            .keywords(&[msg!("theme"), msg!("gtk"), msg!("dark theme")])
+            .check_text(check_theme)
+            .depends_on(STYLE, automatic)
+            .build(),
+    ]
+}
+
+/// The themes of GTK and Qt apps, and the icons.
+fn themes() -> Vec<Setting> {
+    vec![
         Setting::text(GTK_THEME, Page::AppsLookFeel, "Adwaita")
             .section(msg!("Style"))
             .title(msg!("GTK theme"))
@@ -156,6 +253,7 @@ pub(super) fn settings() -> Vec<Setting> {
                 msg!("widgets"),
             ])
             .check_text(check_theme)
+            .depends_on(STYLE, When::NoneOf(&[AUTOMATIC]))
             .gsettings(INTERFACE, "gtk-theme")
             .build(),
         Setting::choice(QT_THEME, Page::AppsLookFeel, "default", QT_THEMES)
@@ -187,6 +285,16 @@ pub(super) fn settings() -> Vec<Setting> {
             .check_text(check_theme)
             .gsettings(INTERFACE, "icon-theme")
             .build(),
+    ]
+}
+
+/// The fonts and how they are drawn.
+#[expect(
+    clippy::too_many_lines,
+    reason = "one builder per setting, read best as a list"
+)]
+fn fonts() -> Vec<Setting> {
+    vec![
         Setting::text("look.font", Page::AppsLookFeel, "Adwaita Sans 11")
             .section(msg!("Fonts"))
             .title(msg!("Interface"))

@@ -50,6 +50,7 @@ use crate::include::IncludeStatus;
 use crate::ipc::{Compositor, Unmet};
 use crate::msg;
 use crate::paths::Layer;
+use crate::registry::look::{STYLE, follows_the_time};
 use crate::registry::{Kind, Registry, Setting, Value, Values, When};
 use crate::state::State;
 
@@ -260,6 +261,8 @@ impl SettingView {
         };
         let current = desktop
             .filter(|_| setting.sway().is_none() && device.is_none())
+            // What follows the time of day changes by itself.
+            .filter(|_| !follows_the_time(key, state.get(STYLE, None)))
             .and_then(|desktop| gsettings::current(desktop, setting));
         let (value, source, changed_elsewhere) = match (current, source) {
             (Some(current), Source::Default) => (current, Source::Desktop, None),

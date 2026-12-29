@@ -64,7 +64,7 @@ mod view;
 mod whole;
 
 use crate::live::{Until, Waiting};
-use crate::participant::{Done, FollowUp};
+use crate::participant::{self, Done, FollowUp};
 pub use error::ApplyError;
 pub use page::{PageReset, PageResetErrors, StoredValue, resets_to_users_line};
 pub use risky::{Countdown, Pending, Trial, Tried, TriedValue, Whole};
@@ -83,6 +83,7 @@ use crate::i18n::Text;
 use crate::include::{IncludeStatus, MainConfig, WriteAccess};
 use crate::ipc::{Client, Compositor, IpcError, Unmet};
 use crate::paths::{Layer, Paths};
+use crate::registry::look::{STYLE, follows_the_time};
 use crate::registry::{
     Apply, ConfigFile, Registry, Scope, Setting, SwayMapping, Value, Values, workspaces,
 };
@@ -380,19 +381,23 @@ impl<V: Validate> Applier<V> {
     /// Copies the settings of the directive of `setting` that have a GSettings key: the stored
     /// value for the whole session, or the schema default once nothing is stored. Returns the keys
     /// that couldn't be written.
+    ///
+    /// What follows the time of day isn't copied as it is stored: a participant says what GSettings
+    /// gets instead, and what else changes with `setting` ([`participant::gsettings`]).
     fn copy_to_gsettings(&self, setting: &Setting) -> Vec<GSettingsError> {
-        self.state
-            .registry()
+        let store = self.gsettings.as_ref();
+        let registry = self.state.registry();
+        let style = self.state.get(STYLE, None);
+        let own = registry
             .group(setting)
-            .filter_map(|member| {
-                gsettings::copy(
-                    self.gsettings.as_ref(),
-                    member,
-                    self.state.get(member.key(), None),
-                )
-                .err()
-            })
-            .collect()
+            .filter(|member| !follows_the_time(member.key(), style))
+            .map(|member| gsettings::copy(store, member, self.state.get(member.key(), None)));
+        let others = participant::gsettings(setting.key(), &self.state);
+        let others = others
+            .iter()
+            .filter_map(|(key, value)| Some((registry.get(key)?, value)))
+            .map(|(other, value)| gsettings::copy(store, other, Some(value)));
+        own.chain(others).filter_map(Result::err).collect()
     }
 
     /// Writes every stored value of a setting with a GSettings key to the store, as

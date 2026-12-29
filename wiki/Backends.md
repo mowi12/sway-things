@@ -34,7 +34,7 @@ trait Backend {
 | Screenshots | grim + slurp, swappy / satty (the command line, see [Session tools](Backends-Session-Tools.md#screenshots-clipboard-and-recording)) |
 | Clipboard history | cliphist with `wl-paste --watch`; a launcher (fuzzel, wofi, rofi, tofi, bemenu) to pick |
 | Screen recording | wf-recorder, wl-screenrec |
-| Auto dark mode | darkman |
+| Automatic dark mode | a timer of the systemd user manager; darkman is left alone while it runs (see [Automatic style](Backends-Desktop-Integration.md#automatic-style)) |
 | Audio | PulseAudio API via pipewire-pulse or PulseAudio (`libpulse-binding`, on libpulse's threaded main loop) |
 | Autostart | our `exec` lines + hand-written `exec` (read-only) + XDG autostart with runner detection (systemd's `xdg-desktop-autostart.target`, dex), see [Apps and autostart](Backends-Desktop-Integration.md#apps-and-autostart) |
 | Bluetooth | BlueZ (D-Bus); UPower or the kernel's power supplies for charging |

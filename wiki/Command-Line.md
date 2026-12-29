@@ -199,6 +199,12 @@ The hooks:
   ([Night light](Backends-Session-Tools.md#brightness-and-night-light)). `set` and `reset` of a night-light setting and
   `night-light` do the same right away in a session.
 
+- **`hook style`**: gives the apps the light or dark style and the GTK theme it is time for, and starts the timer that
+  runs it again when the style turns; `80-hooks.conf` runs it with `exec_always` while the style is automatic. While
+  darkman runs, or once the sway that started the timer is gone, it changes nothing and ends the timer
+  ([Automatic style](Backends-Desktop-Integration.md#automatic-style)). `set` and `reset` of a setting it goes by do the
+  same right away in a session.
+
 - **`hook idle`**: starts swayidle as the Lock Screen page says, or ends the one Sway Things started; `80-hooks.conf`
   runs it with `exec_always` while the switch is on. A swayidle the user's config starts, or one that runs already, is
   left alone ([Idle and lock](Backends-Session-Tools.md#idle-and-lock)). `set` and `reset` of an idle setting do the

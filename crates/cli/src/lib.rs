@@ -392,6 +392,10 @@ pub enum Hook {
     /// says, and end it if the night light is off: run at every start and reload of sway while it
     /// is on. A night light your config starts itself, or that runs already, is left alone.
     NightLight,
+    /// Give apps the light or dark style and the GTK theme it is time for, and start the timer that
+    /// turns them: run at every start and reload of sway while the style of Apps Look & Feel is
+    /// Automatic, and by that timer. While darkman runs, the style is left to it.
+    Style,
     /// Start swayidle as the Lock Screen page says, and end it if its switch is off: run at
     /// every start and reload of sway while it is on. A swayidle your config starts itself, or
     /// that runs already, is left alone. With an action, do what swayidle asks: swayidle runs
@@ -508,6 +512,7 @@ impl Hook {
             Self::Wallpaper => command::Hook::Wallpaper,
             Self::Clipboard => command::Hook::Clipboard,
             Self::NightLight => command::Hook::NightLight,
+            Self::Style => command::Hook::Style,
             Self::Idle { .. } => command::Hook::Idle,
             Self::Launch { .. } => command::Hook::Launch,
             Self::Autostart => command::Hook::Autostart,
@@ -636,7 +641,7 @@ async fn for_user(command: &Command, out: &mut Stream<'_>, err: &mut Stream<'_>)
 
 /// After a command that changed `keys` and ended with `exit`: what follows the change in the
 /// session it runs in ([`Applier::after_change`]: the clipboard history's watcher, the night
-/// light's tool, the timers of the wallpaper collections), with what went wrong on stderr.
+/// light's tool, the timers of the wallpaper collections and the automatic style), with what went wrong on stderr.
 async fn after_change<V: Validate>(
     session: &mut Session<V>,
     keys: &[&str],
@@ -678,6 +683,7 @@ fn report_follow_up(done: Done, io: &mut Io<'_, '_, '_>) {
             io.error(error.text().translated());
         }
         Done::Wallpaper(Err(error)) => io.warn(error.text().translated()),
+        Done::Style(Err(error)) => io.warn(error.translated()),
         Done::Lid(Err(error)) | Done::Workspaces(Err(error)) => {
             io.error(error.text().translated());
         }
@@ -688,6 +694,7 @@ fn report_follow_up(done: Done, io: &mut Io<'_, '_, '_>) {
         | Done::Lid(Ok(()))
         | Done::Workspaces(Ok(()))
         | Done::Wallpaper(Ok(()))
+        | Done::Style(Ok(()))
         | Done::Service(Ok(())) => {}
     }
 }

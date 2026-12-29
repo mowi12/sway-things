@@ -44,6 +44,7 @@ use crate::state::State;
 
 pub use crate::registry::accessibility::A11Y_INTERFACE;
 pub use crate::registry::look::INTERFACE;
+use crate::registry::look::{STYLE, follows_the_time};
 
 /// Where settings are copied to.
 pub trait GSettingsStore: fmt::Debug {
@@ -107,6 +108,14 @@ pub fn copy(
     }
 }
 
+/// The value stored for `setting` that GSettings gets as it is, if one is.
+pub(crate) fn stored<'a>(state: &'a State, setting: &Setting) -> Option<&'a Value> {
+    let key = setting.key();
+    (!follows_the_time(key, state.get(STYLE, None)))
+        .then(|| state.get(key, None))
+        .flatten()
+}
+
 /// The keys of the stored settings GSettings can't take, each with why: what `doctor` reports.
 pub fn check_stored(
     state: &State,
@@ -116,7 +125,7 @@ pub fn check_stored(
         .registry()
         .iter()
         .filter_map(|setting| {
-            let value = state.get(setting.key(), None)?;
+            let value = stored(state, setting)?;
             let error = store.check(setting.gsettings()?, value).err()?;
             Some((setting.key(), error))
         })
@@ -124,7 +133,9 @@ pub fn check_stored(
 }
 
 /// Writes every stored value of a setting with a GSettings key, as `sway-things hook gsettings`
-/// does. Keys without a stored value are left alone. Returns the keys that couldn't be written.
+/// does. Keys without a stored value are left alone, and so are the style and the GTK theme while
+/// they follow the time of day, which `sway-things hook style` writes. Returns the keys that
+/// couldn't be written.
 pub fn copy_stored(
     state: &State,
     store: &dyn GSettingsStore,
@@ -134,7 +145,7 @@ pub fn copy_stored(
         if setting.gsettings().is_none() {
             continue;
         }
-        if let Some(value) = state.get(setting.key(), None)
+        if let Some(value) = stored(state, setting)
             && let Err(error) = copy(store, setting, Some(value))
         {
             failed.push((setting.key(), error));
