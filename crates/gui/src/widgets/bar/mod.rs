@@ -30,15 +30,16 @@ mod script;
 mod status;
 mod takeover;
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use gtk::prelude::*;
 use gtk::{gio, glib};
 use sway_things_core::bar::catalog::Present;
 use sway_things_core::bar::preview::{Scoped, UserCss};
-use sway_things_core::bar::templates::TEMPLATES;
+use sway_things_core::bar::templates;
 use sway_things_core::bar::{Modules, style};
+use sway_things_core::notifications::Daemon;
 use sway_things_core::registry::{Registry, Setting, Value, bar as keys};
 use sway_things_core::theme;
 use sway_things_core::view::Source;
@@ -80,6 +81,8 @@ pub(crate) struct Ctx {
     /// What the modules and the templates need that is there, checked off the main loop when
     /// the page is built ([`Ctx::check_present`]); everything counts as there before.
     present: RefCell<Rc<Present>>,
+    /// The notification daemon in use, checked with it: which bell the picker offers.
+    daemon: Cell<Option<Daemon>>,
     /// What draws again once that check is done.
     when_checked: WhenChecked,
 }
@@ -120,6 +123,7 @@ impl Ctx {
                         shown_user_css: RefCell::new(None),
                         scoped: RefCell::new(Scoped::default()),
                         present: RefCell::new(Rc::new(Present::default())),
+                        daemon: Cell::new(None),
                         when_checked: WhenChecked::default(),
                     })
                 })
@@ -254,24 +258,30 @@ impl Ctx {
         Rc::clone(&self.present.borrow())
     }
 
+    /// The notification daemon in use, as far as checked.
+    pub(crate) fn daemon(&self) -> Option<Daemon> {
+        self.daemon.get()
+    }
+
     /// Checks off the main loop what the modules of the catalog and the templates need, then
     /// draws the parts that show it again.
     fn check_present(self: &Rc<Self>) {
-        let checking = gio::spawn_blocking(|| {
-            Present::check(
-                TEMPLATES
-                    .iter()
-                    .flat_map(|template| template.needs.iter().copied()),
+        let chosen = crate::widgets::notifications::chosen(self.model());
+        let checking = gio::spawn_blocking(move || {
+            (
+                Present::check(templates::programs()),
+                Daemon::in_use(chosen),
             )
         });
         let weak = Rc::downgrade(self);
         glib::spawn_future_local(async move {
-            let Ok(present) = checking.await else {
+            let Ok((present, daemon)) = checking.await else {
                 glib::g_warning!("sway-things", "Bar: checking what the modules need stopped");
                 return;
             };
             let Some(ctx) = weak.upgrade() else { return };
             ctx.present.replace(Rc::new(present));
+            ctx.daemon.set(daemon);
             let again: Vec<_> = ctx.when_checked.0.borrow().clone();
             for refresh in again {
                 refresh();

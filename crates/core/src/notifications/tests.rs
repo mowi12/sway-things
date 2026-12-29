@@ -676,3 +676,10 @@ fn creating_only_the_users_mako_config_counts_as_written() {
     assert!(files.mako_config.is_file());
     assert!(!files.write_mako(&text, true).unwrap());
 }
+
+#[test]
+fn a_daemon_is_guessed_only_if_it_is_the_only_one_installed() {
+    assert_eq!(super::only(&[Daemon::Mako]), Some(Daemon::Mako));
+    assert_eq!(super::only(&[Daemon::Mako, Daemon::Swaync]), None);
+    assert_eq!(super::only(&[]), None);
+}

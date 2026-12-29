@@ -28,6 +28,7 @@ use super::{BarError, WaybarFiles};
 use crate::command::PANEL_LINE;
 use crate::i18n::Msg;
 use crate::msg;
+use crate::notifications::Daemon;
 use crate::push;
 
 /// The line every script of a template has near its top; a script without it isn't one of
@@ -75,6 +76,35 @@ pub struct Template {
 
 /// The script of the usage modules of command line agents.
 const AI_USAGE: (&str, &str) = ("ai-usage.sh", include_str!("templates/ai-usage.sh"));
+
+/// The script of the bell, for swaync and mako.
+const NOTIFICATIONS: (&str, &str) = (
+    "notifications.sh",
+    include_str!("templates/notifications.sh"),
+);
+
+/// The name of the bell to show, whichever daemon it is for.
+const NOTIFICATIONS_TITLE: Msg = msg!("Notifications");
+
+/// The bell for mako, which has no panel: offered in place of swaync's where mako is in use
+/// ([`Template::for_daemon`]).
+const MAKO_NOTIFICATIONS: Template = Template {
+    id: "notifications",
+    title: NOTIFICATIONS_TITLE,
+    description: msg!(
+        "A bell with the number of notifications, crossed out during Do Not Disturb. Click to turn \
+         Do Not Disturb on or off."
+    ),
+    group: Group::General,
+    needs: &["makoctl"],
+    script: Some(NOTIFICATIONS),
+    module: r#"{"exec": "$SCRIPT mako", "return-type": "json", "interval": 5, "signal": 8,
+        "format": "{icon}{}", "format-icons": {"default": "🔔", "dnd-notification": "🔕",
+        "dnd-none": "🔕"}, "on-click": "$SCRIPT toggle"}"#,
+    name: None,
+    parts: &[],
+    network: None,
+};
 
 /// The agents the usage modules know, by their id in the script: Claude Code and Codex.
 pub const AGENTS: [&str; 2] = ["claude", "codex"];
@@ -204,17 +234,18 @@ pub const TEMPLATES: &[Template] = &[
     },
     Template {
         id: "notifications",
-        title: msg!("Notification center"),
+        title: NOTIFICATIONS_TITLE,
         description: msg!(
-            "swaync's bell with the number of notifications. Click to open it, right-click for Do \
-             Not Disturb."
+            "A bell with the number of notifications, crossed out during Do Not Disturb. Click to \
+             open swaync's panel, right-click for Do Not Disturb."
         ),
         group: Group::General,
         needs: &["swaync-client"],
-        script: None,
-        module: r#"{"exec": "swaync-client -swb", "return-type": "json", "escape": true,
-            "format": "{icon} {}", "format-icons": {"notification": "🔔", "none": "🔕",
-            "dnd-notification": "🔕", "dnd-none": "🔕"},
+        script: Some(NOTIFICATIONS),
+        module: r#"{"exec": "$SCRIPT swaync", "return-type": "json", "escape": true,
+            "format": "{icon}{}", "format-icons": {"default": "🔔", "dnd-notification": "🔕",
+            "dnd-none": "🔕", "inhibited-notification": "🔕", "inhibited-none": "🔕",
+            "dnd-inhibited-notification": "🔕", "dnd-inhibited-none": "🔕"},
             "on-click": "$PANEL", "on-click-right": "swaync-client -d -sw"}"#,
         name: None,
         parts: &[],
@@ -320,7 +351,25 @@ pub const TEMPLATES: &[Template] = &[
     },
 ];
 
+/// Every program a template needs.
+pub fn programs() -> impl Iterator<Item = &'static str> {
+    TEMPLATES
+        .iter()
+        .chain([&MAKO_NOTIFICATIONS])
+        .flat_map(|template| template.needs.iter().copied())
+}
+
 impl Template {
+    /// The template as it is for the notification daemon in use: the bell has one for swaync and
+    /// one for mako, under the same name, so a bar has one bell.
+    pub fn for_daemon(&'static self, daemon: Option<Daemon>) -> &'static Self {
+        if self.id == MAKO_NOTIFICATIONS.id && daemon == Some(Daemon::Mako) {
+            &MAKO_NOTIFICATIONS
+        } else {
+            self
+        }
+    }
+
     /// The item picker's category of it.
     pub fn category(&self) -> super::catalog::Category {
         use super::catalog::Category;
@@ -337,6 +386,7 @@ impl Template {
     pub fn icon(&self) -> &'static str {
         match self.id {
             "microphone" => "audio-input-microphone-symbolic",
+            "notifications" => "preferences-system-notifications-symbolic",
             _ => "utilities-terminal-symbolic",
         }
     }
@@ -588,6 +638,7 @@ pub fn sample(name: &str) -> Option<(String, Vec<&'static str>)> {
         ("custom/ai-detail", Some(agent)) => {
             Some((format!("{} 󰅐 35%  󰃰 20%", mark(agent)), vec!["ok", agent]))
         }
+        ("custom/notifications", None) => Some(("🔔 3".to_owned(), vec!["notification"])),
         ("custom/pomodoro", None) => Some(("󰔛".to_owned(), vec!["idle", "next-work"])),
         _ => None,
     }
@@ -689,6 +740,128 @@ mod tests {
         assert_eq!(id("pulseaudio"), None);
         assert_eq!(id("pulseaudio#microphones"), None);
         assert_eq!(id("custom/vpn-home"), None);
+    }
+
+    /// What `notifications.sh` prints with `argument`, with stand-ins for the programs it runs in
+    /// `dir`, and nothing else of the machine's daemons in reach.
+    fn bell(dir: &Path, argument: &str, programs: &[(&str, &str)]) -> String {
+        use std::os::unix::fs::PermissionsExt as _;
+        for (name, text) in programs {
+            let path = dir.join(name);
+            std::fs::write(&path, format!("#!/bin/sh\n{text}\n")).unwrap();
+            std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+        }
+        let script = dir.join("notifications.sh");
+        std::fs::write(&script, NOTIFICATIONS.1).unwrap();
+        let output = std::process::Command::new("sh")
+            .arg(&script)
+            .arg(argument)
+            .env("PATH", format!("{}:/usr/bin:/bin", dir.display()))
+            .output()
+            .unwrap();
+        String::from_utf8(output.stdout).unwrap()
+    }
+
+    #[test]
+    fn the_bell_of_swaync_shows_a_number_only_when_there_is_one() {
+        let dir = tempfile::tempdir().unwrap();
+        let line = |count: u32, state: &str| {
+            format!(r#"{{"text": "{count}", "alt": "{state}", "tooltip": "", "class": "{state}"}}"#)
+        };
+        let client = format!(
+            "cat <<'END'\n{}\n{}\n{}\nEND",
+            line(0, "none"),
+            line(3, "notification"),
+            line(10, "dnd-notification")
+        );
+        let shown: Vec<(String, String)> =
+            bell(dir.path(), "swaync", &[("swaync-client", &client)])
+                .lines()
+                .map(|line| {
+                    let line: Value = serde_json::from_str(line).unwrap();
+                    let text = |key: &str| line[key].as_str().unwrap().to_owned();
+                    (text("text"), text("alt"))
+                })
+                .collect();
+        let expected = [
+            ("", "none"),
+            (" 3", "notification"),
+            (" 10", "dnd-notification"),
+        ];
+        assert_eq!(
+            shown,
+            expected.map(|(text, alt)| (text.to_owned(), alt.to_owned()))
+        );
+    }
+
+    #[test]
+    fn the_bell_of_mako_counts_and_knows_do_not_disturb() {
+        let shown = |modes: &str, list: &str| -> (String, String) {
+            let dir = tempfile::tempdir().unwrap();
+            let makoctl = format!(
+                "case $1 in\nmode) printf '%s\\n' {modes} ;;\nlist) cat <<'END'\n{list}END\n;;\nesac"
+            );
+            let line = bell(dir.path(), "mako", &[("makoctl", &makoctl)]);
+            let line: Value = serde_json::from_str(&line).unwrap();
+            assert_eq!(line["alt"], line["class"]);
+            let text = |key: &str| line[key].as_str().unwrap().to_owned();
+            (text("text"), text("alt"))
+        };
+        let pair = |text: &str, alt: &str| (text.to_owned(), alt.to_owned());
+        let two = "Notification 7: Mail\n  App name: Mail\nNotification 8: Call\n";
+        assert_eq!(shown("default", ""), pair("", "none"));
+        assert_eq!(shown("default", two), pair(" 2", "notification"));
+        assert_eq!(
+            shown("default do-not-disturb", two),
+            pair(" 2", "dnd-notification")
+        );
+        assert_eq!(shown("default do-not-disturb", ""), pair("", "dnd-none"));
+        // Another mode with a similar name isn't Do Not Disturb.
+        assert_eq!(shown("do-not-disturb-work", ""), pair("", "none"));
+        // Without mako nothing shows.
+        let dir = tempfile::tempdir().unwrap();
+        assert_eq!(bell(dir.path(), "mako", &[("makoctl", "exit 1")]), "");
+    }
+
+    #[test]
+    fn a_click_on_the_bell_of_mako_switches_do_not_disturb_and_redraws_the_bar() {
+        let dir = tempfile::tempdir().unwrap();
+        let log = dir.path().join("log");
+        let note = format!("echo \"${{0##*/}} $*\" >> '{}'", log.display());
+        bell(
+            dir.path(),
+            "toggle",
+            &[("makoctl", &note), ("pkill", &note)],
+        );
+        assert_eq!(
+            std::fs::read_to_string(&log).unwrap(),
+            "makoctl mode -t do-not-disturb\npkill -RTMIN+8 -x waybar\n"
+        );
+    }
+
+    #[test]
+    fn the_bell_is_for_the_daemon_in_use() {
+        let bell = find("notifications").unwrap();
+        let files = WaybarFiles {
+            dir: PathBuf::from("/w"),
+        };
+        for (daemon, exec, needs) in [
+            (Some(Daemon::Mako), "mako", "makoctl"),
+            (Some(Daemon::Swaync), "swaync", "swaync-client"),
+            (None, "swaync", "swaync-client"),
+        ] {
+            let template = bell.for_daemon(daemon);
+            assert_eq!(template.module_name(), "custom/notifications");
+            assert_eq!(template.needs, [needs]);
+            assert_eq!(
+                template.definition(&files)["exec"],
+                format!("/w/scripts/notifications.sh {exec}")
+            );
+            assert!(programs().any(|program| program == needs));
+        }
+        // The others are the same for every daemon.
+        let vpn = find("vpn").unwrap();
+        assert_eq!(vpn.for_daemon(Some(Daemon::Mako)), vpn);
     }
 
     #[test]

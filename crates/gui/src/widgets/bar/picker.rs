@@ -19,6 +19,7 @@ use gtk::{gio, glib};
 use sway_things_core::bar::catalog::{self, Category, Module, Need, Works};
 use sway_things_core::bar::templates::{self, TEMPLATES, Template};
 use sway_things_core::bar::{Modules, WaybarFiles, tilde};
+use sway_things_core::notifications::Daemon;
 
 use super::lanes::{self, lane_name};
 use super::{Ctx, dialog};
@@ -99,7 +100,7 @@ pub fn open(ctx: &Rc<Ctx>, anchor: &gtk::Widget, key: &'static str) {
         .unwrap_or_default();
     let mut groups: Vec<Group> = Vec::new();
     for category in Category::ALL {
-        let picks = picks(category);
+        let picks = picks(category, ctx.daemon());
         if picks.is_empty() {
             continue;
         }
@@ -116,7 +117,7 @@ pub fn open(ctx: &Rc<Ctx>, anchor: &gtk::Widget, key: &'static str) {
         let weak = Rc::downgrade(ctx);
         let picked_window = window.downgrade();
         let anchor = anchor.clone();
-        let row_picks = picks_by_row(&rows, category);
+        let row_picks = picks_by_row(&rows, category, ctx.daemon());
         list.connect_row_activated(move |_, row| {
             let (Some(ctx), Some(window)) = (weak.upgrade(), picked_window.upgrade()) else {
                 return;
@@ -178,16 +179,17 @@ pub fn open(ctx: &Rc<Ctx>, anchor: &gtk::Widget, key: &'static str) {
 fn picks_by_row(
     rows: &[(gtk::ListBoxRow, String)],
     category: Category,
+    daemon: Option<Daemon>,
 ) -> Vec<(gtk::ListBoxRow, Pick)> {
     rows.iter()
         .map(|(row, _)| row.clone())
-        .zip(picks(category))
+        .zip(picks(category, daemon))
         .collect()
 }
 
-/// What the picker offers in `category`: the catalog's items, the templates, and in _Custom_
-/// the user's own command first.
-fn picks(category: Category) -> Vec<Pick> {
+/// What the picker offers in `category`: the catalog's items, the templates as they are for the
+/// notification daemon `daemon`, and in _Custom_ the user's own command first.
+fn picks(category: Category, daemon: Option<Daemon>) -> Vec<Pick> {
     let mut picks = Vec::new();
     if category == Category::Custom {
         picks.push(Pick::Command);
@@ -203,7 +205,7 @@ fn picks(category: Category) -> Vec<Pick> {
         TEMPLATES
             .iter()
             .filter(|template| template.category() == category)
-            .map(Pick::Template),
+            .map(|template| Pick::Template(template.for_daemon(daemon))),
     );
     picks
 }
@@ -543,7 +545,7 @@ mod tests {
     fn every_catalog_item_and_template_is_offered_once() {
         let mut count = 0;
         for category in Category::ALL {
-            count += picks(category).len();
+            count += picks(category, None).len();
         }
         let modules = catalog::MODULES
             .iter()

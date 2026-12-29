@@ -1516,6 +1516,18 @@ msgstr ""
 msgid "swaybar can't be started either: {error}"
 msgstr ""
 
+#: crates/core/src/bar/templates.rs crates/core/src/registry/page.rs
+#: crates/gui/src/widgets/notification_panel.rs
+#: crates/gui/src/widgets/notifications.rs
+msgid "Notifications"
+msgstr ""
+
+#: crates/core/src/bar/templates.rs
+msgid ""
+"A bell with the number of notifications, crossed out during Do Not Disturb. "
+"Click to turn Do Not Disturb on or off."
+msgstr ""
+
 #: crates/core/src/bar/templates.rs
 msgid "Pomodoro timer"
 msgstr ""
@@ -1595,13 +1607,9 @@ msgid "Lock, suspend, log out, restart or shut down, asked first with swaynag"
 msgstr ""
 
 #: crates/core/src/bar/templates.rs
-msgid "Notification center"
-msgstr ""
-
-#: crates/core/src/bar/templates.rs
 msgid ""
-"swaync's bell with the number of notifications. Click to open it, right-"
-"click for Do Not Disturb."
+"A bell with the number of notifications, crossed out during Do Not Disturb. "
+"Click to open swaync's panel, right-click for Do Not Disturb."
 msgstr ""
 
 #: crates/core/src/bar/templates.rs
@@ -9740,12 +9748,6 @@ msgstr ""
 
 #: crates/core/src/registry/page.rs crates/gui/src/widgets/shortcuts/sheet.rs
 msgid "Keyboard Shortcuts"
-msgstr ""
-
-#: crates/core/src/registry/page.rs
-#: crates/gui/src/widgets/notification_panel.rs
-#: crates/gui/src/widgets/notifications.rs
-msgid "Notifications"
 msgstr ""
 
 #: crates/core/src/registry/page.rs
