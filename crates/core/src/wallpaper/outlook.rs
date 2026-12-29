@@ -7,7 +7,8 @@
 use std::time::{Duration, SystemTime};
 
 use super::collection::{Change, home};
-use super::cycle::{current, has_timers, picture_before, shown_on, unit};
+use super::cycle::{current, picture_before, shown_on, unit};
+use super::has_timers;
 use crate::state::State;
 
 /// When the next picture of a collection comes.
