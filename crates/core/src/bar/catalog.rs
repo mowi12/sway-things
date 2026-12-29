@@ -44,6 +44,8 @@ pub enum Kind {
     Bool,
     /// One of some words.
     Choice(&'static [&'static str]),
+    /// Names in a list, typed with commas between them ([`names_of`], [`names_text`]).
+    Names,
 }
 
 /// An option of a module the form offers.
@@ -601,6 +603,7 @@ pub const MODULES: &[Module] = &[
             FORMAT,
             opt("format-paused", msg!("Format when paused"), Kind::Format),
             opt("player", msg!("Player"), Kind::Text),
+            opt("ignored-players", msg!("Players to ignore"), Kind::Names),
             opt(
                 "dynamic-len",
                 msg!("Longest title (characters)"),
@@ -767,6 +770,29 @@ pub const MODULES: &[Module] = &[
         samples: &[],
     },
 ];
+
+/// The names typed in `text` with commas between them, each once.
+pub fn names_of(text: &str) -> Vec<String> {
+    let mut names: Vec<String> = Vec::new();
+    for name in text.split(',').map(str::trim) {
+        if !name.is_empty() && !names.iter().any(|known| known == name) {
+            names.push(name.to_owned());
+        }
+    }
+    names
+}
+
+/// `value`, a list of names, as text to type in; `None` for anything else and for a name that
+/// [`names_of`] wouldn't read back.
+pub fn names_text(value: &serde_json::Value) -> Option<String> {
+    let names: Vec<&str> = value
+        .as_array()?
+        .iter()
+        .map(serde_json::Value::as_str)
+        .collect::<Option<_>>()?;
+    let text = names.join(", ");
+    (names_of(&text) == names).then_some(text)
+}
 
 /// The groups of the item picker.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -1323,6 +1349,28 @@ mod tests {
             (23, "11 PM"),
         ] {
             assert_eq!(strftime("%I %p", (hour, 5, 0)), shown, "{hour}");
+        }
+    }
+
+    #[test]
+    fn names_are_read_as_they_are_typed() {
+        assert_eq!(
+            names_of(" firefox,  chromium ,, firefox"),
+            ["firefox", "chromium"]
+        );
+        assert_eq!(names_of(" , "), Vec::<String>::new());
+        assert_eq!(
+            names_text(&serde_json::json!(["firefox", "chromium"])).as_deref(),
+            Some("firefox, chromium")
+        );
+        assert_eq!(names_text(&serde_json::json!([])).as_deref(), Some(""));
+        // What the field can't hold stays in the JSON.
+        for other in [
+            serde_json::json!("firefox"),
+            serde_json::json!(["firefox", 1]),
+            serde_json::json!(["a, b"]),
+        ] {
+            assert_eq!(names_text(&other), None, "{other}");
         }
     }
 }

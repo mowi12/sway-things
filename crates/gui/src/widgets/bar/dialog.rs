@@ -5,8 +5,8 @@
 //!
 //! - **Basic**: a few rows in plain words, for the items most bars have: the clock's format as
 //!   examples with the time now, what the battery, volume and network show, the battery's
-//!   warning levels, the workspaces of every display, the window title's length; for a command
-//!   of the user's, the program, its arguments, how often it runs and a test run ([`script`]);
+//!   warning levels, the workspaces of every display, the window title's length, the media
+//!   players; for a command of the user's, the program, its arguments, how often it runs and a test run ([`script`]);
 //!   else the format with what it shows.
 //! - **Advanced** (folded): every option the catalog knows as a field (format strings with
 //!   what they show, numbers checked against their range, choices with waybar's default first),
@@ -53,6 +53,7 @@ const OWN_FORMAT: Msg = msg!("Your own: {format}");
 pub(crate) enum Field {
     Text(gtk::Entry),
     Number(gtk::Entry, Kind),
+    Names(gtk::Entry),
     Choice(gtk::DropDown, Vec<Option<Json>>),
 }
 
@@ -73,17 +74,20 @@ impl Form {
             .map(|(_, field)| field)
     }
 
-    /// The text of the text or number field `key`.
+    /// The text of the field `key` that is typed in: a text, a number or names.
     pub(crate) fn text(&self, key: &str) -> String {
         match self.field(key) {
-            Some(Field::Text(entry) | Field::Number(entry, _)) => entry.text().to_string(),
+            Some(Field::Text(entry) | Field::Number(entry, _) | Field::Names(entry)) => {
+                entry.text().to_string()
+            }
             _ => String::new(),
         }
     }
 
-    /// Sets the text of the text or number field `key`.
+    /// Sets the text of the field `key` that is typed in.
     pub(crate) fn set_text(&self, key: &str, text: &str) {
-        if let Some(Field::Text(entry) | Field::Number(entry, _)) = self.field(key)
+        if let Some(Field::Text(entry) | Field::Number(entry, _) | Field::Names(entry)) =
+            self.field(key)
             && entry.text() != text
         {
             entry.set_text(text);
@@ -418,6 +422,21 @@ fn basic(content: &gtk::Box, form: &Rc<Form>, name: &str) -> bool {
                 0.0,
                 64.0,
                 10.0,
+            ),
+        ],
+        "mpris" => vec![
+            format_row(form, name),
+            typed(
+                form,
+                "player",
+                msg!("Show only this player"),
+                msg!("Any player"),
+            ),
+            typed(
+                form,
+                "ignored-players",
+                msg!("Ignore these players"),
+                msg!("firefox, chromium"),
             ),
         ],
         "custom" => {
@@ -755,6 +774,22 @@ fn switch(
     line(tr(title), &switch)
 }
 
+/// A row for the field `key` that is typed in, with `hint` while it is empty.
+fn typed(form: &Rc<Form>, key: &'static str, title: Msg, hint: Msg) -> gtk::Widget {
+    let entry = gtk::Entry::new();
+    entry.set_text(&form.text(key));
+    entry.set_placeholder_text(Some(tr(hint)));
+    entry.set_width_chars(24);
+    entry.update_property(&[gtk::accessible::Property::Label(tr(title))]);
+    let weak = Rc::downgrade(form);
+    entry.connect_changed(move |entry| {
+        if let Some(form) = weak.upgrade() {
+            form.set_text(key, &entry.text());
+        }
+    });
+    line(tr(title), &crate::widgets::fields::framed(&entry))
+}
+
 /// The format of an item in a field, with what it shows below it.
 fn format_row(form: &Rc<Form>, name: &str) -> gtk::Widget {
     let entry = gtk::Entry::new();
@@ -908,6 +943,15 @@ fn field_for(option: &Opt, current: Option<&Json>) -> (Field, bool) {
             ];
             choice(&labels, values, current)
         }
+        Kind::Names => {
+            let entry = gtk::Entry::new();
+            entry.set_placeholder_text(Some(tr(msg!("waybar's default"))));
+            let text = current.map(catalog::names_text);
+            if let Some(Some(text)) = &text {
+                entry.set_text(text);
+            }
+            (Field::Names(entry), text != Some(None))
+        }
         Kind::Choice(words) => {
             let mut labels = vec![tr(msg!("waybar's default"))];
             let mut values = vec![None];
@@ -939,7 +983,7 @@ fn choice(labels: &[&str], values: Vec<Option<Json>>, current: Option<&Json>) ->
 
 fn field_widget(field: &Field) -> &gtk::Widget {
     match field {
-        Field::Text(entry) | Field::Number(entry, _) => entry.upcast_ref(),
+        Field::Text(entry) | Field::Number(entry, _) | Field::Names(entry) => entry.upcast_ref(),
         Field::Choice(dropdown, _) => dropdown.upcast_ref(),
     }
 }
@@ -1004,6 +1048,10 @@ fn collect(
                 (!text.is_empty()).then(|| Json::String(text.to_string()))
             }
             Field::Number(entry, kind) => number_of(entry, *kind, key)?,
+            Field::Names(entry) => {
+                let names = catalog::names_of(&entry.text());
+                (!names.is_empty()).then(|| Json::from(names))
+            }
             Field::Choice(dropdown, values) => usize::try_from(dropdown.selected())
                 .ok()
                 .and_then(|at| values.get(at))

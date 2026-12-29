@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-29 23:48+0100\n"
+"POT-Creation-Date: 2026-12-30 00:26+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1121,6 +1121,10 @@ msgstr ""
 
 #: crates/core/src/bar/catalog.rs
 msgid "Player"
+msgstr ""
+
+#: crates/core/src/bar/catalog.rs
+msgid "Players to ignore"
 msgstr ""
 
 #: crates/core/src/bar/catalog.rs
@@ -13403,6 +13407,22 @@ msgstr ""
 
 #: crates/gui/src/widgets/bar/dialog.rs
 msgid "Show the app's icon"
+msgstr ""
+
+#: crates/gui/src/widgets/bar/dialog.rs
+msgid "Show only this player"
+msgstr ""
+
+#: crates/gui/src/widgets/bar/dialog.rs
+msgid "Any player"
+msgstr ""
+
+#: crates/gui/src/widgets/bar/dialog.rs
+msgid "Ignore these players"
+msgstr ""
+
+#: crates/gui/src/widgets/bar/dialog.rs
+msgid "firefox, chromium"
 msgstr ""
 
 #: crates/gui/src/widgets/bar/dialog.rs

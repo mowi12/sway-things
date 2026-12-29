@@ -30,8 +30,9 @@ its definition there.
   keyboard-state, the sway modules, custom, group, image) with a title, a description, what each needs to work here (a
   battery in `/sys/class/power_supply`, a backlight, Bluetooth, a thermal zone, a program in `$PATH`, a PulseAudio
   server, power-profiles-daemon's D-Bus service file) and the options of its form with their types (format, text,
-  command, whole or decimal number within a range, on/off, a choice), after the man pages of waybar 0.16. `preview`
-  fills a format's placeholders with sample values, a clock's `{:%H:%M}` with the time, and drops Pango markup.
+  command, whole or decimal number within a range, on/off, a choice, a list of names), after the man pages of waybar
+  0.16. `preview` fills a format's placeholders with sample values, a clock's `{:%H:%M}` with the time, and drops Pango
+  markup.
 - **waybar's files** (`bar::waybar`, `bar::WaybarFiles`): `config.jsonc` is made by `serde_json` from the settings and
   the definitions of every module the bar shows (members of groups too), so it is valid JSON by construction; waybar has
   no option to check a config without showing a bar, and one it can't read ends it, also at a reload. `style.css` only
