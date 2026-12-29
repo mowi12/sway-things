@@ -83,4 +83,4 @@ xkbcommon = { version = "0.9", default-features = false }
 # The public key of a WireGuard private key (X25519).
 x25519-dalek = "3"
 # 6.9 fixes RUSTSEC-2026-0724. Without tokio: on its own runtime, which needs no setup.
-zbus = { version = "6.9", default-features = false, features = ["default-rt", "proxy", "service"] }
+zbus = { version = "6.10", default-features = false, features = ["default-rt", "proxy", "service"] }
