@@ -115,9 +115,26 @@ pub(crate) fn check_bar_pages() -> Vec<(String, Outcome)> {
             check_bar_takeover(),
         ),
         (
+            "bar: a new bar that runs is kept, and one that ends goes back".to_owned(),
+            check_bar_kept(),
+        ),
+        (
             "bar: rows show while they change something, the preview while the page scrolls"
                 .to_owned(),
             check_bar_rows(),
+        ),
+        (
+            "bar: a new bar's preview shows its icons, and a click opens the item it hits"
+                .to_owned(),
+            check_bar_clicks(),
+        ),
+        (
+            "bar: a bar at the left or right edge shows its items below each other".to_owned(),
+            check_bar_sides(),
+        ),
+        (
+            "bar: what an item shows is offered with its icon".to_owned(),
+            check_bar_choices(),
         ),
         (
             "bar: a wide preview pans with a drag and the wheel".to_owned(),
@@ -1168,6 +1185,25 @@ fn check_presets(fixture: &Fixture, window: &Window) -> Outcome {
     settle(window)
 }
 
+/// The title of the dialog that sets up a bar.
+const SET_UP: &str = "Set Up a Bar";
+
+/// The radio button of the choice called `title` in `dialog`.
+fn radio(dialog: &gtk::Window, title: &str) -> Result<gtk::CheckButton, String> {
+    all::<gtk::Box>(dialog.upcast_ref())
+        .into_iter()
+        .filter(|line| line.has_css_class("st-bar-choice"))
+        .find(|line| all_texts(line.upcast_ref()).first().map(String::as_str) == Some(title))
+        .and_then(|line| line.first_child().and_downcast())
+        .ok_or_else(|| format!("  no choice {title}"))
+}
+
+/// Picks the choice called `title` in `dialog`.
+fn choose(dialog: &gtk::Window, title: &str) -> Outcome {
+    radio(dialog, title)?.set_active(true);
+    Ok(())
+}
+
 /// _Change…_ switches to swaybar after saying what it can't show; the lanes stay, greyed.
 fn check_switch(fixture: &Fixture, window: &Window) -> Outcome {
     use sway_things_core::registry::bar as keys;
@@ -1175,10 +1211,20 @@ fn check_switch(fixture: &Fixture, window: &Window) -> Outcome {
         .content()
         .ok_or_else(|| "  no content pane".to_owned())?;
     button_with(&content, "Change…")?.emit_clicked();
-    let dialog = window_titled("Bar Program")?;
-    let radios = all::<gtk::CheckButton>(dialog.upcast_ref());
-    ensure(radios.len() == 3, &format!("  {} programs", radios.len()))?;
-    radios[1].set_active(true);
+    let dialog = window_titled(SET_UP)?;
+    // The bar as it is now changes nothing.
+    button_with(dialog.upcast_ref(), "Keep")?;
+    ensure(
+        all_text(dialog.upcast_ref()).contains("This bar is set up now"),
+        "  the dialog doesn't start with the bar set up now",
+    )?;
+    choose(&dialog, "Your own bar")?;
+    button_with(dialog.upcast_ref(), "Use My Own Bar")?;
+    choose(&dialog, "swaybar")?;
+    ensure(
+        !radio(&dialog, "A new bar")?.is_mapped(),
+        "  swaybar offers what Waybar starts with",
+    )?;
     let said = all_texts(dialog.upcast_ref()).join("\n");
     ensure(
         said.contains("Not shown by swaybar") && said.contains("stay saved"),
@@ -1199,8 +1245,8 @@ fn check_switch(fixture: &Fixture, window: &Window) -> Outcome {
     )
 }
 
-/// With `bar { swaybar_command waybar }` in the user's sway config, the details point at _Use
-/// Sway Things' Bar_, which needs no edit. With `exec_always waybar`, which can't be taken over,
+/// With `bar { swaybar_command waybar }` in the user's sway config, the details point at
+/// _Change…_, which needs no edit. With `exec_always waybar`, which can't be taken over,
 /// they say how the user changes that file themselves (Sway Things never writes it): a command
 /// for a terminal that keeps a copy and comments the line out, the one that takes it back, or the
 /// file opened at the line; then a reload of sway. _Reload waybar_ can't be used while no
@@ -1234,12 +1280,15 @@ fn check_handover(scheme: &str) -> Outcome {
     ensure(details.is_open(), "  the details didn't open")?;
     let said = all_texts(details.upcast_ref()).join("\n");
     ensure(
-        said.contains("“Use Sway Things' Bar” above")
+        said.contains("“Change…” above")
             && !said.contains("Remove that whole bar")
             && !said.contains("starts swaybar too"),
         &format!("  with a bar block the details say {said:?}"),
     )?;
-    button_with(&content, "Use Sway Things' Bar")?;
+    ensure(
+        button_with(&content, "Change…")?.has_css_class("suggested-action"),
+        "  setting the bar up again isn't suggested",
+    )?;
     // A line that can't be taken over: the steps in the file.
     let exec = "set $mod Mod4\nexec_always waybar\n";
     on_disk(exec)?;
@@ -1325,7 +1374,7 @@ fn shoot_bar(scheme: &str) -> Outcome {
     shoot(&dialog, &format!("bar-clock-{scheme}"))?;
     dialog.close();
     button_with(&content, "Change…")?.emit_clicked();
-    let program = window_titled("Bar Program")?;
+    let program = window_titled(SET_UP)?;
     shoot(&program, &format!("bar-program-{scheme}"))?;
     program.close();
     window.destroy();
@@ -1550,9 +1599,24 @@ fn all_text(widget: &gtk::Widget) -> String {
     all_texts(widget).join("\n")
 }
 
-/// Where the user's sway config starts their own waybar in a `bar` block: _Use Sway Things'
-/// Bar_ takes it over by its ID and asks to keep it; _Switch Back_ and _Switch Back to My Own
-/// Bar_ give it back; screenshots of each state.
+/// The button `label` of the banner that asks whether to keep a new bar.
+fn banner_button(window: &Window, label: &str) -> Result<gtk::Button, String> {
+    let banner = window.bar_banner();
+    ensure(
+        banner.open(),
+        &format!("  no banner with {label}: {:?}", banner.text()),
+    )?;
+    button_with(banner.upcast_ref(), label)
+}
+
+/// Where the user's sway config starts their own waybar in a `bar` block, _Set Up a Bar…_ takes
+/// it over by its ID, and the window's banner asks to keep the new bar, on every page. _Revert_
+/// brings back the bar and everything set up before, and so does a waybar that doesn't start,
+/// with the reason on the page. _Your own bar_ gives it back later. Screenshots of each state.
+#[expect(
+    clippy::too_many_lines,
+    reason = "one user's way to a new bar and back"
+)]
 fn check_bar_takeover() -> Outcome {
     use sway_things_core::registry::bar as keys;
     let users = "bar {\n    swaybar_command waybar\n}\n";
@@ -1578,76 +1642,457 @@ fn check_bar_takeover() -> Outcome {
         .ok_or_else(|| "  no content pane".to_owned())?;
     let card = all::<gtk::Box>(&content)
         .into_iter()
-        .find(|widget| widget.has_css_class("st-bar-takeover"))
-        .ok_or_else(|| "  no part about the user's own bar".to_owned())?;
+        .find(|widget| widget.has_css_class("st-bar-program"))
+        .ok_or_else(|| "  no card of the bar program".to_owned())?;
     let card: &gtk::Widget = card.upcast_ref();
+    // While none is set up, the page shows the bar a user would start with.
     ensure(
-        all_text(card).contains("Your bar is your own Waybar, started by your sway config."),
-        &format!("  the card says {:?}", all_text(card)),
+        model.bar().preset() == Some("simple"),
+        &format!("  the page shows another bar: {:?}", model.bar().preset()),
     )?;
-    let use_ours = button_with(card, "Use Sway Things' Bar")?;
     shoot(window.upcast_ref(), "bar-takeover-offer")?;
+    // One way to set up a bar: one dialog, with the program and what to start with.
+    let set_up = |start: &str| -> Result<gtk::Window, String> {
+        let button = button_with(card, "Set Up a Bar…")?;
+        ensure(
+            button.has_css_class("suggested-action"),
+            "  setting up a bar isn't suggested",
+        )?;
+        button.emit_clicked();
+        let dialog = window_titled(SET_UP)?;
+        ensure(
+            radio(&dialog, "Your own bar").is_err(),
+            "  the user's own bar is offered while it shows",
+        )?;
+        choose(&dialog, "Waybar")?;
+        choose(&dialog, start)?;
+        Ok(dialog)
+    };
+    let dialog = set_up("A new bar")?;
+    let said = all_text(dialog.upcast_ref());
+    ensure(
+        said.contains("It shows in place of your own bar."),
+        &format!("  the dialog says {said:?}"),
+    )?;
+    shoot(&dialog, "bar-set-up")?;
+    let use_waybar = button_with(dialog.upcast_ref(), "Use Waybar")?;
     if !sway_things_core::bar::process::installed() {
         // Without waybar, nothing to switch to.
         ensure(
-            !use_ours.is_sensitive() && all_text(card).contains("Waybar isn't installed yet"),
-            &format!(
-                "  without waybar the button works or the card says {:?}",
-                all_text(card)
-            ),
+            !use_waybar.is_sensitive() && said.contains("Not installed"),
+            &format!("  without waybar the button works or the dialog says {said:?}"),
         )?;
+        dialog.close();
         window.destroy();
         return Ok(());
     }
-    use_ours.emit_clicked();
+    // An item list of an earlier bar, which reverting has to bring back.
+    let earlier = strings(&["clock"]);
+    model.set(keys::MODULES_LEFT, None, Value::List(earlier.clone()));
+    wait_for_model(model)?;
+    use_waybar.emit_clicked();
+    let taken = run_until(Duration::from_secs(5), || model.bar().trial().is_some());
+    ensure(taken, "  the new bar doesn't wait to be kept")?;
     wait_for_model(model)?;
     ensure(
         value(model, keys::BACKEND)? == Some(Value::Choice("waybar".to_owned()))
-            && list_value(model, keys::TAKE_OVER)? == strings(&["bar-0"]),
-        "  Use Sway Things' Bar didn't take bar-0 over",
+            && list_value(model, keys::TAKE_OVER)? == strings(&["bar-0"])
+            && list_value(model, keys::MODULES_CENTER)? == strings(&["clock"])
+            && list_value(model, keys::MODULES_RIGHT)?
+                == strings(&["group/controls", "group/session"]),
+        "  the new bar didn't take bar-0 over",
     )?;
-    // Until Sway Things' waybar runs, it can't be kept yet, only switched back.
+    // Until Sway Things' waybar runs, it can't be kept yet, only reverted. On every page.
+    window.show_page(Page::Sound);
+    settle(&window)?;
     ensure(
-        all_text(card).contains("Starting Sway Things' bar…")
-            && !button_with(card, "Keep")?.is_sensitive(),
-        &format!("  no banner: {:?}", all_text(card)),
+        window.bar_banner().text() == "Starting the new bar…"
+            && !banner_button(&window, "Keep")?.is_sensitive()
+            && !button_with(card, "Change…").is_ok_and(|button| button.is_sensitive()),
+        &format!("  the banner says {:?}", window.bar_banner().text()),
     )?;
     shoot(window.upcast_ref(), "bar-takeover-trial")?;
-    button_with(card, "Switch Back")?.emit_clicked();
+    banner_button(&window, "Revert")?.emit_clicked();
     wait_for_model(model)?;
+    settle(&window)?;
     ensure(
         value(model, keys::BACKEND)? == Some(Value::Choice("none".to_owned()))
-            && list_value(model, keys::TAKE_OVER)?.is_empty(),
-        "  Switch Back didn't give the bar back",
+            && list_value(model, keys::TAKE_OVER)?.is_empty()
+            && list_value(model, keys::MODULES_LEFT)? == earlier
+            && !window.bar_banner().open(),
+        "  Revert didn't give the bar back as it was",
     )?;
-    // The stand-in runs no waybar: it switches back by itself and says why.
-    button_with(card, "Use Sway Things' Bar")?.emit_clicked();
-    wait_for_model(model)?;
+    // The stand-in runs no waybar: it goes back by itself and says why.
+    window.show_page(Page::Bar);
+    settle(&window)?;
+    let content = window
+        .content()
+        .ok_or_else(|| "  no content pane".to_owned())?;
+    let dialog = set_up("The bar set up here")?;
+    button_with(dialog.upcast_ref(), "Use Waybar")?.emit_clicked();
     let said = run_until(Duration::from_secs(15), || {
-        all_text(card).contains("Sway Things' Waybar didn't start")
+        all_text(&content).contains("Sway Things' Waybar didn't start")
     });
     wait_for_model(model)?;
     ensure(
         said && list_value(model, keys::TAKE_OVER)?.is_empty(),
         &format!("  without a waybar: {:?}", all_text(card)),
     )?;
-    // While it shows in place of theirs, the way back.
+    shoot(window.upcast_ref(), "bar-takeover-failed")?;
+    // While it shows in place of theirs, theirs is a choice of the dialog.
     model.set(keys::TAKE_OVER, None, Value::List(strings(&["bar-0"])));
     model.set(keys::BACKEND, None, Value::Choice("waybar".to_owned()));
     wait_for_model(model)?;
     settle(&window)?;
-    let back = button_with(card, "Switch Back to My Own Bar")?;
-    shoot(window.upcast_ref(), "bar-takeover-active")?;
-    back.emit_clicked();
+    button_with(card, "Change…")?.emit_clicked();
+    let dialog = window_titled(SET_UP)?;
+    choose(&dialog, "Your own bar")?;
+    shoot(&dialog, "bar-takeover-back")?;
+    button_with(dialog.upcast_ref(), "Use My Own Bar")?.emit_clicked();
     wait_for_model(model)?;
+    settle(&window)?;
     ensure(
         list_value(model, keys::TAKE_OVER)?.is_empty()
-            && all_text(card).contains("Your own bar is back"),
-        &format!("  after Switch Back to My Own Bar: {:?}", all_text(card)),
+            && value(model, keys::BACKEND)? == Some(Value::Choice("none".to_owned()))
+            && !window.bar_banner().open(),
+        "  the user's own bar isn't back",
     )?;
     ensure(
         untouched()? == before,
         "  the user's sway config changed while their bar was taken over and given back",
+    )?;
+    window.destroy();
+    Ok(())
+}
+
+/// The preview of a vertical bar stands at its edge, stacks short texts, turns long ones, and is
+/// narrow.
+fn check_bar_sides() -> Outcome {
+    for side in ["left", "right"] {
+        let stored = format!(
+            "version = 1\n\n[bar]\nbackend = \"waybar\"\nposition = \"{side}\"\n\
+             modules_left = [\"sway/workspaces\", \"sway/window\"]\nmodules_center = [\"clock\"]\n\
+             modules_right = [\"group/controls\", \"custom/song\"]\n\n\
+             [bar.style]\ntheme = \"custom\"\npadding = 10\n"
+        );
+        let fixture = fixture(SWAY, &stored, USERS, true)?;
+        let model = &fixture.model;
+        let mut modules = sway_things_core::bar::Modules::default();
+        for (name, definition) in [
+            (
+                "group/controls",
+                serde_json::json!({"modules": ["pulseaudio", "memory"]}),
+            ),
+            (
+                "pulseaudio",
+                serde_json::json!({"format": "{icon} {volume}%", "format-icons": ["V"]}),
+            ),
+            (
+                "custom/song",
+                serde_json::json!({"exec": "true", "format": "S {}"}),
+            ),
+        ] {
+            if let Some(definition) = definition.as_object() {
+                modules.set(name, definition.clone());
+            }
+        }
+        model.bar().set_modules(modules);
+        wait_for_model(model)?;
+        let window = open(&fixture, Page::Bar)?;
+        settle(&window)?;
+        let content = window
+            .content()
+            .ok_or_else(|| "  no content pane".to_owned())?;
+        let bar = all::<gtk::Box>(&content)
+            .into_iter()
+            .find(|widget| {
+                widget.has_css_class(side)
+                    && widget
+                        .css_classes()
+                        .iter()
+                        .any(|class| class.starts_with("st-wb-"))
+            })
+            .ok_or_else(|| "  no waybar window in the preview".to_owned())?;
+        let bar: &gtk::Widget = bar.upcast_ref();
+        let texts = all_texts(bar);
+        ensure(
+            texts.iter().any(|text| text == "V\n64%"),
+            &format!("  the volume isn't stacked: {texts:?}"),
+        )?;
+        ensure(
+            bar.width() < 80 && bar.height() >= 240,
+            &format!("  the bar is {} by {} px", bar.width(), bar.height()),
+        )?;
+        for id in ["window", "custom-song"] {
+            let text = named(bar, id)?;
+            ensure(
+                text.width() > 0 && text.height() > text.width(),
+                &format!(
+                    "  #{id} isn't turned: {} by {}",
+                    text.width(),
+                    text.height()
+                ),
+            )?;
+        }
+        let page = page_view(&window).ok_or_else(|| "  no page".to_owned())?;
+        let bounds = bar
+            .compute_bounds(&page)
+            .ok_or_else(|| "  the bar has no place".to_owned())?;
+        #[expect(clippy::cast_precision_loss, reason = "the width of a window")]
+        let middle = page.width() as f32 / 2.0;
+        ensure(
+            (bounds.x() > middle) == (side == "right"),
+            &format!("  the bar at the {side} is at {}", bounds.x()),
+        )?;
+        shoot(window.upcast_ref(), &format!("bar-{side}"))?;
+        window.destroy();
+    }
+    Ok(())
+}
+
+/// The basic rows offer what an item shows with the icon it has, the format in use picked: none
+/// of a new bar's is called the user's own.
+fn check_bar_choices() -> Outcome {
+    let stored = "version = 1\n\n[bar]\nbackend = \"waybar\"\nmodules_left = []\n\
+                  modules_center = []\nmodules_right = [\"network\", \"pulseaudio\"]\n";
+    let fixture = fixture(SWAY, stored, USERS, true)?;
+    let model = &fixture.model;
+    let mut modules = sway_things_core::bar::Modules::default();
+    for (name, definition) in [
+        ("network", serde_json::json!({"format-wifi": "\u{f1eb}"})),
+        (
+            "pulseaudio",
+            serde_json::json!({"format": "{icon} {volume}%",
+                "format-icons": {"default": ["\u{f026}", "\u{f027}", "\u{f028}"]}}),
+        ),
+    ] {
+        if let Some(definition) = definition.as_object() {
+            modules.set(name, definition.clone());
+        }
+    }
+    model.bar().set_modules(modules);
+    wait_for_model(model)?;
+    let window = open(&fixture, Page::Bar)?;
+    settle(&window)?;
+    let content = window
+        .content()
+        .ok_or_else(|| "  no content pane".to_owned())?;
+    for (id, title, shown) in [
+        ("network", "Network", "\u{f1eb}"),
+        ("pulseaudio", "Volume (PulseAudio)", "\u{f027} 64%"),
+    ] {
+        let item = all::<gtk::Box>(&content)
+            .into_iter()
+            .find(|item| item.css_name() == "widget" && named(item.upcast_ref(), id).is_ok())
+            .ok_or_else(|| format!("  no {id} in the preview"))?;
+        let click = controller_of::<gtk::GestureClick>(item.upcast_ref())?;
+        click.emit_by_name::<()>("released", &[&1_i32, &1.0_f64, &1.0_f64]);
+        let dialog = window_titled(title)?;
+        let picked = all::<gtk::DropDown>(dialog.upcast_ref())
+            .into_iter()
+            .next()
+            .and_then(|dropdown| dropdown.selected_item())
+            .and_downcast::<gtk::StringObject>()
+            .map(|text| text.string());
+        ensure(
+            picked.as_deref() == Some(shown),
+            &format!("  {id} is offered as {picked:?}"),
+        )?;
+        shoot(&dialog, &format!("bar-item-{id}"))?;
+        dialog.close();
+        settle(&window)?;
+    }
+    window.destroy();
+    Ok(())
+}
+
+/// The preview draws the items of a group with the icons of their definitions, and a click on
+/// one opens its settings, not those of the group; between them it opens those of the group.
+fn check_bar_clicks() -> Outcome {
+    let stored = "version = 1\n\n[bar]\nbackend = \"waybar\"\nmodules_left = []\n\
+                  modules_center = []\nmodules_right = [\"group/controls\"]\n\n\
+                  [bar.style]\ntheme = \"custom\"\npadding = 10\n";
+    let fixture = fixture(SWAY, stored, USERS, true)?;
+    let model = &fixture.model;
+    let mut modules = sway_things_core::bar::Modules::default();
+    for (name, definition) in [
+        (
+            "group/controls",
+            serde_json::json!({"modules": ["pulseaudio", "memory"]}),
+        ),
+        (
+            "pulseaudio",
+            serde_json::json!({"format": "{icon} {volume}%",
+                "format-icons": {"default": ["low", "middle", "high"]}}),
+        ),
+        ("memory", serde_json::json!({"format": "{percentage}%"})),
+    ] {
+        if let Some(definition) = definition.as_object() {
+            modules.set(name, definition.clone());
+        }
+    }
+    model.bar().set_modules(modules);
+    wait_for_model(model)?;
+    let window = open(&fixture, Page::Bar)?;
+    settle(&window)?;
+    let content = window
+        .content()
+        .ok_or_else(|| "  no content pane".to_owned())?;
+    let items = || -> Vec<gtk::Box> {
+        all::<gtk::Box>(&content)
+            .into_iter()
+            .filter(|item| item.css_name() == "widget" && item.has_tooltip())
+            .collect()
+    };
+    let showing = |text: &str| {
+        items()
+            .into_iter()
+            .rfind(|item| {
+                all_texts(item.upcast_ref())
+                    .iter()
+                    .any(|shown| shown == text)
+            })
+            .ok_or_else(|| format!("  no item shows {text:?}: {:?}", all_text(&content)))
+    };
+    let group = items()
+        .into_iter()
+        .next()
+        .ok_or_else(|| "  no item in the preview".to_owned())?;
+    let click = group
+        .observe_controllers()
+        .into_iter()
+        .filter_map(Result::ok)
+        .find_map(|controller| controller.downcast::<gtk::GestureClick>().ok())
+        .ok_or_else(|| "  the group takes no click".to_owned())?;
+    for (text, title) in [("middle 64%", "Volume (PulseAudio)"), ("38%", "Memory")] {
+        let item = showing(text)?;
+        ensure(
+            item.is_focusable() && !group.is_focusable(),
+            "  the keyboard reaches the group instead of its items",
+        )?;
+        #[expect(clippy::cast_precision_loss, reason = "a few hundred pixels")]
+        let middle =
+            gtk::graphene::Point::new(item.width() as f32 / 2.0, item.height() as f32 / 2.0);
+        let at = item
+            .compute_point(&group, &middle)
+            .ok_or_else(|| format!("  {text} isn't in the group"))?;
+        click.emit_by_name::<()>(
+            "released",
+            &[&1_i32, &f64::from(at.x()), &f64::from(at.y())],
+        );
+        window_titled(title)?.close();
+        settle(&window)?;
+    }
+    click.emit_by_name::<()>("released", &[&1_i32, &-1.0_f64, &-1.0_f64]);
+    window_titled("Controls")?.close();
+    settle(&window)?;
+    window.destroy();
+    Ok(())
+}
+
+/// Ends the process it holds.
+struct Ends(std::process::Child);
+
+impl Drop for Ends {
+    fn drop(&mut self) {
+        // It may have ended before.
+        drop(self.0.kill());
+        drop(self.0.wait());
+    }
+}
+
+/// Once Sway Things' waybar runs, the window's banner counts down and _Keep_ works. If it ends
+/// before, the bar before comes back and the page says why; once kept, nothing goes back.
+fn check_bar_kept() -> Outcome {
+    use std::os::unix::process::CommandExt as _;
+    use sway_things_core::registry::bar as keys;
+    use sway_things_gui::model::BarChange;
+    let users = "bar {\n    swaybar_command waybar\n}\n";
+    let fixture = fixture(SWAY, "version = 1\n", users, true)?;
+    let model = &fixture.model;
+    if let Some(parent) = fixture.main.parent() {
+        std::fs::create_dir_all(parent).map_err(|error| error.to_string())?;
+    }
+    std::fs::write(&fixture.main, format!("{users}{}", fixture.include_line()))
+        .map_err(|error| error.to_string())?;
+    let window = open(&fixture, Page::Bar)?;
+    let config = model
+        .bar()
+        .waybar_files()
+        .ok_or_else(|| "  no files for waybar".to_owned())?
+        .config();
+    // A process called waybar with our config that waits for its input: a shell, which leaves the
+    // arguments after its command to it.
+    let waybar = || {
+        std::process::Command::new("sh")
+            .arg0("waybar")
+            .args(["-c", "read -r line", "waybar", "-c"])
+            .arg(&config)
+            .stdin(std::process::Stdio::piped())
+            .spawn()
+            .map(Ends)
+            .map_err(|error| format!("  no stand-in for waybar: {error}"))
+    };
+    let try_out = || -> Outcome {
+        let to = |bars: &[&str], program: &str| BarChange {
+            values: vec![
+                (keys::TAKE_OVER, Some(Value::List(strings(bars)))),
+                (keys::BACKEND, Some(Value::Choice(program.to_owned()))),
+            ],
+            modules: None,
+        };
+        model
+            .bar()
+            .try_out(to(&["bar-0"], "waybar"), to(&[], "none"));
+        let asks = run_until(Duration::from_secs(5), || {
+            window
+                .bar_banner()
+                .text()
+                .starts_with("Keep this bar? Reverting in ")
+        });
+        ensure(
+            asks,
+            &format!("  the banner says {:?}", window.bar_banner().text()),
+        )
+    };
+    let backend = || value(model, keys::BACKEND);
+
+    let running = waybar()?;
+    try_out()?;
+    let content = window
+        .content()
+        .ok_or_else(|| "  no content pane".to_owned())?;
+    let said = run_until(Duration::from_secs(5), || {
+        all_text(&content).contains("Shows now. Keep it at the top of the window.")
+    });
+    ensure(said, "  the card doesn't say that the bar waits to be kept")?;
+    shoot(window.upcast_ref(), "bar-keep")?;
+    drop(running);
+    let back = run_until(Duration::from_secs(5), || model.bar().trial().is_none());
+    wait_for_model(model)?;
+    settle(&window)?;
+    ensure(
+        back && backend()? == Some(Value::Choice("none".to_owned()))
+            && !window.bar_banner().open()
+            && all_text(&content).contains("because Sway Things' Waybar ended"),
+        "  the bar before isn't back after waybar ended",
+    )?;
+
+    let running = waybar()?;
+    try_out()?;
+    let keep = banner_button(&window, "Keep")?;
+    ensure(keep.is_sensitive(), "  a bar that runs can't be kept")?;
+    keep.emit_clicked();
+    drop(running);
+    // Longer than it takes to look at what runs.
+    run_until(Duration::from_secs(1), || false);
+    wait_for_model(model)?;
+    ensure(
+        backend()? == Some(Value::Choice("waybar".to_owned()))
+            && list_value(model, keys::TAKE_OVER)? == strings(&["bar-0"])
+            && !window.bar_banner().open()
+            && model.bar().switched_back().is_none(),
+        "  the bar wasn't kept",
     )?;
     window.destroy();
     Ok(())
@@ -1915,11 +2360,86 @@ fn check_bar_looks() -> Outcome {
                 }),
             "  a card's bar isn't built as the preview builds it",
         )?;
+        // As waybar does, so the stylesheet gives the last icon its space to the edge.
+        ensure(
+            named(bar, "tray").is_ok_and(|tray| tray.has_css_class("module")),
+            "  a card's tray isn't a module",
+        )?;
     }
     classes.sort();
     classes.dedup();
     ensure(classes.len() == cards.len(), "  cards share a stylesheet")?;
+    check_bar_sizes(&fixture, &window, &content)?;
+    check_bar_files(&window, &content)?;
+    // How the bar runs is looked at again every three seconds; its lines stay the same widgets,
+    // or the focus would move and the page scroll to it.
+    let status = all::<gtk::Box>(&content)
+        .into_iter()
+        .find(|widget| widget.has_css_class("st-bar-status"))
+        .ok_or_else(|| "  no details".to_owned())?;
+    let button = all::<gtk::Button>(status.upcast_ref())
+        .into_iter()
+        .next()
+        .ok_or_else(|| "  no button in the details".to_owned())?;
+    run_until(Duration::from_millis(3500), || {
+        button.ancestor(gtk::Window::static_type()).is_none()
+    });
+    ensure(
+        button.ancestor(gtk::Window::static_type()).is_some(),
+        "  the details were built again though nothing changed",
+    )?;
     window.destroy();
+    Ok(())
+}
+
+/// A bar whose font names no size is a medium one, and so are the looks close to it.
+fn check_bar_sizes(fixture: &Fixture, window: &Window, content: &gtk::Widget) -> Outcome {
+    use sway_things_core::registry::bar as keys;
+    let line = all::<gtk::Box>(content)
+        .into_iter()
+        .find(|widget| widget.has_css_class("st-bar-sizes"))
+        .ok_or_else(|| "  no sizes".to_owned())?;
+    let sizes = all::<sway_things_ui::Segments>(line.upcast_ref())
+        .into_iter()
+        .next()
+        .ok_or_else(|| "  no sizes to pick".to_owned())?;
+    ensure(
+        sizes.picked() == Some(1),
+        &format!("  a new bar has the size {:?}", sizes.picked()),
+    )?;
+    for (height, picked) in [(32, Some(1)), (24, Some(0)), (60, None), (30, Some(1))] {
+        fixture
+            .model
+            .set(keys::HEIGHT, None, Value::Integer(height));
+        wait_for_model(&fixture.model)?;
+        settle(window)?;
+        ensure(
+            sizes.picked() == picked,
+            &format!("  at {height} px the size is {:?}", sizes.picked()),
+        )?;
+    }
+    Ok(())
+}
+
+/// _Show Files…_ shows a file in the height of its window.
+fn check_bar_files(window: &Window, content: &gtk::Widget) -> Outcome {
+    button_with(content, "Show Files…")?.emit_clicked();
+    let files = window_titled("Waybar's Files")?;
+    settle(window)?;
+    let code = all::<sway_things_ui::Code>(files.upcast_ref())
+        .into_iter()
+        .find(WidgetExt::is_mapped)
+        .ok_or_else(|| "  no file".to_owned())?;
+    ensure(
+        code.height() > files.height() / 2,
+        &format!(
+            "  a file {} px high in {} px",
+            code.height(),
+            files.height()
+        ),
+    )?;
+    shoot(&files, "bar-files")?;
+    files.destroy();
     Ok(())
 }
 
@@ -2337,9 +2857,9 @@ fn check_bar_groups() -> Outcome {
         !outer.has_css_class("st-bar-marked"),
         "  the mark stays after the pointer left",
     )?;
-    // A click on the group's pill opens its settings: its items and the drawer.
+    // A click on the group's pill beside its items opens its settings: its items and the drawer.
     let pill_click = controller_of::<gtk::GestureClick>(&outer)?;
-    pill_click.emit_by_name::<()>("released", &[&1i32, &5.0f64, &5.0f64]);
+    pill_click.emit_by_name::<()>("released", &[&1i32, &-1.0f64, &-1.0f64]);
     let dialog = window_titled("Audio")?;
     let said = all_texts(dialog.upcast_ref());
     ensure(

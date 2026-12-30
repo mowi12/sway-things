@@ -347,7 +347,6 @@ hand-written file that we may not write (e.g. `~/.config/waybar/config.jsonc`):
     3. Save the file and reload sway: with the button, or with your reload shortcut.  [Reload Sway]
 waybar runs, but with another config                                                  [Reload waybar] (insensitive)
 Nothing to reload yet. The waybar that runs has its own config. …
-Your waybar config: ~/.config/waybar/config.jsonc                         [Import as Starting Point…]
 ```
 
 An `exec waybar` line gets _2. Replace exec waybar with this line:_ and the line with _Copy_ instead.

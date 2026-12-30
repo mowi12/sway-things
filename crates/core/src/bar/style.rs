@@ -9,8 +9,10 @@
 //! the boxes `.modules-left`, `.modules-center` and `.modules-right`, which is how one rule
 //! reaches every module; workspaces are buttons in `#workspaces`.
 
+use super::icon_fonts::Families;
 use super::modules::Modules;
 use super::value;
+use super::vertical::Side;
 use crate::command::Color;
 use crate::i18n::Msg;
 use crate::msg;
@@ -18,6 +20,35 @@ use crate::registry::{Registry, Value, bar as keys, windows};
 use crate::state::State;
 use crate::sway_config::SwayConfig;
 use crate::{push, pushln};
+
+/// What a stylesheet takes from the desktop besides the settings.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct Desktop<'a> {
+    /// The user's sway config, for the colors it sets.
+    pub sway: Option<&'a SwayConfig>,
+    /// The interface font and the icon font of this computer; without them the stylesheet names
+    /// only the fonts of the settings.
+    pub families: Option<&'a Families>,
+}
+
+impl Desktop<'_> {
+    /// `font` with the icon font after its families, or after `text` where it names none
+    /// (empty: the interface font).
+    fn with_icons(&self, font: Option<CssFont>, text: &str) -> Option<CssFont> {
+        let named = font
+            .as_ref()
+            .map(|font| font.family.as_str())
+            .filter(|family| !family.is_empty())
+            .unwrap_or(text);
+        match self.families.map(|families| families.after(named)) {
+            Some(family) if !family.is_empty() => Some(CssFont {
+                family,
+                ..font.unwrap_or_default()
+            }),
+            _ => font,
+        }
+    }
+}
 
 /// The colors of a generated stylesheet.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -161,7 +192,7 @@ pub fn css_font_family(family: &str) -> String {
 
 /// A Pango font description split for CSS: the family, the weight, whether italic, and the
 /// size with its unit (`pt`, or `px` for an absolute size).
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct CssFont {
     /// The family, e.g. `Noto Sans`.
     pub family: String,
@@ -227,9 +258,10 @@ pub fn css_font(description: &str) -> Option<CssFont> {
 }
 
 /// The stylesheet for the style settings of `state`: waybar's own, or one made from the shape,
-/// font, padding, corners, opacity and the colors (sway's or the user's own; `sway` is the
-/// user's sway config, for the colors it sets), with the groups and modules of `modules`.
-pub fn stylesheet(state: &State, sway: Option<&SwayConfig>, modules: &Modules) -> String {
+/// font, padding, corners, opacity and the colors (sway's or the user's own), with the groups and
+/// modules of `modules`; `desktop` has the user's sway config, for the colors it sets, and the
+/// font the icons come from.
+pub fn stylesheet(state: &State, desktop: Desktop<'_>, modules: &Modules) -> String {
     let theme = match value(state, keys::THEME) {
         Value::Choice(id) => id,
         _ => String::new(),
@@ -240,15 +272,26 @@ pub fn stylesheet(state: &State, sway: Option<&SwayConfig>, modules: &Modules) -
     };
     let colors = match theme.as_str() {
         "waybar" => {
-            // waybar's own look, with the font of the Bar page after it, so it wins.
+            // waybar's own look, with the font of the Bar page after it, so it wins. Its own
+            // families name Font Awesome only by the name of an old version.
             let mut css = super::modules::WAYBAR_DEFAULT_STYLE.to_owned();
-            if let Some(font) = &font {
-                push!(css, "\n/* The font of the Bar page */\n{}", font_rule(font));
+            if let Some(font) = desktop.with_icons(font, WAYBAR_FAMILIES) {
+                push!(
+                    css,
+                    "\n/* The font of the Bar page */\n{}",
+                    font_rule(&font)
+                );
+            }
+            if let Some(side) = Side::of(state) {
+                css.push_str(&waybar_side_rules(
+                    side,
+                    text_width(Some(13.0), false, state),
+                ));
             }
             return css;
         }
         "plain" => return String::new(),
-        "sway" => Colors::sway(state, sway),
+        "sway" => Colors::sway(state, desktop.sway),
         _ => Colors::custom(state),
     };
     let integer = |key| match value(state, key) {
@@ -259,23 +302,174 @@ pub fn stylesheet(state: &State, sway: Option<&SwayConfig>, modules: &Modules) -
         Value::Decimal(opacity) => opacity,
         _ => 1.0,
     };
+    let mut font = desktop.with_icons(font, "").unwrap_or_default();
+    font.size.get_or_insert((f64::from(TEXT_SIZE), "px"));
     let pills = matches!(value(state, keys::SHAPE), Value::Choice(id) if id == "pills");
     let lists = super::waybar::lists(state);
     let groups = super::groups::styled(&lists, modules);
     let logos = super::templates::logos(state, modules, &lists);
-    generated(
-        &Look {
-            colors,
-            opacity,
-            pills,
-            padding: integer(keys::PADDING),
-            radius: integer(keys::RADIUS),
-            font,
-        },
-        &groups,
-        &logos,
+    let look = Look {
+        colors,
+        opacity,
+        pills,
+        padding: integer(keys::PADDING),
+        radius: integer(keys::RADIUS),
+        font: Some(font),
+    };
+    let mut css = generated(&look, &groups, &logos);
+    if let Some(side) = Side::of(state) {
+        let (size, bold) = look.font.as_ref().map_or((None, false), |font| {
+            let size = font
+                .size
+                .map(|(size, unit)| if unit == "pt" { size * 4.0 / 3.0 } else { size });
+            (size, font.weight.is_some_and(|weight| weight >= 600))
+        });
+        let width = text_width(size, bold, state);
+        css.push_str(&side_rules(&look, (side, width), &groups, &logos));
+    }
+    css
+}
+
+/// What a text of a vertical bar has at its left and right together: its margin and its padding.
+const ACROSS: i64 = 2 * (INSET + 2);
+
+/// How wide every text of a vertical bar in a font of `size` px (`bold` or not) is at least, in
+/// px: as wide as the longest value (`100%`), so the bar keeps its width while the values
+/// change, or as wide as the bar of `state` has room for. waybar centers a text in its label,
+/// but puts the label of a command at the left of the bar, so each has to fill it.
+fn text_width(size: Option<f64>, bold: bool, state: &State) -> i64 {
+    let size = size.unwrap_or(f64::from(TEXT_SIZE));
+    let longest = size.clamp(1.0, 200.0) * if bold { 3.0 } else { 2.7 };
+    #[expect(clippy::cast_possible_truncation, reason = "at most 600")]
+    let longest = longest.ceil() as i64;
+    let room = match value(state, keys::HEIGHT) {
+        Value::Integer(width) => width - ACROSS,
+        _ => 0,
+    };
+    longest.max(room)
+}
+
+/// The rules a generated stylesheet for `look` has for a bar at `side` whose texts are at least
+/// `width` px wide, after the others: the room along the bar is that of a horizontal one, a
+/// little less since the texts stand below each other, and across it only what keeps a text off
+/// the edge.
+fn side_rules(
+    look: &Look,
+    (side, width): (Side, i64),
+    groups: &[super::groups::Styled],
+    logos: &[(String, String)],
+) -> String {
+    let along = look.padding / 2 + 2;
+    let member = lanes(" > widget > * widget .module");
+    let single = join(&[
+        lanes(" > widget > .module"),
+        lanes(" > widget > box > .module"),
+    ]);
+    let mut css = String::from("\n/* At the left or right edge */\n");
+    if look.pills {
+        push!(
+            css,
+            "{} {{\n    margin: 2px 0;\n}}\n\n{single} {{\n    padding: {along}px 5px;\n    min-width: {width}px;\n}}\n\n",
+            lanes(" > widget > *"),
+        );
+        let outer: Vec<String> = groups
+            .iter()
+            .filter(|group| !group.nested)
+            .map(|group| format!("#{}", group.id))
+            .collect();
+        if !outer.is_empty() {
+            push!(
+                css,
+                "{} {{\n    padding: {INSET}px 0;\n}}\n\n",
+                outer.join(",\n")
+            );
+        }
+    } else {
+        push!(
+            css,
+            "{single} {{\n    padding: {along}px 2px;\n    margin: 0 {INSET}px;\n    min-width: {width}px;\n}}\n\n"
+        );
+    }
+    let (workspaces, button) = if look.pills {
+        (1, "2px 3px")
+    } else {
+        (2, "1px 3px")
+    };
+    push!(
+        css,
+        "{member} {{\n    padding: {along}px 2px;\n    margin: 0 {INSET}px;\n    min-width: {width}px;\n}}\n\n\
+         #workspaces {{\n    padding: {workspaces}px 0;\n}}\n\n\
+         #workspaces button,\n#workspaces button.focused,\n#workspaces button.active {{\n    \
+         padding: {inside}px 0;\n    margin: {button};\n    min-width: 0;\n}}\n",
+        inside = (look.padding / 3).max(2),
+    );
+    // The logo stands before the text, which begins at the bottom where it reads upward.
+    let start = match side {
+        Side::Left => "bottom",
+        Side::Right => "top",
+    };
+    for (agent, _) in logos {
+        let id: String = agent.chars().filter(char::is_ascii_alphanumeric).collect();
+        if id.is_empty() {
+            continue;
+        }
+        push!(
+            css,
+            "\n#custom-ai-usage.{id}.logo,\n#custom-ai-alert.{id}.logo,\n\
+             #custom-ai-detail.{id}.logo {{\n    \
+             background-position: center {start} {along}px;\n    padding-{start}: {room}px;\n}}\n",
+            room = along + 19,
+        );
+    }
+    css
+}
+
+/// The rules waybar's own stylesheet lacks for a bar at `side` whose texts are at least `width`
+/// px wide: its room and its lines are those
+/// of a horizontal bar.
+fn waybar_side_rules(side: Side, width: i64) -> String {
+    // The lines at the bottom of the bar and of the focused workspace, at the edge of the
+    // display and beside the windows.
+    let (inner, line) = match side {
+        Side::Left => ("right", "3px"),
+        Side::Right => ("left", "-3px"),
+    };
+    let items = [
+        "clock",
+        "battery",
+        "cpu",
+        "memory",
+        "disk",
+        "temperature",
+        "backlight",
+        "network",
+        "pulseaudio",
+        "wireplumber",
+        "tray",
+        "mode",
+        "idle_inhibitor",
+        "scratchpad",
+        "power-profiles-daemon",
+        "mpd",
+        "window",
+    ]
+    .map(|id| format!("#{id}"))
+    .join(",\n");
+    format!(
+        "\n/* At the left or right edge */\n\
+         window#waybar {{\n    border-bottom: none;\n    \
+         border-{inner}: 3px solid rgba(100, 114, 125, 0.5);\n}}\n\n\
+         {items},\n{labels} {{\n    padding: 6px 5px;\n}}\n\n{labels} {{\n    min-width: {width}px;\n}}\n\n\
+         #window,\n#workspaces {{\n    margin: 0;\n}}\n\n\
+         #workspaces button {{\n    padding: 3px 0;\n    min-width: 0;\n}}\n\n\
+         button:hover,\n#workspaces button.focused,\n#workspaces button.active {{\n    \
+         box-shadow: inset {line} 0 #ffffff;\n}}\n",
+        labels = lanes(" label.module"),
     )
 }
+
+/// The families waybar's own stylesheet gives the bar.
+const WAYBAR_FAMILIES: &str = "FontAwesome, Roboto, Helvetica, Arial, sans-serif";
 
 /// What a generated stylesheet is made from.
 #[derive(Debug, Clone, PartialEq)]
@@ -317,6 +511,9 @@ fn font_declarations(font: &CssFont) -> String {
 fn font_rule(font: &CssFont) -> String {
     format!("* {{\n{}}}\n", font_declarations(font))
 }
+
+/// The size of the bar's text in pixels where its font names none, as in waybar's own look.
+pub const TEXT_SIZE: u32 = 13;
 
 /// The size of the font `description` in pixels: `px` as it is, points at 96 dpi; `None`
 /// without a size.
@@ -443,9 +640,17 @@ pub fn with_preset(state: &State, id: &str) -> State {
     state
 }
 
+/// `state` as the card of look `id` shows it: with the look, at the top, which a card has room
+/// for.
+pub fn on_card(state: &State, id: &str) -> State {
+    let mut state = with_preset(state, id);
+    in_preview(state.reset(keys::POSITION, None).map(|_| ()));
+    state
+}
+
 /// Drops the result of a change to the copy of the state a preview is made from: it is in
 /// memory only, and the values a preset holds are checked by the tests.
-fn in_preview<E>(result: Result<(), E>) {
+pub(super) fn in_preview<E>(result: Result<(), E>) {
     drop(result);
 }
 
@@ -670,6 +875,7 @@ pub fn generated(
     css.push_str(&button_rules(look, inner));
     css.push_str(&state_rules(look));
     css.push_str(&pomodoro_rules(look));
+    css.push_str(&power_menu_rules(look));
     for (agent, url) in logos {
         let id: String = agent.chars().filter(char::is_ascii_alphanumeric).collect();
         if id.is_empty() {
@@ -791,7 +997,8 @@ fn state_rules(look: &Look) -> String {
         css,
         "{quiet} {{\n    color: {dim};\n}}\n\n\
          {ok} {{\n    color: {ok_color};\n}}\n\n\
-         {warning_selector},\n#network.disconnected,\n#pulseaudio.muted,\n#wireplumber.muted {{\n    \
+         {warning_selector},\n#network.disconnected,\n#pulseaudio.muted:not(.microphone),\n\
+         #pulseaudio.microphone.source-muted,\n#wireplumber.muted {{\n    \
          color: {warning};\n}}\n\n\
          {critical_selector},\n#temperature.critical {{\n    color: {critical};\n}}\n\n\
          #battery.critical:not(.charging) {{\n    background-color: {critical};\n    \
@@ -805,6 +1012,35 @@ fn state_rules(look: &Look) -> String {
         warning = css_color(warning, 1.0),
         critical = css_color(critical, 1.0),
         on_critical = css_color(text_on(critical, text), 1.0),
+    );
+    css
+}
+
+/// The menu of the power button (the template's `#power-menu`), in the look's colors. The menus
+/// of apps in the tray stay as the theme draws them.
+fn power_menu_rules(look: &Look) -> String {
+    let Colors {
+        background,
+        text,
+        focused,
+        ..
+    } = look.colors;
+    let mut css = String::new();
+    push!(
+        css,
+        "#power-menu {{\n    background-color: {back};\n    background-image: none;\n    \
+         border: 1px solid {edge};\n    padding: 4px;\n}}\n\n\
+         #power-menu menuitem {{\n    background-image: none;\n    color: {text};\n    \
+         padding: 6px 12px;\n    border-radius: {radius}px;\n}}\n\n\
+         #power-menu menuitem:hover {{\n    background-color: {focused};\n    \
+         color: {on_focused};\n}}\n\n\
+         #power-menu separator {{\n    background-color: {edge};\n    margin: 4px 0;\n}}\n\n",
+        back = css_color(background, 1.0),
+        edge = css_color(text, 0.2),
+        text = css_color(text, 1.0),
+        radius = look.radius.clamp(0, 8),
+        focused = css_color(focused, 1.0),
+        on_focused = css_color(text_on(focused, text), 1.0),
     );
     css
 }
@@ -976,6 +1212,7 @@ pub fn preset_values(id: &str) -> Vec<(&'static str, Value)> {
             (keys::LAYER, choice("top")),
             (keys::HEIGHT, Value::Integer(32)),
             (keys::MARGIN_TOP, Value::Integer(6)),
+            (keys::MARGIN_BOTTOM, Value::Integer(6)),
             (keys::MARGIN_LEFT, Value::Integer(8)),
             (keys::MARGIN_RIGHT, Value::Integer(8)),
             (keys::SPACING, Value::Integer(6)),
@@ -1026,6 +1263,7 @@ pub fn preset_values(id: &str) -> Vec<(&'static str, Value)> {
             (keys::LAYER, choice("top")),
             (keys::HEIGHT, Value::Integer(30)),
             (keys::MARGIN_TOP, Value::Integer(6)),
+            (keys::MARGIN_BOTTOM, Value::Integer(6)),
             (keys::MARGIN_LEFT, Value::Integer(8)),
             (keys::MARGIN_RIGHT, Value::Integer(8)),
             (keys::SPACING, Value::Integer(0)),
@@ -1165,19 +1403,113 @@ mod tests {
     }
 
     #[test]
+    fn every_look_fits_the_left_and_the_right_edge() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut base = state(dir.path());
+        let css = |state: &State| stylesheet(state, Desktop::default(), &Modules::default());
+        for position in ["left", "right"] {
+            base.set(keys::POSITION, None, Value::Choice(position.into()), None)
+                .unwrap();
+            for preset in PRESETS {
+                let vertical = with_preset(&base, preset.id);
+                let flat = css(&on_card(&base, preset.id));
+                let rules = css(&vertical);
+                let added = rules.strip_prefix(&flat);
+                assert!(
+                    added.is_some_and(|added| added.contains("min-width: ")
+                        && added.contains("#workspaces button")),
+                    "{} at the {position}",
+                    preset.id
+                );
+            }
+        }
+        // As wide as the longest value, or as the bar where that is wider.
+        assert_eq!(text_width(Some(10.0), false, &base), 27);
+        assert_eq!(text_width(Some(10.0), true, &base), 30);
+        base.set(keys::HEIGHT, None, Value::Integer(80), None)
+            .unwrap();
+        assert_eq!(text_width(Some(10.0), false, &base), 70);
+    }
+
+    #[test]
     fn waybar_s_own_look_takes_the_font() {
         let dir = tempfile::tempdir().unwrap();
         let mut state = state(dir.path());
         assert_eq!(
-            stylesheet(&state, None, &Modules::default()),
+            stylesheet(&state, Desktop::default(), &Modules::default()),
             super::super::modules::WAYBAR_DEFAULT_STYLE
         );
         state
             .set(keys::FONT, None, Value::Text("Inter 15px".into()), None)
             .unwrap();
-        let css = stylesheet(&state, None, &Modules::default());
+        let css = stylesheet(&state, Desktop::default(), &Modules::default());
         assert!(css.starts_with(super::super::modules::WAYBAR_DEFAULT_STYLE));
         assert!(css.ends_with("* {\n    font-family: \"Inter\";\n    font-size: 15px;\n}\n"));
+    }
+
+    #[test]
+    fn a_font_without_a_size_gets_the_size_of_waybar_s_look() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut state = state(dir.path());
+        state
+            .set(keys::THEME, None, Value::Choice("custom".into()), None)
+            .unwrap();
+        for (font, size) in [("", "13px"), ("Inter", "13px"), ("Inter 12px", "12px")] {
+            state
+                .set(keys::FONT, None, Value::Text(font.into()), None)
+                .unwrap();
+            let css = stylesheet(&state, Desktop::default(), &Modules::default());
+            assert!(css.contains(&format!("    font-size: {size};\n")), "{font}");
+        }
+    }
+
+    #[test]
+    fn floating_islands_have_the_same_space_above_and_below() {
+        for look in ["islands", "glass"] {
+            let values = preset_values(look);
+            let of = |key| values.iter().find(|(found, _)| *found == key);
+            let (above, below) = (of(keys::MARGIN_TOP), of(keys::MARGIN_BOTTOM));
+            assert!(above.is_some(), "{look}");
+            assert_eq!(above.map(|(_, px)| px), below.map(|(_, px)| px), "{look}");
+        }
+    }
+
+    #[test]
+    fn every_look_takes_its_icons_from_an_icon_font() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut state = state(dir.path());
+        let families = Families {
+            interface: Some("Inter".to_owned()),
+            icons: Some("Symbols Nerd Font".to_owned()),
+        };
+        let desktop = Desktop {
+            families: Some(&families),
+            ..Desktop::default()
+        };
+        let css = stylesheet(&state, desktop, &Modules::default());
+        assert!(css.ends_with(
+            "* {\n    font-family: \"FontAwesome\", \"Roboto\", \"Helvetica\", \"Arial\", \
+             \"sans-serif\", \"Symbols Nerd Font\";\n}\n"
+        ));
+        state
+            .set(keys::THEME, None, Value::Choice("custom".into()), None)
+            .unwrap();
+        // Without a font of its own the bar keeps the interface font.
+        let css = stylesheet(&state, desktop, &Modules::default());
+        assert!(css.contains("    font-family: \"Inter\", \"Symbols Nerd Font\";\n"));
+        // Only a size is no family.
+        state
+            .set(keys::FONT, None, Value::Text("11px".into()), None)
+            .unwrap();
+        let css = stylesheet(&state, desktop, &Modules::default());
+        assert!(css.contains(
+            "    font-family: \"Inter\", \"Symbols Nerd Font\";\n    font-size: 11px;\n"
+        ));
+        state
+            .set(keys::FONT, None, Value::Text("Mono 12px".into()), None)
+            .unwrap();
+        let css = stylesheet(&state, desktop, &Modules::default());
+        assert!(css.contains("    font-family: \"Mono\", \"Symbols Nerd Font\";\n"));
     }
 
     #[test]
@@ -1205,7 +1537,7 @@ mod tests {
         assert!(!super::super::waybar::style_text(&simple).contains("style.css"));
         let css = super::super::preview::stylesheet(
             &simple,
-            None,
+            Desktop::default(),
             &Modules::default(),
             "r",
             super::super::preview::UserCss::read(&simple).as_ref(),
@@ -1220,7 +1552,7 @@ mod tests {
         assert!(
             super::super::preview::stylesheet(
                 &own,
-                None,
+                Desktop::default(),
                 &Modules::default(),
                 "r",
                 super::super::preview::UserCss::read(&own).as_ref(),
@@ -1333,7 +1665,7 @@ mod tests {
     fn glass_draws_bordered_pills_with_inset_workspaces() {
         let dir = tempfile::tempdir().unwrap();
         let glass = with_preset(&state(dir.path()), "glass");
-        let css = stylesheet(&glass, None, &Modules::default());
+        let css = stylesheet(&glass, Desktop::default(), &Modules::default());
         for rule in [
             "font-feature-settings: \"tnum\";",
             "font-family: \"Noto Sans\", \"Symbols Nerd Font\";",
@@ -1379,7 +1711,7 @@ mod tests {
         )
         .unwrap();
         for preset in PRESETS.iter().filter(|preset| preset.id != "waybar") {
-            let css = stylesheet(&with_preset(&base, preset.id), None, &modules);
+            let css = stylesheet(&with_preset(&base, preset.id), Desktop::default(), &modules);
             for rule in [
                 "font-feature-settings: \"tnum\";",
                 // The theme's boxes and buttons stop at the bar.

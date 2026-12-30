@@ -11,7 +11,9 @@
 //! are sent over IPC when they changed, which makes the bar or changes it live. Handing the bar
 //! back hides swaybar until sway reloads, and ends a waybar our hook started.
 
+use super::icon_fonts::Families;
 use super::process::{self, Starter};
+use super::style::Desktop;
 use super::{Backend, Modules, ModulesError, WaybarFiles, swaybar, waybar};
 use crate::command::{SwayCmd, Target};
 use crate::i18n::Text;
@@ -266,8 +268,17 @@ impl Session {
                 return;
             }
         };
-        match waybar::write_unblocked(files, live.state, &modules, self.sway.as_ref(), access).await
-        {
+        // Only the user's own applier looks at the fonts of this computer.
+        let families = if self.processes {
+            Some(blocking::unblock(Families::read).await)
+        } else {
+            None
+        };
+        let desktop = Desktop {
+            sway: self.sway.as_ref(),
+            families: families.as_ref(),
+        };
+        match waybar::write_unblocked(files, live.state, &modules, desktop, access).await {
             Ok(true) if self.processes => self.reload_waybar(files).await,
             Ok(_) => {}
             Err(error) => self.problem = Some(error.text()),

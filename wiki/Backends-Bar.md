@@ -30,8 +30,10 @@ its definition there.
   keyboard-state, the sway modules, custom, group, image) with a title, a description, what each needs to work here (a
   battery in `/sys/class/power_supply`, a backlight, Bluetooth, a thermal zone, a program in `$PATH`, a PulseAudio
   server, power-profiles-daemon's D-Bus service file) and the options of its form with their types (format, text,
-  command, whole or decimal number within a range, on/off, a choice), after the man pages of waybar 0.16. `preview`
-  fills a format's placeholders with sample values, a clock's `{:%H:%M}` with the time, and drops Pango markup.
+  command, whole or decimal number within a range, on/off, a choice, a list of names), after the man pages of waybar
+  0.16. `preview` fills a format's placeholders with sample values, a clock's `{:%H:%M}` with the time, and drops Pango
+  markup. `bar::privacy` reads and changes the list of what the privacy module watches (`modules`) and keeps the options
+  of its entries.
 - **waybar's files** (`bar::waybar`, `bar::WaybarFiles`): `config.jsonc` is made by `serde_json` from the settings and
   the definitions of every module the bar shows (members of groups too), so it is valid JSON by construction; waybar has
   no option to check a config without showing a bar, and one it can't read ends it, also at a reload. `style.css` only
@@ -67,12 +69,14 @@ its definition there.
   check that every preset's text reaches 4.5:1 on its background and its focused workspace (with the text `text_on`
   gives it there).
 - **Size and visibility:** `style::font_with_size` sets only the size of the font description (the page's sizes set the
-  height and the text size together; Waybar's own look takes the font too, in a rule after its stylesheet).
-  `bar.visibility` _While a key is held_ is `mode hide` with `modifier` for swaybar. Waybar follows a bar config of
-  sway's over IPC for that (`"ipc": true`, `"id": "sway-things-waybar"`), which `75-bar.conf` makes with
-  `swaybar_command true`, so sway starts no swaybar for it. That line is config-only (over IPC the bar's first line
-  would start a swaybar), so until sway reloads the change waits in the reload banner (`Applier::note_waybar_hold`), and
-  the hook has Waybar read its files again after a reload, since Waybar asks for the bar config only then.
+  height and the text size together; Waybar's own look takes the font too, in a rule after its stylesheet). Without a
+  size in the font, the text is 13 px (`style::TEXT_SIZE`), as in Waybar's own look. `bar.visibility` _While a key is
+  held_ is `mode hide` with `modifier` for swaybar. Waybar follows a bar config of sway's over IPC for that
+  (`"ipc": true`, `"id": "sway-things-waybar"`), which `75-bar.conf` makes with `swaybar_command true`, so sway starts
+  no swaybar for it. Its lines come before those of the bars it replaces, which leave their bar current, so sway would
+  make no new one. That line is config-only (over IPC the bar's first line would start a swaybar), so until sway reloads
+  the change waits in the reload banner (`Applier::note_waybar_hold`), and the hook has Waybar read its files again
+  after a reload, since Waybar asks for the bar config only then.
 - **A command's test** (`bar::script`): the page keeps a command item's `exec` as a program and its arguments; `join`
   quotes each word for the shell Waybar runs it with, `split` reads such a text back and refuses anything else a shell
   would do (a pipe, a variable, a glob, a redirection), which then stays text. `test` runs the words once as an argument
@@ -150,9 +154,9 @@ its definition there.
   ended the Waybar sway had just started for it, so the bar vanished and the page switched back. `Starter::TakenOver`
   says so: the hook starts no second waybar and ends none of ours (`process::surplus`), `swaybars` leaves taken bars
   out, and `doctor` names each taken bar, or warns about an ID the config doesn't make before our include. With the
-  backend `none` (the page's _Switch Back_, or `sway-things set bar.backend none` and a reload of sway) the lines go and
-  the user's bar is back. `swaybars` lists the `bar` blocks of the user's config that run swaybar (no `swaybar_command`
-  of another program), which would show next to ours.
+  backend `none` (_Your own bar_ in the page's dialog, or `sway-things set bar.backend none` and a reload of sway) the
+  lines go and the user's bar is back. `swaybars` lists the `bar` blocks of the user's config that run swaybar (no
+  `swaybar_command` of another program), which would show next to ours.
 - **Starting ours** (`process::ensure`, which the hook runs): under a lock in `$XDG_RUNTIME_DIR`
   (`sway-things-waybar.lock`, with a token of its own; one older than 15 s is taken over), so the app's start and a
   reload's `exec_always` never start two. Before the lock, where nothing else starts waybar and none of ours runs, the
@@ -197,31 +201,53 @@ its definition there.
   `wordexp` without a shell, relative to the including file, then in waybar's directories; one that needs a shell isn't
   read and is noted, at most 64 files (each file of a pattern counts, and every level of includes reads one) and 16 MiB
   together; a UTF-8 byte order mark is skipped, as jsoncpp does. The app reads it off the main loop. A config with
-  several bars gives its first. Values with a setting become its values (a missing height is 0, which fits the bar to
-  its modules; `margin` in each of its spellings); outputs that are negated, `*` or a variable are noted. Every module
-  definition (also unused ones) and every other option of the bar are kept. The stylesheet next to the config becomes
-  the user's own, with no look of ours under it. Nothing is written.
+  several bars gives its first, for every display: the `output` it was limited to is dropped. Values with a setting
+  become its values (the height, or of a vertical bar the width; a missing one is 0, which fits the bar to its modules;
+  `margin` in each of its spellings); outputs that are negated, `*` or a variable are noted. Every module definition
+  (also unused ones) and every other option of the bar are kept. The stylesheet next to the config becomes the user's
+  own, with no look of ours under it. Nothing is written.
+- **A new bar** (`bar::fresh`): `fresh` makes up the bar a user starts with, in the look `simple` with grouped items,
+  from what works here (`catalog::Present`, the notification daemon): every `bar.*` setting that isn't the bar program
+  or the takeover, `None` for a default, the module definitions and the templates whose files it needs. Definitions the
+  user made stay. `is_set_up` says whether there is a bar to go on with. The page applies it, or an imported bar
+  (`Setup::of`), in one step with the program.
+- **Left and right** (`bar::vertical`): the definitions are made for one line, so `waybar::config` gives a bar at the
+  left or right edge fitted ones (`fitted`), as the preview does: short formats get a line per word and `justify`, long
+  ones `rotate` (90 at the left, 270 at the right) and a `max-length`, a group without an orientation or with
+  `horizontal` gets `inherit`, and a `format-alt` that is long is left out. `bar.height` is written as `width`. `import`
+  marks the items of a vertical bar with options that change nothing (`rotate: 0`, `orientation: "orthogonal"`), so they
+  stay. The stylesheet adds rules for the side after those of the look (`style::side_rules`), with a least width for
+  every text: Waybar puts the label of a command at the left of the bar, so only a label as wide as the bar is centered.
 - **Templates** (`bar::templates`): custom modules the page offers, each a module definition and for most a POSIX `sh`
   script that ships inside the program (`crates/core/src/bar/templates/*.sh`, GPL, with our SPDX header and the line
   `# Sway Things template:`): a pomodoro timer, camera in use, updates available, a low battery warning, VPN status, the
-  highest system load, a power menu (swaynag) and swaync's notification center. The pomodoro timer reports its phase as
-  classes (`work`, `short`, `long`, `paused`, `ending`; stopped `idle` or `ready` with `next-<phase>`) for the looks,
-  waits for a click between phases and redraws the bar at once with signal 10. A template that reaches the network says
-  what it sends where in `Template::network`, and the page asks before it adds it: the check for updates (`checkupdates`
-  on Arch) and the unofficial usage limits of command line agents (Claude Code, Codex; `Group::AgentUsage`, in the
-  picker's _Custom_), all from one script, `ai-usage.sh`, whose modes are the parts of the agents' pill (`head`,
-  `alert`, `detail`) or one agent (`show`). They read the login where the vendor's tool keeps it
-  (`~/.claude/.credentials.json`, `~/.codex/auth.json`) and never renew it (an expired one says to run the tool once),
-  send it only to that vendor's endpoint (`api.anthropic.com`, `chatgpt.com`), as a header on curl's standard input
-  (never on a command line), with curl's own User-Agent and without starting another program, keep nothing but the
-  answers' percentages and reset times in one cache that every module of the pill shares
-  (`$XDG_CACHE_HOME/sway-things/ai-usage`, `umask 077`, at most one request per vendor in five minutes, under `flock`
-  for all displays), wait a minute after a failure and ten after "too many requests", and are marked as using an
-  undocumented endpoint that may change or break. A click (`refresh`) asks now and redraws the pill with signal 9; every
-  command Sway Things writes for them is the quoted script with words, no shell code. The pill's template is several
-  definitions (`Template::parts`): `group/ai-usage`, a drawer whose first member, `group/ai-usage-head`, holds the main
-  agent's `custom/ai-usage#<agent>` and the other's `custom/ai-alert#<agent>`, with `custom/ai-detail#<agent>` in the
-  drawer. The looks draw an agent's picture where `~/.config/sway-things/waybar/icons/<agent>.svg` exists
+  highest system load, the microphone, a power menu and a bell for notifications. The power menu is waybar's own
+  (`menu`, `menu-file`, `menu-actions`, since waybar 0.10.4): the file `power-menu.xml` is copied next to the scripts
+  (`Template::menu`) and stays the user's, each entry runs one command without shell syntax, and the looks color it as
+  `#power-menu`. The bell (`notifications.sh`) has a definition for swaync, which reports each change, and one for mako,
+  which has no such report, so waybar asks `makoctl` every five seconds and a click redraws the bar with signal 8. Both
+  are `custom/notifications`, and `Template::for_daemon` picks the one for the daemon in use (`Daemon::in_use`: the one
+  that runs, else the one chosen on the Notifications page, else the only one installed). The script leaves out a number
+  of 0, which waybar's formats can't. The pomodoro timer reports its phase as classes (`work`, `short`, `long`,
+  `paused`, `ending`; stopped `idle` or `ready` with `next-<phase>`) for the looks, waits for a click between phases and
+  redraws the bar at once with signal 10. A template that reaches the network says what it sends where in
+  `Template::network`, and the page asks before it adds it: the check for updates (`checkupdates` on Arch) and the
+  unofficial usage limits of command line agents (Claude Code, Codex; `Group::AgentUsage`, in the picker's _Custom_),
+  all from one script, `ai-usage.sh`, whose modes are the parts of the agents' pill (`head`, `alert`, `detail`) or one
+  agent (`show`). They read the login where the vendor's tool keeps it (`~/.claude/.credentials.json`,
+  `~/.codex/auth.json`) and never renew it (an expired one says to run the tool once), send it only to that vendor's
+  endpoint (`api.anthropic.com`, `chatgpt.com`), as a header on curl's standard input (never on a command line), with
+  curl's own User-Agent and without starting another program, keep nothing but the answers' percentages and reset times
+  in one cache that every module of the pill shares (`$XDG_CACHE_HOME/sway-things/ai-usage`, `umask 077`, at most one
+  request per vendor in five minutes, under `flock` for all displays), wait a minute after a failure and ten after "too
+  many requests", and are marked as using an undocumented endpoint that may change or break. A click (`refresh`) asks
+  now and redraws the pill with signal 9; every command Sway Things writes for them is the quoted script with words, no
+  shell code. The pill's template is several definitions (`Template::parts`): `group/ai-usage`, a drawer whose first
+  member, `group/ai-usage-head`, holds the main agent's `custom/ai-usage#<agent>` and the other's
+  `custom/ai-alert#<agent>`, with `custom/ai-detail#<agent>` in the drawer. The microphone is no script but a second
+  instance of waybar's sound module, `pulseaudio#microphone`, whose format is `{format_source}`. Waybar scrolls the
+  output's volume and sets `.muted` for the output on it too, so its definition scrolls with `wpctl` and the looks color
+  it by `.source-muted`. The looks draw an agent's picture where `~/.config/sway-things/waybar/icons/<agent>.svg` exists
   (`templates::logos`), the script then leaves out its name.
 - **Groups** (`bar::groups`): a group is an item of a lane whose members are in its definition in `bar.jsonc`
   (`"modules"`, a drawer's options under `"drawer"`: `transition-duration`, `transition-left-to-right`,
@@ -239,9 +265,13 @@ its definition there.
   Font Awesome's (the Nerd Fonts carry those of Font Awesome 4 too), U+E000–U+EFFF and U+F0001 and up only a Nerd
   Font's. `missing` collects the glyphs of every module definition, the stored ones and those of Waybar's default
   config, used or not, and the families of the bar's font that name an icon font (`Symbols Nerd Font`), and asks
-  fontconfig whether an installed font covers each (`fc-list :charset=<hex>`, `fc-list <family>`, as argument arrays):
-  any font that has the glyph counts, so a patched Nerd Font does for Symbols Nerd Font. Without `fc-list` nothing is
-  reported. A missing font names the items that need it, and
+  fontconfig whether an installed icon font covers each (`fc-list :charset=<hex>`, `fc-list <family>`, as argument
+  arrays): any Nerd Font that has the glyph counts, so a patched one does for Symbols Nerd Font. A text font doesn't,
+  because some (Andika, Awami Nastaliq) have signs of their own at those code points. Without `fc-list` nothing is
+  reported. For the same reason the generated stylesheet names an installed icon font after the bar's own
+  (`icon_fonts::Families`): left to itself, fontconfig takes any font with the code point. It prefers Symbols Nerd Font,
+  then a patched font whose icons keep their width (`… Propo`), then Font Awesome. A bar without a font of its own gets
+  the desktop's interface font before it. A missing font names the items that need it, and
   [how to install it](Backends.md#installing-what-is-missing); Debian's and Ubuntu's Font Awesome is 4.7. The Bar page
   shows the same as a warning below the preview; it asks again only when the definitions or the bar's font change, on
   the blocking pool.

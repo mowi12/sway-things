@@ -76,6 +76,7 @@ mod xkb_options;
 pub use app_opacity::AppOpacity;
 pub use app_picker::AppPicker;
 pub use apps::AutostartList;
+pub use bar::ask_to_keep as ask_to_keep_bar;
 pub use bluetooth::{BluetoothPage, Bus as BluetoothBus};
 pub use brightness::panel_for as brightness_panel;
 pub use clamp::{Clamp, MAXIMUM_WIDTH};

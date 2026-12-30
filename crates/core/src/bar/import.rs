@@ -8,7 +8,8 @@
 //! `$WAYBAR_CONFIG_DIR`, `$XDG_CONFIG_HOME/waybar`, `~/.config/waybar`, `~/waybar`; the
 //! system's default config isn't the user's), and read as waybar reads it: JSON with comments, and `include`s merged so
 //! that the first definition of a key wins, objects merged key by key (`Config::mergeConfig` in
-//! waybar 0.16). A config with several bars gives its first one. Include paths are expanded like
+//! waybar 0.16). A config with several bars gives its first one, on every display
+//! rather than only on its own. Include paths are expanded like
 //! `wordexp` without a shell, relative to the including file, then in waybar's directories; one
 //! that needs a shell is left out and noted.
 //!
@@ -22,6 +23,7 @@ use serde_json::{Map, Value as Json};
 
 use super::jsonc;
 use super::modules::Modules;
+use super::vertical::Side;
 use crate::i18n::Text;
 use crate::msg;
 use crate::registry::{Registry, Value, bar as keys};
@@ -237,21 +239,25 @@ impl Reader<'_> {
             Json::Object(bar) => bar,
             Json::Array(bars) => {
                 let count = bars.len();
+                let mut first = bars
+                    .into_iter()
+                    .find_map(|bar| match bar {
+                        Json::Object(bar) => Some(bar),
+                        _ => None,
+                    })
+                    .unwrap_or_default();
                 if count > 1 && depth == 0 {
+                    // It would leave the displays of the others without a bar.
+                    first.remove("output");
                     self.notes.push(
                         Text::new(msg!(
-                            "The config has {count} bars, and the first one is taken over"
+                            "The config has {count} bars. The first one is taken over and shows \
+                             on every display."
                         ))
                         .arg("count", count),
                     );
                 }
-                match bars.into_iter().find_map(|bar| match bar {
-                    Json::Object(bar) => Some(bar),
-                    _ => None,
-                }) {
-                    Some(bar) => bar,
-                    None => Map::new(),
-                }
+                first
             }
             _ => {
                 return Err(ImportError::Broken(
@@ -357,8 +363,13 @@ fn settings(mut bar: Map<String, Json>, notes: &mut Vec<Text>) -> Imported {
     };
     values.push((keys::POSITION, choice(text(bar.get("position")), "top")));
     values.push((keys::LAYER, choice(text(bar.get("layer")), "bottom")));
-    // Without a height, waybar fits the bar to its modules.
-    let height = bar.get("height").and_then(Json::as_u64).unwrap_or(0);
+    let side = bar
+        .get("position")
+        .and_then(Json::as_str)
+        .and_then(Side::named);
+    // Without one, waybar fits the bar to its modules.
+    let across = if side.is_some() { "width" } else { "height" };
+    let height = bar.get(across).and_then(Json::as_u64).unwrap_or(0);
     values.push((
         keys::HEIGHT,
         Value::Integer(i64::try_from(height).unwrap_or(0)),
@@ -428,7 +439,10 @@ fn settings(mut bar: Map<String, Json>, notes: &mut Vec<Text>) -> Imported {
     let mut options = Map::new();
     for (key, value) in std::mem::take(&mut bar) {
         match value {
-            Json::Object(definition) if super::is_module_name(&key) => {
+            Json::Object(mut definition) if super::is_module_name(&key) => {
+                if side.is_some() {
+                    super::vertical::keep(&key, &mut definition);
+                }
                 modules.set(&key, definition);
             }
             other => {
@@ -660,12 +674,11 @@ mod tests {
 
     #[test]
     fn several_bars_give_the_first_and_includes_that_need_a_shell_are_noted() {
-        let files = MemoryFiles::new()
-            .var("HOME", "/home/u")
-            .file(
-                "/home/u/.config/waybar/config",
-                r#"[{"position": "bottom", "include": "$(evil)", "margin": "1 2"}, {"position": "top"}]"#,
-            );
+        let files = MemoryFiles::new().var("HOME", "/home/u").file(
+            "/home/u/.config/waybar/config",
+            r#"[{"position": "bottom", "output": "DP-1", "include": "$(evil)", "margin": "1 2"},
+                    {"position": "top", "output": "DP-2"}]"#,
+        );
         let found = find(&files, Path::new("/nowhere")).unwrap();
         let imported = read(&found, &files).unwrap();
         assert_eq!(
@@ -675,11 +688,32 @@ mod tests {
         assert_eq!(value(&imported, keys::MARGIN_RIGHT), Value::Integer(2));
         assert_eq!(value(&imported, keys::MARGIN_BOTTOM), Value::Integer(1));
         assert_eq!(imported.notes.len(), 2, "{:?}", imported.notes);
+        // The one bar shows on every display, not only on that of the first.
+        assert_eq!(value(&imported, keys::OUTPUTS), Value::List(Vec::new()));
         assert!(
             !imported
                 .values
                 .iter()
                 .any(|(key, _)| *key == keys::EXTRA_CSS)
+        );
+    }
+
+    #[test]
+    fn a_vertical_bar_is_imported_with_its_width_and_its_items_as_they_are() {
+        let files = MemoryFiles::new().var("HOME", "/home/u").file(
+            "/home/u/.config/waybar/config",
+            r#"{"position": "left", "width": 44, "height": 900, "modules-left": ["cpu", "group/a"],
+                "cpu": {"format": "C {usage}%"}, "group/a": {"modules": []}}"#,
+        );
+        let found = find(&files, Path::new("/nowhere")).unwrap();
+        let imported = read(&found, &files).unwrap();
+        assert_eq!(value(&imported, keys::HEIGHT), Value::Integer(44));
+        let lists = [vec!["cpu".to_owned(), "group/a".to_owned()]];
+        let fitted = super::super::vertical::fitted(&imported.modules, &lists, Side::Left);
+        assert_eq!(fitted, imported.modules);
+        assert_eq!(
+            fitted.definition("cpu").unwrap()["format"],
+            json!("C {usage}%")
         );
     }
 

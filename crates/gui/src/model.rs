@@ -38,6 +38,7 @@
 
 mod backlog;
 mod bar;
+mod bar_trial;
 mod changed;
 mod displays;
 mod helpers;
@@ -47,6 +48,7 @@ mod queue;
 mod watch;
 
 pub use self::bar::BarController;
+pub use self::bar_trial::{BarChange, BarTrial, SwitchedBack};
 use self::changed::Changed;
 pub use self::displays::DisplaysController;
 use self::displays::DisplaysOp;
@@ -307,6 +309,8 @@ mod imp {
         pub(super) follow_planned: RefCell<Option<glib::SourceId>>,
         /// The bar's part: what the Bar page reads of its files, kept between reads.
         pub(super) bar: RefCell<super::bar::BarCache>,
+        /// The new bar that waits to be kept.
+        pub(super) bar_trials: RefCell<super::bar_trial::Trials>,
     }
 
     #[glib::object_subclass]

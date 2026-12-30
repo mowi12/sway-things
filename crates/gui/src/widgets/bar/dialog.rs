@@ -5,8 +5,8 @@
 //!
 //! - **Basic**: a few rows in plain words, for the items most bars have: the clock's format as
 //!   examples with the time now, what the battery, volume and network show, the battery's
-//!   warning levels, the workspaces of every display, the window title's length; for a command
-//!   of the user's, the program, its arguments, how often it runs and a test run ([`script`]);
+//!   warning levels, the workspaces of every display, the window title's length, the media
+//!   players, what the privacy item watches; for a command of the user's, the program, its arguments, how often it runs and a test run ([`script`]);
 //!   else the format with what it shows.
 //! - **Advanced** (folded): every option the catalog knows as a field (format strings with
 //!   what they show, numbers checked against their range, choices with waybar's default first),
@@ -26,6 +26,7 @@ use serde_json::{Map, Number, Value as Json};
 use sway_things_core::bar::catalog::{self, Kind, Opt};
 use sway_things_core::bar::groups::{self, Drawer};
 use sway_things_core::bar::is_module_name;
+use sway_things_core::bar::privacy::{self, Watched};
 use sway_things_ui::Folding;
 use sway_things_ui::{Radio, Switch};
 
@@ -53,6 +54,7 @@ const OWN_FORMAT: Msg = msg!("Your own: {format}");
 pub(crate) enum Field {
     Text(gtk::Entry),
     Number(gtk::Entry, Kind),
+    Names(gtk::Entry),
     Choice(gtk::DropDown, Vec<Option<Json>>),
 }
 
@@ -73,17 +75,20 @@ impl Form {
             .map(|(_, field)| field)
     }
 
-    /// The text of the text or number field `key`.
+    /// The text of the field `key` that is typed in: a text, a number or names.
     pub(crate) fn text(&self, key: &str) -> String {
         match self.field(key) {
-            Some(Field::Text(entry) | Field::Number(entry, _)) => entry.text().to_string(),
+            Some(Field::Text(entry) | Field::Number(entry, _) | Field::Names(entry)) => {
+                entry.text().to_string()
+            }
             _ => String::new(),
         }
     }
 
-    /// Sets the text of the text or number field `key`.
+    /// Sets the text of the field `key` that is typed in.
     pub(crate) fn set_text(&self, key: &str, text: &str) {
-        if let Some(Field::Text(entry) | Field::Number(entry, _)) = self.field(key)
+        if let Some(Field::Text(entry) | Field::Number(entry, _) | Field::Names(entry)) =
+            self.field(key)
             && entry.text() != text
         {
             entry.set_text(text);
@@ -224,6 +229,13 @@ fn build(ctx: &Rc<Ctx>, anchor: &gtk::Widget, name: &str, add_to: Option<&'stati
     let window = window(anchor, &title, 580, 680);
     let content = gtk::Box::new(gtk::Orientation::Vertical, 12);
     content.add_css_class("st-bar-dialog-content");
+    // The icons in formats and samples come from the bar's icon font: left to itself, fontconfig
+    // takes any font with a sign in the same place.
+    if let Some(families) = ctx.model().bar().icon_families() {
+        super::preview::provider_for(&window).load_from_string(&format!(
+            ".st-bar-dialog-content {{ font-family: {families}; }}"
+        ));
+    }
     let heading = gtk::Label::new(Some(&title));
     heading.add_css_class("title-2");
     heading.set_xalign(0.0);
@@ -340,19 +352,36 @@ fn basic(content: &gtk::Box, form: &Rc<Form>, name: &str) -> bool {
                 name,
                 "format",
                 msg!("Shows"),
-                &["{capacity}% {icon}", "{capacity}%", "{icon}"],
+                &[
+                    "{icon} {capacity}%",
+                    "{capacity}% {icon}",
+                    "{capacity}%",
+                    "{icon}",
+                ],
             )];
             rows.push(level(form, "warning", msg!("Warn below"), 30));
             rows.push(level(form, "critical", msg!("Critical below"), 15));
             rows
         }
+        "pulseaudio" if form.text("format") == catalog::MICROPHONE_FORMAT => vec![shows(
+            form,
+            name,
+            "format-source",
+            msg!("Shows"),
+            &["{volume}% \u{f130}", "{volume}%", "\u{f130}"],
+        )],
         "pulseaudio" | "wireplumber" => vec![
             shows(
                 form,
                 name,
                 "format",
                 msg!("Shows"),
-                &["{volume}% {icon}", "{volume}%", "{icon}"],
+                &[
+                    "{icon} {volume}%",
+                    "{volume}% {icon}",
+                    "{volume}%",
+                    "{icon}",
+                ],
             ),
             number(
                 form,
@@ -369,10 +398,11 @@ fn basic(content: &gtk::Box, form: &Rc<Form>, name: &str) -> bool {
             "format-wifi",
             msg!("On Wi-Fi, shows"),
             &[
-                "{essid} ({signalStrength}%) {icon}",
+                // Its icon is a part of the format in waybar's own definition.
+                "{essid} ({signalStrength}%) \u{f1eb}",
                 "{essid}",
                 "{signalStrength}%",
-                "{icon}",
+                "\u{f1eb}",
             ],
         )],
         "sway/language" => vec![shows(
@@ -420,6 +450,22 @@ fn basic(content: &gtk::Box, form: &Rc<Form>, name: &str) -> bool {
                 10.0,
             ),
         ],
+        "mpris" => vec![
+            format_row(form, name),
+            typed(
+                form,
+                "player",
+                msg!("Show only this player"),
+                msg!("Any player"),
+            ),
+            typed(
+                form,
+                "ignored-players",
+                msg!("Ignore these players"),
+                msg!("firefox, chromium"),
+            ),
+        ],
+        "privacy" => privacy_rows(form),
         "custom" => {
             script::basic(content, form);
             return true;
@@ -494,7 +540,7 @@ fn clock(form: &Rc<Form>) -> Vec<gtk::Widget> {
     let mut group: Option<Radio> = None;
     let mut known = false;
     for format in FORMATS {
-        let button = Radio::new(&catalog::preview("clock", format, now()), group.as_ref());
+        let button = Radio::new(&catalog::preview("clock", format, &now()), group.as_ref());
         group.get_or_insert_with(|| button.clone());
         if format == current {
             button.set_active(true);
@@ -528,8 +574,8 @@ fn clock(form: &Rc<Form>) -> Vec<gtk::Widget> {
     vec![row.upcast()]
 }
 
-/// A drop-down of what text field `key` shows, from `formats`, each shown as it would look; a
-/// format of the user's stays, as the last entry.
+/// A drop-down of what text field `key` shows, from `formats`, each shown as it would look, with
+/// its icon; a format of the user's stays, as the last entry.
 fn shows(
     form: &Rc<Form>,
     name: &str,
@@ -538,21 +584,33 @@ fn shows(
     formats: &[&'static str],
 ) -> gtk::Widget {
     let current = form.text(key);
-    let mut labels: Vec<String> = formats
+    let icons = form.other("format-icons");
+    let shown_as = |format: &str| {
+        let mut definition = Map::new();
+        definition.insert(key.to_owned(), Json::from(format));
+        if let Some(icons) = &icons {
+            definition.insert("format-icons".to_owned(), icons.clone());
+        }
+        let shown = if key == "format-source" {
+            Some(catalog::preview(name, format, &now()))
+        } else {
+            catalog::drawn(name, Some(&definition), &now())
+        };
+        shown
+            .map(|shown| shown.trim().to_owned())
+            .filter(|shown| !shown.is_empty())
+            .unwrap_or_else(|| format.to_owned())
+    };
+    // Without icons to pick from, `{icon}` shows nothing.
+    let formats: Vec<&'static str> = formats
         .iter()
-        .map(|format| {
-            let shown = catalog::preview(name, format, now());
-            let shown = shown.trim();
-            if shown.is_empty() {
-                (*format).to_owned()
-            } else {
-                shown.to_owned()
-            }
-        })
+        .copied()
+        .filter(|format| icons.is_some() || !format.contains("{icon}"))
         .collect();
+    let mut labels: Vec<String> = formats.iter().map(|format| shown_as(format)).collect();
     let mut at = formats.iter().position(|format| *format == current);
     if at.is_none() && !current.is_empty() {
-        labels.push(trf(OWN_FORMAT, &[("format", &current)]));
+        labels.push(trf(OWN_FORMAT, &[("format", &shown_as(&current))]));
         at = Some(formats.len());
     }
     let strings: Vec<&str> = labels.iter().map(String::as_str).collect();
@@ -562,7 +620,6 @@ fn shows(
     } else {
         dropdown.set_selected(gtk::INVALID_LIST_POSITION);
     }
-    let formats: Vec<&'static str> = formats.to_vec();
     let weak = Rc::downgrade(form);
     dropdown.connect_selected_notify(move |dropdown| {
         let Some(form) = weak.upgrade() else { return };
@@ -755,6 +812,74 @@ fn switch(
     line(tr(title), &switch)
 }
 
+/// A row for the field `key` that is typed in, with `hint` while it is empty.
+fn typed(form: &Rc<Form>, key: &'static str, title: Msg, hint: Msg) -> gtk::Widget {
+    let entry = gtk::Entry::new();
+    entry.set_text(&form.text(key));
+    entry.set_placeholder_text(Some(tr(hint)));
+    entry.set_width_chars(24);
+    entry.update_property(&[gtk::accessible::Property::Label(tr(title))]);
+    let weak = Rc::downgrade(form);
+    entry.connect_changed(move |entry| {
+        if let Some(form) = weak.upgrade() {
+            form.set_text(key, &entry.text());
+        }
+    });
+    line(tr(title), &crate::widgets::fields::framed(&entry))
+}
+
+/// A switch per thing the privacy item shows while an app uses it. The last one on can't be
+/// switched off: waybar would go back to its default.
+fn privacy_rows(form: &Rc<Form>) -> Vec<gtk::Widget> {
+    const OPTION: &str = "modules";
+    let switches = Watched::ALL.map(|watched| (watched, Switch::new()));
+    let show = {
+        let switches = switches
+            .each_ref()
+            .map(|(watched, switch)| (*watched, switch.downgrade()));
+        move |form: &Form| {
+            let list = form.other(OPTION);
+            for (watched, switch) in &switches {
+                let Some(switch) = switch.upgrade() else {
+                    continue;
+                };
+                let on = privacy::watches(list.as_ref(), *watched);
+                switch.set_state(on);
+                let only = on && privacy::with(list.as_ref(), *watched, false).is_none();
+                switch.set_sensitive(!only);
+            }
+        }
+    };
+    show(form);
+    for (watched, switch) in &switches {
+        let watched = *watched;
+        let weak = Rc::downgrade(form);
+        let show = show.clone();
+        switch.connect_active_notify(move |switch| {
+            let Some(form) = weak.upgrade() else { return };
+            let list = form.other(OPTION);
+            if privacy::watches(list.as_ref(), watched) == switch.active() {
+                return;
+            }
+            if let Some(list) = privacy::with(list.as_ref(), watched, switch.active()) {
+                form.set_other(OPTION, Some(list));
+            }
+            show(&form);
+        });
+    }
+    switches
+        .iter()
+        .map(|(watched, switch)| {
+            let title = match watched {
+                Watched::Screen => msg!("Show when the screen is shared"),
+                Watched::Microphone => msg!("Show when the microphone records"),
+                Watched::Playback => msg!("Show when an app plays sound"),
+            };
+            line(tr(title), switch)
+        })
+        .collect()
+}
+
 /// The format of an item in a field, with what it shows below it.
 fn format_row(form: &Rc<Form>, name: &str) -> gtk::Widget {
     let entry = gtk::Entry::new();
@@ -908,6 +1033,15 @@ fn field_for(option: &Opt, current: Option<&Json>) -> (Field, bool) {
             ];
             choice(&labels, values, current)
         }
+        Kind::Names => {
+            let entry = gtk::Entry::new();
+            entry.set_placeholder_text(Some(tr(msg!("waybar's default"))));
+            let text = current.map(catalog::names_text);
+            if let Some(Some(text)) = &text {
+                entry.set_text(text);
+            }
+            (Field::Names(entry), text != Some(None))
+        }
         Kind::Choice(words) => {
             let mut labels = vec![tr(msg!("waybar's default"))];
             let mut values = vec![None];
@@ -939,7 +1073,7 @@ fn choice(labels: &[&str], values: Vec<Option<Json>>, current: Option<&Json>) ->
 
 fn field_widget(field: &Field) -> &gtk::Widget {
     match field {
-        Field::Text(entry) | Field::Number(entry, _) => entry.upcast_ref(),
+        Field::Text(entry) | Field::Number(entry, _) | Field::Names(entry) => entry.upcast_ref(),
         Field::Choice(dropdown, _) => dropdown.upcast_ref(),
     }
 }
@@ -972,7 +1106,7 @@ fn preview(entry: &gtk::Entry, name: &str) -> gtk::Label {
             label.set_text("");
             return;
         }
-        let shown = catalog::preview(&name, &text, now());
+        let shown = catalog::preview(&name, &text, &now());
         label.set_text(&trf(PREVIEW, &[("text", &shown)]));
     };
     update(entry);
@@ -1004,6 +1138,10 @@ fn collect(
                 (!text.is_empty()).then(|| Json::String(text.to_string()))
             }
             Field::Number(entry, kind) => number_of(entry, *kind, key)?,
+            Field::Names(entry) => {
+                let names = catalog::names_of(&entry.text());
+                (!names.is_empty()).then(|| Json::from(names))
+            }
             Field::Choice(dropdown, values) => usize::try_from(dropdown.selected())
                 .ok()
                 .and_then(|at| values.get(at))

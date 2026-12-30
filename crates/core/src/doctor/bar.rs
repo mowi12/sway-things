@@ -6,8 +6,9 @@
 //! while Sway Things doesn't set up a bar.
 
 use super::{Checkup, Code, Finding, Fix, Severity};
-use crate::bar::icon_fonts::{self, FcList, Missing};
+use crate::bar::icon_fonts::{self, Families, FcList, Missing};
 use crate::bar::process::{self, Starter, UnitFile};
+use crate::bar::style::Desktop;
 use crate::bar::{Backend, BarError, Modules, WaybarFiles, waybar};
 use crate::command::Hook;
 use crate::generate::Validate;
@@ -28,6 +29,8 @@ struct BarReads {
     /// The icon fonts the bar needs that aren't installed; empty unless the checkup looks at
     /// the machine.
     icon_fonts: Vec<Missing>,
+    /// The fonts waybar's stylesheet names; `None` unless the checkup looks at the machine.
+    families: Option<Families>,
 }
 
 impl<V: Validate> Checkup<'_, V> {
@@ -54,6 +57,7 @@ impl<V: Validate> Checkup<'_, V> {
                 _ => Vec::new(),
             };
             BarReads {
+                families: fonts.is_some().then(Families::read),
                 bars: crate::bar::takeover::bars(&config, &generated),
                 swaybars: process::swaybars(&config, &generated),
                 modules,
@@ -118,7 +122,7 @@ impl<V: Validate> Checkup<'_, V> {
         let Some(files) = WaybarFiles::of(self.state) else {
             return;
         };
-        if !self.bar_files(&files, reads.modules, findings) {
+        if !self.bar_files(&files, reads.modules, reads.families.as_ref(), findings) {
             return;
         }
         if !looks || !matches!(self.found, super::Found::Session(_)) {
@@ -148,7 +152,8 @@ impl<V: Validate> Checkup<'_, V> {
                     )
                     .at(&bar.file, bar.line)
                     .with_hint(msg!(
-                        "“Switch Back” on the Bar page brings yours back, and so does this command:"
+                        "“Your own bar” under “Change…” on the Bar page brings yours back, and so does this \
+                         command:"
                     ))
                     .with_command(back()),
                 ),
@@ -163,8 +168,7 @@ impl<V: Validate> Checkup<'_, V> {
                         .text("id", Text::data(id.clone())),
                     )
                     .with_hint(msg!(
-                        "Choose “Use Sway Things' Bar” on the Bar page again, or switch back with \
-                         this command:"
+                        "Set up the bar on the Bar page again, or switch back with this command:"
                     ))
                     .with_command(back()),
                 ),
@@ -233,6 +237,7 @@ impl<V: Validate> Checkup<'_, V> {
         &self,
         files: &WaybarFiles,
         modules: Option<Result<Modules, crate::bar::ModulesError>>,
+        families: Option<&Families>,
         findings: &mut Vec<Finding>,
     ) -> bool {
         let modules = match modules {
@@ -243,9 +248,11 @@ impl<V: Validate> Checkup<'_, V> {
             }
             None => Modules::default(),
         };
-        for (path, comment, text) in
-            waybar::texts(files, self.state, &modules, Some(self.status.config()))
-        {
+        let desktop = Desktop {
+            sway: Some(self.status.config()),
+            families,
+        };
+        for (path, comment, text) in waybar::texts(files, self.state, &modules, desktop) {
             let finding = match std::fs::read_to_string(&path) {
                 Ok(old) if old == text => Finding::new(
                     Code::BarFile,
@@ -298,15 +305,18 @@ impl<V: Validate> Checkup<'_, V> {
         let Ok(modules) = blocking::unblock(move || Modules::load(&path)).await else {
             return Ok(());
         };
-        waybar::write_unblocked(
-            &files,
-            self.state,
-            &modules,
-            Some(self.status.config()),
-            access,
-        )
-        .await
-        .map(|_| ())
+        let families = if self.path.is_some() {
+            Some(blocking::unblock(Families::read).await)
+        } else {
+            None
+        };
+        let desktop = Desktop {
+            sway: Some(self.status.config()),
+            families: families.as_ref(),
+        };
+        waybar::write_unblocked(&files, self.state, &modules, desktop, access)
+            .await
+            .map(|_| ())
     }
 }
 
@@ -377,7 +387,7 @@ fn other_config_finding(unit: &UnitFile, starter: &Starter, files: &WaybarFiles)
     if let Starter::SwaybarCommand(line) = starter {
         return finding.with_hint(
             Text::new(msg!(
-                "Choose “Use Sway Things' Bar” on the Bar page. It shows the bar of Sway Things in \
+                "Choose “Change…” on the Bar page. It shows the bar of Sway Things in \
              place of the bar block with swaybar_command waybar at {place}, without changing your \
              config."
             ))

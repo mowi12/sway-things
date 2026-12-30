@@ -5,7 +5,7 @@
 //! registry:
 //!
 //! - above the rows: the preview of the bar with a text summary ([`preview`]), which stays in view
-//!   while the page scrolls, and the card of the bar program with how the bar runs ([`backend`], [`status`]);
+//!   while the page scrolls, the card of the bar program with how the bar runs ([`backend`], [`status`]), and the dialog that sets one up ([`setup`]), which the window asks to keep ([`keep`]);
 //! - in place of the item lists' rows: three lanes of items ([`lanes`]), which move by
 //!   dragging, with Alt and the arrow keys or from each item's menu, get items from the picker
 //!   ([`picker`]) and open an item's settings ([`dialog`], [`script`] for a command of the
@@ -21,24 +21,30 @@ mod backend;
 mod dialog;
 mod files;
 mod fonts;
+mod keep;
 mod lanes;
 mod mimic;
+mod outcome;
 mod picker;
 mod presets;
 mod preview;
 mod script;
+mod setup;
 mod status;
-mod takeover;
 
-use std::cell::RefCell;
+pub use self::keep::follow as ask_to_keep;
+
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use gtk::prelude::*;
 use gtk::{gio, glib};
 use sway_things_core::bar::catalog::Present;
+use sway_things_core::bar::fresh::fresh;
 use sway_things_core::bar::preview::{Scoped, UserCss};
-use sway_things_core::bar::templates::TEMPLATES;
+use sway_things_core::bar::templates;
 use sway_things_core::bar::{Modules, style};
+use sway_things_core::notifications::Daemon;
 use sway_things_core::registry::{Registry, Setting, Value, bar as keys};
 use sway_things_core::theme;
 use sway_things_core::view::Source;
@@ -80,6 +86,8 @@ pub(crate) struct Ctx {
     /// What the modules and the templates need that is there, checked off the main loop when
     /// the page is built ([`Ctx::check_present`]); everything counts as there before.
     present: RefCell<Rc<Present>>,
+    /// The notification daemon in use, checked with it: which bell the picker offers.
+    daemon: Cell<Option<Daemon>>,
     /// What draws again once that check is done.
     when_checked: WhenChecked,
 }
@@ -109,7 +117,7 @@ impl Ctx {
                     // What the parts show of the bar's files is read off the main context, and
                     // again after each change.
                     model.bar().follow();
-                    Rc::new(Self {
+                    let ctx = Rc::new(Self {
                         model: model.clone(),
                         undo: RefCell::new(Vec::new()),
                         anchors: RefCell::new(Vec::new()),
@@ -120,8 +128,11 @@ impl Ctx {
                         shown_user_css: RefCell::new(None),
                         scoped: RefCell::new(Scoped::default()),
                         present: RefCell::new(Rc::new(Present::default())),
+                        daemon: Cell::new(None),
                         when_checked: WhenChecked::default(),
-                    })
+                    });
+                    ctx.suggest();
+                    ctx
                 })
                 .clone()
         })
@@ -132,8 +143,18 @@ impl Ctx {
         &self.model
     }
 
-    /// The value of bar setting `key` in effect.
+    /// The value of bar setting `key` in effect, or that of the bar suggested while none is set up.
     pub(crate) fn value(&self, key: &str) -> Option<Value> {
+        if let Some(suggested) = self.model.bar().suggested()
+            && let Some((_, Some(value))) = suggested.values.iter().find(|(name, _)| *name == key)
+        {
+            return Some(value.clone());
+        }
+        self.set_value(key)
+    }
+
+    /// The value of bar setting `key` in effect, as its row holds it.
+    fn set_value(&self, key: &str) -> Option<Value> {
         let setting = Registry::builtin().get(key)?;
         self.model.view(setting, None).map(|view| view.value)
     }
@@ -223,6 +244,9 @@ impl Ctx {
     /// The module definitions of the bar as last read or stored; none while `bar.jsonc` can't
     /// be read or before it was read.
     pub(crate) fn modules(&self) -> Modules {
+        if let Some(suggested) = self.model.bar().suggested() {
+            return suggested.modules.clone();
+        }
         self.model
             .bar()
             .modules()
@@ -254,29 +278,45 @@ impl Ctx {
         Rc::clone(&self.present.borrow())
     }
 
+    /// The notification daemon in use, as far as checked.
+    pub(crate) fn daemon(&self) -> Option<Daemon> {
+        self.daemon.get()
+    }
+
     /// Checks off the main loop what the modules of the catalog and the templates need, then
     /// draws the parts that show it again.
     fn check_present(self: &Rc<Self>) {
-        let checking = gio::spawn_blocking(|| {
-            Present::check(
-                TEMPLATES
-                    .iter()
-                    .flat_map(|template| template.needs.iter().copied()),
+        let chosen = crate::widgets::notifications::chosen(self.model());
+        let checking = gio::spawn_blocking(move || {
+            (
+                Present::check(templates::programs()),
+                Daemon::in_use(chosen),
             )
         });
         let weak = Rc::downgrade(self);
         glib::spawn_future_local(async move {
-            let Ok(present) = checking.await else {
+            let Ok((present, daemon)) = checking.await else {
                 glib::g_warning!("sway-things", "Bar: checking what the modules need stopped");
                 return;
             };
             let Some(ctx) = weak.upgrade() else { return };
             ctx.present.replace(Rc::new(present));
+            ctx.daemon.set(daemon);
+            ctx.suggest();
             let again: Vec<_> = ctx.when_checked.0.borrow().clone();
             for refresh in again {
                 refresh();
             }
         });
+    }
+
+    /// Has the page show the bar a user would start with while none is set up.
+    fn suggest(&self) {
+        let bar = self.model.bar();
+        if let Some(files) = bar.waybar_files() {
+            let none = Modules::default();
+            bar.suggest(fresh(&self.present(), self.daemon(), &none, &files));
+        }
     }
 
     /// What `cell` of the context keeps, else what `read` reads, kept until the main loop turns
@@ -417,7 +457,8 @@ fn matters(ctx: &Ctx, key: &str) -> bool {
     let Some(needs) = registry.get(key).and_then(Setting::dependency) else {
         return true;
     };
-    let Some(value) = ctx.value(needs.key) else {
+    // As the rows hold it, not as a bar suggested has it.
+    let Some(value) = ctx.set_value(needs.key) else {
         return true;
     };
     let no_bar =
@@ -682,11 +723,7 @@ fn sizes(ctx: &Rc<Ctx>) -> gtk::Widget {
     follow(ctx.model(), &line, move || {
         let Some(ctx) = weak.upgrade() else { return };
         let current = size_of(&ctx);
-        sizes.show(
-            SIZES
-                .iter()
-                .position(|size| current == Some((size.height, size.text))),
-        );
+        sizes.show(current.and_then(|(height, text)| nearest_size(height, text)));
         sizes.set_sensitive(ctx.locked(keys::HEIGHT).is_none() && ctx.writable());
     });
     line.upcast()
@@ -710,7 +747,28 @@ fn reason(ctx: &Rc<Ctx>, key: &'static str) -> gtk::Label {
     label
 }
 
-/// The height and the text size in pixels the bar has now, if both are set.
+/// The size of [`SIZES`] a bar `height` pixels high with text of `text` pixels has, or is close
+/// to: the looks have heights of their own. A `height` of 0 fits the bar to its items, so only
+/// the text counts. None for a bar of quite other sizes.
+fn nearest_size(height: i64, text: u32) -> Option<usize> {
+    let away = |size: &Size| {
+        let height = if height == 0 {
+            0
+        } else {
+            size.height.abs_diff(height)
+        };
+        (height, size.text.abs_diff(text))
+    };
+    SIZES
+        .iter()
+        .enumerate()
+        .map(|(index, size)| (index, away(size)))
+        .filter(|(_, (height, text))| *height <= 4 && *text <= 2)
+        .min_by_key(|(_, away)| *away)
+        .map(|(index, _)| index)
+}
+
+/// The height and the text size in pixels the bar has now, if its height is set.
 fn size_of(ctx: &Ctx) -> Option<(i64, u32)> {
     let Some(Value::Integer(height)) = ctx.value(keys::HEIGHT) else {
         return None;
@@ -718,7 +776,7 @@ fn size_of(ctx: &Ctx) -> Option<(i64, u32)> {
     let Some(Value::Text(font)) = ctx.value(keys::FONT) else {
         return None;
     };
-    let size = style::font_size_px(&font)?;
+    let size = style::font_size_px(&font).unwrap_or(f64::from(style::TEXT_SIZE));
     #[expect(
         clippy::cast_possible_truncation,
         clippy::cast_sign_loss,

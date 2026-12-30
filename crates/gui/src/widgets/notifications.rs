@@ -391,7 +391,7 @@ fn start_lines(model: &Model, chosen: Option<Daemon>) -> Vec<StartLine> {
 }
 
 /// The daemon chosen to start with sway.
-fn chosen(model: &Model) -> Option<Daemon> {
+pub(super) fn chosen(model: &Model) -> Option<Daemon> {
     let setting = sway_things_core::registry::Registry::builtin().get(keys::START)?;
     match model.view(setting, None)?.value {
         Value::Choice(program) => Daemon::from_program(&program),

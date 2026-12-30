@@ -114,38 +114,38 @@ ADVANCED your own stylesheet, swaybar's status command, the files Sway Things wr
   needs SwayFX.
 - **Preview** at the top, which stays in view while the page scrolls below it, so every change is seen where it is made
   (a vertical bar, whose preview is high, scrolls along): the bar as Waybar draws it, at its real size, with sample
-  values (the clock shows the time now, the battery 76 %), over a slice of the top (or bottom) of the wallpaper the
-  Wallpaper page sets (a dark stand-in where none is known; never a screenshot); a vertical bar for left and right. It
-  is drawn with the same stylesheet Waybar gets: the look's rules and the user's own stylesheet, on widgets with
-  Waybar's names and classes (`window#waybar`, `.modules-left`, `#workspaces button.focused`, `#clock.date`,
-  `#custom-media`, a group as `#net`), so the user's pills, colors and fonts show as on the screen. The user's
-  stylesheet only ever reaches the preview: `@import`, animations and remote pictures are left out, and what GTK 4 can't
-  read is skipped. A group shows its members in one pill, a drawer its first one with the others in a closed revealer,
-  which opens while the pointer is over it, as in Waybar. A script of the user's never runs here: its item shows its
-  format with its name for the output (`♪ media`), or its name. Items that only show while something happens (the
-  binding mode, the privacy dots) aren't drawn, nor is an item that can't work here (no battery; its lane row says why).
-  Where an icon font's glyph has no installed font, the caption says the icons need Font Awesome or a Nerd Font. Below
-  the preview, while Waybar is the bar, a warning names each icon font the bar needs that no installed font covers: the
-  items whose definitions show its icons (or the bar's font that names it), and
+  values (the clock shows the date and time now, with English names of days and months unless its format asks for those
+  of the language, as in Waybar; the battery 76 %) and the icons Waybar picks for them (two apps stand for the tray,
+  with signs no other item has), over a slice of the top (or bottom) of the wallpaper the Wallpaper page sets (a dark
+  stand-in where none is known; never a screenshot). A bar at the left or right stands at its edge there, as high as its
+  items need. It is drawn with the same stylesheet Waybar gets: the look's rules and the user's own stylesheet, on
+  widgets with Waybar's names and classes (`window#waybar`, `.modules-left`, `#workspaces button.focused`,
+  `#clock.date`, `#custom-media`, a group as `#net`), so the user's pills, colors and fonts show as on the screen. The
+  user's stylesheet only ever reaches the preview: `@import`, animations and remote pictures are left out, and what GTK
+  4 can't read is skipped. A group shows its members in one pill, a drawer its first one with the others in a closed
+  revealer, which opens while the pointer is over it, as in Waybar. A script of the user's never runs here: its item
+  shows its format with its name for the output (`♪ media`), or its name. Items that only show while something happens
+  (the binding mode, the privacy dots) aren't drawn, nor is an item that can't work here (no battery; its lane row says
+  why). Where an icon font's glyph has no installed font, the caption says the icons need Font Awesome or a Nerd Font.
+  Below the preview, while Waybar is the bar, a warning names each icon font the bar needs that no installed font
+  covers: the items whose definitions show its icons (or the bar's font that names it), and
   [how to install it](UX-Concept.md#installing-programs) (_The bar shows icons of Symbols Nerd Font, which isn't
   installed, so battery, network show boxes._ and `sudo pacman -S ttf-nerd-fonts-symbols`). A click on an item, or Enter
-  on it, opens its settings. One caption below: _Sample values. Select an item to change it. Your scripts don't run
-  here, so their items show a sample or their name. 8 items: 2 at the start, 1 in the center, 5 at the end_, _Your
-  stylesheet … can't be read, so the preview leaves it out_ when it can't, and _Scroll sideways to see all of it_ when
-  the bar is wider than the preview. A wide bar pans sideways with a drag (mouse or touch; a press that moves less than
-  a few pixels stays a click on the item), with the mouse wheel (up and down move it across) and the touchpad, and the
-  item that gets the keyboard focus with Tab scrolls into view; a thin scrollbar of its own sits at the bottom edge of
-  the preview, below the bar, never over the items. The bar in words (_Left: Workspaces, Binding mode (resize). Center:
-  …_) is the preview's accessible description, not shown. With swaybar it shows what swaybar shows: the workspaces and
-  the status command's text, in its look's colors.
+  on it, opens its settings, in a group those of the member it hits, and between the members those of the group. One
+  caption below: _Sample values. Select an item to change it. Your scripts don't run here, so their items show a sample
+  or their name. 8 items: 2 at the start, 1 in the center, 5 at the end_, _Your stylesheet … can't be read, so the
+  preview leaves it out_ when it can't, and _Scroll sideways to see all of it_ when the bar is wider than the preview. A
+  wide bar pans sideways with a drag (mouse or touch; a press that moves less than a few pixels stays a click on the
+  item), with the mouse wheel (up and down move it across) and the touchpad, and the item that gets the keyboard focus
+  with Tab scrolls into view; a thin scrollbar of its own sits at the bottom edge of the preview, below the bar, never
+  over the items. The bar in words (_Left: Workspaces, Binding mode (resize). Center: …_) is the preview's accessible
+  description, not shown. With swaybar it shows what swaybar shows: the workspaces and the status command's text, in its
+  look's colors.
 - **Bar program:** one card: _Bar program: Waybar_ (or swaybar, or _No bar is set up here_), its state in one line
   (_Runs with these settings_, _Not running. It starts with sway._, _Not installed_ with the command that installs it,
   in bold when it needs the user), _Change…_ (_Set Up a Bar…_ while none is), and _Details_ with how the bar runs, which
-  open by themselves once when a line of the user's needs a change. The dialog offers _Waybar_ (with _Installed: Waybar
-  0.16.0_ or _Not installed_), _swaybar_ and _None: keep your own bar_, each with what it can do, and before a switch
-  says what stays and what the other program can't show (_Not shown by swaybar: Network, Volume and 12 more items,
-  islands, …_). Nothing is dropped: every setting stays saved, and switching back brings it all back. The default stays
-  _None_, so the user's own bar is never replaced unasked. The details say how the bar runs, in plain sentences: who
+  open by themselves once when a line of the user's needs a change. This button is the only way to set up a bar, to
+  change its program and to go back (see _Setting up a bar_). The details say how the bar runs, in plain sentences: who
   starts Waybar. Without a line of the user's, Sway Things starts it with its own files when sway starts, and right away
   the first time. If the user's sway config starts Waybar (an `exec` line, or `swaybar_command waybar` in a `bar` block
   that can't be taken over), the card says the user makes the change themselves, in numbered steps: a command for a
@@ -165,36 +165,43 @@ ADVANCED your own stylesheet, swaybar's status command, the files Sway Things wr
   a line once it ran. And what went wrong when it was last started. A `bar` block of the user's that starts swaybar next
   to ours is a warning with its line. If Waybar isn't installed, the state line says so, with the command that installs
   it.
-- **Your own bar:** where the user's sway config starts their bar in a `bar { … }` block before our include, the card
-  says _Your bar is your own Waybar, started by your sway config. Sway Things can show its bar instead. Your config and
-  your own Waybar config stay as they are, and you can switch back at any time._ with _Use Sway Things' Bar_ (the
-  suggested button then). It stores the IDs of their bars, reloads sway, which shows Sway Things' Waybar as their first
-  bar and nothing for the others. The banner says _Starting Sway Things' bar…_ until it runs, then asks _Keep this bar?
-  Switching back in 15 s_ (15 s from when it shows) with _Keep_ and _Switch Back_. Without _Keep_ it switches back by
-  itself; if Sway Things' Waybar ends, ends right after it started, or doesn't run 6 s after the reload, it switches
-  back at once and says why (_Sway Things' Waybar ended right after it started._, _… didn't start. Is waybar
-  installed?_), with what Waybar wrote under _What Waybar said_. Where waybar's systemd service runs the bar, Sway
-  Things' Waybar gives way to it: the page says so (_Switched back to your own bar, because waybar's systemd service
-  runs the bar_) with the commands that turn the service off and on again. While Sway Things' bar shows, _Switch Back to
-  My Own Bar_ is always there: it removes our lines and reloads, so their bar comes back exactly as before (_Your own
-  bar is back, exactly as your sway config sets it._). No editing of the config is needed; the numbered steps above
-  remain only for what can't be taken over (an `exec` line, a script, a unit, a block after our include).
+- **Setting up a bar:** one dialog, _Set Up a Bar_. It offers _Waybar_ (with _Installed: Waybar 0.16.0_ or _Not
+  installed_ and the command that installs it) and _swaybar_, each with what it can do, and _Your own bar_ while one is
+  set up here. _Waybar_ is suggested while none is. Below it, for Waybar, _Start with_: _The bar set up here_ (first
+  where there is one), _A new bar_ and _Your Waybar config_ (where the user has one, with its path). A new bar has the
+  look _Simple_: the workspaces and the binding mode, the date and time in the center, then volume, network, battery and
+  tray in one group and the notifications and the power menu in another. What can't work on this computer is left out.
+  _Your Waybar config_ copies where that bar stands, the items with all their options and the stylesheet, with no look
+  of ours under it. What couldn't be taken over is listed in the card. A line at the bottom says what the choice does:
+  what swaybar won't show (_Not shown by swaybar: Network, Volume and 12 more items, islands, …_), that a new bar
+  replaces the one set up here, or that the user's own bar gives way. Every other setting stays saved, and Ctrl+Z takes
+  a change back. The default stays the user's own bar, which is never replaced unasked. While none is set up here, the
+  preview, the items and the looks show the new bar the user would start with.
+- **In place of the user's own bar:** where the user's sway config starts their bar in a `bar { … }` block before our
+  include, confirming the dialog stores the IDs of their bars and reloads sway, which shows Sway Things' Waybar as their
+  first bar and nothing for the others. The banner at the top of the window, the one risky settings use, says _Starting
+  the new bar…_ until it runs, then asks _Keep this bar? Reverting in 15 s_ with _Keep_ and _Revert_. It stays while the
+  user looks at another page, and closing the window reverts first. The card says _Shows now. Keep it at the top of the
+  window._ meanwhile, and nothing about what starts Waybar. Without _Keep_ everything of the bar is as it was before. If
+  Sway Things' Waybar ends, ends right after it started, or doesn't run 6 s after the reload, it goes back at once, and
+  the card says why (_Your own bar is back, because Sway Things' Waybar ended_, _… didn't start. Is waybar installed?_),
+  with what Waybar wrote under _What Waybar said_. Where waybar's systemd service runs the bar, Sway Things' Waybar
+  gives way to it: the card says so, with the commands that turn the service off and on again. _Your own bar_ in the
+  dialog removes our lines later and reloads, so their bar comes back exactly as before. No editing of the config is
+  needed; the numbered steps above remain only for what can't be taken over (an `exec` line, a script, a unit, a block
+  after our include).
 - **The user's files stay theirs** (hard rule 1): the takeover, the handover, the import and the preview of the user's
   stylesheet only read the user's sway config, Waybar config, stylesheet and scripts (and anything under a dotfiles
   folder they link to); they never write, move, rename or touch them. Sway Things writes only its own files:
   `75-bar.conf`, its Waybar files, the launcher's log and its settings. Where a change in the user's own file is the
   only way, the page gives the command and the user runs it.
-- **Import as Starting Point…**: shown while the user has a Waybar config of their own. It asks first, then the bar set
-  up here becomes the user's (where it stands, the items, every item with all its options, the user's stylesheet read
-  after ours with no look of ours under it), and says in a dialog what couldn't be taken over. The user's files are only
-  read.
 - **Size & Position:** position (swaybar only top or bottom); a check button per display (none checked: all); _Show the
   bar_: _Always_ or _While a key is held_ (it lies over the windows then and leaves them the whole screen), with the key
   (_Super_, _Alt_, _Ctrl_, _Shift_), a row shown only then; _Size_, four linked buttons (_Small_, _Medium_, _Large_,
-  _Huge_) that set the height and the text size together; the height (0 fits the items), the space between items,
-  _Reserve space_, the layer with _Blur behind the bar_ below it (on SwayFX, with the bar above floating windows), and
-  the four margins as one row that unfolds. With Waybar a key-held bar needs a bar config of sway's that only a reload
-  reads, so the change counts in the reload banner until sway reloads.
+  _Huge_) that set the height and the text size together, with the closest one selected (_Medium_ for a new bar); the
+  height (0 fits the items), the space between items, _Reserve space_, the layer with _Blur behind the bar_ below it (on
+  SwayFX, with the bar above floating windows), and the four margins as one row that unfolds. With Waybar a key-held bar
+  needs a bar config of sway's that only a reload reads, so the change counts in the reload banner until sway reloads.
 - **Items:** three lanes, _Start_, _Center_ and _End_, side by side as on the bar: Start on the left, on the right in a
   right-to-left language, where Waybar mirrors the bar too (GTK does it for both), and at the top of a vertical bar. A
   row has the item's icon and name, what it shows (or why it can't work here, with a warning icon) and a ⋯ menu:
@@ -221,10 +228,17 @@ ADVANCED your own stylesheet, swaybar's status command, the files Sway Things wr
   an item and never into another group. In a lane too narrow for the header, the number of items and the ⋯ menu are
   below the name, and a name that is still too long is shortened, whole in its tooltip and for a screen reader. A screen
   reader hears _Battery moved into group Audio, 3 of 3_, and a member row is _Battery, in group Audio, 3 of 3_. Pointing
-  at a group card, or the focus in it, marks its pill in the preview with a dashed outline and opens its drawer there;
-  the preview opens a drawer under the pointer too, and a click on a group's pill opens its settings: its items, _Show
-  the others only on hover_, where they slide out, the slide time and _Open on a click instead of on hover_. Ungrouping
-  puts the items back where the group was; removing a group's last item removes the group.
+  at a group card, or the focus in it, marks its pill in the preview with an outline in the color of the bar's text and
+  opens its drawer there; the preview opens a drawer under the pointer too, and a click on a group's pill opens its
+  settings: its items, _Show the others only on hover_, where they slide out, the slide time and _Open on a click
+  instead of on hover_. Ungrouping puts the items back where the group was; removing a group's last item removes the
+  group.
+- **Left and right:** at the left or right edge the bar is as high as the display and narrow, and its items change to
+  fit: an icon above its value, day, date, hour and minute below each other, the members of a group below each other,
+  and a long text (a window title, the output of a command) turned by 90 degrees, read upward at the left and downward
+  at the right. _Height_ is its width there. What is stored doesn't change, so the bar looks as before when it goes back
+  to the top. An item the user made for a vertical bar (a line break in its format, or `rotate` or `justify` among its
+  options) stays as it is, and so does every item of a vertical bar that is imported.
 - **Folding:** a long bar folds so its lanes fit on a screen. A lane's heading (_Start_, its number of items, a chevron)
   folds the lane; a chevron at the start of a group's header folds the group to that header line, which still says its
   name, how many items it holds and whether it is a drawer. On a group's card ← folds and → unfolds (mirrored from right
@@ -239,26 +253,30 @@ ADVANCED your own stylesheet, swaybar's status command, the files Sway Things wr
   & Audio_, _Media_, _Privacy_, _Custom_), each with its icon, name, what it does, a sample (_Shows: 76%_) and badges:
   _Not available here: No battery here_ (the row can't be picked), _Needs playerctl_, _Uses the network_, _In the bar:
   adds another_. Enter in the search adds the first match. _Custom_ starts with _Your own command…_; the templates
-  (pomodoro, camera, updates, …) are in their categories. A template that uses the network is added only after a dialog,
-  _This item connects to the internet_, says what it sends where and how often, and that Waybar runs it, not Sway
-  Things; _Cancel_ is the default, _Add Anyway_ adds it. The unofficial usage modules of command line agents are in
-  _Custom_, each titled _(unofficial)_ and described as using the tool's own login and an undocumented endpoint that may
-  change or break: Claude and Codex alone, and _Agents' usage pill_, which asks _Which agent do you use most?_ (Claude,
-  Codex) and adds a drawer group: the main agent always shows with its more critical window (a clock for the 5 hours, a
-  calendar for the week) and from 90 % its reset countdown; the other agent joins it only at 80 % or at its limit (then
-  with the countdown); hovering slides out each agent in detail (the other window, the weekly limits of models); a click
-  asks again now, a right click opens the vendor's usage page. An agent's name marks its numbers, or its picture where
-  `~/.config/sway-things/waybar/icons/<agent>.svg` exists (no vendor's logo ships). Nothing reaches the network while
-  the page is open.
+  (pomodoro, camera, updates, …) are in their categories. _Notifications_ is one item that is set up for the daemon in
+  use: a bell, crossed out during Do Not Disturb, with the number of notifications while there are any. With swaync a
+  click opens its panel and a right click switches Do Not Disturb, with mako, which has no panel, a click does. _Power
+  menu_ opens Waybar's own menu at the item, with Lock, Suspend, Log Out, Restart and Shut Down. A template that uses
+  the network is added only after a dialog, _This item connects to the internet_, says what it sends where and how
+  often, and that Waybar runs it, not Sway Things; _Cancel_ is the default, _Add Anyway_ adds it. The unofficial usage
+  modules of command line agents are in _Custom_, each titled _(unofficial)_ and described as using the tool's own login
+  and an undocumented endpoint that may change or break: Claude and Codex alone, and _Agents' usage pill_, which asks
+  _Which agent do you use most?_ (Claude, Codex) and adds a drawer group: the main agent always shows with its more
+  critical window (a clock for the 5 hours, a calendar for the week) and from 90 % its reset countdown; the other agent
+  joins it only at 80 % or at its limit (then with the countdown); hovering slides out each agent in detail (the other
+  window, the weekly limits of models); a click asks again now, a right click opens the vendor's usage page. An agent's
+  name marks its numbers, or its picture where `~/.config/sway-things/waybar/icons/<agent>.svg` exists (no vendor's logo
+  ships). Nothing reaches the network while the page is open.
 - **An item's settings:** a dialog with _Basic_ rows in plain words for the common items: the clock's format as examples
   with the time now (_14:32_, _2:32 PM_, _14:32:05_, _Sat 21 Nov 14:32_, …; seconds update every second), what the
-  battery, volume, network and keyboard layout show, the battery's _Warn below_ and _Critical below_, the workspaces of
-  every display and switching with the scroll wheel, the window title's length and icon, the tray's sizes; for other
-  items the format with what it shows and how often it updates. _Advanced: every option_ (collapsed where there are
-  basic rows) has a field per option the catalog knows, with the option's real name, format strings with _Shows as_,
-  numbers checked against their range, choices with waybar's default first, and the rest of its options as JSON, kept as
-  they are. The basic rows fill in the advanced fields; _Save_ stores it, _Reset to Default_ goes back to waybar's
-  default definition.
+  battery, volume, microphone, network and keyboard layout show, the battery's _Warn below_ and _Critical below_, the
+  workspaces of every display and switching with the scroll wheel, the window title's length and icon, the tray's sizes,
+  the one media player to show and the players to ignore, what the privacy item watches (the screen, the microphone,
+  apps that play sound; the last one stays on, because waybar goes back to its default without any); for other items the
+  format with what it shows and how often it updates. _Advanced: every option_ (collapsed where there are basic rows)
+  has a field per option the catalog knows, with the option's real name, format strings with _Shows as_, numbers checked
+  against their range, choices with waybar's default first, and the rest of its options as JSON, kept as they are. The
+  basic rows fill in the advanced fields; _Save_ stores it, _Reset to Default_ goes back to waybar's default definition.
 - **Your own command:** a name, the program (typed, or _Choose…_ a file) and its arguments, one per line; how it runs
   (_Every few seconds_ with what it costs, _Runs 60 times a minute_; _Once, printing a line per update_; _When it gets a
   signal_, with the `pkill -RTMIN+n waybar` that triggers it) and whether it prints plain text or JSON. Sway Things

@@ -219,6 +219,21 @@ impl Participant for Bar {
                     &crate::command::hook(crate::command::Hook::Waybar),
                     Source::of(vec![keys::BACKEND]),
                 )];
+                // The bar config waybar follows while a key is held comes first: a line that names a
+                // bar leaves it the current one, and sway runs a line for an ID it doesn't know on
+                // the current bar instead of making one. After the lines below, that would be the
+                // user's bar, and its program would be `true`.
+                if let Some(key) = crate::bar::hold_key(state) {
+                    for command in crate::command::bar::waybar_hold(key) {
+                        let source = Source::of(vec![keys::VISIBILITY, keys::MODIFIER]);
+                        lines.push(match command.render(Target::Config) {
+                            Ok(text) => Line::plain(text, source),
+                            Err(error) => {
+                                Line::comment_on(keys::VISIBILITY, error.to_string(), source)
+                            }
+                        });
+                    }
+                }
                 // The user's bars it takes over: the first runs our waybar, the others nothing.
                 let taken = match state.get(keys::TAKE_OVER, None) {
                     Some(crate::registry::Value::List(ids)) => ids.clone(),
@@ -242,17 +257,6 @@ impl Participant for Bar {
                         Ok(text) => Line::plain(text, source),
                         Err(error) => Line::comment_on(keys::TAKE_OVER, error, source),
                     });
-                }
-                if let Some(key) = crate::bar::hold_key(state) {
-                    for command in crate::command::bar::waybar_hold(key) {
-                        let source = Source::of(vec![keys::VISIBILITY, keys::MODIFIER]);
-                        lines.push(match command.render(Target::Config) {
-                            Ok(text) => Line::plain(text, source),
-                            Err(error) => {
-                                Line::comment_on(keys::VISIBILITY, error.to_string(), source)
-                            }
-                        });
-                    }
                 }
                 lines
             }

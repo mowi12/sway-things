@@ -106,6 +106,31 @@ impl Daemon {
             && crate::delegate::find_program(self.program(), std::env::var_os("PATH").as_deref())
                 .is_some()
     }
+
+    /// The daemon of this session: the one that runs, else the one `chosen` to start with sway,
+    /// else the only one installed. Reads `/proc` and lists the directories of `$PATH`; nothing
+    /// is run.
+    pub fn in_use(chosen: Option<Self>) -> Option<Self> {
+        let programs = Self::KNOWN.map(Self::program);
+        let running = crate::session::process::find_any(&programs, "")
+            .first()
+            .and_then(|(name, _)| Self::from_program(name));
+        running.or(chosen).or_else(|| {
+            let installed: Vec<Self> = Self::KNOWN
+                .into_iter()
+                .filter(|daemon| daemon.installed())
+                .collect();
+            only(&installed)
+        })
+    }
+}
+
+/// The daemon of `installed` if it is one alone.
+fn only(installed: &[Daemon]) -> Option<Daemon> {
+    match installed {
+        [daemon] => Some(*daemon),
+        _ => None,
+    }
 }
 
 /// The stored values of the Notifications page, for the generators: a value that isn't stored

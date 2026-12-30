@@ -262,6 +262,25 @@ bar \"my bar\" swaybar_command true
 "
         )
     );
+    // Shown while a key is held, waybar follows a bar config of its own. Its lines come before
+    // the user's bar: sway would run them on that one otherwise.
+    let (_held, holding) = state(
+        "version = 1\n\n[bar]\nbackend = \"waybar\"\ntake_over = [\"bar-0\"]\n\
+         visibility = \"hold\"\n",
+        "",
+    );
+    let files = generate(Registry::builtin(), &holding, SWAY_1_10);
+    assert_eq!(
+        text(&files, ConfigFile::Bar),
+        format!(
+            "{HEADER}exec_always sway-things hook waybar
+bar sway-things-waybar swaybar_command true
+bar sway-things-waybar mode hide
+bar sway-things-waybar modifier Mod4
+bar \"bar-0\" swaybar_command sway-things
+"
+        )
+    );
     // Without waybar, their bars are theirs again.
     let (_other, back) = state(
         "version = 1\n\n[bar]\nbackend = \"none\"\ntake_over = [\"bar-0\"]\n",

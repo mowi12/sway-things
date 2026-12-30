@@ -28,6 +28,7 @@ use super::{BarError, WaybarFiles};
 use crate::command::PANEL_LINE;
 use crate::i18n::Msg;
 use crate::msg;
+use crate::notifications::Daemon;
 use crate::push;
 
 /// The line every script of a template has near its top; a script without it isn't one of
@@ -59,7 +60,9 @@ pub struct Template {
     pub needs: &'static [&'static str],
     /// The script: its file name and text, if it has one.
     pub script: Option<(&'static str, &'static str)>,
-    /// The module definition as JSON; `$SCRIPT` stands for the script's path, quoted for a
+    /// The menu it opens, for waybar's `menu-file`: its file name and text, if it has one.
+    pub menu: Option<(&'static str, &'static str)>,
+    /// The module definition as JSON; `$MENU` stands for the menu's path, `$SCRIPT` stands for the script's path, quoted for a
     /// shell, and for a template with [`Template::parts`], `$MAIN` and `$OTHER` for the agents,
     /// the main one first ([`Template::chooses_main`]).
     pub module: &'static str,
@@ -76,6 +79,36 @@ pub struct Template {
 /// The script of the usage modules of command line agents.
 const AI_USAGE: (&str, &str) = ("ai-usage.sh", include_str!("templates/ai-usage.sh"));
 
+/// The script of the bell, for swaync and mako.
+const NOTIFICATIONS: (&str, &str) = (
+    "notifications.sh",
+    include_str!("templates/notifications.sh"),
+);
+
+/// The name of the bell to show, whichever daemon it is for.
+const NOTIFICATIONS_TITLE: Msg = msg!("Notifications");
+
+/// The bell for mako, which has no panel: offered in place of swaync's where mako is in use
+/// ([`Template::for_daemon`]).
+const MAKO_NOTIFICATIONS: Template = Template {
+    id: "notifications",
+    title: NOTIFICATIONS_TITLE,
+    description: msg!(
+        "A bell with the number of notifications, crossed out during Do Not Disturb. Click to turn \
+         Do Not Disturb on or off."
+    ),
+    group: Group::General,
+    needs: &["makoctl"],
+    script: Some(NOTIFICATIONS),
+    menu: None,
+    module: r#"{"exec": "$SCRIPT mako", "return-type": "json", "interval": 5, "signal": 8,
+        "format": "{icon}{text}", "format-icons": {"default": "🔔", "dnd-notification": "🔕",
+        "dnd-none": "🔕"}, "on-click": "$SCRIPT toggle"}"#,
+    name: None,
+    parts: &[],
+    network: None,
+};
+
 /// The agents the usage modules know, by their id in the script: Claude Code and Codex.
 pub const AGENTS: [&str; 2] = ["claude", "codex"];
 
@@ -91,6 +124,7 @@ pub const TEMPLATES: &[Template] = &[
         group: Group::General,
         needs: &[],
         script: Some(("pomodoro.sh", include_str!("templates/pomodoro.sh"))),
+        menu: None,
         module: r#"{"exec": "$SCRIPT", "return-type": "json", "interval": 1, "signal": 10,
             "tooltip": true,
             "on-click": "$SCRIPT toggle", "on-click-right": "$SCRIPT reset",
@@ -107,8 +141,31 @@ pub const TEMPLATES: &[Template] = &[
         group: Group::General,
         needs: &["fuser"],
         script: Some(("camera.sh", include_str!("templates/camera.sh"))),
+        menu: None,
         module: r#"{"exec": "$SCRIPT", "return-type": "json", "interval": 3}"#,
         name: None,
+        parts: &[],
+        network: None,
+    },
+    Template {
+        id: "microphone",
+        title: msg!("Microphone"),
+        description: msg!(
+            "Volume of the microphone and whether it is muted. Click to mute it, scroll to change \
+             the volume."
+        ),
+        group: Group::General,
+        needs: &["wpctl"],
+        script: None,
+        // Waybar's own scrolling and `.muted` are the output's, so both are set here and in the
+        // stylesheet.
+        menu: None,
+        module: r#"{"format": "{format_source}", "format-source": "{volume}% \uf130",
+            "format-source-muted": "\uf131", "tooltip-format": "{source_desc}",
+            "on-click": "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle",
+            "on-scroll-up": "wpctl set-volume -l 1 @DEFAULT_AUDIO_SOURCE@ 1%+",
+            "on-scroll-down": "wpctl set-volume @DEFAULT_AUDIO_SOURCE@ 1%-"}"#,
+        name: Some("pulseaudio#microphone"),
         parts: &[],
         network: None,
     },
@@ -119,6 +176,7 @@ pub const TEMPLATES: &[Template] = &[
         group: Group::General,
         needs: &[],
         script: Some(("updates.sh", include_str!("templates/updates.sh"))),
+        menu: None,
         module: r#"{"exec": "$SCRIPT", "return-type": "json", "interval": 1800}"#,
         name: None,
         parts: &[],
@@ -136,6 +194,7 @@ pub const TEMPLATES: &[Template] = &[
             "battery-notify.sh",
             include_str!("templates/battery-notify.sh"),
         )),
+        menu: None,
         module: r#"{"exec": "$SCRIPT", "return-type": "json", "interval": 60}"#,
         name: None,
         parts: &[],
@@ -148,6 +207,7 @@ pub const TEMPLATES: &[Template] = &[
         group: Group::General,
         needs: &["nmcli"],
         script: Some(("vpn.sh", include_str!("templates/vpn.sh"))),
+        menu: None,
         module: r#"{"exec": "$SCRIPT", "return-type": "json", "interval": 30,
             "on-click": "nm-connection-editor"}"#,
         name: None,
@@ -163,6 +223,7 @@ pub const TEMPLATES: &[Template] = &[
         group: Group::General,
         needs: &[],
         script: Some(("system-load.sh", include_str!("templates/system-load.sh"))),
+        menu: None,
         module: r#"{"exec": "$SCRIPT", "return-type": "json", "interval": 5}"#,
         name: None,
         parts: &[],
@@ -171,29 +232,34 @@ pub const TEMPLATES: &[Template] = &[
     Template {
         id: "power",
         title: msg!("Power menu"),
-        description: msg!("Lock, suspend, log out, restart or shut down, asked first with swaynag"),
+        description: msg!("A menu to lock, suspend, log out, restart or shut down"),
         group: Group::General,
-        needs: &["swaynag"],
+        needs: &[],
         script: None,
-        module: r#"{"format": "⏻", "tooltip-format": "Power",
-            "on-click": "swaynag -t warning -m 'Power' -Z 'Lock' 'loginctl lock-session' -Z 'Suspend' 'systemctl suspend' -Z 'Log out' 'swaymsg exit' -Z 'Restart' 'systemctl reboot' -Z 'Shut down' 'systemctl poweroff'"}"#,
+        menu: Some(("power-menu.xml", include_str!("templates/power-menu.xml"))),
+        module: r#"{"format": "⏻", "tooltip-format": "Power", "menu": "on-click",
+            "menu-file": "$MENU", "menu-actions": {"lock": "loginctl lock-session",
+            "suspend": "systemctl suspend", "log-out": "swaymsg exit",
+            "restart": "systemctl reboot", "shut-down": "systemctl poweroff"}}"#,
         name: None,
         parts: &[],
         network: None,
     },
     Template {
         id: "notifications",
-        title: msg!("Notification center"),
+        title: NOTIFICATIONS_TITLE,
         description: msg!(
-            "swaync's bell with the number of notifications. Click to open it, right-click for Do \
-             Not Disturb."
+            "A bell with the number of notifications, crossed out during Do Not Disturb. Click to \
+             open swaync's panel, right-click for Do Not Disturb."
         ),
         group: Group::General,
         needs: &["swaync-client"],
-        script: None,
-        module: r#"{"exec": "swaync-client -swb", "return-type": "json", "escape": true,
-            "format": "{icon} {}", "format-icons": {"notification": "🔔", "none": "🔕",
-            "dnd-notification": "🔕", "dnd-none": "🔕"},
+        script: Some(NOTIFICATIONS),
+        menu: None,
+        module: r#"{"exec": "$SCRIPT swaync", "return-type": "json", "escape": true,
+            "format": "{icon}{text}", "format-icons": {"default": "🔔", "dnd-notification": "🔕",
+            "dnd-none": "🔕", "inhibited-notification": "🔕", "inhibited-none": "🔕",
+            "dnd-inhibited-notification": "🔕", "dnd-inhibited-none": "🔕"},
             "on-click": "$PANEL", "on-click-right": "swaync-client -d -sw"}"#,
         name: None,
         parts: &[],
@@ -211,6 +277,7 @@ pub const TEMPLATES: &[Template] = &[
         group: Group::AgentUsage,
         needs: &["curl", "jq"],
         script: Some(AI_USAGE),
+        menu: None,
         module: r#"{"orientation": "inherit",
             "modules": ["group/ai-usage-head", "custom/ai-detail#$OTHER",
                 "custom/ai-detail#$MAIN"],
@@ -265,6 +332,7 @@ pub const TEMPLATES: &[Template] = &[
         group: Group::AgentUsage,
         needs: &["curl", "jq"],
         script: Some(AI_USAGE),
+        menu: None,
         module: r#"{"exec": "$SCRIPT show claude", "return-type": "json", "interval": 60,
             "signal": 9, "tooltip": true, "on-click": "$SCRIPT refresh claude",
             "on-click-right": "$SCRIPT open claude"}"#,
@@ -286,6 +354,7 @@ pub const TEMPLATES: &[Template] = &[
         group: Group::AgentUsage,
         needs: &["curl", "jq"],
         script: Some(AI_USAGE),
+        menu: None,
         module: r#"{"exec": "$SCRIPT show codex", "return-type": "json", "interval": 60,
             "signal": 9, "tooltip": true, "on-click": "$SCRIPT refresh codex",
             "on-click-right": "$SCRIPT open codex"}"#,
@@ -299,16 +368,44 @@ pub const TEMPLATES: &[Template] = &[
     },
 ];
 
+/// Every program a template needs.
+pub fn programs() -> impl Iterator<Item = &'static str> {
+    TEMPLATES
+        .iter()
+        .chain([&MAKO_NOTIFICATIONS])
+        .flat_map(|template| template.needs.iter().copied())
+}
+
 impl Template {
+    /// The template as it is for the notification daemon in use: the bell has one for swaync and
+    /// one for mako, under the same name, so a bar has one bell.
+    pub fn for_daemon(&'static self, daemon: Option<Daemon>) -> &'static Self {
+        if self.id == MAKO_NOTIFICATIONS.id && daemon == Some(Daemon::Mako) {
+            &MAKO_NOTIFICATIONS
+        } else {
+            self
+        }
+    }
+
     /// The item picker's category of it.
     pub fn category(&self) -> super::catalog::Category {
         use super::catalog::Category;
         match self.id {
             "camera" => Category::Privacy,
             "updates" | "battery-notify" | "system-load" => Category::System,
-            "vpn" => Category::NetworkAudio,
+            "vpn" | "microphone" => Category::NetworkAudio,
             "power" | "notifications" => Category::Basics,
             _ => Category::Custom,
+        }
+    }
+
+    /// The symbolic icon of its item, from the icon theme.
+    pub fn icon(&self) -> &'static str {
+        match self.id {
+            "microphone" => "audio-input-microphone-symbolic",
+            "notifications" => "preferences-system-notifications-symbolic",
+            "power" => "system-shutdown-symbolic",
+            _ => "utilities-terminal-symbolic",
         }
     }
 
@@ -334,6 +431,11 @@ impl Template {
         self.script.map(|(name, _)| files.scripts().join(name))
     }
 
+    /// Where its menu goes among `files`, if it has one: next to the scripts.
+    pub fn menu_path(&self, files: &WaybarFiles) -> Option<PathBuf> {
+        self.menu.map(|(name, _)| files.scripts().join(name))
+    }
+
     /// Its module definition with the script at its place among `files`.
     pub fn definition(&self, files: &WaybarFiles) -> Map<String, Value> {
         self.definitions(files, AGENTS[0])
@@ -354,6 +456,11 @@ impl Template {
             .script_path(files)
             .map(|path| crate::shell::path(&path))
             .unwrap_or_default();
+        // Waybar expands it as a shell does words, so it is quoted like a script's.
+        let menu = self
+            .menu_path(files)
+            .map(|path| crate::shell::path(&path))
+            .unwrap_or_default();
         let main = AGENTS
             .iter()
             .copied()
@@ -366,6 +473,7 @@ impl Template {
             .unwrap_or("");
         let fill = |text: &str, script: &str| {
             text.replace("$SCRIPT", script)
+                .replace("$MENU", &menu)
                 .replace("$PANEL", PANEL_LINE)
                 .replace("$MAIN", main)
                 .replace("$OTHER", other)
@@ -397,6 +505,23 @@ impl Template {
         out
     }
 
+    /// What its item shows, for the picker, as far as it can be told without running anything:
+    /// a sample of the template, waybar's own text or a format without placeholders.
+    pub fn shows(&self, now: super::catalog::Now<'_>) -> Option<String> {
+        let name = self.module_name();
+        if let Some((text, _)) = sample(&name) {
+            return (!text.is_empty()).then_some(text);
+        }
+        let definition = self.definition(&WaybarFiles {
+            dir: PathBuf::new(),
+        });
+        if !name.starts_with("custom/") {
+            return super::catalog::sample(&name, Some(&definition), now);
+        }
+        let format = definition.get("format")?.as_str()?;
+        (!format.contains('{')).then(|| format.to_owned())
+    }
+
     /// The programs it needs that aren't installed.
     pub fn missing(&self) -> Vec<&'static str> {
         self.needs
@@ -409,7 +534,7 @@ impl Template {
             .collect()
     }
 
-    /// Copies its script to `files` (executable). A copy that is there is replaced only while it
+    /// Copies its script (executable) and its menu to `files`. A copy that is there is replaced only while it
     /// is exactly one Sway Things shipped (this version or an older one, by its SHA-256 in
     /// [`SHIPPED`]); one the user changed stays as it is, and so does any other file there.
     ///
@@ -425,14 +550,25 @@ impl Template {
         files: &WaybarFiles,
         _access: &crate::include::WriteAccess,
     ) -> Result<Installed, BarError> {
-        let (Some((name, text)), Some(path)) = (self.script, self.script_path(files)) else {
-            return Ok(Installed::NoScript);
-        };
-        install_script(&path, name, text)
+        let mut done = Installed::NoScript;
+        for (file, path, mode) in [
+            (self.menu, self.menu_path(files), 0o644),
+            (self.script, self.script_path(files), 0o755),
+        ] {
+            let (Some((name, text)), Some(path)) = (file, path) else {
+                continue;
+            };
+            let installed = install_file(&path, name, text, mode)?;
+            // One the user changed is what the page tells of.
+            if !matches!(done, Installed::Kept(_)) {
+                done = installed;
+            }
+        }
+        Ok(done)
     }
 }
 
-/// The SHA-256 of every version of a template's script that Sway Things shipped before this
+/// The SHA-256 of every version of a template's script or menu that Sway Things shipped before this
 /// one, by file name. A copy with one of them is replaced by the version of now; the version of
 /// now needs no entry. Add the hash of a script here when it changes after a release.
 pub const SHIPPED: &[(&str, &str)] = &[];
@@ -440,7 +576,7 @@ pub const SHIPPED: &[(&str, &str)] = &[];
 /// What [`Template::install`] did.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Installed {
-    /// The template has no script.
+    /// The template has neither a script nor a menu.
     NoScript,
     /// The script was copied (or a copy of an older version replaced).
     Written,
@@ -462,13 +598,13 @@ fn sha256(bytes: &[u8]) -> String {
         })
 }
 
-/// Writes `text` (the script `name`) to `path` with the executable bits, unless a file there
-/// isn't a version Sway Things shipped.
+/// Writes `text` (the script or menu `name`) to `path` with the permissions `mode`, unless a
+/// file there isn't a version Sway Things shipped.
 ///
 /// # Blocking
 ///
 /// Writes the script, synced to the disk.
-fn install_script(path: &Path, name: &str, text: &str) -> Result<Installed, BarError> {
+fn install_file(path: &Path, name: &str, text: &str, mode: u32) -> Result<Installed, BarError> {
     use std::os::unix::fs::PermissionsExt as _;
     let io = |error: std::io::Error| BarError::Io(path.to_owned(), error.to_string());
     match std::fs::read(path) {
@@ -486,7 +622,7 @@ fn install_script(path: &Path, name: &str, text: &str) -> Result<Installed, BarE
         Err(error) => return Err(io(error)),
     }
     crate::atomic::write(path, text).map_err(io)?;
-    std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o755)).map_err(io)?;
+    std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode)).map_err(io)?;
     Ok(Installed::Written)
 }
 
@@ -542,9 +678,23 @@ pub fn sample(name: &str) -> Option<(String, Vec<&'static str>)> {
         ("custom/ai-detail", Some(agent)) => {
             Some((format!("{} 󰅐 35%  󰃰 20%", mark(agent)), vec!["ok", agent]))
         }
+        ("custom/notifications", None) => Some(("🔔 3".to_owned(), vec!["notification"])),
         ("custom/pomodoro", None) => Some(("󰔛".to_owned(), vec!["idle", "next-work"])),
         _ => None,
     }
+}
+
+/// The template that adds item `name`, also as another one (`pulseaudio#microphone-2`).
+pub fn of_item(name: &str) -> Option<&'static Template> {
+    TEMPLATES.iter().find(|template| {
+        name.strip_prefix(template.module_name().as_str())
+            .is_some_and(|rest| {
+                rest.is_empty()
+                    || rest
+                        .strip_prefix(['-', '#'])
+                        .is_some_and(|number| number.parse::<u32>().is_ok())
+            })
+    })
 }
 
 /// The template with `id`.
@@ -555,6 +705,32 @@ pub fn find(id: &str) -> Option<&'static Template> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn formats_name_all_their_values_or_none() {
+        // Waybar can't fill in a format with both and shows only the text of the module then.
+        let mixes = |format: &str| {
+            let starts = |named: bool| {
+                format.match_indices('{').any(|(start, _)| {
+                    format[start + 1..].starts_with(|char: char| char.is_alphabetic()) == named
+                })
+            };
+            starts(true) && starts(false)
+        };
+        assert!(mixes("{icon}{}") && mixes("{:%H} {icon}") && !mixes("{icon} {text}"));
+        let files = WaybarFiles {
+            dir: PathBuf::from("/x"),
+        };
+        for template in TEMPLATES.iter().chain([&MAKO_NOTIFICATIONS]) {
+            for (name, definition) in template.definitions(&files, "") {
+                for (key, value) in &definition {
+                    if let Some(format) = value.as_str().filter(|_| key.starts_with("format")) {
+                        assert!(!mixes(format), "{name}: {key}: {format}");
+                    }
+                }
+            }
+        }
+    }
 
     #[test]
     fn templates_are_complete() {
@@ -605,6 +781,7 @@ mod tests {
             ("camera", Category::Privacy),
             ("updates", Category::System),
             ("vpn", Category::NetworkAudio),
+            ("microphone", Category::NetworkAudio),
             ("power", Category::Basics),
             ("notifications", Category::Basics),
             ("pomodoro", Category::Custom),
@@ -617,6 +794,217 @@ mod tests {
         assert_eq!(
             sample("custom/ai-usage#codex").map(|(text, _)| text),
             Some("Codex 󰅐 42%".to_owned())
+        );
+    }
+
+    #[test]
+    fn the_template_of_an_item_is_found_by_its_name() {
+        let id = |name: &str| of_item(name).map(|template| template.id);
+        assert_eq!(id("pulseaudio#microphone"), Some("microphone"));
+        assert_eq!(id("pulseaudio#microphone-2"), Some("microphone"));
+        assert_eq!(id("custom/vpn#3"), Some("vpn"));
+        assert_eq!(id("pulseaudio"), None);
+        assert_eq!(id("pulseaudio#microphones"), None);
+        assert_eq!(id("custom/vpn-home"), None);
+    }
+
+    /// What `notifications.sh` prints with `argument`, with stand-ins for the programs it runs in
+    /// `dir`, and nothing else of the machine's daemons in reach.
+    fn bell(dir: &Path, argument: &str, programs: &[(&str, &str)]) -> String {
+        use std::os::unix::fs::PermissionsExt as _;
+        for (name, text) in programs {
+            let path = dir.join(name);
+            std::fs::write(&path, format!("#!/bin/sh\n{text}\n")).unwrap();
+            std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+        }
+        let script = dir.join("notifications.sh");
+        std::fs::write(&script, NOTIFICATIONS.1).unwrap();
+        let output = std::process::Command::new("sh")
+            .arg(&script)
+            .arg(argument)
+            .env("PATH", format!("{}:/usr/bin:/bin", dir.display()))
+            .output()
+            .unwrap();
+        String::from_utf8(output.stdout).unwrap()
+    }
+
+    #[test]
+    fn the_bell_of_swaync_shows_a_number_only_when_there_is_one() {
+        let dir = tempfile::tempdir().unwrap();
+        let line = |count: u32, state: &str| {
+            format!(r#"{{"text": "{count}", "alt": "{state}", "tooltip": "", "class": "{state}"}}"#)
+        };
+        let client = format!(
+            "cat <<'END'\n{}\n{}\n{}\nEND",
+            line(0, "none"),
+            line(3, "notification"),
+            line(10, "dnd-notification")
+        );
+        let shown: Vec<(String, String)> =
+            bell(dir.path(), "swaync", &[("swaync-client", &client)])
+                .lines()
+                .map(|line| {
+                    let line: Value = serde_json::from_str(line).unwrap();
+                    let text = |key: &str| line[key].as_str().unwrap().to_owned();
+                    (text("text"), text("alt"))
+                })
+                .collect();
+        let expected = [
+            ("", "none"),
+            (" 3", "notification"),
+            (" 10", "dnd-notification"),
+        ];
+        assert_eq!(
+            shown,
+            expected.map(|(text, alt)| (text.to_owned(), alt.to_owned()))
+        );
+    }
+
+    #[test]
+    fn the_bell_of_mako_counts_and_knows_do_not_disturb() {
+        let shown = |modes: &str, list: &str| -> (String, String) {
+            let dir = tempfile::tempdir().unwrap();
+            let makoctl = format!(
+                "case $1 in\nmode) printf '%s\\n' {modes} ;;\nlist) cat <<'END'\n{list}END\n;;\nesac"
+            );
+            let line = bell(dir.path(), "mako", &[("makoctl", &makoctl)]);
+            let line: Value = serde_json::from_str(&line).unwrap();
+            assert_eq!(line["alt"], line["class"]);
+            let text = |key: &str| line[key].as_str().unwrap().to_owned();
+            (text("text"), text("alt"))
+        };
+        let pair = |text: &str, alt: &str| (text.to_owned(), alt.to_owned());
+        let two = "Notification 7: Mail\n  App name: Mail\nNotification 8: Call\n";
+        assert_eq!(shown("default", ""), pair("", "none"));
+        assert_eq!(shown("default", two), pair(" 2", "notification"));
+        assert_eq!(
+            shown("default do-not-disturb", two),
+            pair(" 2", "dnd-notification")
+        );
+        assert_eq!(shown("default do-not-disturb", ""), pair("", "dnd-none"));
+        // Another mode with a similar name isn't Do Not Disturb.
+        assert_eq!(shown("do-not-disturb-work", ""), pair("", "none"));
+        // Without mako nothing shows.
+        let dir = tempfile::tempdir().unwrap();
+        assert_eq!(bell(dir.path(), "mako", &[("makoctl", "exit 1")]), "");
+    }
+
+    #[test]
+    fn a_click_on_the_bell_of_mako_switches_do_not_disturb_and_redraws_the_bar() {
+        let dir = tempfile::tempdir().unwrap();
+        let log = dir.path().join("log");
+        let note = format!("echo \"${{0##*/}} $*\" >> '{}'", log.display());
+        bell(
+            dir.path(),
+            "toggle",
+            &[("makoctl", &note), ("pkill", &note)],
+        );
+        assert_eq!(
+            std::fs::read_to_string(&log).unwrap(),
+            "makoctl mode -t do-not-disturb\npkill -RTMIN+8 -x waybar\n"
+        );
+    }
+
+    #[test]
+    fn the_bell_is_for_the_daemon_in_use() {
+        let bell = find("notifications").unwrap();
+        let files = WaybarFiles {
+            dir: PathBuf::from("/w"),
+        };
+        for (daemon, exec, needs) in [
+            (Some(Daemon::Mako), "mako", "makoctl"),
+            (Some(Daemon::Swaync), "swaync", "swaync-client"),
+            (None, "swaync", "swaync-client"),
+        ] {
+            let template = bell.for_daemon(daemon);
+            assert_eq!(template.module_name(), "custom/notifications");
+            assert_eq!(template.needs, [needs]);
+            assert_eq!(
+                template.definition(&files)["exec"],
+                format!("/w/scripts/notifications.sh {exec}")
+            );
+            assert!(programs().any(|program| program == needs));
+        }
+        // The others are the same for every daemon.
+        let vpn = find("vpn").unwrap();
+        assert_eq!(vpn.for_daemon(Some(Daemon::Mako)), vpn);
+    }
+
+    #[test]
+    fn every_entry_of_the_power_menu_runs_one_command() {
+        let files = WaybarFiles {
+            dir: PathBuf::from("/x/sway things/waybar"),
+        };
+        let power = find("power").unwrap();
+        let definition = power.definition(&files);
+        assert_eq!(
+            definition["menu-file"],
+            "'/x/sway things/waybar/scripts/power-menu.xml'"
+        );
+        let (_, menu) = power.menu.unwrap();
+        assert!(menu.contains(MARKER));
+        assert!(menu.contains(concat!("SPDX-License-", "Identifier: GPL-3.0-or-later")));
+        let document = roxmltree::Document::parse(menu).unwrap();
+        let mut entries: Vec<&str> = document
+            .descendants()
+            .filter(|node| node.attribute("class") == Some("GtkMenuItem"))
+            .filter_map(|node| node.attribute("id"))
+            .collect();
+        entries.sort_unstable();
+        let actions = definition["menu-actions"].as_object().unwrap();
+        let mut ids: Vec<&str> = actions.keys().map(String::as_str).collect();
+        ids.sort_unstable();
+        assert_eq!(ids, entries);
+        // Words only: nothing for a shell to read.
+        for command in actions.values() {
+            let command = command.as_str().unwrap();
+            assert!(
+                command
+                    .chars()
+                    .all(|char| char.is_ascii_lowercase() || " -".contains(char)),
+                "{command}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_template_shows_what_is_known_without_running_it() {
+        let shows = |id: &str| {
+            find(id)
+                .unwrap()
+                .shows(&super::super::catalog::tests::at(0, 0, 0))
+        };
+        assert!(shows("microphone").unwrap().starts_with("64%"));
+        assert_eq!(shows("power").as_deref(), Some("⏻"));
+        assert!(shows("pomodoro").is_some());
+        // Only its script knows.
+        assert_eq!(shows("updates"), None);
+        assert_eq!(shows("ai-usage"), None);
+    }
+
+    #[test]
+    fn the_microphone_never_changes_the_output() {
+        let files = WaybarFiles {
+            dir: PathBuf::from("/w"),
+        };
+        let definition = find("microphone").unwrap().definition(&files);
+        assert_eq!(
+            definition["format"],
+            super::super::catalog::MICROPHONE_FORMAT
+        );
+        // Without them waybar scrolls the volume of the output.
+        for key in ["on-click", "on-scroll-up", "on-scroll-down"] {
+            let command = definition[key].as_str().unwrap();
+            assert!(command.contains("@DEFAULT_AUDIO_SOURCE@"), "{command}");
+        }
+        assert!(
+            super::super::catalog::sample(
+                "pulseaudio#microphone",
+                Some(&definition),
+                &super::super::catalog::tests::at(0, 0, 0)
+            )
+            .unwrap()
+            .starts_with("64%")
         );
     }
 
@@ -712,8 +1100,21 @@ mod tests {
             Ok(Installed::Kept(path.clone()))
         );
         assert_eq!(
-            find("power").unwrap().install(&files, &access),
+            find("microphone").unwrap().install(&files, &access),
             Ok(Installed::NoScript)
+        );
+        // A menu is only read, and an edited one stays as well.
+        let power = find("power").unwrap();
+        assert_eq!(power.install(&files, &access), Ok(Installed::Written));
+        let menu = power.menu_path(&files).unwrap();
+        assert_eq!(
+            std::fs::metadata(&menu).unwrap().permissions().mode() & 0o777,
+            0o644
+        );
+        std::fs::write(&menu, "<interface/>").unwrap();
+        assert_eq!(
+            power.install(&files, &access),
+            Ok(Installed::Kept(menu.clone()))
         );
         assert_eq!(
             sha256(b"abc"),

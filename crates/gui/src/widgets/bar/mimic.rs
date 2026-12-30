@@ -23,6 +23,7 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 use gtk::prelude::*;
+use gtk::subclass::prelude::*;
 use gtk::{gio, glib};
 use sway_things_core::bar::catalog::Present;
 use sway_things_core::bar::preview::css_name;
@@ -31,21 +32,30 @@ use sway_things_core::registry::wallpaper::IMAGE;
 use sway_things_core::registry::{Registry, Value};
 use sway_things_core::wallpaper::{self, COLLECTION};
 
-use super::preview::{OPENS, has_icon_glyph, item_missing, item_sample, item_title, spoken};
+use super::preview::{OPENS, has_icon_glyph, item_drawn, item_missing, item_title, spoken};
 use super::{Ctx, dialog};
 use crate::i18n::trf;
 
+/// The class waybar gives the widget of every module; a group's box has none.
+const MODULE: &str = "module";
 /// How deep groups in groups are followed.
 const MAX_DEPTH: u8 = 8;
 
 mod imp {
+    use std::cell::{Cell, RefCell};
+
     use gtk::glib;
     use gtk::prelude::*;
     use gtk::subclass::prelude::*;
 
     /// A module's `widget`, as waybar's event box is named in CSS.
     #[derive(Debug, Default)]
-    pub struct ModuleBox;
+    pub struct ModuleBox {
+        /// The module's name.
+        pub module: RefCell<String>,
+        /// What it shows, in words.
+        pub shown: RefCell<String>,
+    }
 
     #[glib::object_subclass]
     impl ObjectSubclass for ModuleBox {
@@ -86,6 +96,64 @@ mod imp {
         }
     }
     impl BoxImpl for ModuleBox {}
+
+    #[derive(Debug, Default)]
+    pub struct TurnedLabel {
+        /// What it shows.
+        pub text: RefCell<String>,
+        /// Whether it is read upward, else downward.
+        pub upward: Cell<bool>,
+    }
+
+    impl TurnedLabel {
+        /// The text as it is drawn, and its width and height before it is turned.
+        fn layout(&self) -> (gtk::pango::Layout, i32, i32) {
+            let layout = self.obj().create_pango_layout(Some(&self.text.borrow()));
+            let (width, height) = layout.pixel_size();
+            (layout, width, height)
+        }
+    }
+
+    #[glib::object_subclass]
+    impl ObjectSubclass for TurnedLabel {
+        const NAME: &'static str = "StBarTurnedLabel";
+        type Type = super::TurnedLabel;
+        type ParentType = gtk::Widget;
+
+        fn class_init(class: &mut Self::Class) {
+            class.set_css_name("label");
+        }
+    }
+
+    impl ObjectImpl for TurnedLabel {}
+
+    impl WidgetImpl for TurnedLabel {
+        fn measure(&self, orientation: gtk::Orientation, _: i32) -> (i32, i32, i32, i32) {
+            let (_, width, height) = self.layout();
+            let size = if orientation == gtk::Orientation::Vertical {
+                width
+            } else {
+                height
+            };
+            (size, size, -1, -1)
+        }
+
+        fn snapshot(&self, snapshot: &gtk::Snapshot) {
+            let widget = self.obj();
+            let (layout, width, height) = self.layout();
+            #[expect(clippy::cast_precision_loss, reason = "the size of a label")]
+            let half = |size: i32| size as f32 / 2.0;
+            snapshot.save();
+            snapshot.translate(&gtk::graphene::Point::new(
+                half(widget.width()),
+                half(widget.height()),
+            ));
+            snapshot.rotate(if self.upward.get() { -90.0 } else { 90.0 });
+            snapshot.translate(&gtk::graphene::Point::new(-half(width), -half(height)));
+            snapshot.append_layout(&layout, &widget.color());
+            snapshot.restore();
+        }
+    }
 }
 
 glib::wrapper! {
@@ -96,9 +164,39 @@ glib::wrapper! {
 }
 
 impl ModuleBox {
-    /// An empty `widget`.
-    fn new() -> Self {
-        glib::Object::new()
+    /// An empty `widget` for module `name`.
+    fn new(name: &str) -> Self {
+        let widget: Self = glib::Object::new();
+        widget.imp().module.replace(name.to_owned());
+        widget
+    }
+
+    /// The name of its module.
+    pub(super) fn module(&self) -> String {
+        self.imp().module.borrow().clone()
+    }
+
+    /// What it shows, in words.
+    fn shown(&self) -> String {
+        self.imp().shown.borrow().clone()
+    }
+}
+
+glib::wrapper! {
+    /// A text turned by 90 degrees, which GTK 4's own label can't be: a `label` in CSS, whose
+    /// font, color and padding it takes as GTK 3 gives them to a label with an angle.
+    pub struct TurnedLabel(ObjectSubclass<imp::TurnedLabel>)
+        @extends gtk::Widget,
+        @implements gtk::Accessible, gtk::Buildable, gtk::ConstraintTarget;
+}
+
+impl TurnedLabel {
+    /// `text`, read upward or downward.
+    fn new(text: &str, upward: bool) -> Self {
+        let label: Self = glib::Object::new();
+        label.imp().text.replace(text.to_owned());
+        label.imp().upward.set(upward);
+        label
     }
 }
 
@@ -108,12 +206,15 @@ pub(super) fn reset(root: &str) -> String {
     format!(".{root}, .{root} * {{ all: unset; }}\n")
 }
 
-/// The rule after it: the item with the keyboard focus is outlined.
+/// The rule after it: the item with the keyboard focus, and the one whose row is under the
+/// pointer, are outlined in the color of the bar's text, inside their place, since the bar ends
+/// right above and below it.
 pub(super) fn focus_ring(root: &str) -> String {
     format!(
-        ".{root} widget:focus-visible {{ outline: 2px solid alpha(white, 0.9); \
-         outline-offset: -2px; }}\n.{root} widget.{marked} {{ outline: 2px dashed alpha(white, 0.9); \
-         outline-offset: 1px; border-radius: 999px; }}\n",
+        ".{root} widget:focus-visible {{ outline: 2px solid currentColor; \
+         outline-offset: -2px; border-radius: 12px; }}\n\
+         .{root} widget.{marked} {{ outline: 2px solid currentColor; \
+         outline-offset: -2px; border-radius: 12px; }}\n",
         marked = super::MARKED
     )
 }
@@ -137,58 +238,97 @@ pub(super) fn provider_for(widget: &impl IsA<gtk::Widget>) -> gtk::CssProvider {
     provider
 }
 
-/// The `widget` of item `name` of a lane, with what it shows and whether an icon font is
-/// missing for it; `None` where waybar shows nothing on a quiet desktop.
-pub(super) fn item(ctx: &Rc<Ctx>, modules: &Modules, name: &str) -> Option<(ModuleBox, bool)> {
+/// The `widget` of item `name` of a lane, with whether an icon font is missing for it; `None`
+/// where waybar shows nothing on a quiet desktop. A click on it, or Enter, opens the settings of
+/// the item there: in a group those of the member, between the members those of the group.
+/// `along` is the direction of the bar.
+pub(super) fn item(
+    ctx: &Rc<Ctx>,
+    modules: &Modules,
+    name: &str,
+    along: gtk::Orientation,
+) -> Option<(ModuleBox, bool)> {
     let mut iconless = false;
-    let (widget, shown) = module(&ctx.present(), modules, name, 0, &mut iconless)?;
-    let title = item_title(modules, name);
+    let (widget, _) = module(&ctx.present(), modules, name, (along, 0), &mut iconless)?;
+    make_button(ctx, modules, &widget);
+    let click = gtk::GestureClick::new();
+    click.set_button(gtk::gdk::BUTTON_PRIMARY);
+    let weak = Rc::downgrade(ctx);
+    // One gesture for the whole item, so that a drag pans a wide bar from any of them.
+    click.connect_released(move |gesture, _, x, y| {
+        let (Some(ctx), Some(widget)) = (weak.upgrade(), gesture.widget()) else {
+            return;
+        };
+        let hit = widget
+            .pick(x, y, gtk::PickFlags::DEFAULT)
+            .and_then(|hit| {
+                hit.clone()
+                    .downcast::<ModuleBox>()
+                    .ok()
+                    .or_else(|| hit.ancestor(ModuleBox::static_type()).and_downcast())
+            })
+            .or_else(|| widget.downcast::<ModuleBox>().ok());
+        if let Some(hit) = hit {
+            dialog::open(&ctx, hit.upcast_ref(), &hit.module());
+        }
+    });
+    widget.add_controller(click);
+    Some((widget, iconless))
+}
+
+/// Has the keyboard reach `widget` and open its settings, or if it is a group, its members.
+fn make_button(ctx: &Rc<Ctx>, modules: &Modules, widget: &ModuleBox) {
+    let (name, shown) = (widget.module(), widget.shown());
+    let title = item_title(modules, &name);
     let shown = if shown.is_empty() {
         title.clone()
     } else {
         shown
     };
     let described = trf(OPENS, &[("item", &title), ("value", &shown)]);
+    widget.set_tooltip_text(Some(&described));
+    let members = modules_in(widget.upcast_ref());
+    if !members.is_empty() {
+        widget.set_accessible_role(gtk::AccessibleRole::Group);
+        widget.update_property(&[gtk::accessible::Property::Label(&title)]);
+        for member in &members {
+            make_button(ctx, modules, member);
+        }
+        return;
+    }
     widget.set_focusable(true);
     widget.set_accessible_role(gtk::AccessibleRole::Button);
-    widget.set_tooltip_text(Some(&described));
     widget.update_property(&[gtk::accessible::Property::Label(&described)]);
-    let open = {
-        let weak = Rc::downgrade(ctx);
-        let name = name.to_owned();
-        move |widget: &gtk::Widget| {
-            if let Some(ctx) = weak.upgrade() {
-                dialog::open(&ctx, widget, &name);
-            }
-        }
-    };
-    let click = gtk::GestureClick::new();
-    click.set_button(gtk::gdk::BUTTON_PRIMARY);
-    {
-        let open = open.clone();
-        click.connect_released(move |gesture, _, _, _| {
-            if let Some(widget) = gesture.widget() {
-                open(&widget);
-            }
-        });
-    }
-    widget.add_controller(click);
     let keys = gtk::EventControllerKey::new();
+    let weak = Rc::downgrade(ctx);
     keys.connect_key_pressed(move |controller, key, _, _| {
         use gtk::gdk::Key;
         if matches!(
             key,
             Key::Return | Key::KP_Enter | Key::space | Key::KP_Space
         ) {
-            if let Some(widget) = controller.widget() {
-                open(&widget);
+            if let (Some(ctx), Some(widget)) = (weak.upgrade(), controller.widget()) {
+                dialog::open(&ctx, &widget, &name);
             }
             return glib::Propagation::Stop;
         }
         glib::Propagation::Proceed
     });
     widget.add_controller(keys);
-    Some((widget, iconless))
+}
+
+/// The modules in `widget`, without those in them.
+fn modules_in(widget: &gtk::Widget) -> Vec<ModuleBox> {
+    let mut found = Vec::new();
+    let mut child = widget.first_child();
+    while let Some(current) = child {
+        child = current.next_sibling();
+        match current.downcast::<ModuleBox>() {
+            Ok(module) => found.push(module),
+            Err(other) => found.extend(modules_in(&other)),
+        }
+    }
+    found
 }
 
 /// A waybar window of the bar's items `lanes` (left, center, right), at the top, drawn by the
@@ -220,7 +360,13 @@ pub(super) fn mini_bar(
         let items = gtk::Box::new(gtk::Orientation::Horizontal, spacing);
         items.add_css_class(lane);
         for name in names {
-            if let Some((widget, _)) = module(present, modules, name, 0, &mut iconless) {
+            if let Some((widget, _)) = module(
+                present,
+                modules,
+                name,
+                (gtk::Orientation::Horizontal, 0),
+                &mut iconless,
+            ) {
                 items.append(&widget);
             }
         }
@@ -234,13 +380,13 @@ pub(super) fn mini_bar(
     root
 }
 
-/// The `widget` of module `name` and the text it shows, at `depth` in groups; none for one
-/// that can't work here, as `present` says.
+/// The `widget` of module `name` and the text it shows, in a box in the direction `along`, at
+/// `depth` in groups; none for one that can't work here, as `present` says.
 fn module(
     present: &Present,
     modules: &Modules,
     name: &str,
-    depth: u8,
+    (along, depth): (gtk::Orientation, u8),
     iconless: &mut bool,
 ) -> Option<(ModuleBox, String)> {
     let kind = kind_of(name);
@@ -252,12 +398,20 @@ fn module(
     }
     let definition = modules.definition(name);
     let (id, class) = css_name(name);
-    let outer = ModuleBox::new();
+    let outer = ModuleBox::new(name);
+    // Its content fills the bar across.
+    outer.set_orientation(along);
     let (content, shown): (gtk::Widget, String) = if kind.starts_with("group/") {
-        group(present, modules, definition.as_ref(), depth, iconless)
+        group(
+            present,
+            modules,
+            definition.as_ref(),
+            (along, depth),
+            iconless,
+        )
     } else {
         match kind {
-            "sway/workspaces" => workspaces(definition.as_ref(), iconless),
+            "sway/workspaces" => workspaces(definition.as_ref(), along, iconless),
             "tray" => {
                 let spacing = definition
                     .as_ref()
@@ -265,12 +419,10 @@ fn module(
                     .and_then(|spacing| i32::try_from(spacing.clamp(0, 64)).ok())
                     .unwrap_or(0);
                 let size = icon_size(definition.as_ref(), "icon-size");
-                let tray = gtk::Box::new(gtk::Orientation::Horizontal, spacing);
-                for icon in [
-                    "network-wireless-symbolic",
-                    "audio-volume-high-symbolic",
-                    "mail-unread-symbolic",
-                ] {
+                let tray = gtk::Box::new(along, spacing);
+                tray.add_css_class(MODULE);
+                // Two apps: signs no other item of the bar has.
+                for icon in ["st-app-window-symbolic", "mail-unread-symbolic"] {
                     let image = gtk::Image::from_icon_name(icon);
                     image.set_pixel_size(size);
                     tray.append(&image);
@@ -280,6 +432,7 @@ fn module(
             "image" => {
                 // Its picture comes from a path or a command, which the preview doesn't read.
                 let holder = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+                holder.add_css_class(MODULE);
                 let image = gtk::Image::from_icon_name("pan-start-symbolic");
                 image.set_pixel_size(icon_size(definition.as_ref(), "size"));
                 holder.append(&image);
@@ -289,14 +442,14 @@ fn module(
                 let text = if kind.starts_with("custom/") {
                     catalog::custom_sample(name, definition.as_ref())
                 } else {
-                    item_sample(modules, name).unwrap_or_else(|| item_title(modules, name))
+                    item_drawn(modules, name).unwrap_or_else(|| item_title(modules, name))
                 };
                 // A module without text (an alert while all is well) is hidden, as in waybar.
                 if text.is_empty() {
                     return None;
                 }
-                let label = label(&text, iconless);
-                label.add_css_class("module");
+                let label = turned_or_flat(&text, definition.as_ref(), iconless);
+                label.add_css_class(MODULE);
                 if let Some(classes) = catalog::custom_classes(name) {
                     for class in classes {
                         label.add_css_class(class);
@@ -308,7 +461,7 @@ fn module(
                         label.add_css_class(&state);
                     }
                 }
-                (label.upcast(), spoken(&text))
+                (label, spoken(&text))
             }
         }
     };
@@ -317,6 +470,7 @@ fn module(
         content.add_css_class(&class);
     }
     outer.append(&content);
+    outer.imp().shown.replace(shown.clone());
     Some((outer, shown))
 }
 
@@ -328,15 +482,25 @@ fn group(
     present: &Present,
     modules: &Modules,
     definition: Option<&serde_json::Map<String, serde_json::Value>>,
-    depth: u8,
+    (around, depth): (gtk::Orientation, u8),
     iconless: &mut bool,
 ) -> (gtk::Widget, String) {
-    let group = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+    use gtk::Orientation::{Horizontal, Vertical};
+    // Without an orientation, waybar puts the members across what the group is in.
+    let along = match definition.and_then(|definition| definition.get("orientation")?.as_str()) {
+        Some("inherit") => around,
+        Some("horizontal") => Horizontal,
+        Some("vertical") => Vertical,
+        _ if around == Vertical => Horizontal,
+        _ => Vertical,
+    };
+    let group = gtk::Box::new(along, 0);
     let members = definition.map(members).unwrap_or_default();
     let drawer = definition.and_then(groups::drawer);
     let mut words = Vec::new();
     let mut add = |into: &gtk::Box, member: &str, class: Option<&str>| {
-        if let Some((widget, text)) = module(present, modules, member, depth + 1, iconless) {
+        if let Some((widget, text)) = module(present, modules, member, (along, depth + 1), iconless)
+        {
             if let Some(class) = class {
                 widget.add_css_class(class);
             }
@@ -358,15 +522,16 @@ fn group(
         .to_owned();
     let revealer = gtk::Revealer::new();
     revealer.add_css_class("drawer");
-    revealer.set_transition_type(if drawer.to_left {
-        gtk::RevealerTransitionType::SlideLeft
-    } else {
-        gtk::RevealerTransitionType::SlideRight
+    revealer.set_transition_type(match (along, drawer.to_left) {
+        (Vertical, true) => gtk::RevealerTransitionType::SlideUp,
+        (Vertical, false) => gtk::RevealerTransitionType::SlideDown,
+        (_, true) => gtk::RevealerTransitionType::SlideLeft,
+        (_, false) => gtk::RevealerTransitionType::SlideRight,
     });
     revealer.set_transition_duration(drawer.duration.min(groups::MAX_DURATION));
-    let hidden = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+    let hidden = gtk::Box::new(along, 0);
     revealer.set_child(Some(&hidden));
-    let leader = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+    let leader = gtk::Box::new(along, 0);
     if let Some(first) = members.first() {
         add(&leader, first, None);
     }
@@ -425,9 +590,11 @@ pub(super) fn drawer_of(widget: &gtk::Widget) -> Option<gtk::Revealer> {
 /// it; with what they show.
 fn workspaces(
     definition: Option<&serde_json::Map<String, serde_json::Value>>,
+    along: gtk::Orientation,
     iconless: &mut bool,
 ) -> (gtk::Widget, String) {
-    let workspaces = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+    let workspaces = gtk::Box::new(along, 0);
+    workspaces.add_css_class(MODULE);
     let mut words = Vec::new();
     for (index, number) in ["1", "2", "3"].into_iter().enumerate() {
         let focused = index == 0;
@@ -454,6 +621,28 @@ fn label(text: &str, iconless: &mut bool) -> gtk::Label {
         *iconless |= label.create_pango_layout(Some(text)).unknown_glyphs_count() > 0;
     }
     label
+}
+
+/// The label of a module that shows `text`, turned and justified as its definition says
+/// (`rotate`, `justify`).
+fn turned_or_flat(
+    text: &str,
+    definition: Option<&serde_json::Map<String, serde_json::Value>>,
+    iconless: &mut bool,
+) -> gtk::Widget {
+    let option = |key: &str| definition.and_then(|definition| definition.get(key));
+    let label = label(text, iconless);
+    let upward = match option("rotate").and_then(serde_json::Value::as_u64) {
+        Some(90) => true,
+        Some(270) => false,
+        _ => {
+            if let Some(justify) = option("justify").and_then(|justify| justify.as_str()) {
+                crate::widgets::text::justify_like_waybar(&label, justify);
+            }
+            return label.upcast();
+        }
+    };
+    TurnedLabel::new(text, upward).upcast()
 }
 
 /// The icon size option `key` of a definition, 16 by default.

@@ -21,6 +21,7 @@ use gtk::prelude::*;
 use sway_things_core::bar::catalog::{self, Present, Works};
 use sway_things_core::bar::preview::Extra;
 use sway_things_core::bar::style::{self, Look};
+use sway_things_core::bar::vertical::{self, Side};
 use sway_things_core::bar::{Backend, Modules, groups, kind_of, modules::members, templates};
 use sway_things_core::command::Color;
 use sway_things_core::push;
@@ -197,6 +198,11 @@ fn swaybar_look(font: Option<style::CssFont>) -> Look {
 pub(crate) fn item_title(_modules: &Modules, name: &str) -> String {
     let kind = kind_of(name);
     let instance = name.split_once('#').map(|(_, instance)| instance);
+    if !kind.starts_with("custom/")
+        && let Some(template) = templates::of_item(name)
+    {
+        return tr(template.title).to_owned();
+    }
     if let Some(title) = part_title(name) {
         return title;
     }
@@ -239,15 +245,76 @@ fn part_title(name: &str) -> Option<String> {
     Some(trf(title, &[("agent", &agent)]))
 }
 
-/// The time now: hour, minute, second.
-pub(crate) fn now() -> (u32, u32, u32) {
-    glib::DateTime::now_local().map_or((0, 0, 0), |now| {
-        (
-            u32::try_from(now.hour()).unwrap_or(0),
-            u32::try_from(now.minute()).unwrap_or(0),
-            u32::try_from(now.second()).unwrap_or(0),
-        )
-    })
+/// Formats the time now as waybar's clock does: with English days and months, or after an `L`
+/// in the words of the language.
+pub(crate) fn now() -> impl Fn(&str) -> String {
+    let now = glib::DateTime::now_local();
+    move |format| {
+        let Ok(now) = &now else {
+            return format.to_owned();
+        };
+        let format = match format.strip_prefix('L') {
+            Some(localized) => localized.to_owned(),
+            None => in_english(format, now.day_of_week(), now.month()),
+        };
+        // What GLib can't format shows as it is written.
+        now.format(&format).map_or(format, String::from)
+    }
+}
+
+/// The strftime `format` with the names of the day (1 is Monday) and the month in it in English.
+fn in_english(format: &str, day: i32, month: i32) -> String {
+    const DAYS: [&str; 7] = [
+        "Monday",
+        "Tuesday",
+        "Wednesday",
+        "Thursday",
+        "Friday",
+        "Saturday",
+        "Sunday",
+    ];
+    const MONTHS: [&str; 12] = [
+        "January",
+        "February",
+        "March",
+        "April",
+        "May",
+        "June",
+        "July",
+        "August",
+        "September",
+        "October",
+        "November",
+        "December",
+    ];
+    fn name<'a>(names: &[&'a str], number: i32) -> &'a str {
+        usize::try_from(number - 1)
+            .ok()
+            .and_then(|at| names.get(at))
+            .copied()
+            .unwrap_or_default()
+    }
+    let (day, month) = (name(&DAYS, day), name(&MONTHS, month));
+    let mut out = String::new();
+    let mut chars = format.chars();
+    while let Some(char) = chars.next() {
+        if char != '%' {
+            out.push(char);
+            continue;
+        }
+        match chars.next() {
+            Some('a') => out.push_str(day.get(..3).unwrap_or(day)),
+            Some('A') => out.push_str(day),
+            Some('b' | 'h') => out.push_str(month.get(..3).unwrap_or(month)),
+            Some('B') => out.push_str(month),
+            Some(other) => {
+                out.push('%');
+                out.push(other);
+            }
+            None => out.push('%'),
+        }
+    }
+    out
 }
 
 /// What item `name` shows in the preview, if it shows text of its own: not a command of the
@@ -256,7 +323,12 @@ pub(crate) fn item_sample(modules: &Modules, name: &str) -> Option<String> {
     if name.starts_with("custom/") || kind_of(name) == "sway/workspaces" {
         return None;
     }
-    catalog::sample(name, modules.definition(name).as_ref(), now())
+    catalog::sample(name, modules.definition(name).as_ref(), &now())
+}
+
+/// What the bar draws for item `name`, like [`item_sample`] with its icons.
+pub(crate) fn item_drawn(modules: &Modules, name: &str) -> Option<String> {
+    catalog::drawn(name, modules.definition(name).as_ref(), &now())
 }
 
 /// `text` for words: without the icons of icon fonts (the private use areas of Unicode, which
@@ -589,7 +661,8 @@ fn refresh(ctx: &Rc<Ctx>, class: &str, provider: &gtk::CssProvider, parts: &Part
         Some(Value::Choice(id)) => id,
         _ => "top".to_owned(),
     };
-    let vertical = matches!(position.as_str(), "left" | "right") && backend != Backend::Swaybar;
+    let side = Side::named(&position).filter(|_| backend != Backend::Swaybar);
+    let vertical = side.is_some();
     let Some(mut look) = ctx.model().bar().look(None) else {
         return String::new();
     };
@@ -615,13 +688,28 @@ fn refresh(ctx: &Rc<Ctx>, class: &str, provider: &gtk::CssProvider, parts: &Part
         integer(keys::MARGIN_LEFT),
     ];
     let modules = ctx.shown_modules();
+    // What the bar gets of them at the left or right edge.
+    let fitted;
+    let modules: &Modules = match side {
+        Some(side) => {
+            let lists = [
+                keys::MODULES_LEFT,
+                keys::MODULES_CENTER,
+                keys::MODULES_RIGHT,
+            ]
+            .map(|key| ctx.list(key));
+            fitted = vertical::fitted(&modules, &lists, side);
+            &fitted
+        }
+        None => &modules,
+    };
     let mut extra = Extra::None;
     let stylesheets = part("bar preview css", || {
         if waybar {
             let user = ctx.shown_user_css();
             let preview_css = ctx.model().bar().preview_css(
                 bar_class,
-                &modules,
+                modules,
                 (*user).as_ref(),
                 &mut ctx.scoped(),
             );
@@ -668,6 +756,7 @@ fn refresh(ctx: &Rc<Ctx>, class: &str, provider: &gtk::CssProvider, parts: &Part
     strip.set_orientation(orientation);
     bar.set_orientation(orientation);
     bar_lanes.set_orientation(orientation);
+    bar_lanes.set_vexpand(vertical);
     for side in ["top", "bottom", "left", "right"] {
         if side == position {
             bar.add_css_class(side);
@@ -705,7 +794,6 @@ fn refresh(ctx: &Rc<Ctx>, class: &str, provider: &gtk::CssProvider, parts: &Part
     } else {
         gtk::Orientation::Vertical
     });
-    backdrop.set_size_request(-1, if vertical { 240 } else { -1 });
     let [above, below] = slices;
     above.set_visible(!vertical && position == "bottom");
     below.set_visible(!vertical && position != "bottom");
@@ -723,7 +811,8 @@ fn refresh(ctx: &Rc<Ctx>, class: &str, provider: &gtk::CssProvider, parts: &Part
             gtk::PolicyType::Never
         },
     );
-    scroller.set_hexpand(!vertical);
+    // A bar at the right stands at the end of the room it gets.
+    scroller.set_hexpand(true);
     scroller.set_vexpand(vertical);
     let (halign, valign) = match position.as_str() {
         "bottom" => (gtk::Align::Fill, gtk::Align::End),
@@ -771,7 +860,7 @@ fn refresh(ctx: &Rc<Ctx>, class: &str, provider: &gtk::CssProvider, parts: &Part
     // whether what the items need was checked.
     let status_command = ctx.value(keys::STATUS_COMMAND);
     let built_from = format!(
-        "{backend:?}|{vertical}|{spacing}|{names:?}|{status_command:?}|{extra:?}|{stylesheets:?}|{}|{}",
+        "{backend:?}|{side:?}|{spacing}|{names:?}|{status_command:?}|{extra:?}|{stylesheets:?}|{}|{}",
         modules.text(),
         ctx.present().checked()
     );
@@ -795,9 +884,9 @@ fn refresh(ctx: &Rc<Ctx>, class: &str, provider: &gtk::CssProvider, parts: &Part
             }
             let mut words = Vec::new();
             for name in names {
-                let title = item_title(&modules, &name);
+                let title = item_title(modules, &name);
                 let sample = if waybar {
-                    item_sample(&modules, &name)
+                    item_sample(modules, &name)
                 } else {
                     swaybar_sample(ctx, &name)
                 };
@@ -812,8 +901,9 @@ fn refresh(ctx: &Rc<Ctx>, class: &str, provider: &gtk::CssProvider, parts: &Part
                     _ => title.clone(),
                 });
                 if waybar {
-                    commands |= has_command(&modules, &name, 0);
-                    if let Some((widget, iconless)) = mimic::item(ctx, &modules, &name) {
+                    commands |= has_command(modules, &name, 0);
+                    if let Some((widget, iconless)) = mimic::item(ctx, modules, &name, orientation)
+                    {
                         no_icon_font |= iconless;
                         items.append(&widget);
                         shown_items.push((name.clone(), widget.upcast()));
@@ -838,6 +928,26 @@ fn refresh(ctx: &Rc<Ctx>, class: &str, provider: &gtk::CssProvider, parts: &Part
     lanes_box.set_start_widget(boxes.next().as_ref());
     lanes_box.set_center_widget(boxes.next().as_ref());
     lanes_box.set_end_widget(boxes.next().as_ref());
+    // A vertical bar shows all its items, with some room between the lanes, up to a part of the
+    // page; then it scrolls.
+    backdrop.set_size_request(
+        -1,
+        if vertical {
+            let lanes = [
+                bar_lanes.start_widget(),
+                bar_lanes.center_widget(),
+                bar_lanes.end_widget(),
+            ];
+            let items: i32 = lanes
+                .iter()
+                .flatten()
+                .map(|lane| lane.measure(gtk::Orientation::Vertical, -1).1)
+                .sum();
+            (items + top + bottom + 48).clamp(240, 640)
+        } else {
+            -1
+        },
+    );
     let words = sentences.join(" ");
     summary.set_text(&words);
     shown.update_property(&[gtk::accessible::Property::Description(&words)]);

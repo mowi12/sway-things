@@ -24,12 +24,14 @@
 //! `75-bar.conf`, built by the typed command builders.
 
 pub mod catalog;
+pub mod fresh;
 pub mod groups;
 pub mod icon_fonts;
 pub mod import;
 pub mod jsonc;
 pub mod modules;
 pub mod preview;
+pub mod privacy;
 pub mod process;
 pub mod script;
 mod session;
@@ -39,6 +41,7 @@ pub mod swaybar;
 pub mod takeover;
 pub mod templates;
 pub mod unit;
+pub mod vertical;
 pub mod waybar;
 
 pub use session::{Bar, Session};
