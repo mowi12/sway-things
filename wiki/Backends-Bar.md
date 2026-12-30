@@ -72,9 +72,10 @@ its definition there.
   height and the text size together; Waybar's own look takes the font too, in a rule after its stylesheet).
   `bar.visibility` _While a key is held_ is `mode hide` with `modifier` for swaybar. Waybar follows a bar config of
   sway's over IPC for that (`"ipc": true`, `"id": "sway-things-waybar"`), which `75-bar.conf` makes with
-  `swaybar_command true`, so sway starts no swaybar for it. That line is config-only (over IPC the bar's first line
-  would start a swaybar), so until sway reloads the change waits in the reload banner (`Applier::note_waybar_hold`), and
-  the hook has Waybar read its files again after a reload, since Waybar asks for the bar config only then.
+  `swaybar_command true`, so sway starts no swaybar for it. Its lines come before those of the bars it replaces, which
+  leave their bar current, so sway would make no new one. That line is config-only (over IPC the bar's first line would
+  start a swaybar), so until sway reloads the change waits in the reload banner (`Applier::note_waybar_hold`), and the
+  hook has Waybar read its files again after a reload, since Waybar asks for the bar config only then.
 - **A command's test** (`bar::script`): the page keeps a command item's `exec` as a program and its arguments; `join`
   quotes each word for the shell Waybar runs it with, `split` reads such a text back and refuses anything else a shell
   would do (a pipe, a variable, a glob, a redirection), which then stays text. `test` runs the words once as an argument
