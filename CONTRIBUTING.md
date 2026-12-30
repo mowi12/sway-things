@@ -230,7 +230,8 @@ Each job of `.github/workflows/ci.yml` has a `timeout-minutes` a bit above its u
 minutes instead of at GitHub's six hours; raise it when a job gets slower for a reason. The jobs that build the
 workspace with cargo (Rust lints, tests, install) cache cargo's registry and `target/` with GitHub's `actions/cache`
 (the repository allows only GitHub's own actions), per job and rustc version, written only by runs on `main` and read by
-pull requests.
+pull requests. The builds of the own crates are left out (`scripts/clean-own-crates.sh`): each run makes them again, and
+they would pile up.
 
 Editors pick up indentation and line endings from `.editorconfig`.
 
