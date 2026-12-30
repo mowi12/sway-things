@@ -105,6 +105,43 @@ fn the_default_output_and_input_are_switched() -> Result<()> {
 
 #[test]
 #[ignore = "needs PipeWire and pipewire-pulse; run scripts/check-integration.sh"]
+fn a_connection_that_does_not_learn_of_the_new_default_is_replaced() -> Result<()> {
+    run(async {
+        let (stand_in, sound) = with_devices()?;
+        until(&sound, |snapshot| {
+            snapshot.server.default_input.as_deref() == Some("mic")
+        })
+        .await?;
+        sound.set_default_input("mic").await?;
+        assert_eq!(sound.generation(), 0, "it knows already");
+        // PipeWire may not name the monitor of an output as the default, which looks the same as
+        // a connection that was left out.
+        sound.set_default_input("hdmi.monitor").await?;
+        let named = sound.server().await?.default_input.as_deref() == Some("hdmi.monitor");
+        assert_eq!(sound.generation(), u64::from(!named));
+        // The new connection reads, changes and is told of changes like the first.
+        let mut changes = sound.changes();
+        until(&sound, |snapshot| snapshot.inputs.len() == 1).await?;
+        while future::poll_once(changes.next()).await.is_some() {}
+        stand_in.pactl(&["set-default-sink", "hdmi"])?;
+        let ticked = future::or(async { changes.next().await.is_some() }, async {
+            Timer::after(Duration::from_secs(5)).await;
+            false
+        });
+        assert!(ticked.await, "no tick for a change from elsewhere");
+        until(&sound, |snapshot| {
+            snapshot.server.default_output.as_deref() == Some("hdmi")
+        })
+        .await?;
+        sound.set_default_input("mic").await?;
+        let snapshot = sound.snapshot().await?;
+        assert_eq!(snapshot.server.default_input.as_deref(), Some("mic"));
+        Ok(())
+    })
+}
+
+#[test]
+#[ignore = "needs PipeWire and pipewire-pulse; run scripts/check-integration.sh"]
 fn volume_and_mute_reach_the_devices() -> Result<()> {
     run(async {
         let (stand_in, sound) = with_devices()?;

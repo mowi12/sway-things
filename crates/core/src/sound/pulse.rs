@@ -51,6 +51,12 @@ const CONNECT_TIME: Duration = Duration::from_secs(2);
 /// How long after a failed connection the next one is tried, at the soonest.
 const RETRY_TIME: Duration = Duration::from_secs(1);
 
+/// How long a connection may take to learn of a default it changed; it is a matter of milliseconds.
+const LEARN_TIME: Duration = Duration::from_secs(1);
+
+/// How often the server is asked for it meanwhile.
+const LOOK_AGAIN: Duration = Duration::from_millis(50);
+
 /// The app's id, which the server shows next to our streams and which marks our own level meter.
 const APP_ID: &str = "io.github.mowi12.SwayThings";
 
@@ -100,6 +106,9 @@ impl std::fmt::Debug for Sound {
 pub(super) type Recording = Rc<RefCell<pulse::stream::Stream>>;
 
 pub(super) struct Inner {
+    /// The connection that [`Sound::renew`] replaced last. It stays, so that what was asked of it
+    /// is still answered.
+    replaced: RefCell<Option<Context>>,
     /// The streams that were given up while the server still made them ([`Sound::give_up`]).
     given_up: RefCell<Vec<Recording>>,
     // Dropped in this order: the context before the main loop it belongs to.
@@ -143,6 +152,9 @@ impl Drop for Inner {
         for stream in self.given_up.get_mut().drain(..) {
             forget_state(&stream);
         }
+        if let Some(mut replaced) = self.replaced.get_mut().take() {
+            replaced.disconnect();
+        }
         self.context.get_mut().disconnect();
         mainloop.unlock();
         mainloop.stop();
@@ -174,6 +186,7 @@ impl Sound {
         mainloop.start().map_err(failed)?;
         Ok(Self {
             inner: Rc::new(Inner {
+                replaced: RefCell::default(),
                 given_up: RefCell::default(),
                 context: RefCell::new(context),
                 mainloop: RefCell::new(mainloop),
@@ -296,9 +309,7 @@ impl Sound {
                     let server = self.inner.server.as_deref();
                     return match new_context(&mainloop, &self.inner.ticks, server) {
                         Ok(fresh) => {
-                            *context = fresh;
-                            self.inner.subscribed.set(None);
-                            self.inner.generation.set(self.inner.generation.get() + 1);
+                            self.replace(context, fresh);
                             Link::Connecting
                         }
                         Err(_) => Link::Down,
@@ -319,6 +330,47 @@ impl Sound {
             }
             Link::Up
         })
+    }
+
+    /// Puts the connection `fresh` in the place of `context` and returns the one before.
+    fn replace(&self, context: &mut Context, fresh: Context) -> Context {
+        self.inner.subscribed.set(None);
+        self.inner.generation.set(self.inner.generation.get() + 1);
+        std::mem::replace(context, fresh)
+    }
+
+    /// Makes a new connection in place of one that works but knows less than the server.
+    fn renew(&self) {
+        self.locked(|context| {
+            let mainloop = self.inner.mainloop.borrow();
+            let server = self.inner.server.as_deref();
+            let Ok(fresh) = new_context(&mainloop, &self.inner.ticks, server) else {
+                return;
+            };
+            self.inner.attempt.set(Instant::now());
+            let before = self.replace(context, fresh);
+            if let Some(mut older) = self.inner.replaced.borrow_mut().replace(before) {
+                older.disconnect();
+            }
+        });
+    }
+
+    /// Waits until the server says that a default changed as asked, which `is_told` looks for.
+    /// WirePlumber now and then leaves out the connections that are there when it changes one
+    /// while another program connects: they keep the old default for good, and only a new
+    /// connection learns the new one. So this makes one if the change doesn't show.
+    async fn learn(&self, is_told: impl Fn(&Server) -> bool) {
+        let until = Instant::now() + LEARN_TIME;
+        // A connection that broke meanwhile is replaced by the next snapshot.
+        while let Ok(server) = self.server().await
+            && !is_told(&server)
+        {
+            if Instant::now() >= until {
+                self.renew();
+                return;
+            }
+            async_io::Timer::after(LOOK_AGAIN).await;
+        }
     }
 
     /// Waits until the connection is up, for a moment at most; without a server, it says so at
@@ -453,13 +505,15 @@ impl Sound {
     /// [`Error::Failed`] if the server refuses.
     pub async fn set_default_output(&self, name: &str) -> Result<(), Error> {
         self.wait_ready().await?;
-        let name = name.to_owned();
         self.done(|context, send| {
-            context.set_default_sink(&name, move |ok| {
+            context.set_default_sink(name, move |ok| {
                 crate::channel::offer(&send, ok);
             });
         })
-        .await
+        .await?;
+        self.learn(|server| server.default_output.as_deref() == Some(name))
+            .await;
+        Ok(())
     }
 
     /// Makes the input `name` the default (see [`set_default_output`](Self::set_default_output)).
@@ -469,13 +523,15 @@ impl Sound {
     /// [`Error::Failed`] if the server refuses.
     pub async fn set_default_input(&self, name: &str) -> Result<(), Error> {
         self.wait_ready().await?;
-        let name = name.to_owned();
         self.done(|context, send| {
-            context.set_default_source(&name, move |ok| {
+            context.set_default_source(name, move |ok| {
                 crate::channel::offer(&send, ok);
             });
         })
-        .await
+        .await?;
+        self.learn(|server| server.default_input.as_deref() == Some(name))
+            .await;
+        Ok(())
     }
 
     /// Sets the volume of the output with the server's `index`.

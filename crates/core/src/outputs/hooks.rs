@@ -217,7 +217,6 @@ pub(crate) async fn workspaces(
     let Some(state) = env.state() else {
         return Ok(0);
     };
-    let profiles = env.profiles();
     let session = client.socket().display().to_string();
     let load = || {
         env.declared
@@ -247,9 +246,15 @@ pub(crate) async fn workspaces(
     let expected = env.started && env.kanshi_expected();
     if workspaces::Rule::of(&state).places() && (expected || env.kanshi_runs()) {
         let to_come = || expected && !env.kanshi_runs();
-        workspaces::settled(client, profiles.as_ref(), to_come).await?;
+        workspaces::settled(client, env.profiles().as_ref(), to_come).await?;
     }
     let mut held = turn().await;
+    // Read only now: a setting or the placement may have changed during the wait, and was applied
+    // then. What stood before would undo it.
+    let read = || Some((env.state()?, env.profiles()));
+    let Some((mut state, mut profiles)) = read() else {
+        return Ok(0);
+    };
     let mut declared = load();
     if workspaces::Rule::of(&state).places()
         && workspaces::misled(client, &state, profiles.as_ref(), &declared).await?
@@ -271,6 +276,9 @@ pub(crate) async fn workspaces(
         let to_come = || expected && !env.kanshi_runs();
         workspaces::settled(client, profiles.as_ref(), to_come).await?;
         held = turn().await;
+        if let Some(now) = read() {
+            (state, profiles) = now;
+        }
         declared = load();
     }
     let placed = workspaces::apply(client, &state, profiles.as_ref(), &mut declared).await;

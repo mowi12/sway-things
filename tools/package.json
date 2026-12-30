@@ -1,7 +1,7 @@
 {
   "private": true,
   "overrides": {
-    "tar": "8.1.6"
+    "tar": "8.2.3"
   },
   "devDependencies": {
     "html-validate": "11.21.1",

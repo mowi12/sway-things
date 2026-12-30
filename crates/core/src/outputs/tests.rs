@@ -569,6 +569,67 @@ fn the_workspaces_hook_after_a_start_waits_for_the_kanshi_that_sway_starts_again
 }
 
 #[test]
+fn a_setting_changed_while_the_workspaces_hook_waits_is_the_one_that_counts() {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    use crate::ipc::tests::{FakeSway, SWAY_1_10, message};
+    use crate::ipc::wire;
+    use crate::outputs::profiles::{Profile, Profiles};
+    let dir = tempfile::tempdir().unwrap();
+    let settings = |order: &str| {
+        format!(
+            "version = 1\n\n[workspaces]\nplacement = \"round_robin\"\ncount = 2\norder = \
+             \"{order}\"\n"
+        )
+    };
+    let mut env = hook_env(dir.path(), &settings("right_to_left"));
+    let paths = env.paths.clone().unwrap();
+    let mut profiles = Profiles::load(paths.displays()).unwrap();
+    profiles.remember(Profile::capture(&desk()).unwrap());
+    profiles.save().unwrap();
+    // The file for kanshi is as the hook would write it in the end, so the kanshi of the machine
+    // isn't told to read its config.
+    let files = super::kanshi::KanshiFiles::in_dir(dir.path());
+    std::fs::write(&files.config, format!("include {}\n", files.ours.display())).unwrap();
+    let state = State::load(Registry::builtin(), paths.clone());
+    let placing = super::workspaces::Placing::of(&state);
+    files
+        .write(&files.config_for(&profiles, placing, super::lid::is_on(&state)))
+        .unwrap();
+    env.kanshi = Some(files);
+    std::fs::write(
+        paths.path(crate::paths::Layer::Shared),
+        settings("left_to_right"),
+    )
+    .unwrap();
+    env.started = true;
+    // The displays don't stand yet when the hook looks first, and the order changes then.
+    let before = DESK.replace(r#""rect": {"x": 5120,"#, r#""rect": {"x": -1476,"#);
+    let (asked, changed) = (AtomicUsize::new(0), settings("right_to_left"));
+    let sway = FakeSway::with_version(SWAY_1_10, move |kind, _| match kind {
+        wire::GET_OUTPUTS if asked.fetch_add(1, Ordering::SeqCst) < 3 => {
+            std::fs::write(paths.path(crate::paths::Layer::Shared), &changed).unwrap();
+            message(kind, &before)
+        }
+        wire::GET_OUTPUTS => message(kind, DESK),
+        wire::GET_WORKSPACES => message(kind, "[]"),
+        _ => message(kind, r#"[{"success": true}]"#),
+    });
+    block_on(super::hooks::workspaces(
+        &mut sway.connect(),
+        &env,
+        &mut Vec::new(),
+    ))
+    .unwrap();
+    let commands = sway.commands();
+    assert_eq!(commands.len(), 1, "{commands:?}");
+    assert!(
+        commands[0].starts_with(r#"workspace "1" output "eDP-1" "#),
+        "{commands:?}"
+    );
+}
+
+#[test]
 fn displays_without_a_profile_of_ours_stand_only_once_kanshi_is_there() {
     use std::cell::Cell;
     use std::time::{Duration, Instant};
