@@ -21,6 +21,7 @@ use gtk::prelude::*;
 use sway_things_core::bar::catalog::{self, Present, Works};
 use sway_things_core::bar::preview::Extra;
 use sway_things_core::bar::style::{self, Look};
+use sway_things_core::bar::vertical::{self, Side};
 use sway_things_core::bar::{Backend, Modules, groups, kind_of, modules::members, templates};
 use sway_things_core::command::Color;
 use sway_things_core::push;
@@ -660,7 +661,8 @@ fn refresh(ctx: &Rc<Ctx>, class: &str, provider: &gtk::CssProvider, parts: &Part
         Some(Value::Choice(id)) => id,
         _ => "top".to_owned(),
     };
-    let vertical = matches!(position.as_str(), "left" | "right") && backend != Backend::Swaybar;
+    let side = Side::named(&position).filter(|_| backend != Backend::Swaybar);
+    let vertical = side.is_some();
     let Some(mut look) = ctx.model().bar().look(None) else {
         return String::new();
     };
@@ -686,13 +688,28 @@ fn refresh(ctx: &Rc<Ctx>, class: &str, provider: &gtk::CssProvider, parts: &Part
         integer(keys::MARGIN_LEFT),
     ];
     let modules = ctx.shown_modules();
+    // What the bar gets of them at the left or right edge.
+    let fitted;
+    let modules: &Modules = match side {
+        Some(side) => {
+            let lists = [
+                keys::MODULES_LEFT,
+                keys::MODULES_CENTER,
+                keys::MODULES_RIGHT,
+            ]
+            .map(|key| ctx.list(key));
+            fitted = vertical::fitted(&modules, &lists, side);
+            &fitted
+        }
+        None => &modules,
+    };
     let mut extra = Extra::None;
     let stylesheets = part("bar preview css", || {
         if waybar {
             let user = ctx.shown_user_css();
             let preview_css = ctx.model().bar().preview_css(
                 bar_class,
-                &modules,
+                modules,
                 (*user).as_ref(),
                 &mut ctx.scoped(),
             );
@@ -739,6 +756,7 @@ fn refresh(ctx: &Rc<Ctx>, class: &str, provider: &gtk::CssProvider, parts: &Part
     strip.set_orientation(orientation);
     bar.set_orientation(orientation);
     bar_lanes.set_orientation(orientation);
+    bar_lanes.set_vexpand(vertical);
     for side in ["top", "bottom", "left", "right"] {
         if side == position {
             bar.add_css_class(side);
@@ -776,7 +794,6 @@ fn refresh(ctx: &Rc<Ctx>, class: &str, provider: &gtk::CssProvider, parts: &Part
     } else {
         gtk::Orientation::Vertical
     });
-    backdrop.set_size_request(-1, if vertical { 240 } else { -1 });
     let [above, below] = slices;
     above.set_visible(!vertical && position == "bottom");
     below.set_visible(!vertical && position != "bottom");
@@ -794,7 +811,8 @@ fn refresh(ctx: &Rc<Ctx>, class: &str, provider: &gtk::CssProvider, parts: &Part
             gtk::PolicyType::Never
         },
     );
-    scroller.set_hexpand(!vertical);
+    // A bar at the right stands at the end of the room it gets.
+    scroller.set_hexpand(true);
     scroller.set_vexpand(vertical);
     let (halign, valign) = match position.as_str() {
         "bottom" => (gtk::Align::Fill, gtk::Align::End),
@@ -842,7 +860,7 @@ fn refresh(ctx: &Rc<Ctx>, class: &str, provider: &gtk::CssProvider, parts: &Part
     // whether what the items need was checked.
     let status_command = ctx.value(keys::STATUS_COMMAND);
     let built_from = format!(
-        "{backend:?}|{vertical}|{spacing}|{names:?}|{status_command:?}|{extra:?}|{stylesheets:?}|{}|{}",
+        "{backend:?}|{side:?}|{spacing}|{names:?}|{status_command:?}|{extra:?}|{stylesheets:?}|{}|{}",
         modules.text(),
         ctx.present().checked()
     );
@@ -866,9 +884,9 @@ fn refresh(ctx: &Rc<Ctx>, class: &str, provider: &gtk::CssProvider, parts: &Part
             }
             let mut words = Vec::new();
             for name in names {
-                let title = item_title(&modules, &name);
+                let title = item_title(modules, &name);
                 let sample = if waybar {
-                    item_sample(&modules, &name)
+                    item_sample(modules, &name)
                 } else {
                     swaybar_sample(ctx, &name)
                 };
@@ -883,8 +901,9 @@ fn refresh(ctx: &Rc<Ctx>, class: &str, provider: &gtk::CssProvider, parts: &Part
                     _ => title.clone(),
                 });
                 if waybar {
-                    commands |= has_command(&modules, &name, 0);
-                    if let Some((widget, iconless)) = mimic::item(ctx, &modules, &name) {
+                    commands |= has_command(modules, &name, 0);
+                    if let Some((widget, iconless)) = mimic::item(ctx, modules, &name, orientation)
+                    {
                         no_icon_font |= iconless;
                         items.append(&widget);
                         shown_items.push((name.clone(), widget.upcast()));
@@ -909,6 +928,26 @@ fn refresh(ctx: &Rc<Ctx>, class: &str, provider: &gtk::CssProvider, parts: &Part
     lanes_box.set_start_widget(boxes.next().as_ref());
     lanes_box.set_center_widget(boxes.next().as_ref());
     lanes_box.set_end_widget(boxes.next().as_ref());
+    // A vertical bar shows all its items, with some room between the lanes, up to a part of the
+    // page; then it scrolls.
+    backdrop.set_size_request(
+        -1,
+        if vertical {
+            let lanes = [
+                bar_lanes.start_widget(),
+                bar_lanes.center_widget(),
+                bar_lanes.end_widget(),
+            ];
+            let items: i32 = lanes
+                .iter()
+                .flatten()
+                .map(|lane| lane.measure(gtk::Orientation::Vertical, -1).1)
+                .sum();
+            (items + top + bottom + 48).clamp(240, 640)
+        } else {
+            -1
+        },
+    );
     let words = sentences.join(" ");
     summary.set_text(&words);
     shown.update_property(&[gtk::accessible::Property::Description(&words)]);

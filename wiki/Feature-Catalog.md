@@ -368,6 +368,8 @@ include.
 - [x] 🟡 Your own command as a program and arguments, with a test run (no shell, time limit) and what it costs
 - [x] 🟢 Looks as cards (Simple, GNOME-like, Floating islands, Minimal, Large & high contrast, Like your windows,
       Classic Waybar, Glass on SwayFX), style only, marked when in use
+- [x] 🟡 Left and right edge: a narrow bar with stacked values, turned long texts and upright groups, without changing
+      the stored items
 - [x] 🟢 Size (height and text size together), contrast of the text on the background
 - [x] 🟢 Show the bar always or while a key is held (swaybar `mode hide`, waybar over sway's IPC)
 - [x] 🟢 Bar program in one card, with one dialog that sets up a bar: the program, what to start with (the bar set up

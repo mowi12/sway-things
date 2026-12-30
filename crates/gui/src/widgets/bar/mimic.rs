@@ -42,7 +42,7 @@ const MODULE: &str = "module";
 const MAX_DEPTH: u8 = 8;
 
 mod imp {
-    use std::cell::RefCell;
+    use std::cell::{Cell, RefCell};
 
     use gtk::glib;
     use gtk::prelude::*;
@@ -96,6 +96,64 @@ mod imp {
         }
     }
     impl BoxImpl for ModuleBox {}
+
+    #[derive(Debug, Default)]
+    pub struct TurnedLabel {
+        /// What it shows.
+        pub text: RefCell<String>,
+        /// Whether it is read upward, else downward.
+        pub upward: Cell<bool>,
+    }
+
+    impl TurnedLabel {
+        /// The text as it is drawn, and its width and height before it is turned.
+        fn layout(&self) -> (gtk::pango::Layout, i32, i32) {
+            let layout = self.obj().create_pango_layout(Some(&self.text.borrow()));
+            let (width, height) = layout.pixel_size();
+            (layout, width, height)
+        }
+    }
+
+    #[glib::object_subclass]
+    impl ObjectSubclass for TurnedLabel {
+        const NAME: &'static str = "StBarTurnedLabel";
+        type Type = super::TurnedLabel;
+        type ParentType = gtk::Widget;
+
+        fn class_init(class: &mut Self::Class) {
+            class.set_css_name("label");
+        }
+    }
+
+    impl ObjectImpl for TurnedLabel {}
+
+    impl WidgetImpl for TurnedLabel {
+        fn measure(&self, orientation: gtk::Orientation, _: i32) -> (i32, i32, i32, i32) {
+            let (_, width, height) = self.layout();
+            let size = if orientation == gtk::Orientation::Vertical {
+                width
+            } else {
+                height
+            };
+            (size, size, -1, -1)
+        }
+
+        fn snapshot(&self, snapshot: &gtk::Snapshot) {
+            let widget = self.obj();
+            let (layout, width, height) = self.layout();
+            #[expect(clippy::cast_precision_loss, reason = "the size of a label")]
+            let half = |size: i32| size as f32 / 2.0;
+            snapshot.save();
+            snapshot.translate(&gtk::graphene::Point::new(
+                half(widget.width()),
+                half(widget.height()),
+            ));
+            snapshot.rotate(if self.upward.get() { -90.0 } else { 90.0 });
+            snapshot.translate(&gtk::graphene::Point::new(-half(width), -half(height)));
+            snapshot.append_layout(&layout, &widget.color());
+            snapshot.restore();
+        }
+    }
 }
 
 glib::wrapper! {
@@ -121,6 +179,24 @@ impl ModuleBox {
     /// What it shows, in words.
     fn shown(&self) -> String {
         self.imp().shown.borrow().clone()
+    }
+}
+
+glib::wrapper! {
+    /// A text turned by 90 degrees, which GTK 4's own label can't be: a `label` in CSS, whose
+    /// font, color and padding it takes as GTK 3 gives them to a label with an angle.
+    pub struct TurnedLabel(ObjectSubclass<imp::TurnedLabel>)
+        @extends gtk::Widget,
+        @implements gtk::Accessible, gtk::Buildable, gtk::ConstraintTarget;
+}
+
+impl TurnedLabel {
+    /// `text`, read upward or downward.
+    fn new(text: &str, upward: bool) -> Self {
+        let label: Self = glib::Object::new();
+        label.imp().text.replace(text.to_owned());
+        label.imp().upward.set(upward);
+        label
     }
 }
 
@@ -165,9 +241,15 @@ pub(super) fn provider_for(widget: &impl IsA<gtk::Widget>) -> gtk::CssProvider {
 /// The `widget` of item `name` of a lane, with whether an icon font is missing for it; `None`
 /// where waybar shows nothing on a quiet desktop. A click on it, or Enter, opens the settings of
 /// the item there: in a group those of the member, between the members those of the group.
-pub(super) fn item(ctx: &Rc<Ctx>, modules: &Modules, name: &str) -> Option<(ModuleBox, bool)> {
+/// `along` is the direction of the bar.
+pub(super) fn item(
+    ctx: &Rc<Ctx>,
+    modules: &Modules,
+    name: &str,
+    along: gtk::Orientation,
+) -> Option<(ModuleBox, bool)> {
     let mut iconless = false;
-    let (widget, _) = module(&ctx.present(), modules, name, 0, &mut iconless)?;
+    let (widget, _) = module(&ctx.present(), modules, name, (along, 0), &mut iconless)?;
     make_button(ctx, modules, &widget);
     let click = gtk::GestureClick::new();
     click.set_button(gtk::gdk::BUTTON_PRIMARY);
@@ -278,7 +360,13 @@ pub(super) fn mini_bar(
         let items = gtk::Box::new(gtk::Orientation::Horizontal, spacing);
         items.add_css_class(lane);
         for name in names {
-            if let Some((widget, _)) = module(present, modules, name, 0, &mut iconless) {
+            if let Some((widget, _)) = module(
+                present,
+                modules,
+                name,
+                (gtk::Orientation::Horizontal, 0),
+                &mut iconless,
+            ) {
                 items.append(&widget);
             }
         }
@@ -292,13 +380,13 @@ pub(super) fn mini_bar(
     root
 }
 
-/// The `widget` of module `name` and the text it shows, at `depth` in groups; none for one
-/// that can't work here, as `present` says.
+/// The `widget` of module `name` and the text it shows, in a box in the direction `along`, at
+/// `depth` in groups; none for one that can't work here, as `present` says.
 fn module(
     present: &Present,
     modules: &Modules,
     name: &str,
-    depth: u8,
+    (along, depth): (gtk::Orientation, u8),
     iconless: &mut bool,
 ) -> Option<(ModuleBox, String)> {
     let kind = kind_of(name);
@@ -311,11 +399,19 @@ fn module(
     let definition = modules.definition(name);
     let (id, class) = css_name(name);
     let outer = ModuleBox::new(name);
+    // Its content fills the bar across.
+    outer.set_orientation(along);
     let (content, shown): (gtk::Widget, String) = if kind.starts_with("group/") {
-        group(present, modules, definition.as_ref(), depth, iconless)
+        group(
+            present,
+            modules,
+            definition.as_ref(),
+            (along, depth),
+            iconless,
+        )
     } else {
         match kind {
-            "sway/workspaces" => workspaces(definition.as_ref(), iconless),
+            "sway/workspaces" => workspaces(definition.as_ref(), along, iconless),
             "tray" => {
                 let spacing = definition
                     .as_ref()
@@ -323,7 +419,7 @@ fn module(
                     .and_then(|spacing| i32::try_from(spacing.clamp(0, 64)).ok())
                     .unwrap_or(0);
                 let size = icon_size(definition.as_ref(), "icon-size");
-                let tray = gtk::Box::new(gtk::Orientation::Horizontal, spacing);
+                let tray = gtk::Box::new(along, spacing);
                 tray.add_css_class(MODULE);
                 // Two apps: signs no other item of the bar has.
                 for icon in ["st-app-window-symbolic", "mail-unread-symbolic"] {
@@ -352,7 +448,7 @@ fn module(
                 if text.is_empty() {
                     return None;
                 }
-                let label = label(&text, iconless);
+                let label = turned_or_flat(&text, definition.as_ref(), iconless);
                 label.add_css_class(MODULE);
                 if let Some(classes) = catalog::custom_classes(name) {
                     for class in classes {
@@ -365,7 +461,7 @@ fn module(
                         label.add_css_class(&state);
                     }
                 }
-                (label.upcast(), spoken(&text))
+                (label, spoken(&text))
             }
         }
     };
@@ -386,15 +482,25 @@ fn group(
     present: &Present,
     modules: &Modules,
     definition: Option<&serde_json::Map<String, serde_json::Value>>,
-    depth: u8,
+    (around, depth): (gtk::Orientation, u8),
     iconless: &mut bool,
 ) -> (gtk::Widget, String) {
-    let group = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+    use gtk::Orientation::{Horizontal, Vertical};
+    // Without an orientation, waybar puts the members across what the group is in.
+    let along = match definition.and_then(|definition| definition.get("orientation")?.as_str()) {
+        Some("inherit") => around,
+        Some("horizontal") => Horizontal,
+        Some("vertical") => Vertical,
+        _ if around == Vertical => Horizontal,
+        _ => Vertical,
+    };
+    let group = gtk::Box::new(along, 0);
     let members = definition.map(members).unwrap_or_default();
     let drawer = definition.and_then(groups::drawer);
     let mut words = Vec::new();
     let mut add = |into: &gtk::Box, member: &str, class: Option<&str>| {
-        if let Some((widget, text)) = module(present, modules, member, depth + 1, iconless) {
+        if let Some((widget, text)) = module(present, modules, member, (along, depth + 1), iconless)
+        {
             if let Some(class) = class {
                 widget.add_css_class(class);
             }
@@ -416,15 +522,16 @@ fn group(
         .to_owned();
     let revealer = gtk::Revealer::new();
     revealer.add_css_class("drawer");
-    revealer.set_transition_type(if drawer.to_left {
-        gtk::RevealerTransitionType::SlideLeft
-    } else {
-        gtk::RevealerTransitionType::SlideRight
+    revealer.set_transition_type(match (along, drawer.to_left) {
+        (Vertical, true) => gtk::RevealerTransitionType::SlideUp,
+        (Vertical, false) => gtk::RevealerTransitionType::SlideDown,
+        (_, true) => gtk::RevealerTransitionType::SlideLeft,
+        (_, false) => gtk::RevealerTransitionType::SlideRight,
     });
     revealer.set_transition_duration(drawer.duration.min(groups::MAX_DURATION));
-    let hidden = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+    let hidden = gtk::Box::new(along, 0);
     revealer.set_child(Some(&hidden));
-    let leader = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+    let leader = gtk::Box::new(along, 0);
     if let Some(first) = members.first() {
         add(&leader, first, None);
     }
@@ -483,9 +590,10 @@ pub(super) fn drawer_of(widget: &gtk::Widget) -> Option<gtk::Revealer> {
 /// it; with what they show.
 fn workspaces(
     definition: Option<&serde_json::Map<String, serde_json::Value>>,
+    along: gtk::Orientation,
     iconless: &mut bool,
 ) -> (gtk::Widget, String) {
-    let workspaces = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+    let workspaces = gtk::Box::new(along, 0);
     workspaces.add_css_class(MODULE);
     let mut words = Vec::new();
     for (index, number) in ["1", "2", "3"].into_iter().enumerate() {
@@ -513,6 +621,28 @@ fn label(text: &str, iconless: &mut bool) -> gtk::Label {
         *iconless |= label.create_pango_layout(Some(text)).unknown_glyphs_count() > 0;
     }
     label
+}
+
+/// The label of a module that shows `text`, turned and justified as its definition says
+/// (`rotate`, `justify`).
+fn turned_or_flat(
+    text: &str,
+    definition: Option<&serde_json::Map<String, serde_json::Value>>,
+    iconless: &mut bool,
+) -> gtk::Widget {
+    let option = |key: &str| definition.and_then(|definition| definition.get(key));
+    let label = label(text, iconless);
+    let upward = match option("rotate").and_then(serde_json::Value::as_u64) {
+        Some(90) => true,
+        Some(270) => false,
+        _ => {
+            if let Some(justify) = option("justify").and_then(|justify| justify.as_str()) {
+                crate::widgets::text::justify_like_waybar(&label, justify);
+            }
+            return label.upcast();
+        }
+    };
+    TurnedLabel::new(text, upward).upcast()
 }
 
 /// The icon size option `key` of a definition, 16 by default.

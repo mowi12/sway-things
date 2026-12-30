@@ -37,6 +37,16 @@ pub fn wrap_centered(label: &gtk::Label) {
     label.set_wrap_mode(gtk::pango::WrapMode::WordChar);
 }
 
+/// Aligns the lines of `label` with each other as waybar's `justify` says: for a picture of the
+/// bar, whose texts have line breaks of their own and don't wrap.
+pub fn justify_like_waybar(label: &gtk::Label, justify: &str) {
+    label.set_justify(match justify {
+        "center" => gtk::Justification::Center,
+        "right" => gtk::Justification::Right,
+        _ => gtk::Justification::Left,
+    });
+}
+
 /// A label with `text` that wraps, aligned to the start, with the style classes `classes`.
 pub fn styled(text: impl Into<Rich>, classes: &[&str]) -> gtk::Label {
     let label = wrapped(text);

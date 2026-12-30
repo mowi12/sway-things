@@ -129,6 +129,10 @@ pub(crate) fn check_bar_pages() -> Vec<(String, Outcome)> {
             check_bar_clicks(),
         ),
         (
+            "bar: a bar at the left or right edge shows its items below each other".to_owned(),
+            check_bar_sides(),
+        ),
+        (
             "bar: what an item shows is offered with its icon".to_owned(),
             check_bar_choices(),
         ),
@@ -1758,6 +1762,91 @@ fn check_bar_takeover() -> Outcome {
         "  the user's sway config changed while their bar was taken over and given back",
     )?;
     window.destroy();
+    Ok(())
+}
+
+/// The preview of a vertical bar stands at its edge, stacks short texts, turns long ones, and is
+/// narrow.
+fn check_bar_sides() -> Outcome {
+    for side in ["left", "right"] {
+        let stored = format!(
+            "version = 1\n\n[bar]\nbackend = \"waybar\"\nposition = \"{side}\"\n\
+             modules_left = [\"sway/workspaces\", \"sway/window\"]\nmodules_center = [\"clock\"]\n\
+             modules_right = [\"group/controls\", \"custom/song\"]\n\n\
+             [bar.style]\ntheme = \"custom\"\npadding = 10\n"
+        );
+        let fixture = fixture(SWAY, &stored, USERS, true)?;
+        let model = &fixture.model;
+        let mut modules = sway_things_core::bar::Modules::default();
+        for (name, definition) in [
+            (
+                "group/controls",
+                serde_json::json!({"modules": ["pulseaudio", "memory"]}),
+            ),
+            (
+                "pulseaudio",
+                serde_json::json!({"format": "{icon} {volume}%", "format-icons": ["V"]}),
+            ),
+            (
+                "custom/song",
+                serde_json::json!({"exec": "true", "format": "S {}"}),
+            ),
+        ] {
+            if let Some(definition) = definition.as_object() {
+                modules.set(name, definition.clone());
+            }
+        }
+        model.bar().set_modules(modules);
+        wait_for_model(model)?;
+        let window = open(&fixture, Page::Bar)?;
+        settle(&window)?;
+        let content = window
+            .content()
+            .ok_or_else(|| "  no content pane".to_owned())?;
+        let bar = all::<gtk::Box>(&content)
+            .into_iter()
+            .find(|widget| {
+                widget.has_css_class(side)
+                    && widget
+                        .css_classes()
+                        .iter()
+                        .any(|class| class.starts_with("st-wb-"))
+            })
+            .ok_or_else(|| "  no waybar window in the preview".to_owned())?;
+        let bar: &gtk::Widget = bar.upcast_ref();
+        let texts = all_texts(bar);
+        ensure(
+            texts.iter().any(|text| text == "V\n64%"),
+            &format!("  the volume isn't stacked: {texts:?}"),
+        )?;
+        ensure(
+            bar.width() < 80 && bar.height() >= 240,
+            &format!("  the bar is {} by {} px", bar.width(), bar.height()),
+        )?;
+        for id in ["window", "custom-song"] {
+            let text = named(bar, id)?;
+            ensure(
+                text.width() > 0 && text.height() > text.width(),
+                &format!(
+                    "  #{id} isn't turned: {} by {}",
+                    text.width(),
+                    text.height()
+                ),
+            )?;
+        }
+        let page = page_view(&window).ok_or_else(|| "  no page".to_owned())?;
+        let bounds = bar
+            .compute_bounds(&page)
+            .ok_or_else(|| "  the bar has no place".to_owned())?;
+        #[expect(clippy::cast_precision_loss, reason = "the width of a window")]
+        let middle = page.width() as f32 / 2.0;
+        ensure(
+            (bounds.x() > middle) == (side == "right"),
+            &format!("  the bar at the {side} is at {}", bounds.x()),
+        )?;
+        shoot(window.upcast_ref(), &format!("bar-{side}"))?;
+        window.destroy();
+    }
     Ok(())
 }
 
