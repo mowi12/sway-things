@@ -35,6 +35,8 @@ use super::preview::{OPENS, has_icon_glyph, item_missing, item_sample, item_titl
 use super::{Ctx, dialog};
 use crate::i18n::trf;
 
+/// The class waybar gives the widget of every module; a group's box has none.
+const MODULE: &str = "module";
 /// How deep groups in groups are followed.
 const MAX_DEPTH: u8 = 8;
 
@@ -266,6 +268,7 @@ fn module(
                     .unwrap_or(0);
                 let size = icon_size(definition.as_ref(), "icon-size");
                 let tray = gtk::Box::new(gtk::Orientation::Horizontal, spacing);
+                tray.add_css_class(MODULE);
                 for icon in [
                     "network-wireless-symbolic",
                     "audio-volume-high-symbolic",
@@ -280,6 +283,7 @@ fn module(
             "image" => {
                 // Its picture comes from a path or a command, which the preview doesn't read.
                 let holder = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+                holder.add_css_class(MODULE);
                 let image = gtk::Image::from_icon_name("pan-start-symbolic");
                 image.set_pixel_size(icon_size(definition.as_ref(), "size"));
                 holder.append(&image);
@@ -296,7 +300,7 @@ fn module(
                     return None;
                 }
                 let label = label(&text, iconless);
-                label.add_css_class("module");
+                label.add_css_class(MODULE);
                 if let Some(classes) = catalog::custom_classes(name) {
                     for class in classes {
                         label.add_css_class(class);
@@ -428,6 +432,7 @@ fn workspaces(
     iconless: &mut bool,
 ) -> (gtk::Widget, String) {
     let workspaces = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+    workspaces.add_css_class(MODULE);
     let mut words = Vec::new();
     for (index, number) in ["1", "2", "3"].into_iter().enumerate() {
         let focused = index == 0;

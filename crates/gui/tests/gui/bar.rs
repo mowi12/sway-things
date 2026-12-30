@@ -1915,11 +1915,86 @@ fn check_bar_looks() -> Outcome {
                 }),
             "  a card's bar isn't built as the preview builds it",
         )?;
+        // As waybar does, so the stylesheet gives the last icon its space to the edge.
+        ensure(
+            named(bar, "tray").is_ok_and(|tray| tray.has_css_class("module")),
+            "  a card's tray isn't a module",
+        )?;
     }
     classes.sort();
     classes.dedup();
     ensure(classes.len() == cards.len(), "  cards share a stylesheet")?;
+    check_bar_sizes(&fixture, &window, &content)?;
+    check_bar_files(&window, &content)?;
+    // How the bar runs is looked at again every three seconds; its lines stay the same widgets,
+    // or the focus would move and the page scroll to it.
+    let status = all::<gtk::Box>(&content)
+        .into_iter()
+        .find(|widget| widget.has_css_class("st-bar-status"))
+        .ok_or_else(|| "  no details".to_owned())?;
+    let button = all::<gtk::Button>(status.upcast_ref())
+        .into_iter()
+        .next()
+        .ok_or_else(|| "  no button in the details".to_owned())?;
+    run_until(Duration::from_millis(3500), || {
+        button.ancestor(gtk::Window::static_type()).is_none()
+    });
+    ensure(
+        button.ancestor(gtk::Window::static_type()).is_some(),
+        "  the details were built again though nothing changed",
+    )?;
     window.destroy();
+    Ok(())
+}
+
+/// A bar whose font names no size is a medium one, and so are the looks close to it.
+fn check_bar_sizes(fixture: &Fixture, window: &Window, content: &gtk::Widget) -> Outcome {
+    use sway_things_core::registry::bar as keys;
+    let line = all::<gtk::Box>(content)
+        .into_iter()
+        .find(|widget| widget.has_css_class("st-bar-sizes"))
+        .ok_or_else(|| "  no sizes".to_owned())?;
+    let sizes = all::<sway_things_ui::Segments>(line.upcast_ref())
+        .into_iter()
+        .next()
+        .ok_or_else(|| "  no sizes to pick".to_owned())?;
+    ensure(
+        sizes.picked() == Some(1),
+        &format!("  a new bar has the size {:?}", sizes.picked()),
+    )?;
+    for (height, picked) in [(32, Some(1)), (24, Some(0)), (60, None), (30, Some(1))] {
+        fixture
+            .model
+            .set(keys::HEIGHT, None, Value::Integer(height));
+        wait_for_model(&fixture.model)?;
+        settle(window)?;
+        ensure(
+            sizes.picked() == picked,
+            &format!("  at {height} px the size is {:?}", sizes.picked()),
+        )?;
+    }
+    Ok(())
+}
+
+/// _Show Files…_ shows a file in the height of its window.
+fn check_bar_files(window: &Window, content: &gtk::Widget) -> Outcome {
+    button_with(content, "Show Files…")?.emit_clicked();
+    let files = window_titled("Waybar's Files")?;
+    settle(window)?;
+    let code = all::<sway_things_ui::Code>(files.upcast_ref())
+        .into_iter()
+        .find(WidgetExt::is_mapped)
+        .ok_or_else(|| "  no file".to_owned())?;
+    ensure(
+        code.height() > files.height() / 2,
+        &format!(
+            "  a file {} px high in {} px",
+            code.height(),
+            files.height()
+        ),
+    )?;
+    shoot(&files, "bar-files")?;
+    files.destroy();
     Ok(())
 }
 

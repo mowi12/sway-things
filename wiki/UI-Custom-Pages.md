@@ -278,13 +278,14 @@
   that restyles the window, and builds the items again only when what they are built from changed: the names, the
   definitions, the stylesheets and the bar program) and the card of the bar program (`backend.rs`: its state in one
   line, the dialog that switches it and says what the other program can't show, and in _Details_ how the bar runs,
-  `status.rs`, read again every three seconds while shown). `bar::shown_while_it_matters` hides a row while what its
-  setting depends on is set otherwise, and `PageView::row_or_cause` leads a link to the row that decides it. The rows of
-  the bar program and the item lists are built but not shown (`parts::is_hidden`); their widgets stand for them in deep
-  links (`parts::anchors`). In their place the lanes (`lanes.rs`, and in `lanes/` what they draw, the drag, the menus,
-  the folds, the focus and the changes): three `ListBox`es side by side, the same width each; a row is dragged
-  (`DragSource` with the lane and place, `DropTarget` on the lane, and a `Room` where it lands), moved with Alt and the
-  arrows, or from its ⋯ menu; the focus follows a moved row, a move is announced, and a removal shows a note with _Undo_
+  `status.rs`, read again every three seconds while shown and built again only where something changed, so the focus and
+  the scroll position stay). `bar::shown_while_it_matters` hides a row while what its setting depends on is set
+  otherwise, and `PageView::row_or_cause` leads a link to the row that decides it. The rows of the bar program and the
+  item lists are built but not shown (`parts::is_hidden`); their widgets stand for them in deep links
+  (`parts::anchors`). In their place the lanes (`lanes.rs`, and in `lanes/` what they draw, the drag, the menus, the
+  folds, the focus and the changes): three `ListBox`es side by side, the same width each; a row is dragged (`DragSource`
+  with the lane and place, `DropTarget` on the lane, and a `Room` where it lands), moved with Alt and the arrows, or
+  from its ⋯ menu; the focus follows a moved row, a move is announced, and a removal shows a note with _Undo_
   (`note.rs`). A folded lane or group hides its list; what is folded is kept with the collapsed sections
   (`Model::set_collapsed`), and `lanes::folding::Folding` holds what a drag or _Find an Item_ opens for the moment,
   which is never stored. _Add Item…_ opens the picker (`picker.rs`: a search, the catalog and the templates by category,

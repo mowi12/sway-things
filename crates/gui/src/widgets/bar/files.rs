@@ -107,9 +107,11 @@ fn open(ctx: &Ctx, anchor: &gtk::Widget) {
         .iter()
         .map(|(name, page)| (name.as_str(), page.upcast_ref()))
         .collect();
-    let tabs = sway_things_ui::tabs(&pages);
-    tabs.set_vexpand(true);
+    let (tabs, pages) = sway_things_ui::tabs_and_pages(&pages);
+    // The file takes the height of the window.
+    pages.set_vexpand(true);
     content.append(&tabs);
+    content.append(&pages);
     window.set_child(Some(&content));
     window.present();
 }

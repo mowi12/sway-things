@@ -295,6 +295,8 @@ pub fn stylesheet(state: &State, desktop: Desktop<'_>, modules: &Modules) -> Str
         Value::Decimal(opacity) => opacity,
         _ => 1.0,
     };
+    let mut font = desktop.with_icons(font, "").unwrap_or_default();
+    font.size.get_or_insert((f64::from(TEXT_SIZE), "px"));
     let pills = matches!(value(state, keys::SHAPE), Value::Choice(id) if id == "pills");
     let lists = super::waybar::lists(state);
     let groups = super::groups::styled(&lists, modules);
@@ -306,7 +308,7 @@ pub fn stylesheet(state: &State, desktop: Desktop<'_>, modules: &Modules) -> Str
             pills,
             padding: integer(keys::PADDING),
             radius: integer(keys::RADIUS),
-            font: desktop.with_icons(font, ""),
+            font: Some(font),
         },
         &groups,
         &logos,
@@ -356,6 +358,9 @@ fn font_declarations(font: &CssFont) -> String {
 fn font_rule(font: &CssFont) -> String {
     format!("* {{\n{}}}\n", font_declarations(font))
 }
+
+/// The size of the bar's text in pixels where its font names none, as in waybar's own look.
+pub const TEXT_SIZE: u32 = 13;
 
 /// The size of the font `description` in pixels: `px` as it is, points at 96 dpi; `None`
 /// without a size.
@@ -1046,6 +1051,7 @@ pub fn preset_values(id: &str) -> Vec<(&'static str, Value)> {
             (keys::LAYER, choice("top")),
             (keys::HEIGHT, Value::Integer(32)),
             (keys::MARGIN_TOP, Value::Integer(6)),
+            (keys::MARGIN_BOTTOM, Value::Integer(6)),
             (keys::MARGIN_LEFT, Value::Integer(8)),
             (keys::MARGIN_RIGHT, Value::Integer(8)),
             (keys::SPACING, Value::Integer(6)),
@@ -1096,6 +1102,7 @@ pub fn preset_values(id: &str) -> Vec<(&'static str, Value)> {
             (keys::LAYER, choice("top")),
             (keys::HEIGHT, Value::Integer(30)),
             (keys::MARGIN_TOP, Value::Integer(6)),
+            (keys::MARGIN_BOTTOM, Value::Integer(6)),
             (keys::MARGIN_LEFT, Value::Integer(8)),
             (keys::MARGIN_RIGHT, Value::Integer(8)),
             (keys::SPACING, Value::Integer(0)),
@@ -1248,6 +1255,33 @@ mod tests {
         let css = stylesheet(&state, Desktop::default(), &Modules::default());
         assert!(css.starts_with(super::super::modules::WAYBAR_DEFAULT_STYLE));
         assert!(css.ends_with("* {\n    font-family: \"Inter\";\n    font-size: 15px;\n}\n"));
+    }
+
+    #[test]
+    fn a_font_without_a_size_gets_the_size_of_waybar_s_look() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut state = state(dir.path());
+        state
+            .set(keys::THEME, None, Value::Choice("custom".into()), None)
+            .unwrap();
+        for (font, size) in [("", "13px"), ("Inter", "13px"), ("Inter 12px", "12px")] {
+            state
+                .set(keys::FONT, None, Value::Text(font.into()), None)
+                .unwrap();
+            let css = stylesheet(&state, Desktop::default(), &Modules::default());
+            assert!(css.contains(&format!("    font-size: {size};\n")), "{font}");
+        }
+    }
+
+    #[test]
+    fn floating_islands_have_the_same_space_above_and_below() {
+        for look in ["islands", "glass"] {
+            let values = preset_values(look);
+            let of = |key| values.iter().find(|(found, _)| *found == key);
+            let (above, below) = (of(keys::MARGIN_TOP), of(keys::MARGIN_BOTTOM));
+            assert!(above.is_some(), "{look}");
+            assert_eq!(above.map(|(_, px)| px), below.map(|(_, px)| px), "{look}");
+        }
     }
 
     #[test]

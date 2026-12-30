@@ -692,11 +692,7 @@ fn sizes(ctx: &Rc<Ctx>) -> gtk::Widget {
     follow(ctx.model(), &line, move || {
         let Some(ctx) = weak.upgrade() else { return };
         let current = size_of(&ctx);
-        sizes.show(
-            SIZES
-                .iter()
-                .position(|size| current == Some((size.height, size.text))),
-        );
+        sizes.show(current.and_then(|(height, text)| nearest_size(height, text)));
         sizes.set_sensitive(ctx.locked(keys::HEIGHT).is_none() && ctx.writable());
     });
     line.upcast()
@@ -720,7 +716,28 @@ fn reason(ctx: &Rc<Ctx>, key: &'static str) -> gtk::Label {
     label
 }
 
-/// The height and the text size in pixels the bar has now, if both are set.
+/// The size of [`SIZES`] a bar `height` pixels high with text of `text` pixels has, or is close
+/// to: the looks have heights of their own. A `height` of 0 fits the bar to its items, so only
+/// the text counts. None for a bar of quite other sizes.
+fn nearest_size(height: i64, text: u32) -> Option<usize> {
+    let away = |size: &Size| {
+        let height = if height == 0 {
+            0
+        } else {
+            size.height.abs_diff(height)
+        };
+        (height, size.text.abs_diff(text))
+    };
+    SIZES
+        .iter()
+        .enumerate()
+        .map(|(index, size)| (index, away(size)))
+        .filter(|(_, (height, text))| *height <= 4 && *text <= 2)
+        .min_by_key(|(_, away)| *away)
+        .map(|(index, _)| index)
+}
+
+/// The height and the text size in pixels the bar has now, if its height is set.
 fn size_of(ctx: &Ctx) -> Option<(i64, u32)> {
     let Some(Value::Integer(height)) = ctx.value(keys::HEIGHT) else {
         return None;
@@ -728,7 +745,7 @@ fn size_of(ctx: &Ctx) -> Option<(i64, u32)> {
     let Some(Value::Text(font)) = ctx.value(keys::FONT) else {
         return None;
     };
-    let size = style::font_size_px(&font)?;
+    let size = style::font_size_px(&font).unwrap_or(f64::from(style::TEXT_SIZE));
     #[expect(
         clippy::cast_possible_truncation,
         clippy::cast_sign_loss,

@@ -263,6 +263,7 @@ fn fill_thumb(ctx: &Ctx, thumb: &Thumb, modules: &Modules, lanes: [&[String]; 3]
         integer(keys::HEIGHT, 30),
     );
     bar.set_margin_top(integer(keys::MARGIN_TOP, 0));
+    bar.set_margin_bottom(integer(keys::MARGIN_BOTTOM, 0));
     bar.set_margin_start(integer(keys::MARGIN_LEFT, 0));
     bar.set_margin_end(integer(keys::MARGIN_RIGHT, 0));
     bar.set_hexpand(true);
@@ -323,11 +324,12 @@ fn thumbnail(preset: &Preset) -> (gtk::Overlay, gtk::Box, gtk::DrawingArea) {
         reason = "small pixel sizes, far below i32::MAX"
     )]
     let scaled = |pixels: i32| (f64::from(pixels) * SCALE).round() as i32;
-    let height = i32::try_from(
-        (preset_integer(preset, keys::HEIGHT, 30) + preset_integer(preset, keys::MARGIN_TOP, 0))
-            .clamp(0, 400),
-    )
-    .unwrap_or(30);
+    let height = [keys::MARGIN_TOP, keys::MARGIN_BOTTOM]
+        .iter()
+        .map(|key| preset_integer(preset, key, 0))
+        .sum::<i64>()
+        + preset_integer(preset, keys::HEIGHT, 30);
+    let height = i32::try_from(height.clamp(0, 400)).unwrap_or(30);
     clip.set_min_content_width(scaled(BAR_WIDTH));
     clip.set_min_content_height(scaled(height));
     clip.set_max_content_height(scaled(height));

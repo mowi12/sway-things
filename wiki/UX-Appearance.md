@@ -191,10 +191,10 @@ ADVANCED your own stylesheet, swaybar's status command, the files Sway Things wr
 - **Size & Position:** position (swaybar only top or bottom); a check button per display (none checked: all); _Show the
   bar_: _Always_ or _While a key is held_ (it lies over the windows then and leaves them the whole screen), with the key
   (_Super_, _Alt_, _Ctrl_, _Shift_), a row shown only then; _Size_, four linked buttons (_Small_, _Medium_, _Large_,
-  _Huge_) that set the height and the text size together; the height (0 fits the items), the space between items,
-  _Reserve space_, the layer with _Blur behind the bar_ below it (on SwayFX, with the bar above floating windows), and
-  the four margins as one row that unfolds. With Waybar a key-held bar needs a bar config of sway's that only a reload
-  reads, so the change counts in the reload banner until sway reloads.
+  _Huge_) that set the height and the text size together, with the closest one selected (_Medium_ for a new bar); the
+  height (0 fits the items), the space between items, _Reserve space_, the layer with _Blur behind the bar_ below it (on
+  SwayFX, with the bar above floating windows), and the four margins as one row that unfolds. With Waybar a key-held bar
+  needs a bar config of sway's that only a reload reads, so the change counts in the reload banner until sway reloads.
 - **Items:** three lanes, _Start_, _Center_ and _End_, side by side as on the bar: Start on the left, on the right in a
   right-to-left language, where Waybar mirrors the bar too (GTK does it for both), and at the top of a vertical bar. A
   row has the item's icon and name, what it shows (or why it can't work here, with a warning icon) and a ⋯ menu:

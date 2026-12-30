@@ -50,7 +50,7 @@ const RELOADING: Msg = msg!("Reloading…");
 const RELOAD_SWAY: Msg = msg!("Reload Sway");
 
 /// What the box shows besides the settings, read off the main context when it updates.
-#[derive(Default)]
+#[derive(Debug, Default)]
 struct Reads {
     /// The waybars that run.
     running: Vec<process::Waybar>,
@@ -155,11 +155,27 @@ pub struct Status {
     turn: Rc<Cell<u64>>,
     /// What the newest read found.
     reads: Rc<RefCell<Reads>>,
+    /// What the box was filled from, so it is filled again only where that changes: the button
+    /// with the focus would go otherwise, and the page scroll to the next one.
+    filled: Rc<RefCell<String>>,
 }
 
 impl std::fmt::Debug for Status {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         formatter.debug_struct("Status").finish_non_exhaustive()
+    }
+}
+
+/// The bar program set up now.
+fn backend(model: &Model) -> Backend {
+    match sway_things_core::registry::Registry::builtin()
+        .get(keys::BACKEND)
+        .and_then(|setting| model.view(setting, None))
+        .map(|view| view.value)
+    {
+        Some(Value::Choice(id)) if id == "waybar" => Backend::Waybar,
+        Some(Value::Choice(id)) if id == "swaybar" => Backend::Swaybar,
+        _ => Backend::None,
     }
 }
 
@@ -179,6 +195,7 @@ impl Status {
             sway_reload: Rc::new(Cell::new(Reload::Idle)),
             turn: Rc::new(Cell::new(0)),
             reads: Rc::new(RefCell::new(Reads::default())),
+            filled: Rc::new(RefCell::new(String::new())),
         };
         let shown = status.clone();
         super::follow(
@@ -280,6 +297,18 @@ impl Status {
 
     /// Shows how the bar runs as the newest read found, and tells the state in one line.
     fn show(&self, model: &Model) {
+        let reloads = [&self.waybar_reload, &self.sway_reload]
+            .map(|reload| (reload.get() == Reload::Running, reload.get().just_done()));
+        let key = format!(
+            "{:?}{reloads:?}{:?}{:?}{:?}",
+            self.reads.borrow(),
+            backend(model),
+            model.status().is_some_and(|status| status.is_active()),
+            model.bar().waybar_files(),
+        );
+        if self.filled.replace(key.clone()) == key {
+            return;
+        }
         let (state, missing) = self.fill(model);
         let warned = self.attention.get();
         if let Some(tell) = self.told.borrow().as_ref() {
@@ -296,15 +325,7 @@ impl Status {
         while let Some(child) = self.lines.first_child() {
             self.lines.remove(&child);
         }
-        let backend = match sway_things_core::registry::Registry::builtin()
-            .get(keys::BACKEND)
-            .and_then(|setting| model.view(setting, None))
-            .map(|view| view.value)
-        {
-            Some(Value::Choice(id)) if id == "waybar" => Backend::Waybar,
-            Some(Value::Choice(id)) if id == "swaybar" => Backend::Swaybar,
-            _ => Backend::None,
-        };
+        let backend = backend(model);
         let (Some(_), Some(files)) = (model.status(), model.bar().waybar_files()) else {
             return (String::new(), false);
         };
