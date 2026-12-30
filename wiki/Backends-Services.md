@@ -150,24 +150,26 @@ relies on panics unwinding, as in every profile of the workspace: built with `pa
 the app. `changes()` holds at most one tick, which is all a tick says, so a holder that never reads it (the CLI's
 doctor) builds up no backlog. `NOFAIL` isn't used, since it only waits for the first connection. The actions set the
 default output and input (the streams that follow the default move along by themselves, on PipeWire and on PulseAudio
-since 15.0; moving them would pin them), volume (scaled on the loudest channel, so the balance stays), mute and port of
-a device, volume and mute of a stream, and the profile of a card. `Meter` measures an input's level with a recording
-stream (one float channel at 8 kHz) and keeps only how far the samples swing, 25 times a second, in decibels from -50
-to 0. The server's own peaks (`PA_STREAM_PEAK_DETECT`) would count the constant offset some digital microphones have, so
-silence would look loud. It keeps the input awake while it runs: on PipeWire, a stream with
-`PA_STREAM_DONT_INHIBIT_AUTO_SUSPEND` is passive and gets nothing from an input no app records from. The stream has the
-property `stream.monitor = true`, and WirePlumber's Bluetooth autoswitch (`bluetooth.autoswitch-to-headset-profile`)
-ignores such streams, so the meter doesn't switch a headset from A2DP to HSP/HFP by itself. A headset in A2DP has no
-microphone: WirePlumber offers a silent input for it (`bluez5.loopback = true`), which `Snapshot::is_asleep` tells from
-the profile of its card. `Meter::wake` leaves the property out and records like an app, so the headset switches until
-the meter is dropped, and WirePlumber switches it back a moment later. Privacy indicators that list the streams
-recording from a microphone, such as waybar's privacy module, may show the microphone in use while the meter runs, which
-is true: it reads the microphone, only while the page is on screen. The stream and its read callback (on libpulse's
-thread) share an `Rc<RefCell<…>>`, sound only because every touch happens with the main loop's lock held. A stream that
-is dropped while the server still makes it can't be ended yet and would go on recording, so `Sound::give_up` keeps it
-until it is there. The volume of alert sounds is left out: `libpulse-binding`'s stream-restore write hands libpulse a
-Rust array where it expects C structs, and a fix would need unsafe code. The page shows volumes up to 100 %, or 150 %
-with `app.sound_above_100`; `delegate` starts pwvucontrol, else pavucontrol, for the rest.
+since 15.0; moving them would pin them; `Sound::learn` then waits until the connection reports the new default, and
+after a second without it makes a new connection, since WirePlumber may leave out those that are there), volume (scaled
+on the loudest channel, so the balance stays), mute and port of a device, volume and mute of a stream, and the profile
+of a card. `Meter` measures an input's level with a recording stream (one float channel at 8 kHz) and keeps only how far
+the samples swing, 25 times a second, in decibels from -50 to 0. The server's own peaks (`PA_STREAM_PEAK_DETECT`) would
+count the constant offset some digital microphones have, so silence would look loud. It keeps the input awake while it
+runs: on PipeWire, a stream with `PA_STREAM_DONT_INHIBIT_AUTO_SUSPEND` is passive and gets nothing from an input no app
+records from. The stream has the property `stream.monitor = true`, and WirePlumber's Bluetooth autoswitch
+(`bluetooth.autoswitch-to-headset-profile`) ignores such streams, so the meter doesn't switch a headset from A2DP to
+HSP/HFP by itself. A headset in A2DP has no microphone: WirePlumber offers a silent input for it
+(`bluez5.loopback = true`), which `Snapshot::is_asleep` tells from the profile of its card. `Meter::wake` leaves the
+property out and records like an app, so the headset switches until the meter is dropped, and WirePlumber switches it
+back a moment later. Privacy indicators that list the streams recording from a microphone, such as waybar's privacy
+module, may show the microphone in use while the meter runs, which is true: it reads the microphone, only while the page
+is on screen. The stream and its read callback (on libpulse's thread) share an `Rc<RefCell<…>>`, sound only because
+every touch happens with the main loop's lock held. A stream that is dropped while the server still makes it can't be
+ended yet and would go on recording, so `Sound::give_up` keeps it until it is there. The volume of alert sounds is left
+out: `libpulse-binding`'s stream-restore write hands libpulse a Rust array where it expects C structs, and a fix would
+need unsafe code. The page shows volumes up to 100 %, or 150 % with `app.sound_above_100`; `delegate` starts
+pwvucontrol, else pavucontrol, for the rest.
 
 ## Printers
 
