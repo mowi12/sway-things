@@ -102,7 +102,7 @@ const MAKO_NOTIFICATIONS: Template = Template {
     script: Some(NOTIFICATIONS),
     menu: None,
     module: r#"{"exec": "$SCRIPT mako", "return-type": "json", "interval": 5, "signal": 8,
-        "format": "{icon}{}", "format-icons": {"default": "🔔", "dnd-notification": "🔕",
+        "format": "{icon}{text}", "format-icons": {"default": "🔔", "dnd-notification": "🔕",
         "dnd-none": "🔕"}, "on-click": "$SCRIPT toggle"}"#,
     name: None,
     parts: &[],
@@ -257,7 +257,7 @@ pub const TEMPLATES: &[Template] = &[
         script: Some(NOTIFICATIONS),
         menu: None,
         module: r#"{"exec": "$SCRIPT swaync", "return-type": "json", "escape": true,
-            "format": "{icon}{}", "format-icons": {"default": "🔔", "dnd-notification": "🔕",
+            "format": "{icon}{text}", "format-icons": {"default": "🔔", "dnd-notification": "🔕",
             "dnd-none": "🔕", "inhibited-notification": "🔕", "inhibited-none": "🔕",
             "dnd-inhibited-notification": "🔕", "dnd-inhibited-none": "🔕"},
             "on-click": "$PANEL", "on-click-right": "swaync-client -d -sw"}"#,
@@ -705,6 +705,32 @@ pub fn find(id: &str) -> Option<&'static Template> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn formats_name_all_their_values_or_none() {
+        // Waybar can't fill in a format with both and shows only the text of the module then.
+        let mixes = |format: &str| {
+            let starts = |named: bool| {
+                format.match_indices('{').any(|(start, _)| {
+                    format[start + 1..].starts_with(|char: char| char.is_alphabetic()) == named
+                })
+            };
+            starts(true) && starts(false)
+        };
+        assert!(mixes("{icon}{}") && mixes("{:%H} {icon}") && !mixes("{icon} {text}"));
+        let files = WaybarFiles {
+            dir: PathBuf::from("/x"),
+        };
+        for template in TEMPLATES.iter().chain([&MAKO_NOTIFICATIONS]) {
+            for (name, definition) in template.definitions(&files, "") {
+                for (key, value) in &definition {
+                    if let Some(format) = value.as_str().filter(|_| key.starts_with("format")) {
+                        assert!(!mixes(format), "{name}: {key}: {format}");
+                    }
+                }
+            }
+        }
+    }
 
     #[test]
     fn templates_are_complete() {
