@@ -141,11 +141,8 @@ ADVANCED your own stylesheet, swaybar's status command, the files Sway Things wr
 - **Bar program:** one card: _Bar program: Waybar_ (or swaybar, or _No bar is set up here_), its state in one line
   (_Runs with these settings_, _Not running. It starts with sway._, _Not installed_ with the command that installs it,
   in bold when it needs the user), _Change…_ (_Set Up a Bar…_ while none is), and _Details_ with how the bar runs, which
-  open by themselves once when a line of the user's needs a change. The dialog offers _Waybar_ (with _Installed: Waybar
-  0.16.0_ or _Not installed_), _swaybar_ and _None: keep your own bar_, each with what it can do, and before a switch
-  says what stays and what the other program can't show (_Not shown by swaybar: Network, Volume and 12 more items,
-  islands, …_). Nothing is dropped: every setting stays saved, and switching back brings it all back. The default stays
-  _None_, so the user's own bar is never replaced unasked. The details say how the bar runs, in plain sentences: who
+  open by themselves once when a line of the user's needs a change. This button is the only way to set up a bar, to
+  change its program and to go back (see _Setting up a bar_). The details say how the bar runs, in plain sentences: who
   starts Waybar. Without a line of the user's, Sway Things starts it with its own files when sway starts, and right away
   the first time. If the user's sway config starts Waybar (an `exec` line, or `swaybar_command waybar` in a `bar` block
   that can't be taken over), the card says the user makes the change themselves, in numbered steps: a command for a
@@ -165,29 +162,36 @@ ADVANCED your own stylesheet, swaybar's status command, the files Sway Things wr
   a line once it ran. And what went wrong when it was last started. A `bar` block of the user's that starts swaybar next
   to ours is a warning with its line. If Waybar isn't installed, the state line says so, with the command that installs
   it.
-- **Your own bar:** where the user's sway config starts their bar in a `bar { … }` block before our include, the card
-  says _Your bar is your own Waybar, started by your sway config. Sway Things can show its bar instead. Your config and
-  your own Waybar config stay as they are, and you can switch back at any time._ with _Use Sway Things' Bar_ (the
-  suggested button then). It stores the IDs of their bars, reloads sway, which shows Sway Things' Waybar as their first
-  bar and nothing for the others. The banner says _Starting Sway Things' bar…_ until it runs, then asks _Keep this bar?
-  Switching back in 15 s_ (15 s from when it shows) with _Keep_ and _Switch Back_. Without _Keep_ it switches back by
-  itself; if Sway Things' Waybar ends, ends right after it started, or doesn't run 6 s after the reload, it switches
-  back at once and says why (_Sway Things' Waybar ended right after it started._, _… didn't start. Is waybar
-  installed?_), with what Waybar wrote under _What Waybar said_. Where waybar's systemd service runs the bar, Sway
-  Things' Waybar gives way to it: the page says so (_Switched back to your own bar, because waybar's systemd service
-  runs the bar_) with the commands that turn the service off and on again. While Sway Things' bar shows, _Switch Back to
-  My Own Bar_ is always there: it removes our lines and reloads, so their bar comes back exactly as before (_Your own
-  bar is back, exactly as your sway config sets it._). No editing of the config is needed; the numbered steps above
-  remain only for what can't be taken over (an `exec` line, a script, a unit, a block after our include).
+- **Setting up a bar:** one dialog, _Set Up a Bar_. It offers _Waybar_ (with _Installed: Waybar 0.16.0_ or _Not
+  installed_ and the command that installs it) and _swaybar_, each with what it can do, and _Your own bar_ while one is
+  set up here. _Waybar_ is suggested while none is. Below it, for Waybar, _Start with_: _The bar set up here_ (first
+  where there is one), _A new bar_ and _Your Waybar config_ (where the user has one, with its path). A new bar has the
+  look _Simple_: the workspaces and the binding mode, the date and time in the center, then volume, network, battery and
+  tray in one group and the notifications and the power menu in another. What can't work on this computer is left out.
+  _Your Waybar config_ copies where that bar stands, the items with all their options and the stylesheet, with no look
+  of ours under it. What couldn't be taken over is listed in the card. A line at the bottom says what the choice does:
+  what swaybar won't show (_Not shown by swaybar: Network, Volume and 12 more items, islands, …_), that a new bar
+  replaces the one set up here, or that the user's own bar gives way. Every other setting stays saved, and Ctrl+Z takes
+  a change back. The default stays the user's own bar, which is never replaced unasked. While none is set up here, the
+  preview, the items and the looks show the new bar the user would start with.
+- **In place of the user's own bar:** where the user's sway config starts their bar in a `bar { … }` block before our
+  include, confirming the dialog stores the IDs of their bars and reloads sway, which shows Sway Things' Waybar as their
+  first bar and nothing for the others. The banner at the top of the window, the one risky settings use, says _Starting
+  the new bar…_ until it runs, then asks _Keep this bar? Reverting in 15 s_ with _Keep_ and _Revert_. It stays while the
+  user looks at another page, and closing the window reverts first. The card says _Shows now. Keep it at the top of the
+  window._ meanwhile, and nothing about what starts Waybar. Without _Keep_ everything of the bar is as it was before. If
+  Sway Things' Waybar ends, ends right after it started, or doesn't run 6 s after the reload, it goes back at once, and
+  the card says why (_Your own bar is back, because Sway Things' Waybar ended_, _… didn't start. Is waybar installed?_),
+  with what Waybar wrote under _What Waybar said_. Where waybar's systemd service runs the bar, Sway Things' Waybar
+  gives way to it: the card says so, with the commands that turn the service off and on again. _Your own bar_ in the
+  dialog removes our lines later and reloads, so their bar comes back exactly as before. No editing of the config is
+  needed; the numbered steps above remain only for what can't be taken over (an `exec` line, a script, a unit, a block
+  after our include).
 - **The user's files stay theirs** (hard rule 1): the takeover, the handover, the import and the preview of the user's
   stylesheet only read the user's sway config, Waybar config, stylesheet and scripts (and anything under a dotfiles
   folder they link to); they never write, move, rename or touch them. Sway Things writes only its own files:
   `75-bar.conf`, its Waybar files, the launcher's log and its settings. Where a change in the user's own file is the
   only way, the page gives the command and the user runs it.
-- **Import as Starting Point…**: shown while the user has a Waybar config of their own. It asks first, then the bar set
-  up here becomes the user's (where it stands, the items, every item with all its options, the user's stylesheet read
-  after ours with no look of ours under it), and says in a dialog what couldn't be taken over. The user's files are only
-  read.
 - **Size & Position:** position (swaybar only top or bottom); a check button per display (none checked: all); _Show the
   bar_: _Always_ or _While a key is held_ (it lies over the windows then and leaves them the whole screen), with the key
   (_Super_, _Alt_, _Ctrl_, _Shift_), a row shown only then; _Size_, four linked buttons (_Small_, _Medium_, _Large_,

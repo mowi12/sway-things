@@ -3,10 +3,10 @@
 
 //! How the bar runs, below the bar program: whether waybar is installed and runs our files,
 //! what starts it and the line to change there (with a copy button), a bar of the user's own
-//! config next to ours, and the import of the user's waybar config.
+//! config next to ours.
 //!
 //! What runs is read from `/proc` when the model changes and every three seconds while the page
-//! is shown, so a waybar that starts or ends shows soon; the user's sway config and waybar config,
+//! is shown, so a waybar that starts or ends shows soon; the user's sway config,
 //! `PATH` and the bar's state file are read with it, off the main context ([`Reads`]). Lines of the
 //! user's config, paths and names are data: they go into labels as plain text.
 
@@ -16,32 +16,15 @@ use std::time::{Duration, Instant};
 
 use gtk::glib;
 use gtk::prelude::*;
-use sway_things_core::bar::import::{self, Found};
 use sway_things_core::bar::process::{self, Edit, Handover, Starter, TakesEffect};
 use sway_things_core::bar::{Backend, WaybarFiles, tilde};
 use sway_things_core::registry::{Value, bar as keys};
 
 use crate::i18n::{Msg, Rich, msg, tr, tr_rich, trf, trf_rich};
-use crate::model::Model;
-use crate::widgets::dialog::{confirm, tell, window_of};
+use crate::model::{BarTrial, Model};
 use crate::widgets::{CopyBlock, CopyKind, install, message};
-use sway_things_ui::ask::Weight;
 
 // Messages used inside `glib::clone!` blocks, which xgettext can't look into.
-/// The title of the import's question.
-const IMPORT_QUESTION: Msg = msg!("Use your waybar config as the starting point?");
-/// What the import does, in its question.
-const IMPORT_DETAIL: Msg = msg!(
-    "The bar set up here is replaced by the one in {file}: where it stands, its modules and \
-     their options. Your file stays as it is, and your stylesheet is read after the one of Sway \
-     Things."
-);
-/// The buttons of the question.
-/// The button that imports.
-const IMPORT: Msg = msg!("Import");
-/// The heading of what the import couldn't take over.
-const IMPORT_NOTES: Msg = msg!("Imported, with notes");
-
 /// _Reload waybar_ and _Reload Sway_, and what is said while and after they run.
 const RELOAD_WAYBAR: Msg = msg!("Reload waybar");
 /// While waybar reads its config again.
@@ -54,8 +37,6 @@ const RELOAD_SWAY: Msg = msg!("Reload Sway");
 struct Reads {
     /// The waybars that run.
     running: Vec<process::Waybar>,
-    /// The user's own waybar config, if there is one.
-    found: Option<Found>,
     /// Whether waybar is installed.
     installed: bool,
     /// The bar blocks of the user's sway config that start a swaybar next to ours.
@@ -78,7 +59,7 @@ impl Reads {
     ///
     /// # Blocking
     ///
-    /// Reads `/proc`, the user's sway config files and waybar config, `PATH` and the bar's state
+    /// Reads `/proc`, the user's sway config files, `PATH` and the bar's state
     /// file, and asks systemd about waybar's unit.
     fn read(
         config: Option<&sway_things_core::sway_config::SwayConfig>,
@@ -86,7 +67,6 @@ impl Reads {
         files: Option<&WaybarFiles>,
     ) -> Self {
         let running = process::running();
-        let found = files.and_then(|files| import::find_on_disk(&files.dir));
         let mut reads = Self {
             installed: process::installed(),
             problem: process::last_problem(),
@@ -106,7 +86,6 @@ impl Reads {
             }
         }
         reads.running = running;
-        reads.found = found;
         reads
     }
 }
@@ -300,7 +279,8 @@ impl Status {
         let reloads = [&self.waybar_reload, &self.sway_reload]
             .map(|reload| (reload.get() == Reload::Running, reload.get().just_done()));
         let key = format!(
-            "{:?}{reloads:?}{:?}{:?}{:?}",
+            "{:?}|{:?}{reloads:?}{:?}{:?}{:?}",
+            model.bar().trial(),
             self.reads.borrow(),
             backend(model),
             model.status().is_some_and(|status| status.is_active()),
@@ -320,7 +300,6 @@ impl Status {
     fn fill(&self, model: &Model) -> (String, bool) {
         let reads = Rc::clone(&self.reads);
         let reads = reads.borrow();
-        let found = reads.found.as_ref();
         self.attention.set(false);
         while let Some(child) = self.lines.first_child() {
             self.lines.remove(&child);
@@ -344,10 +323,7 @@ impl Status {
             }
         }
         match backend {
-            Backend::None => {
-                self.none(model, found);
-                (tr(msg!("Your own bar stays as it is")).to_owned(), false)
-            }
+            Backend::None => (tr(msg!("Your own bar stays as it is")).to_owned(), false),
             Backend::Swaybar if self.attention.get() => (
                 tr(msg!(
                     "Another swaybar of your config shows next to it. See “Details”."
@@ -368,18 +344,21 @@ impl Status {
                     false,
                 )
             }
-            Backend::Waybar => self.waybar(model, &files, &reads),
+            Backend::Waybar => match model.bar().trial() {
+                // What starts waybar changes with the reload: nothing to say about it yet.
+                Some(BarTrial::Starting) => (tr(msg!("Starts now")).to_owned(), false),
+                Some(BarTrial::Running(_)) => (
+                    tr(msg!("Shows now. Keep it at the top of the window.")).to_owned(),
+                    false,
+                ),
+                None => self.waybar(model, &files, &reads),
+            },
         }
     }
 
-    /// While no bar is set up here: what choosing one does, and the import.
-    fn none(&self, model: &Model, found: Option<&Found>) {
-        self.import_line(model, found);
-    }
-
-    /// With waybar: installed, what starts it, whether ours runs, the import and our files.
+    /// With waybar: installed, what starts it, whether ours runs, and our files.
     fn waybar(&self, model: &Model, files: &WaybarFiles, reads: &Reads) -> (String, bool) {
-        let (running, found) = (reads.running.as_slice(), reads.found.as_ref());
+        let running = reads.running.as_slice();
         // The state line says it; the details have nothing to add.
         let missing = !reads.installed;
         let ours = running.iter().any(|waybar| waybar.runs(files));
@@ -430,7 +409,6 @@ impl Status {
         } else if self.waybar_reload.get().just_done() && problem.is_none() {
             self.note_done(tr(msg!("waybar read the config of Sway Things again")));
         }
-        self.import_line(model, found);
         let written = crate::widgets::text::dim(trf_rich(
             msg!("Written to {config} and {style}"),
             &[
@@ -693,9 +671,8 @@ impl Status {
             Starter::SwaybarCommand(_) if takeable => {
                 self.note(
                     tr(msg!(
-                        "Your sway config starts its own Waybar in a bar block. Choose “Use Sway \
-                         Things' Bar” above to show this bar in its place without changing your \
-                         config."
+                        "Your sway config starts its own Waybar in a bar block. Choose “Change…” \
+                         above to show this bar in its place without changing your config."
                     )),
                     true,
                 );
@@ -792,32 +769,6 @@ impl Status {
         }
     }
 
-    /// The user's own waybar config, with _Import as starting point…_, if there is one.
-    fn import_line(&self, model: &Model, found: Option<&Found>) {
-        let Some(found) = found.cloned() else {
-            return;
-        };
-        let line = gtk::Box::new(gtk::Orientation::Horizontal, 12);
-        let label = crate::widgets::text::wrapped(trf_rich(
-            msg!("Your waybar config: {file}"),
-            &[("file", &tilde(&found.config))],
-        ));
-        label.set_hexpand(true);
-        line.append(&label);
-        let button = gtk::Button::with_label(tr(msg!("Import as Starting Point…")));
-        button.set_tooltip_text(Some(tr(msg!(
-            "Reads your config and changes nothing in it"
-        ))));
-        button.set_sensitive(model.status().is_some_and(|status| status.is_active()));
-        button.connect_clicked(glib::clone!(
-            #[weak]
-            model,
-            move |button| ask_import(button, &model, found.clone())
-        ));
-        line.append(&button);
-        self.lines.append(&line);
-    }
-
     /// A line of text; a warning with an icon.
     fn note(&self, text: impl Into<Rich>, warning: bool) {
         if warning {
@@ -849,70 +800,4 @@ impl Status {
     fn copyable(&self, kind: CopyKind, text: &str) {
         self.lines.append(CopyBlock::new(kind, text).widget());
     }
-}
-
-/// Asks before the import, then imports.
-fn ask_import(button: &gtk::Button, model: &Model, found: Found) {
-    confirm(
-        window_of(button).as_ref(),
-        (
-            tr(IMPORT_QUESTION),
-            &trf(IMPORT_DETAIL, &[("file", &tilde(&found.config))]),
-        ),
-        tr(IMPORT),
-        Weight::Plain,
-        glib::clone!(
-            #[weak]
-            model,
-            #[weak]
-            button,
-            move || run_import(&button, &model, &found)
-        ),
-    );
-}
-
-/// Reads the user's config into the settings and the module definitions, off the main loop
-/// (includes may name many files); says what couldn't be taken over, or why nothing could.
-fn run_import(button: &gtk::Button, model: &Model, found: &Found) {
-    let found = found.clone();
-    button.set_sensitive(false);
-    glib::spawn_future_local(glib::clone!(
-        #[weak]
-        model,
-        #[weak]
-        button,
-        async move {
-            let read = gtk::gio::spawn_blocking(move || import::read_on_disk(&found)).await;
-            button.set_sensitive(true);
-            let window = button.root().and_downcast::<gtk::Window>();
-            let imported = match read {
-                Ok(Ok(imported)) => imported,
-                Ok(Err(error)) => {
-                    tell(window.as_ref(), &error.text().translated(), "");
-                    return;
-                }
-                Err(_) => return,
-            };
-            model.set(keys::BACKEND, None, Value::Choice("waybar".to_owned()));
-            for (key, value) in imported.values {
-                model.set(key, None, value);
-            }
-            model.bar().set_modules(imported.modules);
-            if !imported.notes.is_empty() {
-                let notes: Vec<String> = imported
-                    .notes
-                    .iter()
-                    .map(sway_things_core::i18n::Text::translated)
-                    .collect();
-                tell(
-                    window.as_ref(),
-                    tr(IMPORT_NOTES),
-                    &notes.join(
-                        "
-",
-                    ),
-                );
-            }
-        }
-    ));
 }

@@ -12,17 +12,22 @@
 //! page read what is kept, never the files. The model says it changed when a read found
 //! something else than what was kept.
 
+use std::borrow::Cow;
 use std::path::PathBuf;
+use std::rc::Rc;
 use std::time::{Duration, Instant};
 
 use gtk::glib;
 use gtk::prelude::*;
 use gtk::subclass::prelude::*;
+use sway_things_core::bar::fresh::{self, Setup};
 use sway_things_core::bar::icon_fonts::Families;
+use sway_things_core::bar::import::{self, Found};
 use sway_things_core::bar::preview::{PreviewCss, Scoped, UserCss, stylesheet};
 use sway_things_core::bar::style::{self, Desktop, Look};
 use sway_things_core::bar::takeover::{self, Bar};
 use sway_things_core::bar::{Modules, ModulesError, WaybarFiles, process, waybar};
+use sway_things_core::registry::{Value, bar as keys};
 use sway_things_core::state::State;
 use sway_things_core::sway_config::SwayConfig;
 
@@ -41,6 +46,8 @@ pub(super) struct BarReads {
     user_css: Option<UserCss>,
     /// The bars of the user's sway config ([`takeover::bars`]).
     bars: Vec<Bar>,
+    /// The user's own waybar config, if there is one.
+    own_config: Option<Found>,
     /// Whether waybar is installed.
     installed: bool,
     /// The fonts waybar's stylesheet names, which the preview shows too.
@@ -66,6 +73,7 @@ impl BarReads {
             modules: Modules::path_of(state).map(|path| Modules::load(&path)),
             user_css: UserCss::read(state),
             bars: takeover::bars(config, generated),
+            own_config: WaybarFiles::of(state).and_then(|files| import::find_on_disk(&files.dir)),
             installed: process::installed(),
             families: families.unwrap_or_else(Families::read),
         }
@@ -77,6 +85,8 @@ impl BarReads {
 pub(super) struct BarCache {
     /// What was read last.
     read: BarReads,
+    /// The bar the page shows while none is set up.
+    suggested: Option<Rc<Setup>>,
     /// When the fonts were read last; `None` before the first read.
     fonts_read: Option<Instant>,
     /// Whether a read runs now.
@@ -90,7 +100,7 @@ pub(super) struct BarCache {
 /// The bar's part of the model, a handle on it.
 #[derive(Debug, Clone)]
 pub struct BarController {
-    model: Model,
+    pub(super) model: Model,
 }
 
 impl Model {
@@ -215,6 +225,11 @@ impl BarController {
         self.model.imp().bar.borrow().read.bars.clone()
     }
 
+    /// The user's own waybar config as last found.
+    pub fn own_config(&self) -> Option<Found> {
+        self.model.imp().bar.borrow().read.own_config.clone()
+    }
+
     /// Whether waybar was installed when last looked.
     pub fn installed(&self) -> bool {
         self.model.imp().bar.borrow().read.installed
@@ -245,9 +260,10 @@ impl BarController {
         let core = self.model.imp().core.borrow();
         let core = core.as_ref()?;
         let sway = Some(core.status.config());
+        let state = self.shown_state(&core.state);
         Some(match preset {
-            Some(id) => style::preview(&style::with_preset(&core.state, id), sway),
-            None => style::preview(&core.state, sway),
+            Some(id) => style::preview(&style::with_preset(&state, id), sway),
+            None => style::preview(&state, sway),
         })
     }
 
@@ -277,6 +293,7 @@ impl BarController {
     ) -> Option<PreviewCss> {
         let core = self.model.imp().core.borrow();
         let core = core.as_ref()?;
+        let state = self.shown_state(&core.state);
         let cache = self.model.imp().bar.borrow();
         let desktop = Desktop {
             sway: Some(core.status.config()),
@@ -284,22 +301,54 @@ impl BarController {
         };
         Some(match preset {
             Some(id) => stylesheet(
-                &style::with_preset(&core.state, id),
+                &style::with_preset(&state, id),
                 desktop,
                 modules,
                 root,
                 user,
                 scoped,
             ),
-            None => stylesheet(&core.state, desktop, modules, root, user, scoped),
+            None => stylesheet(&state, desktop, modules, root, user, scoped),
         })
+    }
+
+    /// Keeps `setup` as the bar the page shows while none is set up.
+    pub fn suggest(&self, setup: Setup) {
+        self.model.imp().bar.borrow_mut().suggested = Some(Rc::new(setup));
+    }
+
+    /// The bar the page shows while none is set up: the one a user would start with.
+    pub fn suggested(&self) -> Option<Rc<Setup>> {
+        let core = self.model.imp().core.borrow();
+        self.suggested_for(&core.as_ref()?.state)
+    }
+
+    /// The bar suggested where `state` has none.
+    fn suggested_for(&self, state: &State) -> Option<Rc<Setup>> {
+        let cache = self.model.imp().bar.borrow();
+        let suggested = cache.suggested.as_ref()?;
+        let chosen = state.get(keys::BACKEND, None);
+        let none = chosen.is_none_or(|value| *value == Value::Choice("none".to_owned()));
+        let modules = match &cache.read.modules {
+            Some(Ok(modules)) => Some(modules),
+            _ => None,
+        };
+        (none && !fresh::is_set_up(state, modules)).then(|| Rc::clone(suggested))
+    }
+
+    /// `state`, or with the bar suggested where it has none, for the previews.
+    fn shown_state<'a>(&self, state: &'a State) -> Cow<'a, State> {
+        self.suggested_for(state)
+            .map_or(Cow::Borrowed(state), |setup| {
+                Cow::Owned(setup.shown_in(state))
+            })
     }
 
     /// The preset whose values the bar has, if one has them all.
     pub fn preset(&self) -> Option<&'static str> {
         let core = self.model.imp().core.borrow();
         let core = core.as_ref()?;
-        style::current_preset(&core.state, core.compositor.is_swayfx())
+        style::current_preset(&self.shown_state(&core.state), core.compositor.is_swayfx())
     }
 
     /// The files Sway Things writes for waybar, with what it writes to them for the settings now

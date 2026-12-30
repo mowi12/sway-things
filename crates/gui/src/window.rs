@@ -178,6 +178,7 @@ impl Window {
 
         self.build_actions();
         self.build_safety_net(model);
+        crate::widgets::ask_to_keep_bar(self.upcast_ref(), &self.imp().banners.bar, model);
         self.build_reload(model);
         self.build_hooks();
         crate::theme::follow(model);
@@ -747,6 +748,11 @@ impl Window {
     /// The text of the safety-net banner, if it is shown.
     pub fn safety_banner(&self) -> Option<String> {
         text_of(&self.imp().banners.safety)
+    }
+
+    /// The banner that asks whether to keep a new bar.
+    pub fn bar_banner(&self) -> &Message {
+        &self.imp().banners.bar
     }
 
     /// The Keep button of the safety-net banner.

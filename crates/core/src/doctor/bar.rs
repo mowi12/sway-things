@@ -152,7 +152,8 @@ impl<V: Validate> Checkup<'_, V> {
                     )
                     .at(&bar.file, bar.line)
                     .with_hint(msg!(
-                        "“Switch Back” on the Bar page brings yours back, and so does this command:"
+                        "“Your own bar” under “Change…” on the Bar page brings yours back, and so does this \
+                         command:"
                     ))
                     .with_command(back()),
                 ),
@@ -167,8 +168,7 @@ impl<V: Validate> Checkup<'_, V> {
                         .text("id", Text::data(id.clone())),
                     )
                     .with_hint(msg!(
-                        "Choose “Use Sway Things' Bar” on the Bar page again, or switch back with \
-                         this command:"
+                        "Set up the bar on the Bar page again, or switch back with this command:"
                     ))
                     .with_command(back()),
                 ),
@@ -387,7 +387,7 @@ fn other_config_finding(unit: &UnitFile, starter: &Starter, files: &WaybarFiles)
     if let Starter::SwaybarCommand(line) = starter {
         return finding.with_hint(
             Text::new(msg!(
-                "Choose “Use Sway Things' Bar” on the Bar page. It shows the bar of Sway Things in \
+                "Choose “Change…” on the Bar page. It shows the bar of Sway Things in \
              place of the bar block with swaybar_command waybar at {place}, without changing your \
              config."
             ))

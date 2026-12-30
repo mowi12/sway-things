@@ -370,11 +370,12 @@ include.
       Classic Waybar, Glass on SwayFX), style only, marked when in use
 - [x] 🟢 Size (height and text size together), contrast of the text on the background
 - [x] 🟢 Show the bar always or while a key is held (swaybar `mode hide`, waybar over sway's IPC)
-- [x] 🟢 Bar program in one card, a dialog that says what the other program can't show before switching
+- [x] 🟢 Bar program in one card, with one dialog that sets up a bar: the program, what to start with (the bar set up
+      here, a new one, the user's Waybar config), and what the choice does
 - [x] 🟢 A simple bar to start with, with only the items that work on this computer
 - [x] 🟡 Use Sway Things' bar in place of the user's `bar { … }` block without editing their config
-      (`bar <id> swaybar_command sway-things`), kept within 15 s or switched back by itself, and _Switch Back to My Own
-      Bar_
+      (`bar <id> swaybar_command sway-things`), kept within 15 s in the window's banner or switched back by itself, and
+      back to the user's own bar in the same dialog
 - [x] 🟢 One waybar where waybar's systemd service is enabled, also by the distribution: at login it is the bar, and the
       page and `doctor` give the command that turns it off
 - [x] 🟢 The files Sway Things writes for Waybar, read-only, with their paths

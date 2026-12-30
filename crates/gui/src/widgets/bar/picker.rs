@@ -505,7 +505,7 @@ fn choose_main(
 
 /// Copies `template`'s script off the main loop, if it has one; the files of waybar, or `None` if
 /// the script couldn't be copied (said in a dialog).
-async fn install(
+pub(super) async fn install(
     ctx: &Ctx,
     anchor: &gtk::Widget,
     template: &'static Template,

@@ -5,7 +5,7 @@
 //! registry:
 //!
 //! - above the rows: the preview of the bar with a text summary ([`preview`]), which stays in view
-//!   while the page scrolls, and the card of the bar program with how the bar runs ([`backend`], [`status`]);
+//!   while the page scrolls, the card of the bar program with how the bar runs ([`backend`], [`status`]), and the dialog that sets one up ([`setup`]), which the window asks to keep ([`keep`]);
 //! - in place of the item lists' rows: three lanes of items ([`lanes`]), which move by
 //!   dragging, with Alt and the arrow keys or from each item's menu, get items from the picker
 //!   ([`picker`]) and open an item's settings ([`dialog`], [`script`] for a command of the
@@ -21,14 +21,18 @@ mod backend;
 mod dialog;
 mod files;
 mod fonts;
+mod keep;
 mod lanes;
 mod mimic;
+mod outcome;
 mod picker;
 mod presets;
 mod preview;
 mod script;
+mod setup;
 mod status;
-mod takeover;
+
+pub use self::keep::follow as ask_to_keep;
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -36,6 +40,7 @@ use std::rc::Rc;
 use gtk::prelude::*;
 use gtk::{gio, glib};
 use sway_things_core::bar::catalog::Present;
+use sway_things_core::bar::fresh::fresh;
 use sway_things_core::bar::preview::{Scoped, UserCss};
 use sway_things_core::bar::templates;
 use sway_things_core::bar::{Modules, style};
@@ -112,7 +117,7 @@ impl Ctx {
                     // What the parts show of the bar's files is read off the main context, and
                     // again after each change.
                     model.bar().follow();
-                    Rc::new(Self {
+                    let ctx = Rc::new(Self {
                         model: model.clone(),
                         undo: RefCell::new(Vec::new()),
                         anchors: RefCell::new(Vec::new()),
@@ -125,7 +130,9 @@ impl Ctx {
                         present: RefCell::new(Rc::new(Present::default())),
                         daemon: Cell::new(None),
                         when_checked: WhenChecked::default(),
-                    })
+                    });
+                    ctx.suggest();
+                    ctx
                 })
                 .clone()
         })
@@ -136,8 +143,18 @@ impl Ctx {
         &self.model
     }
 
-    /// The value of bar setting `key` in effect.
+    /// The value of bar setting `key` in effect, or that of the bar suggested while none is set up.
     pub(crate) fn value(&self, key: &str) -> Option<Value> {
+        if let Some(suggested) = self.model.bar().suggested()
+            && let Some((_, Some(value))) = suggested.values.iter().find(|(name, _)| *name == key)
+        {
+            return Some(value.clone());
+        }
+        self.set_value(key)
+    }
+
+    /// The value of bar setting `key` in effect, as its row holds it.
+    fn set_value(&self, key: &str) -> Option<Value> {
         let setting = Registry::builtin().get(key)?;
         self.model.view(setting, None).map(|view| view.value)
     }
@@ -227,6 +244,9 @@ impl Ctx {
     /// The module definitions of the bar as last read or stored; none while `bar.jsonc` can't
     /// be read or before it was read.
     pub(crate) fn modules(&self) -> Modules {
+        if let Some(suggested) = self.model.bar().suggested() {
+            return suggested.modules.clone();
+        }
         self.model
             .bar()
             .modules()
@@ -282,11 +302,21 @@ impl Ctx {
             let Some(ctx) = weak.upgrade() else { return };
             ctx.present.replace(Rc::new(present));
             ctx.daemon.set(daemon);
+            ctx.suggest();
             let again: Vec<_> = ctx.when_checked.0.borrow().clone();
             for refresh in again {
                 refresh();
             }
         });
+    }
+
+    /// Has the page show the bar a user would start with while none is set up.
+    fn suggest(&self) {
+        let bar = self.model.bar();
+        if let Some(files) = bar.waybar_files() {
+            let none = Modules::default();
+            bar.suggest(fresh(&self.present(), self.daemon(), &none, &files));
+        }
     }
 
     /// What `cell` of the context keeps, else what `read` reads, kept until the main loop turns
@@ -427,7 +457,8 @@ fn matters(ctx: &Ctx, key: &str) -> bool {
     let Some(needs) = registry.get(key).and_then(Setting::dependency) else {
         return true;
     };
-    let Some(value) = ctx.value(needs.key) else {
+    // As the rows hold it, not as a bar suggested has it.
+    let Some(value) = ctx.set_value(needs.key) else {
         return true;
     };
     let no_bar =

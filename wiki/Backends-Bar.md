@@ -154,9 +154,9 @@ its definition there.
   ended the Waybar sway had just started for it, so the bar vanished and the page switched back. `Starter::TakenOver`
   says so: the hook starts no second waybar and ends none of ours (`process::surplus`), `swaybars` leaves taken bars
   out, and `doctor` names each taken bar, or warns about an ID the config doesn't make before our include. With the
-  backend `none` (the page's _Switch Back_, or `sway-things set bar.backend none` and a reload of sway) the lines go and
-  the user's bar is back. `swaybars` lists the `bar` blocks of the user's config that run swaybar (no `swaybar_command`
-  of another program), which would show next to ours.
+  backend `none` (_Your own bar_ in the page's dialog, or `sway-things set bar.backend none` and a reload of sway) the
+  lines go and the user's bar is back. `swaybars` lists the `bar` blocks of the user's config that run swaybar (no
+  `swaybar_command` of another program), which would show next to ours.
 - **Starting ours** (`process::ensure`, which the hook runs): under a lock in `$XDG_RUNTIME_DIR`
   (`sway-things-waybar.lock`, with a token of its own; one older than 15 s is taken over), so the app's start and a
   reload's `exec_always` never start two. Before the lock, where nothing else starts waybar and none of ours runs, the
