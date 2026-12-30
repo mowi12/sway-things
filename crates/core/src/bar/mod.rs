@@ -24,6 +24,7 @@
 //! `75-bar.conf`, built by the typed command builders.
 
 pub mod catalog;
+pub mod fresh;
 pub mod groups;
 pub mod icon_fonts;
 pub mod import;

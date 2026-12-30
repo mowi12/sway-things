@@ -371,6 +371,7 @@ include.
 - [x] 🟢 Size (height and text size together), contrast of the text on the background
 - [x] 🟢 Show the bar always or while a key is held (swaybar `mode hide`, waybar over sway's IPC)
 - [x] 🟢 Bar program in one card, a dialog that says what the other program can't show before switching
+- [x] 🟢 A simple bar to start with, with only the items that work on this computer
 - [x] 🟡 Use Sway Things' bar in place of the user's `bar { … }` block without editing their config
       (`bar <id> swaybar_command sway-things`), kept within 15 s or switched back by itself, and _Switch Back to My Own
       Bar_

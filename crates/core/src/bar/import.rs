@@ -8,7 +8,8 @@
 //! `$WAYBAR_CONFIG_DIR`, `$XDG_CONFIG_HOME/waybar`, `~/.config/waybar`, `~/waybar`; the
 //! system's default config isn't the user's), and read as waybar reads it: JSON with comments, and `include`s merged so
 //! that the first definition of a key wins, objects merged key by key (`Config::mergeConfig` in
-//! waybar 0.16). A config with several bars gives its first one. Include paths are expanded like
+//! waybar 0.16). A config with several bars gives its first one, on every display
+//! rather than only on its own. Include paths are expanded like
 //! `wordexp` without a shell, relative to the including file, then in waybar's directories; one
 //! that needs a shell is left out and noted.
 //!
@@ -237,21 +238,25 @@ impl Reader<'_> {
             Json::Object(bar) => bar,
             Json::Array(bars) => {
                 let count = bars.len();
+                let mut first = bars
+                    .into_iter()
+                    .find_map(|bar| match bar {
+                        Json::Object(bar) => Some(bar),
+                        _ => None,
+                    })
+                    .unwrap_or_default();
                 if count > 1 && depth == 0 {
+                    // It would leave the displays of the others without a bar.
+                    first.remove("output");
                     self.notes.push(
                         Text::new(msg!(
-                            "The config has {count} bars, and the first one is taken over"
+                            "The config has {count} bars. The first one is taken over and shows \
+                             on every display."
                         ))
                         .arg("count", count),
                     );
                 }
-                match bars.into_iter().find_map(|bar| match bar {
-                    Json::Object(bar) => Some(bar),
-                    _ => None,
-                }) {
-                    Some(bar) => bar,
-                    None => Map::new(),
-                }
+                first
             }
             _ => {
                 return Err(ImportError::Broken(
@@ -660,12 +665,11 @@ mod tests {
 
     #[test]
     fn several_bars_give_the_first_and_includes_that_need_a_shell_are_noted() {
-        let files = MemoryFiles::new()
-            .var("HOME", "/home/u")
-            .file(
-                "/home/u/.config/waybar/config",
-                r#"[{"position": "bottom", "include": "$(evil)", "margin": "1 2"}, {"position": "top"}]"#,
-            );
+        let files = MemoryFiles::new().var("HOME", "/home/u").file(
+            "/home/u/.config/waybar/config",
+            r#"[{"position": "bottom", "output": "DP-1", "include": "$(evil)", "margin": "1 2"},
+                    {"position": "top", "output": "DP-2"}]"#,
+        );
         let found = find(&files, Path::new("/nowhere")).unwrap();
         let imported = read(&found, &files).unwrap();
         assert_eq!(
@@ -675,6 +679,8 @@ mod tests {
         assert_eq!(value(&imported, keys::MARGIN_RIGHT), Value::Integer(2));
         assert_eq!(value(&imported, keys::MARGIN_BOTTOM), Value::Integer(1));
         assert_eq!(imported.notes.len(), 2, "{:?}", imported.notes);
+        // The one bar shows on every display, not only on that of the first.
+        assert_eq!(value(&imported, keys::OUTPUTS), Value::List(Vec::new()));
         assert!(
             !imported
                 .values

@@ -489,7 +489,7 @@ pub fn with_preset(state: &State, id: &str) -> State {
 
 /// Drops the result of a change to the copy of the state a preview is made from: it is in
 /// memory only, and the values a preset holds are checked by the tests.
-fn in_preview<E>(result: Result<(), E>) {
+pub(super) fn in_preview<E>(result: Result<(), E>) {
     drop(result);
 }
 

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-30 00:26+0100\n"
+"POT-Creation-Date: 2026-12-30 09:29+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1347,7 +1347,9 @@ msgstr ""
 
 #: crates/core/src/bar/import.rs
 #, rust-format
-msgid "The config has {count} bars, and the first one is taken over"
+msgid ""
+"The config has {count} bars. The first one is taken over and shows on every "
+"display."
 msgstr ""
 
 #: crates/core/src/bar/import.rs crates/core/src/bar/modules.rs
