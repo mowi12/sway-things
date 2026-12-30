@@ -191,15 +191,17 @@ would be another placement, which sway then keeps. It waits while kanshi runs, a
 start or reload, also while none runs but kanshi's config includes ours: many sway configs start kanshi again at every
 start and reload (`pkill kanshi; sleep 0.2; exec kanshi`), and in that moment no kanshi is there to see. Until kanshi is
 there, displays that stand still don't count as set up; one that never starts delays the placement by the four seconds.
-After placing, `showing_own` has each display show a workspace of its own: sway gives a display whose workspace moved
-away the next free number, which may be another display's, and that number would then lead there; a display with none of
-its own (all on one display) shows the first number after the placed ones. A click or drag on the map sends one move
-(`Applier::fix_placement`): it is made on the placement as it is then, so fast moves all count, remembered for the
-combination, and makes the rule fixed, so the workspaces are placed once. To take that back, `workspaces::Chosen` notes
-the rule and the placement of the combination before: `Session::restore_fixed` puts back the placement, then the rule
-changes like any other setting. The settings apply after a reload (`Apply::Reload`, which a setting without a sway
-directive honors with `Effect::AfterReload`, and so does a move on the map): sway keeps a session's declarations in
-order, so open workspaces move at once, but one closed and opened again goes to its old display until sway reloads.
+The hook reads the settings and the remembered placement again after the wait: one that changed meanwhile was applied
+already, and what stood before would undo it. After placing, `showing_own` has each display show a workspace of its own:
+sway gives a display whose workspace moved away the next free number, which may be another display's, and that number
+would then lead there; a display with none of its own (all on one display) shows the first number after the placed ones.
+A click or drag on the map sends one move (`Applier::fix_placement`): it is made on the placement as it is then, so fast
+moves all count, remembered for the combination, and makes the rule fixed, so the workspaces are placed once. To take
+that back, `workspaces::Chosen` notes the rule and the placement of the combination before: `Session::restore_fixed`
+puts back the placement, then the rule changes like any other setting. The settings apply after a reload
+(`Apply::Reload`, which a setting without a sway directive honors with `Effect::AfterReload`, and so does a move on the
+map): sway keeps a session's declarations in order, so open workspaces move at once, but one closed and opened again
+goes to its old display until sway reloads.
 
 The same goes for other displays in the same session, where nobody asks for a reload: at a dock, or at login where they
 appear one after the other. The hook notes what sway was told in `$XDG_RUNTIME_DIR/sway-things-workspace-displays`
