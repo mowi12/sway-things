@@ -254,6 +254,13 @@ impl BarController {
         self.model.queue(Op::Session(SessionOp::ReloadBar));
     }
 
+    /// The families for texts of the app that show icons of the bar: the interface font, then
+    /// the installed icon font, as a CSS `font-family`; `None` without an icon font.
+    pub fn icon_families(&self) -> Option<String> {
+        let families = self.model.imp().bar.borrow().read.families.after("");
+        (!families.is_empty()).then(|| style::css_font_family(&families))
+    }
+
     /// What the bar the settings set up looks like, for the preview on the Bar page; with
     /// `preset`, what it would look like with that preset.
     pub fn look(&self, preset: Option<&str>) -> Option<Look> {

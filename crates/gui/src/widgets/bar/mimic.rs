@@ -130,12 +130,15 @@ pub(super) fn reset(root: &str) -> String {
     format!(".{root}, .{root} * {{ all: unset; }}\n")
 }
 
-/// The rule after it: the item with the keyboard focus is outlined.
+/// The rule after it: the item with the keyboard focus, and the one whose row is under the
+/// pointer, are outlined in the color of the bar's text, inside their place, since the bar ends
+/// right above and below it.
 pub(super) fn focus_ring(root: &str) -> String {
     format!(
-        ".{root} widget:focus-visible {{ outline: 2px solid alpha(white, 0.9); \
-         outline-offset: -2px; }}\n.{root} widget.{marked} {{ outline: 2px dashed alpha(white, 0.9); \
-         outline-offset: 1px; border-radius: 999px; }}\n",
+        ".{root} widget:focus-visible {{ outline: 2px solid currentColor; \
+         outline-offset: -2px; border-radius: 12px; }}\n\
+         .{root} widget.{marked} {{ outline: 2px solid currentColor; \
+         outline-offset: -2px; border-radius: 12px; }}\n",
         marked = super::MARKED
     )
 }

@@ -114,14 +114,15 @@ ADVANCED your own stylesheet, swaybar's status command, the files Sway Things wr
   needs SwayFX.
 - **Preview** at the top, which stays in view while the page scrolls below it, so every change is seen where it is made
   (a vertical bar, whose preview is high, scrolls along): the bar as Waybar draws it, at its real size, with sample
-  values (the clock shows the date and time now, the battery 76 %) and the icons Waybar picks for them (two apps stand
-  for the tray, with signs no other item has), over a slice of the top (or bottom) of the wallpaper the Wallpaper page
-  sets (a dark stand-in where none is known; never a screenshot); a vertical bar for left and right. It is drawn with
-  the same stylesheet Waybar gets: the look's rules and the user's own stylesheet, on widgets with Waybar's names and
-  classes (`window#waybar`, `.modules-left`, `#workspaces button.focused`, `#clock.date`, `#custom-media`, a group as
-  `#net`), so the user's pills, colors and fonts show as on the screen. The user's stylesheet only ever reaches the
-  preview: `@import`, animations and remote pictures are left out, and what GTK 4 can't read is skipped. A group shows
-  its members in one pill, a drawer its first one with the others in a closed revealer, which opens while the pointer is
+  values (the clock shows the date and time now, with English names of days and months unless its format asks for those
+  of the language, as in Waybar; the battery 76 %) and the icons Waybar picks for them (two apps stand for the tray,
+  with signs no other item has), over a slice of the top (or bottom) of the wallpaper the Wallpaper page sets (a dark
+  stand-in where none is known; never a screenshot); a vertical bar for left and right. It is drawn with the same
+  stylesheet Waybar gets: the look's rules and the user's own stylesheet, on widgets with Waybar's names and classes
+  (`window#waybar`, `.modules-left`, `#workspaces button.focused`, `#clock.date`, `#custom-media`, a group as `#net`),
+  so the user's pills, colors and fonts show as on the screen. The user's stylesheet only ever reaches the preview:
+  `@import`, animations and remote pictures are left out, and what GTK 4 can't read is skipped. A group shows its
+  members in one pill, a drawer its first one with the others in a closed revealer, which opens while the pointer is
   over it, as in Waybar. A script of the user's never runs here: its item shows its format with its name for the output
   (`♪ media`), or its name. Items that only show while something happens (the binding mode, the privacy dots) aren't
   drawn, nor is an item that can't work here (no battery; its lane row says why). Where an icon font's glyph has no
@@ -226,10 +227,11 @@ ADVANCED your own stylesheet, swaybar's status command, the files Sway Things wr
   an item and never into another group. In a lane too narrow for the header, the number of items and the ⋯ menu are
   below the name, and a name that is still too long is shortened, whole in its tooltip and for a screen reader. A screen
   reader hears _Battery moved into group Audio, 3 of 3_, and a member row is _Battery, in group Audio, 3 of 3_. Pointing
-  at a group card, or the focus in it, marks its pill in the preview with a dashed outline and opens its drawer there;
-  the preview opens a drawer under the pointer too, and a click on a group's pill opens its settings: its items, _Show
-  the others only on hover_, where they slide out, the slide time and _Open on a click instead of on hover_. Ungrouping
-  puts the items back where the group was; removing a group's last item removes the group.
+  at a group card, or the focus in it, marks its pill in the preview with an outline in the color of the bar's text and
+  opens its drawer there; the preview opens a drawer under the pointer too, and a click on a group's pill opens its
+  settings: its items, _Show the others only on hover_, where they slide out, the slide time and _Open on a click
+  instead of on hover_. Ungrouping puts the items back where the group was; removing a group's last item removes the
+  group.
 - **Folding:** a long bar folds so its lanes fit on a screen. A lane's heading (_Start_, its number of items, a chevron)
   folds the lane; a chevron at the start of a group's header folds the group to that header line, which still says its
   name, how many items it holds and whether it is a drawer. On a group's card ← folds and → unfolds (mirrored from right

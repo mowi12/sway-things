@@ -244,16 +244,76 @@ fn part_title(name: &str) -> Option<String> {
     Some(trf(title, &[("agent", &agent)]))
 }
 
-/// Formats the time now, in the language's words.
+/// Formats the time now as waybar's clock does: with English days and months, or after an `L`
+/// in the words of the language.
 pub(crate) fn now() -> impl Fn(&str) -> String {
     let now = glib::DateTime::now_local();
     move |format| {
+        let Ok(now) = &now else {
+            return format.to_owned();
+        };
+        let format = match format.strip_prefix('L') {
+            Some(localized) => localized.to_owned(),
+            None => in_english(format, now.day_of_week(), now.month()),
+        };
         // What GLib can't format shows as it is written.
-        now.as_ref()
-            .ok()
-            .and_then(|now| now.format(format).ok())
-            .map_or_else(|| format.to_owned(), String::from)
+        now.format(&format).map_or(format, String::from)
     }
+}
+
+/// The strftime `format` with the names of the day (1 is Monday) and the month in it in English.
+fn in_english(format: &str, day: i32, month: i32) -> String {
+    const DAYS: [&str; 7] = [
+        "Monday",
+        "Tuesday",
+        "Wednesday",
+        "Thursday",
+        "Friday",
+        "Saturday",
+        "Sunday",
+    ];
+    const MONTHS: [&str; 12] = [
+        "January",
+        "February",
+        "March",
+        "April",
+        "May",
+        "June",
+        "July",
+        "August",
+        "September",
+        "October",
+        "November",
+        "December",
+    ];
+    fn name<'a>(names: &[&'a str], number: i32) -> &'a str {
+        usize::try_from(number - 1)
+            .ok()
+            .and_then(|at| names.get(at))
+            .copied()
+            .unwrap_or_default()
+    }
+    let (day, month) = (name(&DAYS, day), name(&MONTHS, month));
+    let mut out = String::new();
+    let mut chars = format.chars();
+    while let Some(char) = chars.next() {
+        if char != '%' {
+            out.push(char);
+            continue;
+        }
+        match chars.next() {
+            Some('a') => out.push_str(day.get(..3).unwrap_or(day)),
+            Some('A') => out.push_str(day),
+            Some('b' | 'h') => out.push_str(month.get(..3).unwrap_or(month)),
+            Some('B') => out.push_str(month),
+            Some(other) => {
+                out.push('%');
+                out.push(other);
+            }
+            None => out.push('%'),
+        }
+    }
+    out
 }
 
 /// What item `name` shows in the preview, if it shows text of its own: not a command of the

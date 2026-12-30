@@ -229,6 +229,13 @@ fn build(ctx: &Rc<Ctx>, anchor: &gtk::Widget, name: &str, add_to: Option<&'stati
     let window = window(anchor, &title, 580, 680);
     let content = gtk::Box::new(gtk::Orientation::Vertical, 12);
     content.add_css_class("st-bar-dialog-content");
+    // The icons in formats and samples come from the bar's icon font: left to itself, fontconfig
+    // takes any font with a sign in the same place.
+    if let Some(families) = ctx.model().bar().icon_families() {
+        super::preview::provider_for(&window).load_from_string(&format!(
+            ".st-bar-dialog-content {{ font-family: {families}; }}"
+        ));
+    }
     let heading = gtk::Label::new(Some(&title));
     heading.add_css_class("title-2");
     heading.set_xalign(0.0);
@@ -345,7 +352,12 @@ fn basic(content: &gtk::Box, form: &Rc<Form>, name: &str) -> bool {
                 name,
                 "format",
                 msg!("Shows"),
-                &["{capacity}% {icon}", "{capacity}%", "{icon}"],
+                &[
+                    "{icon} {capacity}%",
+                    "{capacity}% {icon}",
+                    "{capacity}%",
+                    "{icon}",
+                ],
             )];
             rows.push(level(form, "warning", msg!("Warn below"), 30));
             rows.push(level(form, "critical", msg!("Critical below"), 15));
@@ -364,7 +376,12 @@ fn basic(content: &gtk::Box, form: &Rc<Form>, name: &str) -> bool {
                 name,
                 "format",
                 msg!("Shows"),
-                &["{volume}% {icon}", "{volume}%", "{icon}"],
+                &[
+                    "{icon} {volume}%",
+                    "{volume}% {icon}",
+                    "{volume}%",
+                    "{icon}",
+                ],
             ),
             number(
                 form,
@@ -381,10 +398,11 @@ fn basic(content: &gtk::Box, form: &Rc<Form>, name: &str) -> bool {
             "format-wifi",
             msg!("On Wi-Fi, shows"),
             &[
-                "{essid} ({signalStrength}%) {icon}",
+                // Its icon is a part of the format in waybar's own definition.
+                "{essid} ({signalStrength}%) \u{f1eb}",
                 "{essid}",
                 "{signalStrength}%",
-                "{icon}",
+                "\u{f1eb}",
             ],
         )],
         "sway/language" => vec![shows(
@@ -556,8 +574,8 @@ fn clock(form: &Rc<Form>) -> Vec<gtk::Widget> {
     vec![row.upcast()]
 }
 
-/// A drop-down of what text field `key` shows, from `formats`, each shown as it would look; a
-/// format of the user's stays, as the last entry.
+/// A drop-down of what text field `key` shows, from `formats`, each shown as it would look, with
+/// its icon; a format of the user's stays, as the last entry.
 fn shows(
     form: &Rc<Form>,
     name: &str,
@@ -566,21 +584,33 @@ fn shows(
     formats: &[&'static str],
 ) -> gtk::Widget {
     let current = form.text(key);
-    let mut labels: Vec<String> = formats
+    let icons = form.other("format-icons");
+    let shown_as = |format: &str| {
+        let mut definition = Map::new();
+        definition.insert(key.to_owned(), Json::from(format));
+        if let Some(icons) = &icons {
+            definition.insert("format-icons".to_owned(), icons.clone());
+        }
+        let shown = if key == "format-source" {
+            Some(catalog::preview(name, format, &now()))
+        } else {
+            catalog::drawn(name, Some(&definition), &now())
+        };
+        shown
+            .map(|shown| shown.trim().to_owned())
+            .filter(|shown| !shown.is_empty())
+            .unwrap_or_else(|| format.to_owned())
+    };
+    // Without icons to pick from, `{icon}` shows nothing.
+    let formats: Vec<&'static str> = formats
         .iter()
-        .map(|format| {
-            let shown = catalog::preview(name, format, &now());
-            let shown = shown.trim();
-            if shown.is_empty() {
-                (*format).to_owned()
-            } else {
-                shown.to_owned()
-            }
-        })
+        .copied()
+        .filter(|format| icons.is_some() || !format.contains("{icon}"))
         .collect();
+    let mut labels: Vec<String> = formats.iter().map(|format| shown_as(format)).collect();
     let mut at = formats.iter().position(|format| *format == current);
     if at.is_none() && !current.is_empty() {
-        labels.push(trf(OWN_FORMAT, &[("format", &current)]));
+        labels.push(trf(OWN_FORMAT, &[("format", &shown_as(&current))]));
         at = Some(formats.len());
     }
     let strings: Vec<&str> = labels.iter().map(String::as_str).collect();
@@ -590,7 +620,6 @@ fn shows(
     } else {
         dropdown.set_selected(gtk::INVALID_LIST_POSITION);
     }
-    let formats: Vec<&'static str> = formats.to_vec();
     let weak = Rc::downgrade(form);
     dropdown.connect_selected_notify(move |dropdown| {
         let Some(form) = weak.upgrade() else { return };

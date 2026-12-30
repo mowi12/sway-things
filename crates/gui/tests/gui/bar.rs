@@ -129,6 +129,10 @@ pub(crate) fn check_bar_pages() -> Vec<(String, Outcome)> {
             check_bar_clicks(),
         ),
         (
+            "bar: what an item shows is offered with its icon".to_owned(),
+            check_bar_choices(),
+        ),
+        (
             "bar: a wide preview pans with a drag and the wheel".to_owned(),
             check_bar_pan(),
         ),
@@ -1753,6 +1757,62 @@ fn check_bar_takeover() -> Outcome {
         untouched()? == before,
         "  the user's sway config changed while their bar was taken over and given back",
     )?;
+    window.destroy();
+    Ok(())
+}
+
+/// The basic rows offer what an item shows with the icon it has, the format in use picked: none
+/// of a new bar's is called the user's own.
+fn check_bar_choices() -> Outcome {
+    let stored = "version = 1\n\n[bar]\nbackend = \"waybar\"\nmodules_left = []\n\
+                  modules_center = []\nmodules_right = [\"network\", \"pulseaudio\"]\n";
+    let fixture = fixture(SWAY, stored, USERS, true)?;
+    let model = &fixture.model;
+    let mut modules = sway_things_core::bar::Modules::default();
+    for (name, definition) in [
+        ("network", serde_json::json!({"format-wifi": "\u{f1eb}"})),
+        (
+            "pulseaudio",
+            serde_json::json!({"format": "{icon} {volume}%",
+                "format-icons": {"default": ["\u{f026}", "\u{f027}", "\u{f028}"]}}),
+        ),
+    ] {
+        if let Some(definition) = definition.as_object() {
+            modules.set(name, definition.clone());
+        }
+    }
+    model.bar().set_modules(modules);
+    wait_for_model(model)?;
+    let window = open(&fixture, Page::Bar)?;
+    settle(&window)?;
+    let content = window
+        .content()
+        .ok_or_else(|| "  no content pane".to_owned())?;
+    for (id, title, shown) in [
+        ("network", "Network", "\u{f1eb}"),
+        ("pulseaudio", "Volume (PulseAudio)", "\u{f027} 64%"),
+    ] {
+        let item = all::<gtk::Box>(&content)
+            .into_iter()
+            .find(|item| item.css_name() == "widget" && named(item.upcast_ref(), id).is_ok())
+            .ok_or_else(|| format!("  no {id} in the preview"))?;
+        let click = controller_of::<gtk::GestureClick>(item.upcast_ref())?;
+        click.emit_by_name::<()>("released", &[&1_i32, &1.0_f64, &1.0_f64]);
+        let dialog = window_titled(title)?;
+        let picked = all::<gtk::DropDown>(dialog.upcast_ref())
+            .into_iter()
+            .next()
+            .and_then(|dropdown| dropdown.selected_item())
+            .and_downcast::<gtk::StringObject>()
+            .map(|text| text.string());
+        ensure(
+            picked.as_deref() == Some(shown),
+            &format!("  {id} is offered as {picked:?}"),
+        )?;
+        shoot(&dialog, &format!("bar-item-{id}"))?;
+        dialog.close();
+        settle(&window)?;
+    }
     window.destroy();
     Ok(())
 }

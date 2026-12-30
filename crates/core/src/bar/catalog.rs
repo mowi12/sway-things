@@ -931,7 +931,8 @@ fn built_in(name: &str) -> &'static str {
 /// The definition of a module.
 type Definition = serde_json::Map<String, Json>;
 
-/// Formats the time now with one strftime format (`%H:%M`), for the samples of a clock.
+/// Formats the time now with one strftime format (`%H:%M`), for the samples of a clock: the days
+/// and months in English, or after an `L` (`L%a`) in the words of the language, as waybar does.
 pub type Now<'a> = &'a dyn Fn(&str) -> String;
 
 /// What module `name` with `definition` shows, in words: like [`drawn`] without the icons of
@@ -1105,11 +1106,7 @@ pub fn preview(name: &str, format: &str, now: Now<'_>) -> String {
             .iter()
             .find(|(sample, _)| *sample == key)
             .map(|(_, value)| (*value).to_owned())
-            .or_else(|| {
-                // `L` asks for the words of the language, which they are in anyway.
-                (key.is_empty() && spec.contains('%'))
-                    .then(|| now(spec.strip_prefix('L').unwrap_or(spec)))
-            });
+            .or_else(|| (key.is_empty() && spec.contains('%')).then(|| now(spec)));
         if let Some(value) = value {
             out.push_str(&value);
         } else {
@@ -1233,7 +1230,10 @@ pub(super) mod tests {
 
     /// A clock that stands still, on 2026-11-21.
     pub fn at(hour: u32, minute: u32, second: u32) -> impl Fn(&str) -> String {
-        move |spec| strftime(spec, (hour, minute, second))
+        move |spec| {
+            let spec = spec.strip_prefix('L').unwrap_or(spec);
+            strftime(spec, (hour, minute, second))
+        }
     }
 
     /// The time in `spec`'s `%H`, `%M`, `%S`, `%I`, `%p`, `%R` and `%T`; the date as a fixed
