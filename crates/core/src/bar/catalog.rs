@@ -905,7 +905,7 @@ fn format_keys(name: &str) -> &'static [&'static str] {
 
 /// What module `name` shows when its definition sets no format: waybar's built-in format, or a
 /// sample where it shows no text of its own (the workspaces, the tray).
-fn built_in(name: &str) -> &'static str {
+pub(super) fn built_in(name: &str) -> &'static str {
     match find(name).map_or("", |module| module.name) {
         "clock" => "{:%H:%M}",
         "battery" => "{capacity}%",

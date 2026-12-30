@@ -47,6 +47,7 @@ pub const BAR_SETTINGS: &[&str] = &[
     "layer",
     "position",
     "height",
+    "width",
     "output",
     "exclusive",
     "margin",

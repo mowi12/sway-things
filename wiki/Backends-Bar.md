@@ -202,15 +202,22 @@ its definition there.
   read and is noted, at most 64 files (each file of a pattern counts, and every level of includes reads one) and 16 MiB
   together; a UTF-8 byte order mark is skipped, as jsoncpp does. The app reads it off the main loop. A config with
   several bars gives its first, for every display: the `output` it was limited to is dropped. Values with a setting
-  become its values (a missing height is 0, which fits the bar to its modules; `margin` in each of its spellings);
-  outputs that are negated, `*` or a variable are noted. Every module definition (also unused ones) and every other
-  option of the bar are kept. The stylesheet next to the config becomes the user's own, with no look of ours under it.
-  Nothing is written.
+  become its values (the height, or of a vertical bar the width; a missing one is 0, which fits the bar to its modules;
+  `margin` in each of its spellings); outputs that are negated, `*` or a variable are noted. Every module definition
+  (also unused ones) and every other option of the bar are kept. The stylesheet next to the config becomes the user's
+  own, with no look of ours under it. Nothing is written.
 - **A new bar** (`bar::fresh`): `fresh` makes up the bar a user starts with, in the look `simple` with grouped items,
   from what works here (`catalog::Present`, the notification daemon): every `bar.*` setting that isn't the bar program
   or the takeover, `None` for a default, the module definitions and the templates whose files it needs. Definitions the
   user made stay. `is_set_up` says whether there is a bar to go on with. The page applies it, or an imported bar
   (`Setup::of`), in one step with the program.
+- **Left and right** (`bar::vertical`): the definitions are made for one line, so `waybar::config` gives a bar at the
+  left or right edge fitted ones (`fitted`), as the preview does: short formats get a line per word and `justify`, long
+  ones `rotate` (90 at the left, 270 at the right) and a `max-length`, a group without an orientation or with
+  `horizontal` gets `inherit`, and a `format-alt` that is long is left out. `bar.height` is written as `width`. `import`
+  marks the items of a vertical bar with options that change nothing (`rotate: 0`, `orientation: "orthogonal"`), so they
+  stay. The stylesheet adds rules for the side after those of the look (`style::side_rules`), with a least width for
+  every text: Waybar puts the label of a command at the left of the bar, so only a label as wide as the bar is centered.
 - **Templates** (`bar::templates`): custom modules the page offers, each a module definition and for most a POSIX `sh`
   script that ships inside the program (`crates/core/src/bar/templates/*.sh`, GPL, with our SPDX header and the line
   `# Sway Things template:`): a pomodoro timer, camera in use, updates available, a low battery warning, VPN status, the

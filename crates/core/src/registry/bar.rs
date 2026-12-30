@@ -485,7 +485,9 @@ pub(super) fn settings() -> Vec<Setting> {
             .build(),
         placement(Setting::integer(HEIGHT, Page::Bar, 30, 0, 500))
             .title(msg!("Height"))
-            .subtitle(msg!("0 fits the bar to its items"))
+            .subtitle(msg!(
+                "0 fits the bar to its items. At the left or right edge, this is the width."
+            ))
             .slider(0.0, 80.0, 1.0)
             .unit(super::Unit::Pixels)
             .keywords(&[

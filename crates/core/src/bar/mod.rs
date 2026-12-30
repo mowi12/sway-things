@@ -41,6 +41,7 @@ pub mod swaybar;
 pub mod takeover;
 pub mod templates;
 pub mod unit;
+pub mod vertical;
 pub mod waybar;
 
 pub use session::{Bar, Session};

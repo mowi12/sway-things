@@ -308,7 +308,7 @@ impl BarController {
         };
         Some(match preset {
             Some(id) => stylesheet(
-                &style::with_preset(&state, id),
+                &style::on_card(&state, id),
                 desktop,
                 modules,
                 root,

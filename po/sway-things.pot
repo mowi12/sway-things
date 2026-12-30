@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-30 09:24+0100\n"
+"POT-Creation-Date: 2026-12-30 11:05+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -5891,7 +5891,8 @@ msgid "Height"
 msgstr ""
 
 #: crates/core/src/registry/bar.rs
-msgid "0 fits the bar to its items"
+msgid ""
+"0 fits the bar to its items. At the left or right edge, this is the width."
 msgstr ""
 
 #: crates/core/src/registry/bar.rs crates/core/src/registry/capture.rs

@@ -23,6 +23,7 @@ use serde_json::{Map, Value as Json};
 
 use super::jsonc;
 use super::modules::Modules;
+use super::vertical::Side;
 use crate::i18n::Text;
 use crate::msg;
 use crate::registry::{Registry, Value, bar as keys};
@@ -362,8 +363,13 @@ fn settings(mut bar: Map<String, Json>, notes: &mut Vec<Text>) -> Imported {
     };
     values.push((keys::POSITION, choice(text(bar.get("position")), "top")));
     values.push((keys::LAYER, choice(text(bar.get("layer")), "bottom")));
-    // Without a height, waybar fits the bar to its modules.
-    let height = bar.get("height").and_then(Json::as_u64).unwrap_or(0);
+    let side = bar
+        .get("position")
+        .and_then(Json::as_str)
+        .and_then(Side::named);
+    // Without one, waybar fits the bar to its modules.
+    let across = if side.is_some() { "width" } else { "height" };
+    let height = bar.get(across).and_then(Json::as_u64).unwrap_or(0);
     values.push((
         keys::HEIGHT,
         Value::Integer(i64::try_from(height).unwrap_or(0)),
@@ -433,7 +439,10 @@ fn settings(mut bar: Map<String, Json>, notes: &mut Vec<Text>) -> Imported {
     let mut options = Map::new();
     for (key, value) in std::mem::take(&mut bar) {
         match value {
-            Json::Object(definition) if super::is_module_name(&key) => {
+            Json::Object(mut definition) if super::is_module_name(&key) => {
+                if side.is_some() {
+                    super::vertical::keep(&key, &mut definition);
+                }
                 modules.set(&key, definition);
             }
             other => {
@@ -686,6 +695,25 @@ mod tests {
                 .values
                 .iter()
                 .any(|(key, _)| *key == keys::EXTRA_CSS)
+        );
+    }
+
+    #[test]
+    fn a_vertical_bar_is_imported_with_its_width_and_its_items_as_they_are() {
+        let files = MemoryFiles::new().var("HOME", "/home/u").file(
+            "/home/u/.config/waybar/config",
+            r#"{"position": "left", "width": 44, "height": 900, "modules-left": ["cpu", "group/a"],
+                "cpu": {"format": "C {usage}%"}, "group/a": {"modules": []}}"#,
+        );
+        let found = find(&files, Path::new("/nowhere")).unwrap();
+        let imported = read(&found, &files).unwrap();
+        assert_eq!(value(&imported, keys::HEIGHT), Value::Integer(44));
+        let lists = [vec!["cpu".to_owned(), "group/a".to_owned()]];
+        let fitted = super::super::vertical::fitted(&imported.modules, &lists, Side::Left);
+        assert_eq!(fitted, imported.modules);
+        assert_eq!(
+            fitted.definition("cpu").unwrap()["format"],
+            json!("C {usage}%")
         );
     }
 

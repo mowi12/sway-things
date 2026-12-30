@@ -14,6 +14,7 @@ use serde_json::{Map, Value};
 
 use super::modules::Modules;
 use super::style::Desktop;
+use super::vertical::Side;
 use super::{HEADER, HEADER_HINT, WaybarFiles, jsonc, style, value};
 use crate::pushln;
 use crate::registry::{Value as Setting, bar as keys};
@@ -51,7 +52,8 @@ fn choice(state: &State, key: &str) -> String {
 
 /// The config of waybar for `state` and `modules`: where the bar stands and what it shows from
 /// the settings, the options of the bar without settings, and the definition of every module it
-/// shows (also the members of groups).
+/// shows (also the members of groups), at the left or right edge as it fits there
+/// ([`super::vertical`]).
 pub fn config(state: &State, modules: &Modules) -> Value {
     let mut bar = Map::new();
     bar.insert("layer".to_owned(), Value::from(choice(state, keys::LAYER)));
@@ -59,9 +61,12 @@ pub fn config(state: &State, modules: &Modules) -> Value {
         "position".to_owned(),
         Value::from(choice(state, keys::POSITION)),
     );
+    let side = Side::of(state);
+    // With a `height`, waybar takes a vertical bar off the edges and centers it.
     let height = integer(state, keys::HEIGHT);
     if height > 0 {
-        bar.insert("height".to_owned(), Value::from(height));
+        let across = if side.is_some() { "width" } else { "height" };
+        bar.insert(across.to_owned(), Value::from(height));
     }
     if let Setting::List(outputs) = value(state, keys::OUTPUTS)
         && !outputs.is_empty()
@@ -99,6 +104,14 @@ pub fn config(state: &State, modules: &Modules) -> Value {
     for (key, option) in modules.bar_options() {
         bar.entry(key.clone()).or_insert_with(|| option.clone());
     }
+    let fitted;
+    let modules = match side {
+        Some(side) => {
+            fitted = super::vertical::fitted(modules, &lists, side);
+            &fitted
+        }
+        None => modules,
+    };
     for name in modules.shown(&lists) {
         if let Some(definition) = modules.definition(&name) {
             bar.entry(name).or_insert(Value::Object(definition));
@@ -401,6 +414,35 @@ mod tests {
                     .clone()
             )
         );
+    }
+
+    #[test]
+    fn a_bar_at_the_left_or_right_is_wide_and_its_items_fit() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut state = state(dir.path());
+        state
+            .set(keys::HEIGHT, None, Setting::Integer(40), None)
+            .unwrap();
+        let modules = Modules::default();
+        let top = config(&state, &modules);
+        assert_eq!(top["height"], json!(40));
+        for (position, angle) in [("left", 90), ("right", 270)] {
+            state
+                .set(
+                    keys::POSITION,
+                    None,
+                    Setting::Choice(position.to_owned()),
+                    None,
+                )
+                .unwrap();
+            let config = config(&state, &modules);
+            assert_eq!(config["width"], json!(40));
+            assert!(config.get("height").is_none(), "it would leave the edges");
+            assert_eq!(config["sway/window"]["rotate"], json!(angle));
+            assert_ne!(config["clock"], top["clock"]);
+        }
+        state.reset(keys::POSITION, None).unwrap();
+        assert_eq!(config(&state, &modules), top, "the stored items stay");
     }
 
     #[test]

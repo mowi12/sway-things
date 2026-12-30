@@ -12,6 +12,7 @@
 use super::icon_fonts::Families;
 use super::modules::Modules;
 use super::value;
+use super::vertical::Side;
 use crate::command::Color;
 use crate::i18n::Msg;
 use crate::msg;
@@ -281,6 +282,12 @@ pub fn stylesheet(state: &State, desktop: Desktop<'_>, modules: &Modules) -> Str
                     font_rule(&font)
                 );
             }
+            if let Some(side) = Side::of(state) {
+                css.push_str(&waybar_side_rules(
+                    side,
+                    text_width(Some(13.0), false, state),
+                ));
+            }
             return css;
         }
         "plain" => return String::new(),
@@ -301,17 +308,163 @@ pub fn stylesheet(state: &State, desktop: Desktop<'_>, modules: &Modules) -> Str
     let lists = super::waybar::lists(state);
     let groups = super::groups::styled(&lists, modules);
     let logos = super::templates::logos(state, modules, &lists);
-    generated(
-        &Look {
-            colors,
-            opacity,
-            pills,
-            padding: integer(keys::PADDING),
-            radius: integer(keys::RADIUS),
-            font: Some(font),
-        },
-        &groups,
-        &logos,
+    let look = Look {
+        colors,
+        opacity,
+        pills,
+        padding: integer(keys::PADDING),
+        radius: integer(keys::RADIUS),
+        font: Some(font),
+    };
+    let mut css = generated(&look, &groups, &logos);
+    if let Some(side) = Side::of(state) {
+        let (size, bold) = look.font.as_ref().map_or((None, false), |font| {
+            let size = font
+                .size
+                .map(|(size, unit)| if unit == "pt" { size * 4.0 / 3.0 } else { size });
+            (size, font.weight.is_some_and(|weight| weight >= 600))
+        });
+        let width = text_width(size, bold, state);
+        css.push_str(&side_rules(&look, (side, width), &groups, &logos));
+    }
+    css
+}
+
+/// What a text of a vertical bar has at its left and right together: its margin and its padding.
+const ACROSS: i64 = 2 * (INSET + 2);
+
+/// How wide every text of a vertical bar in a font of `size` px (`bold` or not) is at least, in
+/// px: as wide as the longest value (`100%`), so the bar keeps its width while the values
+/// change, or as wide as the bar of `state` has room for. waybar centers a text in its label,
+/// but puts the label of a command at the left of the bar, so each has to fill it.
+fn text_width(size: Option<f64>, bold: bool, state: &State) -> i64 {
+    let size = size.unwrap_or(f64::from(TEXT_SIZE));
+    let longest = size.clamp(1.0, 200.0) * if bold { 3.0 } else { 2.7 };
+    #[expect(clippy::cast_possible_truncation, reason = "at most 600")]
+    let longest = longest.ceil() as i64;
+    let room = match value(state, keys::HEIGHT) {
+        Value::Integer(width) => width - ACROSS,
+        _ => 0,
+    };
+    longest.max(room)
+}
+
+/// The rules a generated stylesheet for `look` has for a bar at `side` whose texts are at least
+/// `width` px wide, after the others: the room along the bar is that of a horizontal one, a
+/// little less since the texts stand below each other, and across it only what keeps a text off
+/// the edge.
+fn side_rules(
+    look: &Look,
+    (side, width): (Side, i64),
+    groups: &[super::groups::Styled],
+    logos: &[(String, String)],
+) -> String {
+    let along = look.padding / 2 + 2;
+    let member = lanes(" > widget > * widget .module");
+    let single = join(&[
+        lanes(" > widget > .module"),
+        lanes(" > widget > box > .module"),
+    ]);
+    let mut css = String::from("\n/* At the left or right edge */\n");
+    if look.pills {
+        push!(
+            css,
+            "{} {{\n    margin: 2px 0;\n}}\n\n{single} {{\n    padding: {along}px 5px;\n    min-width: {width}px;\n}}\n\n",
+            lanes(" > widget > *"),
+        );
+        let outer: Vec<String> = groups
+            .iter()
+            .filter(|group| !group.nested)
+            .map(|group| format!("#{}", group.id))
+            .collect();
+        if !outer.is_empty() {
+            push!(
+                css,
+                "{} {{\n    padding: {INSET}px 0;\n}}\n\n",
+                outer.join(",\n")
+            );
+        }
+    } else {
+        push!(
+            css,
+            "{single} {{\n    padding: {along}px 2px;\n    margin: 0 {INSET}px;\n    min-width: {width}px;\n}}\n\n"
+        );
+    }
+    let (workspaces, button) = if look.pills {
+        (1, "2px 3px")
+    } else {
+        (2, "1px 3px")
+    };
+    push!(
+        css,
+        "{member} {{\n    padding: {along}px 2px;\n    margin: 0 {INSET}px;\n    min-width: {width}px;\n}}\n\n\
+         #workspaces {{\n    padding: {workspaces}px 0;\n}}\n\n\
+         #workspaces button,\n#workspaces button.focused,\n#workspaces button.active {{\n    \
+         padding: {inside}px 0;\n    margin: {button};\n    min-width: 0;\n}}\n",
+        inside = (look.padding / 3).max(2),
+    );
+    // The logo stands before the text, which begins at the bottom where it reads upward.
+    let start = match side {
+        Side::Left => "bottom",
+        Side::Right => "top",
+    };
+    for (agent, _) in logos {
+        let id: String = agent.chars().filter(char::is_ascii_alphanumeric).collect();
+        if id.is_empty() {
+            continue;
+        }
+        push!(
+            css,
+            "\n#custom-ai-usage.{id}.logo,\n#custom-ai-alert.{id}.logo,\n\
+             #custom-ai-detail.{id}.logo {{\n    \
+             background-position: center {start} {along}px;\n    padding-{start}: {room}px;\n}}\n",
+            room = along + 19,
+        );
+    }
+    css
+}
+
+/// The rules waybar's own stylesheet lacks for a bar at `side` whose texts are at least `width`
+/// px wide: its room and its lines are those
+/// of a horizontal bar.
+fn waybar_side_rules(side: Side, width: i64) -> String {
+    // The lines at the bottom of the bar and of the focused workspace, at the edge of the
+    // display and beside the windows.
+    let (inner, line) = match side {
+        Side::Left => ("right", "3px"),
+        Side::Right => ("left", "-3px"),
+    };
+    let items = [
+        "clock",
+        "battery",
+        "cpu",
+        "memory",
+        "disk",
+        "temperature",
+        "backlight",
+        "network",
+        "pulseaudio",
+        "wireplumber",
+        "tray",
+        "mode",
+        "idle_inhibitor",
+        "scratchpad",
+        "power-profiles-daemon",
+        "mpd",
+        "window",
+    ]
+    .map(|id| format!("#{id}"))
+    .join(",\n");
+    format!(
+        "\n/* At the left or right edge */\n\
+         window#waybar {{\n    border-bottom: none;\n    \
+         border-{inner}: 3px solid rgba(100, 114, 125, 0.5);\n}}\n\n\
+         {items},\n{labels} {{\n    padding: 6px 5px;\n}}\n\n{labels} {{\n    min-width: {width}px;\n}}\n\n\
+         #window,\n#workspaces {{\n    margin: 0;\n}}\n\n\
+         #workspaces button {{\n    padding: 3px 0;\n    min-width: 0;\n}}\n\n\
+         button:hover,\n#workspaces button.focused,\n#workspaces button.active {{\n    \
+         box-shadow: inset {line} 0 #ffffff;\n}}\n",
+        labels = lanes(" label.module"),
     )
 }
 
@@ -484,6 +637,14 @@ pub fn with_preset(state: &State, id: &str) -> State {
             },
         );
     }
+    state
+}
+
+/// `state` as the card of look `id` shows it: with the look, at the top, which a card has room
+/// for.
+pub fn on_card(state: &State, id: &str) -> State {
+    let mut state = with_preset(state, id);
+    in_preview(state.reset(keys::POSITION, None).map(|_| ()));
     state
 }
 
@@ -1239,6 +1400,35 @@ mod tests {
             css_font(&font_with_size("", Some(13))).unwrap().size,
             Some((13.0, "px"))
         );
+    }
+
+    #[test]
+    fn every_look_fits_the_left_and_the_right_edge() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut base = state(dir.path());
+        let css = |state: &State| stylesheet(state, Desktop::default(), &Modules::default());
+        for position in ["left", "right"] {
+            base.set(keys::POSITION, None, Value::Choice(position.into()), None)
+                .unwrap();
+            for preset in PRESETS {
+                let vertical = with_preset(&base, preset.id);
+                let flat = css(&on_card(&base, preset.id));
+                let rules = css(&vertical);
+                let added = rules.strip_prefix(&flat);
+                assert!(
+                    added.is_some_and(|added| added.contains("min-width: ")
+                        && added.contains("#workspaces button")),
+                    "{} at the {position}",
+                    preset.id
+                );
+            }
+        }
+        // As wide as the longest value, or as the bar where that is wider.
+        assert_eq!(text_width(Some(10.0), false, &base), 27);
+        assert_eq!(text_width(Some(10.0), true, &base), 30);
+        base.set(keys::HEIGHT, None, Value::Integer(80), None)
+            .unwrap();
+        assert_eq!(text_width(Some(10.0), false, &base), 70);
     }
 
     #[test]
