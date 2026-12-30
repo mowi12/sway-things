@@ -244,15 +244,16 @@ fn part_title(name: &str) -> Option<String> {
     Some(trf(title, &[("agent", &agent)]))
 }
 
-/// The time now: hour, minute, second.
-pub(crate) fn now() -> (u32, u32, u32) {
-    glib::DateTime::now_local().map_or((0, 0, 0), |now| {
-        (
-            u32::try_from(now.hour()).unwrap_or(0),
-            u32::try_from(now.minute()).unwrap_or(0),
-            u32::try_from(now.second()).unwrap_or(0),
-        )
-    })
+/// Formats the time now, in the language's words.
+pub(crate) fn now() -> impl Fn(&str) -> String {
+    let now = glib::DateTime::now_local();
+    move |format| {
+        // What GLib can't format shows as it is written.
+        now.as_ref()
+            .ok()
+            .and_then(|now| now.format(format).ok())
+            .map_or_else(|| format.to_owned(), String::from)
+    }
 }
 
 /// What item `name` shows in the preview, if it shows text of its own: not a command of the
@@ -261,7 +262,12 @@ pub(crate) fn item_sample(modules: &Modules, name: &str) -> Option<String> {
     if name.starts_with("custom/") || kind_of(name) == "sway/workspaces" {
         return None;
     }
-    catalog::sample(name, modules.definition(name).as_ref(), now())
+    catalog::sample(name, modules.definition(name).as_ref(), &now())
+}
+
+/// What the bar draws for item `name`, like [`item_sample`] with its icons.
+pub(crate) fn item_drawn(modules: &Modules, name: &str) -> Option<String> {
+    catalog::drawn(name, modules.definition(name).as_ref(), &now())
 }
 
 /// `text` for words: without the icons of icon fonts (the private use areas of Unicode, which

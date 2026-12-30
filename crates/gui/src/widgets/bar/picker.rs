@@ -287,9 +287,9 @@ fn pick_row(ctx: &Ctx, modules: &Modules, pick: Pick) -> (gtk::ListBoxRow, Strin
         Pick::Module(module) => catalog::sample(
             module.name,
             modules.definition(module.name).as_ref(),
-            super::preview::now(),
+            &super::preview::now(),
         ),
-        Pick::Template(template) => template.shows(super::preview::now()),
+        Pick::Template(template) => template.shows(&super::preview::now()),
         Pick::Command => None,
     };
     // Without the symbols of an icon font, which a label shows as boxes.

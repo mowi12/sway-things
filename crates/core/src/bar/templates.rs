@@ -507,7 +507,7 @@ impl Template {
 
     /// What its item shows, for the picker, as far as it can be told without running anything:
     /// a sample of the template, waybar's own text or a format without placeholders.
-    pub fn shows(&self, now: (u32, u32, u32)) -> Option<String> {
+    pub fn shows(&self, now: super::catalog::Now<'_>) -> Option<String> {
         let name = self.module_name();
         if let Some((text, _)) = sample(&name) {
             return (!text.is_empty()).then_some(text);
@@ -969,7 +969,11 @@ mod tests {
 
     #[test]
     fn a_template_shows_what_is_known_without_running_it() {
-        let shows = |id: &str| find(id).unwrap().shows((0, 0, 0));
+        let shows = |id: &str| {
+            find(id)
+                .unwrap()
+                .shows(&super::super::catalog::tests::at(0, 0, 0))
+        };
         assert!(shows("microphone").unwrap().starts_with("64%"));
         assert_eq!(shows("power").as_deref(), Some("⏻"));
         assert!(shows("pomodoro").is_some());
@@ -994,9 +998,13 @@ mod tests {
             assert!(command.contains("@DEFAULT_AUDIO_SOURCE@"), "{command}");
         }
         assert!(
-            super::super::catalog::sample("pulseaudio#microphone", Some(&definition), (0, 0, 0))
-                .unwrap()
-                .starts_with("64%")
+            super::super::catalog::sample(
+                "pulseaudio#microphone",
+                Some(&definition),
+                &super::super::catalog::tests::at(0, 0, 0)
+            )
+            .unwrap()
+            .starts_with("64%")
         );
     }
 

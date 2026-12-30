@@ -114,30 +114,31 @@ ADVANCED your own stylesheet, swaybar's status command, the files Sway Things wr
   needs SwayFX.
 - **Preview** at the top, which stays in view while the page scrolls below it, so every change is seen where it is made
   (a vertical bar, whose preview is high, scrolls along): the bar as Waybar draws it, at its real size, with sample
-  values (the clock shows the time now, the battery 76 %), over a slice of the top (or bottom) of the wallpaper the
-  Wallpaper page sets (a dark stand-in where none is known; never a screenshot); a vertical bar for left and right. It
-  is drawn with the same stylesheet Waybar gets: the look's rules and the user's own stylesheet, on widgets with
-  Waybar's names and classes (`window#waybar`, `.modules-left`, `#workspaces button.focused`, `#clock.date`,
-  `#custom-media`, a group as `#net`), so the user's pills, colors and fonts show as on the screen. The user's
-  stylesheet only ever reaches the preview: `@import`, animations and remote pictures are left out, and what GTK 4 can't
-  read is skipped. A group shows its members in one pill, a drawer its first one with the others in a closed revealer,
-  which opens while the pointer is over it, as in Waybar. A script of the user's never runs here: its item shows its
-  format with its name for the output (`♪ media`), or its name. Items that only show while something happens (the
-  binding mode, the privacy dots) aren't drawn, nor is an item that can't work here (no battery; its lane row says why).
-  Where an icon font's glyph has no installed font, the caption says the icons need Font Awesome or a Nerd Font. Below
-  the preview, while Waybar is the bar, a warning names each icon font the bar needs that no installed font covers: the
-  items whose definitions show its icons (or the bar's font that names it), and
-  [how to install it](UX-Concept.md#installing-programs) (_The bar shows icons of Symbols Nerd Font, which isn't
-  installed, so battery, network show boxes._ and `sudo pacman -S ttf-nerd-fonts-symbols`). A click on an item, or Enter
-  on it, opens its settings. One caption below: _Sample values. Select an item to change it. Your scripts don't run
-  here, so their items show a sample or their name. 8 items: 2 at the start, 1 in the center, 5 at the end_, _Your
-  stylesheet … can't be read, so the preview leaves it out_ when it can't, and _Scroll sideways to see all of it_ when
-  the bar is wider than the preview. A wide bar pans sideways with a drag (mouse or touch; a press that moves less than
-  a few pixels stays a click on the item), with the mouse wheel (up and down move it across) and the touchpad, and the
-  item that gets the keyboard focus with Tab scrolls into view; a thin scrollbar of its own sits at the bottom edge of
-  the preview, below the bar, never over the items. The bar in words (_Left: Workspaces, Binding mode (resize). Center:
-  …_) is the preview's accessible description, not shown. With swaybar it shows what swaybar shows: the workspaces and
-  the status command's text, in its look's colors.
+  values (the clock shows the date and time now, the battery 76 %) and the icons Waybar picks for them (two apps stand
+  for the tray, with signs no other item has), over a slice of the top (or bottom) of the wallpaper the Wallpaper page
+  sets (a dark stand-in where none is known; never a screenshot); a vertical bar for left and right. It is drawn with
+  the same stylesheet Waybar gets: the look's rules and the user's own stylesheet, on widgets with Waybar's names and
+  classes (`window#waybar`, `.modules-left`, `#workspaces button.focused`, `#clock.date`, `#custom-media`, a group as
+  `#net`), so the user's pills, colors and fonts show as on the screen. The user's stylesheet only ever reaches the
+  preview: `@import`, animations and remote pictures are left out, and what GTK 4 can't read is skipped. A group shows
+  its members in one pill, a drawer its first one with the others in a closed revealer, which opens while the pointer is
+  over it, as in Waybar. A script of the user's never runs here: its item shows its format with its name for the output
+  (`♪ media`), or its name. Items that only show while something happens (the binding mode, the privacy dots) aren't
+  drawn, nor is an item that can't work here (no battery; its lane row says why). Where an icon font's glyph has no
+  installed font, the caption says the icons need Font Awesome or a Nerd Font. Below the preview, while Waybar is the
+  bar, a warning names each icon font the bar needs that no installed font covers: the items whose definitions show its
+  icons (or the bar's font that names it), and [how to install it](UX-Concept.md#installing-programs) (_The bar shows
+  icons of Symbols Nerd Font, which isn't installed, so battery, network show boxes._ and
+  `sudo pacman -S ttf-nerd-fonts-symbols`). A click on an item, or Enter on it, opens its settings, in a group those of
+  the member it hits, and between the members those of the group. One caption below: _Sample values. Select an item to
+  change it. Your scripts don't run here, so their items show a sample or their name. 8 items: 2 at the start, 1 in the
+  center, 5 at the end_, _Your stylesheet … can't be read, so the preview leaves it out_ when it can't, and _Scroll
+  sideways to see all of it_ when the bar is wider than the preview. A wide bar pans sideways with a drag (mouse or
+  touch; a press that moves less than a few pixels stays a click on the item), with the mouse wheel (up and down move it
+  across) and the touchpad, and the item that gets the keyboard focus with Tab scrolls into view; a thin scrollbar of
+  its own sits at the bottom edge of the preview, below the bar, never over the items. The bar in words (_Left:
+  Workspaces, Binding mode (resize). Center: …_) is the preview's accessible description, not shown. With swaybar it
+  shows what swaybar shows: the workspaces and the status command's text, in its look's colors.
 - **Bar program:** one card: _Bar program: Waybar_ (or swaybar, or _No bar is set up here_), its state in one line
   (_Runs with these settings_, _Not running. It starts with sway._, _Not installed_ with the command that installs it,
   in bold when it needs the user), _Change…_ (_Set Up a Bar…_ while none is), and _Details_ with how the bar runs, which

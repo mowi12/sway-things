@@ -12,9 +12,10 @@
 use std::collections::HashSet;
 use std::path::Path;
 
+use serde_json::Value as Json;
+
 use crate::i18n::Msg;
 use crate::msg;
-use crate::push;
 
 /// The type of an option's value, as waybar reads it.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -927,14 +928,29 @@ fn built_in(name: &str) -> &'static str {
     }
 }
 
-/// What module `name` with `definition` shows in the preview: its format with sample values,
-/// the time `now` for a clock; `None` where it shows nothing of its own text (the tray, a
-/// custom command, an image).
-pub fn sample(
-    name: &str,
-    definition: Option<&serde_json::Map<String, serde_json::Value>>,
-    now: (u32, u32, u32),
-) -> Option<String> {
+/// The definition of a module.
+type Definition = serde_json::Map<String, Json>;
+
+/// Formats the time now with one strftime format (`%H:%M`), for the samples of a clock.
+pub type Now<'a> = &'a dyn Fn(&str) -> String;
+
+/// What module `name` with `definition` shows, in words: like [`drawn`] without the icons of
+/// `format-icons`, and with single spaces.
+pub fn sample(name: &str, definition: Option<&Definition>, now: Now<'_>) -> Option<String> {
+    let shown = text(name, definition, now, false)?;
+    let shown = shown.split_whitespace().collect::<Vec<_>>().join(" ");
+    (!shown.is_empty()).then_some(shown)
+}
+
+/// What the bar draws for module `name` with `definition`: its format with sample values and the
+/// icons waybar picks for them, the time `now` for a clock; `None` where it shows nothing of its
+/// own text (the tray, a custom command, an image).
+pub fn drawn(name: &str, definition: Option<&Definition>, now: Now<'_>) -> Option<String> {
+    text(name, definition, now, true).filter(|shown| !shown.trim().is_empty())
+}
+
+/// The text of [`sample`] and, with `icons`, of [`drawn`].
+fn text(name: &str, definition: Option<&Definition>, now: Now<'_>, icons: bool) -> Option<String> {
     let kind = find(name).map_or("", |module| module.name);
     if matches!(kind, "tray" | "image" | "group" | "privacy") {
         return None;
@@ -956,6 +972,13 @@ pub fn sample(
     if format.is_empty() {
         return None;
     }
+    let with_icons;
+    let format = if icons {
+        with_icons = fill_icons(name, definition, format);
+        &with_icons
+    } else {
+        format
+    };
     // Placeholders without a sample (`{stateIcon}`) show as nothing, as waybar shows an empty
     // value.
     let mut shown = String::new();
@@ -968,8 +991,83 @@ pub fn sample(
         rest = rest[start + end + 1..].to_owned();
     }
     shown.push_str(&rest);
-    let shown = shown.split_whitespace().collect::<Vec<_>>().join(" ");
-    (!shown.is_empty()).then_some(shown)
+    Some(shown)
+}
+
+/// `format` of module `name` with its icon placeholders filled in from `definition`, as waybar
+/// does it for the sample values.
+fn fill_icons(name: &str, definition: Option<&Definition>, format: &str) -> String {
+    let Some(definition) = definition else {
+        return format.to_owned();
+    };
+    let (value, states): (usize, &[&str]) = match find(name).map_or("", |module| module.name) {
+        "battery" => (76, &["discharging"]),
+        "network" => (71, &["wifi"]),
+        "pulseaudio" => (64, &["speaker"]),
+        "wireplumber" => (64, &[]),
+        "backlight" => (60, &[]),
+        "temperature" => (48, &[]),
+        "memory" => (38, &[]),
+        "cpu" => (12, &[]),
+        "idle_inhibitor" => (0, &["deactivated"]),
+        "power-profiles-daemon" => (0, &["balanced"]),
+        "keyboard-state" => (0, &["unlocked"]),
+        "mpris" => (0, &["playing"]),
+        "custom" => (0, &["notification"]),
+        _ => (0, &[]),
+    };
+    let max = definition
+        .get("critical-threshold")
+        .and_then(Json::as_u64)
+        .and_then(|max| usize::try_from(max).ok())
+        .unwrap_or(100);
+    let mut out = format.to_owned();
+    for (placeholder, option) in [
+        ("icon", "format-icons"),
+        ("status_icon", "status-icons"),
+        ("player_icon", "player-icons"),
+    ] {
+        let Some(icon) = definition
+            .get(option)
+            .and_then(|icons| pick_icon(icons, states, value, max))
+        else {
+            continue;
+        };
+        // With an alignment too: `{icon:>2}`.
+        while let Some((start, end)) = placeholder_in(&out, placeholder) {
+            out.replace_range(start..end, icon);
+        }
+    }
+    out
+}
+
+/// Where `format` has the placeholder `name`.
+fn placeholder_in(format: &str, name: &str) -> Option<(usize, usize)> {
+    format.match_indices('{').find_map(|(start, _)| {
+        let rest = format[start + 1..].strip_prefix(name)?;
+        let end = rest.find('}')?;
+        (end == 0 || rest.starts_with(':')).then(|| (start, start + 1 + name.len() + end + 1))
+    })
+}
+
+/// The icon waybar picks of `icons` (`AIconLabel::getIcon`): that of one of the `states`, else
+/// `default`; of a list the one at `value` of `max`.
+fn pick_icon<'a>(icons: &'a Json, states: &[&str], value: usize, max: usize) -> Option<&'a str> {
+    let icons = match icons {
+        Json::Object(by_state) => states
+            .iter()
+            .find_map(|state| by_state.get(*state))
+            .or_else(|| by_state.get("default"))?,
+        icons => icons,
+    };
+    match icons {
+        Json::Array(steps) => {
+            let last = steps.len().checked_sub(1)?;
+            let step = (max / steps.len()).max(1);
+            steps.get((value / step).min(last))?.as_str()
+        }
+        icon => icon.as_str(),
+    }
 }
 
 /// The catalog entry for `name` (`battery#bat2` is a `battery`, `custom/media` a `custom`), if
@@ -988,8 +1086,8 @@ pub fn find(name: &str) -> Option<&'static Module> {
 
 /// `format` as the module `name` would show it with sample values: each `{placeholder}` the
 /// module fills in replaced (`{}` and `{:…}` too), `{:%H:%M}` and the like as a clock shows the
-/// time `now` (hour, minute, second), and Pango markup left out. Unknown placeholders stay.
-pub fn preview(name: &str, format: &str, now: (u32, u32, u32)) -> String {
+/// time `now`, and Pango markup left out. Unknown placeholders stay.
+pub fn preview(name: &str, format: &str, now: Now<'_>) -> String {
     let samples = find(name).map_or(&[][..], |module| module.samples);
     let mut out = String::new();
     let mut rest = format;
@@ -1007,7 +1105,11 @@ pub fn preview(name: &str, format: &str, now: (u32, u32, u32)) -> String {
             .iter()
             .find(|(sample, _)| *sample == key)
             .map(|(_, value)| (*value).to_owned())
-            .or_else(|| (key.is_empty() && spec.contains('%')).then(|| strftime(spec, now)));
+            .or_else(|| {
+                // `L` asks for the words of the language, which they are in anyway.
+                (key.is_empty() && spec.contains('%'))
+                    .then(|| now(spec.strip_prefix('L').unwrap_or(spec)))
+            });
         if let Some(value) = value {
             out.push_str(&value);
         } else {
@@ -1021,65 +1123,11 @@ pub fn preview(name: &str, format: &str, now: (u32, u32, u32)) -> String {
     strip_markup(&out)
 }
 
-/// The time `now` in `spec`'s `%H`, `%M`, `%S`, `%I`, `%p`, `%R` and `%T`; the date as a fixed
-/// sample (`%Y-%m-%d` is 2026-11-21, a Saturday).
-fn strftime(spec: &str, (hour, minute, second): (u32, u32, u32)) -> String {
-    let mut out = String::new();
-    let mut chars = spec.chars();
-    while let Some(char) = chars.next() {
-        if char != '%' {
-            out.push(char);
-            continue;
-        }
-        let twelve = if hour % 12 == 0 { 12 } else { hour % 12 };
-        match chars.next() {
-            Some('H') => {
-                push!(out, "{hour:02}");
-            }
-            Some('M') => {
-                push!(out, "{minute:02}");
-            }
-            Some('S') => {
-                push!(out, "{second:02}");
-            }
-            Some('I') => {
-                push!(out, "{twelve:02}");
-            }
-            Some('p') => out.push_str(if hour < 12 { "AM" } else { "PM" }),
-            Some('R') => {
-                push!(out, "{hour:02}:{minute:02}");
-            }
-            Some('T') => {
-                push!(out, "{hour:02}:{minute:02}:{second:02}");
-            }
-            Some('Y') => out.push_str("2026"),
-            Some('y') => out.push_str("26"),
-            Some('m') => out.push_str("11"),
-            Some('d' | 'e') => out.push_str("21"),
-            Some('a') => out.push_str("Sat"),
-            Some('A') => out.push_str("Saturday"),
-            Some('b') => out.push_str("Nov"),
-            Some('B') => out.push_str("November"),
-            Some('F') => out.push_str("2026-11-21"),
-            Some('%') | None => out.push('%'),
-            Some(other) => {
-                out.push('%');
-                out.push(other);
-            }
-        }
-    }
-    out
-}
-
 /// What workspace `name` shows with the workspaces' `definition`: its `format` (`{name}` by
 /// default) with `{name}`, `{value}` and `{index}` filled in, and `{icon}` from `format-icons`
 /// (the workspace's own, else `focused` for the focused one, else `default`, else its name), as
 /// waybar does; without markup.
-pub fn workspace_label(
-    definition: Option<&serde_json::Map<String, serde_json::Value>>,
-    name: &str,
-    focused: bool,
-) -> String {
+pub fn workspace_label(definition: Option<&Definition>, name: &str, focused: bool) -> String {
     let format = definition
         .and_then(|definition| definition.get("format")?.as_str())
         .unwrap_or("{name}");
@@ -1110,18 +1158,23 @@ pub fn workspace_label(
 /// doesn't run: its `format` with the command's text (`{}`, `{text}`, `{alt}`) as its name and
 /// the other placeholders as nothing, without markup; its name where that leaves nothing else.
 /// `custom/vpn#1` is named `vpn`.
-pub fn custom_sample(
-    name: &str,
-    definition: Option<&serde_json::Map<String, serde_json::Value>>,
-) -> String {
+pub fn custom_sample(name: &str, definition: Option<&Definition>) -> String {
     let short = super::kind_of(name);
     let short = short.strip_prefix("custom/").unwrap_or(short).to_owned();
-    if let Some((sample, _)) = super::templates::sample(name) {
-        return sample;
-    }
     let format = definition
         .and_then(|definition| definition.get("format")?.as_str())
         .unwrap_or("{}");
+    let format = fill_icons(name, definition, format);
+    let format = format.as_str();
+    if let Some((sample, _)) = super::templates::sample(name) {
+        // The bell with the icons of its definition, and a number after it.
+        return match format.strip_suffix("{text}") {
+            Some(icon) if short == "notifications" && !icon.is_empty() && !icon.contains('{') => {
+                format!("{icon} 3")
+            }
+            _ => sample,
+        };
+    }
     let mut out = String::new();
     let mut rest = format;
     let mut own = false;
@@ -1173,8 +1226,124 @@ fn strip_markup(text: &str) -> String {
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use super::*;
+    use crate::push;
+    use serde_json::json;
+
+    /// A clock that stands still, on 2026-11-21.
+    pub fn at(hour: u32, minute: u32, second: u32) -> impl Fn(&str) -> String {
+        move |spec| strftime(spec, (hour, minute, second))
+    }
+
+    /// The time in `spec`'s `%H`, `%M`, `%S`, `%I`, `%p`, `%R` and `%T`; the date as a fixed
+    /// sample (`%Y-%m-%d` is 2026-11-21, a Saturday).
+    fn strftime(spec: &str, (hour, minute, second): (u32, u32, u32)) -> String {
+        let mut out = String::new();
+        let mut chars = spec.chars();
+        while let Some(char) = chars.next() {
+            if char != '%' {
+                out.push(char);
+                continue;
+            }
+            let twelve = if hour % 12 == 0 { 12 } else { hour % 12 };
+            match chars.next() {
+                Some('H') => {
+                    push!(out, "{hour:02}");
+                }
+                Some('M') => {
+                    push!(out, "{minute:02}");
+                }
+                Some('S') => {
+                    push!(out, "{second:02}");
+                }
+                Some('I') => {
+                    push!(out, "{twelve:02}");
+                }
+                Some('p') => out.push_str(if hour < 12 { "AM" } else { "PM" }),
+                Some('R') => {
+                    push!(out, "{hour:02}:{minute:02}");
+                }
+                Some('T') => {
+                    push!(out, "{hour:02}:{minute:02}:{second:02}");
+                }
+                Some('Y') => out.push_str("2026"),
+                Some('y') => out.push_str("26"),
+                Some('m') => out.push_str("11"),
+                Some('d' | 'e') => out.push_str("21"),
+                Some('a') => out.push_str("Sat"),
+                Some('A') => out.push_str("Saturday"),
+                Some('b') => out.push_str("Nov"),
+                Some('B') => out.push_str("November"),
+                Some('F') => out.push_str("2026-11-21"),
+                Some('%') | None => out.push('%'),
+                Some(other) => {
+                    out.push('%');
+                    out.push(other);
+                }
+            }
+        }
+        out
+    }
+
+    #[test]
+    fn the_bar_draws_the_icons_waybar_picks() {
+        let now = at(14, 32, 5);
+        let drawn = |name: &str, definition: Json| drawn(name, definition.as_object(), &now);
+        let steps = json!(["0", "1", "2", "3", "4"]);
+        assert_eq!(
+            drawn(
+                "battery",
+                json!({"format": "{icon} {capacity}%", "format-icons": steps})
+            )
+            .as_deref(),
+            Some("3 76%")
+        );
+        assert_eq!(
+            drawn(
+                "pulseaudio",
+                json!({"format": "{icon:>2} {volume}%",
+                    "format-icons": {"headphone": "H", "default": ["a", "b", "c"]}})
+            )
+            .as_deref(),
+            Some("b 64%")
+        );
+        // The hottest step at the critical temperature, not at 100.
+        assert_eq!(
+            drawn(
+                "temperature",
+                json!({"format": "{icon}", "critical-threshold": 50, "format-icons": steps})
+            )
+            .as_deref(),
+            Some("4")
+        );
+        assert_eq!(
+            drawn(
+                "idle_inhibitor",
+                json!({"format": "{icon}", "format-icons": {"activated": "on", "deactivated": "off"}})
+            )
+            .as_deref(),
+            Some("off")
+        );
+        // Without icons nothing is drawn, nor are spaces changed.
+        assert_eq!(drawn("battery", json!({"format": "{icon}"})), None);
+        assert_eq!(
+            drawn("clock", json!({"format": "{:%a  %H:%M}"})).as_deref(),
+            Some("Sat  14:32")
+        );
+        // In words there are none.
+        let volume = json!({"format": "{icon} {volume}%", "format-icons": ["a"]});
+        assert_eq!(
+            sample("pulseaudio", volume.as_object(), &now).as_deref(),
+            Some("64%")
+        );
+        // The bell has the icon of its definition.
+        let bell = json!({"format": "{icon}{text}", "format-icons": {"default": "B"}});
+        assert_eq!(
+            custom_sample("custom/notifications", bell.as_object()),
+            "B 3"
+        );
+    }
 
     #[test]
     fn workspaces_show_their_format() {
@@ -1240,7 +1409,7 @@ mod tests {
 
     #[test]
     fn every_module_has_a_category_and_a_sample() {
-        let now = (14, 32, 5);
+        let now = &at(14, 32, 5);
         assert_eq!(category("clock"), Category::Basics);
         assert_eq!(category("battery#bat2"), Category::System);
         assert_eq!(category("custom/media"), Category::Custom);
@@ -1300,17 +1469,24 @@ mod tests {
 
     #[test]
     fn formats_preview_with_samples() {
-        assert_eq!(preview("battery", "{capacity}% {icon}", (9, 5, 0)), "76% ");
-        assert_eq!(preview("clock", "{:%H:%M}", (9, 5, 7)), "09:05");
         assert_eq!(
-            preview("clock", "<big>{:%Y %B}</big> {unknown}", (0, 0, 0)),
+            preview("battery", "{capacity}% {icon}", &at(9, 5, 0)),
+            "76% "
+        );
+        assert_eq!(preview("clock", "{:%H:%M}", &at(9, 5, 7)), "09:05");
+        assert_eq!(
+            preview("clock", "<big>{:%Y %B}</big> {unknown}", &at(0, 0, 0)),
             "2026 November {unknown}"
         );
         assert_eq!(
-            preview("sway/mode", "<span style=\"italic\">{}</span>", (0, 0, 0)),
+            preview(
+                "sway/mode",
+                "<span style=\"italic\">{}</span>",
+                &at(0, 0, 0)
+            ),
             "resize"
         );
-        assert_eq!(preview("custom/x", "a &amp; b {", (0, 0, 0)), "a & b {");
+        assert_eq!(preview("custom/x", "a &amp; b {", &at(0, 0, 0)), "a & b {");
     }
 
     #[test]

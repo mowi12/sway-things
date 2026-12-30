@@ -124,6 +124,11 @@ pub(crate) fn check_bar_pages() -> Vec<(String, Outcome)> {
             check_bar_rows(),
         ),
         (
+            "bar: a new bar's preview shows its icons, and a click opens the item it hits"
+                .to_owned(),
+            check_bar_clicks(),
+        ),
+        (
             "bar: a wide preview pans with a drag and the wheel".to_owned(),
             check_bar_pan(),
         ),
@@ -1752,6 +1757,90 @@ fn check_bar_takeover() -> Outcome {
     Ok(())
 }
 
+/// The preview draws the items of a group with the icons of their definitions, and a click on
+/// one opens its settings, not those of the group; between them it opens those of the group.
+fn check_bar_clicks() -> Outcome {
+    let stored = "version = 1\n\n[bar]\nbackend = \"waybar\"\nmodules_left = []\n\
+                  modules_center = []\nmodules_right = [\"group/controls\"]\n\n\
+                  [bar.style]\ntheme = \"custom\"\npadding = 10\n";
+    let fixture = fixture(SWAY, stored, USERS, true)?;
+    let model = &fixture.model;
+    let mut modules = sway_things_core::bar::Modules::default();
+    for (name, definition) in [
+        (
+            "group/controls",
+            serde_json::json!({"modules": ["pulseaudio", "memory"]}),
+        ),
+        (
+            "pulseaudio",
+            serde_json::json!({"format": "{icon} {volume}%",
+                "format-icons": {"default": ["low", "middle", "high"]}}),
+        ),
+        ("memory", serde_json::json!({"format": "{percentage}%"})),
+    ] {
+        if let Some(definition) = definition.as_object() {
+            modules.set(name, definition.clone());
+        }
+    }
+    model.bar().set_modules(modules);
+    wait_for_model(model)?;
+    let window = open(&fixture, Page::Bar)?;
+    settle(&window)?;
+    let content = window
+        .content()
+        .ok_or_else(|| "  no content pane".to_owned())?;
+    let items = || -> Vec<gtk::Box> {
+        all::<gtk::Box>(&content)
+            .into_iter()
+            .filter(|item| item.css_name() == "widget" && item.has_tooltip())
+            .collect()
+    };
+    let showing = |text: &str| {
+        items()
+            .into_iter()
+            .rfind(|item| {
+                all_texts(item.upcast_ref())
+                    .iter()
+                    .any(|shown| shown == text)
+            })
+            .ok_or_else(|| format!("  no item shows {text:?}: {:?}", all_text(&content)))
+    };
+    let group = items()
+        .into_iter()
+        .next()
+        .ok_or_else(|| "  no item in the preview".to_owned())?;
+    let click = group
+        .observe_controllers()
+        .into_iter()
+        .filter_map(Result::ok)
+        .find_map(|controller| controller.downcast::<gtk::GestureClick>().ok())
+        .ok_or_else(|| "  the group takes no click".to_owned())?;
+    for (text, title) in [("middle 64%", "Volume (PulseAudio)"), ("38%", "Memory")] {
+        let item = showing(text)?;
+        ensure(
+            item.is_focusable() && !group.is_focusable(),
+            "  the keyboard reaches the group instead of its items",
+        )?;
+        #[expect(clippy::cast_precision_loss, reason = "a few hundred pixels")]
+        let middle =
+            gtk::graphene::Point::new(item.width() as f32 / 2.0, item.height() as f32 / 2.0);
+        let at = item
+            .compute_point(&group, &middle)
+            .ok_or_else(|| format!("  {text} isn't in the group"))?;
+        click.emit_by_name::<()>(
+            "released",
+            &[&1_i32, &f64::from(at.x()), &f64::from(at.y())],
+        );
+        window_titled(title)?.close();
+        settle(&window)?;
+    }
+    click.emit_by_name::<()>("released", &[&1_i32, &-1.0_f64, &-1.0_f64]);
+    window_titled("Controls")?.close();
+    settle(&window)?;
+    window.destroy();
+    Ok(())
+}
+
 /// Ends the process it holds.
 struct Ends(std::process::Child);
 
@@ -2619,9 +2708,9 @@ fn check_bar_groups() -> Outcome {
         !outer.has_css_class("st-bar-marked"),
         "  the mark stays after the pointer left",
     )?;
-    // A click on the group's pill opens its settings: its items and the drawer.
+    // A click on the group's pill beside its items opens its settings: its items and the drawer.
     let pill_click = controller_of::<gtk::GestureClick>(&outer)?;
-    pill_click.emit_by_name::<()>("released", &[&1i32, &5.0f64, &5.0f64]);
+    pill_click.emit_by_name::<()>("released", &[&1i32, &-1.0f64, &-1.0f64]);
     let dialog = window_titled("Audio")?;
     let said = all_texts(dialog.upcast_ref());
     ensure(

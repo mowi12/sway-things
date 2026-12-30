@@ -522,7 +522,7 @@ fn clock(form: &Rc<Form>) -> Vec<gtk::Widget> {
     let mut group: Option<Radio> = None;
     let mut known = false;
     for format in FORMATS {
-        let button = Radio::new(&catalog::preview("clock", format, now()), group.as_ref());
+        let button = Radio::new(&catalog::preview("clock", format, &now()), group.as_ref());
         group.get_or_insert_with(|| button.clone());
         if format == current {
             button.set_active(true);
@@ -569,7 +569,7 @@ fn shows(
     let mut labels: Vec<String> = formats
         .iter()
         .map(|format| {
-            let shown = catalog::preview(name, format, now());
+            let shown = catalog::preview(name, format, &now());
             let shown = shown.trim();
             if shown.is_empty() {
                 (*format).to_owned()
@@ -1077,7 +1077,7 @@ fn preview(entry: &gtk::Entry, name: &str) -> gtk::Label {
             label.set_text("");
             return;
         }
-        let shown = catalog::preview(&name, &text, now());
+        let shown = catalog::preview(&name, &text, &now());
         label.set_text(&trf(PREVIEW, &[("text", &shown)]));
     };
     update(entry);

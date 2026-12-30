@@ -23,6 +23,7 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 use gtk::prelude::*;
+use gtk::subclass::prelude::*;
 use gtk::{gio, glib};
 use sway_things_core::bar::catalog::Present;
 use sway_things_core::bar::preview::css_name;
@@ -31,7 +32,7 @@ use sway_things_core::registry::wallpaper::IMAGE;
 use sway_things_core::registry::{Registry, Value};
 use sway_things_core::wallpaper::{self, COLLECTION};
 
-use super::preview::{OPENS, has_icon_glyph, item_missing, item_sample, item_title, spoken};
+use super::preview::{OPENS, has_icon_glyph, item_drawn, item_missing, item_title, spoken};
 use super::{Ctx, dialog};
 use crate::i18n::trf;
 
@@ -41,13 +42,20 @@ const MODULE: &str = "module";
 const MAX_DEPTH: u8 = 8;
 
 mod imp {
+    use std::cell::RefCell;
+
     use gtk::glib;
     use gtk::prelude::*;
     use gtk::subclass::prelude::*;
 
     /// A module's `widget`, as waybar's event box is named in CSS.
     #[derive(Debug, Default)]
-    pub struct ModuleBox;
+    pub struct ModuleBox {
+        /// The module's name.
+        pub module: RefCell<String>,
+        /// What it shows, in words.
+        pub shown: RefCell<String>,
+    }
 
     #[glib::object_subclass]
     impl ObjectSubclass for ModuleBox {
@@ -98,9 +106,21 @@ glib::wrapper! {
 }
 
 impl ModuleBox {
-    /// An empty `widget`.
-    fn new() -> Self {
-        glib::Object::new()
+    /// An empty `widget` for module `name`.
+    fn new(name: &str) -> Self {
+        let widget: Self = glib::Object::new();
+        widget.imp().module.replace(name.to_owned());
+        widget
+    }
+
+    /// The name of its module.
+    pub(super) fn module(&self) -> String {
+        self.imp().module.borrow().clone()
+    }
+
+    /// What it shows, in words.
+    fn shown(&self) -> String {
+        self.imp().shown.borrow().clone()
     }
 }
 
@@ -139,58 +159,91 @@ pub(super) fn provider_for(widget: &impl IsA<gtk::Widget>) -> gtk::CssProvider {
     provider
 }
 
-/// The `widget` of item `name` of a lane, with what it shows and whether an icon font is
-/// missing for it; `None` where waybar shows nothing on a quiet desktop.
+/// The `widget` of item `name` of a lane, with whether an icon font is missing for it; `None`
+/// where waybar shows nothing on a quiet desktop. A click on it, or Enter, opens the settings of
+/// the item there: in a group those of the member, between the members those of the group.
 pub(super) fn item(ctx: &Rc<Ctx>, modules: &Modules, name: &str) -> Option<(ModuleBox, bool)> {
     let mut iconless = false;
-    let (widget, shown) = module(&ctx.present(), modules, name, 0, &mut iconless)?;
-    let title = item_title(modules, name);
+    let (widget, _) = module(&ctx.present(), modules, name, 0, &mut iconless)?;
+    make_button(ctx, modules, &widget);
+    let click = gtk::GestureClick::new();
+    click.set_button(gtk::gdk::BUTTON_PRIMARY);
+    let weak = Rc::downgrade(ctx);
+    // One gesture for the whole item, so that a drag pans a wide bar from any of them.
+    click.connect_released(move |gesture, _, x, y| {
+        let (Some(ctx), Some(widget)) = (weak.upgrade(), gesture.widget()) else {
+            return;
+        };
+        let hit = widget
+            .pick(x, y, gtk::PickFlags::DEFAULT)
+            .and_then(|hit| {
+                hit.clone()
+                    .downcast::<ModuleBox>()
+                    .ok()
+                    .or_else(|| hit.ancestor(ModuleBox::static_type()).and_downcast())
+            })
+            .or_else(|| widget.downcast::<ModuleBox>().ok());
+        if let Some(hit) = hit {
+            dialog::open(&ctx, hit.upcast_ref(), &hit.module());
+        }
+    });
+    widget.add_controller(click);
+    Some((widget, iconless))
+}
+
+/// Has the keyboard reach `widget` and open its settings, or if it is a group, its members.
+fn make_button(ctx: &Rc<Ctx>, modules: &Modules, widget: &ModuleBox) {
+    let (name, shown) = (widget.module(), widget.shown());
+    let title = item_title(modules, &name);
     let shown = if shown.is_empty() {
         title.clone()
     } else {
         shown
     };
     let described = trf(OPENS, &[("item", &title), ("value", &shown)]);
+    widget.set_tooltip_text(Some(&described));
+    let members = modules_in(widget.upcast_ref());
+    if !members.is_empty() {
+        widget.set_accessible_role(gtk::AccessibleRole::Group);
+        widget.update_property(&[gtk::accessible::Property::Label(&title)]);
+        for member in &members {
+            make_button(ctx, modules, member);
+        }
+        return;
+    }
     widget.set_focusable(true);
     widget.set_accessible_role(gtk::AccessibleRole::Button);
-    widget.set_tooltip_text(Some(&described));
     widget.update_property(&[gtk::accessible::Property::Label(&described)]);
-    let open = {
-        let weak = Rc::downgrade(ctx);
-        let name = name.to_owned();
-        move |widget: &gtk::Widget| {
-            if let Some(ctx) = weak.upgrade() {
-                dialog::open(&ctx, widget, &name);
-            }
-        }
-    };
-    let click = gtk::GestureClick::new();
-    click.set_button(gtk::gdk::BUTTON_PRIMARY);
-    {
-        let open = open.clone();
-        click.connect_released(move |gesture, _, _, _| {
-            if let Some(widget) = gesture.widget() {
-                open(&widget);
-            }
-        });
-    }
-    widget.add_controller(click);
     let keys = gtk::EventControllerKey::new();
+    let weak = Rc::downgrade(ctx);
     keys.connect_key_pressed(move |controller, key, _, _| {
         use gtk::gdk::Key;
         if matches!(
             key,
             Key::Return | Key::KP_Enter | Key::space | Key::KP_Space
         ) {
-            if let Some(widget) = controller.widget() {
-                open(&widget);
+            if let (Some(ctx), Some(widget)) = (weak.upgrade(), controller.widget()) {
+                dialog::open(&ctx, &widget, &name);
             }
             return glib::Propagation::Stop;
         }
         glib::Propagation::Proceed
     });
     widget.add_controller(keys);
-    Some((widget, iconless))
+}
+
+/// The modules in `widget`, without those in them.
+fn modules_in(widget: &gtk::Widget) -> Vec<ModuleBox> {
+    let mut found = Vec::new();
+    let mut child = widget.first_child();
+    while let Some(current) = child {
+        child = current.next_sibling();
+        match current.downcast::<ModuleBox>() {
+            Ok(module) => found.push(module),
+            Err(other) => found.extend(modules_in(&other)),
+        }
+    }
+    found
 }
 
 /// A waybar window of the bar's items `lanes` (left, center, right), at the top, drawn by the
@@ -254,7 +307,7 @@ fn module(
     }
     let definition = modules.definition(name);
     let (id, class) = css_name(name);
-    let outer = ModuleBox::new();
+    let outer = ModuleBox::new(name);
     let (content, shown): (gtk::Widget, String) = if kind.starts_with("group/") {
         group(present, modules, definition.as_ref(), depth, iconless)
     } else {
@@ -269,11 +322,8 @@ fn module(
                 let size = icon_size(definition.as_ref(), "icon-size");
                 let tray = gtk::Box::new(gtk::Orientation::Horizontal, spacing);
                 tray.add_css_class(MODULE);
-                for icon in [
-                    "network-wireless-symbolic",
-                    "audio-volume-high-symbolic",
-                    "mail-unread-symbolic",
-                ] {
+                // Two apps: signs no other item of the bar has.
+                for icon in ["st-app-window-symbolic", "mail-unread-symbolic"] {
                     let image = gtk::Image::from_icon_name(icon);
                     image.set_pixel_size(size);
                     tray.append(&image);
@@ -293,7 +343,7 @@ fn module(
                 let text = if kind.starts_with("custom/") {
                     catalog::custom_sample(name, definition.as_ref())
                 } else {
-                    item_sample(modules, name).unwrap_or_else(|| item_title(modules, name))
+                    item_drawn(modules, name).unwrap_or_else(|| item_title(modules, name))
                 };
                 // A module without text (an alert while all is well) is hidden, as in waybar.
                 if text.is_empty() {
@@ -321,6 +371,7 @@ fn module(
         content.add_css_class(&class);
     }
     outer.append(&content);
+    outer.imp().shown.replace(shown.clone());
     Some((outer, shown))
 }
 
