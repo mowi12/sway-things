@@ -401,13 +401,12 @@ pub(super) async fn hook_waybar<V: Validate>(
                 return Exit::Failure;
             }
         };
-        if let Err(error) = bar::waybar::write(
-            &files,
-            state,
-            &modules,
-            Some(session.status.config()),
-            &access,
-        ) {
+        let families = bar::icon_fonts::Families::read();
+        let desktop = bar::style::Desktop {
+            sway: Some(session.status.config()),
+            families: Some(&families),
+        };
+        if let Err(error) = bar::waybar::write(&files, state, &modules, desktop, &access) {
             io.error(error.text().translated());
         }
     }

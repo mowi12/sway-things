@@ -13,18 +13,24 @@
 //! something else than what was kept.
 
 use std::path::PathBuf;
+use std::time::{Duration, Instant};
 
 use gtk::glib;
 use gtk::prelude::*;
 use gtk::subclass::prelude::*;
+use sway_things_core::bar::icon_fonts::Families;
 use sway_things_core::bar::preview::{PreviewCss, Scoped, UserCss, stylesheet};
-use sway_things_core::bar::style::{self, Look};
+use sway_things_core::bar::style::{self, Desktop, Look};
 use sway_things_core::bar::takeover::{self, Bar};
 use sway_things_core::bar::{Modules, ModulesError, WaybarFiles, process, waybar};
 use sway_things_core::state::State;
 use sway_things_core::sway_config::SwayConfig;
 
 use super::{Changed, Model, Op, SessionOp};
+
+/// How long the installed fonts are taken as read: asking for them starts a program, and the
+/// rest is read again after every change.
+const FONTS_KEEP: Duration = Duration::from_secs(10);
 
 /// What the bar's part read last, off the main context.
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -37,22 +43,31 @@ pub(super) struct BarReads {
     bars: Vec<Bar>,
     /// Whether waybar is installed.
     installed: bool,
+    /// The fonts waybar's stylesheet names, which the preview shows too.
+    families: Families,
 }
 
 impl BarReads {
     /// Reads everything for the settings `state` and the user's sway config `config`, whose
-    /// generated files are in `generated`.
+    /// generated files are in `generated`; with the fonts `families` where they were read a moment
+    /// ago.
     ///
     /// # Blocking
     ///
-    /// Reads `bar.jsonc`, the user's stylesheet and their sway config files, and looks through
-    /// `PATH`.
-    fn read(state: &State, config: &SwayConfig, generated: &std::path::Path) -> Self {
+    /// Reads `bar.jsonc`, the user's stylesheet and their sway config files, looks through
+    /// `PATH` and asks for the installed icon fonts.
+    fn read(
+        state: &State,
+        config: &SwayConfig,
+        generated: &std::path::Path,
+        families: Option<Families>,
+    ) -> Self {
         Self {
             modules: Modules::path_of(state).map(|path| Modules::load(&path)),
             user_css: UserCss::read(state),
             bars: takeover::bars(config, generated),
             installed: process::installed(),
+            families: families.unwrap_or_else(Families::read),
         }
     }
 }
@@ -62,6 +77,8 @@ impl BarReads {
 pub(super) struct BarCache {
     /// What was read last.
     read: BarReads,
+    /// When the fonts were read last; `None` before the first read.
+    fonts_read: Option<Instant>,
     /// Whether a read runs now.
     reading: bool,
     /// Whether the model changed while a read ran, so another one follows it.
@@ -120,13 +137,25 @@ impl BarController {
                 core.state.clone(),
                 core.status.config().clone(),
                 core.locations.directory().to_path_buf(),
+                cache
+                    .fonts_read
+                    .filter(|read| read.elapsed() < FONTS_KEEP)
+                    .map(|_| cache.read.families.clone()),
             )
         };
         let model = self.model.downgrade();
         glib::spawn_future_local(async move {
-            let (state, config, generated): (State, SwayConfig, PathBuf) = inputs;
-            let read =
-                gtk::gio::spawn_blocking(move || BarReads::read(&state, &config, &generated)).await;
+            let (state, config, generated, families): (
+                State,
+                SwayConfig,
+                PathBuf,
+                Option<Families>,
+            ) = inputs;
+            let new_fonts = families.is_none();
+            let read = gtk::gio::spawn_blocking(move || {
+                BarReads::read(&state, &config, &generated, families)
+            })
+            .await;
             let Some(model) = model.upgrade() else {
                 return;
             };
@@ -134,12 +163,16 @@ impl BarController {
                 let mut cache = model.imp().bar.borrow_mut();
                 cache.reading = false;
                 let again = std::mem::take(&mut cache.again);
+                let first = cache.fonts_read.is_none();
+                if new_fonts {
+                    cache.fonts_read = Some(Instant::now());
+                }
                 match read {
                     Ok(read) if read != cache.read => {
                         cache.read = read;
                         (true, again)
                     }
-                    Ok(_) => (false, again),
+                    Ok(_) => (first, again),
                     Err(_) => {
                         glib::g_warning!("sway-things", "Bar: reading its files stopped");
                         (false, again)
@@ -153,6 +186,12 @@ impl BarController {
                 model.bar().refresh();
             }
         });
+    }
+
+    /// Whether the first read is over. Before it, what is drawn from the reads is drawn again a
+    /// moment later.
+    pub fn is_read(&self) -> bool {
+        self.model.imp().bar.borrow().fonts_read.is_some()
     }
 
     /// The module definitions of the bar as last read from `bar.jsonc` (it may have been edited
@@ -238,17 +277,21 @@ impl BarController {
     ) -> Option<PreviewCss> {
         let core = self.model.imp().core.borrow();
         let core = core.as_ref()?;
-        let sway = Some(core.status.config());
+        let cache = self.model.imp().bar.borrow();
+        let desktop = Desktop {
+            sway: Some(core.status.config()),
+            families: Some(&cache.read.families),
+        };
         Some(match preset {
             Some(id) => stylesheet(
                 &style::with_preset(&core.state, id),
-                sway,
+                desktop,
                 modules,
                 root,
                 user,
                 scoped,
             ),
-            None => stylesheet(&core.state, sway, modules, root, user, scoped),
+            None => stylesheet(&core.state, desktop, modules, root, user, scoped),
         })
     }
 
@@ -272,7 +315,12 @@ impl BarController {
         let Some(files) = WaybarFiles::of(&core.state) else {
             return Vec::new();
         };
-        waybar::texts(&files, &core.state, &modules, Some(core.status.config()))
+        let cache = self.model.imp().bar.borrow();
+        let desktop = Desktop {
+            sway: Some(core.status.config()),
+            families: Some(&cache.read.families),
+        };
+        waybar::texts(&files, &core.state, &modules, desktop)
             .into_iter()
             .map(|(path, _, text)| (path, text))
             .collect()

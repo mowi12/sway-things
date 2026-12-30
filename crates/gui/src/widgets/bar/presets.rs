@@ -183,6 +183,9 @@ fn draw_thumbs(
     provider: &gtk::CssProvider,
     drawn: &RefCell<(String, String)>,
 ) {
+    if !ctx.model().bar().is_read() {
+        return;
+    }
     let modules = ctx.shown_modules();
     let user = ctx.shown_user_css();
     let take = |key, count: usize| ctx.list(key).into_iter().take(count).collect::<Vec<_>>();

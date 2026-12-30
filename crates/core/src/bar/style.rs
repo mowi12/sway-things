@@ -9,6 +9,7 @@
 //! the boxes `.modules-left`, `.modules-center` and `.modules-right`, which is how one rule
 //! reaches every module; workspaces are buttons in `#workspaces`.
 
+use super::icon_fonts::Families;
 use super::modules::Modules;
 use super::value;
 use crate::command::Color;
@@ -18,6 +19,35 @@ use crate::registry::{Registry, Value, bar as keys, windows};
 use crate::state::State;
 use crate::sway_config::SwayConfig;
 use crate::{push, pushln};
+
+/// What a stylesheet takes from the desktop besides the settings.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct Desktop<'a> {
+    /// The user's sway config, for the colors it sets.
+    pub sway: Option<&'a SwayConfig>,
+    /// The interface font and the icon font of this computer; without them the stylesheet names
+    /// only the fonts of the settings.
+    pub families: Option<&'a Families>,
+}
+
+impl Desktop<'_> {
+    /// `font` with the icon font after its families, or after `text` where it names none
+    /// (empty: the interface font).
+    fn with_icons(&self, font: Option<CssFont>, text: &str) -> Option<CssFont> {
+        let named = font
+            .as_ref()
+            .map(|font| font.family.as_str())
+            .filter(|family| !family.is_empty())
+            .unwrap_or(text);
+        match self.families.map(|families| families.after(named)) {
+            Some(family) if !family.is_empty() => Some(CssFont {
+                family,
+                ..font.unwrap_or_default()
+            }),
+            _ => font,
+        }
+    }
+}
 
 /// The colors of a generated stylesheet.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -161,7 +191,7 @@ pub fn css_font_family(family: &str) -> String {
 
 /// A Pango font description split for CSS: the family, the weight, whether italic, and the
 /// size with its unit (`pt`, or `px` for an absolute size).
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct CssFont {
     /// The family, e.g. `Noto Sans`.
     pub family: String,
@@ -227,9 +257,10 @@ pub fn css_font(description: &str) -> Option<CssFont> {
 }
 
 /// The stylesheet for the style settings of `state`: waybar's own, or one made from the shape,
-/// font, padding, corners, opacity and the colors (sway's or the user's own; `sway` is the
-/// user's sway config, for the colors it sets), with the groups and modules of `modules`.
-pub fn stylesheet(state: &State, sway: Option<&SwayConfig>, modules: &Modules) -> String {
+/// font, padding, corners, opacity and the colors (sway's or the user's own), with the groups and
+/// modules of `modules`; `desktop` has the user's sway config, for the colors it sets, and the
+/// font the icons come from.
+pub fn stylesheet(state: &State, desktop: Desktop<'_>, modules: &Modules) -> String {
     let theme = match value(state, keys::THEME) {
         Value::Choice(id) => id,
         _ => String::new(),
@@ -240,15 +271,20 @@ pub fn stylesheet(state: &State, sway: Option<&SwayConfig>, modules: &Modules) -
     };
     let colors = match theme.as_str() {
         "waybar" => {
-            // waybar's own look, with the font of the Bar page after it, so it wins.
+            // waybar's own look, with the font of the Bar page after it, so it wins. Its own
+            // families name Font Awesome only by the name of an old version.
             let mut css = super::modules::WAYBAR_DEFAULT_STYLE.to_owned();
-            if let Some(font) = &font {
-                push!(css, "\n/* The font of the Bar page */\n{}", font_rule(font));
+            if let Some(font) = desktop.with_icons(font, WAYBAR_FAMILIES) {
+                push!(
+                    css,
+                    "\n/* The font of the Bar page */\n{}",
+                    font_rule(&font)
+                );
             }
             return css;
         }
         "plain" => return String::new(),
-        "sway" => Colors::sway(state, sway),
+        "sway" => Colors::sway(state, desktop.sway),
         _ => Colors::custom(state),
     };
     let integer = |key| match value(state, key) {
@@ -270,12 +306,15 @@ pub fn stylesheet(state: &State, sway: Option<&SwayConfig>, modules: &Modules) -
             pills,
             padding: integer(keys::PADDING),
             radius: integer(keys::RADIUS),
-            font,
+            font: desktop.with_icons(font, ""),
         },
         &groups,
         &logos,
     )
 }
+
+/// The families waybar's own stylesheet gives the bar.
+const WAYBAR_FAMILIES: &str = "FontAwesome, Roboto, Helvetica, Arial, sans-serif";
 
 /// What a generated stylesheet is made from.
 #[derive(Debug, Clone, PartialEq)]
@@ -1200,15 +1239,53 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let mut state = state(dir.path());
         assert_eq!(
-            stylesheet(&state, None, &Modules::default()),
+            stylesheet(&state, Desktop::default(), &Modules::default()),
             super::super::modules::WAYBAR_DEFAULT_STYLE
         );
         state
             .set(keys::FONT, None, Value::Text("Inter 15px".into()), None)
             .unwrap();
-        let css = stylesheet(&state, None, &Modules::default());
+        let css = stylesheet(&state, Desktop::default(), &Modules::default());
         assert!(css.starts_with(super::super::modules::WAYBAR_DEFAULT_STYLE));
         assert!(css.ends_with("* {\n    font-family: \"Inter\";\n    font-size: 15px;\n}\n"));
+    }
+
+    #[test]
+    fn every_look_takes_its_icons_from_an_icon_font() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut state = state(dir.path());
+        let families = Families {
+            interface: Some("Inter".to_owned()),
+            icons: Some("Symbols Nerd Font".to_owned()),
+        };
+        let desktop = Desktop {
+            families: Some(&families),
+            ..Desktop::default()
+        };
+        let css = stylesheet(&state, desktop, &Modules::default());
+        assert!(css.ends_with(
+            "* {\n    font-family: \"FontAwesome\", \"Roboto\", \"Helvetica\", \"Arial\", \
+             \"sans-serif\", \"Symbols Nerd Font\";\n}\n"
+        ));
+        state
+            .set(keys::THEME, None, Value::Choice("custom".into()), None)
+            .unwrap();
+        // Without a font of its own the bar keeps the interface font.
+        let css = stylesheet(&state, desktop, &Modules::default());
+        assert!(css.contains("    font-family: \"Inter\", \"Symbols Nerd Font\";\n"));
+        // Only a size is no family.
+        state
+            .set(keys::FONT, None, Value::Text("11px".into()), None)
+            .unwrap();
+        let css = stylesheet(&state, desktop, &Modules::default());
+        assert!(css.contains(
+            "    font-family: \"Inter\", \"Symbols Nerd Font\";\n    font-size: 11px;\n"
+        ));
+        state
+            .set(keys::FONT, None, Value::Text("Mono 12px".into()), None)
+            .unwrap();
+        let css = stylesheet(&state, desktop, &Modules::default());
+        assert!(css.contains("    font-family: \"Mono\", \"Symbols Nerd Font\";\n"));
     }
 
     #[test]
@@ -1236,7 +1313,7 @@ mod tests {
         assert!(!super::super::waybar::style_text(&simple).contains("style.css"));
         let css = super::super::preview::stylesheet(
             &simple,
-            None,
+            Desktop::default(),
             &Modules::default(),
             "r",
             super::super::preview::UserCss::read(&simple).as_ref(),
@@ -1251,7 +1328,7 @@ mod tests {
         assert!(
             super::super::preview::stylesheet(
                 &own,
-                None,
+                Desktop::default(),
                 &Modules::default(),
                 "r",
                 super::super::preview::UserCss::read(&own).as_ref(),
@@ -1364,7 +1441,7 @@ mod tests {
     fn glass_draws_bordered_pills_with_inset_workspaces() {
         let dir = tempfile::tempdir().unwrap();
         let glass = with_preset(&state(dir.path()), "glass");
-        let css = stylesheet(&glass, None, &Modules::default());
+        let css = stylesheet(&glass, Desktop::default(), &Modules::default());
         for rule in [
             "font-feature-settings: \"tnum\";",
             "font-family: \"Noto Sans\", \"Symbols Nerd Font\";",
@@ -1410,7 +1487,7 @@ mod tests {
         )
         .unwrap();
         for preset in PRESETS.iter().filter(|preset| preset.id != "waybar") {
-            let css = stylesheet(&with_preset(&base, preset.id), None, &modules);
+            let css = stylesheet(&with_preset(&base, preset.id), Desktop::default(), &modules);
             for rule in [
                 "font-feature-settings: \"tnum\";",
                 // The theme's boxes and buttons stop at the bar.

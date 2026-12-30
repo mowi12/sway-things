@@ -21,10 +21,9 @@ use std::collections::{HashMap, HashSet};
 use std::io::Read as _;
 use std::path::{Component, Path, PathBuf};
 
-use super::style::{self, css_string};
+use super::style::{self, Desktop, css_string};
 use crate::pushln;
 use crate::state::State;
-use crate::sway_config::SwayConfig;
 
 /// The largest stylesheet of the user's the preview reads.
 const MAX_EXTRA: u64 = 1024 * 1024;
@@ -73,19 +72,19 @@ impl UserCss {
 
 /// The stylesheet of the preview of the bar `state` sets up, under the root class `root`: the
 /// rules Sway Things generates for waybar (`theme.css`), then the user's own stylesheet, as
-/// waybar's `style.css` imports them. `sway` is the user's sway config, for the colors it sets;
+/// waybar's `style.css` imports them. `desktop` is what they take from the desktop;
 /// `modules` the definitions of the modules, for the groups; `user` the user's own stylesheet as
 /// [`UserCss::read`] read it (without it, one that is on counts as unreadable). `scoped` keeps
 /// what was confined before, so a stylesheet that didn't change isn't confined again.
 pub fn stylesheet(
     state: &State,
-    sway: Option<&SwayConfig>,
+    desktop: Desktop<'_>,
     modules: &super::Modules,
     root: &str,
     user: Option<&UserCss>,
     scoped: &mut Scoped,
 ) -> PreviewCss {
-    let mut css = scoped.scope(&style::stylesheet(state, sway, modules), root, None);
+    let mut css = scoped.scope(&style::stylesheet(state, desktop, modules), root, None);
     let extra = match style::extra_css_active(state) {
         Some(path) => {
             let path = PathBuf::from(path);
@@ -760,7 +759,7 @@ mod tests {
         assert_eq!(
             stylesheet(
                 &state,
-                None,
+                Desktop::default(),
                 &crate::bar::Modules::default(),
                 "r",
                 UserCss::read(&state).as_ref(),
@@ -780,7 +779,7 @@ mod tests {
         assert_eq!(
             stylesheet(
                 &state,
-                None,
+                Desktop::default(),
                 &crate::bar::Modules::default(),
                 "r",
                 UserCss::read(&state).as_ref(),
@@ -792,7 +791,7 @@ mod tests {
         std::fs::write(&extra, "#clock { color: red; background: url(i.svg); }").unwrap();
         let read = stylesheet(
             &state,
-            None,
+            Desktop::default(),
             &crate::bar::Modules::default(),
             "r",
             UserCss::read(&state).as_ref(),
@@ -808,7 +807,7 @@ mod tests {
         set(&mut state, keys::THEME, Value::Choice("custom".to_owned()));
         let css = stylesheet(
             &state,
-            None,
+            Desktop::default(),
             &crate::bar::Modules::default(),
             "r",
             UserCss::read(&state).as_ref(),
@@ -822,7 +821,7 @@ mod tests {
         assert_eq!(
             stylesheet(
                 &state,
-                None,
+                Desktop::default(),
                 &crate::bar::Modules::default(),
                 "r",
                 UserCss::read(&state).as_ref(),

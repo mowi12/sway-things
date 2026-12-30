@@ -13,11 +13,11 @@
 use serde_json::{Map, Value};
 
 use super::modules::Modules;
+use super::style::Desktop;
 use super::{HEADER, HEADER_HINT, WaybarFiles, jsonc, style, value};
 use crate::pushln;
 use crate::registry::{Value as Setting, bar as keys};
 use crate::state::State;
-use crate::sway_config::SwayConfig;
 
 /// The three module lists of `state`: left, center, right.
 pub fn lists(state: &State) -> [Vec<String>; 3] {
@@ -149,9 +149,9 @@ pub fn style_text(state: &State) -> String {
 }
 
 /// The text of `theme.css`: waybar's own stylesheet, or one made from the style settings.
-pub fn theme_text(state: &State, sway: Option<&SwayConfig>, modules: &Modules) -> String {
+pub fn theme_text(state: &State, desktop: Desktop<'_>, modules: &Modules) -> String {
     let mut text = format!("/* {HEADER}\n   {HEADER_HINT} */\n\n");
-    text.push_str(&style::stylesheet(state, sway, modules));
+    text.push_str(&style::stylesheet(state, desktop, modules));
     text
 }
 
@@ -161,7 +161,7 @@ pub fn texts(
     files: &WaybarFiles,
     state: &State,
     modules: &Modules,
-    sway: Option<&SwayConfig>,
+    desktop: Desktop<'_>,
 ) -> Vec<(std::path::PathBuf, &'static str, String)> {
     vec![
         (files.config(), "//", config_text(state, modules)),
@@ -169,7 +169,7 @@ pub fn texts(
         (
             files.dir.join("theme.css"),
             "/*",
-            theme_text(state, sway, modules),
+            theme_text(state, desktop, modules),
         ),
     ]
 }
@@ -188,10 +188,10 @@ pub fn write(
     files: &WaybarFiles,
     state: &State,
     modules: &Modules,
-    sway: Option<&SwayConfig>,
+    desktop: Desktop<'_>,
     _access: &crate::include::WriteAccess,
 ) -> Result<bool, super::BarError> {
-    write_texts(texts(files, state, modules, sway))
+    write_texts(texts(files, state, modules, desktop))
 }
 
 /// [`write`] with the files written on the blocking pool, so the executor that polls it isn't
@@ -204,10 +204,10 @@ pub async fn write_unblocked(
     files: &WaybarFiles,
     state: &State,
     modules: &Modules,
-    sway: Option<&SwayConfig>,
+    desktop: Desktop<'_>,
     _access: &crate::include::WriteAccess,
 ) -> Result<bool, super::BarError> {
-    let texts = texts(files, state, modules, sway);
+    let texts = texts(files, state, modules, desktop);
     blocking::unblock(move || write_texts(texts)).await
 }
 
@@ -256,7 +256,15 @@ mod tests {
         let files = WaybarFiles::in_config_dir(dir.path());
         std::fs::create_dir_all(&files.dir).unwrap();
         let access = crate::include::WriteAccess::for_tests();
-        let write = |state: &State| write(&files, state, &Modules::default(), None, &access);
+        let write = |state: &State| {
+            write(
+                &files,
+                state,
+                &Modules::default(),
+                Desktop::default(),
+                &access,
+            )
+        };
         assert!(write(&state).unwrap());
         assert!(!write(&state).unwrap());
         // A change of the look writes again.

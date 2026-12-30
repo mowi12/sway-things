@@ -251,9 +251,13 @@ its definition there.
   Font Awesome's (the Nerd Fonts carry those of Font Awesome 4 too), U+E000–U+EFFF and U+F0001 and up only a Nerd
   Font's. `missing` collects the glyphs of every module definition, the stored ones and those of Waybar's default
   config, used or not, and the families of the bar's font that name an icon font (`Symbols Nerd Font`), and asks
-  fontconfig whether an installed font covers each (`fc-list :charset=<hex>`, `fc-list <family>`, as argument arrays):
-  any font that has the glyph counts, so a patched Nerd Font does for Symbols Nerd Font. Without `fc-list` nothing is
-  reported. A missing font names the items that need it, and
+  fontconfig whether an installed icon font covers each (`fc-list :charset=<hex>`, `fc-list <family>`, as argument
+  arrays): any Nerd Font that has the glyph counts, so a patched one does for Symbols Nerd Font. A text font doesn't,
+  because some (Andika, Awami Nastaliq) have signs of their own at those code points. Without `fc-list` nothing is
+  reported. For the same reason the generated stylesheet names an installed icon font after the bar's own
+  (`icon_fonts::Families`): left to itself, fontconfig takes any font with the code point. It prefers Symbols Nerd Font,
+  then a patched font whose icons keep their width (`… Propo`), then Font Awesome. A bar without a font of its own gets
+  the desktop's interface font before it. A missing font names the items that need it, and
   [how to install it](Backends.md#installing-what-is-missing); Debian's and Ubuntu's Font Awesome is 4.7. The Bar page
   shows the same as a warning below the preview; it asks again only when the definitions or the bar's font change, on
   the blocking pool.
