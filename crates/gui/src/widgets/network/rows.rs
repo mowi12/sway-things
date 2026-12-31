@@ -13,7 +13,7 @@ use sway_things_ui::WaitButton;
 use sway_things_ui::glyph::{Glyph, Shape};
 
 use super::actions::switch_row;
-use super::text::{first_address, hex, security_text, signal_label, vpn_kind};
+use super::text::{away_key, first_address, network_key, security_text, signal_label, vpn_kind};
 use super::{NetRow, NetworkPage, Work, update_menu};
 use crate::i18n::{msg, tr, trf};
 use crate::widgets::list::{arrange, list_row, remove_row, row, set_hint, tile_with};
@@ -146,7 +146,7 @@ impl NetworkPage {
         let (mut known, mut others) = (Vec::new(), Vec::new());
         if let (true, Some(device)) = (on, device) {
             for network in &networks {
-                let key = format!("net:{}", hex(&network.ssid));
+                let key = network_key(network);
                 let row = self.ensure_row(&key, false);
                 self.update_network_row(&row, network, running.get(&key).copied());
                 if network.saved.is_empty() && network.active.is_none() {
@@ -157,7 +157,7 @@ impl NetworkPage {
                 keys.push(key);
             }
             for network in snapshot.networks_away(&device.path) {
-                let key = format!("away:{}", hex(&network.ssid));
+                let key = away_key(&network);
                 let row = self.ensure_row(&key, false);
                 self.update_away_row(&row, &network, running.get(&key).copied());
                 known.push(key.clone());

@@ -4,7 +4,9 @@
 //! How the Network page says things: the details of a device and its addresses, the signal and
 //! the security of a network, the kind of a VPN.
 
-use sway_things_core::network::{ConnectionKind, Device, Error, IpConfig, Security};
+use sway_things_core::network::{
+    ConnectionKind, Device, Error, IpConfig, Joining, Network, SavedNetwork, Security,
+};
 use sway_things_core::push;
 
 use crate::i18n::{Msg, msg, tr, trf};
@@ -65,8 +67,19 @@ pub(super) fn first_address(config: Option<&IpConfig>) -> Option<String> {
     Some(address.split('/').next().unwrap_or(address).to_owned())
 }
 
+/// The key of the row of `network`: networks that only share their name have rows of their own.
+pub(super) fn network_key(network: &Network) -> String {
+    let joining = Joining::from(network.security);
+    format!("net:{}:{joining:?}", hex(&network.ssid))
+}
+
+/// The key of the row of the saved `network` that isn't around.
+pub(super) fn away_key(network: &SavedNetwork) -> String {
+    format!("away:{}:{:?}", hex(&network.ssid), network.joining)
+}
+
 /// `bytes` in hexadecimal, as a key that holds any SSID.
-pub(super) fn hex(bytes: &[u8]) -> String {
+fn hex(bytes: &[u8]) -> String {
     bytes.iter().fold(String::new(), |mut out, byte| {
         push!(out, "{byte:02x}");
         out

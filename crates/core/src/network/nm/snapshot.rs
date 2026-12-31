@@ -10,7 +10,7 @@ use std::net::{Ipv4Addr, Ipv6Addr};
 use super::super::agent::Settings;
 use super::super::{
     AccessPoint, ActiveConnection, ActiveState, Connection as Saved, ConnectionKind, Connectivity,
-    Device, DeviceKind, DeviceState, IpConfig, Security, Snapshot, clean,
+    Device, DeviceKind, DeviceState, IpConfig, Joining, Security, Snapshot, clean,
 };
 use super::{ACCESS_POINT, ACTIVE, DEVICE, IP4, IP6, NONE, Objects, Properties, WIRED, WIRELESS};
 pub(super) use crate::dbus::{flag, number, text};
@@ -160,6 +160,9 @@ pub(super) fn saved(path: &str, settings: &Settings) -> Saved {
         Some("wireguard") => ConnectionKind::WireGuard,
         other => ConnectionKind::Other(other.unwrap_or_default().to_owned()),
     };
+    let joining = matches!(kind, ConnectionKind::Wifi(_))
+        .then(|| string("802-11-wireless-security", "key-mgmt"))
+        .and_then(|key_mgmt| Joining::from_key_mgmt(key_mgmt.as_deref()));
     let data: HashMap<String, String> = get("vpn", "data")
         .and_then(|value| value.try_clone().ok())
         .and_then(|value| HashMap::try_from(value).ok())
@@ -173,6 +176,7 @@ pub(super) fn saved(path: &str, settings: &Settings) -> Saved {
             .unwrap_or_default(),
         uuid: string("connection", "uuid").unwrap_or_default(),
         kind,
+        joining,
         remembered,
     }
 }

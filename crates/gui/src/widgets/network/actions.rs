@@ -15,7 +15,8 @@ use sway_things_ui::WaitButton;
 
 use super::dialogs::PasswordSpec;
 use super::text::{
-    device_details, failed, hex, ip_details, security_name, signal_quality, vpn_kind,
+    away_key, device_details, failed, ip_details, network_key, security_name, signal_quality,
+    vpn_kind,
 };
 use super::{
     HIDDEN, NetworkPage, Target, Work, add_vpn, dialogs, enterprise, plugin_vpn, refresh,
@@ -40,18 +41,17 @@ impl NetworkPage {
             return Some(Target::Vpn(vpn, active));
         }
         let device = snapshot.device(imp.selected.borrow().as_deref()?)?.clone();
-        if let Some(ssid) = key.strip_prefix("net:") {
+        if key.starts_with("net:") {
             return snapshot
                 .networks(&device.path)
                 .into_iter()
-                .find(|n| hex(&n.ssid) == ssid)
+                .find(|n| network_key(n) == key)
                 .map(|network| Target::Network(network, device));
         }
-        let ssid = key.strip_prefix("away:")?;
         snapshot
             .networks_away(&device.path)
             .into_iter()
-            .find(|n| hex(&n.ssid) == ssid)
+            .find(|n| away_key(n) == key)
             .map(Target::Away)
     }
 

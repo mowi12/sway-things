@@ -199,6 +199,46 @@ impl Security {
     }
 }
 
+/// What it takes to join a Wi-Fi network. Networks of one name that take the same are one network
+/// to the user, also where one access point has WPA2 and another only WPA3; others only share the
+/// name.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Joining {
+    /// Nothing: open, encrypted or not.
+    Free,
+    /// A WEP key.
+    Key,
+    /// A password.
+    Password,
+    /// A sign-in (802.1X).
+    SignIn,
+}
+
+impl From<Security> for Joining {
+    fn from(security: Security) -> Self {
+        match security {
+            Security::Open | Security::EnhancedOpen => Self::Free,
+            Security::Wep => Self::Key,
+            Security::Personal | Security::Wpa3Personal => Self::Password,
+            Security::Enterprise => Self::SignIn,
+        }
+    }
+}
+
+impl Joining {
+    /// Of a saved Wi-Fi connection with NetworkManager's `key-mgmt`; `None` for one that isn't
+    /// known, and for WEP keys from a sign-in (`ieee8021x`), which look like any WEP from afar.
+    fn from_key_mgmt(key_mgmt: Option<&str>) -> Option<Self> {
+        match key_mgmt {
+            None | Some("owe") => Some(Self::Free),
+            Some("none") => Some(Self::Key),
+            Some("wpa-psk" | "sae") => Some(Self::Password),
+            Some("wpa-eap" | "wpa-eap-suite-b-192") => Some(Self::SignIn),
+            Some(_) => None,
+        }
+    }
+}
+
 /// The flags of an access point's security (`NM80211ApFlags`, `NM80211ApSecurityFlags`).
 mod ap_sec {
     pub const PRIVACY: u32 = 0x1;
@@ -256,6 +296,9 @@ pub struct Connection {
     pub uuid: String,
     /// What it is for.
     pub kind: ConnectionKind,
+    /// What the network of a Wi-Fi connection takes to join; `None` if it isn't known, and for
+    /// other connections.
+    pub joining: Option<Joining>,
     /// Whether NetworkManager keeps a sign-in of the VPN for the next time: a remembered user
     /// name or password ([`NetworkManager::forget_sign_in`]).
     pub remembered: bool,
@@ -268,6 +311,12 @@ impl Connection {
             self.kind,
             ConnectionKind::Vpn(_) | ConnectionKind::WireGuard
         )
+    }
+
+    /// Whether it is for the Wi-Fi network `ssid` that takes `joining`.
+    fn is_for(&self, ssid: &[u8], joining: Joining) -> bool {
+        matches!(&self.kind, ConnectionKind::Wifi(own) if own == ssid)
+            && self.joining.is_none_or(|own| own == joining)
     }
 }
 
@@ -366,8 +415,9 @@ pub struct Snapshot {
     pub active: Vec<ActiveConnection>,
 }
 
-/// A Wi-Fi network as the page lists it: the access points of one SSID seen by one device,
-/// merged.
+/// A Wi-Fi network as the page lists it: the access points of one SSID that take the same to join
+/// ([`Joining`]) seen by one device, merged. A stranger's open network with the name of the
+/// user's is one of its own.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Network {
     /// The SSID.
@@ -432,11 +482,11 @@ impl Snapshot {
             .filter(|connection| connection.is_vpn())
     }
 
-    /// The saved Wi-Fi connections for `ssid`.
-    pub fn saved_for(&self, ssid: &[u8]) -> Vec<String> {
+    /// The saved Wi-Fi connections for the network `ssid` that takes `joining`.
+    pub fn saved_for(&self, ssid: &[u8], joining: Joining) -> Vec<String> {
         self.connections
             .iter()
-            .filter(|connection| matches!(&connection.kind, ConnectionKind::Wifi(s) if s == ssid))
+            .filter(|connection| connection.is_for(ssid, joining))
             .map(|connection| connection.path.clone())
             .collect()
     }
@@ -450,7 +500,11 @@ impl Snapshot {
             .iter()
             .filter(|ap| ap.device == device && !ap.ssid.is_empty())
         {
-            if let Some(network) = networks.iter_mut().find(|n| n.ssid == ap.ssid) {
+            let joining = Joining::from(ap.security);
+            let same = |network: &&mut Network| {
+                network.ssid == ap.ssid && Joining::from(network.security) == joining
+            };
+            if let Some(network) = networks.iter_mut().find(same) {
                 if ap.strength > network.strength {
                     network.strength = ap.strength;
                     network.security = ap.security;
@@ -458,7 +512,7 @@ impl Snapshot {
                 }
                 continue;
             }
-            let saved = self.saved_for(&ap.ssid);
+            let saved = self.saved_for(&ap.ssid, joining);
             let active = self
                 .active
                 .iter()
@@ -484,28 +538,34 @@ impl Snapshot {
                 std::cmp::Reverse(signal_level(network.strength)),
                 network.name.to_lowercase(),
                 network.ssid.clone(),
+                Joining::from(network.security),
             )
         });
         networks
     }
 
-    /// The saved Wi-Fi networks `device` doesn't see now, one per SSID, by name.
+    /// The saved Wi-Fi networks `device` doesn't see now, one per SSID and [`Joining`], by name.
     pub fn networks_away(&self, device: &str) -> Vec<SavedNetwork> {
-        let seen: Vec<&[u8]> = self
+        let seen: Vec<&AccessPoint> = self
             .access_points
             .iter()
             .filter(|ap| ap.device == device)
-            .map(|ap| ap.ssid.as_slice())
             .collect();
         let mut away: Vec<SavedNetwork> = Vec::new();
         for connection in &self.connections {
             let ConnectionKind::Wifi(ssid) = &connection.kind else {
                 continue;
             };
-            if seen.contains(&ssid.as_slice()) {
+            if seen
+                .iter()
+                .any(|ap| connection.is_for(&ap.ssid, ap.security.into()))
+            {
                 continue;
             }
-            if let Some(network) = away.iter_mut().find(|n| n.ssid == *ssid) {
+            if let Some(network) = away
+                .iter_mut()
+                .find(|n| n.ssid == *ssid && n.joining == connection.joining)
+            {
                 network.saved.push(connection.path.clone());
                 continue;
             }
@@ -517,10 +577,17 @@ impl Snapshot {
                     name
                 },
                 ssid: ssid.clone(),
+                joining: connection.joining,
                 saved: vec![connection.path.clone()],
             });
         }
-        away.sort_by_cached_key(|network| (network.name.to_lowercase(), network.ssid.clone()));
+        away.sort_by_cached_key(|network| {
+            (
+                network.name.to_lowercase(),
+                network.ssid.clone(),
+                network.joining,
+            )
+        });
         away
     }
 }
@@ -533,6 +600,8 @@ pub struct SavedNetwork {
     /// The SSID as text (else the connection's name), without control characters. Untrusted:
     /// show it as plain text only.
     pub name: String,
+    /// What it takes to join, if that is known.
+    pub joining: Option<Joining>,
     /// The paths of its saved connections.
     pub saved: Vec<String>,
 }
@@ -761,6 +830,7 @@ mod tests {
             name: ssid.to_owned(),
             uuid: String::new(),
             kind: ConnectionKind::Wifi(ssid.as_bytes().to_vec()),
+            joining: None,
             remembered: false,
         }
     }
@@ -815,6 +885,37 @@ mod tests {
         assert_eq!(networks[0].saved, ["/settings/home"]);
         assert_eq!(networks[0].active, Some(active));
         assert!(networks[1].saved.is_empty() && networks[1].active.is_none());
+    }
+
+    #[test]
+    fn networks_that_only_share_a_name_stay_apart() {
+        let mut protected = wifi("/settings/home", "Home");
+        protected.joining = Some(Joining::Password);
+        let mut snapshot = Snapshot {
+            access_points: vec![
+                ap("/ap/1", "Home", 40, Security::Personal),
+                ap("/ap/2", "Home", 90, Security::Open),
+                ap("/ap/3", "Home", 50, Security::Wpa3Personal),
+            ],
+            connections: vec![protected],
+            ..Snapshot::default()
+        };
+        let networks = snapshot.networks("/dev/wlan0");
+        let read: Vec<(&str, usize)> = networks
+            .iter()
+            .map(|n| (n.access_point.as_str(), n.saved.len()))
+            .collect();
+        assert_eq!(read, [("/ap/2", 0), ("/ap/3", 1)]);
+        assert_eq!(snapshot.networks_away("/dev/wlan0"), []);
+        // Only the open one around: the saved one is away.
+        snapshot
+            .access_points
+            .retain(|ap| ap.security == Security::Open);
+        assert_eq!(
+            snapshot.networks("/dev/wlan0")[0].saved,
+            Vec::<String>::new()
+        );
+        assert_eq!(snapshot.networks_away("/dev/wlan0").len(), 1);
     }
 
     #[test]
