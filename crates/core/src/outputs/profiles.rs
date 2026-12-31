@@ -1033,19 +1033,21 @@ fn ask_profiles(profiles: &Profiles, theirs: &[super::kanshi_config::UserProfile
         {
             continue;
         }
-        let Some(lines) = names
-            .iter()
-            .map(|name| kanshi_quote(name).map(|quoted| format!("    output {quoted}\n")))
-            .collect::<Option<String>>()
-        else {
-            continue;
-        };
-        push!(
-            block,
-            "\nprofile {} {{\n{lines}    output *\n    exec {}\n}}\n",
-            profile.one_more_name(),
-            Hook::NewDisplay.command_line(&[])
-        );
+        for spelling in Spelling::needed(names.iter().copied()) {
+            let Some(lines) = names
+                .iter()
+                .map(|name| Some(format!("    output {}\n", spelling.quote(name)?)))
+                .collect::<Option<String>>()
+            else {
+                continue;
+            };
+            push!(
+                block,
+                "\nprofile {}{{\n{lines}    output *\n    exec {}\n}}\n",
+                spelling.named(&profile.one_more_name()),
+                Hook::NewDisplay.command_line(&[])
+            );
+        }
     }
     if block.is_empty() {
         return block;
@@ -1123,9 +1125,12 @@ pub fn kanshi_config_for(
     // Once any combination mirrors, every profile has the mirrors ended or started.
     let mirrors = profiles.iter().any(Profile::mirrors);
     for profile in profiles.iter().filter(|profile| profile.is_arranged()) {
-        if let Some(block) = kanshi_profile(profile, placing, lid, mirrors, pictures) {
-            text.push('\n');
-            text.push_str(&block);
+        for spelling in Spelling::needed(profile.combination()) {
+            let block = kanshi_profile(profile, *spelling, placing, lid, mirrors, pictures);
+            if let Some(block) = block {
+                text.push('\n');
+                text.push_str(&block);
+            }
         }
     }
     let mut alone: Vec<&str> = profiles
@@ -1154,9 +1159,12 @@ pub fn kanshi_config_for(
             placement_only: false,
         };
         // The mirrors of another combination end here too.
-        if let Some(block) = kanshi_profile(&profile, placing, lid, mirrors, pictures) {
-            text.push('\n');
-            text.push_str(&block);
+        for spelling in Spelling::needed([name]) {
+            let block = kanshi_profile(&profile, *spelling, placing, lid, mirrors, pictures);
+            if let Some(block) = block {
+                text.push('\n');
+                text.push_str(&block);
+            }
         }
     }
     text
@@ -1164,6 +1172,7 @@ pub fn kanshi_config_for(
 
 fn kanshi_profile(
     profile: &Profile,
+    spelling: Spelling,
     placing: Option<Placing>,
     lid: bool,
     mirrors: bool,
@@ -1173,9 +1182,9 @@ fn kanshi_profile(
     if !profile.outputs.values().any(|setup| setup.enabled) {
         return None;
     }
-    let mut block = format!("profile {} {{\n", profile.name());
+    let mut block = format!("profile {}{{\n", spelling.named(&profile.name()));
     for (name, setup) in profile.outputs() {
-        let quoted = kanshi_quote(name)?;
+        let quoted = spelling.quote(name)?;
         // A display that shows another one's picture stands apart from the others.
         let apart = if pictures { profile.apart(name) } else { None };
         let position = apart.or(setup.position);
@@ -1219,18 +1228,62 @@ fn kanshi_profile(
     Some(block)
 }
 
-/// `name` in double quotes for kanshi, which has no escapes inside them: `None` for a name with
-/// a `"` or a control character.
-fn kanshi_quote(name: &str) -> Option<String> {
-    if name.is_empty() || name.chars().any(|char| char == '"' || char.is_control()) {
-        return None;
+/// How the name of a display is written for kanshi, whose versions read it differently. Most
+/// names are the same in all of them. Where they aren't, a profile is written once in each: a
+/// kanshi that takes one for another name has no such display, and leaves that profile alone.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Spelling {
+    /// kanshi 1.8 and newer: a word of scfg, where `\` takes away the meaning of the next
+    /// character, and then a pattern of `fnmatch`, where it does so once more.
+    Pattern,
+    /// kanshi 1.6 and 1.7: a word of scfg that is compared as it is.
+    Word,
+    /// kanshi 1.5 (Debian 13): everything between the quotes, compared as it is.
+    Literal,
+}
+
+impl Spelling {
+    /// The ways to write a profile of the displays `names`: one if they have nothing special.
+    fn needed<'a>(names: impl IntoIterator<Item = &'a str>) -> &'static [Self] {
+        // `*` and `?` match themselves too, so they stay as they are.
+        if names.into_iter().any(|name| name.contains(['\\', '['])) {
+            &[Self::Pattern, Self::Word, Self::Literal]
+        } else {
+            &[Self::Pattern]
+        }
     }
-    Some(format!("\"{name}\""))
+
+    /// `name` in quotes; `None` for one that can't be written: with a `"`, a control character,
+    /// or a `'` where only single quotes keep a `\`.
+    fn quote(self, name: &str) -> Option<String> {
+        if name.is_empty() || name.chars().any(|char| char == '"' || char.is_control()) {
+            return None;
+        }
+        Some(match self {
+            Self::Pattern => {
+                let pattern = name.replace('\\', r"\\").replace('[', r"\[");
+                format!("\"{}\"", pattern.replace('\\', r"\\"))
+            }
+            Self::Word => format!("\"{}\"", name.replace('\\', r"\\")),
+            // In double quotes, the newer ones would take a `\` at the end for one that keeps the
+            // quote open, and reject the whole file.
+            Self::Literal if name.contains('\'') => return None,
+            Self::Literal => format!("'{name}'"),
+        })
+    }
+
+    /// The name of the profile `name` in this spelling: only one has it.
+    fn named(self, name: &str) -> String {
+        match self {
+            Self::Pattern => format!("{name} "),
+            Self::Word | Self::Literal => String::new(),
+        }
+    }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{Profile, Profiles, kanshi_config};
+    use super::{Profile, Profiles, Spelling, kanshi_config};
 
     /// Round robin over ten workspaces.
     const PLACING: Option<crate::outputs::workspaces::Placing> =
@@ -1243,6 +1296,36 @@ mod tests {
 
     fn outputs(json: &str) -> Outputs {
         Outputs::new(&serde_json::from_str::<Vec<_>>(json).unwrap())
+    }
+
+    use proptest::prelude::*;
+
+    proptest! {
+        /// Whatever a display is called, each kanshi finds its profile, and reads the file.
+        #[test]
+        fn a_display_is_found_whatever_it_is_called(
+            name in r"[A-Za-z0-9 \\\[\]*?'!#{}$-]{1,24}",
+        ) {
+            let pattern = Spelling::Pattern.quote(&name).unwrap();
+            let word = Spelling::Word.quote(&name).unwrap();
+            let read = |quoted: &str| {
+                let text = format!("profile {{\n    output {quoted} enable\n}}\n");
+                let profiles = crate::outputs::kanshi_config::profiles(&text);
+                assert_eq!(profiles.len(), 1, "{text}");
+                profiles[0].outputs[0].clone()
+            };
+            if name.trim() == name && name != "*" {
+                prop_assert!(super::glob(&read(&pattern), &name), "{pattern}");
+                prop_assert_eq!(read(&word), name.clone());
+            }
+            if let Some(literal) = Spelling::Literal.quote(&name) {
+                prop_assert_eq!(literal, format!("'{name}'"));
+            }
+            // One spelling is enough where all of them read it as the name.
+            if Spelling::needed([name.as_str()]).len() == 1 {
+                prop_assert_eq!(pattern, format!("\"{name}\""));
+            }
+        }
     }
 
     const DOCK: &str = r#"[
