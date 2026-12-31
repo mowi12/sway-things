@@ -31,6 +31,7 @@ use sway_things_ui::Row;
 
 use super::list::{self, list_row, section_list};
 use crate::i18n::{Msg, msg, tr, trf};
+use crate::widgets::live::on_screen;
 use crate::widgets::message;
 use crate::widgets::rows::plain_row;
 use sway_things_ui::{Segments, Slider};
@@ -167,7 +168,7 @@ impl Ui {
             let Some(ui) = weak.upgrade() else {
                 return glib::ControlFlow::Break;
             };
-            if ui.list.is_mapped() && !ui.reading.replace(true) {
+            if on_screen(&ui.list) && !ui.reading.replace(true) {
                 let names: Vec<String> = ui
                     .backlights
                     .borrow()

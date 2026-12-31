@@ -36,6 +36,7 @@ use crate::model::Model;
 use crate::style;
 use crate::widgets::Services;
 use crate::widgets::list::list_row;
+use crate::widgets::live::on_screen;
 use crate::widgets::message;
 use crate::widgets::rows::plain_row;
 use sway_things_ui::Busy;
@@ -178,7 +179,7 @@ impl Ui {
             model.connect_changed(move |model| {
                 let Some(ui) = weak.upgrade() else { return };
                 ui.reload.set_sensitive(model.pending_change().is_none());
-                let mapped = ui.list.upgrade().is_some_and(|list| list.is_mapped());
+                let mapped = ui.list.upgrade().is_some_and(|list| on_screen(&list));
                 if ui.after_change.get() && !model.is_busy() && mapped {
                     ui.after_change.set(false);
                     ui.run();

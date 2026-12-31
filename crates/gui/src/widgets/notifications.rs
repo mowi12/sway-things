@@ -32,7 +32,7 @@ use sway_things_core::sway_config::bindings::Action;
 use sway_things_ui::Checklist;
 
 use super::list::{list_row, section_list};
-use super::live::follow_changes;
+use super::live::{Reader, follow_changes, follow_screen, on_screen};
 use super::problem::Trouble;
 use super::rows::plain_row;
 use super::shortcuts::ActionRow;
@@ -78,12 +78,8 @@ struct Panel {
     noted: RefCell<String>,
     /// While on screen: the timer that looks again and the task that follows the bus.
     watching: RefCell<Option<(glib::SourceId, glib::JoinHandle<()>)>>,
-    /// The window the page is in, and our handler of its `suspended`, while mapped.
-    window: RefCell<Option<(gtk::Window, glib::SignalHandlerId)>>,
-    /// Set while the daemon is read, so that reads don't overlap.
-    reading: Cell<bool>,
-    /// Set when a read was asked for during one: another follows it.
-    again: Cell<bool>,
+    /// Reads the daemon, one read at a time.
+    reader: Reader,
     on_daemon: Box<dyn Fn(Option<Daemon>)>,
     /// The row of the panel's shortcut, only for swaync: the others have no panel.
     shortcut_row: gtk::ListBoxRow,
@@ -138,9 +134,7 @@ pub fn panel(model: &Model, on_daemon: impl Fn(Option<Daemon>) + 'static) -> gtk
         swaync_unit: Cell::default(),
         noted: RefCell::default(),
         watching: RefCell::default(),
-        window: RefCell::default(),
-        reading: Cell::new(false),
-        again: Cell::new(false),
+        reader: Reader::default(),
         on_daemon: Box::new(on_daemon),
         shortcut_row,
     });
@@ -179,35 +173,12 @@ fn connect(panel: &Rc<Panel>) {
             glib::spawn_future_local(refresh(panel));
         }
     });
-    // While on screen: the daemon's own signals, and a look every few seconds. A window on a
-    // hidden workspace stays mapped, but is suspended.
+    // While on screen: the daemon's own signals, and a look every few seconds.
     let weak = Rc::downgrade(panel);
-    panel.root.connect_map(move |root| {
-        let Some(panel) = weak.upgrade() else {
-            return;
-        };
-        if let Some(window) = root.root().and_downcast::<gtk::Window>() {
-            let weak = Rc::downgrade(&panel);
-            let handler = window.connect_suspended_notify(move |_| {
-                if let Some(panel) = weak.upgrade() {
-                    update_watch(&panel);
-                }
-            });
-            if let Some((old, handler)) = panel.window.replace(Some((window, handler))) {
-                old.disconnect(handler);
-            }
+    follow_screen(&panel.root, move || {
+        if let Some(panel) = weak.upgrade() {
+            update_watch(&panel);
         }
-        update_watch(&panel);
-    });
-    let weak = Rc::downgrade(panel);
-    panel.root.connect_unmap(move |_| {
-        let Some(panel) = weak.upgrade() else {
-            return;
-        };
-        if let Some((window, handler)) = panel.window.take() {
-            window.disconnect(handler);
-        }
-        update_watch(&panel);
     });
     glib::spawn_future_local(refresh(Rc::clone(panel)));
 }
@@ -215,13 +186,7 @@ fn connect(panel: &Rc<Panel>) {
 /// Follows the daemon while the page is on screen: mapped, in a window that isn't suspended on
 /// a hidden workspace. Coming on screen, it reads the daemon at once.
 fn update_watch(panel: &Rc<Panel>) {
-    let shown = panel.root.is_mapped()
-        && panel
-            .root
-            .root()
-            .and_downcast::<gtk::Window>()
-            .is_none_or(|window| !window.is_suspended());
-    if shown == panel.watching.borrow().is_some() {
+    if on_screen(&panel.root) == panel.watching.borrow().is_some() {
         return;
     }
     if let Some((timer, watch)) = panel.watching.take() {
@@ -303,31 +268,12 @@ async fn send_test(panel: Rc<Panel>) {
 }
 
 /// Reads the daemon and Do Not Disturb, and shows them with the notes that apply.
-/// Reads the daemon and shows what it says. One read at a time: asked during one, it reads
-/// once more when that ends, so the last answer shown is never older than the last ask.
 async fn refresh(panel: Rc<Panel>) {
-    if panel.reading.replace(true) {
-        panel.again.set(true);
-        return;
-    }
-    // Cleared however the read ends, also when the task that follows the bus is aborted in it.
-    let _reading = Reading(Rc::clone(&panel));
-    loop {
-        panel.again.set(false);
+    let read = || async {
         read_and_show(&panel).await;
-        if !panel.again.get() {
-            break;
-        }
-    }
-}
-
-/// Clears [`Panel::reading`] when dropped.
-struct Reading(Rc<Panel>);
-
-impl Drop for Reading {
-    fn drop(&mut self) {
-        self.0.reading.set(false);
-    }
+        true
+    };
+    panel.reader.read(read).await;
 }
 
 async fn read_and_show(panel: &Rc<Panel>) {

@@ -21,6 +21,7 @@ mod prompts;
 mod rows;
 mod search;
 
+use std::rc::Rc;
 use std::time::Duration;
 
 use futures_lite::StreamExt;
@@ -40,7 +41,7 @@ use super::search_button;
 use crate::i18n::{msg, msg_plural, ntrf, tr, trf};
 use crate::style;
 use crate::widgets::list::{heading, hint, list_row, passive, section_list};
-use crate::widgets::live::follow_changes;
+use crate::widgets::live::{follow_changes, follow_screen};
 use crate::widgets::message;
 use crate::widgets::problem::{Problem, Trouble};
 use crate::widgets::rows::plain_row;
@@ -125,7 +126,8 @@ struct DeviceRow {
 
 mod imp {
     use std::cell::{Cell, RefCell};
-    use std::collections::{HashMap, HashSet};
+    use std::collections::HashMap;
+    use std::rc::Rc;
 
     use gtk::glib;
     use gtk::prelude::*;
@@ -138,6 +140,7 @@ mod imp {
 
     use super::dialogs::Dialog;
     use super::{Action, DeviceRow, SystemSwitch};
+    use crate::widgets::live::{Reader, Works};
 
     #[derive(Default)]
     pub struct BluetoothPage {
@@ -196,9 +199,9 @@ mod imp {
         /// The rows by device path.
         pub(super) rows: RefCell<HashMap<String, DeviceRow>>,
         /// What runs on which device.
-        pub(super) running: RefCell<HashMap<String, Action>>,
-        /// The devices whose connection or pairing was canceled and hasn't ended yet.
-        pub(super) canceled: RefCell<HashSet<String>>,
+        pub(super) running: Works<Action>,
+        /// Reads BlueZ, one read at a time.
+        pub(super) reader: Rc<Reader>,
         /// The open dialog of the pairing agent, and the device it is about.
         pub dialog: RefCell<Option<(String, Dialog)>>,
         /// Follow BlueZ, rfkill and the agent for as long as the page lives.
@@ -239,17 +242,7 @@ mod imp {
         }
     }
 
-    impl WidgetImpl for BluetoothPage {
-        fn map(&self) {
-            self.parent_map();
-            self.obj().update_discovery();
-        }
-
-        fn unmap(&self) {
-            self.parent_unmap();
-            self.obj().update_discovery();
-        }
-    }
+    impl WidgetImpl for BluetoothPage {}
 }
 
 glib::wrapper! {
@@ -397,6 +390,12 @@ impl BluetoothPage {
     /// Lays out the widgets.
     fn build(&self) {
         let imp = self.imp();
+        let page = self.downgrade();
+        follow_screen(self, move || {
+            if let Some(page) = page.upgrade() {
+                page.update_discovery();
+            }
+        });
         imp.content.set_orientation(gtk::Orientation::Vertical);
         imp.content.append(&imp.missing);
         imp.content.append(&imp.controls);
@@ -754,7 +753,7 @@ impl BluetoothPage {
     /// Marks every connection and pairing that runs as canceled; returns them, for
     /// [`actions::cancel_call`].
     fn cancel_all(&self) -> Vec<(String, Action)> {
-        let running = self.imp().running.borrow().clone();
+        let running = self.imp().running.all();
         running
             .into_iter()
             .filter(|(device, action)| self.mark_canceled(device, *action))
@@ -1044,18 +1043,22 @@ fn set_running(page: &glib::WeakRef<BluetoothPage>, path: &str, action: Option<A
     let Some(page) = page.upgrade() else {
         return;
     };
-    {
-        let mut running = page.imp().running.borrow_mut();
-        match action {
-            Some(action) => running.insert(path.to_owned(), action),
-            None => running.remove(path),
-        };
+    match action {
+        Some(action) => page.imp().running.begin(path, action),
+        None => page.imp().running.end(path),
     }
     page.render();
 }
 
 /// Reads a new snapshot and shows it on the page. False once the page is gone.
 async fn refresh(page: &glib::WeakRef<BluetoothPage>, bluez: &Bluez) -> bool {
+    let Some(reader) = page.upgrade().map(|page| Rc::clone(&page.imp().reader)) else {
+        return false;
+    };
+    reader.read(|| read_and_show(page, bluez)).await
+}
+
+async fn read_and_show(page: &glib::WeakRef<BluetoothPage>, bluez: &Bluez) -> bool {
     let snapshot = bluez.snapshot().await;
     let Some(page) = page.upgrade() else {
         return false;

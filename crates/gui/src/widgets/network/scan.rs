@@ -9,6 +9,7 @@ use gtk::glib;
 use gtk::prelude::*;
 use gtk::subclass::prelude::*;
 
+use super::super::live::on_screen;
 use super::super::search_button;
 use super::{NetworkPage, SCAN_EVERY, SCAN_POLL, SCAN_TIMEOUT};
 use crate::i18n::{msg, tr};
@@ -116,7 +117,7 @@ impl NetworkPage {
     /// otherwise. Ends a search asked for with _Search_ once the page is off screen or Wi-Fi off.
     pub(super) fn update_scan(&self) {
         let imp = self.imp();
-        let shown = self.is_mapped() && self.wifi_on();
+        let shown = on_screen(self) && self.wifi_on();
         if !shown {
             self.end_search();
         }

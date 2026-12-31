@@ -27,6 +27,7 @@ use sway_things_ui::Folding;
 
 use crate::i18n::{msg, tr, trf_rich};
 use crate::model::Model;
+use crate::widgets::live::on_screen;
 use crate::widgets::message;
 use crate::widgets::setting_row::tilde;
 use crate::widgets::{CopyBlock, SettingRow};
@@ -120,7 +121,7 @@ impl Ui {
             let Some(ui) = weak.upgrade() else {
                 return glib::ControlFlow::Break;
             };
-            if ui.notes.is_mapped() {
+            if on_screen(&ui.notes) {
                 ui.refresh();
             }
             glib::ControlFlow::Continue

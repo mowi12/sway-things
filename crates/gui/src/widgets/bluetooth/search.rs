@@ -8,6 +8,7 @@ use gtk::prelude::*;
 use gtk::subclass::prelude::*;
 use sway_things_core::delegate;
 
+use super::super::live::on_screen;
 use super::super::search_button;
 use super::{BluetoothPage, SEARCH_FOR};
 use crate::i18n::{msg, tr, trf};
@@ -108,7 +109,7 @@ impl BluetoothPage {
     /// started with _Search_ that no longer applies.
     pub(super) fn wanted_discovery(&self) -> Option<String> {
         let imp = self.imp();
-        let adapter = self.powered_adapter().filter(|_| self.is_mapped());
+        let adapter = self.powered_adapter().filter(|_| on_screen(self));
         let requested = imp
             .requested
             .borrow()

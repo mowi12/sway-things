@@ -25,7 +25,7 @@ impl BluetoothPage {
     /// What the row's button does: connect (pairing first if needed) or disconnect, or cancel
     /// the connection or pairing that runs.
     pub(super) fn main_action(&self, path: &str) {
-        let running = self.imp().running.borrow().get(path).copied();
+        let running = self.imp().running.on(path);
         if running.is_some_and(Action::cancelable) {
             self.cancel(path);
             return;
@@ -50,7 +50,7 @@ impl BluetoothPage {
         let (Some(bluez), Some(device)) = (imp.bluez.borrow().clone(), self.device(path)) else {
             return;
         };
-        if imp.running.borrow().contains_key(path) {
+        if imp.running.on(path).is_some() {
             return;
         }
         if action == Action::Rename {
@@ -87,7 +87,7 @@ impl BluetoothPage {
                 // and a pairing doesn't go on to connect.
                 let canceled = weak
                     .upgrade()
-                    .is_some_and(|page| page.imp().canceled.borrow_mut().remove(&device.path));
+                    .is_some_and(|page| page.imp().running.is_canceled(&device.path));
                 if canceled {
                     break Ok(());
                 }
@@ -115,7 +115,7 @@ impl BluetoothPage {
         let Some(bluez) = imp.bluez.borrow().clone() else {
             return;
         };
-        let Some(action) = imp.running.borrow().get(path).copied() else {
+        let Some(action) = imp.running.on(path) else {
             return;
         };
         if !self.mark_canceled(path, action) {
@@ -131,7 +131,7 @@ impl BluetoothPage {
     /// Marks `action` on the device at `path` as canceled and closes its pairing dialog. False if
     /// it can't be canceled or is already.
     pub(super) fn mark_canceled(&self, path: &str, action: Action) -> bool {
-        if !action.cancelable() || !self.imp().canceled.borrow_mut().insert(path.to_owned()) {
+        if !action.cancelable() || !self.imp().running.cancel(path) {
             return false;
         }
         self.close_dialog_of(path);

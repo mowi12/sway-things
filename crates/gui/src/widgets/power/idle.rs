@@ -30,6 +30,7 @@ use crate::model::Model;
 use crate::style;
 use crate::widgets::SettingRow;
 use crate::widgets::list::{heading, list_row, section};
+use crate::widgets::live::on_screen;
 use crate::widgets::message;
 use crate::widgets::missing;
 use crate::widgets::setting_row::tilde;
@@ -211,7 +212,7 @@ impl IdleSection {
             let Some(inner) = weak.upgrade() else {
                 return glib::ControlFlow::Break;
             };
-            if inner.rows.first().is_some_and(|(item, _)| item.is_mapped()) {
+            if inner.rows.first().is_some_and(|(item, _)| on_screen(item)) {
                 inner.probe();
             }
             glib::ControlFlow::Continue

@@ -26,6 +26,7 @@ mod text;
 mod wireguard;
 
 use std::path::PathBuf;
+use std::rc::Rc;
 use std::time::Duration;
 
 use gtk::glib;
@@ -43,7 +44,7 @@ use super::{placeholder, search_button};
 use crate::i18n::{Rich, msg, tr, tr_rich, trf};
 use crate::style;
 use crate::widgets::list::{heading, hint, labels_in, list_row, passive, section, style_heading};
-use crate::widgets::live::follow_changes;
+use crate::widgets::live::{follow_changes, follow_screen};
 use crate::widgets::message;
 use crate::widgets::problem::Problem;
 use crate::widgets::rows::plain_row;
@@ -127,6 +128,7 @@ mod imp {
     use std::cell::{Cell, RefCell};
     use std::collections::HashMap;
     use std::path::PathBuf;
+    use std::rc::Rc;
 
     use gtk::glib;
     use gtk::prelude::*;
@@ -136,9 +138,10 @@ mod imp {
     use sway_things_ui::{Busy, Row};
 
     use super::{NetRow, SystemSwitch, Work};
+    use crate::widgets::dialog::Opened;
+    use crate::widgets::live::{Reader, Works};
     use crate::widgets::problem::Problem;
     use sway_things_core::network::Keep;
-    use crate::widgets::dialog::Opened;
 
     #[derive(Default)]
     pub struct NetworkPage {
@@ -209,9 +212,11 @@ mod imp {
         /// The rows by key.
         pub(super) rows: RefCell<HashMap<String, NetRow>>,
         /// What runs on which row (its key).
-        pub(super) running: RefCell<HashMap<String, Work>>,
-        /// The rows whose connection was canceled and hasn't ended yet, and the device it is on.
-        pub(super) canceled: RefCell<HashMap<String, String>>,
+        pub(super) running: Works<Work>,
+        /// The device each connection the page started runs on.
+        pub(super) connecting: RefCell<HashMap<String, String>>,
+        /// Reads NetworkManager, one read at a time.
+        pub(super) reader: Rc<Reader>,
         /// The open dialog of the secret agent, and the connection it is about.
         pub prompt: RefCell<Option<(String, Opened)>>,
         /// What becomes of the sign-in of each VPN (by path) once it is up.
@@ -287,19 +292,7 @@ mod imp {
         }
     }
 
-    impl WidgetImpl for NetworkPage {
-        fn map(&self) {
-            self.parent_map();
-            self.obj().update_scan();
-            self.obj().update_agent();
-        }
-
-        fn unmap(&self) {
-            self.parent_unmap();
-            self.obj().update_scan();
-            self.obj().update_agent();
-        }
-    }
+    impl WidgetImpl for NetworkPage {}
 }
 
 glib::wrapper! {
@@ -524,6 +517,13 @@ impl NetworkPage {
     /// Lays out the widgets.
     fn build(&self) {
         let imp = self.imp();
+        let page = self.downgrade();
+        follow_screen(self, move || {
+            if let Some(page) = page.upgrade() {
+                page.update_scan();
+                page.update_agent();
+            }
+        });
         imp.editor
             .set(delegate::NM_CONNECTION_EDITOR.find().is_some());
         imp.content.set_orientation(gtk::Orientation::Vertical);
@@ -1048,18 +1048,22 @@ fn set_running(page: &glib::WeakRef<NetworkPage>, key: &str, work: Option<Work>)
     let Some(page) = page.upgrade() else {
         return;
     };
-    {
-        let mut running = page.imp().running.borrow_mut();
-        match work {
-            Some(work) => running.insert(key.to_owned(), work),
-            None => running.remove(key),
-        };
+    match work {
+        Some(work) => page.imp().running.begin(key, work),
+        None => page.imp().running.end(key),
     }
     page.render();
 }
 
 /// Reads a new snapshot and shows it on the page. False once the page is gone.
 async fn refresh(page: &glib::WeakRef<NetworkPage>, nm: &NetworkManager) -> bool {
+    let Some(reader) = page.upgrade().map(|page| Rc::clone(&page.imp().reader)) else {
+        return false;
+    };
+    reader.read(|| read_and_show(page, nm)).await
+}
+
+async fn read_and_show(page: &glib::WeakRef<NetworkPage>, nm: &NetworkManager) -> bool {
     let snapshot = nm.snapshot().await;
     let owner = nm.owner().await;
     let Some(page) = page.upgrade() else {

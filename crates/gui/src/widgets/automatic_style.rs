@@ -29,6 +29,7 @@ use sway_things_core::view::Locked;
 use super::SettingRow;
 use crate::i18n::{Msg, msg, tr, trf};
 use crate::model::Model;
+use crate::widgets::live::on_screen;
 use crate::widgets::message;
 
 /// How often the note looks at the time and for darkman while it is on screen, in seconds.
@@ -146,7 +147,7 @@ pub fn below(model: &Model, row: &SettingRow) -> Option<gtk::Widget> {
         let Some(ui) = weak.upgrade() else {
             return glib::ControlFlow::Break;
         };
-        if ui.notes.is_mapped() {
+        if on_screen(&ui.notes) {
             ui.look_for_darkman();
         }
         glib::ControlFlow::Continue

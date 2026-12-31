@@ -41,6 +41,7 @@ use crate::model::Model;
 use crate::style;
 use crate::widgets::dialog::{confirm, window_of};
 use crate::widgets::list;
+use crate::widgets::live::on_screen;
 use sway_things_ui::ask::Weight;
 
 // Messages used inside `glib::clone!` blocks, which xgettext can't look into: they are marked
@@ -231,7 +232,7 @@ fn next_name(model: &Model, key: &'static str, extensions: &'static [&'static st
             #[upgrade_or]
             glib::ControlFlow::Break,
             move || {
-                if label.is_mapped() {
+                if on_screen(&label) {
                     tick();
                 }
                 glib::ControlFlow::Continue
@@ -410,7 +411,7 @@ fn recording_status() -> gtk::Widget {
             move || {
                 // The list the sign is in: its own row hides with it.
                 let list = note.parent().and_then(|row| row.parent());
-                if list.is_some_and(|list| list.is_mapped()) {
+                if list.is_some_and(|list| on_screen(&list)) {
                     refresh();
                 }
                 glib::ControlFlow::Continue
