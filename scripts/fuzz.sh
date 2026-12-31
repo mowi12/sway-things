@@ -3,9 +3,10 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
 # Fuzzes the parsers of untrusted files with cargo-fuzz, one target in fuzz/fuzz_targets/ each: sway_config reads a
-# config and the files it includes from memory, wireguard reads a WireGuard .conf file. CI calls `lint` and `run` on
-# every change; the scheduled workflow (.github/workflows/fuzz.yml) runs longer, keeps the corpus, and turns what it
-# finds into issues with `triage` and `report`.
+# config and the files it includes from memory, wireguard reads a WireGuard .conf file, kanshi_config copies the
+# profiles of a kanshi config, settings_import imports an export. CI calls `lint` and `run` on every change; the
+# scheduled workflow (.github/workflows/fuzz.yml) runs longer, keeps the corpus, and turns what it finds into issues
+# with `triage` and `report`.
 #
 #   [--target NAME] COMMAND  run COMMAND for the target NAME only; without it, for every target (reproduce needs one)
 #
@@ -38,7 +39,7 @@ usage() {
 
 cd "$(dirname "$0")/.."
 
-readonly all_targets=(sway_config wireguard)
+readonly all_targets=(sway_config wireguard kanshi_config settings_import)
 readonly timeout=10
 readonly rss_limit_mb=2048
 readonly title_pattern="^Fuzzer: [A-Za-z0-9 _./:-]+ in the [A-Za-z ]+ parser\$"
@@ -59,6 +60,14 @@ use_target() {
       # A WireGuard file with many peers is a few kilobytes.
       max_len=16384
       parser="the WireGuard file parser"
+      ;;
+    kanshi_config)
+      max_len=16384
+      parser="the kanshi config parser"
+      ;;
+    settings_import)
+      max_len=16384
+      parser="the settings import parser"
       ;;
     *)
       echo "error: unknown target $target; the targets: ${all_targets[*]}" >&2

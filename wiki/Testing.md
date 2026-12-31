@@ -332,7 +332,10 @@ minimized, uploads what it finds, and opens a Bug issue per crash signature (the
 timeout or out of memory) with the minimized input as base64 and hex, or comments on the open issue with that title. The
 WireGuard file reader (`wireguard`) gets `.conf` files from `fuzz/seeds/wireguard/`; the target checks that it ends
 without a panic, lists no ignored key twice, and that the form's key check and the public key agree on what a key is.
-The report job alone may write issues, and the input reaches the issue only as base64 and hex.
+The kanshi config reader (`kanshi_config`) gets a config and copies each profile as Sway Things does; the target checks
+that the copy is read as that one profile again. The import (`settings_import`) gets an export; the target checks that
+what it takes is exported and imported again without a change. The report job alone may write issues, and the input
+reaches the issue only as base64 and hex.
 
 ## Test quality
 
