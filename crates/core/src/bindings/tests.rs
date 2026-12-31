@@ -1320,6 +1320,56 @@ fn edits_keep_the_users_file_and_can_be_undone() {
 }
 
 #[test]
+fn a_row_is_found_again_while_other_changes_are_stored() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut state = state(&dir);
+    let locations = locations();
+    let status = status(USER, &locations);
+    let path = locations.path(crate::registry::ConfigFile::Bindings);
+    let listing = |state: &State| Listing::new(&status, state, &path, None);
+    set_items(
+        &mut state,
+        &[
+            "bindsym $mod+F1 exec one",
+            "bindsym $mod+F2 exec two",
+            "unbindsym Mod4+d",
+        ],
+    );
+    let shown = listing(&state);
+    let row = |command: &str| {
+        shown
+            .rows()
+            .iter()
+            .find(|row| row.line.command.as_deref() == Some(command))
+            .unwrap()
+    };
+    let (one, two) = (row("exec one"), row("exec two"));
+    let removed = shown
+        .rows()
+        .iter()
+        .find(|row| matches!(row.kind, RowKind::Removed { .. }))
+        .unwrap();
+    // Two quick removals from the same view: the second doesn't meet its neighbor.
+    let first = edit::remove(&shown, &ours::items(&state), shown.index_of(one).unwrap());
+    set_items(
+        &mut state,
+        &first.iter().map(String::as_str).collect::<Vec<_>>(),
+    );
+    let upcoming = listing(&state);
+    assert_eq!(upcoming.index_of(one), None);
+    let index = upcoming.index_of(two).unwrap();
+    assert_eq!(
+        edit::remove(&upcoming, &ours::items(&state), index),
+        ["unbindsym Mod4+d"]
+    );
+    let index = upcoming.index_of(removed).unwrap();
+    assert_eq!(
+        edit::restore(&upcoming, &ours::items(&state), index),
+        ["bindsym $mod+F2 exec two"]
+    );
+}
+
+#[test]
 fn a_removal_next_to_an_addition_is_no_change() {
     let dir = tempfile::tempdir().unwrap();
     let mut state = state(&dir);

@@ -53,6 +53,7 @@ use self::changed::Changed;
 pub use self::displays::DisplaysController;
 use self::displays::DisplaysOp;
 pub use self::kanshi::KanshiLook;
+use std::path::Path;
 use std::rc::Rc;
 
 use crate::i18n::{Msg, msg, tr, trf};
@@ -979,29 +980,64 @@ impl Model {
         &self,
         keymap: Option<&dyn sway_things_core::sway_config::bindings::Keymap>,
     ) -> Option<sway_things_core::bindings::Listing> {
+        self.listed(false, |core, state, path| {
+            sway_things_core::bindings::Listing::new(&core.status, state, path, keymap)
+        })
+    }
+
+    /// The bindings like [`bindings`](Self::bindings), with the changes in progress done: what a
+    /// change starts from, together with [`binding_items`](Self::binding_items). A row that is
+    /// shown is found in it with `index_of`.
+    pub fn upcoming_bindings(
+        &self,
+        keymap: Option<&dyn sway_things_core::sway_config::bindings::Keymap>,
+    ) -> Option<sway_things_core::bindings::Listing> {
+        self.listed(true, |core, state, path| {
+            sway_things_core::bindings::Listing::new(&core.status, state, path, keymap)
+        })
+    }
+
+    /// What `list` makes of the bindings stored now or, if `upcoming`, once the changes in
+    /// progress are done.
+    fn listed<T>(&self, upcoming: bool, list: impl FnOnce(&Core, &State, &Path) -> T) -> Option<T> {
         let core = self.imp().core.borrow();
         let core = core.as_ref()?;
-        Some(sway_things_core::bindings::Listing::new(
-            &core.status,
-            &core.state,
-            &core.locations.path(ConfigFile::Bindings),
-            keymap,
-        ))
+        let path = core.locations.path(ConfigFile::Bindings);
+        if !upcoming {
+            return Some(list(core, &core.state, &path));
+        }
+        let mut state = core.state.clone();
+        self.imp().queue.borrow().foresee(&mut state);
+        Some(list(core, &state, &path))
     }
 
     /// Every touchpad gesture of the user's config and of Sway Things, as last read and stored.
     /// `None` if the settings couldn't be loaded.
     pub fn gestures(&self) -> Option<sway_things_core::bindings::gestures::GestureListing> {
-        let core = self.imp().core.borrow();
-        let core = core.as_ref()?;
-        Some(sway_things_core::bindings::gestures::GestureListing::new(
-            &core.status,
-            &core.state,
-            &core.locations.path(ConfigFile::Bindings),
-        ))
+        self.listed(false, |core, state, path| {
+            sway_things_core::bindings::gestures::GestureListing::new(&core.status, state, path)
+        })
     }
 
-    /// The items of `shortcuts.bindings` stored now, or that a change in progress stores.
+    /// The gestures with the changes in progress done, like
+    /// [`upcoming_bindings`](Self::upcoming_bindings).
+    pub fn upcoming_gestures(
+        &self,
+    ) -> Option<sway_things_core::bindings::gestures::GestureListing> {
+        self.listed(true, |core, state, path| {
+            sway_things_core::bindings::gestures::GestureListing::new(&core.status, state, path)
+        })
+    }
+
+    /// The items of `shortcuts.bindings` as stored, those the rows of
+    /// [`bindings`](Self::bindings) number.
+    pub fn stored_binding_items(&self) -> Vec<String> {
+        self.with_state(sway_things_core::bindings::ours::items)
+            .unwrap_or_default()
+    }
+
+    /// The items of `shortcuts.bindings` stored now, or that a change in progress stores: those
+    /// the rows of [`upcoming_bindings`](Self::upcoming_bindings) number.
     pub fn binding_items(&self) -> Vec<String> {
         self.list(sway_things_core::bindings::ours::BINDINGS)
     }

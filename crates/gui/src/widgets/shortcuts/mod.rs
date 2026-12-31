@@ -612,7 +612,7 @@ impl ShortcutList {
         list.update_property(&[gtk::accessible::Property::Label(title)]);
         let keymap = (*self.keymap).as_ref().map(|keymap| keymap as &dyn Keymap);
         for &(index, row) in rows {
-            let built = row::build(model, listing, index, row, keymap, writable);
+            let built = row::build(model, listing, row, keymap, writable);
             self.shown.borrow_mut().push(Shown {
                 index,
                 content: built.content.clone(),
@@ -772,10 +772,12 @@ fn groups<'a>(
     groups
 }
 
-/// Stores the items `change` makes of the items stored now, for the listing of `model`.
+/// Stores the items `change` makes of the items stored now, for the bindings of `model` with the
+/// changes in progress done.
 pub(crate) fn store(model: &Model, change: impl FnOnce(&Listing, &[String]) -> Vec<String>) {
     let keymap = GdkKeymap::of_default();
-    let Some(listing) = model.bindings(keymap.as_ref().map(|keymap| keymap as &dyn Keymap)) else {
+    let keymap = keymap.as_ref().map(|keymap| keymap as &dyn Keymap);
+    let Some(listing) = model.upcoming_bindings(keymap) else {
         return;
     };
     let items = model.binding_items();

@@ -17,7 +17,7 @@ use gtk::prelude::*;
 use sway_things_core::apps::autostart::{ENTRIES, Entry, Item};
 use sway_things_core::apps::installed::App;
 
-use super::autostart::change;
+use super::autostart::{change, position_of};
 use super::{DIRS, apps, command_tile, show_icon};
 use crate::i18n::{Msg, msg, tr};
 use crate::model::{Model, Start};
@@ -61,8 +61,8 @@ pub(super) struct Details {
     pub notes: Vec<String>,
     /// The file (and line) _Open in Editor_ opens, for the user's own.
     pub editor: Option<(PathBuf, Option<usize>)>,
-    /// The index of Sway Things' entry in `autostart.entries`, for _Start Now_ and _Remove_.
-    pub ours: Option<usize>,
+    /// Sway Things' entry and its index in `autostart.entries`, for _Start Now_ and _Remove_.
+    pub ours: Option<(usize, Entry)>,
 }
 
 /// The window `from` is in.
@@ -201,7 +201,7 @@ fn actions(model: &Model, details: &Details, window: &gtk::Window) -> gtk::Box {
     buttons.set_margin_top(12);
     buttons.add_css_class("st-autostart-buttons");
     let writable = model.status().is_some_and(|status| status.is_active());
-    if let Some(index) = details.ours {
+    if let Some((index, entry)) = details.ours.clone() {
         let remove = gtk::Button::with_label(tr(REMOVE));
         remove.add_css_class("destructive-action");
         remove.set_sensitive(writable);
@@ -210,9 +210,11 @@ fn actions(model: &Model, details: &Details, window: &gtk::Window) -> gtk::Box {
             model,
             #[weak]
             window,
+            #[strong]
+            entry,
             move |_| {
                 change(&model, ENTRIES, |items| {
-                    if index < items.len() {
+                    if let Some(index) = position_of(items, index, &entry) {
                         items.remove(index);
                     }
                 });
@@ -221,12 +223,8 @@ fn actions(model: &Model, details: &Details, window: &gtk::Window) -> gtk::Box {
         ));
         buttons.append(&remove);
         // Offered only for an entry that sway can start.
-        let item = model
-            .list(ENTRIES)
-            .get(index)
-            .cloned()
-            .filter(|item| Entry::parse(item).is_ok_and(|entry| entry.can_start()));
-        if let Some(item) = item {
+        if entry.can_start() {
+            let item = entry.text();
             let start = gtk::Button::with_label(tr(START_NOW));
             start.set_tooltip_text(Some(tr(msg!(
                 "Starts it now, as at login. If it runs already, it may start a second time."

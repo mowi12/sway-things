@@ -20,7 +20,7 @@ use sway_things_core::sway_config::bindings::{Action, BindCommand, Gesture, Gest
 
 use super::action::ActionPicker;
 use super::editor::caption;
-use super::gestures::{store, title_of};
+use super::gestures::{change_row, store, title_of};
 use super::parts;
 use crate::i18n::{Msg, msg, tr, trf};
 use crate::model::Model;
@@ -433,7 +433,7 @@ impl GestureDialog {
         let line = self.line();
         let editing = self.state.borrow();
         let model = editing.model.clone();
-        let edited = editing.row.as_ref().map(|(index, _)| *index);
+        let edited = editing.row.as_ref().map(|(_, row)| row.clone());
         drop(editing);
         let status = match &line {
             // Nothing entered yet is no mistake: Save stays off, and its tooltip says why.
@@ -441,7 +441,10 @@ impl GestureDialog {
             Err(error) => Some(error.clone()),
             Ok(line) => model
                 .and_then(|model| model.gestures())
-                .and_then(|listing| replaced(&listing, line, edited)),
+                .and_then(|listing| {
+                    let edited = edited.and_then(|row| listing.index_of(&row));
+                    replaced(&listing, line, edited)
+                }),
         };
         self.status_text
             .set_text(status.as_deref().unwrap_or_default());
@@ -460,12 +463,17 @@ impl GestureDialog {
             let editing = self.state.borrow();
             (
                 editing.model.clone(),
-                editing.row.as_ref().map(|(index, _)| *index),
+                editing.row.as_ref().map(|(_, row)| row.clone()),
             )
         };
         if let Some(model) = model {
             store(&model, |listing, items| {
-                gestures::save(listing, items, edited, &line)
+                let index = edited.as_ref().map(|row| listing.index_of(row));
+                match index {
+                    // The gesture changed since: the new one isn't lost.
+                    Some(None) | None => gestures::save(listing, items, None, &line),
+                    Some(index) => gestures::save(listing, items, index, &line),
+                }
             });
         }
         self.window.close();
@@ -481,7 +489,7 @@ impl GestureDialog {
             )
         };
         if let (Some(model), Some(row)) = (model, row) {
-            store(&model, |_, items| change(items, &row));
+            change_row(&model, &row, change);
         }
         self.window.close();
     }

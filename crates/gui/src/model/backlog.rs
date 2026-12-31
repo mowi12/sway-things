@@ -8,6 +8,7 @@
 use std::collections::VecDeque;
 
 use sway_things_core::registry::Value;
+use sway_things_core::state::State;
 
 use super::{Op, SessionOp};
 
@@ -84,6 +85,22 @@ impl Backlog {
     /// The operations that wait.
     pub(super) fn waiting(&self) -> impl Iterator<Item = &Op> {
         self.waiting.iter()
+    }
+
+    /// Puts into `state` what it stores once the changes of settings are done. One that can't be
+    /// stored changes nothing.
+    pub(super) fn foresee(&self, state: &mut State) {
+        for op in self.running.iter().chain(&self.waiting) {
+            match op {
+                Op::Set { key, device, value } => {
+                    state.set(key, device.as_deref(), value.clone(), None).ok();
+                }
+                Op::Reset { key, device } => {
+                    state.reset(key, device.as_deref()).ok();
+                }
+                _ => {}
+            }
+        }
     }
 
     /// The items the list setting `key` of `device` has once everything is done, or `None` if

@@ -398,13 +398,25 @@ pub(super) fn change(model: &Model, key: &'static str, edit: impl FnOnce(&mut Ve
     }
 }
 
-/// The line of Sway Things' entry at `index`.
+/// Where `entry`, shown at `index`, is in `items` now: a change still being stored may have moved
+/// it, or switched it on or off.
+pub(super) fn position_of(items: &[String], index: usize, entry: &Entry) -> Option<usize> {
+    let is_it = |item: &String| Entry::parse(item).is_ok_and(|other| other.item == entry.item);
+    if items.get(index).is_some_and(is_it) {
+        return Some(index);
+    }
+    items.iter().position(is_it)
+}
+
+/// The line of Sway Things' `entry` at `index`.
 fn our_line(index: usize, entry: &Entry, writable: bool) -> Line {
+    let shown = entry.clone();
     let toggle: Toggle = Rc::new(move |model, on| {
         change(model, ENTRIES, |items| {
-            if let Some(item) = items.get_mut(index)
-                && let Ok(mut entry) = Entry::parse(item)
+            if let Some(index) = position_of(items, index, &shown)
+                && let Some(item) = items.get_mut(index)
             {
+                let mut entry = shown.clone();
                 entry.on = on;
                 *item = entry.text();
             }
@@ -445,7 +457,7 @@ fn our_line(index: usize, entry: &Entry, writable: bool) -> Line {
                     app: Some(id.clone()),
                     notes: Vec::new(),
                     editor: None,
-                    ours: Some(index),
+                    ours: Some((index, entry.clone())),
                 },
                 title,
                 command: false,
@@ -473,7 +485,7 @@ fn our_line(index: usize, entry: &Entry, writable: bool) -> Line {
                     .to_owned(),
                 ],
                 editor: None,
-                ours: Some(index),
+                ours: Some((index, entry.clone())),
             },
         },
     }

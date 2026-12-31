@@ -343,7 +343,7 @@ fn choose(model: &Model, binding: Binding, value: Option<&Value>) {
         Some(Value::Text(command)) => command.as_str(),
         _ => "",
     };
-    let Some(listing) = model.bindings(keymap) else {
+    let Some(listing) = model.upcoming_bindings(keymap) else {
         // Before the settings are loaded there is no binding to take over.
         match value {
             Some(value) => model.set(binding.key, None, value.clone()),
