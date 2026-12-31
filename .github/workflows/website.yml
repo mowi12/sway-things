@@ -14,6 +14,7 @@ on:
       - website/**
       - README.md
       - data/icons/**
+      - scripts/add-installer.sh
       - scripts/build-website.sh
       - scripts/collect-stats.sh
       - scripts/install-from-obs.sh
@@ -75,16 +76,44 @@ jobs:
           IMPRINT_URL: ${{ vars.IMPRINT_URL }}
           IMPRINT_REQUIRED: "1"
         run: scripts/build-website.sh
+      - name: Upload Website
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: website
+          path: website/dist
+          include-hidden-files: true
+          retention-days: 1
+
+  # People run the served install script as root, so it comes from the checkout in a job that runs no npm packages.
+  assemble:
+    name: Add Install Script
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Check Out Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Download Website
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: website
+          path: ${{ runner.temp }}/website
+      - name: Add Install Script
+        run: scripts/add-installer.sh "$RUNNER_TEMP/website"
       - name: Configure Pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
-      - name: Upload Website
+      - name: Upload Pages
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
-          path: website/dist
+          path: ${{ runner.temp }}/website
 
   deploy:
     name: Deploy Website
-    needs: build
+    needs: assemble
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:

@@ -18,7 +18,8 @@ and a 404 page, in English (the imprint in German), and it serves the install sc
   - the released pages from `src/data/released-pages.json`, which the build checks against the README's feature list,
     and the version of the latest release from `Cargo.toml`;
   - the install command at the top, from the README's "One command";
-  - `scripts/install-from-obs.sh`, which `scripts/build-website.sh` copies to `/install` and `/install.sh`.
+  - `scripts/install-from-obs.sh`, which `scripts/add-installer.sh` copies to `/install` and `/install.sh`. The deploy
+    does that in a job of its own, which runs none of the website's npm packages, since people run the script as root.
 - **Imprint and privacy.** The operator's name and address are never in the repository. The imprint page fetches the
   operator's own imprint while building, from the page the repository variable `IMPRINT_URL` names
   (`src/lib/imprint.mjs`), and keeps only its text and a few tags (paragraphs, line breaks, emphasis, headings, lists),
