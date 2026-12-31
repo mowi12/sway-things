@@ -12,7 +12,9 @@
 
 use super::bar::check_path;
 use super::read::{self, ReadError};
-use super::{Apply, Choice, ConfigFile, Directive, Font, Page, Setting, Unit, Value, ValueError};
+use super::{
+    Apply, Choice, ConfigFile, Directive, Font, Holds, Page, Setting, Unit, Value, ValueError,
+};
 use super::{SettingBuilder, When};
 use crate::command::Color;
 use crate::command::effects::{self, Layer};
@@ -574,6 +576,7 @@ fn swaync_panel() -> Vec<Setting> {
         .check_text(check_button)
         .build(),
         swaync_setting(Setting::list(MORE_BUTTONS, Page::Notifications, &[]), panel)
+            .holds(Holds::Commands)
             .title(msg!("More controls"))
             .subtitle(msg!("Buttons that fold out below the others"))
             .keywords(&[msg!("quick settings"), msg!("toggles"), msg!("fold")])
@@ -590,6 +593,7 @@ fn swaync_panel() -> Vec<Setting> {
             .keywords(&[msg!("css"), msg!("style.css"), msg!("import")])
             .build(),
         swaync_setting(Setting::text(OTHER, Page::Notifications, ""), panel)
+            .holds(Holds::Json)
             .title(msg!("Other options"))
             .subtitle(msg!(
                 "Further options of swaync\u{2019}s config.json, as JSON"

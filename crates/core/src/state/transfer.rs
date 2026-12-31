@@ -74,6 +74,14 @@ impl State {
             .collect())
     }
 
+    /// Whether the change `key` of an import or a restore, already in this state, brings a value
+    /// that holds commands ([`Setting::runs_commands`](crate::registry::Setting::runs_commands)).
+    pub fn brings_commands(&self, key: &ChangedKey) -> bool {
+        let runs = |setting: &crate::registry::Setting| setting.runs_commands();
+        self.registry.get(key.key).is_some_and(runs)
+            && self.get(key.key, key.device.as_deref()).is_some()
+    }
+
     /// The settings as one file to export, with `exported` (a local time) and the host name in
     /// its first line.
     pub fn export(&self, exported: &str) -> String {

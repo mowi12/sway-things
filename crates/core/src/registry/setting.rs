@@ -264,6 +264,18 @@ pub struct Setting {
     one_at_a_time: bool,
     font: Option<Font>,
     sets_up_display: bool,
+    holds: Holds,
+}
+
+/// What the text of a setting holds ([`SettingBuilder::holds`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Holds {
+    /// A name, a path or the like, in one line.
+    Text,
+    /// Commands, or something else that decides what runs, in one line.
+    Commands,
+    /// JSON that can hold commands, with line breaks.
+    Json,
 }
 
 /// What a number setting is changed with ([`Setting::number_control`]).
@@ -321,6 +333,7 @@ impl Setting {
             one_at_a_time: false,
             font: None,
             sets_up_display: false,
+            holds: Holds::Text,
         })
     }
 
@@ -414,28 +427,51 @@ impl Setting {
     ///
     /// # Errors
     ///
-    /// See [`Kind::check`]; a text the setting's own check refuses (see
-    /// [`SettingBuilder::check_text`]) gives its error.
+    /// See [`Kind::check`]; [`ValueError::ControlCharacter`] for a text with one, but for tabs, and
+    /// line breaks in JSON ([`Holds::Json`]); a text the
+    /// setting's own check refuses (see [`SettingBuilder::check_text`]) gives its error.
     pub fn check(&self, value: &Value) -> Result<(), ValueError> {
         self.kind.check(value)?;
-        match (self.check_text, value) {
-            (Some(check), Value::Text(text)) => check(text),
-            (Some(check), Value::List(items)) => items.iter().try_for_each(|item| check(item)),
+        match value {
+            Value::Text(text) => self.check_one(text),
+            Value::List(items) => items.iter().try_for_each(|item| self.check_one(item)),
             _ => Ok(()),
         }
     }
 
-    /// The items of the list `value` that the setting's own check takes, if they fit the setting
+    /// [`Setting::check`] for a text or one item of a list.
+    fn check_one(&self, text: &str) -> Result<(), ValueError> {
+        if let Some(check) = self.check_text {
+            check(text)?;
+        }
+        let refused = |char: char| {
+            char.is_control()
+                && char != '\t'
+                && !(self.holds == Holds::Json && matches!(char, '\n' | '\r'))
+        };
+        if text.contains(refused) {
+            return Err(ValueError::ControlCharacter);
+        }
+        Ok(())
+    }
+
+    /// Whether its value holds commands, or something else that decides what runs: shown first
+    /// and in full before settings from elsewhere are taken.
+    pub fn runs_commands(&self) -> bool {
+        self.holds != Holds::Text
+    }
+
+    /// The items of the list `value` that the checks of one item take, if they fit the setting
     /// together, so a list read from a file keeps them when one item is refused. `None` for
-    /// other values and settings without a check of their own.
+    /// other values.
     pub fn fitting_items(&self, value: &Value) -> Option<Value> {
-        let (Some(check), Value::List(items)) = (self.check_text, value) else {
+        let Value::List(items) = value else {
             return None;
         };
         let kept = Value::List(
             items
                 .iter()
-                .filter(|item| check(item).is_ok())
+                .filter(|item| self.check_one(item).is_ok())
                 .cloned()
                 .collect(),
         );
@@ -866,6 +902,12 @@ impl SettingBuilder {
     /// Checks text values with `check` too, beyond their type.
     pub fn check_text(mut self, check: TextCheck) -> Self {
         self.0.check_text = Some(check);
+        self
+    }
+
+    /// What its text holds, if not plain text ([`Setting::runs_commands`]).
+    pub fn holds(mut self, what: Holds) -> Self {
+        self.0.holds = what;
         self
     }
 

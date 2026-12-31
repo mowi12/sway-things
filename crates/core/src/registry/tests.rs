@@ -1987,3 +1987,32 @@ fn an_opacity_too_low_to_offer_isnt_read_as_a_value() {
     };
     assert_eq!(reason.english(), "below 0.1: 0.05");
 }
+
+#[test]
+fn no_setting_takes_escape_codes_or_unexpected_line_breaks() {
+    for setting in Registry::builtin().iter() {
+        let values = |text: &str| match setting.kind() {
+            Kind::Text { .. } => Some(Value::Text(text.to_owned())),
+            Kind::List { .. } => Some(Value::List(vec![text.to_owned()])),
+            _ => None,
+        };
+        for text in [
+            "x\u{1b}[2Ky",
+            "exec foot\u{1b}[A",
+            "x\ny",
+            "{\"x\":\"\u{7f}\"}",
+        ] {
+            if let Some(value) = values(text) {
+                assert!(
+                    setting.check(&value).is_err(),
+                    "{}: {text:?}",
+                    setting.key()
+                );
+            }
+        }
+    }
+    assert_eq!(
+        Value::Text("a\u{1b}[2K\nb".to_owned()).shown(),
+        "a\\u{1b}[2K\\nb"
+    );
+}

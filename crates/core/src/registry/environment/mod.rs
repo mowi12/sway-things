@@ -18,7 +18,7 @@
 
 use super::read::ReadError;
 use super::sway::{ConfigFile, Context, Directive, RenderError};
-use super::{Apply, Choice, Msg, Page, Registry, Setting, Value, ValueError, When};
+use super::{Apply, Choice, Holds, Msg, Page, Registry, Setting, Value, ValueError, When};
 use crate::command::SwayCmd;
 use crate::i18n::Text;
 use crate::msg;
@@ -463,6 +463,7 @@ pub(super) fn settings() -> Vec<Setting> {
             ])
             .build(),
         Setting::list(VARIABLES, Page::Environment, &[])
+            .holds(Holds::Commands)
             .section(msg!("Environment Variables"))
             .title(msg!("Environment variables"))
             .subtitle(msg!(

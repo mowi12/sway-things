@@ -11,7 +11,7 @@
 //! built-in values where that file sets nothing.
 
 use super::read::{self, ReadError};
-use super::{Apply, Choice, ConfigFile, Directive, Font, Page, Scope, Setting, Value, When};
+use super::{Apply, Choice, ConfigFile, Directive, Font, Holds, Page, Scope, Setting, Value, When};
 use crate::command::{Color, SwayText, effects};
 use crate::msg;
 use crate::registry::ValueError;
@@ -570,6 +570,7 @@ pub(super) fn settings() -> Vec<Setting> {
             .keywords(&[msg!("css"), msg!("override")])
             .build(),
         Setting::text(STATUS_COMMAND, Page::Bar, "")
+            .holds(Holds::Commands)
             .section(msg!("Advanced"))
             .title(msg!("Status command"))
             .subtitle(msg!(

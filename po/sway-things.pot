@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-31 13:15+0100\n"
+"POT-Creation-Date: 2026-12-31 13:27+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -60,6 +60,14 @@ msgstr ""
 
 #: crates/cli/src/backup.rs
 msgid "The settings are replaced. They are reverted unless you keep them."
+msgstr ""
+
+#: crates/cli/src/backup.rs crates/gui/src/widgets/page_view/backup.rs
+msgid "These run commands:"
+msgstr ""
+
+#: crates/cli/src/backup.rs crates/gui/src/widgets/page_view/backup.rs
+msgid "The other changes:"
 msgstr ""
 
 #: crates/cli/src/backup.rs
@@ -10450,6 +10458,10 @@ msgstr ""
 #: crates/core/src/registry/value.rs
 #, rust-format
 msgid "must be one of: {choices}"
+msgstr ""
+
+#: crates/core/src/registry/value.rs
+msgid "can't have line breaks or control characters"
 msgstr ""
 
 #: crates/core/src/registry/value.rs
