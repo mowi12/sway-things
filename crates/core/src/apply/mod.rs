@@ -1327,9 +1327,12 @@ impl<V: Validate> Applier<V> {
 
     /// Notes that sway reloaded its config, also when something else asked for it (sway's
     /// `workspace` event with the change `reload`): the waiting changes that are in the generated
-    /// files are in effect now.
+    /// files are in effect now, and a risky change that waits no longer is.
     pub fn reloaded(&mut self) {
         self.waiting.reloaded();
+        if let Some(pending) = &mut self.pending {
+            pending.overtaken = true;
+        }
     }
 
     /// Notes a change of `setting` for `device` that took `effect`, with `was` its stored value

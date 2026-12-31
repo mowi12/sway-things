@@ -124,7 +124,9 @@ Display mode, disabling an output or input device, changes of the keyboard layou
   variants), so no command in between pairs a layout with a variant it doesn't have; the revert does the same.
 - **`keep`** stores the value like any other change, or for a reset removes it (saved with `persist`); nothing more is
   sent. **`revert`** sends the snapshot; the caller runs it when the user says so and when `Countdown::elapsed` returns.
-  The countdown waits with `async_io`, so it works under the GTK main loop and `block_on` alike.
+  If sway rejects a command of a revert, the rest is sent all the same. If sway reloaded while the change waited, it
+  runs the old value again: a kept one then waits for the next reload like any other (`Until::Reload`). The countdown
+  waits with `async_io`, so it works under the GTK main loop and `block_on` alike.
 - **One at a time:** while a change waits, another risky change is refused until it is kept or reverted.
 - **Only in a session:** without a running sway nothing can be tried and reverted, so `try_risky` refuses.
   `set_risky_unchecked` and `reset_risky_unchecked` (for `sway-things set --yes` and `reset --yes`) send the value if
