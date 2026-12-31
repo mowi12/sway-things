@@ -223,7 +223,7 @@ The rules, in `crates/architecture/src/rules.rs`:
   (`R4-copied-commands`): it goes into a snippet of the finding, which the app shows with a copy button.
 - **R5, stand-ins** (`R5-stand-ins`): a module `stand_in` is declared behind
   `#[cfg(any(test, feature = "test-support"))]`, so the normal build never has one and the front ends' tests can use it.
-- **R5, blocking**: a call graph over the functions of the three crates finds which ones block. It starts from the
+- **R5, blocking**: a call graph over the functions of the four crates finds which ones block. It starts from the
   primitives that wait (`std::thread::sleep`, `read_dir`, `fsync` as `.sync_all()` or `.sync_data()`, `block_on`, a
   synchronous `std::process` call, the session lock's `wait`, and any use of `core::sway_config::files::Disk`, the real
   file system behind the parser's `Files`, which reads and lists through methods) and follows calls by path (`a::f()`,

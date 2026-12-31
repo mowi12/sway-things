@@ -118,7 +118,7 @@ Each module starts with a doc comment that says what it is for; this map is wher
 | ui | `Glyph`, `Disc`, `Swatch`, `Ink`, `Code`, `tip` | icons that follow a state, numbers, samples and levels, the text of a file, tooltips |
 | gui | `app`, `args`, `window`, `model`, `stalls` | the application, its argument, the main window, the settings behind it, the log of a blocked main context ([UI Architecture](UI-Architecture.md)) |
 | gui | `widgets` | every building block and custom page, one module each |
-| gui | `theme`, `style`, `icons`, `contrast`, `i18n`, `xkb`, `themes`, `apps`, `editor`, `cell`, `draw` | colors, the style sheet, bundled icons, the runtime contrast check, translations, the XKB names, the installed themes and apps (each read once at startup, off the main context), opening the editor, filling a widget's cells once in its constructor, ending a cairo drawing step |
+| gui | `theme`, `style`, `icons`, `contrast`, `i18n`, `names`, `xkb`, `themes`, `apps`, `editor`, `cell`, `draw` | colors, the style sheet, bundled icons, the runtime contrast check, translations, how a text names a setting, the XKB names, the installed themes and apps (each read once at startup, off the main context), opening the editor, filling a widget's cells once in its constructor, ending a cairo drawing step |
 
 ### Layers of the core
 
@@ -168,8 +168,9 @@ stored settings, with `Line::plain`, `Line::rendered` and `Line::comment`); name
 (`other_files`, kept like the generated files through `manifest::keep`) and what happens once one of them changed
 (`when_written`); says whether a key is applied as a change of the bindings (`binds`); makes what its lines name exist
 before they are written (`prepare`, the wallpaper's links); and says what follows a change in the running session
-(`follow_ups`). Follow-ups are data (`FollowUp`: the clipboard history's watcher, the night light's tool, swayidle, the
-timers of the wallpaper collections, the user manager reading environment.d again, the portals restarting); only the
+(`follow_ups`). Follow-ups are data (`FollowUp`: the clipboard history's watcher, the night light's tool, the timer of
+the automatic style, swayidle, the lid's switch, the timers of the wallpaper collections, the names of the open
+workspaces, the user manager reading environment.d again, the portals and the screen sharing restarting); only the
 applier runs them, off its executor (`FollowUp::run`), and returns what they say (`Done`, a value the front ends may
 use): `Applier::persist` the ones of the files it wrote, `Applier::after_change` the ones of a change. A new follow-up
 is added in its participant only. So `generate` and `apply` don't name the features or the keys of their settings, and

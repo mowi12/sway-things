@@ -122,6 +122,10 @@ Never break these, even if a task seems to ask for it. Ask instead. They are the
 - **Never run sway on the host.** `just check` and `just lint` are safe: offline, no sway. Tests against a real sway and
   the GUI tests run only in containers (`scripts/check-integration.sh`, whose default runs every container;
   `just check-all`). `just checks` lists every check with where it may run.
+- **A fixed danger has siblings:** search for the same problem elsewhere in the same change, and put the guard where all
+  of them pass (`dbus`, `atomic`, the typed command builders).
+- **An action that protects the user** (locking, reverting, saving) returns a checked result, has a time limit and a
+  fallback. That it was asked for doesn't mean that it happened.
 - **Writing UI strings:** follow `wiki/UX-Writing.md`. Generated text gives itself away: no semicolons or colons between
   clauses, no reasons in parentheses, no disclaimers of what Sway Things doesn't do, one idea per sentence, names of
   buttons in “quotes”, no period after a single sentence.
