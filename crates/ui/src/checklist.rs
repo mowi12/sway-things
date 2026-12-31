@@ -217,6 +217,7 @@ impl Checklist {
 
     /// `id` goes to the end of what is picked, or back to its place among the others.
     fn toggled(&self, id: &str) {
+        self.imp().list.finish();
         let picked = self.picked();
         let mut order: Vec<String> = picked.iter().filter(|one| *one != id).cloned().collect();
         if picked.iter().any(|one| one == id) {

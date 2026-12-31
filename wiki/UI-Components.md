@@ -140,11 +140,12 @@ A control changes its shape instead of being swapped for another one. All of the
   click, and with `set_works` as long as the work goes on. `set_there(false)` lets it finish its turn and fade away, for
   a reset that has nothing left to reset. A click doesn't give it the focus: the page would scroll when it goes.
 - **Rows in an order** (`Reorder`): a row that is taken at its handle lifts and goes with the pointer, the others make
-  room, and it settles where it is dropped. Alt+↑/↓ moves the row with the focus. A row is highlighted under the pointer
-  and keeps that shape while it is carried. From one list to another one, `reorder::drag_picture` lets the pointer carry
-  the whole part as a lifted card, and a `Room` lets the others make room for it, so everything stands as it will after
-  the drop. Where it came from closes. What is dragged is a `Dragged`, not a text, which every text field would take.
-  Rows of a `ListBox` get the same look with the class `st-movable`.
+  room, and it settles where it is dropped. Alt+↑/↓ moves the row with the focus. The app hears of a move once the row
+  has arrived, at the latest when the next one is taken or the list goes off screen. A row is highlighted under the
+  pointer and keeps that shape while it is carried. From one list to another one, `reorder::drag_picture` lets the
+  pointer carry the whole part as a lifted card, and a `Room` lets the others make room for it, so everything stands as
+  it will after the drop. Where it came from closes. What is dragged is a `Dragged`, not a text, which every text field
+  would take. Rows of a `ListBox` get the same look with the class `st-movable`.
 - **Some of several, in an order** (`Checklist`): what is picked stands first and can be moved, the others wait below in
   the order they are offered. A click on a check box lets the row glide to the end of what is picked, or back. With
   `Checklist::divided`, a line with a name splits what is picked into two parts, and the rows move across it.

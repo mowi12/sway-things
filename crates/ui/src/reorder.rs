@@ -62,6 +62,7 @@ mod imp {
         pub items: RefCell<Vec<Item>>,
         pub carried: Cell<Option<Carried>>,
         pub moved: RefCell<Option<Moved>>,
+        pub settled: RefCell<Option<Rc<dyn Fn()>>>,
         /// How many of the first rows can change their places, if not all of them.
         pub movable: Cell<Option<usize>>,
         ticker: Ticker,
@@ -139,7 +140,7 @@ mod imp {
 
         fn unmap(&self) {
             self.parent_unmap();
-            self.settle();
+            self.finish();
         }
     }
 
@@ -194,6 +195,37 @@ mod imp {
             if let Some(moved) = moved.filter(|_| carried.at != carried.from) {
                 moved(carried.from, carried.at);
             }
+            self.tell_settled();
+        }
+
+        fn tell_settled(&self) {
+            let settled = self.settled.borrow().clone();
+            if let Some(settled) = settled.filter(|_| self.carried.get().is_none()) {
+                settled();
+            }
+        }
+
+        /// Ends what is on its way before something else begins: a row that was let go has its
+        /// place already, so that is told now and not only once it has glided there. One that is
+        /// still held goes back.
+        pub fn finish(&self) {
+            if self.carried.get().is_some_and(|now| now.taken.is_none()) {
+                self.land();
+            } else {
+                self.give_up();
+            }
+        }
+
+        /// [`finish`](Self::finish)es the move of any row but the one at `at`, and says where that
+        /// one is afterwards: who hears of the move may show other rows.
+        fn finish_others(&self, at: usize) -> Option<usize> {
+            if self.carried.get().is_none_or(|carried| carried.at == at) {
+                return Some(at);
+            }
+            let row = self.items.borrow().get(at).map(|item| item.row.clone())?;
+            self.finish();
+            let items = self.items.borrow();
+            items.iter().position(|item| item.row == row)
         }
 
         /// How many of the first rows can change their places.
@@ -204,7 +236,7 @@ mod imp {
 
         /// Sends the rows to the order of `rows`.
         pub fn arrange(&self, rows: &[gtk::Widget]) {
-            self.settle();
+            self.give_up();
             let place = |item: &Item| rows.iter().position(|row| *row == item.row);
             let is_there = self.items.borrow().iter().map(place).is_sorted();
             if !is_there {
@@ -215,11 +247,12 @@ mod imp {
             }
         }
 
-        /// Gives up what is on its way.
-        pub fn settle(&self) {
+        /// Puts the row that is on its way back to where it was.
+        fn give_up(&self) {
             if let Some(carried) = self.carried.take() {
                 self.lift(carried.at, false);
                 self.shift(carried.at, carried.from);
+                self.tell_settled();
             }
         }
 
@@ -243,6 +276,9 @@ mod imp {
 
         /// Takes the row at `at`, which may still be on its way from somewhere else.
         pub fn take(&self, at: usize) {
+            let Some(at) = self.finish_others(at) else {
+                return;
+            };
             let from = self
                 .carried
                 .get()
@@ -302,6 +338,9 @@ mod imp {
 
         /// Moves the row at `at` by one place, as the keys do. Further steps can follow at once.
         pub fn step(&self, at: usize, down: bool) {
+            let Some(at) = self.finish_others(at) else {
+                return;
+            };
             let count = self.movable();
             let to = if down {
                 Some(at + 1)
@@ -372,7 +411,7 @@ impl Reorder {
 
     /// Takes `row` out.
     pub fn remove(&self, row: &impl IsA<gtk::Widget>) {
-        self.imp().settle();
+        self.imp().finish();
         let mut items = self.imp().items.borrow_mut();
         let at = items.iter().position(|item| item.row == *row.as_ref());
         let item = at.map(|at| items.remove(at));
@@ -415,10 +454,23 @@ impl Reorder {
         items.iter().map(|item| item.row.clone()).collect()
     }
 
-    /// Calls `moved` once a row has another place, with the one it had and the one it has now.
+    /// Calls `moved` once a row has another place, at the latest when the next one is taken or the
+    /// list goes off screen, with the one it had and the one it has now.
     pub fn connect_moved(&self, moved: impl Fn(usize, usize) + 'static) {
         let moved: Rc<dyn Fn(usize, usize)> = Rc::new(moved);
         self.imp().moved.replace(Some(moved));
+    }
+
+    /// Calls `settled` once no row is on its way anymore, after [`Reorder::connect_moved`] was told:
+    /// from then on other rows can be shown without taking one away from under the pointer.
+    pub fn connect_settled(&self, settled: impl Fn() + 'static) {
+        self.imp().settled.replace(Some(Rc::new(settled)));
+    }
+
+    /// Tells the move of a row that was let go and is still gliding to its place. One that is held
+    /// goes back.
+    pub fn finish(&self) {
+        self.imp().finish();
     }
 
     /// Moves the row at `at` one place up or `down`, as Alt with an arrow key does.

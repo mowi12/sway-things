@@ -1792,6 +1792,25 @@ fn check_reorder() -> Outcome {
         moves.borrow().len() == 1,
         &format!("  a row that came back tells {:?}", moves.borrow()),
     )?;
+    // A row that is still on its way has its place: another one that moves, or the list going off
+    // screen, doesn't take that back.
+    moves.borrow_mut().clear();
+    let before = list.rows();
+    list.step(0, true);
+    list.step(2, false);
+    ensure(
+        *moves.borrow() == [(0, 1)],
+        &format!("  the second move leaves {:?} of the first", moves.borrow()),
+    )?;
+    list.set_visible(false);
+    ensure(
+        *moves.borrow() == [(0, 1), (2, 1)],
+        &format!("  hidden, it tells {:?}", moves.borrow()),
+    )?;
+    ensure(
+        list.rows() == [before[1].clone(), before[2].clone(), before[0].clone()],
+        "  the rows aren't in the order of both moves",
+    )?;
     window.destroy();
     Ok(())
 }
