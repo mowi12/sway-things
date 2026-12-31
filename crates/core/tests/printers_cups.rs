@@ -309,6 +309,23 @@ fn users_cancel_their_own_jobs_but_need_an_administrator_for_printers() -> Resul
 }
 
 #[test]
+#[ignore = "needs cupsd; run scripts/check-integration.sh"]
+fn canceling_every_job_passes_over_those_that_ended() -> Result<()> {
+    run(async {
+        let stand_in = StandIn::start_with(false, SEEDED)?;
+        let cups = stand_in.cups();
+        let ended = cups.print_test_page("Seeded").await?;
+        let left = cups.print_test_page("Seeded").await?;
+        until(&cups, |s| s.jobs.len() == 2).await?;
+        cups.cancel_job(ended).await?;
+        // One that ended and one that never was don't keep the last from being canceled.
+        cups.cancel_jobs(&[ended, 9999, left]).await?;
+        until(&cups, |s| s.jobs.is_empty()).await?;
+        Ok(())
+    })
+}
+
+#[test]
 #[ignore = "needs cupsd, dbus-daemon and python-dbusmock; run scripts/check-integration.sh"]
 fn cups_pk_helper_makes_the_changes_cups_refuses() -> Result<()> {
     run(async {

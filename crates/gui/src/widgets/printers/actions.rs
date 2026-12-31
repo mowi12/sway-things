@@ -126,10 +126,7 @@ impl PrintersPage {
         let failed = Text::new(msg!("Couldn't cancel the jobs of “{printer}”: {error}"))
             .arg("printer", self.title(name));
         self.run(name, msg!("Canceling…"), failed, move |cups| async move {
-            for id in ids {
-                cups.cancel_job(id).await?;
-            }
-            Ok(())
+            cups.cancel_jobs(&ids).await
         });
     }
 
