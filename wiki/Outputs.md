@@ -276,8 +276,8 @@ the displays' problems, through `best_effort`), which `give_back_workspaces` mov
 place, when it shows its own content again; `mirror::leave_ended` has a display whose picture ended show a workspace
 like any other again, so none named after a picture stays behind; the mirror's window doesn't take the focus (`no_focus`
 by its title, in `20-output.conf` and sent before a mirror starts; a fullscreen window that takes it anyway gives it
-back, `mirror::apply_keeping_focus`). The app reads `displays.toml` again before it changes it, since the hook may have
-noted something meanwhile.
+back, `mirror::apply_keeping_focus`). The app and the hooks save only the combinations they changed
+([Several writers](State-and-Generated-Files.md#state)).
 
 ### A picture that went comes back
 

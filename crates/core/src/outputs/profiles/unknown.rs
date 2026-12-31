@@ -182,14 +182,14 @@ two = 2
         assert_eq!(left.len(), 1);
         assert_eq!(file["profile"][0]["tint"].as_str(), Some("blue"));
         assert!(file["profile"][0].get("extra").is_none());
-        // In another order, each keeps its own.
+        // In another order here, the file keeps its order, and each its own.
         let file = saved(|profiles| profiles.list.reverse());
-        assert_eq!(file["profile"][0]["tint"].as_str(), Some("blue"));
+        assert_eq!(file["profile"][0]["tint"].as_str(), Some("red"));
+        assert_eq!(file["profile"][0]["extra"]["one"].as_integer(), Some(1));
         assert_eq!(
-            file["profile"][0]["rules"][0]["name"].as_str(),
+            file["profile"][1]["rules"][0]["name"].as_str(),
             Some("first")
         );
-        assert_eq!(file["profile"][1]["extra"]["one"].as_integer(), Some(1));
     }
 
     #[test]
