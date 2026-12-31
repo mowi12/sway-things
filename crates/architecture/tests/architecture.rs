@@ -149,6 +149,17 @@ fn every_use_the_participant_rule_allows_occurs() {
 }
 
 #[test]
+fn the_checkup_looks_at_every_feature_or_says_why_not() {
+    let unchecked = rules::unchecked(&graph().unwrap(), rules::NOT_CHECKED);
+    assert!(
+        unchecked.is_empty(),
+        "add a check to core::doctor for what can go wrong there, or a reason to NOT_CHECKED in \
+         crates/architecture/src/rules.rs: {}",
+        unchecked.join(", ")
+    );
+}
+
+#[test]
 fn every_call_the_component_rule_allows_occurs() {
     let graph = graph().unwrap();
     let modules = graph.modules();

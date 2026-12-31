@@ -138,8 +138,8 @@ top-level module fails the test until it has a layer there and here.
 | 6 use cases | `apply`, `doctor` |
 
 A layer is assigned per top-level module, its submodules included. Features may use each other as long as no cycle
-forms. `apply` and `generate` reach a feature only through the [participants](#participants); `doctor` checks every
-feature itself, one file per feature.
+forms. `apply` and `generate` reach a feature only through the [participants](#participants); `doctor` checks the
+features itself, and the architecture test wants a reason for each one it leaves out.
 
 The front ends (`cli`, `gui`) don't use the sway layer or the participants, so what is sent to sway, read from it and
 watched is decided in the core. Only the core holds a sway client: the applier, or a use case of the core that connects
@@ -175,7 +175,7 @@ use): `Applier::persist` the ones of the files it wrote, `Applier::after_change`
 is added in its participant only. So `generate` and `apply` don't name the features or the keys of their settings, and
 the architecture test holds them to it (`R7-participants`), with the few uses it allows by name and reason (`apply`
 works out a change of the bindings with `bindings::live`, on the whole table across the participants). The doctor does
-name them: it checks every feature by design, one file per feature in `doctor/`. A participant also says when a change
+name them, by design; a feature it doesn't look at has a reason in `NOT_CHECKED`. A participant also says when a change
 it holds takes effect only at a reload (`waits_for_reload`: swaybar's font taken away).
 
 A feature that keeps state between changes or does async work around persisting is a part of `participant::Sessions`

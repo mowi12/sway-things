@@ -34,33 +34,7 @@ mod kanshi;
 mod lid;
 pub mod report;
 mod scanners;
-
-/// `line` of the user's config decides again at login for `device`, over the value of `entry`.
-fn back_at_login(
-    name: &Text,
-    line: &conflict::UserLine,
-    device: &str,
-    entry: &crate::state::Entry<'_>,
-) -> Finding {
-    Finding::new(
-        Code::ConfigBackAtLogin,
-        Severity::Warning,
-        Text::new(msg!(
-            "{setting}: at the next login {place} ({line}) decides again for \
-                             {device}, as sway prefers a line for one device then."
-        ))
-        .text("setting", name.clone())
-        .arg("place", place(line.file(), line.line()))
-        .arg("line", line.text())
-        .arg("device", device),
-    )
-    .with_hint(msg!(
-        "Remove that line, or set the value for the device too."
-    ))
-    .at(line.file(), line.line())
-    .with_text(line.text())
-    .for_setting(entry.setting.key(), entry.device)
-}
+mod services;
 
 #[cfg(test)]
 mod tests;
@@ -88,6 +62,7 @@ use crate::sway_config::{Diagnostic, DiagnosticKind};
 use crate::version::{SwayFxVersion, SwayVersion};
 use crate::{msg, msg_plural};
 pub use daemon::DaemonLook;
+pub use services::ServicesLook;
 
 /// What the checkup looks at.
 #[derive(Debug)]
@@ -129,6 +104,9 @@ pub struct Checkup<'a, V> {
     /// What logind does when the lid closes with another display on; `None` without logind or
     /// for a checkup that doesn't look at the machine.
     pub lid_docked: Option<crate::power::logind::Action>,
+    /// What runs in the session and which themes are installed; `None` without a session or for
+    /// a checkup that doesn't look at the machine.
+    pub services: Option<ServicesLook>,
 }
 
 impl<'a, V: Validate> Checkup<'a, V> {
@@ -153,16 +131,24 @@ impl<'a, V: Validate> Checkup<'a, V> {
             Err(_) => None,
         };
         // They read `/proc`, the user's files and `/sys/bus/usb/devices`: on the blocking pool.
-        let (displays, kanshi, scanners) = {
-            let (status, locations, profiles) = (
+        let (displays, kanshi, scanners, services) = {
+            let (status, locations, profiles, state) = (
                 status.clone(),
                 locations.clone(),
                 state.paths().displays().to_path_buf(),
+                matches!(found, Found::Session(_)).then(|| state.clone()),
             );
             blocking::unblock(move || {
                 let displays = crate::outputs::detect_displays(&status, &locations)
                     .with_profiles(crate::outputs::profiles::Profiles::load(&profiles).is_ok());
-                (displays, kanshi::files(), crate::scanners::Look::read())
+                let services =
+                    state.map(|state| ServicesLook::read(&state, &status, locations.directory()));
+                (
+                    displays,
+                    kanshi::files(),
+                    crate::scanners::Look::read(),
+                    services,
+                )
             })
             .await
         };
@@ -182,6 +168,7 @@ impl<'a, V: Validate> Checkup<'a, V> {
             scanners: Some(scanners),
             environment: environment::EnvironmentCheck::for_user().await,
             lid_docked: crate::power::logind::docked_action(&crate::power::Bus::System).await,
+            services,
         }
     }
 }
@@ -215,6 +202,7 @@ impl<'a, V: Validate> Checkup<'a, V> {
             scanners: None,
             environment: None,
             lid_docked: None,
+            services: None,
         }
     }
 }
@@ -268,6 +256,9 @@ impl<V: Validate> Checkup<'_, V> {
         }
         self.history_twice(&mut findings);
         self.lid(&mut findings);
+        if let Some(look) = &self.services {
+            self.services(look, &mut findings);
+        }
         progress(Step::Section(Section::Generated));
         self.files(generated.as_deref(), &mut findings, &mut progress)
             .await;
@@ -753,6 +744,33 @@ fn validated(
     .with_details(details)
     .with_hint(hint)
     .fixed_by(fix)
+}
+
+/// `line` of the user's config decides again at login for `device`, over the value of `entry`.
+fn back_at_login(
+    name: &Text,
+    line: &conflict::UserLine,
+    device: &str,
+    entry: &crate::state::Entry<'_>,
+) -> Finding {
+    Finding::new(
+        Code::ConfigBackAtLogin,
+        Severity::Warning,
+        Text::new(msg!(
+            "{setting}: at the next login {place} ({line}) decides again for \
+                             {device}, as sway prefers a line for one device then."
+        ))
+        .text("setting", name.clone())
+        .arg("place", place(line.file(), line.line()))
+        .arg("line", line.text())
+        .arg("device", device),
+    )
+    .with_hint(msg!(
+        "Remove that line, or set the value for the device too."
+    ))
+    .at(line.file(), line.line())
+    .with_text(line.text())
+    .for_setting(entry.setting.key(), entry.device)
 }
 
 /// `file:line`, or the file alone for line 0.

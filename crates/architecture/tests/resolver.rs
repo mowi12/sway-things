@@ -395,6 +395,38 @@ fn apply_and_generate_may_not_name_the_keys_a_feature_passes_on() -> Result {
 }
 
 #[test]
+fn a_feature_the_checkup_forgets_is_reported() -> Result {
+    let graph = graph(&[
+        (
+            "lib.rs",
+            "mod doctor; mod outputs; mod sound; mod bar; mod state;",
+        ),
+        (
+            "doctor.rs",
+            "fn d() { crate::outputs::g(); crate::bar::g(); }",
+        ),
+        ("outputs.rs", "pub fn g() {}"),
+        ("bar.rs", "pub fn g() {}"),
+        ("sound.rs", ""),
+        ("state.rs", ""),
+    ])?;
+    let found = rules::unchecked(&graph, &[("bar", "none"), ("gone", "none")]);
+    assert_eq!(
+        found,
+        [
+            "bar has a reason in NOT_CHECKED, but the checkup uses it",
+            "the checkup doesn't look at sound",
+            "gone in NOT_CHECKED is no feature",
+        ]
+    );
+    assert_eq!(
+        rules::unchecked(&graph, &[("sound", "none")]),
+        Vec::<String>::new()
+    );
+    Ok(())
+}
+
+#[test]
 fn a_front_end_may_use_the_values_of_the_sway_layer_but_not_its_client_or_the_seam() -> Result {
     let core = unit(
         "core",

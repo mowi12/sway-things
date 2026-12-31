@@ -175,6 +175,16 @@ pub enum Code {
     LidBoundTwice,
     /// The lid's switch is on, and logind acts when the lid closes with another display on.
     LidDocked,
+    /// The night light is on, but the one of Sway Things doesn't run.
+    NightLightNotRunning,
+    /// The idle handling is on, but the swayidle of Sway Things doesn't run.
+    IdleNotRunning,
+    /// Media keys show an on-screen display, but its server doesn't run.
+    OsdNotRunning,
+    /// The screen wasn't locked when it last should have been.
+    ScreenNotLocked,
+    /// A theme that is set isn't installed.
+    ThemeMissing,
     /// A generated file holds what Sway Things generates.
     FileCurrent,
     /// A generated file doesn't exist and isn't needed.
@@ -302,6 +312,11 @@ impl Code {
             Self::HistoryTwice => "history_twice",
             Self::LidBoundTwice => "lid_bound_twice",
             Self::LidDocked => "lid_docked",
+            Self::NightLightNotRunning => "night_light_not_running",
+            Self::IdleNotRunning => "idle_not_running",
+            Self::OsdNotRunning => "osd_not_running",
+            Self::ScreenNotLocked => "screen_not_locked",
+            Self::ThemeMissing => "theme_missing",
             Self::FileCurrent => "file_current",
             Self::FileNotNeeded => "file_not_needed",
             Self::FileMissing => "file_missing",
@@ -382,7 +397,12 @@ impl Code {
             | Self::ToolMissing
             | Self::HistoryTwice
             | Self::LidBoundTwice
-            | Self::LidDocked => Section::Settings,
+            | Self::LidDocked
+            | Self::NightLightNotRunning
+            | Self::IdleNotRunning
+            | Self::OsdNotRunning
+            | Self::ScreenNotLocked
+            | Self::ThemeMissing => Section::Settings,
             Self::FileCurrent
             | Self::FileNotNeeded
             | Self::FileMissing

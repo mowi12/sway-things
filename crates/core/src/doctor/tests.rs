@@ -29,7 +29,7 @@ use async_io::block_on;
 /// Accepts every file, reports `errors` for each, or can't run at all; and records what it was
 /// asked to validate.
 #[derive(Default)]
-struct Validator {
+pub(super) struct Validator {
     errors: Vec<ConfigError>,
     broken: bool,
     asked: RefCell<Vec<PathBuf>>,
@@ -46,11 +46,11 @@ impl Validate for Validator {
     }
 }
 
-const INCLUDE: &str = "include {dir}/config/sway/sway-things/*.conf\n";
+pub(super) const INCLUDE: &str = "include {dir}/config/sway/sway-things/*.conf\n";
 const GAPS: &str = "version = 1\n\n[windows.gaps]\ninner = 8\n";
 const EFFECTS: &str = "version = 1\n\n[effects]\ncorner_radius = 8\n";
 
-struct Setup {
+pub(super) struct Setup {
     dir: tempfile::TempDir,
     state: State,
     locations: Locations,
@@ -62,7 +62,7 @@ struct Setup {
 impl Setup {
     /// `shared` as settings.toml and `config` as the sway config (`{dir}` stands for the
     /// temporary directory), in a session of sway 1.10.
-    fn new(shared: &str, config: &str) -> Self {
+    pub(super) fn new(shared: &str, config: &str) -> Self {
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path();
         fs::create_dir_all(root.join("config/sway-things/settings.d")).unwrap();
@@ -91,7 +91,7 @@ impl Setup {
         }
     }
 
-    fn checkup(&self) -> Checkup<'_, Validator> {
+    pub(super) fn checkup(&self) -> Checkup<'_, Validator> {
         Checkup {
             found: &self.found,
             state: &self.state,
@@ -108,6 +108,7 @@ impl Setup {
             scanners: None,
             environment: None,
             lid_docked: None,
+            services: None,
         }
     }
 
@@ -138,14 +139,14 @@ fn with(diagnosis: &Diagnosis, code: Code) -> Vec<&Finding> {
 }
 
 /// The one finding with `code`.
-fn one(diagnosis: &Diagnosis, code: Code) -> &Finding {
+pub(super) fn one(diagnosis: &Diagnosis, code: Code) -> &Finding {
     let found = with(diagnosis, code);
     assert_eq!(found.len(), 1, "{code:?} in {diagnosis:#?}");
     found[0]
 }
 
 /// That there is no finding with `code`.
-fn none(diagnosis: &Diagnosis, code: Code) {
+pub(super) fn none(diagnosis: &Diagnosis, code: Code) {
     assert_eq!(with(diagnosis, code).len(), 0, "{code:?} in {diagnosis:#?}");
 }
 

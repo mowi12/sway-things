@@ -200,8 +200,9 @@ The rules, in `crates/architecture/src/rules.rs`:
   its reason (`PARTICIPANT_EXCEPTIONS` in `rules.rs`: `apply` works out a change of the bindings with `bindings::live`
   on the whole table), instead of a forwarder in `participant` that would only hide them; an entry that no longer occurs
   fails its own test. Nor may they name a key that a feature passes on from the registry (`outputs::POSITION`), which
-  `rules::feature_keys` finds. `doctor` isn't under the rule: it checks every feature by design, one file per feature in
-  `doctor/`.
+  `rules::feature_keys` finds. `doctor` isn't under the rule: it names the features by design. A feature it doesn't look
+  at needs a reason in `NOT_CHECKED`, such as that another service keeps everything itself
+  (`the_checkup_looks_at_every_feature_or_says_why_not`).
 - **R3, front ends** (`R3-front-ends`): `cli` and `gui` don't use the core's sway layer (`command`, `sway_config`,
   `ipc`) or the participants; they reach sway through the core's use cases
   ([Front ends](Architecture.md#layers-of-the-core)). It is checked per item, not per module: `FRONT_END_VALUES` in

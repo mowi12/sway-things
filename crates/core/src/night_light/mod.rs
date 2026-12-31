@@ -710,6 +710,20 @@ pub fn sync_with(settings: impl FnOnce() -> Settings, external: bool) -> Result<
     Ok(synced)
 }
 
+/// Why the night light can't run as `settings` say, without starting or writing anything; `None`
+/// while it is off.
+pub fn problem(settings: &Settings) -> Option<Problem> {
+    if !settings.on {
+        return None;
+    }
+    let Some(tool) = settings.tool_of(&installed()) else {
+        return Some(Problem::NoTool);
+    };
+    plan(settings, tool, zone_location, Path::new("config.ini"))
+        .err()
+        .map(Problem::Plan)
+}
+
 /// The plan for `settings` with the tools that are installed, and gammastep's config written.
 ///
 /// # Blocking

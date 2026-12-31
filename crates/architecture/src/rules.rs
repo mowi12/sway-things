@@ -52,8 +52,8 @@ pub const FILE_CYCLES: &str = "R2-file-cycles";
 pub const PARTICIPANTS: &str = "R7-participants";
 
 /// The top-level modules of the core that may name a feature only through `participant` (R7).
-/// Not `doctor`: it checks every feature by design, one file per feature in `doctor/`, so naming
-/// them is its job; in `apply` and `generate` an arm per feature was the problem.
+/// Not `doctor`: it checks the features by design ([`unchecked`]), so naming them is its job; in
+/// `apply` and `generate` an arm per feature was the problem.
 pub const THROUGH_PARTICIPANTS: &[&str] = &["apply", "generate"];
 
 /// The uses of a feature by [`THROUGH_PARTICIPANTS`] that R7 allows, each with its reason: `from`,
@@ -68,6 +68,47 @@ pub const PARTICIPANT_EXCEPTIONS: &[(&str, &str, &str)] = &[(
 
 /// The constants [`feature_keys`] leaves out, each with its reason.
 pub const FEATURE_KEYS_ALLOWED: &[(&str, &str)] = &[];
+
+/// The features the checkup doesn't look at, each with the reason. Every other one it uses
+/// ([`unchecked`]): what can be set and then not work belongs in the checkup.
+pub const NOT_CHECKED: &[(&str, &str)] = &[
+    (
+        "bluetooth",
+        "BlueZ keeps everything itself, and the page shows what it reports",
+    ),
+    (
+        "brightness",
+        "set at once and not stored; a missing tool of the brightness keys is found with the helpers",
+    ),
+    (
+        "editor",
+        "it opens a file on a click, and says there if it can't",
+    ),
+    (
+        "network",
+        "NetworkManager keeps everything itself, and the page shows what it reports",
+    ),
+    (
+        "printers",
+        "CUPS keeps everything itself, and the page shows what it reports",
+    ),
+    (
+        "region",
+        "systemd keeps the time and the language itself, and the page shows what it reports",
+    ),
+    (
+        "sound",
+        "the sound server keeps everything itself, and the page shows what it reports",
+    ),
+    ("theme", "it calculates colors"),
+    (
+        "xkb",
+        "it names layouts; sway checks the stored ones with the generated file",
+    ),
+];
+
+/// The top-level module of the checkup.
+const DOCTOR: &str = "doctor";
 
 /// The layer of the features, which [`THROUGH_PARTICIPANTS`] doesn't name.
 const FEATURES: &str = "features";
@@ -561,6 +602,47 @@ pub fn participants(graph: &Graph) -> Vec<Violation> {
             })
         })
         .collect()
+}
+
+/// The features the checkup neither uses nor has a reason not to in `reasons`
+/// ([`NOT_CHECKED`]), and the ones with a reason that it does use (R7): so a new page can't be
+/// forgotten there.
+pub fn unchecked(graph: &Graph, reasons: &[(&str, &str)]) -> Vec<String> {
+    let modules = graph.modules();
+    let core = core_unit(graph);
+    let used: BTreeSet<&str> = graph
+        .edges()
+        .iter()
+        .filter(|edge| {
+            Some(modules[edge.from].unit) == core && modules[edge.from].top() == Some(DOCTOR)
+        })
+        .filter_map(|edge| modules[edge.to].top())
+        .collect();
+    let features: BTreeSet<&str> = modules
+        .iter()
+        .filter(|module| Some(module.unit) == core)
+        .filter_map(Module::top)
+        .filter(|top| layer_of(top).is_some_and(|(_, layer)| layer == FEATURES))
+        .collect();
+    let excused = |feature: &str| reasons.iter().any(|(name, _)| *name == feature);
+    let mut found: Vec<String> = features
+        .iter()
+        .filter(|feature| used.contains(*feature) == excused(feature))
+        .map(|feature| {
+            if used.contains(feature) {
+                format!("{feature} has a reason in NOT_CHECKED, but the checkup uses it")
+            } else {
+                format!("the checkup doesn't look at {feature}")
+            }
+        })
+        .collect();
+    found.extend(
+        reasons
+            .iter()
+            .filter(|(name, _)| !features.contains(name))
+            .map(|(name, _)| format!("{name} in NOT_CHECKED is no feature")),
+    );
+    found
 }
 
 /// The constants of the registry that a feature passes on (`pub use crate::registry::output::

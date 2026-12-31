@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-31 15:19+0100\n"
+"POT-Creation-Date: 2026-12-31 15:52+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2158,6 +2158,16 @@ msgid "To use the bar of the Bar page there, write the line like this:"
 msgstr ""
 
 #: crates/core/src/doctor/bar.rs
+msgid "Another waybar runs next to the one of Sway Things."
+msgstr ""
+
+#: crates/core/src/doctor/bar.rs
+msgid ""
+"If you don't want two bars, take out what starts the other one, such as a "
+"line of your sway config."
+msgstr ""
+
+#: crates/core/src/doctor/bar.rs
 msgid "waybar runs with the config of Sway Things."
 msgstr ""
 
@@ -2786,17 +2796,6 @@ msgstr ""
 
 #: crates/core/src/doctor/mod.rs
 #, rust-format
-msgid ""
-"{setting}: at the next login {place} ({line}) decides again for {device}, as "
-"sway prefers a line for one device then."
-msgstr ""
-
-#: crates/core/src/doctor/mod.rs
-msgid "Remove that line, or set the value for the device too."
-msgstr ""
-
-#: crates/core/src/doctor/mod.rs
-#, rust-format
 msgid "Sway Things needs sway {sway} or SwayFX {swayfx} or newer."
 msgstr ""
 
@@ -2992,6 +2991,17 @@ msgstr ""
 #, rust-format
 msgid ""
 "sway --validate rejects {name}, so sway reports errors for it at every start."
+msgstr ""
+
+#: crates/core/src/doctor/mod.rs
+#, rust-format
+msgid ""
+"{setting}: at the next login {place} ({line}) decides again for {device}, as "
+"sway prefers a line for one device then."
+msgstr ""
+
+#: crates/core/src/doctor/mod.rs
+msgid "Remove that line, or set the value for the device too."
 msgstr ""
 
 #: crates/core/src/doctor/mod.rs
@@ -3215,6 +3225,81 @@ msgstr ""
 msgid ""
 "SANE's scanimage is installed. The Printers & Scanners page lists the "
 "scanners."
+msgstr ""
+
+#: crates/core/src/doctor/services.rs
+#, rust-format
+msgid "The screen wasn't locked when it last should have been: {error}."
+msgstr ""
+
+#: crates/core/src/doctor/services.rs
+msgid "This command tries it again:"
+msgstr ""
+
+#: crates/core/src/doctor/services.rs
+#, rust-format
+msgid "{key} is {theme}, but no theme of that name is installed."
+msgstr ""
+
+#: crates/core/src/doctor/services.rs
+msgid "Install the theme or choose another one."
+msgstr ""
+
+#: crates/core/src/doctor/services.rs
+#, rust-format
+msgid "{key} is on, but a {program} Sway Things didn't start runs already."
+msgstr ""
+
+#: crates/core/src/doctor/services.rs
+msgid "End it to use this one, or turn the setting off."
+msgstr ""
+
+#: crates/core/src/doctor/services.rs
+#, rust-format
+msgid "The night light is on, but can't run: {problem}."
+msgstr ""
+
+#: crates/core/src/doctor/services.rs
+msgid "The night light is on, but it doesn't run."
+msgstr ""
+
+#: crates/core/src/doctor/services.rs
+msgid "This command starts it:"
+msgstr ""
+
+#: crates/core/src/doctor/services.rs
+#, rust-format
+msgid "{key} is on, but a swayidle Sway Things didn't start runs already."
+msgstr ""
+
+#: crates/core/src/doctor/services.rs
+msgid ""
+"swayidle doesn't run, so the screen isn't locked and nothing turns off by "
+"itself."
+msgstr ""
+
+#: crates/core/src/doctor/services.rs
+#, rust-format
+msgid "{key} is on, but {program} doesn't run, so these keys do nothing."
+msgstr ""
+
+#: crates/core/src/doctor/services.rs
+msgid "Add this line to your sway config:"
+msgstr ""
+
+#: crates/core/src/doctor/services.rs
+msgid "It starts with your next login."
+msgstr ""
+
+#: crates/core/src/doctor/services.rs
+#, rust-format
+msgid ""
+"{key} is on, but your config starts a program for it itself at {place}, so "
+"Sway Things starts none."
+msgstr ""
+
+#: crates/core/src/doctor/services.rs
+msgid "Remove that line, or turn the setting off."
 msgstr ""
 
 #: crates/core/src/doctor/wallpaper.rs

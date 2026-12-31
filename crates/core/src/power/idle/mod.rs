@@ -33,7 +33,7 @@ use std::time::Duration;
 use sha2::{Digest, Sha256};
 
 pub use self::act::{power_source, screens, suspend, suspend_on};
-pub use self::locking::{LockError, Locked, is_locked, lock};
+pub use self::locking::{LockError, Locked, is_locked, last_failure, lock};
 pub use crate::command::{IdleAction, PowerSource};
 use crate::delegate::find_program;
 use crate::i18n::Text;
