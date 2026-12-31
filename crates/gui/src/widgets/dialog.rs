@@ -183,6 +183,14 @@ impl<T: 'static> Dialog<T> {
         &self.window
     }
 
+    /// Says `text`, what went wrong, in a window over `parent` if the user closed the dialog
+    /// meanwhile, where it can't show it any more.
+    pub fn tell_if_closed(&self, parent: Option<&gtk::Window>, text: &str) {
+        if !self.window.is_visible() {
+            tell(parent, &self.window.title().unwrap_or_default(), text);
+        }
+    }
+
     /// Answers once and closes.
     pub fn finish(&self, answer: Option<T>) {
         if let Some(done) = self.done.borrow_mut().take() {

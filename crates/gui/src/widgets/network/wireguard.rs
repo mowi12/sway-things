@@ -267,6 +267,7 @@ pub fn form(
     on_generate(&generate, &form.private_key);
 
     let answer = dialog.clone();
+    let parent = parent.cloned();
     let name_entry = form.name.entry.clone();
     accept.connect_clicked(move |accept| {
         let wireguard = form.wireguard();
@@ -276,6 +277,7 @@ pub fn form(
         failure.set_visible(false);
         let nm = nm.clone();
         let answer = answer.clone();
+        let parent = parent.clone();
         let failure = failure.clone();
         let saving = Rc::clone(&saving);
         let accept = accept.clone();
@@ -285,10 +287,12 @@ pub fn form(
             match nm.add_wireguard(&wireguard).await {
                 Ok(_) => answer.finish(Some(())),
                 Err(error) => {
-                    failure.set_text(&trf(
+                    let text = trf(
                         msg!("Couldn't add the VPN: {error}"),
                         &[("error", &error.text().translated())],
-                    ));
+                    );
+                    answer.tell_if_closed(parent.as_ref(), &text);
+                    failure.set_text(&text);
                     failure.set_visible(true);
                     saving.set(false);
                     accept.set_label(label);
