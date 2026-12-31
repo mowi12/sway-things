@@ -268,7 +268,8 @@ The rules, in `crates/architecture/src/rules.rs`:
   fails until it is a component in the gallery or is listed there. What is only put together from components isn't seen.
 - **R13, doors** (`R13-doors`): some things only one module does, because it does them right for the whole app. `ALL` in
   `doors.rs` names the calls, the module and what to use instead. D-Bus services are called only through `core::dbus`,
-  so every call says how long it waits.
+  so every call says how long it waits. Programs that outlive the app start only through `core::session::detached`,
+  which looks whether they run. No module starts a shell.
 
 **Ignored tests.** A test file under `crates/*/tests/` with an `#[ignore]` test must be named in a test array of
 `scripts/check-integration.sh`, which runs the ignored tests in the containers

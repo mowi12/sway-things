@@ -9,6 +9,7 @@
 //!   once.
 //! - `note`: what it noted about the session, which ends with it.
 
+pub mod detached;
 pub mod lock;
 pub(crate) mod note;
 pub mod process;

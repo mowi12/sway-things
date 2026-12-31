@@ -14,12 +14,12 @@
 
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
 use super::CaptureError;
 use super::shot::Target;
 use super::tools::{Program, WF_RECORDER, WL_SCREENREC};
+use crate::session::detached::{Detached, StartError};
 use crate::session::process;
 
 /// The environment variable that marks a recorder Sway Things started; its value is the id of
@@ -196,13 +196,6 @@ pub fn remember_notification(id: u32) {
     }
 }
 
-/// The log of the recorder's standard error.
-fn log_path() -> Option<PathBuf> {
-    std::env::var_os("XDG_RUNTIME_DIR")
-        .filter(|dir| !dir.is_empty())
-        .map(|dir| PathBuf::from(dir).join("sway-things-recording.log"))
-}
-
 /// How an attempt to start a recorder failed.
 #[derive(Debug)]
 pub(super) enum Failure {
@@ -298,37 +291,19 @@ fn start(recorder: Program, args: &[OsString], notification: u32) -> Result<(), 
         program: recorder.name.to_owned(),
         message,
     };
-    let log = log_path();
-    let stderr = log
-        .as_ref()
-        .and_then(|log| std::fs::File::create(log).ok())
-        .map_or_else(Stdio::null, Stdio::from);
-    // `setsid -f` starts it in a session of its own and returns at once, so it neither ends with
-    // this process nor stays behind as a child nobody waits for.
-    let status = Command::new("setsid")
-        .arg("-f")
-        .arg(path)
-        .args(args)
-        .env(MARKER, notification.to_string())
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(stderr)
-        .status()
-        .map_err(|error| Failure::Other(failed(error.to_string())))?;
-    if !status.success() {
-        return Err(Failure::Other(failed(status.to_string())));
-    }
     // A recorder that can't record (no encoder, a container that refuses it, a file it can't
     // write) ends at once.
-    std::thread::sleep(Duration::from_millis(700));
-    if running().is_empty() {
-        let said = log
-            .and_then(|log| std::fs::read(log).ok())
-            .map(|text| super::tools::last_line(&text))
-            .unwrap_or_default();
-        return Err(Failure::Ended(failed(said)));
-    }
-    Ok(())
+    Detached::new(path)
+        .args(args)
+        .marked(MARKER, notification.to_string())
+        .logged("sway-things-recording.log")
+        .launch_apart()
+        .and_then(|recorder| recorder.after(Duration::from_millis(700)))
+        .map(drop)
+        .map_err(|error| match error {
+            StartError::NoSetsid => Failure::Other(failed(error.text("setsid").english())),
+            StartError::Ended(said) => Failure::Ended(failed(said)),
+        })
 }
 
 /// Stops `recording` with `SIGINT`, as Ctrl+C would, and waits until the recorder ended (at most

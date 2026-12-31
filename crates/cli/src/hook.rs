@@ -366,6 +366,10 @@ pub(super) fn hook_clipboard(history: impl FnOnce() -> (bool, u32), err: &mut St
             );
             Exit::Ok
         }
+        Ok(Synced {
+            problem: Some(error),
+            ..
+        }) => fail_with(err, &error.text("wl-paste")),
         Ok(_) => Exit::Ok,
         Err(error) => fail_with(err, &error.text()),
     }

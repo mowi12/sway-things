@@ -9,13 +9,12 @@
 //! shell; `wl-mirror` is started with an argument list and keeps running on its own, as a window
 //! does, until it is ended here or its display goes.
 
-use std::process::{Command, Stdio};
-
 use super::profiles::Profiles;
 use crate::best_effort::{self, best_effort};
 use crate::command::{SwayCmd, SwayText};
 use crate::i18n::Text;
 use crate::msg;
+use crate::session::detached::{Detached, Launched, MOMENT, StartError};
 use crate::sway_outputs::Outputs;
 
 /// The title of the windows of the mirrors Sway Things starts, by which it finds them again.
@@ -114,27 +113,17 @@ impl Programs {
         }
     }
 
-    /// Starts `wl-mirror` with `arguments`; whether it started.
+    /// Starts `wl-mirror` with `arguments`.
     ///
     /// # Blocking
     ///
     /// Waits for `setsid`.
-    fn start(&self, arguments: &[String]) -> bool {
+    fn start(&self, arguments: &[String]) -> Result<Launched, StartError> {
         match self {
-            Self::Session => {
-                // `setsid -f` starts it in a session of its own and returns at once, so it
-                // neither ends with the caller nor stays behind as a child that is never waited
-                // for.
-                Command::new("setsid")
-                    .arg("-f")
-                    .arg("wl-mirror")
-                    .args(arguments)
-                    .stdin(Stdio::null())
-                    .stdout(Stdio::null())
-                    .stderr(Stdio::null())
-                    .status()
-                    .is_ok_and(|status| status.success())
-            }
+            Self::Session => Detached::new("wl-mirror")
+                .args(arguments)
+                .logged("sway-things-mirror.log")
+                .launch_apart(),
             #[cfg(test)]
             Self::StandIn(stand_in) => {
                 let mut noted = stand_in.noted();
@@ -142,7 +131,7 @@ impl Programs {
                 let pid = noted.next.to_string();
                 noted.running.push((pid, arguments.to_vec()));
                 noted.started.push(arguments.to_vec());
-                true
+                Ok(Launched::noted())
             }
         }
     }
@@ -227,14 +216,22 @@ impl StandIn {
 
 /// Has the mirrors run that the profile of the combination of `outputs` asks for: ends the
 /// mirrors Sway Things started in this session that it doesn't ask for, and starts those that
-/// don't run yet, so running it twice changes nothing. Returns how many it started. A mirror
+/// don't run yet, so running it twice changes nothing. Returns those it started. A mirror
 /// whose display or source isn't on, or that is part of a chain or a cycle (a display that is
 /// shown elsewhere and shows another one itself), isn't started; without `wl-mirror`, none is.
+///
+/// # Errors
+///
+/// A [`StartError`] if `setsid` can't be run. Whether they stay, [`Launched::after`] says.
 ///
 /// # Blocking
 ///
 /// Waits for `setsid` and `kill` to start and end the mirrors.
-pub fn apply(programs: &Programs, profiles: &Profiles, outputs: &Outputs) -> usize {
+pub fn apply(
+    programs: &Programs,
+    profiles: &Profiles,
+    outputs: &Outputs,
+) -> Result<Vec<Launched>, StartError> {
     // One at a time in a session: a kanshi hook and the app can run at once, and a mirror
     // started by one shows in `/proc` only a moment later. Whoever comes second leaves it to
     // the first, which has the same profiles.
@@ -242,7 +239,7 @@ pub fn apply(programs: &Programs, profiles: &Profiles, outputs: &Outputs) -> usi
         .lock_dir()
         .and_then(|dir| crate::session::Lock::take_in(&dir, "sway-things-mirror.lock"))
     else {
-        return 0;
+        return Ok(Vec::new());
     };
     let wanted = wanted(programs, profiles, outputs);
     let running = programs.running();
@@ -261,21 +258,24 @@ pub fn apply(programs: &Programs, profiles: &Profiles, outputs: &Outputs) -> usi
         .map(|(pid, _)| pid.clone())
         .collect();
     Programs::end(programs, &unwanted);
-    let mut started = 0;
-    for arguments in wanted
+    wanted
         .iter()
         .filter(|arguments| !running.iter().any(|(_, have)| have == *arguments))
-    {
-        if Programs::start(programs, arguments) {
-            started += 1;
-        }
-    }
-    started
+        .map(|arguments| Programs::start(programs, arguments))
+        .collect()
 }
 
 /// [`apply`] on a thread of the blocking pool, so an async caller doesn't wait for `setsid` and
 /// `kill` on its executor.
-pub async fn apply_unblocked(programs: &Programs, profiles: &Profiles, outputs: &Outputs) -> usize {
+///
+/// # Errors
+///
+/// Those of [`apply`].
+pub async fn apply_unblocked(
+    programs: &Programs,
+    profiles: &Profiles,
+    outputs: &Outputs,
+) -> Result<Vec<Launched>, StartError> {
     let (programs, profiles, outputs) = (programs.clone(), profiles.clone(), outputs.clone());
     blocking::unblock(move || apply(&programs, &profiles, &outputs)).await
 }
@@ -338,13 +338,14 @@ pub(crate) async fn start(
     gathered?;
     let found = Outputs::new(&client.outputs().await?);
     best_effort::repeated_later(client.run(&no_focus_command()).await);
-    let started = apply_keeping_focus(client, programs, profiles, &found).await?;
+    let started = apply_keeping_focus(client, programs, profiles, &found, problems).await?;
     best_effort::repeated_later(leave_ended(client, programs, profiles).await);
     Ok(started)
 }
 
 /// [`apply`] (off the executor), with the focus given back to the workspace that had it if the window of a picture
-/// that starts takes it ([`keep_focus`]).
+/// that starts takes it ([`keep_focus`]). Returns how many pictures run a moment later; why one
+/// ended goes to `problems`.
 ///
 /// # Errors
 ///
@@ -354,6 +355,7 @@ pub(crate) async fn apply_keeping_focus(
     programs: &Programs,
     profiles: &Profiles,
     outputs: &Outputs,
+    problems: &mut Vec<Text>,
 ) -> Result<usize, crate::ipc::IpcError> {
     // Where the user works, to go back to.
     let focused = client
@@ -363,7 +365,32 @@ pub(crate) async fn apply_keeping_focus(
         .find(|open| open.focused && open.name != workspace_name(&open.output))
         .map(|open| open.name);
     let windows = pictures_shown(&client.tree().await?);
-    let started = apply_unblocked(programs, profiles, outputs).await;
+    let problem = |error: &StartError| {
+        Text::new(msg!("A display can't be mirrored: {reason}"))
+            .text("reason", error.text("wl-mirror"))
+    };
+    let launched = match apply_unblocked(programs, profiles, outputs).await {
+        Ok(launched) => launched,
+        Err(error) => {
+            problems.push(problem(&error));
+            return Ok(0);
+        }
+    };
+    if launched.is_empty() {
+        return Ok(0);
+    }
+    // While the focus is watched, so a picture that runs isn't waited for.
+    let looked = blocking::unblock(move || {
+        let looks = launched.iter().map(|picture| picture.after(MOMENT));
+        looks.collect::<Vec<_>>()
+    });
+    let mut started = 0;
+    for look in looked.await {
+        match look {
+            Ok(_) => started += 1,
+            Err(error) => problems.push(problem(&error)),
+        }
+    }
     if started > 0
         && let Some(focused) = focused
     {

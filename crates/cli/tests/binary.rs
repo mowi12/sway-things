@@ -742,6 +742,8 @@ fn the_mirror_hook_reports_workspaces_it_moved_but_cant_note() {
     let err = text(&output.stderr);
     assert!(err.contains("can't be noted"), "{err}");
     assert!(err.contains(&displays.display().to_string()), "{err}");
+    // Nothing runs after the start, which the hook says too.
+    assert!(err.contains("can't be mirrored"), "{err}");
     // The workspace still went to the panel, and the mirror was still started.
     let commands = home.sway.commands().join("\n");
     assert!(

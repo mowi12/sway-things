@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-31 14:08+0100\n"
+"POT-Creation-Date: 2026-12-31 14:13+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -533,9 +533,9 @@ msgid ""
 "own config"
 msgstr ""
 
-#: crates/cli/src/notify.rs crates/gui/src/editor.rs
+#: crates/cli/src/notify.rs
 #, rust-format
-msgid "{program} can't be started: {error}"
+msgid "The notification daemon doesn't run: {reason}"
 msgstr ""
 
 #. TRANSLATORS: Where `sway-things get` found a value: a settings file, with
@@ -4065,6 +4065,11 @@ msgstr ""
 #: crates/core/src/outputs/kanshi.rs
 #, rust-format
 msgid "the profiles for kanshi can't be written: {error}"
+msgstr ""
+
+#: crates/core/src/outputs/mirror.rs
+#, rust-format
+msgid "A display can't be mirrored: {reason}"
 msgstr ""
 
 #: crates/core/src/outputs/mirror.rs
@@ -11556,6 +11561,20 @@ msgstr ""
 msgid "A file can't be written: {error}"
 msgstr ""
 
+#: crates/core/src/session/detached.rs
+msgid "setsid can't be run"
+msgstr ""
+
+#: crates/core/src/session/detached.rs
+#, rust-format
+msgid "{program} ended right after it started"
+msgstr ""
+
+#: crates/core/src/session/detached.rs
+#, rust-format
+msgid "{program} ended right after it started: {said}"
+msgstr ""
+
 #: crates/core/src/sound/meter.rs
 msgid "the level meter can't be started"
 msgstr ""
@@ -12655,6 +12674,11 @@ msgstr ""
 #: crates/gui/src/editor.rs
 #, rust-format
 msgid "The config can't be opened: {error}"
+msgstr ""
+
+#: crates/gui/src/editor.rs
+#, rust-format
+msgid "{program} can't be started: {error}"
 msgstr ""
 
 #: crates/gui/src/editor.rs

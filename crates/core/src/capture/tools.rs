@@ -258,18 +258,7 @@ pub fn run(
     Err(failed(last_line(&output.stderr)))
 }
 
-/// The last line of `text` that isn't blank, without control characters.
-pub fn last_line(text: &[u8]) -> String {
-    String::from_utf8_lossy(text)
-        .lines()
-        .rev()
-        .map(str::trim)
-        .find(|line| !line.is_empty())
-        .unwrap_or_default()
-        .chars()
-        .filter(|c| !c.is_control())
-        .collect()
-}
+pub(super) use crate::session::detached::last_line;
 
 /// The parts of the page switched on in `state` whose programs aren't all installed, as
 /// `installed` tells: the key of the switch and what is missing. A part that needs one of

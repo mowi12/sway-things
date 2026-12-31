@@ -60,6 +60,11 @@ long it waits:
 - `dbus::signals` to follow a service. It keeps far more unread signals than zbus does by itself. zbus stops reading
   answers too once a subscription is full.
 
+Programs that outlive the app (the night light, swayidle, a recorder, `wl-mirror`, the clipboard's watcher, the bar, a
+notification daemon) start only through `core::session::detached`. `setsid -f` returns before the program starts and
+says that all went well even if there is no such program. So each start is marked in the program's environment, and half
+a second later `detached` looks whether something with that mark runs. If not, the last line the program wrote says why.
+
 Each area has its section on one of these pages:
 
 - [Services](Backends-Services.md): Bluetooth, the network, sound, printers, scanners, region and time, power

@@ -655,8 +655,8 @@ pub async fn notification_daemon(bus: Option<&Notifications>, err: &mut Stream<'
         Ok(()) => Exit::Ok,
         Err(error) => {
             say(&trf(
-                msg!("{program} can't be started: {error}"),
-                &[("program", &daemon.program()), ("error", &error)],
+                msg!("The notification daemon doesn't run: {reason}"),
+                &[("reason", &error.text(daemon.program()).translated())],
             ));
             Exit::Failure
         }

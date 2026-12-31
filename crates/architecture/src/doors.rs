@@ -28,25 +28,42 @@ pub struct Door {
 }
 
 /// The doors of the app.
-pub const ALL: &[Door] = &[Door {
-    calls: &[
-        ".call_method",
-        ".call_noreply",
-        ".call_with_flags",
-        "Builder::address",
-        "Builder::session",
-        "Builder::system",
-        "Connection::session",
-        "Connection::system",
-        "DBusProxy::new",
-        "MessageStream::for_match_rule",
-        "Proxy::new",
-    ],
-    through: &["core::dbus"],
-    instead: "Take `core::dbus`: `call` for everything a service answers on its own, `call_patient` \
+pub const ALL: &[Door] = &[
+    Door {
+        calls: &["Command::new(\"setsid\")"],
+        through: &["core::session::detached"],
+        instead: "Take `core::session::detached`, which looks whether the program runs and says why \
+              not. `setsid -f` says that all went well even if there is no such program",
+    },
+    Door {
+        calls: &[
+            "Command::new(\"sh\")",
+            "Command::new(\"bash\")",
+            "Command::new(\"/bin/sh\")",
+        ],
+        through: &[],
+        instead: "Give the program its arguments one by one. A shell would read what is in them",
+    },
+    Door {
+        calls: &[
+            ".call_method",
+            ".call_noreply",
+            ".call_with_flags",
+            "Builder::address",
+            "Builder::session",
+            "Builder::system",
+            "Connection::session",
+            "Connection::system",
+            "DBusProxy::new",
+            "MessageStream::for_match_rule",
+            "Proxy::new",
+        ],
+        through: &["core::dbus"],
+        instead: "Take `core::dbus`: `call` for everything a service answers on its own, `call_patient` \
               or `call_asking` for what may wait for the user, `signals` to follow it. zbus waits \
               for an answer without a limit",
-}];
+    },
+];
 
 /// The calls of `doors` made elsewhere, once per module and call.
 pub fn bypassed(graph: &Graph, doors: &[Door]) -> Vec<Violation> {
