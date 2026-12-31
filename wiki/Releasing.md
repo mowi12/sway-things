@@ -51,10 +51,12 @@ tag pushed again.
    git push origin vX.Y.Z
    ```
 
-5. **Watch** the _Release_ workflow. _Verify Release_ (`scripts/verify-release.sh`) refuses the tag unless it is
-   annotated and verified, on `main`, matches `Cargo.toml`, and has its changelog section and metainfo `<release>`. If a
-   job fails: `git push --delete origin vX.Y.Z` and `git tag -d vX.Y.Z` (the ruleset lets the maintainer), fix on `main`
-   through a pull request, tag again.
+5. **Watch** the _Release_ workflow. The tag rules on GitHub decide who may push a tag, and they are the real guard: a
+   tag brings its own workflow and scripts, so nothing in the repository can stop who may push one. Against mistakes,
+   _Verify Release_ (`scripts/verify-release.sh`) refuses the tag unless it is annotated and verified, on `main`,
+   matches `Cargo.toml`, and has its changelog section and metainfo `<release>`. If a job fails:
+   `git push --delete origin vX.Y.Z` and `git tag -d vX.Y.Z` (the ruleset lets the maintainer), fix on `main` through a
+   pull request, tag again.
 6. **Review the draft** on the releases page: title, notes, and the files (tarball, `.sha256`, both specs,
    `sway-things.dsc`, `debian.tar.gz`, `PKGBUILD`). Download the tarball and check it:
 
