@@ -7,8 +7,10 @@
 //!   night light), found in `/proc` again.
 //! - [`lock`]: the locks that keep two of its commands, hooks or the app from doing one thing at
 //!   once.
+//! - `note`: what it noted about the session, which ends with it.
 
 pub mod lock;
+pub(crate) mod note;
 pub mod process;
 
 pub use lock::{Lock, LockError};

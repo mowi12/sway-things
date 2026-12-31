@@ -377,7 +377,7 @@ fn hook_env(dir: &std::path::Path, shared: &str) -> super::hooks::HookEnv {
     super::hooks::HookEnv {
         paths: Some(Paths::new(dir, dir, "host").unwrap()),
         kanshi: None,
-        lid_closed: None,
+        ask_lid: super::lid::unknown,
         programs: super::mirror::Programs::Session,
         started: false,
         declared: None,
@@ -420,7 +420,7 @@ fn the_displays_hook_switches_a_display_on_and_starts_no_mirror_without_profiles
     let env = super::hooks::HookEnv {
         paths: None,
         kanshi: None,
-        lid_closed: None,
+        ask_lid: super::lid::unknown,
         programs: super::mirror::Programs::Session,
         started: false,
         declared: None,
@@ -1055,13 +1055,7 @@ fn the_lid_hook_turns_the_panel_off_only_while_its_switch_is_on() {
     let sway = desk_sway();
     let lid = |action: LidAction, env: &super::hooks::HookEnv| {
         let before = sway.commands().len();
-        block_on(super::hooks::lid_on(
-            &mut sway.connect(),
-            Some(action),
-            env,
-            None,
-        ))
-        .unwrap();
+        block_on(super::hooks::lid_on(&mut sway.connect(), Some(action), env)).unwrap();
         sway.commands().split_off(before)
     };
     // The monitors are on: the panel goes off, and is noted.

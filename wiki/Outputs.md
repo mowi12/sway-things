@@ -360,8 +360,10 @@ lid applied as logind says it is (`LidClosed`).
   LVDS, DSI, DPI) are disabled, but only while another display is on that doesn't show a panel's picture (a mirror of
   the combination's profile). sway moves their workspaces to another display itself. With no other display on, the hook
   does nothing and logind's action is the only one; logind ignores the lid by default while another display is on
-  (docked). The panels are noted in `$XDG_RUNTIME_DIR/sway-things-lid` with the session's IPC socket; the hook gets the
-  note's path from its `HookEnv`, so a test notes in a temporary directory.
+  (docked). The panels are noted in `$XDG_RUNTIME_DIR/sway-things-lid` with the session's IPC socket (`session::note`,
+  the type of every note that ends with its session); the hook gets the note's path from its `HookEnv`, so a test notes
+  in a temporary directory. After the wait the hook asks logind once more (`HookEnv::ask_lid`) and leaves the panels on
+  if the lid is open again. From that answer to the note it holds a lock, which opening the lid waits for.
 - **Open** (`lid::open`): the panels noted for this session are enabled again, and sway moves back the workspaces whose
   first display they are; the note goes. A panel switched off on purpose isn't noted and stays off; switching the
   setting off opens too.

@@ -138,8 +138,8 @@ impl FollowUp {
                     })
                 })
                 .await;
-                let lid_closed = crate::power::logind::lid_closed(&crate::power::Bus::System).await;
-                Done::Lid(lid::sync(on, lid_closed, profiles.as_ref()).await)
+                let ask = crate::power::logind::ask_lid;
+                Done::Lid(lid::sync(on, ask, profiles.as_ref()).await)
             }
             Self::RescheduleWallpaper { timers } => {
                 // Without a user manager, the pictures change at login only.

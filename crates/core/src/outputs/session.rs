@@ -1060,7 +1060,7 @@ impl<'a> DisplaySync<'a> {
         let env = super::hooks::HookEnv {
             paths: Some(self.live.state.paths().clone()),
             kanshi: self.session.kanshi_files().cloned(),
-            lid_closed: None,
+            ask_lid: super::lid::unknown,
             programs: self.session.programs.clone(),
             started: false,
             declared: None,
