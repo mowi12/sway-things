@@ -6,8 +6,10 @@
 //! screen, turn the screens off or on, suspend on one power source.
 
 use std::path::Path;
+use std::time::Duration;
 
 use clap::{Subcommand, ValueEnum};
+use sway_things_core::capture::notify::{Notification, Notifier};
 use sway_things_core::command::{IdleAction, PowerSource};
 use sway_things_core::generate::Validate;
 use sway_things_core::i18n::{tr, trf};
@@ -104,6 +106,27 @@ pub(super) fn report(synced: &Synced, external: bool, err: &mut Stream<'_>) {
     }
 }
 
+/// Shows a notification that the screen isn't locked, for `reason`: nobody reads swayidle's
+/// output. The computer may be about to sleep, so it doesn't wait long for the server.
+async fn tell_unlocked(reason: &str) {
+    let notification = Notification {
+        summary: tr(msg!("The screen isn't locked")).to_owned(),
+        body: reason.to_owned(),
+        timeout: 0,
+        ..Notification::default()
+    };
+    let show = async {
+        if let Ok(notifier) = Notifier::connect().await {
+            // Without a server there is only the output, which has it too.
+            drop(notifier.show(&notification).await);
+        }
+    };
+    futures_lite::future::or(show, async {
+        async_io::Timer::after(Duration::from_secs(1)).await;
+    })
+    .await;
+}
+
 /// `hook idle <action>`: what swayidle runs. Each reads only what it needs, so the lock before
 /// sleep doesn't wait for the settings to load.
 pub(super) async fn hook_idle_action(command: IdleCommand, err: &mut Stream<'_>) -> Exit {
@@ -115,7 +138,10 @@ pub(super) async fn hook_idle_action(command: IdleCommand, err: &mut Stream<'_>)
             }
             match locked {
                 Ok(_) => Exit::Ok,
-                Err(error) => fail_with(err, &error.text()),
+                Err(error) => {
+                    tell_unlocked(&error.text().translated()).await;
+                    fail_with(err, &error.text())
+                }
             }
         }
         IdleAction::ScreensOff | IdleAction::ScreensOn => {

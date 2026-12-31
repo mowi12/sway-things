@@ -1,24 +1,21 @@
 // SPDX-FileCopyrightText: 2026 Sway Things contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! What swayidle has `sway-things hook idle` do: lock the screen with swaylock, turn the screens
+//! What swayidle has `sway-things hook idle` do besides locking ([`super::lock`]): turn the screens
 //! off and on over sway's IPC, and suspend through logind while the computer runs on the power
 //! source a timeout is for. Every program runs with an argument array; nothing goes through a
 //! shell.
 
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
 
 use zbus::OwnedVariant;
 
-use super::{SWAYLOCK, find};
 use crate::command::PowerSource;
 use crate::command::output::{Output, OutputSelector};
 use crate::i18n::Text;
 use crate::ipc::{Client, IpcError};
 use crate::msg;
 use crate::power::{Bus, Error, call_failure, connect};
-use crate::session::process;
 
 /// logind's bus name, which `Suspend` is asked of.
 const LOGIND: &str = "org.freedesktop.login1";
@@ -166,94 +163,4 @@ pub async fn suspend_on(source: PowerSource, bus: &Bus, supplies: &Path) -> Resu
         return Ok(false);
     }
     suspend(bus).await.map(|()| true)
-}
-
-/// What [`lock`] did.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Locked {
-    /// The screen is locked now.
-    Now,
-    /// swaylock ran already: the screen was locked.
-    Already,
-}
-
-/// Why [`lock`] couldn't lock the screen.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum LockError {
-    /// swaylock isn't installed.
-    NoSwaylock,
-    /// swaylock ended without locking; the last line it wrote says why.
-    Failed(String),
-}
-
-impl LockError {
-    /// What is wrong, to show.
-    pub fn text(&self) -> Text {
-        match self {
-            Self::NoSwaylock => Text::new(msg!("swaylock isn't installed. Install it.")),
-            Self::Failed(said) if said.is_empty() => {
-                Text::new(msg!("swaylock didn't lock the screen"))
-            }
-            Self::Failed(said) => {
-                Text::new(msg!("swaylock didn't lock the screen: {error}")).arg("error", said)
-            }
-        }
-    }
-}
-
-/// The log of swaylock's standard error, for the reason it didn't lock.
-fn lock_log() -> Option<PathBuf> {
-    std::env::var_os("XDG_RUNTIME_DIR")
-        .filter(|dir| !dir.is_empty())
-        .map(|dir| PathBuf::from(dir).join("sway-things-lock.log"))
-}
-
-/// Whether swaylock runs in this session.
-pub fn is_locked() -> bool {
-    !process::find(SWAYLOCK, super::MARKER).is_empty()
-}
-
-/// Locks the screen with swaylock, reading `config` (`-C`) if given, and returns once it is
-/// locked: `swaylock -f` detaches only then. Nothing is started while swaylock runs in this
-/// session already, so the timeout, the lock before sleep and logind's `lock` event never start
-/// a second one.
-///
-/// # Blocking
-///
-/// Waits until swaylock locked the screen or ended.
-///
-/// # Errors
-///
-/// [`LockError::NoSwaylock`] if it isn't installed, [`LockError::Failed`] if it ended without
-/// locking.
-pub fn lock(config: Option<&Path>) -> Result<Locked, LockError> {
-    if is_locked() {
-        return Ok(Locked::Already);
-    }
-    let program = find(SWAYLOCK).ok_or(LockError::NoSwaylock)?;
-    let log = lock_log();
-    // A file, not a pipe: swaylock keeps its standard error after it detaches, so reading a pipe
-    // to its end would wait until the screen is unlocked.
-    let stderr = log
-        .as_ref()
-        .and_then(|log| std::fs::File::create(log).ok())
-        .map_or_else(Stdio::null, Stdio::from);
-    let mut command = Command::new(program);
-    command.arg("-f");
-    if let Some(config) = config {
-        command.arg("-C").arg(config);
-    }
-    let locked = command
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(stderr)
-        .status()
-        .is_ok_and(|status| status.success());
-    if locked {
-        Ok(Locked::Now)
-    } else {
-        Err(LockError::Failed(
-            log.map(|log| super::last_line(&log)).unwrap_or_default(),
-        ))
-    }
 }

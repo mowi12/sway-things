@@ -383,6 +383,10 @@ msgstr ""
 msgid "Your sway config starts swayidle itself, so Sway Things starts none"
 msgstr ""
 
+#: crates/cli/src/idle.rs
+msgid "The screen isn't locked"
+msgstr ""
+
 #: crates/cli/src/lib.rs
 msgid "Loading the settings files…"
 msgstr ""
@@ -4222,6 +4226,10 @@ msgstr ""
 #: crates/core/src/power/idle/act.rs
 #, rust-format
 msgid "swaylock didn't lock the screen: {error}"
+msgstr ""
+
+#: crates/core/src/power/idle/locking.rs
+msgid "swaylock didn't lock the screen in time"
 msgstr ""
 
 #: crates/core/src/power/idle/mod.rs
