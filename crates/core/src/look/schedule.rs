@@ -54,9 +54,6 @@ pub const KEYS: [&str; 10] = [
 /// starts the next one while its own service still has its name.
 const UNIT: &str = "sway-things-style";
 
-/// What the hook needs of this process: sway's socket, and where the settings are.
-const VARIABLES: [&str; 4] = ["SWAYSOCK", "XDG_CONFIG_HOME", "XDG_STATE_HOME", "TZ"];
-
 /// How long after it looked for a sunset or sunrise that doesn't come, as in the polar summer, the
 /// hook looks again.
 const LOOK_AGAIN: SignedDuration = SignedDuration::from_hours(24);
@@ -318,7 +315,7 @@ pub async fn follow(
         .map_err(|problem| problem.text())?;
     let unit = format!("{UNIT}-{}", clock.as_millisecond());
     let command = [program.as_os_str(), OsStr::new("hook"), OsStr::new("style")];
-    systemd::start_timer(&unit, &when, &VARIABLES, &command)
+    systemd::start_timer(&unit, &when, &command)
         .await
         .map_err(|error| Text::new(msg!("the timer can't be started: {error}")).arg("error", error))
 }
