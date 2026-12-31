@@ -996,6 +996,15 @@ fn what_sway_says_without_naming_a_line_is_an_error_only_if_it_fails() {
         block_on(super::SwayValidator::with_program(program).validate(Path::new("/dev/null")))
             .unwrap()
     };
+    // One that hangs is ended.
+    let dir = tempfile::tempdir().unwrap();
+    let hangs = dir.path().join("sway");
+    fs::write(&hangs, "#!/bin/sh\nexec sleep 60\n").unwrap();
+    fs::set_permissions(&hangs, std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
+    let mut slow = super::SwayValidator::with_program(&hangs);
+    slow.timeout = std::time::Duration::from_millis(50);
+    let error = block_on(slow.validate(Path::new("/dev/null"))).unwrap_err();
+    assert_eq!(error.kind(), std::io::ErrorKind::TimedOut);
     // Both take any argument and print nothing.
     assert_eq!(validate("true"), []);
     assert_eq!(

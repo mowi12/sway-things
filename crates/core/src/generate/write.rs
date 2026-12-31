@@ -10,6 +10,7 @@ use std::future::Future;
 use std::io;
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
+use std::time::Duration;
 
 use async_process::Command;
 
@@ -22,6 +23,9 @@ use crate::manifest::{Manifest, Ownership};
 use crate::msg;
 pub use crate::paths::Locations;
 use crate::registry::ConfigFile;
+
+/// How long sway may take to check a file, which takes it a fraction of a second.
+const VALIDATE_TIMEOUT: Duration = Duration::from_secs(10);
 
 /// An error sway found in a config file.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -49,6 +53,7 @@ pub trait Validate {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SwayValidator {
     program: OsString,
+    pub(super) timeout: Duration,
 }
 
 impl SwayValidator {
@@ -61,6 +66,7 @@ impl SwayValidator {
     pub fn with_program(program: impl Into<OsString>) -> Self {
         Self {
             program: program.into(),
+            timeout: VALIDATE_TIMEOUT,
         }
     }
 }
@@ -99,8 +105,14 @@ impl Validate for SwayValidator {
             .arg("--config")
             .arg(staged)
             .stdin(Stdio::null())
-            .output()
-            .await?;
+            .kill_on_drop(true)
+            .output();
+        // A sway that hangs would hold every change after this one, a revert too.
+        let output = futures_lite::future::or(output, async {
+            async_io::Timer::after(self.timeout).await;
+            Err(io::ErrorKind::TimedOut.into())
+        })
+        .await?;
         let log = String::from_utf8_lossy(&output.stderr);
         let mut errors: Vec<ConfigError> = log
             .lines()
