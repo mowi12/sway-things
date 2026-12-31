@@ -558,6 +558,7 @@ pub fn time(hour: u8, minute: u8, names: TimeNames) -> Time {
             field.update();
             field.update_property(&[gtk::accessible::Property::Label(name)]);
             crate::number::hide_buttons(&field);
+            crate::wheel::needs_focus(&field);
             let arrow = |icon: &str, name: &str, up: bool| {
                 let button = gtk::Button::from_icon_name(icon);
                 button.add_css_class("flat");

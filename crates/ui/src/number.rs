@@ -26,11 +26,12 @@ pub struct Names<'a> {
 }
 
 /// `field` with buttons of our own in the place of GTK's. It keeps what GTK's field can: typing,
-/// the arrow keys and scrolling.
+/// the arrow keys and, while it has the focus, scrolling.
 ///
 /// In CSS it is `.st-number-field`, and its buttons are `.st-step`.
 pub fn number(field: &gtk::SpinButton, names: Names) -> gtk::Box {
     hide_buttons(field);
+    crate::wheel::needs_focus(field);
     let [less, more] = [
         ("list-remove-symbolic", names.less, false),
         ("list-add-symbolic", names.more, true),

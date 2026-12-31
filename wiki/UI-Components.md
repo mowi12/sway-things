@@ -164,9 +164,11 @@ A control changes its shape instead of being swapped for another one. All of the
   double click on the tag, Enter or the first digit makes it a field for any value. `set_mark` marks the default. The
   mark holds a handle that is dragged over it for 9 px, gets longer, and a ripple in the shape of the handle leaves it.
   After that the handle catches up with the pointer, so it never jumps and every step next to the mark can be reached.
-  Keys and the wheel don't feel the mark and go one step at a time. While the handle covers the mark, the mark looks out
-  above and below it. A press on the handle moves nothing, and one beside it brings the handle to the pointer.
-  `track.rs` follows the pointer for that, as GTK counts as if the handle had no width.
+  Keys and the wheel don't feel the mark and go one step at a time. The wheel needs the focus, like in a number's field
+  (`wheel.rs`), so scrolling a page changes nothing on the way. `scroll_always` lifts that for volume and brightness.
+  While the handle covers the mark, the mark looks out above and below it. A press on the handle moves nothing, and one
+  beside it brings the handle to the pointer. `track.rs` follows the pointer for that, as GTK counts as if the handle
+  had no width.
 - **Icons** (`Glyph`): an eye that opens, a chevron that turns, a loudspeaker, a microphone, the strength of a Wi-Fi, a
   battery, recording, a reset, a plus that becomes a cross, a magnifying glass that becomes one too, and a pen that
   becomes a tick. `copy_button` draws a tick once something was copied.

@@ -49,6 +49,8 @@ mod imp {
         /// The field in the tag, while a value is typed.
         pub field: gtk::Text,
         pub types: Cell<bool>,
+        /// Whether the wheel changes it without the focus.
+        pub scrolls_always: Cell<bool>,
         /// Their colors are those of the mark.
         off: gtk::Box,
         on: gtk::Box,
@@ -83,6 +85,7 @@ mod imp {
                 ring: Cell::new(Spring::new(1.0, motion::RING)),
                 field,
                 types: Cell::default(),
+                scrolls_always: Cell::default(),
                 off: color("st-mark"),
                 on: color("st-mark-on"),
                 ticker: Ticker::default(),
@@ -487,7 +490,13 @@ impl Slider {
         self.scale().set_range(least.min(value), most.max(value));
     }
 
-    /// A notch of the wheel is one step. GTK would take ten of them.
+    /// Lets the wheel change it without the focus: for what is changed in passing, such as a volume.
+    pub fn scroll_always(&self) {
+        self.imp().scrolls_always.set(true);
+    }
+
+    /// A notch of the wheel is one step. GTK would take ten of them. It needs the focus, or
+    /// scrolling a page would change what the pointer comes across.
     fn scroll_by_steps(&self) {
         let wheel = gtk::EventControllerScroll::new(
             gtk::EventControllerScrollFlags::BOTH_AXES | gtk::EventControllerScrollFlags::DISCRETE,
@@ -499,7 +508,11 @@ impl Slider {
             #[upgrade_or]
             glib::Propagation::Proceed,
             move |_, across, down| {
-                if let Some(scale) = slider.imp().scale.get() {
+                let imp = slider.imp();
+                if let Some(scale) = imp.scale.get() {
+                    if !imp.scrolls_always.get() && !scale.is_focus() {
+                        return glib::Propagation::Proceed;
+                    }
                     let step = scale.adjustment().step_increment();
                     scale.set_value(scale.value() + (across - down) * step);
                 }
@@ -507,6 +520,8 @@ impl Slider {
             }
         ));
         self.add_controller(wheel);
+        // Passed on, a notch goes to what scrolls around it, not to GTK's own handler.
+        crate::wheel::ignore(self.scale());
     }
 
     /// Lets a double click on the tag, Enter or the first digit make it a field.

@@ -373,6 +373,7 @@ fn percent_slider(name: &str, min: f64, auto: &Rc<Cell<bool>>) -> Slider {
     slider.set_width_request(160);
     slider.set_valign(gtk::Align::Center);
     slider.scale().set_increments(5.0, 10.0);
+    slider.scroll_always();
     slider.set_name_for_readers(name);
     slider
 }

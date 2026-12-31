@@ -613,9 +613,21 @@ fn check_mark() -> Outcome {
         )?;
     }
     scale.set_value(0.5);
-    controller::<gtk::EventControllerScroll>(&slider)
-        .ok_or("  it doesn't hear the wheel")?
-        .emit_by_name::<bool>("scroll", &[&0.0_f64, &-1.0_f64]);
+    let wheel =
+        controller::<gtk::EventControllerScroll>(&slider).ok_or("  it doesn't hear the wheel")?;
+    let notch = || wheel.emit_by_name::<bool>("scroll", &[&0.0_f64, &-1.0_f64]);
+    let own = controller::<gtk::EventControllerScroll>(&scale);
+    ensure(
+        own.is_none_or(|own| own.propagation_phase() == gtk::PropagationPhase::None),
+        "GTK's own handler hears the wheel",
+    )?;
+    ensure(
+        !notch() && (scale.value() - 0.5).abs() < 1e-6,
+        "without the focus, the wheel doesn't go on to the page",
+    )?;
+    scale.grab_focus();
+    ensure(run_until(ARRIVES, || scale.is_focus()), "  it has no focus")?;
+    notch();
     ensure(
         (scale.value() - 0.55).abs() < 1e-6,
         "a notch of the wheel isn't one step",
