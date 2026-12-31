@@ -29,6 +29,7 @@
 //!   `async fn` of the core.
 //! - [`COMPONENTS`] (R8): the GUI builds messages, wrapping labels and controls only with their
 //!   components.
+//! - [`DOORS`] (R13): what only one module may do, such as calling a D-Bus service.
 //! - [`MOTION`] (R9): how long something moves is said only in the motion module of the UI library.
 //!
 //! The cycle rules leave out the edges R1 reports: an edge to a higher layer is R1's, and every
@@ -234,6 +235,10 @@ pub const MOTION_MODULE: &str = "ui::motion";
 
 /// The rule that the UI library knows nothing of the app but how to calculate with colors (R10).
 pub const UI_LIBRARY: &str = "R10-ui-library";
+
+/// The rule that some things are done in one module for the whole app (R13), the
+/// [doors](crate::doors::ALL).
+pub const DOORS: &str = "R13-doors";
 
 /// What the UI library may use of the core (R10): modules with everything in them, or one item.
 pub const UI_LIBRARY_USES: &[&str] = &["core::theme", "core::command::color::Color"];
