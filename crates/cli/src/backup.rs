@@ -205,7 +205,7 @@ pub(super) async fn replace<V: Validate>(
             io.note(tr(msg!(
                 "The settings are replaced. They are reverted unless you keep them."
             )));
-            if prompt.keep(trial.countdown).await {
+            if crate::change::is_kept(session, prompt, trial.countdown).await {
                 keep(session, &access, io)
             } else {
                 return revert(session, io).await;
