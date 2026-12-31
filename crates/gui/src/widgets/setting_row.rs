@@ -275,7 +275,13 @@ mod imp {
         }
     }
 
-    impl WidgetImpl for SettingRow {}
+    impl WidgetImpl for SettingRow {
+        /// The page or the window goes: a value that waits is sent now, or it could be lost.
+        fn unmap(&self) {
+            self.obj().flush_unsent();
+            self.parent_unmap();
+        }
+    }
 }
 
 glib::wrapper! {

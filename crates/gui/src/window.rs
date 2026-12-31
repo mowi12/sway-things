@@ -489,16 +489,25 @@ impl Window {
         ));
         // What is on trial is reverted and everything is saved before the window closes.
         self.connect_close_request(|window| {
+            if window.imp().closing.get() {
+                return glib::Propagation::Stop;
+            }
+            // First: a field that loses the focus and a row that is hidden send what they hold.
+            GtkWindowExt::set_focus(window, None::<&gtk::Widget>);
+            window.set_visible(false);
             let Some(model) = window.model().filter(|model| !model.is_settled()) else {
                 return glib::Propagation::Proceed;
             };
-            if !window.imp().closing.replace(true) {
-                window.set_visible(false);
-                model.settle();
-                window.close_when_settled();
-            }
+            window.imp().closing.set(true);
+            model.settle();
+            window.close_when_settled();
             glib::Propagation::Stop
         });
+    }
+
+    /// Keeps the window if it is closing: the user started the app again meanwhile.
+    pub fn stay(&self) {
+        self.imp().closing.set(false);
     }
 
     /// Closes the hidden window once its model has nothing left to do, or after [`CLOSE_LIMIT`]
@@ -513,6 +522,9 @@ impl Window {
                 #[upgrade_or]
                 glib::ControlFlow::Break,
                 move || {
+                    if !window.imp().closing.get() {
+                        return glib::ControlFlow::Break;
+                    }
                     if let Some(model) = window.model().filter(|model| !model.is_settled()) {
                         if Instant::now() < until {
                             // The revert of a new bar, say, leaves something to save.

@@ -170,6 +170,7 @@ fn present(app: &gtk::Application, loading: &Rc<Loading>, link: Option<Link<'sta
         .into_iter()
         .find_map(|window| window.downcast::<Window>().ok())
     {
+        window.stay();
         if let Some(link) = link {
             window.open_from_outside(&link, false);
         }
