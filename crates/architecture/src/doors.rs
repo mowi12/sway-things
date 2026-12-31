@@ -30,6 +30,23 @@ pub struct Door {
 /// The doors of the app.
 pub const ALL: &[Door] = &[
     Door {
+        calls: &[".is_mapped"],
+        through: &[
+            "ui",
+            "gui::widgets::live",
+            // Whether something is laid out or shows on the page, not whether the user sees it.
+            "gui::widgets::bar::lanes::drag",
+            "gui::widgets::bluetooth::search",
+            "gui::widgets::network",
+            "gui::widgets::page_view",
+            "gui::widgets::setting_row::indicators",
+            "gui::widgets::wallpaper::trouble",
+            "gui::widgets::welcome",
+        ],
+        instead: "Take `live::on_screen` or `live::follow_screen`. A window on a hidden workspace \
+              stays mapped, so what runs while the page is seen would go on",
+    },
+    Door {
         calls: &["Command::new(\"setsid\")"],
         through: &["core::session::detached"],
         instead: "Take `core::session::detached`, which looks whether the program runs and says why \
