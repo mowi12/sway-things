@@ -67,6 +67,8 @@ offline() {
       for pattern in "$@"; do
         grep -qE -- "$pattern" <<<"$output" || ok=0
       done
+      # Nothing but the key and the packages comes from the network: no .repo file, and no key later.
+      ! grep -qE '^\+.*\.repo( |$)|gpgkey=http' <<<"$(grep -v '^+ \(write\|sudo rm\|rm\)' <<<"$output")" || ok=0
       if ((ok)); then
         echo "ok: $name ($arch) under $shell"
       else
@@ -109,15 +111,16 @@ offline() {
 
   local obs='https://download\.opensuse\.org/repositories/home:/mowi12:/sway-things'
   check tumbleweed x86_64 0 "from $obs/openSUSE_Tumbleweed" "openSUSE_Tumbleweed/repodata/repomd\.xml\.key" \
-    '^\+ (sudo )?rpm --import ' "^\\+ (sudo )?zypper --non-interactive addrepo --refresh $obs/openSUSE_Tumbleweed/" \
+    '^\+ (sudo )?rpm --import ' "^\\+ (sudo )?zypper --non-interactive addrepo --refresh --gpgcheck-strict --name Sway Things $obs/openSUSE_Tumbleweed/ home_mowi12_sway-things$" \
     '^\+ (sudo )?zypper --non-interactive install sway-things$' 'Dry run: nothing was changed'
   check tumbleweed aarch64 0 "from $obs/openSUSE_Factory_ARM" "openSUSE_Factory_ARM/repodata/repomd\.xml\.key"
   check slowroll x86_64 0 "from $obs/openSUSE_Slowroll" \
-    "^\\+ (sudo )?zypper --non-interactive addrepo --refresh $obs/openSUSE_Slowroll/"
+    "^\\+ (sudo )?zypper .* --gpgcheck-strict .* $obs/openSUSE_Slowroll/ home_mowi12_sway-things$"
   check slowroll aarch64 1 'Slowroll only on x86_64' 'Nothing was changed'
   check fedora x86_64 0 "from $obs/Fedora_45" \
     '^\+ write /etc/yum\.repos\.d/home:mowi12:sway-things\.repo:' '^    \[home_mowi12_sway-things\]$' \
-    "^    baseurl=$obs/Fedora_45/$" "^    gpgkey=$obs/Fedora_45/repodata/repomd\\.xml\\.key$" '^    gpgcheck=1$' \
+    "^    baseurl=$obs/Fedora_45/$" '^    gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-sway-things$' '^    gpgcheck=1$' \
+    '^\+ install -m 644 key\.asc /etc/pki/rpm-gpg/RPM-GPG-KEY-sway-things$' \
     '^\+ (sudo )?dnf -y install sway-things$'
   check fedora aarch64 0 "Fedora Linux 45 \\(aarch64\\)"
   check rawhide x86_64 0 "from $obs/Fedora_Rawhide"
@@ -218,6 +221,21 @@ offline() {
     } | base64
     printf '%s\n' '-----END PGP PUBLIC KEY BLOCK-----'
   } >"$dir/subkey.asc"
+  # What is handed on is what was checked, whatever else the file holds: rpm also takes a block that starts in the middle
+  # of a line, which the script doesn't see.
+  { cat "$dir/key.asc" && printf 'x' && cat "$dir/key.asc"; } >"$dir/hidden.asc"
+  # shellcheck disable=SC2016
+  printf '%s\n' '. /work/functions.sh' 'fingerprint "$1" >/dev/null && armor "$1.bin"' >"$dir/checked.sh"
+  for shell in dash bash 'busybox sh'; do
+    if output=$($shell "$dir/checked.sh" "$dir/hidden.asc") &&
+      { [[ $(grep -c 'BEGIN PGP' <<<"$output") != 1 ]] ||
+        ! cmp -s "$dir/key.bin" <(grep -v -e '^-----' -e '^$' <<<"$output" | base64 -d); }; then
+      echo "FAILED: more than the checked key is handed on under $shell" >&2
+      failures=$((failures + 1))
+    else
+      echo "ok: only the checked key is handed on under $shell"
+    fi
+  done
   local file
   for file in two-blocks two-keys subkey; do
     if dash "$dir/fingerprint.sh" "$dir/$file.asc" >/dev/null 2>&1; then
@@ -276,16 +294,22 @@ online() {
   ) | SHELL=/work/piped.sh script -qe /dev/null
   sway-things --version
   # Again: the repository stays as it is, the package is kept up to date.
-  local sources=/etc/apt/sources.list.d/sway-things.sources key=/etc/apt/keyrings/sway-things.asc before
-  before=$(cat "$sources" "$key" 2>/dev/null || true)
+  local files=(/etc/apt/sources.list.d/sway-things.sources /etc/apt/keyrings/sway-things.asc
+    /etc/yum.repos.d/home:mowi12:sway-things.repo /etc/pki/rpm-gpg/RPM-GPG-KEY-sway-things
+    /etc/zypp/repos.d/home_mowi12_sway-things.repo) before
+  before=$(cat "${files[@]}" 2>/dev/null || true)
+  if [[ $DISTRO == fedora ]]; then
+    # As after an upgrade of Fedora: the file still names the release before.
+    sed -i 's|/Fedora_[^/]*/|/Fedora_1/|' /etc/yum.repos.d/home:mowi12:sway-things.repo
+  fi
   local pacman_conf_before
   pacman_conf_before=$(cat /etc/pacman.conf 2>/dev/null || true)
   sh /work/install.sh --yes | tee /tmp/again
   case $DISTRO in
-    debian-* | ubuntu-*)
-      # apt's two files are written again: they must be the same as before.
-      if [[ $(cat "$sources" "$key") != "$before" ]]; then
-        echo "FAILED: the second run changed $sources or $key" >&2
+    debian-* | ubuntu-* | opensuse-* | fedora)
+      # The files are written again: they must be the same as before.
+      if [[ -z $before || $(cat "${files[@]}" 2>/dev/null) != "$before" ]]; then
+        echo "FAILED: the second run changed the files of the repository" >&2
         exit 1
       fi
       ;;
@@ -314,6 +338,7 @@ online() {
   fi
   for file in /etc/apt/sources.list.d/sway-things.sources /etc/apt/keyrings/sway-things.asc \
     /etc/yum.repos.d/home:mowi12:sway-things.repo /etc/zypp/repos.d/home_mowi12_sway-things.repo \
+    /etc/pki/rpm-gpg/RPM-GPG-KEY-sway-things \
     /etc/pacman.d/sway-things.conf; do
     if [[ -e $file ]]; then
       echo "FAILED: $file is still there" >&2

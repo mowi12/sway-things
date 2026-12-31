@@ -19,12 +19,17 @@
 //! applies the lid as it is (logind's `LidClosed`), so a display plugged in while the lid is
 //! closed doesn't bring the panel back.
 
+use std::future::Future;
 use std::path::{Path, PathBuf};
+use std::pin::Pin;
+use std::time::Duration;
 
 use crate::command::output::{Output as OutputCmd, OutputSelector};
 use crate::command::{LidAction, SwayCmd};
 use crate::ipc::{Client, IpcError};
 use crate::outputs::profiles::Profiles;
+use crate::session::Lock;
+use crate::session::note::Note;
 use crate::state::State;
 use crate::sway_config::{Directive, SwayConfig};
 use crate::sway_outputs::Outputs;
@@ -36,6 +41,10 @@ pub const KEYS: [&str; 1] = [ENABLED];
 
 /// The note of the panels the hook turned off, in `$XDG_RUNTIME_DIR`.
 const NOTE: &str = "sway-things-lid";
+/// The lock held while the panels are turned off or on and noted.
+const LOCK: &str = "sway-things-lid.lock";
+/// How long a hook waits for the other one: longer than sway takes for the panels.
+const TURN: Duration = Duration::from_secs(5);
 
 /// Whether the switch is on in `state`.
 pub fn is_on(state: &State) -> bool {
@@ -151,31 +160,19 @@ pub fn noted_in_session() -> Vec<String> {
 
 /// [`noted`] from the note at `path`.
 fn noted_in(path: &Path, session: &str) -> Vec<String> {
-    let Ok(text) = std::fs::read_to_string(path) else {
-        return Vec::new();
-    };
-    let mut lines = text.lines();
-    if lines.next() != Some(session) {
-        return Vec::new();
-    }
-    lines
-        .filter(|line| !line.is_empty())
-        .map(ToOwned::to_owned)
-        .collect()
+    let mut panels = Note::new(path, session).lines().unwrap_or_default();
+    panels.retain(|panel| !panel.is_empty());
+    panels
 }
 
 /// Notes `panels` as turned off for the lid in `session` at `path`, or removes the note for
 /// none.
 fn note_in(path: &Path, session: &str, panels: &[String]) {
+    let note = Note::new(path, session);
     let noted = if panels.is_empty() {
-        std::fs::remove_file(path)
+        note.remove()
     } else {
-        let mut text = format!("{session}\n");
-        for panel in panels {
-            text.push_str(panel);
-            text.push('\n');
-        }
-        std::fs::write(path, text)
+        note.write(panels)
     };
     #[allow(
         clippy::let_underscore_must_use,
@@ -184,11 +181,23 @@ fn note_in(path: &Path, session: &str, panels: &[String]) {
     let _ = noted;
 }
 
+/// Asks whether the lid is closed; `None` if that can't be told.
+pub type AskLid = fn() -> Pin<Box<dyn Future<Output = Option<bool>>>>;
+
+/// For where nobody can tell whether the lid is closed.
+pub fn unknown() -> Pin<Box<dyn Future<Output = Option<bool>>>> {
+    Box::pin(std::future::ready(None))
+}
+
+/// Holds back the other hook of the lid, as the lid can open while the panels of the closed one
+/// turn off. Without a `note` there is nothing they could get wrong.
+async fn turn(note: Option<&Path>) -> Option<Lock> {
+    Lock::wait_for_in(note?.parent()?, LOCK, TURN).await
+}
+
 /// Where the note is: in `$XDG_RUNTIME_DIR`, which a new login empties.
 pub(crate) fn note_path() -> Option<PathBuf> {
-    std::env::var_os("XDG_RUNTIME_DIR")
-        .filter(|dir| !dir.is_empty())
-        .map(|dir| PathBuf::from(dir).join(NOTE))
+    Note::path_of(NOTE)
 }
 
 /// The session of `client`, as the note names it.
@@ -198,7 +207,7 @@ fn session_of(client: &Client) -> String {
 
 /// The lid closed: turns off the panels of [`panels_to_turn_off`] once the displays stand, and
 /// notes them with those noted before in the note at `note` ([`note_path`]). Returns the panels
-/// it turned off.
+/// it turned off. None if the lid is open again by then, as `ask` says.
 ///
 /// # Errors
 ///
@@ -206,9 +215,15 @@ fn session_of(client: &Client) -> String {
 pub async fn closed(
     client: &mut Client,
     profiles: Option<&Profiles>,
+    ask: AskLid,
     note: Option<&Path>,
 ) -> Result<Vec<String>, IpcError> {
     let outputs = Outputs::new(&settled(client).await?);
+    // From the answer to the note: opening the lid either comes before it, or finds the note.
+    let _turn = turn(note).await;
+    if ask().await == Some(false) {
+        return Ok(Vec::new());
+    }
     let panels = panels_to_turn_off(&outputs, profiles);
     let session = session_of(client);
     let mut noted = note.map_or_else(Vec::new, |path| noted_in(path, &session));
@@ -234,6 +249,7 @@ pub async fn closed(
 ///
 /// The IPC error of turning a panel on; the note stays then, so the next try finds it.
 pub async fn open(client: &mut Client, note: Option<&Path>) -> Result<Vec<String>, IpcError> {
+    let _turn = turn(note).await;
     let session = session_of(client);
     let panels = note.map_or_else(Vec::new, |path| noted_in(path, &session));
     for panel in &panels {
@@ -249,7 +265,7 @@ pub async fn open(client: &mut Client, note: Option<&Path>) -> Result<Vec<String
 }
 
 /// Applies the lid as it is, for a hook that just set up the displays (kanshi's profiles, `hook
-/// displays`): closed (`lid_closed`, logind's `LidClosed`) while the switch is on in `state`,
+/// displays`): closed (as `ask` says) while the switch is on in `state`,
 /// it turns the panels off as [`closed`]; else it turns on those it turned off, as [`open`],
 /// with the note at `note`. Nothing while the lid can't be told (`None`).
 ///
@@ -260,11 +276,11 @@ pub async fn check(
     client: &mut Client,
     state: &State,
     profiles: Option<&Profiles>,
-    lid_closed: Option<bool>,
+    ask: AskLid,
     note: Option<&Path>,
 ) -> Result<(), IpcError> {
-    match lid_closed {
-        Some(true) if is_on(state) => closed(client, profiles, note).await.map(drop),
+    match ask().await {
+        Some(true) if is_on(state) => closed(client, profiles, ask, note).await.map(drop),
         Some(_) => open(client, note).await.map(drop),
         None => Ok(()),
     }
@@ -272,24 +288,20 @@ pub async fn check(
 
 /// The switch went `on` or off: binds the lid's switch in the running sway of `$SWAYSOCK` (or
 /// takes the bindings away), so the change works without a reload, then applies the lid as it
-/// is (`lid_closed`, logind's `LidClosed`): closed while on, the panels turn off at once
+/// is (as `ask` says): closed while on, the panels turn off at once
 /// ([`closed`]); off, those turned off for the lid come back ([`open`]).
 ///
 /// # Errors
 ///
 /// The error of connecting, of binding, and those of [`closed`] and [`open`].
-pub async fn sync(
-    on: bool,
-    lid_closed: Option<bool>,
-    profiles: Option<&Profiles>,
-) -> Result<(), IpcError> {
+pub async fn sync(on: bool, ask: AskLid, profiles: Option<&Profiles>) -> Result<(), IpcError> {
     let mut client = Client::connect().await?;
     if on {
         for binding in bindings() {
             client.run(&binding).await?;
         }
-        if lid_closed == Some(true) {
-            closed(&mut client, profiles, note_path().as_deref()).await?;
+        if ask().await == Some(true) {
+            closed(&mut client, profiles, ask, note_path().as_deref()).await?;
         }
         return Ok(());
     }

@@ -505,9 +505,8 @@ pub(crate) async fn login(
         let output = shown.output.as_deref();
         if let Err(error) = next(Some(&mut *client), state, output, Moment::Login).await {
             failed.push(error);
-            continue;
         }
-        // Timers are transient: none runs yet at login, and not every collection needs one.
+        // Also after a failure: the pictures may be on a drive that is mounted later. Timers are transient: none runs yet at login, and not every collection needs one.
         if let Some(program) = program.filter(|_| shown.collection.change.has_timer())
             && let Err(error) = schedule(output, shown.collection.change, program).await
         {
@@ -608,10 +607,7 @@ pub async fn schedule(
     if let Some(identifier) = output {
         command.extend(["--device", identifier].map(OsStr::new));
     }
-    // The timer's service runs outside the session: it needs the socket of this sway, and the
-    // state folder this process uses.
-    let variables = ["SWAYSOCK", "XDG_STATE_HOME"];
-    systemd::start_timer(&unit(output), &when, &variables, &command)
+    systemd::start_timer(&unit(output), &when, &command)
         .await
         .map_err(CycleError::Systemd)
 }

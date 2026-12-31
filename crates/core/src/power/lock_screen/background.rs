@@ -148,6 +148,39 @@ pub fn from_folder(displays: &[String], folder: &Path, seed: Option<u64>) -> Vec
     .unwrap_or_default()
 }
 
+/// Those of `images` whose files answer in time, whether they can be read or not: swaylock leaves
+/// out one that is gone, but waits for one on a network drive that doesn't answer before it locks.
+/// Takes at most [`LIMIT`] for all.
+pub fn answering(images: Vec<Image>) -> Vec<Image> {
+    let until = Instant::now() + LIMIT;
+    let (sender, receiver) = mpsc::channel();
+    let count = images.len();
+    for (index, image) in images.iter().enumerate() {
+        let (sender, path) = (sender.clone(), image.path.clone());
+        std::thread::spawn(move || {
+            // Read whole, so swaylock finds it in the page cache right after.
+            if let Ok(mut file) = std::fs::File::open(path) {
+                // One that can't be read has answered too.
+                drop(std::io::copy(&mut file, &mut std::io::sink()));
+            }
+            crate::channel::tell_thread(&sender, index);
+        });
+    }
+    let answered: Vec<usize> = (0..count)
+        .map_while(|_| {
+            receiver
+                .recv_timeout(until.saturating_duration_since(Instant::now()))
+                .ok()
+        })
+        .collect();
+    images
+        .into_iter()
+        .enumerate()
+        .filter(|(index, _)| answered.contains(index))
+        .map(|(_, image)| image)
+        .collect()
+}
+
 /// What `work` gives, or `None` if it takes longer than `limit`: then its thread is left behind.
 /// Waits for it that long, so not for the main loop.
 fn within<T: Send + 'static>(

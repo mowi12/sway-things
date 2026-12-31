@@ -249,34 +249,39 @@ website serves it as `/install` and `/install.sh`, see [Website](Website.md)).
   script computes the fingerprint of the downloaded key itself (the SHA-1 of the version 4 public-key packet, with
   `base64`, `od` and `sha1sum`), since minimal Debian and Ubuntu systems have no `gpg`, and stops if it differs. It
   walks every packet and refuses a file with a second key (in the same block or another one) or a subkey, since rpm and
-  apt would trust every key in the file. A key extended by OBS keeps its fingerprint; a new key needs a new script.
-- **What it does:** imports the checked key into rpm and adds the repository (zypper's `addrepo`; for dnf it writes the
-  `.repo` file as OBS has it, since `dnf config-manager` comes only with a plugin minimal installs lack), or writes the
-  armored key to `/etc/apt/keyrings/sway-things.asc` and a deb822 `sway-things.sources` with `Signed-By` (replacing the
-  `.list` and `.gpg` the README used to have users make, but only if the `.list` is exactly that entry), or, on Arch,
-  adds the key to pacman's keyring and signs it locally (`pacman-key --add`, `--lsign-key` with the pinned fingerprint),
-  writes the repository to `/etc/pacman.d/sway-things.conf` and appends one `Include` of it to `/etc/pacman.conf`, below
-  a comment that marks the two lines as the script's. pacman has no directory for repositories, so this is the one
-  change to a file the script didn't make; appended, the repository comes after the official ones. Then it installs or
-  updates the package (on Arch with `pacman -Syu`, since Arch updates the whole system with its databases). Without
-  `--yes`, every question goes to `/dev/tty`, since standard input is the script itself: its own (before the package
-  manager installs sway along) and the package manager's; without a terminal it needs `--yes`, and says so. A command
-  that fails stops the script with what failed. `--dry-run` prints every command, `--uninstall` removes the package, the
-  repository and the key (from rpm 6 with `rpmkeys --delete` and the full fingerprint, from rpm 4 as the package
-  `gpg-pubkey-<last eight digits>`, on Arch with `pacman-key --delete`), and on Arch exactly the two marked lines of
-  `pacman.conf`.
+  apt would trust every key in the file. What the package manager gets is the bytes that were checked, armored again by
+  the script, not the downloaded file. A key extended by OBS keeps its fingerprint; a new key needs a new script.
+- **Only the key and the packages come from the network, never a setting.** The `.repo` file OBS offers also says
+  whether signatures are checked, so the script sets up the repository itself, on every run: after an upgrade of Fedora
+  it is that of the new release.
+- **What it does:** imports the checked key into rpm and adds the repository (zypper's `addrepo` with
+  `--gpgcheck-strict`; for dnf it writes the `.repo` file, since `dnf config-manager` comes only with a plugin minimal
+  installs lack, and the key to `/etc/pki/rpm-gpg/RPM-GPG-KEY-sway-things`, so dnf never fetches another one), or writes
+  the armored key to `/etc/apt/keyrings/sway-things.asc` and a deb822 `sway-things.sources` with `Signed-By` (replacing
+  the `.list` and `.gpg` the README used to have users make, but only if the `.list` is exactly that entry), or, on
+  Arch, adds the key to pacman's keyring and signs it locally (`pacman-key --add`, `--lsign-key` with the pinned
+  fingerprint), writes the repository to `/etc/pacman.d/sway-things.conf` and appends one `Include` of it to
+  `/etc/pacman.conf`, below a comment that marks the two lines as the script's. pacman has no directory for
+  repositories, so this is the one change to a file the script didn't make; appended, the repository comes after the
+  official ones. Then it installs or updates the package (on Arch with `pacman -Syu`, since Arch updates the whole
+  system with its databases). Without `--yes`, every question goes to `/dev/tty`, since standard input is the script
+  itself: its own (before the package manager installs sway along) and the package manager's; without a terminal it
+  needs `--yes`, and says so. A command that fails stops the script with what failed. `--dry-run` prints every command,
+  `--uninstall` removes the package, the repository and the key (from rpm 6 with `rpmkeys --delete` and the full
+  fingerprint, from rpm 4 as the package `gpg-pubkey-<last eight digits>`, on Arch with `pacman-key --delete`), and on
+  Arch exactly the two marked lines of `pacman.conf`.
 - **Tests:** `scripts/check-install-from-obs.sh` (CI job _Check Install Script_) runs dry runs under dash, bash and
   busybox `sh` in a clean Debian container, for each supported system and for unsupported ones, and checks the
-  fingerprint it computes from `ci/install/home_mowi12_sway-things.asc` (and that a file with two keys is refused), and
-  that without a terminal and `--yes` it stops and says why. With `--container NAME|all`, it installs from the published
-  repository in clean x86_64 containers of every distribution with an official image (all but Slowroll), piped into `sh`
-  on a terminal (`script`) and answering there as a user would, runs `sway-things --version`, installs again with
-  `--yes` (which must keep the repository: zypper and dnf say it is there already, apt's files stay the same,
-  `pacman.conf` stays the same with one `Include`) and uninstalls (after which the package, the repository and the key,
-  by either name, must be gone, and `pacman.conf` must differ from before only by the two lines);
-  `.github/workflows/packages.yml` does that on every push to `main` and weekly. The Arch container installs sway first,
-  as a system that runs it has: on a bare system pacman asks for a font package by number, which the test's answers
-  can't give.
+  fingerprint it computes from `ci/install/home_mowi12_sway-things.asc` (and that a file with two keys is refused, or
+  only the checked one handed on), and that without a terminal and `--yes` it stops and says why. With
+  `--container NAME|all`, it installs from the published repository in clean x86_64 containers of every distribution
+  with an official image (all but Slowroll), piped into `sh` on a terminal (`script`) and answering there as a user
+  would, runs `sway-things --version`, installs again with `--yes` (which must leave the files of the repository as they
+  were, on Fedora also after they named an older release; `pacman.conf` stays the same with one `Include`) and
+  uninstalls (after which the package, the repository and the key, by either name, must be gone, and `pacman.conf` must
+  differ from before only by the two lines); `.github/workflows/packages.yml` does that on every push to `main` and
+  weekly. The Arch container installs sway first, as a system that runs it has: on a bare system pacman asks for a font
+  package by number, which the test's answers can't give.
 
 ## AUR
 

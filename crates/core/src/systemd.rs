@@ -114,9 +114,39 @@ pub(crate) async fn stop_timers(pattern: &str) {
         .await;
 }
 
+/// What a command of a timer needs of this process, as it runs outside the session: sway's
+/// socket, where the settings are and the time zone. The same for every timer, so none looks for
+/// the settings in another folder than the app.
+const VARIABLES: [&str; 4] = ["SWAYSOCK", "XDG_CONFIG_HOME", "XDG_STATE_HOME", "TZ"];
+
+/// The arguments of `systemd-run` for [`start_timer`], with the environment `variable` reads.
+/// systemd is told to leave a `$` in the command alone, as in the name of a display.
+fn timer_args(
+    unit: &str,
+    when: &[String],
+    variable: impl Fn(&str) -> Option<OsString>,
+    command: &[&OsStr],
+) -> Vec<OsString> {
+    let mut args: Vec<OsString> = ["--user", "--quiet", "--collect", "--expand-environment=no"]
+        .map(OsString::from)
+        .to_vec();
+    args.push(format!("--unit={unit}").into());
+    args.extend(when.iter().map(OsString::from));
+    args.push("--timer-property=AccuracySec=1s".into());
+    for name in VARIABLES {
+        if let Some(value) = variable(name) {
+            let mut assignment = OsString::from(format!("--setenv={name}="));
+            assignment.push(value);
+            args.push(assignment);
+        }
+    }
+    args.push("--".into());
+    args.extend(command.iter().map(OsString::from));
+    args
+}
+
 /// Starts the timer `unit`, which runs `command` (a program and its arguments) at the times
-/// `when` says, options of `systemd-run`. `variables` are those of this process the command needs
-/// too, as it runs outside the session. The timer is transient: systemd forgets it when the user's
+/// `when` says, options of `systemd-run`. It gets the [`VARIABLES`] of this process. The timer is transient: systemd forgets it when the user's
 /// session ends, and no unit file is written.
 ///
 /// # Errors
@@ -125,24 +155,15 @@ pub(crate) async fn stop_timers(pattern: &str) {
 pub(crate) async fn start_timer(
     unit: &str,
     when: &[String],
-    variables: &[&str],
     command: &[&OsStr],
 ) -> Result<(), String> {
-    let mut run = async_process::Command::new("systemd-run");
-    run.args(["--user", "--quiet", "--collect"])
-        .arg(format!("--unit={unit}"))
-        .args(when)
-        .arg("--timer-property=AccuracySec=1s");
-    for variable in variables {
-        if let Some(value) = std::env::var_os(variable) {
-            let mut assignment = OsString::from(format!("--setenv={variable}="));
-            assignment.push(value);
-            run.arg(assignment);
-        }
-    }
-    let finished = run
-        .arg("--")
-        .args(command)
+    let finished = async_process::Command::new("systemd-run")
+        .args(timer_args(
+            unit,
+            when,
+            |name| std::env::var_os(name),
+            command,
+        ))
         .output()
         .await
         .map_err(|error| error.to_string())?;
@@ -150,5 +171,41 @@ pub(crate) async fn start_timer(
         Ok(())
     } else {
         Err(String::from_utf8_lossy(&finished.stderr).trim().to_owned())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::ffi::{OsStr, OsString};
+
+    use super::timer_args;
+
+    #[test]
+    fn every_timer_finds_the_settings_and_gets_its_command_as_written() {
+        let args = timer_args(
+            "sway-things-wallpaper",
+            &["--on-calendar=hourly".to_owned()],
+            |name| (name != "TZ").then(|| OsString::from(format!("/{name}"))),
+            &["sway-things", "--device", "Dell $HOME 1"].map(OsStr::new),
+        );
+        assert_eq!(
+            args,
+            [
+                "--user",
+                "--quiet",
+                "--collect",
+                "--expand-environment=no",
+                "--unit=sway-things-wallpaper",
+                "--on-calendar=hourly",
+                "--timer-property=AccuracySec=1s",
+                "--setenv=SWAYSOCK=/SWAYSOCK",
+                "--setenv=XDG_CONFIG_HOME=/XDG_CONFIG_HOME",
+                "--setenv=XDG_STATE_HOME=/XDG_STATE_HOME",
+                "--",
+                "sway-things",
+                "--device",
+                "Dell $HOME 1",
+            ]
+        );
     }
 }

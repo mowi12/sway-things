@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-31 13:27+0100\n"
+"POT-Creation-Date: 2026-12-31 13:34+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -381,6 +381,10 @@ msgstr ""
 
 #: crates/cli/src/idle.rs
 msgid "Your sway config starts swayidle itself, so Sway Things starts none"
+msgstr ""
+
+#: crates/cli/src/idle.rs
+msgid "The screen isn't locked"
 msgstr ""
 
 #: crates/cli/src/lib.rs
@@ -4211,17 +4215,21 @@ msgstr ""
 msgid "logind didn't suspend: {error}"
 msgstr ""
 
-#: crates/core/src/power/idle/act.rs
+#: crates/core/src/power/idle/locking.rs
 msgid "swaylock isn't installed. Install it."
 msgstr ""
 
-#: crates/core/src/power/idle/act.rs
+#: crates/core/src/power/idle/locking.rs
 msgid "swaylock didn't lock the screen"
 msgstr ""
 
-#: crates/core/src/power/idle/act.rs
+#: crates/core/src/power/idle/locking.rs
 #, rust-format
 msgid "swaylock didn't lock the screen: {error}"
+msgstr ""
+
+#: crates/core/src/power/idle/locking.rs
+msgid "swaylock didn't lock the screen in time"
 msgstr ""
 
 #: crates/core/src/power/idle/mod.rs
@@ -17683,6 +17691,16 @@ msgstr ""
 
 #: crates/gui/src/widgets/power/idle.rs
 msgid "Runs with swayidle"
+msgstr ""
+
+#: crates/gui/src/widgets/power/idle.rs
+msgid "Stop Keeping It Awake"
+msgstr ""
+
+#: crates/gui/src/widgets/power/idle.rs
+msgid ""
+"The computer is kept awake. Until you log out, it doesn't lock or turn off "
+"the screen on its own."
 msgstr ""
 
 #: crates/gui/src/widgets/power/idle.rs

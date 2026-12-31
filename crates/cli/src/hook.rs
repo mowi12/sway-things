@@ -23,7 +23,6 @@ use sway_things_core::look::schedule::{self, Schedule};
 use sway_things_core::msg;
 use sway_things_core::outputs::hooks::{self, HookEnv};
 use sway_things_core::paths::Paths;
-use sway_things_core::power::Bus as PowerBus;
 use sway_things_core::power::logind;
 use sway_things_core::region::geo::{self, Detected};
 use sway_things_core::region::{Bus as RegionBus, Timedate};
@@ -165,16 +164,14 @@ pub(super) async fn run_without_session(
 
 /// A hook of the displays ([`Needs::Client`](sway_things_core::command::Needs::Client)) for the
 /// user who runs `sway-things`, with their settings files ([`hooks::run`], [`hooks::lid`]).
-/// `hook displays` and `hook lid` without an action get the lid as logind says it is.
+/// They ask logind for the lid.
 pub(super) async fn hook_for_user(hook: &Hook, err: &mut Stream<'_>) -> Exit {
     let mut problems = Vec::new();
     let mut env = HookEnv::from_env();
-    if matches!(hook, Hook::Displays | Hook::Lid { action: None }) {
-        env.lid_closed = logind::lid_closed(&PowerBus::System).await;
-    }
+    env.ask_lid = logind::ask_lid;
     env.started = matches!(hook, Hook::Workspaces { started: true });
     let ran = match hook {
-        Hook::Lid { action } => hooks::lid(action.map(LidArg::action), &env, env.lid_closed).await,
+        Hook::Lid { action } => hooks::lid(action.map(LidArg::action), &env).await,
         _ => hooks::run(hook.name(), &env, &mut problems).await,
     };
     report_display_hook(ran, &problems, err)

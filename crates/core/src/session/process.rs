@@ -27,7 +27,7 @@ pub struct Found {
 
 /// The session this process belongs to: `XDG_RUNTIME_DIR` and `WAYLAND_DISPLAY`, as entries of
 /// an environment; `None` without either.
-fn session() -> Option<[Vec<u8>; 2]> {
+pub(crate) fn session() -> Option<[Vec<u8>; 2]> {
     let entry = |variable: &str| {
         let value = std::env::var_os(variable).filter(|value| !value.is_empty())?;
         let mut entry = OsString::from(format!("{variable}="));

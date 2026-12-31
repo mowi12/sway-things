@@ -102,12 +102,18 @@ light's tool. The facts behind it are in the [Sway Reference](Sway-Reference-Ses
   of `$XDG_CONFIG_HOME/swayidle/config`, `~/.swayidle/config`, `/etc/swayidle/config`). Nothing of it is run; the
   commands are only shown as text.
 - **What swayidle runs** (`hook idle <action>`, `idle::act`), with argument arrays only: `lock` starts `swaylock -f`
-  unless swaylock runs in the session already, and returns once the screen is locked (its standard error goes to
-  `$XDG_RUNTIME_DIR/sway-things-lock.log`, read for the reason if it didn't lock); `screens-off` and `screens-on` send
+  unless the screen is locked, and returns once it is (`idle::locking`, below); `screens-off` and `screens-on` send
   `output * power off|on` over IPC; `suspend --on <source>` asks logind's `Suspend(false)` on the system bus only if the
   computer runs on that source: UPower's `OnBattery`, else the kernel's power supplies (a charger online is AC, a
   discharging battery or chargers all offline is battery, no battery is AC). Nothing watches the charger: the source is
   checked when the timeout fires. `lock` writes the lock screen's look first (below) and gives it to swaylock with `-C`.
+- **Locked or not** (`idle::locking`): a swaylock that runs says nothing, as it reads its pictures before it asks sway
+  for the lock. The screen counts as locked once `swaylock -f` returned with success; the process that holds the lock is
+  then noted for the session. A swaylock gets three seconds, less than logind waits before it suspends. After that, or
+  if it fails, it is ended and a second one starts with `swaylock/config-plain`, the same look without pictures. Exit
+  code 2 means that sway refused the lock, as another program holds it, so the screen is locked. A call that comes while
+  another one locks waits for it. If nothing locks, the hook shows a notification with the reason, the last line of
+  `$XDG_RUNTIME_DIR/sway-things-lock.log`.
 - **The lock screen's look** (`lock.*`, `registry::lock_screen`, `power::lock_screen`): Sway Things' own
   `$XDG_CONFIG_HOME/sway-things/swaylock/config` (header first; a file without it is someone else's and never written,
   and swaylock then locks with its own look), so the user's own swaylock config stays out. `lock_as_set` writes it right
@@ -131,10 +137,11 @@ light's tool. The facts behind it are in the [Sway Reference](Sway-Reference-Ses
   without compression. The pictures are in `$XDG_RUNTIME_DIR/sway-things-lock-<pid>-<number>` (mode 0700), and go as
   soon as `swaylock -f` returns: swaylock reads them before it locks. A folder whose process is gone goes at the next
   lock. After a second the screen locks with what is there (a display that is turned off gives no picture); a display
-  without one keeps the look's. Two displays take under half a second in the container, with software rendering. A
-  folder's pictures are dealt one per display, read whole before; if that takes more than a second, such as on a network
-  drive that doesn't answer, the look's own show, since swaylock would wait for them before it locks. swaylock gets no
-  picture that no display shows, since it reads every one it is given.
+  without one keeps the look's. The look's own pictures are read before too, and those that don't answer within a second
+  are left out. Two displays take under half a second in the container, with software rendering. A folder's pictures are
+  dealt one per display, read whole before; if that takes more than a second, such as on a network drive that doesn't
+  answer, the look's own show, since swaylock would wait for them before it locks. swaylock gets no picture that no
+  display shows, since it reads every one it is given.
 - **Trying the look** (`lock_screen::lock_with`): _Lock Now to Try_ writes the config of the look the page shows and
   locks with it, as the hook does.
 - **swaylock-effects** (`lock_screen::is_effects`): the same binary name and version line, told apart by `--effect-blur`

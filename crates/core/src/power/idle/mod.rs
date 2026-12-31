@@ -23,6 +23,7 @@
 mod act;
 pub mod awake;
 pub mod handover;
+mod locking;
 #[cfg(any(test, feature = "test-support"))]
 pub mod stand_in;
 
@@ -32,9 +33,8 @@ use std::time::Duration;
 
 use sha2::{Digest, Sha256};
 
-pub use self::act::{
-    LockError, Locked, is_locked, lock, power_source, screens, suspend, suspend_on,
-};
+pub use self::act::{power_source, screens, suspend, suspend_on};
+pub use self::locking::{LockError, Locked, is_locked, lock};
 pub use crate::command::{IdleAction, PowerSource};
 use crate::delegate::find_program;
 use crate::i18n::Text;
@@ -45,6 +45,7 @@ pub use crate::registry::idle::{
     SUSPEND_AC, SUSPEND_AC_AFTER, SUSPEND_BATTERY, SUSPEND_BATTERY_AFTER, SUSPEND_MINUTES,
 };
 use crate::registry::{Registry, Value};
+use crate::session::note::Note;
 use crate::session::process;
 use crate::session::{Lock, LockError as SessionLockError};
 use crate::state::State;
@@ -79,6 +80,23 @@ pub const KEYS: [&str; 10] = [
 /// Where `program` is installed, if it is.
 fn find(program: &str) -> Option<PathBuf> {
     find_program(program, std::env::var_os("PATH").as_deref())
+}
+
+/// The note `name` of the sway session of `$SWAYSOCK`, or of sway's newest one for a program that
+/// runs outside of it (a notification daemon systemd starts).
+///
+/// # Blocking
+///
+/// Looks for sway's socket where `$SWAYSOCK` isn't set.
+fn session_note(name: &str) -> Option<Note> {
+    let socket = std::env::var_os("SWAYSOCK")
+        .filter(|socket| !socket.is_empty())
+        .map(PathBuf::from)
+        .or_else(crate::ipc::newest_socket)?;
+    Some(Note::new(
+        &Note::path_of(name)?,
+        &socket.display().to_string(),
+    ))
 }
 
 /// Whether swayidle is installed.

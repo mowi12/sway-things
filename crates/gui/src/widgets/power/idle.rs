@@ -9,6 +9,7 @@
 //! - while the user's config starts swayidle, or one of the user's own runs, what it does
 //!   (read-only, from the line or the process, and the swayidle config it reads) and how to hand
 //!   over, with _Open in Editor_, the rows locked;
+//! - while the computer is kept awake, that nothing happens on its own, and a button to end it;
 //! - else whether swayidle runs, or why not.
 //!
 //! swayidle follows the settings through the model once they stood still for a moment
@@ -21,7 +22,7 @@ use gtk::glib;
 use gtk::prelude::*;
 use sway_things_core::participant::Done;
 use sway_things_core::power::idle::handover::{self, Event};
-use sway_things_core::power::idle::{self, ENABLED, KEYS, Problem, Settings};
+use sway_things_core::power::idle::{self, ENABLED, KEYS, Problem, Settings, awake};
 use sway_things_core::registry::{Registry, Setting};
 
 use crate::i18n::{Msg, Rich, msg, tr, tr_rich, trf, trf_rich};
@@ -55,6 +56,7 @@ struct StartLine {
 enum Shown {
     External(StartLine),
     Foreign(idle::Foreign),
+    Awake,
     Runs,
     Problem(String),
     Starts,
@@ -70,8 +72,18 @@ struct Probed {
     swaylock: bool,
     /// A swayidle of the user's own.
     foreign: Option<idle::Foreign>,
-    /// Whether the swayidle Sway Things started runs.
-    running: bool,
+    ours: Ours,
+}
+
+/// What the idle handling of Sway Things does right now.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Ours {
+    /// Nothing on its own, as the computer is kept awake.
+    KeptAwake,
+    /// Its swayidle runs.
+    Runs,
+    /// Its swayidle doesn't run.
+    Off,
 }
 
 impl Probed {
@@ -85,7 +97,13 @@ impl Probed {
             swayidle: idle::has_swayidle(),
             swaylock: idle::has_swaylock(),
             foreign: idle::foreign(),
-            running: idle::running(),
+            ours: if awake::is_on() {
+                Ours::KeptAwake
+            } else if idle::running() {
+                Ours::Runs
+            } else {
+                Ours::Off
+            },
         }
     }
 }
@@ -242,7 +260,7 @@ impl Inner {
 
     /// Locks the rows while swayidle can't run here, and rebuilds the notes if what they say
     /// changed, from what was last read ([`Inner::probe`]).
-    fn refresh(&self) {
+    fn refresh(self: &Rc<Self>) {
         let Some(model) = self.model.upgrade() else {
             return;
         };
@@ -254,7 +272,7 @@ impl Inner {
             swayidle,
             swaylock,
             foreign,
-            running,
+            ours,
         } = probed;
         let external = model.status().and_then(|status| {
             idle::own_lines(status.config())
@@ -283,7 +301,9 @@ impl Inner {
             Shown::Foreign(foreign)
         } else if !settings.on {
             Shown::Nothing
-        } else if running {
+        } else if ours == Ours::KeptAwake {
+            Shown::Awake
+        } else if ours == Ours::Runs {
             Shown::Runs
         } else if let Some(problem) = self.problem(&settings, swaylock) {
             Shown::Problem(problem)
@@ -296,12 +316,49 @@ impl Inner {
         while let Some(child) = self.notes.first_child() {
             self.notes.remove(&child);
         }
-        if let Some(widget) = note_for(&model, &shown) {
+        let note = match &shown {
+            Shown::Awake => Some(self.awake_note().upcast()),
+            _ => note_for(&model, &shown),
+        };
+        if let Some(widget) = note {
             self.notes.append(&widget);
         }
         self.notes_row
             .set_visible(self.notes.first_child().is_some());
         self.shown.replace(Some(shown));
+    }
+
+    /// The note that the computer is kept awake, with a button that ends it.
+    fn awake_note(self: &Rc<Self>) -> Message {
+        let end = gtk::Button::with_label(tr(msg!("Stop Keeping It Awake")));
+        end.set_valign(gtk::Align::Center);
+        let weak = Rc::downgrade(self);
+        end.connect_clicked(move |end| {
+            let Some(model) = weak.upgrade().and_then(|inner| inner.model.upgrade()) else {
+                return;
+            };
+            end.set_sensitive(false);
+            let settings = settings_of(&model);
+            let (weak, end) = (weak.clone(), end.clone());
+            glib::spawn_future_local(async move {
+                let ended = gtk::gio::spawn_blocking(move || awake::set(false, || settings)).await;
+                if let Ok(Err(error)) = ended {
+                    model.emit_problem(&error.text().translated());
+                }
+                end.set_sensitive(true);
+                if let Some(inner) = weak.upgrade() {
+                    inner.probe();
+                }
+            });
+        });
+        message::line(
+            message::Kind::Info,
+            tr(msg!(
+                "The computer is kept awake. Until you log out, it doesn't lock or turn off the \
+                 screen on its own."
+            )),
+            &[&end],
+        )
     }
 
     /// Why the idle handling that is on can't run: the settings as they are, else what the last
@@ -341,7 +398,8 @@ fn note_for(model: &Model, shown: &Shown) -> Option<gtk::Widget> {
         Shown::Runs => crate::widgets::text::dim(tr(RUNS)).upcast(),
         Shown::Problem(problem) => message::new(message::Kind::Error, problem).upcast(),
         Shown::Starts => crate::widgets::text::dim(tr(STARTS)).upcast(),
-        Shown::Nothing => return None,
+        // Its button needs the section.
+        Shown::Awake | Shown::Nothing => return None,
     })
 }
 

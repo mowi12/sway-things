@@ -63,8 +63,9 @@ tag pushed again.
    gh attestation verify sway-things-X.Y.Z.tar.xz --repo mowi12/sway-things
    ```
 
-7. **Publish** the draft. _Trigger OBS_ runs; `osc results` in the OBS checkout shows the builds, which take about half
-   an hour. A repository that fails only on a flaky test is rebuilt with
+7. **Publish** the draft. _Trigger OBS_ runs. It first checks that the workflow made every file of the release for this
+   tag (`scripts/verify-release-files.sh`), so a file replaced later stops it. `osc results` in the OBS checkout shows
+   the builds, which take about half an hour. A repository that fails only on a flaky test is rebuilt with
    `osc rebuild home:mowi12:sway-things sway-things <repository> <arch>`. _Announce Release_ runs too. It starts a
    discussion in the Announcements category and links it to the release. A draft can't carry the discussion category, so
    the job adds it to the published release. If the job fails, rerun it. A release that already has a discussion keeps

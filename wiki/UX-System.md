@@ -109,7 +109,9 @@ Shortcut to lock the screen                  Super + Y  [Change…]
   lock before sleep is on. While the switch is on, logind's lock (`loginctl lock-session`) locks too. The rows are
   locked while the switch is off; the minutes of a step are locked while its switch is off.
 - **Below the switch:** _Runs with swayidle_, _Starts once you stop changing the settings_ while a change waits 0.8 s,
-  or why it can't run (nothing set to happen, swayidle's own error). A change applies without a reload or a new login.
+  or why it can't run (nothing set to happen, swayidle's own error). While _Keep awake_ of the notification panel is on,
+  a note says so, with _Stop Keeping It Awake_. It ends with the session. A change applies without a reload or a new
+  login.
 - **Requires swayidle / swaylock:** without swayidle the section is locked and a message above it gives the command that
   installs what is missing; without only swaylock, the rows that lock say so and are locked, the first with the command,
   while turning the screens off and suspending still work. The page looks again every three seconds while it is on

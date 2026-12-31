@@ -22,8 +22,7 @@
 #
 # For tests: SWAY_THINGS_OS_RELEASE names another os-release file and SWAY_THINGS_ARCH another architecture.
 
-# The OBS project and the fingerprint of its signing key (OBS signs all its repositories with the one key of a project).
-OBS_PROJECT=home:mowi12:sway-things
+# The place of the OBS project and the fingerprint of its signing key (OBS signs all its repositories with the one key of a project).
 OBS_BASE=https://download.opensuse.org/repositories/home:/mowi12:/sway-things
 KEY_FINGERPRINT=CB6F077B87FAC932145EE0096C2A5AE8E919FAB8
 PACKAGE=sway-things
@@ -32,8 +31,9 @@ APT_SOURCE=/etc/apt/sources.list.d/sway-things.sources
 # The files the README told Debian and Ubuntu users to make by hand before this script existed.
 APT_OLD_KEY=/etc/apt/keyrings/sway-things.gpg
 APT_OLD_SOURCE=/etc/apt/sources.list.d/sway-things.list
-# zypper and dnf name the repository after the alias in its .repo file.
+# zypper and dnf name the repository after this alias.
 RPM_ALIAS=home_mowi12_sway-things
+DNF_KEY=/etc/pki/rpm-gpg/RPM-GPG-KEY-sway-things
 DNF_REPO_FILE=/etc/yum.repos.d/home:mowi12:sway-things.repo
 # pacman has no directory for repositories: the repository goes into a file of its own, and pacman.conf gets one line
 # that includes it, below a comment that marks both as ours. The name of the repository is the one of OBS's database.
@@ -221,7 +221,16 @@ fingerprint() {
   } | sha1sum | cut -d ' ' -f 1 | tr 'a-f' 'A-F'
 }
 
-# Downloads the repository's signing key into $workdir/key.asc and checks its fingerprint against the pinned one.
+# Prints the binary OpenPGP key $1 in ASCII armor.
+armor() {
+  printf '%s\n\n' '-----BEGIN PGP PUBLIC KEY BLOCK-----' &&
+    base64 "$1" &&
+    printf '%s\n' '-----END PGP PUBLIC KEY BLOCK-----'
+}
+
+# Downloads the repository's signing key and checks its fingerprint against the pinned one. Afterwards $key is a file
+# with exactly the bytes that were checked, armored again: a package manager may find more in the downloaded file than
+# fingerprint() does.
 fetch_key() {
   key=$workdir/key.asc
   case $manager in
@@ -239,6 +248,8 @@ fetch_key() {
     die "the signing key of $repo has the fingerprint $found, not $KEY_FINGERPRINT; nothing was changed. If the \
 project has a new key, a new version of this script knows it: https://sway-things.org/install"
   fi
+  key=$workdir/checked.asc
+  armor "$workdir/key.asc.bin" >"$key" || die "can't write the signing key"
   say "The signing key's fingerprint is $KEY_FINGERPRINT, as expected."
 }
 
@@ -400,34 +411,43 @@ installed() {
   esac
 }
 
+# Puts the checked key into the file $1.
+install_key() {
+  if [ "$dry_run" = 1 ]; then
+    say "+ install -m 644 key.asc $1"
+  else
+    as_root install -m 644 "$key" "$1"
+  fi
+}
+
 # The repository and key for zypper or dnf: the key goes into rpm's keyring, checked, so the package manager doesn't
-# ask to trust it. dnf's .repo file is written here, as OBS has it, rather than with dnf config-manager, which comes
-# only with dnf5-plugins (dnf 5) or dnf-plugins-core (dnf 4), and minimal installs have neither.
+# ask to trust it. Only the key and the packages come from the network, never a setting: the .repo file OBS offers would
+# also say whether signatures are checked, and where the packages and a new key come from. dnf's is written here rather
+# than with dnf config-manager, which comes only with dnf5-plugins (dnf 5) or dnf-plugins-core (dnf 4), and minimal
+# installs have neither. Both are set up again on every run, so after an upgrade of Fedora the repository is that of the
+# new release.
 add_rpm_repo() {
   fetch_key
   as_root rpm --import "$key"
   case $manager in
     zypper)
       if [ "$dry_run" != 1 ] && zypper --non-interactive repos "$RPM_ALIAS" >/dev/null 2>&1; then
-        say "The repository $RPM_ALIAS is there already."
-      else
-        as_root zypper --non-interactive addrepo --refresh "$repo/$OBS_PROJECT.repo"
+        as_root zypper --non-interactive removerepo "$RPM_ALIAS"
       fi
+      as_root zypper --non-interactive addrepo --refresh --gpgcheck-strict --name "Sway Things" "$repo/" "$RPM_ALIAS"
       ;;
     dnf)
-      if [ "$dry_run" != 1 ] && [ -f "$DNF_REPO_FILE" ]; then
-        say "The repository $DNF_REPO_FILE is there already."
-      else
-        write_root "$DNF_REPO_FILE" <<EOF
+      as_root mkdir -p "${DNF_KEY%/*}"
+      install_key "$DNF_KEY"
+      write_root "$DNF_REPO_FILE" <<EOF
 [$RPM_ALIAS]
 name=Sway Things ($directory)
 type=rpm-md
 baseurl=$repo/
 gpgcheck=1
-gpgkey=$repo/repodata/repomd.xml.key
+gpgkey=file://$DNF_KEY
 enabled=1
 EOF
-      fi
       ;;
   esac
 }
@@ -453,11 +473,7 @@ add_apt_repo() {
     as_root rm -f "$APT_OLD_SOURCE" "$APT_OLD_KEY"
   fi
   as_root mkdir -p /etc/apt/keyrings
-  if [ "$dry_run" = 1 ]; then
-    say "+ install -m 644 key.asc $APT_KEY"
-  else
-    as_root install -m 644 "$key" "$APT_KEY"
-  fi
+  install_key "$APT_KEY"
   write_root "$APT_SOURCE" <<EOF
 Types: deb
 URIs: $repo/
@@ -535,7 +551,7 @@ remove() {
       ;;
     dnf)
       if installed; then as_root dnf $yes_flag remove "$PACKAGE"; fi
-      as_root rm -f "$DNF_REPO_FILE"
+      as_root rm -f "$DNF_REPO_FILE" "$DNF_KEY"
       remove_rpm_key
       ;;
     apt)

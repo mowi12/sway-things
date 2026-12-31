@@ -527,8 +527,10 @@ impl Look {
     ///
     /// # Blocking
     ///
-    /// Reads the folder, or waits for the pictures of the screen, at most a second.
+    /// Reads the folder, or waits for the pictures of the screen, at most a second, and as long
+    /// for those of the look.
     fn for_now(mut self) -> (Self, Option<Shots>) {
+        self.images = background::answering(self.images);
         match &self.background {
             Background::Look => (self, None),
             Background::Folder { folder, shuffle } => {
@@ -553,6 +555,12 @@ impl Look {
                 (self, shots)
             }
         }
+    }
+
+    /// This look without its pictures: the color shows, whatever a drive does.
+    fn plain(mut self) -> Self {
+        self.images.clear();
+        self
     }
 
     /// Shows `images`, one per display, in place of the look's own. Those of other displays stay,
@@ -659,6 +667,9 @@ fn quoted(path: &Path) -> Option<String> {
     Some(format!("'{}'", path.replace('\'', r"'\''")))
 }
 
+/// The config next to [`config_path`] for a second try: the same look without pictures.
+const PLAIN: &str = "config-plain";
+
 /// Where Sway Things writes swaylock's config: `$XDG_CONFIG_HOME/sway-things/swaylock/config`.
 /// `None` without `HOME` or `XDG_CONFIG_HOME`.
 pub fn config_path() -> Option<PathBuf> {
@@ -745,7 +756,7 @@ pub fn prepare(look: &Look) -> Result<PathBuf, WriteError> {
 ///
 /// # Blocking
 ///
-/// Waits until swaylock locked the screen or ended.
+/// Waits until swaylock locked the screen or ended ([`lock`](super::idle::lock)).
 fn lock_now(
     look: Look,
 ) -> (
@@ -760,7 +771,12 @@ fn lock_now(
         Ok(path) => (Some(path), None),
         Err(problem) => (None, Some(problem)),
     };
-    let locked = super::idle::lock(path.as_deref());
+    let plain = path.as_ref().and_then(|path| {
+        let plain = path.with_file_name(PLAIN);
+        write_config(&plain, &look.plain().config()).ok()?;
+        Some(plain)
+    });
+    let locked = super::idle::lock(path.as_deref(), plain.as_deref());
     // swaylock has read them.
     drop(shots);
     (locked, problem)
@@ -796,7 +812,7 @@ pub async fn lock_as_set() -> (
             .or_else(|| crate::sway_config::default_path(&crate::sway_config::Disk))
             .map(|main| crate::sway_config::parse(&main, &crate::sway_config::Disk));
         let Ok(paths) = crate::paths::Paths::from_env() else {
-            return (super::idle::lock(None), Some(WriteError::NoHome));
+            return (super::idle::lock(None, None), Some(WriteError::NoHome));
         };
         let state = State::load(Registry::builtin(), paths);
         lock_now(Look::of(&state, config.as_ref(), &displays, is_effects()))

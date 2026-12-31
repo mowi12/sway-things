@@ -37,9 +37,9 @@ pub struct HookEnv {
     /// kanshi's config and our file for it, if kanshi is installed. Without them a hook leaves
     /// kanshi out entirely, also a kanshi that runs, so a test never reaches the machine's.
     pub kanshi: Option<KanshiFiles>,
-    /// Whether the laptop's lid is closed (logind's `LidClosed`), which the command line reads
-    /// for `hook displays` and `hook lid`; `None` if it can't be told.
-    pub lid_closed: Option<bool>,
+    /// Asks whether the laptop's lid is closed (logind's `LidClosed`), for `hook displays` and
+    /// `hook lid`.
+    pub ask_lid: lid::AskLid,
     /// The `wl-mirror` processes of the pictures.
     pub programs: mirror::Programs,
     /// Whether sway just started or read its config again (`hook workspaces --started`): then it
@@ -59,7 +59,7 @@ impl HookEnv {
         Self {
             paths: Paths::from_env().ok(),
             kanshi: KanshiFiles::from_env().filter(|_| kanshi::installed()),
-            lid_closed: None,
+            ask_lid: lid::unknown,
             programs: mirror::Programs::Session,
             started: false,
             declared: Declared::path(),
@@ -194,7 +194,7 @@ pub(crate) async fn displays(
     crate::best_effort::repeated_later(mirror(client, env, problems).await);
     // The reload switched a panel turned off for the lid on again; the lid's own `--reload`
     // binding runs only while sway reads its config, before the displays stand.
-    crate::best_effort::repeated_later(lid_on(client, None, env, env.lid_closed).await);
+    crate::best_effort::repeated_later(lid_on(client, None, env).await);
     ensured
 }
 
@@ -328,20 +328,15 @@ pub(crate) async fn mirror(
 
 /// `hook lid [action]` for the user who runs it, with the files of `env`, in the session of
 /// `$SWAYSOCK` (or sway's newest socket): what the lid's `bindswitch` lines run, and, without an
-/// action, kanshi's profiles after setting up the displays. `lid_closed` is logind's `LidClosed`,
-/// for a run without an action. Nothing while the switch is off, but turning on again the panels
+/// action, kanshi's profiles after setting up the displays. Nothing while the switch is off, but turning on again the panels
 /// turned off for the lid.
 ///
 /// # Errors
 ///
 /// The error of connecting, and those of [`lid::closed`] and [`lid::open`].
-pub async fn lid(
-    action: Option<LidAction>,
-    env: &HookEnv,
-    lid_closed: Option<bool>,
-) -> Result<Ran, IpcError> {
+pub async fn lid(action: Option<LidAction>, env: &HookEnv) -> Result<Ran, IpcError> {
     let mut client = Client::connect_for_hook().await?;
-    lid_on(&mut client, action, env, lid_closed).await?;
+    lid_on(&mut client, action, env).await?;
     Ok(Ran::Done)
 }
 
@@ -350,7 +345,6 @@ pub(crate) async fn lid_on(
     client: &mut Client,
     action: Option<LidAction>,
     env: &HookEnv,
-    lid_closed: Option<bool>,
 ) -> Result<(), IpcError> {
     let Some(state) = env.state() else {
         return Ok(());
@@ -359,11 +353,13 @@ pub(crate) async fn lid_on(
     let note = env.lid_note.as_deref();
     match action {
         Some(LidAction::Closed) if lid::is_on(&state) => {
-            lid::closed(client, profiles.as_ref(), note).await.map(drop)
+            lid::closed(client, profiles.as_ref(), env.ask_lid, note)
+                .await
+                .map(drop)
         }
         Some(LidAction::Closed) => Ok(()),
         Some(LidAction::Open) => lid::open(client, note).await.map(drop),
-        None => lid::check(client, &state, profiles.as_ref(), lid_closed, note).await,
+        None => lid::check(client, &state, profiles.as_ref(), env.ask_lid, note).await,
     }
 }
 

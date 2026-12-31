@@ -117,11 +117,18 @@ jobs:
     environment: obs
     permissions:
       contents: read
+      attestations: read
     steps:
       - name: Check Out Repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # OBS builds from the files of the release: only the ones this workflow made for the tag.
+      - name: Verify Release Files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: scripts/verify-release-files.sh "$TAG"
       - name: Trigger OBS
         env:
           OBS_TOKEN: ${{ secrets.OBS_TOKEN }}

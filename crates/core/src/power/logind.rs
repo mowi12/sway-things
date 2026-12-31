@@ -13,6 +13,7 @@
 
 use std::collections::HashMap;
 use std::path::Path;
+use std::pin::Pin;
 
 use zbus::OwnedVariant;
 
@@ -361,6 +362,11 @@ pub async fn lid_closed(bus: &Bus) -> Option<bool> {
         .ok()?;
     let value: OwnedVariant = reply.body().deserialize().ok()?;
     bool::try_from(value).ok()
+}
+
+/// [`lid_closed`] on the system bus, for the hooks of the lid, which ask more than once.
+pub fn ask_lid() -> Pin<Box<dyn Future<Output = Option<bool>>>> {
+    Box::pin(lid_closed(&Bus::System))
 }
 
 /// What logind does when the lid closes while another display is on, read on `bus`; `None`

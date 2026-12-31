@@ -307,6 +307,28 @@ fn the_folder_s_pictures_replace_the_look_s_own_unless_there_are_none() {
 }
 
 #[test]
+fn a_picture_that_doesn_t_answer_is_left_out() {
+    let dir = tempfile::tempdir().unwrap();
+    // A pipe nobody writes to: opening it waits, like a file on a drive that is gone.
+    let stuck = dir.path().join("stuck.png");
+    let made = std::process::Command::new("mkfifo").arg(&stuck).status();
+    assert!(made.is_ok_and(|status| status.success()));
+    let there = dir.path().join("there.png");
+    std::fs::write(&there, "").unwrap();
+    let image = |path: &Path| Image {
+        output: None,
+        path: path.to_path_buf(),
+    };
+    let gone = image(&dir.path().join("gone.png"));
+    let images = vec![image(&stuck), image(&there), gone.clone()];
+    let started = std::time::Instant::now();
+    assert_eq!(super::background::answering(images), [image(&there), gone]);
+    assert!(started.elapsed() < std::time::Duration::from_secs(3));
+    // Lets the reader go.
+    drop(std::fs::File::options().write(true).open(&stuck));
+}
+
+#[test]
 fn a_display_without_a_picture_of_its_own_keeps_the_look_s() {
     let image = |output: Option<&str>, path: &str| Image {
         output: output.map(str::to_owned),

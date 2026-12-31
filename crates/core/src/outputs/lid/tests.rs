@@ -209,3 +209,51 @@ fn the_outputs_count_once_sway_reported_the_same_for_half_a_second() {
     assert_eq!(found.len(), 2);
     assert!(started.elapsed() >= Duration::from_millis(600));
 }
+
+/// What the lid is, as the next question is answered.
+fn says(closed: Option<bool>) -> Pin<Box<dyn Future<Output = Option<bool>>>> {
+    Box::pin(std::future::ready(closed))
+}
+
+#[test]
+fn a_lid_opened_while_the_displays_settle_keeps_its_panel_on() {
+    let dir = tempfile::tempdir().unwrap();
+    let note = dir.path().join(NOTE);
+    let docked = format!("[{},{}]", display("eDP-1", true), display("DP-1", true));
+    let sway = crate::ipc::stand_in::with_outputs(&[&docked]);
+    let mut client = sway.connect();
+    let run = |client: &mut Client, ask: AskLid| {
+        async_io::block_on(closed(client, None, ask, Some(&note))).unwrap()
+    };
+    // Open again: nothing is turned off, and nothing noted.
+    assert_eq!(run(&mut client, || says(Some(false))), NONE);
+    assert_eq!(sway.commands(), NONE);
+    assert!(!note.exists());
+    // Still closed, or nobody to ask: off, and on again once it opens.
+    for ask in [(|| says(Some(true))) as AskLid, unknown] {
+        assert_eq!(run(&mut client, ask), ["eDP-1"]);
+        let on = async_io::block_on(open(&mut client, Some(&note))).unwrap();
+        assert_eq!(on, ["eDP-1"]);
+        assert!(!note.exists());
+    }
+}
+
+#[test]
+fn opening_the_lid_waits_for_the_hook_that_turns_the_panel_off() {
+    let dir = tempfile::tempdir().unwrap();
+    let note = dir.path().join(NOTE);
+    let docked = format!("[{},{}]", display("eDP-1", true), display("DP-1", true));
+    let sway = crate::ipc::stand_in::with_outputs(&[&docked]);
+    let mut client = sway.connect();
+    let session = session_of(&client);
+    let closing = Lock::take_in(dir.path(), LOCK).unwrap();
+    let opened = async_io::block_on(futures_lite::future::zip(
+        open(&mut client, Some(&note)),
+        async {
+            async_io::Timer::after(Duration::from_millis(250)).await;
+            note_in(&note, &session, &["eDP-1".to_owned()]);
+            drop(closing);
+        },
+    ));
+    assert_eq!(opened.0.unwrap(), ["eDP-1"]);
+}
