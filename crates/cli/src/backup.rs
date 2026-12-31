@@ -92,17 +92,15 @@ pub(super) fn export<V: Validate>(
     file: Option<&Path>,
     io: &mut Io<'_, '_, '_>,
 ) -> Exit {
-    let text = session
-        .applier
-        .state()
-        .export(&local_time(SystemTime::now()));
+    let state = session.applier.state();
+    let exported = local_time(SystemTime::now());
     match file {
         None => {
-            io.out(text.trim_end());
+            io.out(state.export(&exported).trim_end());
             Exit::Ok
         }
         // The file the user named: rule 1 lets Sway Things write it.
-        Some(file) => match std::fs::write(file, text) {
+        Some(file) => match state.export_to(file, &exported) {
             Ok(()) => {
                 io.note(trf(
                     msg!("Exported the settings to {file}."),

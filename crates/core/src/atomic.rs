@@ -116,6 +116,24 @@ fn stage_bytes(path: &Path, bytes: &[u8], suffix: &str) -> io::Result<Staged> {
     Ok(staged)
 }
 
+/// Writes `text` to `path`, a place the user picked: atomically if a file is or will be there, and
+/// straight into anything else, such as a pipe or `/dev/stdout`.
+///
+/// # Errors
+///
+/// The I/O error; a file that was there is unchanged then.
+///
+/// # Blocking
+///
+/// Writes the file, synced to the disk.
+pub fn export(path: &Path, text: &str) -> io::Result<()> {
+    if fs::metadata(path).is_ok_and(|there| !there.is_file()) {
+        fs::write(path, text)
+    } else {
+        write(path, text)
+    }
+}
+
 /// The file a write to `path` replaces: what a symbolic link points to, also if nothing is there
 /// yet (a dotfiles repository that isn't complete), so the link stays; else `path`.
 fn target(path: &Path) -> io::Result<PathBuf> {
@@ -227,7 +245,7 @@ mod tests {
     use std::fs;
     use std::os::unix::fs::symlink;
 
-    use super::{create_new, stage, write};
+    use super::{create_new, export, stage, write};
 
     /// The names in `dir`, sorted.
     fn names(dir: &std::path::Path) -> Vec<String> {
@@ -279,6 +297,17 @@ mod tests {
         assert!(fs::symlink_metadata(&link).unwrap().is_symlink());
         let real = dir.path().join("dotfiles/settings.toml");
         assert_eq!(fs::read_to_string(real).unwrap(), "new\n");
+    }
+
+    #[test]
+    fn an_export_replaces_a_file_and_writes_into_a_device() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("export.toml");
+        export(&path, "one\n").unwrap();
+        export(&path, "two\n").unwrap();
+        assert_eq!(fs::read_to_string(&path).unwrap(), "two\n");
+        export(std::path::Path::new("/dev/null"), "gone\n").unwrap();
+        assert!(export(dir.path(), "a directory\n").is_err());
     }
 
     #[test]
