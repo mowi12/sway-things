@@ -320,6 +320,8 @@ pub struct State {
     host: SettingsFile,
     shared_disk: Disk,
     host_disk: Disk,
+    /// The definitions of the bar's items that a restore brings back, until they are saved.
+    bar_items: Option<String>,
 }
 
 /// What was on disk when a file was last loaded or saved.
@@ -414,6 +416,7 @@ impl State {
             host: host_disk.parse(registry),
             shared_disk,
             host_disk,
+            bar_items: None,
             paths,
             arrived: BTreeSet::new(),
         }
@@ -822,7 +825,7 @@ impl State {
 
     /// Whether there are changes that [`State::save`] would write.
     pub fn is_dirty(&self) -> bool {
-        self.shared.is_dirty() || self.host.is_dirty()
+        self.shared.is_dirty() || self.host.is_dirty() || self.bar_items.is_some()
     }
 
     /// Writes the changed files. Each file is replaced atomically, so a crash leaves the old or
@@ -916,20 +919,8 @@ impl State {
         if !self.is_dirty() {
             return Ok(());
         }
-        let on_disk = Layer::ALL.map(|layer| {
-            let content = match Disk::read(self.paths.path(layer)) {
-                Disk::Text(text) => Some(text),
-                Disk::Missing | Disk::Unreadable(_) => None,
-            };
-            (self.paths.relative(layer), content)
-        });
-        history::take(
-            self.paths.history(),
-            &on_disk,
-            SystemTime::now(),
-            history::LIMIT,
-        )
-        .map_err(|source| self.history_error(source))?;
+        self.take_snapshot()?;
+        self.write_bar_items()?;
         for layer in Layer::ALL {
             if !self.file(layer).is_dirty() {
                 continue;
@@ -946,6 +937,77 @@ impl State {
             *self.disk_mut(layer) = Disk::Text(text);
         }
         Ok(())
+    }
+
+    /// Copies the settings files and the definitions of the bar's items as they are on disk into the
+    /// history.
+    fn take_snapshot(&self) -> Result<(), StateError> {
+        let content = |path: &Path| match Disk::read(path) {
+            Disk::Text(text) => Some(text),
+            Disk::Missing | Disk::Unreadable(_) => None,
+        };
+        let mut on_disk = Layer::ALL
+            .map(|layer| (self.paths.relative(layer), content(self.paths.path(layer))))
+            .to_vec();
+        on_disk.push((self.bar_items_name(), content(self.paths.bar_items())));
+        history::take(
+            self.paths.history(),
+            &on_disk,
+            SystemTime::now(),
+            history::LIMIT,
+        )
+        .map_err(|source| self.history_error(source))
+    }
+
+    /// Takes a snapshot before something else than the settings that the history keeps is
+    /// replaced: the definitions of the bar's items.
+    ///
+    /// # Errors
+    ///
+    /// [`StateError::Io`] if it can't be written.
+    pub(crate) async fn snapshot_unblocked(&self) -> Result<(), StateError> {
+        let _saving = self.start_saving().await?;
+        let state = self.clone();
+        blocking::unblock(move || state.take_snapshot()).await
+    }
+
+    /// The name of the file with the bar's items, in the config directory and in a snapshot.
+    fn bar_items_name(&self) -> PathBuf {
+        self.paths
+            .bar_items()
+            .file_name()
+            .map(PathBuf::from)
+            .unwrap_or_default()
+    }
+
+    /// Whether a restore brings back other definitions of the bar's items than there are now.
+    pub fn brings_bar_items(&self) -> bool {
+        self.bar_items.is_some()
+    }
+
+    /// Writes the definitions of the bar's items that a restore brings back, unless the file there
+    /// is another program's: ours start with the same line.
+    ///
+    /// # Blocking
+    ///
+    /// Writes and syncs the file.
+    fn write_bar_items(&mut self) -> Result<(), StateError> {
+        let Some(items) = self.bar_items.take() else {
+            return Ok(());
+        };
+        let path = self.paths.bar_items();
+        let is_ours = match Disk::read(path) {
+            Disk::Missing => true,
+            Disk::Text(now) => now.lines().next() == items.lines().next(),
+            Disk::Unreadable(_) => false,
+        };
+        if !is_ours {
+            return Ok(());
+        }
+        atomic::write(path, &items).map_err(|source| StateError::Io {
+            path: path.to_owned(),
+            source,
+        })
     }
 
     /// The directory whose lock covers the settings, their history, the generated files and the
@@ -981,6 +1043,8 @@ impl State {
     /// unknown keys included, and returns what changed. A file that didn't exist when the
     /// snapshot was taken becomes empty.
     ///
+    /// The definitions of the bar's items (`bar.jsonc`) come back with them.
+    ///
     /// Like any other change, the restore is written by [`State::save`], which first takes a
     /// snapshot of the files it replaces. So a restore can be undone by restoring that one.
     ///
@@ -991,18 +1055,25 @@ impl State {
     /// of a file with a syntax error or another version), [`StateError::Io`] if it can't be
     /// read. The state is unchanged then.
     pub fn restore(&mut self, id: &str) -> Result<Changes, StateError> {
-        let relative = Layer::ALL.map(|layer| self.paths.relative(layer));
-        let paths = relative.each_ref().map(PathBuf::as_path);
-        let contents = history::read(self.paths.history(), id, &paths).map_err(|source| {
+        let mut relative = Layer::ALL.map(|layer| self.paths.relative(layer)).to_vec();
+        relative.push(self.bar_items_name());
+        let paths: Vec<&Path> = relative.iter().map(PathBuf::as_path).collect();
+        let mut contents = history::read(self.paths.history(), id, &paths).map_err(|source| {
             if source.kind() == io::ErrorKind::NotFound {
                 StateError::UnknownSnapshot { id: id.to_owned() }
             } else {
                 self.history_error(source)
             }
         })?;
-        self.replace(contents, || StateError::UnusableSnapshot {
+        // Without them, the snapshot is from before the history kept them: those of now stay.
+        let bar_items = contents.pop().flatten().filter(
+            |then| !matches!(Disk::read(self.paths.bar_items()), Disk::Text(now) if now == *then),
+        );
+        let changes = self.replace(contents, || StateError::UnusableSnapshot {
             id: id.to_owned(),
-        })
+        })?;
+        self.bar_items = bar_items;
+        Ok(changes)
     }
 
     /// Replaces both files in memory with `contents` (the shared file's, then this host's;

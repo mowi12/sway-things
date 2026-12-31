@@ -56,6 +56,17 @@ pub struct Imported {
 }
 
 impl State {
+    /// Whether restoring the snapshot `id` would bring back other definitions of the bar's items.
+    ///
+    /// # Errors
+    ///
+    /// The errors of [`State::restore`].
+    pub fn restores_bar_items(&self, id: &str) -> Result<bool, StateError> {
+        let mut then = self.clone();
+        then.restore(id)?;
+        Ok(then.brings_bar_items())
+    }
+
     /// The settings whose value in effect would change if the snapshot `id` were restored, with
     /// their value now and then. Nothing changes.
     ///

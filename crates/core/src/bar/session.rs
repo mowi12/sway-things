@@ -100,6 +100,13 @@ impl Session {
         access: &WriteAccess,
     ) -> Result<(), ModulesError> {
         if let Some(path) = Modules::path_of(live.state) {
+            // The history brings them back together with the settings that name them.
+            if let Err(error) = live.state.snapshot_unblocked().await {
+                return Err(ModulesError::Io(
+                    live.state.paths().history().to_owned(),
+                    error.to_string(),
+                ));
+            }
             modules.save_unblocked(&path, access).await?;
         }
         self.keep(live, access).await;

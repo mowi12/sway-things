@@ -166,11 +166,14 @@ pub(super) async fn replace<V: Validate>(
             &[("problem", &ignored.translated())],
         ));
     }
-    if keys.is_empty() {
+    if keys.is_empty() && !preview.brings_bar_items() {
         io.note(tr(msg!("Nothing changes.")));
         return Exit::Ok;
     }
     list_changes(&keys, &before, &preview, io);
+    if preview.brings_bar_items() {
+        io.note(tr(msg!("The options of the bar's items change too.")));
+    }
     let in_session = session.applier.in_session();
     if in_session && !yes && !prompt.is_interactive() {
         io.error(tr(msg!(

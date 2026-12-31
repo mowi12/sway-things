@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-31 15:02+0100\n"
+"POT-Creation-Date: 2026-12-31 15:05+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -50,6 +50,10 @@ msgstr ""
 
 #: crates/cli/src/backup.rs
 msgid "Nothing changes."
+msgstr ""
+
+#: crates/cli/src/backup.rs
+msgid "The options of the bar's items change too."
 msgstr ""
 
 #: crates/cli/src/backup.rs
@@ -1354,10 +1358,6 @@ msgid "Can't read {path}: {reason}"
 msgstr ""
 
 #: crates/core/src/bar/import.rs
-msgid "the files read are larger than 16 MiB together"
-msgstr ""
-
-#: crates/core/src/bar/import.rs
 #, rust-format
 msgid "{option} can't be {value} here, so it has its default"
 msgstr ""
@@ -1371,6 +1371,10 @@ msgstr ""
 #: crates/core/src/bar/import.rs
 #, rust-format
 msgid "The options {options} of the bar can't be kept here"
+msgstr ""
+
+#: crates/core/src/bar/import.rs
+msgid "the files read are larger than 16 MiB together"
 msgstr ""
 
 #: crates/core/src/bar/import.rs
@@ -17458,6 +17462,10 @@ msgstr ""
 
 #: crates/gui/src/widgets/page_view/backup.rs
 msgid "Same as now"
+msgstr ""
+
+#: crates/gui/src/widgets/page_view/backup.rs
+msgid "The options of the bar's items"
 msgstr ""
 
 #: crates/gui/src/widgets/page_view/backup.rs
