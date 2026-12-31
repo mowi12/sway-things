@@ -18514,6 +18514,17 @@ msgid "{dpi} dpi"
 msgstr ""
 
 #: crates/gui/src/widgets/printers/scan.rs
+#, rust-format
+msgid "Discard {count} scanned page?"
+msgid_plural "Discard {count} scanned pages?"
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/gui/src/widgets/printers/scan.rs
+msgid "What you scanned isn't saved yet"
+msgstr ""
+
+#: crates/gui/src/widgets/printers/scan.rs
 msgid "Whole area"
 msgstr ""
 

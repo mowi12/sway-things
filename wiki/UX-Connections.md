@@ -215,12 +215,12 @@ when something did, at once when it comes on screen and after every action.
   JPEG). An option the scanner doesn't have isn't shown. _Preview_ scans the page at a low resolution into the frame
   (not from the feeder, which would take a sheet: the button says so). _Scan_ scans a page, or for a PDF from the feeder
   every sheet in it; a progress bar with "Scanning page 2… 45 %" and _Cancel_ take the place of the buttons, and Escape
-  cancels too. The page scanned shows in the frame; then "2 pages scanned. Save them, or scan another.", _Save…_ (the
-  suggested button), _Scan Another Page_ and _Discard_; for an image, which holds one page, "The page is scanned. Save
-  it, or scan it again." and _Scan Again_, which replaces it. While pages wait, _Save as_ stays as it was. _Save…_ opens
-  the file chooser in the Documents folder with `Scan 2026-11-22 09.31.pdf`; it asks before it replaces a file, and only
-  that file is written, whole or not at all, off the main loop while the dialog says _Saving…_ and takes no other
-  action. Then "Saved as “…”." with _Open_ (the desktop's app) and _Show in Folder_. Errors say what to do in words
-  (busy, cover open, paper jammed, no paper in the feeder, no access, the scanner can't be reached, a setting it doesn't
-  take) with scanimage's output under _Details_. Closing the dialog cancels a scan that runs and removes the pages that
-  weren't saved.
+  cancels too. With pages that aren't saved yet, Escape asks before it discards them. The page scanned shows in the
+  frame; then "2 pages scanned. Save them, or scan another.", _Save…_ (the suggested button), _Scan Another Page_ and
+  _Discard_; for an image, which holds one page, "The page is scanned. Save it, or scan it again." and _Scan Again_,
+  which replaces it. While pages wait, _Save as_ stays as it was. _Save…_ opens the file chooser in the Documents folder
+  with `Scan 2026-11-22 09.31.pdf`; it asks before it replaces a file, and only that file is written, whole or not at
+  all, off the main loop while the dialog says _Saving…_ and takes no other action. Then "Saved as “…”." with _Open_
+  (the desktop's app) and _Show in Folder_. Errors say what to do in words (busy, cover open, paper jammed, no paper in
+  the feeder, no access, the scanner can't be reached, a setting it doesn't take) with scanimage's output under
+  _Details_. Closing the dialog cancels a scan that runs and removes the pages that weren't saved.

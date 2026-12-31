@@ -388,21 +388,42 @@ impl ScanDialog {
             dialog.closing();
             glib::Propagation::Proceed
         });
-        let escape = gtk::ShortcutController::new();
         let dialog = self.clone();
-        escape.add_shortcut(gtk::Shortcut::new(
-            gtk::ShortcutTrigger::parse_string("Escape"),
-            Some(gtk::CallbackAction::new(move |_, _| {
-                // Escape cancels a scan that runs, else closes.
-                if dialog.parts.running.borrow().is_some() {
-                    dialog.cancel();
-                } else {
-                    dialog.close();
-                }
-                glib::Propagation::Stop
-            })),
-        ));
-        self.window.add_controller(escape);
+        crate::widgets::dialog::on_escape(&self.window, move |_| dialog.escape());
+    }
+
+    /// Escape cancels a scan that runs, else closes: with pages not saved yet, after asking.
+    fn escape(&self) {
+        if self.parts.running.borrow().is_some() {
+            self.cancel();
+            return;
+        }
+        // A save that runs reads the pages: closing leaves it to end.
+        let pages = if self.parts.saving.get() {
+            0
+        } else {
+            self.parts.pages.borrow().len()
+        };
+        if pages == 0 {
+            self.close();
+            return;
+        }
+        let title = ntrf(
+            msg_plural!(
+                "Discard {count} scanned page?",
+                "Discard {count} scanned pages?"
+            ),
+            pages,
+            &[("count", &pages)],
+        );
+        let dialog = self.clone();
+        crate::widgets::dialog::confirm(
+            Some(&self.window),
+            (&title, tr(msg!("What you scanned isn't saved yet"))),
+            tr(msg!("Discard")),
+            sway_things_ui::ask::Weight::Removes,
+            move || dialog.close(),
+        );
     }
 
     /// Closes the dialog: a scan that runs is canceled, and the pages not saved are removed.
