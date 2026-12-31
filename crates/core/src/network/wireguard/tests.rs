@@ -317,3 +317,15 @@ fn interface_names_fit_the_kernel_and_are_unique() {
         assert!(interface_name(name, &[]).len() <= MAX_INTERFACE);
     }
 }
+
+#[test]
+fn dns_servers_without_an_address_of_their_kind_are_unused() {
+    let mut wireguard = WireGuard {
+        addresses: list("10.0.0.2/24"),
+        dns: list("10.0.0.1, fd00::1, example.org"),
+        ..WireGuard::default()
+    };
+    assert_eq!(wireguard.unused_dns(), ["fd00::1"]);
+    wireguard.addresses = list("10.0.0.2/24, fd00::2/64");
+    assert_eq!(wireguard.unused_dns(), Vec::<&str>::new());
+}

@@ -90,6 +90,8 @@ struct Form {
     keepalive: gtk::SpinButton,
     /// What is wrong with the other peers of a file, which have no fields.
     others: gtk::Label,
+    /// Which DNS servers can't be used.
+    unused_dns: gtk::Label,
     /// The connection as it started, for what the form doesn't show.
     start: Rc<WireGuard>,
 }
@@ -149,6 +151,12 @@ impl Form {
                     .and_then(|key| wireguard::check_key(key).err()),
             );
         }
+        let unused = wireguard.unused_dns().join(", ");
+        self.unused_dns.set_visible(!unused.is_empty());
+        self.unused_dns.set_text(&trf(
+            msg!("Not used, because the VPN has no address of their IP version: {servers}"),
+            &[("servers", &unused)],
+        ));
         let checked = wireguard.check();
         let other = checked.as_ref().err().and_then(|(field, error)| {
             let (Field::PublicKey(peer)
@@ -405,6 +413,12 @@ fn build_fields(fields: &gtk::Box, start: &Start) -> (Form, gtk::Button) {
         preshared,
         keepalive,
         others: error_label(fields),
+        unused_dns: {
+            let unused = gtk::Label::new(None);
+            unused.set_visible(false);
+            fields.append(&message::wrap(message::Kind::Warning, &unused));
+            unused
+        },
         start: Rc::new(start.wireguard.clone()),
     };
     (form, generate)

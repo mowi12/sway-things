@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-31 15:11+0100\n"
+"POT-Creation-Date: 2026-12-31 15:19+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -12929,8 +12929,10 @@ msgstr ""
 
 #: crates/gui/src/widgets/app_picker.rs
 #, rust-format
-msgid "{app} · {count} windows"
-msgstr ""
+msgid "{app} · {count} window"
+msgid_plural "{app} · {count} windows"
+msgstr[0] ""
+msgstr[1] ""
 
 #: crates/gui/src/widgets/app_picker.rs crates/gui/src/widgets/apps/dialogs.rs
 #: crates/gui/src/widgets/layout_list.rs
@@ -13801,8 +13803,11 @@ msgstr ""
 
 #: crates/gui/src/widgets/bar/lanes/rows.rs
 #, rust-format
-msgid "Group {group} with {count} items, {position} of {total} in {lane}"
-msgstr ""
+msgid "Group {group} with {count} item, {position} of {total} in {lane}"
+msgid_plural ""
+"Group {group} with {count} items, {position} of {total} in {lane}"
+msgstr[0] ""
+msgstr[1] ""
 
 #: crates/gui/src/widgets/bar/lanes/rows.rs
 #: crates/gui/src/widgets/bar/preview.rs
@@ -14085,8 +14090,11 @@ msgstr ""
 #: crates/gui/src/widgets/bar/preview.rs
 #, rust-format
 msgid ""
+"{count} item: {start} at the start, {center} in the center, {end} at the end"
+msgid_plural ""
 "{count} items: {start} at the start, {center} in the center, {end} at the end"
-msgstr ""
+msgstr[0] ""
+msgstr[1] ""
 
 #: crates/gui/src/widgets/bar/preview.rs
 msgid "Your scripts don't run here, so their items show a sample or their name"
@@ -16942,6 +16950,11 @@ msgstr ""
 #: crates/gui/src/widgets/network/wireguard.rs
 #, rust-format
 msgid "“{file}” can't be imported: {error}"
+msgstr ""
+
+#: crates/gui/src/widgets/network/wireguard.rs
+#, rust-format
+msgid "Not used, because the VPN has no address of their IP version: {servers}"
 msgstr ""
 
 #: crates/gui/src/widgets/network/wireguard.rs

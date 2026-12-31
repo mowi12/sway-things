@@ -15,7 +15,7 @@ use sway_things_core::apps::windows::{OpenApp, read_open_apps};
 use sway_things_core::registry::Setting;
 use sway_things_core::state::State;
 
-use crate::i18n::{msg, tr, trf};
+use crate::i18n::{msg, msg_plural, ntrf, tr, trf};
 use crate::model::Model;
 use crate::style;
 
@@ -250,8 +250,9 @@ fn app_row(app: &OpenApp, added: bool) -> gtk::ListBoxRow {
     image.set_accessible_role(gtk::AccessibleRole::Presentation);
     let title = gtk::Label::new(Some(&name));
     title.set_xalign(0.0);
-    let windows = trf(
-        msg!("{app} · {count} windows"),
+    let windows = ntrf(
+        msg_plural!("{app} · {count} window", "{app} · {count} windows"),
+        app.windows,
         &[("app", &app.id), ("count", &app.windows)],
     );
     let subtitle = gtk::Label::new(Some(&windows));
