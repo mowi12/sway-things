@@ -215,8 +215,9 @@ tools of `tools/binaries.txt` from their GitHub releases (into `target/tools`, u
 | Links | `lychee --offline` (relative links + anchors); external links weekly, dead ones open a Docs issue |
 | Licensing | `reuse lint` |
 | Container images | every image is pinned to a digest, the same one everywhere an image:tag appears, and the workflows' images are in `ci/images/Dockerfile`, where Dependabot updates them (`scripts/check-images.sh`) |
-| Dependencies | `cargo deny check` (advisories, GPL-compatible licenses, sources) |
+| Dependencies | `cargo deny check` (advisories, yanked versions, GPL-compatible licenses, sources) |
 | npm licenses | `license-checker-rseidelsohn`: the packages of `website/` and `tools/` against the allow list of `deny.toml`, with a few reasoned exceptions for build-only packages (`scripts/check-npm-licenses.sh`) |
+| npm advisories | `npm audit`: names every package of `website/` and `tools/` with a known advisory, and fails on a high or critical one (`scripts/check-npm-audit.sh`) |
 | Website | `scripts/check-website.sh`: the unit tests of `website/src/lib/`, builds the site, then `html-validate` and `lychee --offline` on the built pages and checks the served install script; `scripts/check-website-performance.sh`: Lighthouse on every page, as a phone and as a desktop (performance ≥ 95, accessibility, best practices and SEO 100) |
 | Tests | `cargo test --workspace` (unit, golden-file, command-line, translation, architecture, man page and doc tests) on MSRV **1.89** and stable, in a Debian 13 container (GTK 4.18) |
 | Install | `scripts/build.sh` and `scripts/install.sh` into a temporary `DESTDIR`, for `PREFIX=/usr/local` (the default) and `/usr` (packages): the exact list of installed files, `appstreamcli validate-tree`, `desktop-file-validate`, `groff` warnings in the man pages, the syntax of the bash, zsh and fish completions, and `--uninstall` leaving nothing behind |

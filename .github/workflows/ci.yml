@@ -270,6 +270,8 @@ jobs:
         run: scripts/install-tool.sh lychee
       - name: Check npm Licenses
         run: scripts/check-npm-licenses.sh
+      - name: Check npm Advisories
+        run: scripts/check-npm-audit.sh
       - name: Check Website
         run: scripts/check-website.sh
       # The runner image has Google Chrome.
