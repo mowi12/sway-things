@@ -732,6 +732,14 @@ impl Setting {
         Some(read.and_then(check))
     }
 
+    /// The directives that set this setting: its own, then the others that decide it.
+    #[cfg(test)]
+    pub(crate) fn directives(&self) -> impl Iterator<Item = Directive> {
+        let own = self.sway.as_ref().map(SwayMapping::directive);
+        own.into_iter()
+            .chain(self.also.iter().map(|also| also.directive))
+    }
+
     /// Whether `directive`, a line that sets this setting, decides it wherever it stands: a line
     /// of Sway Things after it doesn't take its place.
     pub fn is_always_decided_by(&self, directive: &crate::sway_config::Directive) -> bool {

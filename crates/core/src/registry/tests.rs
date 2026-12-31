@@ -2018,3 +2018,265 @@ fn no_setting_takes_escape_codes_or_unexpected_line_breaks() {
         "a\\u{1b}[2K\\nb"
     );
 }
+
+/// The user's config with `lines` before the include line.
+fn users_status(lines: &str) -> crate::include::IncludeStatus {
+    let main = "/home/me/.config/sway/config";
+    let files = crate::sway_config::MemoryFiles::new()
+        .var("HOME", "/home/me")
+        .file(
+            main,
+            format!("{lines}\ninclude ~/.config/sway/sway-things/*.conf\n"),
+        );
+    let locations = crate::paths::Locations::new(
+        std::path::Path::new("/home/me/.config/sway/sway-things"),
+        std::path::Path::new("/home/me/.local/state/sway-things"),
+    );
+    crate::include::IncludeStatus::detect(Some(main.as_ref()), &files, &locations)
+}
+
+/// Where one line of the user's sets several settings, changing one of them leaves the others as
+/// the user has them.
+#[test]
+fn a_change_keeps_the_neighbors_of_the_user_s_line() {
+    let mut groups = 0;
+    for (first, mapping) in sway_settings() {
+        let group: Vec<&Setting> = registry().group(first).collect();
+        let device = instance(first);
+        if group.len() < 2 || group[0].key() != first.key() {
+            continue;
+        }
+        groups += 1;
+        // The first of the values that isn't the default, and the last to change to.
+        let users: BTreeMap<String, Value> = group
+            .iter()
+            .map(|member| {
+                // One under which the others matter, if any does.
+                let mut dependencies = group.iter().filter_map(|other| other.dependency());
+                if let Some(needed) = dependencies.find(|needed| needed.key == member.key()) {
+                    let value = holding(needed.key, needed.when);
+                    if value != member.default_value() {
+                        return (member.key().to_owned(), value);
+                    }
+                }
+                let mut values = samples(member).into_iter();
+                let value = values.find(|value| *value != member.default_value());
+                // Texts have no other sample.
+                let text = match member.key() {
+                    "wallpaper.image" => "/home/me/a.png",
+                    // No line of the user's names one.
+                    "wallpaper.collection" => "",
+                    _ => "Adwaita",
+                };
+                let value = value.unwrap_or_else(|| Value::Text(text.to_owned()));
+                (member.key().to_owned(), value)
+            })
+            .collect();
+        let line: Vec<String> = registry()
+            .render(first, &users, device, Target::Config)
+            .unwrap()
+            .iter()
+            .map(|command| command.render(Target::Config).unwrap())
+            .collect();
+        let status = users_status(&line.join("\n"));
+        for changed in &group {
+            let dir = tempfile::tempdir().unwrap();
+            let paths = crate::paths::Paths::new(dir.path(), dir.path(), "host").unwrap();
+            let mut applier = crate::apply::Applier::without_session(
+                crate::state::State::load(registry(), paths),
+                crate::paths::Locations::new(&dir.path().join("sway"), dir.path()),
+                crate::generate::tests::FakeValidator::default(),
+                crate::generate::tests::SWAYFX_0_5,
+            );
+            applier.follow(&status);
+            let access = crate::include::WriteAccess::for_tests();
+            let set = applier.set(changed.key(), device, changed.default_value(), &access);
+            async_io::block_on(set).unwrap();
+            for other in group.iter().filter(|other| other.key() != changed.key()) {
+                let kept = applier
+                    .state()
+                    .get(other.key(), device)
+                    .cloned()
+                    .unwrap_or_else(|| other.default_value());
+                assert_eq!(
+                    Some(&kept),
+                    users.get(other.key()),
+                    "{} after {} changed ({})",
+                    other.key(),
+                    changed.key(),
+                    mapping.directive().name,
+                );
+            }
+        }
+    }
+    assert!(groups >= 9, "{groups} groups");
+}
+
+/// Lines that mean the same to sway set a setting to the same value.
+#[test]
+fn every_spelling_of_a_line_reads_the_same() {
+    for (plain, other) in [
+        ("default_border pixel 3", "new_window pixel 3"),
+        ("default_floating_border none", "new_float none"),
+        ("default_border pixel 3", "default_border {\npixel 3\n}"),
+        ("smart_borders on", "hide_edge_borders smart"),
+        (
+            "smart_borders no_gaps",
+            "hide_edge_borders --i3 smart_no_gaps",
+        ),
+        ("focus_wrapping force", "force_focus_wrapping yes"),
+        ("focus_wrapping yes", "force_focus_wrapping no"),
+        ("gaps inner 4", "GAPS {\ninner 4\n}"),
+        (
+            "input type:touchpad tap enabled",
+            "input type:touchpad {\ntap enabled\n}",
+        ),
+        (
+            "input type:touchpad tap enabled",
+            "input {\ntype:touchpad tap enabled\n}",
+        ),
+        (
+            "input type:touchpad tap enabled",
+            "input {\ntype:touchpad {\ntap enabled\n}\n}",
+        ),
+        ("output * scale 2", "output {\n* scale 2\n}"),
+        ("seat * hide_cursor 500", "seat * {\nhide_cursor 500\n}"),
+        ("set $x 4\ngaps inner $x", "set {\n$x 4\n}\ngaps inner $x"),
+    ] {
+        let values = |text: &str| -> BTreeMap<&str, Value> {
+            let status = users_status(text);
+            sway_settings()
+                .filter_map(|(setting, _)| {
+                    let known = crate::conflict::Known::default();
+                    let report = crate::conflict::Report::check(&status, setting, None, known)?;
+                    Some((setting.key(), report.user_value()?.value.clone().ok()?))
+                })
+                .collect()
+        };
+        let (plain_values, mut other_values) = (values(plain), values(other));
+        // `hide_edge_borders` sets two more.
+        other_values.retain(|key, _| {
+            plain_values.contains_key(key) || !other.starts_with("hide_edge_borders")
+        });
+        assert!(!plain_values.is_empty(), "{plain}");
+        assert_eq!(plain_values, other_values, "{plain} | {other}");
+    }
+}
+
+/// Those of sway 1.12, `handlers` and `config_handlers` in `sway/commands.c`.
+const CONFIG_COMMANDS: &[&str] = &[
+    "assign",
+    "bar",
+    "bindcode",
+    "bindgesture",
+    "bindswitch",
+    "bindsym",
+    "client.background",
+    "client.focused",
+    "client.focused_inactive",
+    "client.focused_tab_title",
+    "client.placeholder",
+    "client.unfocused",
+    "client.urgent",
+    "default_border",
+    "default_floating_border",
+    "default_orientation",
+    "exec",
+    "exec_always",
+    "floating_maximum_size",
+    "floating_minimum_size",
+    "floating_modifier",
+    "focus",
+    "focus_follows_mouse",
+    "focus_on_window_activation",
+    "focus_wrapping",
+    "font",
+    "for_window",
+    "force_display_urgency_hint",
+    "force_focus_wrapping",
+    "fullscreen",
+    "gaps",
+    "hide_edge_borders",
+    "include",
+    "input",
+    "mode",
+    "mouse_warping",
+    "new_float",
+    "new_window",
+    "no_focus",
+    "output",
+    "popup_during_fullscreen",
+    "primary_selection",
+    "seat",
+    "set",
+    "show_marks",
+    "smart_borders",
+    "smart_gaps",
+    "swaybg_command",
+    "swaynag_command",
+    "tiling_drag",
+    "tiling_drag_threshold",
+    "title_align",
+    "titlebar_border_thickness",
+    "titlebar_padding",
+    "unbindcode",
+    "unbindgesture",
+    "unbindswitch",
+    "unbindsym",
+    "workspace",
+    "workspace_auto_back_and_forth",
+    "workspace_layout",
+    "xwayland",
+];
+
+/// Read elsewhere (bindings, the bar, workspaces), or not a setting of the session.
+const NO_SETTINGS: &[&str] = &[
+    "assign",
+    "bar",
+    "bindcode",
+    "bindgesture",
+    "bindswitch",
+    "bindsym",
+    "client.background",
+    "client.placeholder",
+    "exec_always",
+    "focus",
+    "force_display_urgency_hint",
+    "fullscreen",
+    "include",
+    "mode",
+    "no_focus",
+    "primary_selection",
+    "set",
+    "show_marks",
+    "swaybg_command",
+    "swaynag_command",
+    "unbindcode",
+    "unbindgesture",
+    "unbindswitch",
+    "unbindsym",
+];
+
+/// Every command sway takes in its config is a setting, decides one, or is listed here as
+/// neither. A new one of sway goes into the list of all.
+#[test]
+fn every_command_of_a_config_is_known() {
+    let settings: BTreeSet<String> = registry()
+        .iter()
+        .flat_map(Setting::directives)
+        .map(|directive| match directive.block {
+            Block::Top => directive.name.to_lowercase(),
+            block => format!("{block:?}").to_lowercase(),
+        })
+        .collect();
+    let unknown: Vec<&&str> = CONFIG_COMMANDS
+        .iter()
+        .filter(|name| !settings.contains(**name) && !NO_SETTINGS.contains(name))
+        .collect();
+    assert_eq!(unknown, Vec::<&&str>::new());
+    let twice: Vec<&&str> = NO_SETTINGS
+        .iter()
+        .filter(|name| settings.contains(**name) || !CONFIG_COMMANDS.contains(name))
+        .collect();
+    assert_eq!(twice, Vec::<&&str>::new());
+}

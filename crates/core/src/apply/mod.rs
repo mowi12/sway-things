@@ -214,7 +214,7 @@ pub struct Applier<V = SwayValidator> {
     /// generated files: what a change of the bindings is worked out against, and what the
     /// follow-ups of a change read (a night light the config starts itself). `None` until
     /// [`Applier::follow`]; bindings then change with a reload.
-    user_config: Option<(crate::sway_config::SwayConfig, Option<usize>)>,
+    user_config: Option<IncludeStatus>,
     /// Whether [`Applier::after_change`] runs the follow-ups in the session: only for an
     /// applier of the user ([`Applier::open`]), so one made for tests starts and ends no
     /// program of the session it runs in.
@@ -501,10 +501,7 @@ impl<V: Validate> Applier<V> {
     /// an applier made for tests follows none until this is called: a change of the bindings
     /// then takes effect with a reload of sway.
     pub fn follow(&mut self, status: &IncludeStatus) {
-        self.user_config = Some((
-            status.config().clone(),
-            status.position(ConfigFile::Bindings),
-        ));
+        self.user_config = Some(status.clone());
         self.sessions.follow(status.config());
     }
 
@@ -720,11 +717,49 @@ impl<V: Validate> Applier<V> {
         // A value that is stored already is sent again, but leaves nothing to save.
         let changed = was.as_ref() != Some(&value);
         if changed {
+            self.keep_neighbors(setting, device)?;
             self.state.set(key, device, value, None)?;
         }
         let applied = self.finish(setting, device, changed, before).await?;
         self.note(setting, device, &applied.effect, was);
         Ok(applied)
+    }
+
+    /// Before the first value of a directive with several settings (the style and the width of
+    /// `default_border`) is stored: stores what the user's line sets for the others. Sway Things
+    /// writes the whole line, and it would have sway's defaults for them.
+    fn keep_neighbors(
+        &mut self,
+        setting: &'static Setting,
+        device: Option<&str>,
+    ) -> Result<(), ApplyError> {
+        let Some(status) = &self.user_config else {
+            return Ok(());
+        };
+        let registry = self.state.registry();
+        let stored = |member: &Setting| {
+            self.state.get(member.key(), device).is_some()
+                || self.state.get(member.key(), None).is_some()
+        };
+        if registry.group(setting).any(stored) {
+            return Ok(());
+        }
+        let mut neighbors = Vec::new();
+        for member in registry.group(setting) {
+            let report =
+                conflict::Report::check(status, member, device, conflict::Known::default());
+            let line = report.as_ref().and_then(conflict::Report::user_value);
+            if let Some(Ok(value)) = line.map(|line| &line.value)
+                && member.key() != setting.key()
+                && *value != member.default_value()
+            {
+                neighbors.push((member.key(), value.clone()));
+            }
+        }
+        for (key, value) in neighbors {
+            self.state.set(key, device, value, None)?;
+        }
+        Ok(())
     }
 
     /// Removes the stored value of `key`, so Sway Things no longer manages the setting, and sends
@@ -965,21 +1000,22 @@ impl<V: Validate> Applier<V> {
         if self.client.is_none() {
             return Ok(Effect::NoSession);
         }
-        let Some((config, position)) = &self.user_config else {
+        let Some(status) = &self.user_config else {
             return Ok(Effect::AfterReload);
         };
-        let directives = &config.directives;
+        let directives = &status.config().directives;
+        let position = status.position(ConfigFile::Bindings);
         let (Ok(mut commands), Ok(gestures)) = (
-            binding_commands(directives, *position, before, &self.state),
-            gesture_commands(directives, *position, before, &self.state),
+            binding_commands(directives, position, before, &self.state),
+            gesture_commands(directives, position, before, &self.state),
         ) else {
             return Ok(Effect::AfterReload);
         };
         commands.extend(gestures);
         let mut undo =
-            binding_commands(directives, *position, &self.state, before).unwrap_or_default();
+            binding_commands(directives, position, &self.state, before).unwrap_or_default();
         undo.extend(
-            gesture_commands(directives, *position, &self.state, before).unwrap_or_default(),
+            gesture_commands(directives, position, &self.state, before).unwrap_or_default(),
         );
         let Some(client) = &mut self.client else {
             return Ok(Effect::NoSession);
@@ -1303,7 +1339,7 @@ impl<V: Validate> Applier<V> {
         let change = crate::participant::Change {
             keys,
             state: &self.state,
-            config: self.user_config.as_ref().map(|(config, _)| config),
+            config: self.user_config.as_ref().map(IncludeStatus::config),
         };
         crate::participant::follow_ups(&change)
     }
