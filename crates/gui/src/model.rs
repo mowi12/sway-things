@@ -271,6 +271,10 @@ mod imp {
         /// depend on the machine they run on.
         pub(super) looks_for_kanshi: Cell<bool>,
         pub(super) save_planned: Cell<bool>,
+        /// What the last save failed with, so tries that fail the same way are told once.
+        pub(super) save_problem: RefCell<Option<String>>,
+        /// Whether the settings files changed while they couldn't be loaded.
+        pub(super) reload_missed: Cell<bool>,
         /// The page being built, or whose callback runs: what subscribes to `changed` now
         /// belongs to it.
         pub(super) building: Cell<Option<super::Page>>,
@@ -429,6 +433,13 @@ impl Model {
         .await
         .unwrap_or_else(|_| Err(tr(msg!("Your sway config can't be watched")).to_owned()))?;
         Ok((applier, watch))
+    }
+
+    /// A model like [`Model::with_applier`] that saves by itself, as the app's does: for tests.
+    pub fn with_autosave(applier: Applier, status: IncludeStatus) -> Self {
+        let model = Self::default();
+        model.start(applier, status, true);
+        model
     }
 
     /// A model of `applier` with the include status `status`, which never changes, and nothing
@@ -933,13 +944,13 @@ impl Model {
 
     /// Keeps the risky change that waits: stores it, to be saved like any other change.
     pub fn keep(&self) {
-        self.queue(Op::Keep);
+        self.decide(Op::Keep);
         self.follow_after_trial();
     }
 
     /// Reverts the risky change that waits: puts the value from before it back.
     pub fn revert(&self) {
-        self.queue(Op::Revert);
+        self.decide(Op::Revert);
         self.follow_after_trial();
     }
 
@@ -1027,6 +1038,9 @@ impl Model {
         }
         // The user's sway config may start kanshi now, or no longer.
         self.look_at_kanshi();
+        // Without the include line nothing was loaded or saved.
+        self.catch_up();
+        self.plan_save();
         self.emit_changed();
     }
 
@@ -1132,6 +1146,35 @@ impl Model {
     /// Whether a change is queued or in progress.
     pub fn is_busy(&self) -> bool {
         self.imp().busy.get()
+    }
+
+    /// Whether nothing is left to do: nothing runs or waits, no change is on trial, and everything
+    /// that can be saved is. The window closes only then.
+    pub fn is_settled(&self) -> bool {
+        !self.is_busy()
+            && self.pending_change().is_none()
+            && self.bar().trial().is_none()
+            && self.imp().follow_planned.borrow().is_none()
+            && self.save_wanted().is_none()
+    }
+
+    /// Reverts what is on trial, and does at once what waits for the settings to stand still.
+    /// What that leads to can leave something to do again: call it until [`Model::is_settled`].
+    pub fn settle(&self) {
+        if self.pending_change().is_some() {
+            self.revert();
+        }
+        if self.bar().trial().is_some() {
+            self.bar().revert();
+        }
+        self.follow_now();
+        // At once, but one that failed only when it is due again.
+        let failed = self.imp().save_problem.borrow().is_some();
+        if let Some(due) = self.save_wanted()
+            && (!failed || due <= std::time::Instant::now())
+        {
+            self.queue(Op::Persist);
+        }
     }
 
     /// Whether a change of `key` for `device` is queued.

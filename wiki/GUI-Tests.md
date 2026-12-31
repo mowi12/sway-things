@@ -95,6 +95,8 @@ measurement's lines.
   value back, the only pointer can't be switched off, the note of a page reset goes when a risky change begins to wait,
   _Reset Page_ is greyed out until it is decided and says why, and the page with the banner is checked for contrast in
   light and dark.
+- Saving, with the automatic save on as in the app (`autosaving_fixture`): a change is saved by itself, and closing
+  right after a change saves it first.
 - Indicators: a stored value has a reset button and a machine toggle (which moves it to the host overlay; the reset
   removes it), a line before the include shows _Overridden_ and one after it _Your config wins_, both with the ⋮ menu
   showing file:line and the line, _Let My Config Win_ hands the setting back to the config, a risky reset shows the

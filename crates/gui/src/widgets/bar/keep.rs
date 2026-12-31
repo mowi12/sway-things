@@ -3,7 +3,8 @@
 
 //! The question whether to keep a new bar, in the window's banner like that of the safety net:
 //! it shows on every page, says that the bar starts, then counts down once it runs
-//! ([`crate::model::BarTrial`]). Closing the window goes back to the bar before first.
+//! ([`crate::model::BarTrial`]). Closing the window goes back to the bar before first
+//! ([`Model::settle`]).
 
 use std::cell::Cell;
 use std::rc::Rc;
@@ -48,27 +49,15 @@ pub fn follow(window: &gtk::Window, banner: &Message, model: &Model) {
     banner.add_button(&revert);
     // The trial the banner shows, so the countdown and the focus start once.
     let shown: Rc<Cell<Option<BarTrial>>> = Rc::default();
-    let closing: Rc<Cell<bool>> = Rc::default();
     model.connect_changed(glib::clone!(
         #[weak]
         window,
         #[weak]
         banner,
-        #[strong]
-        closing,
         move |model| {
             let Some(trial) = model.bar().trial() else {
                 shown.set(None);
                 banner.set_open(false);
-                // Once the bar before is stored and sway reloaded.
-                if closing.get() && !model.is_busy() {
-                    closing.set(false);
-                    glib::idle_add_local_once(glib::clone!(
-                        #[weak]
-                        window,
-                        move || window.close()
-                    ));
-                }
                 return;
             };
             let before = shown.replace(Some(trial));
@@ -87,20 +76,6 @@ pub fn follow(window: &gtk::Window, banner: &Message, model: &Model) {
                 tick(&banner, model);
             }
             sway_things_ui::announce(&banner, &text, gtk::AccessibleAnnouncementPriority::High);
-        }
-    ));
-    window.connect_close_request(glib::clone!(
-        #[weak]
-        model,
-        #[upgrade_or]
-        glib::Propagation::Proceed,
-        move |_| {
-            if model.bar().trial().is_none() {
-                return glib::Propagation::Proceed;
-            }
-            closing.set(true);
-            model.bar().revert();
-            glib::Propagation::Stop
         }
     ));
 }

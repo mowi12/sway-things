@@ -163,8 +163,12 @@ Display mode, disabling an output or input device, changes of the keyboard layou
 
 **In the app** (`crates/gui/src/model.rs`, `window.rs`): a change of a risky row goes through `try_risky` instead of
 `set`, and the model keeps the `Pending` change for the rows (they show its value) and the window (the banner). A glib
-timer at the countdown's deadline queues the revert; _Keep_ and _Revert_ queue `keep` and `revert`. Refusals reach the
-row through the `failed` signal. Closing the window while a change waits reverts it, then closes.
+timer at the countdown's deadline queues the revert. _Keep_ and _Revert_ go before everything else that waits
+(`Backlog::decide`). Refusals reach the row through the `failed` signal.
+
+**Closing the window** asks the model one question, `Model::is_settled`: nothing runs or waits, nothing is on trial, and
+everything is saved. If not, the window hides at once, the model reverts what is on trial and saves (`Model::settle`),
+and the window closes when that is done. If something hangs, it closes after five seconds and says so in its log.
 
 **From the CLI**: in an interactive terminal, `sway-things set` and `reset` apply live, ask `Keep? [y/N]` with the same
 countdown, and save only on `y`. Without a TTY it refuses unless `--yes` is given, so scripts and hooks never hang.
