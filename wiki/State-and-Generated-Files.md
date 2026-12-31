@@ -110,8 +110,8 @@ position = "1920,0"
   ([Apps and autostart](Backends-Desktop-Integration.md#apps-and-autostart)).
 - **App preferences** (accent source, safety-net timeout, editor command, …) live under `[app]` and are ordinary
   registry entries.
-- **Export and import:** `settings.toml` (plus overlays) _is_ the export format. The commands are `export` and `import`
-  ([Command Line](Command-Line.md)), and the page About has both.
+- **Export and import:** one file with the settings of both files ([below](#state)). The commands are `export` and
+  `import` ([Command Line](Command-Line.md)), and the page About has both.
 - **History:** before a save replaces anything, both files as they are on disk go to `history/` as one snapshot, also if
   they were changed outside in the meantime. A snapshot is named after its time in UTC (`YYYYMMDDTHHMMSSZ`, written and
   read with `jiff`), with a counter (`-02`) for more than one in a second. A snapshot equal to the newest one is

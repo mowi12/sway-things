@@ -1662,5 +1662,18 @@ fn an_import_leaves_out_what_it_doesnt_know_and_refuses_a_newer_version() {
         state.import("version = 1\nshared = 3\n"),
         Err(StateError::ImportSyntax { .. })
     ));
+    for other in [
+        "",
+        "version = 1\n",
+        "name = \"something else\"\n",
+        "[shared.windows.gaps]\ninner = 2\n",
+        "version = 1\n[windows.gaps]\ninner = 2\n",
+        "version = 1\n[shared.windows.gaps]\ninner = 2\n[package]\nname = \"x\"\n",
+    ] {
+        assert!(
+            matches!(state.import(other), Err(StateError::NotAnExport)),
+            "{other:?}"
+        );
+    }
     assert_eq!(state.get(GAPS, None).cloned(), before);
 }

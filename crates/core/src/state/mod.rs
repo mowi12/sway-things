@@ -1013,6 +1013,8 @@ pub enum StateError {
         /// The id.
         id: String,
     },
+    /// The file to import is TOML, but not an export.
+    NotAnExport,
     /// The file to import isn't TOML.
     ImportSyntax {
         /// The parser's message, with line and column.
@@ -1102,6 +1104,11 @@ impl StateError {
             Self::ImportSyntax { message } => {
                 Text::new(msg!("the file isn't a settings file: {error}")).arg("error", message)
             }
+            Self::NotAnExport => msg!(
+                "the file isn't an export of Sway Things. A copy of settings.toml goes to the \
+                 folder of the settings instead."
+            )
+            .into(),
             Self::ImportVersion { found } => Text::new(msg!(
                 "the file is of version {version}, which this Sway Things doesn't know, so update \
                  Sway Things to import it"

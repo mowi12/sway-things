@@ -11719,6 +11719,12 @@ msgid "the file isn't a settings file: {error}"
 msgstr ""
 
 #: crates/core/src/state/mod.rs
+msgid ""
+"the file isn't an export of Sway Things. A copy of settings.toml goes to the "
+"folder of the settings instead."
+msgstr ""
+
+#: crates/core/src/state/mod.rs
 #, rust-format
 msgid ""
 "the file is of version {version}, which this Sway Things doesn't know, so "
