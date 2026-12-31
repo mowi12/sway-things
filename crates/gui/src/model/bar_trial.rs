@@ -279,7 +279,8 @@ impl BarController {
             {
                 trial.reloaded = Some(Instant::now());
             }
-            if seen.ours && trial.running.is_none() {
+            // Before the reload it can only be one that ran already, which ends then.
+            if seen.ours && trial.reloaded.is_some() && trial.running.is_none() {
                 trial.running = Some(Instant::now());
                 self.model.changed(Changed::nothing());
             }

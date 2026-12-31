@@ -348,6 +348,28 @@ pub async fn stop_async(files: &WaybarFiles) -> Result<usize, ProcessError> {
     signal_async(&ours_unblocked(files).await, "TERM").await
 }
 
+/// Ends the waybars Sway Things started, before this process becomes the bar: sway starts ours in
+/// place of the user's bar, and one that ran next to theirs would be a second one. This process and
+/// that of a unit stay. Says how many got the signal.
+///
+/// # Errors
+///
+/// [`ProcessError::Tool`] if `kill` can't be run.
+///
+/// # Blocking
+///
+/// Reads `/proc` and waits for `kill`.
+pub fn make_room(files: &WaybarFiles) -> Result<usize, ProcessError> {
+    signal(&in_the_way(&running(), files, std::process::id()), "TERM")
+}
+
+/// The waybars among `running` that Sway Things started, but for the process `this`.
+fn in_the_way(running: &[Waybar], files: &WaybarFiles, this: u32) -> Vec<Waybar> {
+    let mut started = started_by_us(running, files);
+    started.retain(|waybar| waybar.pid != this);
+    started
+}
+
 /// The waybars of ours among `running` that would be a second bar: those Sway Things started
 /// (not a unit), where `starter` surely starts the user's own waybar or one with another config
 /// runs. A waybar the user's own line starts with our config is never one, nor is ours where
@@ -814,6 +836,25 @@ mod tests {
         // A unit of the user's is never ended by Sway Things.
         let unit = waybar(3, Some("/c/sway-things/waybar/config.jsonc"), true);
         assert_eq!(surplus(&block, &[unit], &files()), Vec::<Waybar>::new());
+    }
+
+    #[test]
+    fn the_new_bar_ends_the_one_of_ours_that_ran_before() {
+        let waybar = |pid, config: &str, unit| Waybar {
+            pid,
+            start: 1,
+            config: Some(PathBuf::from(config)),
+            unit,
+        };
+        let ours = "/c/sway-things/waybar/config.jsonc";
+        let before = waybar(1, ours, false);
+        let running = [
+            before.clone(),
+            waybar(2, "/c/waybar/config", false),
+            waybar(3, ours, true),
+            waybar(4, ours, false),
+        ];
+        assert_eq!(in_the_way(&running, &files(), 4), [before]);
     }
 
     #[test]
