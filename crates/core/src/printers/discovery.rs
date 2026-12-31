@@ -128,6 +128,8 @@ pub struct Discovery {
     printers: bool,
     connection: Connection,
     stream: MessageStream,
+    /// Who owns Avahi's name: a new Avahi knows nothing of our browsers.
+    owners: MessageStream,
     browsers: Vec<OwnedObjectPath>,
     /// The announcements of each printer (found or being resolved), by its key, with the result
     /// flags of its first one.
@@ -191,26 +193,25 @@ impl Discovery {
         let stream = dbus::signals(&connection, rule)
             .await
             .map_err(|error| unavailable(&error))?;
-        let mut browsers = Vec::new();
-        for kind in if printers { PRINTERS } else { SCANNERS } {
-            let reply = dbus::call(
-                &connection,
-                (SERVICE, "/", SERVER),
-                "ServiceBrowserNew",
-                &(UNSPEC, UNSPEC, kind, "", 0u32),
-            )
+        let rule = MatchRule::builder()
+            .msg_type(Type::Signal)
+            .sender("org.freedesktop.DBus")
+            .interface("org.freedesktop.DBus")
+            .member("NameOwnerChanged")
+            .arg(0, SERVICE)
+            .build()
+            .map_err(|error| unavailable(&error))?;
+        let owners = dbus::signals(&connection, rule)
             .await
             .map_err(|error| unavailable(&error))?;
-            let path: OwnedObjectPath = reply
-                .body()
-                .deserialize()
-                .map_err(|error| unavailable(&error))?;
-            browsers.push(path);
-        }
+        let browsers = browse(&connection, printers)
+            .await
+            .map_err(|error| unavailable(&error))?;
         Ok(Self {
             printers,
             connection,
             stream,
+            owners,
             browsers,
             announced: HashMap::new(),
             found: HashMap::new(),
@@ -229,8 +230,22 @@ impl Discovery {
             match future::poll_fn(|cx| self.poll_event(cx)).await {
                 Event::Resolved(key, resolved) => self.resolved(key, resolved),
                 Event::Message(message) => self.message(&message),
+                Event::Owner(there) => self.start_over(there).await,
                 Event::Gone => return None,
             }
+        }
+    }
+
+    /// Forgets what the Avahi before found, and looks again with the new one, if it is `there`.
+    async fn start_over(&mut self, there: bool) {
+        self.announced.clear();
+        self.resolving.clear();
+        self.ignored.clear();
+        self.browsers.clear();
+        let gone = self.found.drain().map(|(key, _)| Discovered::Removed(key));
+        self.pending.extend(gone);
+        if there && let Ok(browsers) = browse(&self.connection, self.printers).await {
+            self.browsers = browsers;
         }
     }
 
@@ -242,6 +257,14 @@ impl Discovery {
             {
                 drop(self.resolving.swap_remove(i));
                 return Poll::Ready(Event::Resolved(key, resolved));
+            }
+        }
+        while let Poll::Ready(Some(changed)) = Pin::new(&mut self.owners).poll_next(cx) {
+            let owner: Option<(String, String, String)> = changed
+                .ok()
+                .and_then(|message| message.body().deserialize().ok());
+            if let Some((_, _, owner)) = owner {
+                return Poll::Ready(Event::Owner(!owner.is_empty()));
             }
         }
         loop {
@@ -377,10 +400,28 @@ impl Discovery {
     }
 }
 
+/// Has Avahi look for printers, or else for scanners; the paths of its browsers.
+async fn browse(connection: &Connection, printers: bool) -> zbus::Result<Vec<OwnedObjectPath>> {
+    let mut browsers = Vec::new();
+    for kind in if printers { PRINTERS } else { SCANNERS } {
+        let reply = dbus::call(
+            connection,
+            (SERVICE, "/", SERVER),
+            "ServiceBrowserNew",
+            &(UNSPEC, UNSPEC, kind, "", 0u32),
+        )
+        .await?;
+        browsers.push(reply.body().deserialize()?);
+    }
+    Ok(browsers)
+}
+
 /// What the discovery waits for.
 enum Event {
     /// A service was resolved, or not.
     Resolved(String, Option<(String, HashMap<String, String>)>),
+    /// Avahi started (`true`) or ended.
+    Owner(bool),
     /// A signal of Avahi.
     Message(zbus::Message),
     /// Avahi's signals ended.

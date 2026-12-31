@@ -386,7 +386,7 @@ impl Cups {
         // CUPS 2.4.10 (Debian 13) keeps the queue of a printer it couldn't add, which would print
         // nowhere; 2.4.20 removes it itself. The name was free before, so the queue is this
         // add's own.
-        if let Err(Error::Failed(_)) = &added
+        if added.is_err()
             && let Ok(snapshot) = self.snapshot().await
             && snapshot.printer(&name).is_some()
         {
