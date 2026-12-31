@@ -480,16 +480,10 @@ impl Bluez {
     where
         B: Serialize + DynamicType,
     {
-        let path = object_path(path)?;
-        dbus::call_patient(
-            &self.connection,
-            (SERVICE, path.as_str(), interface),
-            method,
-            body,
-        )
-        .await
-        .map(|_| ())
-        .map_err(failure)
+        dbus::call_patient(&self.connection, (SERVICE, path, interface), method, body)
+            .await
+            .map(|_| ())
+            .map_err(failure)
     }
 
     /// Calls `method` of `interface` on the object at `path` without arguments, and counts the
@@ -501,15 +495,7 @@ impl Bluez {
         method: &str,
         done: &str,
     ) -> Result<(), Error> {
-        let path = object_path(path)?;
-        match dbus::call_patient(
-            &self.connection,
-            (SERVICE, path.as_str(), interface),
-            method,
-            &(),
-        )
-        .await
-        {
+        match dbus::call_patient(&self.connection, (SERVICE, path, interface), method, &()).await {
             Ok(_) => Ok(()),
             Err(error) if dbus::answered(&error).is_some_and(|(name, _)| name == done) => Ok(()),
             Err(error) => Err(failure(error)),

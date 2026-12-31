@@ -839,10 +839,9 @@ impl NetworkManager {
 
     /// The state of the active connection at `path`; `None` once it is gone.
     async fn active_state(&self, path: &str) -> Result<Option<ActiveState>, Error> {
-        let path = object_path(path)?;
         match dbus::call(
             &self.connection,
-            (SERVICE, path.as_str(), PROPERTIES),
+            (SERVICE, path, PROPERTIES),
             "Get",
             &(ACTIVE, "State"),
         )
@@ -880,10 +879,9 @@ impl NetworkManager {
 
     /// All properties of `interface` of the object at `path`.
     async fn properties(&self, path: &str, interface: &str) -> Result<Properties, Error> {
-        let path = object_path(path)?;
         let reply = dbus::call(
             &self.connection,
-            (SERVICE, path.as_str(), PROPERTIES),
+            (SERVICE, path, PROPERTIES),
             "GetAll",
             &(interface,),
         )
@@ -938,10 +936,9 @@ impl NetworkManager {
 
     /// The secrets of `setting` in the saved connection at `path` that NetworkManager keeps.
     async fn secrets(&self, path: &str, setting: &str) -> Result<Settings, Error> {
-        let path = object_path(path)?;
         let reply = dbus::call_patient(
             &self.connection,
-            (SERVICE, path.as_str(), SETTINGS_CONNECTION),
+            (SERVICE, path, SETTINGS_CONNECTION),
             "GetSecrets",
             &(setting,),
         )
@@ -954,10 +951,9 @@ impl NetworkManager {
     /// when it keeps none: NetworkManager then says no agent had them, as it also asks the
     /// agents of our session (without letting them ask).
     async fn kept_secrets(&self, path: &str, setting: &str) -> Result<Settings, Error> {
-        let object = object_path(path)?;
         let reply = dbus::call_patient(
             &self.connection,
-            (SERVICE, object.as_str(), SETTINGS_CONNECTION),
+            (SERVICE, path, SETTINGS_CONNECTION),
             "GetSecrets",
             &(setting,),
         )
@@ -976,10 +972,9 @@ impl NetworkManager {
 
     /// The settings of the saved connection at `path`, without its passwords.
     async fn settings(&self, path: &str) -> Result<Settings, Error> {
-        let path = object_path(path)?;
         let reply = dbus::call(
             &self.connection,
-            (SERVICE, path.as_str(), SETTINGS_CONNECTION),
+            (SERVICE, path, SETTINGS_CONNECTION),
             "GetSettings",
             &(),
         )
@@ -999,16 +994,10 @@ impl NetworkManager {
     where
         B: Serialize + DynamicType,
     {
-        let path = object_path(path)?;
-        dbus::call_patient(
-            &self.connection,
-            (SERVICE, path.as_str(), interface),
-            method,
-            body,
-        )
-        .await
-        .map(|_| ())
-        .map_err(failure)
+        dbus::call_patient(&self.connection, (SERVICE, path, interface), method, body)
+            .await
+            .map(|_| ())
+            .map_err(failure)
     }
 }
 
