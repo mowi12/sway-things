@@ -38,6 +38,9 @@ window on a display.
   changes that wait for a reload or a re-login and the reload of sway, letting the user's config win, the safety net:
   keep, revert, one change at a time, no session, the lockout cases, for a change and for a reset, an app's opacity set
   again winning for its new windows)
+- Random sequences of changes, imports, saves that fail, reverts and saves of another process: the file has what the
+  user was told (property test `settings_stay_as_told`)
+- Programs that fail, hang or leave a process behind (`fake_program`)
 - Command builders and escaping (property tests against a port of sway's parser)
 - The GTK and icon themes in sample directories (the stylesheet a GTK theme needs, the built-in ones, icon directories,
   hicolor, unreadable files)
