@@ -924,27 +924,14 @@ impl NetworkManager {
         }
         let data = OwnedVariant::try_from(Variant::from(data)).map_err(failure)?;
         vpn.insert("data".to_owned(), data);
-        // Update replaces the secrets too: the ones NetworkManager keeps go along.
-        if let Ok(mut secrets) = self.secrets(path, "vpn").await
-            && let Some(kept) = secrets.get_mut("vpn").and_then(|vpn| vpn.remove("secrets"))
-        {
+        // Update replaces the secrets too: the ones NetworkManager keeps go along. If they can't
+        // be read, nothing is updated, or they would be lost.
+        let mut secrets = self.kept_secrets(path, "vpn").await?;
+        if let Some(kept) = secrets.get_mut("vpn").and_then(|vpn| vpn.remove("secrets")) {
             vpn.insert("secrets".to_owned(), kept);
         }
         self.call(path, SETTINGS_CONNECTION, "Update", &(settings,))
             .await
-    }
-
-    /// The secrets of `setting` in the saved connection at `path` that NetworkManager keeps.
-    async fn secrets(&self, path: &str, setting: &str) -> Result<Settings, Error> {
-        let reply = dbus::call_patient(
-            &self.connection,
-            (SERVICE, path, SETTINGS_CONNECTION),
-            "GetSecrets",
-            &(setting,),
-        )
-        .await
-        .map_err(failure)?;
-        reply.body().deserialize().map_err(failure)
     }
 
     /// The secrets of `setting` NetworkManager keeps for the saved connection at `path`; none
