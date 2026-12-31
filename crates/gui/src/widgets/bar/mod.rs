@@ -37,6 +37,7 @@ pub use self::keep::follow as ask_to_keep;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
+use crate::model::BarChange;
 use gtk::prelude::*;
 use gtk::{gio, glib};
 use sway_things_core::bar::catalog::Present;
@@ -132,6 +133,16 @@ impl Ctx {
                         when_checked: WhenChecked::default(),
                     });
                     ctx.suggest();
+                    // A bar that took the place of the user's own is kept in a banner of the
+                    // window: from then on, Ctrl+Z takes it back.
+                    let weak = Rc::downgrade(&ctx);
+                    model.connect_changed(move |model| {
+                        if let Some(ctx) = weak.upgrade()
+                            && let Some(before) = model.bar().take_replaced()
+                        {
+                            ctx.remember_with(before.values, before.modules);
+                        }
+                    });
                     ctx
                 })
                 .clone()
@@ -216,16 +227,10 @@ impl Ctx {
         let Some((step, modules)) = self.undo.borrow_mut().pop() else {
             return false;
         };
-        // The definitions first: the lists may name groups only they define.
-        if let Some(modules) = modules {
-            self.model.bar().set_modules(modules);
-        }
-        for (key, value) in step {
-            match value {
-                Some(value) => self.model.set(key, None, value),
-                None => self.model.reset(key, None),
-            }
-        }
+        self.model.bar().apply(BarChange {
+            values: step,
+            modules,
+        });
         true
     }
 

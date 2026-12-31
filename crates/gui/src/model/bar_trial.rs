@@ -98,6 +98,8 @@ pub(super) struct Trials {
     back: Option<SwitchedBack>,
     /// What couldn't be taken over from the user's waybar config.
     notes: Vec<String>,
+    /// The bar before one that was kept, for the Bar page to take back.
+    replaced: Option<BarChange>,
 }
 
 /// What runs while a new bar waits to be kept.
@@ -215,8 +217,16 @@ impl BarController {
 
     /// Keeps the new bar.
     pub fn keep(&self) {
-        self.model.imp().bar_trials.borrow_mut().now = None;
+        {
+            let mut trials = self.model.imp().bar_trials.borrow_mut();
+            trials.replaced = trials.now.take().map(|trial| trial.before);
+        }
         self.model.changed(Changed::nothing());
+    }
+
+    /// The bar that a new one replaced for good since the last call, to take that back.
+    pub fn take_replaced(&self) -> Option<BarChange> {
+        self.model.imp().bar_trials.borrow_mut().replaced.take()
     }
 
     /// Goes back to the bar before the new one that waits.
