@@ -634,6 +634,15 @@ impl SettingRow {
             .map(|view| view.value)
     }
 
+    /// The items of a list setting that a change in progress stores, if one does: what the next
+    /// edit of an item starts from.
+    pub fn queued_list(&self) -> Option<Vec<String>> {
+        let imp = self.imp();
+        let device = imp.device.borrow();
+        let key = self.setting()?.key();
+        imp.model.get()?.queued_list(key, device.as_deref())
+    }
+
     /// Why the setting can't be changed now, if it can't.
     pub fn locked(&self) -> Option<String> {
         let imp = self.imp();

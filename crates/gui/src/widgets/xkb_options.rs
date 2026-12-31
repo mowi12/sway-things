@@ -47,9 +47,14 @@ fn options(row: &SettingRow) -> Vec<String> {
     }
 }
 
+/// The options of `row` once the changes in progress are done: what the next one starts from.
+fn upcoming(row: &SettingRow) -> Vec<String> {
+    row.queued_list().unwrap_or_else(|| options(row))
+}
+
 /// Changes the options of `row` to `new`, if that is a change.
 fn set_options(row: &SettingRow, new: Vec<String>) {
-    if new != options(row) {
+    if new != upcoming(row) {
         row.change(Value::List(new));
     }
 }
@@ -149,7 +154,7 @@ fn choice_row(
             else {
                 return;
             };
-            let mut new: Vec<String> = options(&row)
+            let mut new: Vec<String> = upcoming(&row)
                 .into_iter()
                 .filter(|option| !owns(option))
                 .collect();
@@ -201,7 +206,7 @@ fn swap_row(model: &Model, row: &SettingRow) -> gtk::Widget {
         #[upgrade_or]
         glib::Propagation::Proceed,
         move |_, on| {
-            let mut new: Vec<String> = options(&row)
+            let mut new: Vec<String> = upcoming(&row)
                 .into_iter()
                 .filter(|option| option != SWAP_CTRL_ALT)
                 .collect();
@@ -370,7 +375,7 @@ impl OptionBrowser {
         imp.search
             .set_placeholder_text(Some(tr(msg!("Search options"))));
         imp.search
-            .update_property(&[gtk::accessible::Property::Label("Search options")]);
+            .update_property(&[gtk::accessible::Property::Label(tr(msg!("Search options")))]);
         imp.search.connect_search_changed(glib::clone!(
             #[weak]
             browser,
@@ -504,7 +509,7 @@ impl OptionBrowser {
             return;
         }
         let Some(row) = imp.row.get() else { return };
-        let mut new: Vec<String> = options(row)
+        let mut new: Vec<String> = upcoming(row)
             .into_iter()
             .filter(|option| option != name)
             .collect();
@@ -529,7 +534,7 @@ impl OptionBrowser {
             .filter(|check| check.group == group)
             .map(|check| check.name.clone())
             .collect();
-        let mut new: Vec<String> = options(row)
+        let mut new: Vec<String> = upcoming(row)
             .into_iter()
             .filter(|option| !of_group.contains(option))
             .collect();

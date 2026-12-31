@@ -179,8 +179,13 @@ impl LayoutList {
                 list.move_layout(from, to);
             }
         ));
+        imp.list.connect_settled(glib::clone!(
+            #[weak]
+            list,
+            move || list.refresh()
+        ));
         imp.list
-            .update_property(&[gtk::accessible::Property::Label("Layouts")]);
+            .update_property(&[gtk::accessible::Property::Label(tr(msg!("Layouts")))]);
         imp.list.set_parent(&list);
         list.build_add();
         imp.add.set_parent(&list);
@@ -209,6 +214,23 @@ impl LayoutList {
             .unwrap_or_default()
     }
 
+    /// The layouts and variants once the changes in progress are done: what the next one starts
+    /// from.
+    fn upcoming(&self) -> (Vec<String>, Vec<String>) {
+        let (shown, shown_variants) = self.shown();
+        let layouts = self.queued(LAYOUTS).unwrap_or(shown);
+        let mut variants = self.queued(VARIANTS).unwrap_or(shown_variants);
+        variants.resize(layouts.len(), String::new());
+        (layouts, variants)
+    }
+
+    /// The items of `key` that a change in progress stores.
+    fn queued(&self, key: &'static str) -> Option<Vec<String>> {
+        let imp = self.imp();
+        let device = imp.row.get()?.device();
+        imp.model.get()?.queued_list(key, device.as_deref())
+    }
+
     /// The rows of the layouts, in order.
     pub fn rows(&self) -> Vec<gtk::Widget> {
         self.imp().list.rows()
@@ -222,7 +244,7 @@ impl LayoutList {
     /// Adds `layout` with `variant` (empty for none) at the end, unless it is there or there is no
     /// room for another one.
     pub fn add(&self, layout: &str, variant: &str) {
-        let (mut layouts, mut variants) = self.shown();
+        let (mut layouts, mut variants) = self.upcoming();
         if layouts.len() >= MAX_LAYOUTS || self.has(layout, variant) {
             return;
         }
@@ -233,14 +255,14 @@ impl LayoutList {
 
     /// Whether `layout` with `variant` is in the list.
     fn has(&self, layout: &str, variant: &str) -> bool {
-        let (layouts, variants) = self.shown();
+        let (layouts, variants) = self.upcoming();
         let mut pairs = layouts.iter().zip(&variants);
         pairs.any(|pair| pair == (&layout.to_owned(), &variant.to_owned()))
     }
 
     /// Moves the layout at `from` with its variant to `to`, through the safety net.
     pub fn move_layout(&self, from: usize, to: usize) {
-        let (mut layouts, mut variants) = self.shown();
+        let (mut layouts, mut variants) = self.upcoming();
         if from >= layouts.len() || to >= layouts.len() || from == to {
             return;
         }
@@ -255,7 +277,7 @@ impl LayoutList {
     /// Removes the layout at `index` with its variant, through the safety net. The last layout
     /// stays.
     pub fn remove(&self, index: usize) {
-        let (mut layouts, mut variants) = self.shown();
+        let (mut layouts, mut variants) = self.upcoming();
         if layouts.len() < 2 || index >= layouts.len() {
             return;
         }
@@ -269,7 +291,7 @@ impl LayoutList {
 
     /// Gives the layout at `index` the variant `variant`, through the safety net.
     pub fn set_variant(&self, index: usize, variant: &str) {
-        let (layouts, mut variants) = self.shown();
+        let (layouts, mut variants) = self.upcoming();
         if let Some(old) = variants.get_mut(index) {
             variant.clone_into(old);
         }
@@ -282,9 +304,11 @@ impl LayoutList {
         let (Some(row), Some(model)) = (imp.row.get(), imp.model.get()) else {
             return;
         };
-        let (old_layouts, _) = self.shown();
+        let (old_layouts, _) = self.upcoming();
         // Also what was left over from a layout that is gone, or the next one would get it.
-        let mut old_variants = imp.variants.borrow().clone();
+        let mut old_variants = self
+            .queued(VARIANTS)
+            .unwrap_or_else(|| imp.variants.borrow().clone());
         // Rendering pads the variants again; stored, they end with the last one there is.
         trim(&mut variants);
         trim(&mut old_variants);
@@ -305,6 +329,10 @@ impl LayoutList {
     /// Shows the layouts and variants in effect for the device of the row, unless they are shown.
     fn refresh(&self) {
         let imp = self.imp();
+        // Both ends are followed by another refresh.
+        if imp.list.is_carrying() || self.queued(LAYOUTS).is_some() {
+            return;
+        }
         let (Some(row), Some(model)) = (imp.row.get(), imp.model.get()) else {
             return;
         };
@@ -490,7 +518,7 @@ impl LayoutList {
         imp.search
             .set_placeholder_text(Some(tr(msg!("Search layouts"))));
         imp.search
-            .update_property(&[gtk::accessible::Property::Label("Search layouts")]);
+            .update_property(&[gtk::accessible::Property::Label(tr(msg!("Search layouts")))]);
         imp.results.set_selection_mode(gtk::SelectionMode::Browse);
         imp.results.set_activate_on_single_click(true);
         imp.results

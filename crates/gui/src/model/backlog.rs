@@ -117,6 +117,16 @@ impl Backlog {
                 key: changed,
                 device: of,
             } if *changed == key && of.as_deref() == device => Some(Vec::new()),
+            Op::TryRiskyAll {
+                device: of,
+                changes,
+            } if of.as_deref() == device => changes
+                .iter()
+                .find(|(changed, _)| *changed == key)
+                .map(|(_, value)| match value {
+                    Some(Value::List(items)) => items.clone(),
+                    _ => Vec::new(),
+                }),
             _ => None,
         })
     }
@@ -200,6 +210,22 @@ mod tests {
     /// Everything that waits, taken one by one.
     fn all(mut backlog: Backlog) -> Vec<Op> {
         std::iter::from_fn(|| backlog.next()).collect()
+    }
+
+    #[test]
+    fn the_next_edit_of_a_list_starts_from_the_one_that_waits() {
+        let mut backlog = Backlog::default();
+        assert_eq!(backlog.list(ENTRIES, None), None);
+        backlog.add(set_list(None, &["one"]));
+        backlog.add(Op::TryRiskyAll {
+            device: None,
+            changes: vec![
+                (GAPS, Some(Value::Integer(4))),
+                (ENTRIES, Some(Value::List(vec!["two".to_owned()]))),
+            ],
+        });
+        assert_eq!(backlog.list(ENTRIES, None), Some(vec!["two".to_owned()]));
+        assert_eq!(backlog.list(ENTRIES, Some("other")), None);
     }
 
     #[test]

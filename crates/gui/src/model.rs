@@ -1048,9 +1048,15 @@ impl Model {
         self.list_of(key, None)
     }
 
+    /// The items of the list setting `key` of `device` that a change in progress stores, if one
+    /// does.
+    pub fn queued_list(&self, key: &'static str, device: Option<&str>) -> Option<Vec<String>> {
+        self.imp().queue.borrow().list(key, device)
+    }
+
     /// The items of the list setting `key` of `device`, like [`list`](Self::list).
     pub fn list_of(&self, key: &'static str, device: Option<&str>) -> Vec<String> {
-        let queued = self.imp().queue.borrow().list(key, device);
+        let queued = self.queued_list(key, device);
         if let Some(items) = queued {
             return items;
         }
