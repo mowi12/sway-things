@@ -3,8 +3,10 @@
 
 //! Programs for tests that behave as the real ones do on a bad day.
 
+use std::io::Write as _;
 use std::os::unix::fs::PermissionsExt as _;
 use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
 
 /// What a [`fake_program`] does, whatever its arguments are.
 #[derive(Debug, Clone, Copy)]
@@ -28,7 +30,18 @@ pub(crate) fn fake_program(dir: &Path, name: &str, behavior: Behavior) -> PathBu
         Behavior::LeavesChildBehind => "sleep 5 &\n".to_owned(),
     };
     let path = dir.join(name);
-    std::fs::write(&path, format!("#!/bin/sh\n{does}")).unwrap();
+    // Written by a program of its own: while this process has the file open for writing, one that
+    // another test starts right then inherits it, and running the file fails ("Text file busy").
+    let mut writer = Command::new("tee")
+        .arg(&path)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::null())
+        .spawn()
+        .unwrap();
+    let mut text = writer.stdin.take().unwrap();
+    write!(text, "#!/bin/sh\n{does}").unwrap();
+    drop(text);
+    assert!(writer.wait().unwrap().success());
     std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
     path
 }
