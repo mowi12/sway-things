@@ -66,6 +66,9 @@ pub const PARTICIPANT_EXCEPTIONS: &[(&str, &str, &str)] = &[(
      participant's binding can take the keys of another's: no one participant can say it",
 )];
 
+/// The constants [`feature_keys`] leaves out, each with its reason.
+pub const FEATURE_KEYS_ALLOWED: &[(&str, &str)] = &[];
+
 /// The layer of the features, which [`THROUGH_PARTICIPANTS`] doesn't name.
 const FEATURES: &str = "features";
 
@@ -552,6 +555,57 @@ pub fn participants(graph: &Graph) -> Vec<Violation> {
                     "{} uses the feature module {}; `apply` and `generate` reach a feature only \
                      through the participant list. Add what it needs to the feature's participant \
                      (core::participant) and use it from there",
+                    from.name, to.name
+                ),
+            })
+        })
+        .collect()
+}
+
+/// The constants of the registry that a feature passes on (`pub use crate::registry::output::
+/// POSITION` in `outputs`) and `apply` or `generate` names (R7): the keys of a feature's settings.
+/// Who names them knows the feature as much as who uses its module. [`FEATURE_KEYS_ALLOWED`] has
+/// the ones that are fine.
+pub fn feature_keys(graph: &Graph) -> Vec<Violation> {
+    let modules = graph.modules();
+    let core = core_unit(graph);
+    let passed_on = graph.passed_on(|module| {
+        Some(module.unit) == core
+            && module
+                .top()
+                .and_then(layer_of)
+                .is_some_and(|(_, layer)| layer == FEATURES)
+    });
+    graph
+        .uses()
+        .into_iter()
+        .filter_map(|used| {
+            let (from, to) = (&modules[used.from], &modules[used.to]);
+            let item = used.item?;
+            if Some(from.unit) != core
+                || from.unit != to.unit
+                || to.top() != Some("registry")
+                || !THROUGH_PARTICIPANTS.contains(&from.top()?)
+                || !passed_on.contains(&(used.to, item.clone()))
+                || FEATURE_KEYS_ALLOWED
+                    .iter()
+                    .any(|(name, _)| *name == format!("{}::{item}", to.name))
+            {
+                return None;
+            }
+            let location = match used.lines.first() {
+                Some(&line) if line > 0 => format!("{}:{line}", from.file),
+                _ => from.file.clone(),
+            };
+            Some(Violation {
+                rule: PARTICIPANTS,
+                from: from.name.clone(),
+                to: format!("{}::{item}", to.name),
+                location,
+                message: format!(
+                    "{} names {}::{item}, a key of a feature's settings; `apply` and `generate` \
+                     know a feature only through the participant list. Give it a name that says \
+                     what they need it for in core::participant",
                     from.name, to.name
                 ),
             })

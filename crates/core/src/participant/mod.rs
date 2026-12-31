@@ -23,6 +23,7 @@
 //! notification daemon) is a part of [`Sessions`] instead, which the applier calls through the
 //! same hooks for every part.
 
+mod along;
 mod files;
 mod follow_up;
 mod line;
@@ -38,6 +39,7 @@ use crate::registry::{ConfigFile, Registry, Setting, Value};
 use crate::state::State;
 use crate::sway_config::SwayConfig;
 
+pub use along::{ALONG, along};
 pub use follow_up::{Done, FollowUp, merged};
 pub use line::{Line, Source};
 pub use sessions::{Sessions, SessionsMut};

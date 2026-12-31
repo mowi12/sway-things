@@ -199,7 +199,8 @@ The rules, in `crates/architecture/src/rules.rs`:
   participant rather than an arm in each of them. The uses that belong to no one feature are allowed by name, each with
   its reason (`PARTICIPANT_EXCEPTIONS` in `rules.rs`: `apply` works out a change of the bindings with `bindings::live`
   on the whole table), instead of a forwarder in `participant` that would only hide them; an entry that no longer occurs
-  fails its own test. `doctor` isn't under the rule: it checks every feature by design, one file per feature in
+  fails its own test. Nor may they name a key that a feature passes on from the registry (`outputs::POSITION`), which
+  `rules::feature_keys` finds. `doctor` isn't under the rule: it checks every feature by design, one file per feature in
   `doctor/`.
 - **R3, front ends** (`R3-front-ends`): `cli` and `gui` don't use the core's sway layer (`command`, `sway_config`,
   `ipc`) or the participants; they reach sway through the core's use cases

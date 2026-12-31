@@ -355,6 +355,46 @@ fn apply_and_generate_reach_a_feature_only_through_the_participants() -> Result 
 }
 
 #[test]
+fn apply_and_generate_may_not_name_the_keys_a_feature_passes_on() -> Result {
+    let graph = graph(&[
+        (
+            "lib.rs",
+            "mod apply; mod generate; mod participant; mod outputs; mod registry;",
+        ),
+        (
+            "apply.rs",
+            "use crate::registry::output::{PLACE as P, OTHER}; fn a() { b(P, OTHER, crate::registry::Setting); }",
+        ),
+        ("generate.rs", "fn g() { crate::outputs::PLACE; }"),
+        (
+            "participant.rs",
+            "pub const ALONG: &str = crate::outputs::PLACE;",
+        ),
+        (
+            "outputs.rs",
+            "pub use crate::registry::output::PLACE; pub use crate::registry::Setting; \
+             use crate::registry::output::OTHER;",
+        ),
+        ("registry.rs", "pub mod output; pub struct Setting;"),
+        (
+            "registry/output.rs",
+            "pub const PLACE: &str = \"\"; pub const OTHER: &str = \"\";",
+        ),
+    ])?;
+    let mut reported = violations(rules::feature_keys(&graph));
+    reported.sort();
+    assert_eq!(
+        reported,
+        ["core::apply", "core::generate"].map(|from| found(
+            rules::PARTICIPANTS,
+            from,
+            "core::registry::output::PLACE"
+        ))
+    );
+    Ok(())
+}
+
+#[test]
 fn a_front_end_may_use_the_values_of_the_sway_layer_but_not_its_client_or_the_seam() -> Result {
     let core = unit(
         "core",

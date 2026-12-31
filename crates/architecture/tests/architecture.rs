@@ -255,6 +255,7 @@ fn the_rules_match_the_baseline() {
     let mut violations: Vec<Violation> = rules::layers(&graph);
     violations.extend(rules::module_cycles(&graph));
     violations.extend(rules::participants(&graph));
+    violations.extend(rules::feature_keys(&graph));
     violations.extend(rules::front_ends(&graph));
     violations.extend(rules::ui_library(&graph));
     violations.extend(rules::file_cycles(&graph));
