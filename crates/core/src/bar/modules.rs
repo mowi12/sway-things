@@ -136,6 +136,24 @@ impl std::fmt::Display for ModulesError {
 
 impl std::error::Error for ModulesError {}
 
+/// Has the power menu's “Lock” of earlier versions lock the screen: it only sent logind's signal,
+/// which does nothing where no program listens.
+fn lock_directly(definition: &mut Map<String, Value>) {
+    let is_ours = definition
+        .get("menu-file")
+        .and_then(Value::as_str)
+        .is_some_and(|file| file.contains("power-menu.xml"));
+    if let (true, Some(Value::String(lock))) = (
+        is_ours,
+        definition
+            .get_mut("menu-actions")
+            .and_then(|actions| actions.get_mut("lock")),
+    ) && lock == "loginctl lock-session"
+    {
+        *lock = crate::command::IdleAction::Lock.line();
+    }
+}
+
 impl Modules {
     /// `bar.jsonc` in `config_dir`, the directory of the settings files.
     pub fn path_in(config_dir: &Path) -> PathBuf {
@@ -180,9 +198,10 @@ impl Modules {
         let mut modules = Self::default();
         if let Some(Value::Object(definitions)) = file.remove("modules") {
             for (name, definition) in definitions {
-                if let Value::Object(definition) = definition
+                if let Value::Object(mut definition) = definition
                     && super::is_module_name(&name)
                 {
+                    lock_directly(&mut definition);
                     modules.definitions.insert(name, definition);
                 }
             }
@@ -406,6 +425,30 @@ mod tests {
         {
             assert!(listed.contains(&&json!(name)), "{name}");
         }
+    }
+
+    #[test]
+    fn the_lock_of_an_earlier_power_menu_locks_directly() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = Modules::path_in(dir.path());
+        let menu = |file: &str| {
+            object(json!({
+                "menu-file": file,
+                "menu-actions": {"lock": "loginctl lock-session", "suspend": "systemctl suspend"},
+            }))
+        };
+        let mut modules = Modules::default();
+        modules.set("custom/power", menu("/c/waybar/scripts/power-menu.xml"));
+        modules.set("custom/own", menu("/c/own.xml"));
+        atomic::write(&path, &modules.text()).unwrap();
+        let loaded = Modules::load(&path).unwrap();
+        let lock = |name: &str| loaded.definition(name).unwrap()["menu-actions"]["lock"].clone();
+        assert_eq!(
+            lock("custom/power"),
+            json!(crate::command::IdleAction::Lock.line())
+        );
+        // A menu of the user's own stays as they wrote it.
+        assert_eq!(lock("custom/own"), json!("loginctl lock-session"));
     }
 
     #[test]
