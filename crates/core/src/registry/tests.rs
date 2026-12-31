@@ -2298,3 +2298,17 @@ fn a_printed_list_can_be_read_again() {
     }
     assert_eq!(list(&["us", "de"]).to_string(), "us,de");
 }
+
+/// A risky setting is sent alone, without the values the user's line has for others of the same
+/// directive: so it may not share one.
+#[test]
+fn no_risky_setting_shares_its_line() {
+    let registry = Registry::builtin();
+    let sharing: Vec<&str> = registry
+        .settings
+        .iter()
+        .filter(|setting| setting.apply() == Apply::Risky && registry.group(setting).count() > 1)
+        .map(Setting::key)
+        .collect();
+    assert_eq!(sharing, Vec::<&str>::new());
+}
