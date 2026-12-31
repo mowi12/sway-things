@@ -1021,7 +1021,7 @@ impl State {
     ///
     /// Writes and syncs the file.
     fn write_bar_items(&mut self) -> Result<(), StateError> {
-        let Some(items) = self.bar_items.take() else {
+        let Some(items) = &self.bar_items else {
             return Ok(());
         };
         let path = self.paths.bar_items();
@@ -1030,13 +1030,15 @@ impl State {
             Disk::Text(now) => now.lines().next() == items.lines().next(),
             Disk::Unreadable(_) => false,
         };
-        if !is_ours {
-            return Ok(());
+        if is_ours {
+            atomic::write(path, items).map_err(|source| StateError::Io {
+                path: path.to_owned(),
+                source,
+            })?;
         }
-        atomic::write(path, &items).map_err(|source| StateError::Io {
-            path: path.to_owned(),
-            source,
-        })
+        // Not before: a save that failed is tried again.
+        self.bar_items = None;
+        Ok(())
     }
 
     /// The directory whose lock covers the settings, their history, the generated files and the
