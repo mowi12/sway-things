@@ -343,7 +343,8 @@ pub fn launch_arguments(files: &WaybarFiles) -> Vec<OsString> {
 /// run goes to the log and to `say` first, for sway's log. It returns if waybar's systemd unit
 /// runs a waybar, or one comes up while sway starts and the unit is enabled
 /// ([`super::process::unit_comes_up`]): that one is the bar, and this one shows nothing, so two
-/// never show. It returns as well if neither can be run, with why swaybar couldn't either.
+/// never show. For the same reason a waybar Sway Things started before ends first
+/// ([`super::process::make_room`]). It returns as well if neither can be run, with why swaybar couldn't either.
 ///
 /// # Blocking
 ///
@@ -370,6 +371,10 @@ pub fn become_bar(id: &str, mut say: impl FnMut(&Text)) -> Became {
     });
     if runs {
         return Became::Unit(unit.enabled);
+    }
+    // At best: the bar shows either way.
+    if let Err(error) = super::process::make_room(&files) {
+        say(&error.text());
     }
     // waybar's output goes to a log of ours, so the page can say what went wrong.
     let log = log_path().and_then(|path| std::fs::File::create(path).ok());

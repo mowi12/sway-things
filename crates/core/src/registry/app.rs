@@ -3,7 +3,7 @@
 
 //! Preferences of Sway Things itself, stored under `[app]`.
 
-use super::{Choice, Page, Setting, ValueError};
+use super::{Choice, Holds, Page, Setting, ValueError};
 use crate::msg;
 
 /// The key of the preference that holds the editor command.
@@ -73,6 +73,7 @@ fn general() -> Vec<Setting> {
             .keywords(&[msg!("theme"), msg!("highlight"), msg!("color")])
             .build(),
         Setting::text(EDITOR_COMMAND, Page::About, "")
+            .holds(Holds::Commands)
             .section(msg!("Sway Things"))
             .title(msg!("Editor command"))
             .subtitle(msg!(

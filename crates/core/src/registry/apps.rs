@@ -13,7 +13,7 @@
 //! `line`, `command`), which imports neither the registry nor the state, so the registry stays
 //! the bottom layer.
 
-use super::{Choice, Msg, Page, Setting, ValueError};
+use super::{Choice, Holds, Msg, Page, Setting, ValueError};
 use crate::command::{SwayCmd, SwayText};
 use crate::msg;
 use crate::sway_config::bindings::keys::{self, Modifiers};
@@ -377,6 +377,7 @@ pub(super) fn settings() -> Vec<Setting> {
 fn terminal_and_launcher() -> Vec<Setting> {
     vec![
         Setting::text(TERMINAL, Page::AppsAutostart, "")
+            .holds(Holds::Commands)
             .section(msg!("Terminal and Launcher"))
             .title(msg!("Terminal"))
             .placeholder(msg!("As your config binds it"))
@@ -390,6 +391,7 @@ fn terminal_and_launcher() -> Vec<Setting> {
             .keywords(&[msg!("shortcut"), msg!("bindsym")])
             .build(),
         Setting::text(LAUNCHER, Page::AppsAutostart, "")
+            .holds(Holds::Commands)
             .section(msg!("Terminal and Launcher"))
             .title(msg!("App launcher"))
             .placeholder(msg!("As your config binds it"))
@@ -426,6 +428,7 @@ fn autostart() -> [Setting; 3] {
             ])
             .build(),
         Setting::list(ENTRIES, Page::AppsAutostart, &[])
+            .holds(Holds::Commands)
             .section(msg!("Autostart"))
             .title(msg!("Autostart entries"))
             .subtitle(msg!(

@@ -18,7 +18,7 @@ use sway_things_core::generate::Validate;
 use sway_things_core::i18n::{ntrf, tr, trf};
 use sway_things_core::include::WriteAccess;
 use sway_things_core::registry::Value;
-use sway_things_core::state::{Difference, local_time};
+use sway_things_core::state::{ChangedKey, Difference, State, local_time};
 use sway_things_core::{msg, msg_plural};
 
 use super::change::{fail, persist, write_access};
@@ -172,15 +172,7 @@ pub(super) async fn replace<V: Validate>(
         io.note(tr(msg!("Nothing changes.")));
         return Exit::Ok;
     }
-    for key in &keys {
-        let device = key.device.as_deref();
-        io.note(format_args!(
-            "  {}: {} → {}",
-            output::name(key.key, device),
-            shown(before.get(key.key, device)),
-            shown(preview.get(key.key, device)),
-        ));
-    }
+    list_changes(&keys, &before, &preview, io);
     let in_session = session.applier.in_session();
     if in_session && !yes && !prompt.is_interactive() {
         io.error(tr(msg!(
@@ -188,6 +180,9 @@ pub(super) async fn replace<V: Validate>(
              a terminal. Pass --yes to make it without asking."
         )));
         return Exit::Refused;
+    }
+    if in_session && !yes {
+        prompt.prepare();
     }
     let tried = match &source {
         Source::Snapshot(id) => session.applier.try_restore(id).await,
@@ -210,7 +205,7 @@ pub(super) async fn replace<V: Validate>(
             io.note(tr(msg!(
                 "The settings are replaced. They are reverted unless you keep them."
             )));
-            if prompt.keep(trial.countdown).await {
+            if crate::change::is_kept(session, prompt, trial.countdown).await {
                 keep(session, &access, io)
             } else {
                 return revert(session, io).await;
@@ -224,6 +219,28 @@ pub(super) async fn replace<V: Validate>(
     let exit = persist(session, false, &access, io).await;
     let changed: Vec<&str> = keys.iter().map(|key| key.key).collect();
     after_change(session, &changed, exit, io).await
+}
+
+/// Prints what the changes `keys` turn from `before` into `preview`, first those that bring
+/// commands.
+fn list_changes(keys: &[ChangedKey], before: &State, preview: &State, io: &mut Io<'_, '_, '_>) {
+    let (commands, others): (Vec<_>, Vec<_>) =
+        keys.iter().partition(|key| preview.brings_commands(key));
+    if !commands.is_empty() {
+        io.note(tr(msg!("These run commands:")));
+    }
+    for (index, key) in commands.iter().chain(&others).enumerate() {
+        if index == commands.len() && index > 0 {
+            io.note(tr(msg!("The other changes:")));
+        }
+        let device = key.device.as_deref();
+        io.note(format_args!(
+            "  {}: {} → {}",
+            output::name(key.key, device),
+            shown(before.get(key.key, device)),
+            shown(preview.get(key.key, device)),
+        ));
+    }
 }
 
 /// Keeps the restore or import that waits.
@@ -260,6 +277,6 @@ fn shown(value: Option<&Value>) -> String {
     value.map_or_else(
         // TRANSLATORS: In the list of what a restore or an import changes: no value is stored.
         || tr(msg!("not set")).to_owned(),
-        ToString::to_string,
+        Value::shown,
     )
 }

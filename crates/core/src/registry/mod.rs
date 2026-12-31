@@ -78,8 +78,8 @@ pub use page::{Group, Page};
 pub use read::{ReadError, ReadFn};
 pub use search::{Field, Hit, SearchIndex};
 pub use setting::{
-    Apply, Dependency, DeviceError, Font, GSettingsKey, Msg, NumberControl, Requirements, Scope,
-    Setting, SettingBuilder, SettingGroup, Slider, TextCheck, Unit, When,
+    Apply, Dependency, DeviceError, Font, GSettingsKey, Holds, Msg, NumberControl, Requirements,
+    Scope, Setting, SettingBuilder, SettingGroup, Slider, TextCheck, Unit, When,
 };
 pub use sway::{
     Block, ConfigFile, Context, Defaults, Directive, RenderError, RenderFn, SwayMapping, Values,

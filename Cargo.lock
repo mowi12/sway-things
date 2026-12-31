@@ -1594,6 +1594,7 @@ dependencies = [
  "anstyle",
  "async-channel",
  "async-io",
+ "async-signal",
  "clap",
  "colorchoice-clap",
  "futures-lite",

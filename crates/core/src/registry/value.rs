@@ -61,6 +61,22 @@ impl fmt::Display for Value {
     }
 }
 
+impl Value {
+    /// The value to show in a list of changes: like its text, with control characters written out,
+    /// so a value from elsewhere can't change what the lines around it say.
+    pub fn shown(&self) -> String {
+        let mut shown = String::new();
+        for char in self.to_string().chars() {
+            if char.is_control() {
+                shown.extend(char.escape_default());
+            } else {
+                shown.push(char);
+            }
+        }
+        shown
+    }
+}
+
 /// One of the values of a [`Kind::Choice`] setting.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Choice {
@@ -295,6 +311,8 @@ pub enum ValueError {
         /// The choices the setting has.
         choices: &'static [Choice],
     },
+    /// The text has a control character, such as an escape code of terminals.
+    ControlCharacter,
     /// The text can't be split into a program and its arguments.
     NotACommand(SplitError),
     /// The text can't be an argument of a sway command, e.g. a cursor theme or output name.
@@ -398,6 +416,7 @@ impl ValueError {
                 let ids: Vec<&str> = choices.iter().map(|choice| choice.id).collect();
                 Text::new(msg!("must be one of: {choices}")).arg("choices", ids.join(", "))
             }
+            Self::ControlCharacter => msg!("can't have line breaks or control characters").into(),
             Self::NotACommand(error) => error.text(),
             Self::NotSwayText(error) => error.text(),
             Self::NotAMode => {

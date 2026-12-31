@@ -260,27 +260,45 @@ impl Model {
                 #[weak(rename_to = model)]
                 self,
                 move || {
-                    let imp = model.imp();
-                    imp.follow_planned.borrow_mut().take();
-                    let keys = std::mem::take(&mut *imp.to_follow.borrow_mut());
-                    model.queue(Op::AfterChange(keys.into_iter().collect()));
+                    // It has fired, so it must not be removed any more.
+                    model.imp().follow_planned.borrow_mut().take();
+                    model.follow_changes();
                 }
             ),
         );
         imp.follow_planned.replace(Some(source));
     }
 
+    /// Runs the follow-ups that wait for the settings to stand still at once.
+    pub(super) fn follow_now(&self) {
+        let planned = self.imp().follow_planned.borrow_mut().take();
+        if let Some(source) = planned {
+            source.remove();
+            self.follow_changes();
+        }
+    }
+
+    fn follow_changes(&self) {
+        let keys = std::mem::take(&mut *self.imp().to_follow.borrow_mut());
+        self.queue(Op::AfterChange(keys.into_iter().collect()));
+    }
+
+    /// When to save what isn't saved yet. `None` if there is nothing, or it can't be saved
+    /// because the include line is missing.
+    pub(super) fn save_wanted(&self) -> Option<Instant> {
+        let core = self.imp().core.borrow();
+        core.as_ref()
+            .filter(|core| core.autosave && core.status.write_access().is_ok())
+            .and_then(|core| core.applier.as_ref())
+            .and_then(Applier::save_due)
+    }
+
     /// Plans the save of the changes that aren't saved yet, unless one is planned.
     pub(super) fn plan_save(&self) {
         let imp = self.imp();
-        let due = {
-            let core = imp.core.borrow();
-            core.as_ref()
-                .filter(|core| core.autosave)
-                .and_then(|core| core.applier.as_ref())
-                .and_then(Applier::save_due)
+        let Some(due) = self.save_wanted() else {
+            return;
         };
-        let Some(due) = due else { return };
         if imp.save_planned.replace(true) {
             return;
         }
@@ -305,6 +323,26 @@ impl Model {
     pub(super) fn queue(&self, op: Op) {
         self.imp().queue.borrow_mut().add(op);
         self.run_queue();
+    }
+
+    /// Has the change that waits kept or reverted next ([`Backlog::decide`]).
+    ///
+    /// [`Backlog::decide`]: super::backlog::Backlog::decide
+    pub(super) fn decide(&self, op: Op) {
+        self.imp().queue.borrow_mut().decide(op);
+        self.run_queue();
+    }
+
+    /// Loads the settings files if they changed while that wasn't possible: without the include
+    /// line, or while an import waited to be kept.
+    pub(super) fn catch_up(&self) {
+        let can = self.imp().core.borrow().as_ref().is_some_and(|core| {
+            let whole_waits = core.pending.as_ref().and_then(Pending::whole).is_some();
+            core.status.write_access().is_ok() && !whole_waits
+        });
+        if can && self.imp().reload_missed.replace(false) {
+            self.queue(Op::Session(SessionOp::Reload));
+        }
     }
 
     /// Runs the queued operations one by one, unless that is already happening.
@@ -423,6 +461,8 @@ impl Model {
                     &[("error", &error.text().translated())],
                 )),
             },
+            // Saved once the import that waits is kept or reverted.
+            (Op::Persist, Ok(_)) if applier.pending().and_then(Pending::whole).is_some() => {}
             (Op::Persist, Ok(access)) => self.persist_now(&mut applier, &[], &access).await,
             // A follow-up stores nothing, so it needs no include line.
             (Op::AfterChange(keys), _) => {
@@ -447,11 +487,14 @@ impl Model {
         access: Result<WriteAccess, ReadOnly>,
     ) {
         match (op, access) {
-            (SessionOp::Reload, Ok(access)) => {
+            (SessionOp::Reload, Ok(access))
+                if applier.pending().and_then(Pending::whole).is_none() =>
+            {
                 applier.reload(&access).await;
             }
-            // Nothing can be loaded without the include line; it is shown elsewhere.
-            (SessionOp::Reload, Err(_)) => {}
+            // Nothing can be loaded without the include line, which is shown elsewhere, or while
+            // an import waits: later ([`Model::catch_up`]).
+            (SessionOp::Reload, _) => self.imp().reload_missed.set(true),
             (SessionOp::ReloadSway, Ok(access)) => self.reload_sway_now(applier, &access).await,
             (SessionOp::Overwrite(file), Ok(access)) => {
                 self.persist_now(applier, &[file], &access).await;
@@ -546,8 +589,17 @@ impl Model {
         access: &WriteAccess,
     ) {
         match applier.persist(overwrite, access).await {
-            Ok(persisted) => self.emit_persisted(&persisted),
-            Err(error) => self.emit_problem(&error.text().translated()),
+            Ok(persisted) => {
+                self.imp().save_problem.replace(None);
+                self.emit_persisted(&persisted);
+            }
+            Err(error) => {
+                let problem = error.text().translated();
+                let told = self.imp().save_problem.replace(Some(problem.clone()));
+                if !overwrite.is_empty() || told.as_ref() != Some(&problem) {
+                    self.emit_problem(&problem);
+                }
+            }
         }
     }
 
@@ -626,6 +678,7 @@ impl Model {
             core.applier = Some(applier);
         }
         self.plan_after_change(to_follow);
+        self.catch_up();
         self.changed(change);
     }
 }

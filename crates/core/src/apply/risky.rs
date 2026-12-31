@@ -118,6 +118,8 @@ pub struct Pending {
     along: Vec<(String, Value)>,
     /// For a restore or an import: what it is, the settings before it and what it changed.
     whole: Option<WholeTrial>,
+    /// Whether sway reloaded its config since: it runs the old values again.
+    pub(super) overtaken: bool,
 }
 
 /// What replaced the settings as a whole while the safety net waits.
@@ -193,6 +195,7 @@ impl Pending {
             countdown,
             along: Vec::new(),
             whole: Some(trial),
+            overtaken: false,
         }
     }
 
@@ -289,6 +292,7 @@ impl<V: Validate> Applier<V> {
         status: &IncludeStatus,
         access: &WriteAccess,
     ) -> Result<Tried, ApplyError> {
+        self.whole_waits()?;
         let keys: Vec<&str> = changes.iter().map(|(key, _)| *key).collect();
         self.follow_combination(&keys).await;
         let placed = self.placed_when_on(device, changes).await;
@@ -326,8 +330,7 @@ impl<V: Validate> Applier<V> {
             return Ok(Tried::Waits(trial));
         }
         let is_keymap = |key: &str| KEYMAP.contains(&key);
-        if earlier.whole.is_none()
-            && earlier.values().all(|tried| is_keymap(tried.key))
+        if earlier.values().all(|tried| is_keymap(tried.key))
             && changes.iter().all(|(key, _)| is_keymap(key))
         {
             return self
@@ -495,6 +498,7 @@ impl<V: Validate> Applier<V> {
             countdown,
             along: Vec::new(),
             whole: None,
+            overtaken: false,
         });
         Ok(Tried::Waits(Trial {
             commands: sent,
@@ -638,13 +642,13 @@ impl<V: Validate> Applier<V> {
             // The settings are in the state already: saved by the next persist.
             self.unsaved_since = Some(Instant::now());
             for key in &whole.keys {
-                self.waiting.forget(key.key, key.device.as_deref());
+                let device = key.device.as_deref();
+                let was = whole.before.get(key.key, device).cloned();
+                self.kept(key.key, device, was, pending.overtaken);
             }
             return Ok(Applied {
                 changed: true,
-                effect: Effect::Live {
-                    commands: pending.sent,
-                },
+                effect: kept_effect(pending.sent, pending.overtaken),
                 not_copied: Vec::new(),
             });
         }
@@ -666,19 +670,33 @@ impl<V: Validate> Applier<V> {
             self.pending = Some(pending);
             return Err(error.into());
         }
-        self.state = state;
+        let before = std::mem::replace(&mut self.state, state);
         self.unsaved_since = Some(Instant::now());
-        // The kept value is in effect now, whatever waited for a reload before.
         for tried in pending.values() {
-            self.waiting.forget(tried.key, device);
+            let was = before.get(tried.key, device).cloned();
+            self.kept(tried.key, device, was, pending.overtaken);
         }
         Ok(Applied {
             changed: true,
-            effect: Effect::Live {
-                commands: pending.sent,
-            },
+            effect: kept_effect(pending.sent, pending.overtaken),
             not_copied: Vec::new(),
         })
+    }
+
+    /// Notes that the tried value of `key` was kept: it is in effect now, whatever waited for a
+    /// reload before, unless sway reloaded meanwhile (`overtaken`) and runs the old value, `was`,
+    /// until its next reload.
+    fn kept(
+        &mut self,
+        key: &'static str,
+        device: Option<&str>,
+        was: Option<Value>,
+        overtaken: bool,
+    ) {
+        self.waiting.forget(key, device);
+        if overtaken && let Some(setting) = self.state.registry().get(key) {
+            self.note(setting, device, &Effect::AfterReload, was);
+        }
     }
 
     /// Moves other displays along with the risky change of a display's size that waits (a mode
@@ -757,8 +775,9 @@ impl<V: Validate> Applier<V> {
     /// # Errors
     ///
     /// [`ApplyError::NothingPending`] if no change waits, [`ApplyError::NoSession`] if the
-    /// session is gone, and [`ApplyError::Ipc`] if sway rejects a command; the change no longer
-    /// waits then, and a reload of sway brings back the stored value.
+    /// session is gone, and the first [`ApplyError::Ipc`] if sway rejects a command, after the
+    /// others were sent too; the change no longer waits then, and a reload of sway brings back
+    /// the stored value.
     pub async fn revert(&mut self) -> Result<Effect, ApplyError> {
         let pending = self.pending.take().ok_or(ApplyError::NothingPending)?;
         if let Some(whole) = pending.whole {
@@ -770,14 +789,24 @@ impl<V: Validate> Applier<V> {
             });
         };
         let mut sent = Vec::with_capacity(pending.undo.len());
+        let mut failed = None;
         for command in &pending.undo {
-            client.run(command).await.map_err(ApplyError::Ipc)?;
-            sent.push(command.render(Target::Ipc).map_err(ApplyError::Command)?);
+            let undone = match client.run(command).await {
+                Ok(()) => command.render(Target::Ipc).map_err(ApplyError::Command),
+                Err(error) => Err(ApplyError::Ipc(error)),
+            };
+            match undone {
+                Ok(command) => sent.push(command),
+                Err(error) => failed = failed.or(Some(error)),
+            }
         }
         // The trial marked the displays as changed here, which keeps their values from following
         // the combination until they are remembered: the next save does that (to what it was).
         if self.sessions.touched_displays() {
             self.unsaved_since.get_or_insert_with(Instant::now);
+        }
+        if let Some(error) = failed {
+            return Err(error);
         }
         Ok(Effect::Live { commands: sent })
     }
@@ -1004,6 +1033,15 @@ impl<V: Validate> Applier<V> {
             }
             _ => Duration::from_secs(15),
         }
+    }
+}
+
+/// The effect of keeping what was `sent`: live, unless sway reloaded since (`overtaken`).
+fn kept_effect(sent: Vec<String>, overtaken: bool) -> Effect {
+    if overtaken {
+        Effect::AfterReload
+    } else {
+        Effect::Live { commands: sent }
     }
 }
 

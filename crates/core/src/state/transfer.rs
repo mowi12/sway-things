@@ -74,6 +74,14 @@ impl State {
             .collect())
     }
 
+    /// Whether the change `key` of an import or a restore, already in this state, brings a value
+    /// that holds commands ([`Setting::runs_commands`](crate::registry::Setting::runs_commands)).
+    pub fn brings_commands(&self, key: &ChangedKey) -> bool {
+        let runs = |setting: &crate::registry::Setting| setting.runs_commands();
+        self.registry.get(key.key).is_some_and(runs)
+            && self.get(key.key, key.device.as_deref()).is_some()
+    }
+
     /// The settings as one file to export, with `exported` (a local time) and the host name in
     /// its first line.
     pub fn export(&self, exported: &str) -> String {
@@ -108,7 +116,8 @@ impl State {
     ///
     /// # Errors
     ///
-    /// [`StateError::ImportSyntax`] if `text` isn't TOML or `[shared]` or `[host]` isn't a
+    /// [`StateError::NotAnExport`] if `text` isn't what [`State::export`] writes,
+    /// [`StateError::ImportSyntax`] if it isn't TOML or `[shared]` or `[host]` isn't a
     /// table, [`StateError::ImportVersion`] if it is of another version. The state is unchanged
     /// then.
     pub fn import(&mut self, text: &str) -> Result<Imported, StateError> {
@@ -118,13 +127,21 @@ impl State {
                 message: error.to_string(),
             })?;
         match document.get(VERSION_KEY) {
-            None => {}
+            None => return Err(StateError::NotAnExport),
             Some(item) if item.as_integer() == Some(VERSION) => {}
             Some(item) => {
                 return Err(StateError::ImportVersion {
                     found: item.to_string().trim().to_owned(),
                 });
             }
+        }
+        // An import replaces everything, so a file that says nothing about the settings, or a
+        // `settings.toml`, whose settings aren't under `shared`, isn't taken for an empty one.
+        let known = [VERSION_KEY, SHARED, HOST];
+        if document.iter().any(|(name, _)| !known.contains(&name))
+            || (document.get(SHARED).is_none() && document.get(HOST).is_none())
+        {
+            return Err(StateError::NotAnExport);
         }
         let mut contents = Vec::new();
         let mut ignored = Vec::new();

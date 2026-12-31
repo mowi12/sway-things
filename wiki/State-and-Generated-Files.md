@@ -110,8 +110,8 @@ position = "1920,0"
   ([Apps and autostart](Backends-Desktop-Integration.md#apps-and-autostart)).
 - **App preferences** (accent source, safety-net timeout, editor command, …) live under `[app]` and are ordinary
   registry entries.
-- **Export and import:** `settings.toml` (plus overlays) _is_ the export format. The commands are `export` and `import`
-  ([Command Line](Command-Line.md)), and the page About has both.
+- **Export and import:** one file with the settings of both files ([below](#state)). The commands are `export` and
+  `import` ([Command Line](Command-Line.md)), and the page About has both.
 - **History:** before a save replaces anything, both files as they are on disk go to `history/` as one snapshot, also if
   they were changed outside in the meantime. A snapshot is named after its time in UTC (`YYYYMMDDTHHMMSSZ`, written and
   read with `jiff`), with a counter (`-02`) for more than one in a second. A snapshot equal to the newest one is
@@ -126,7 +126,10 @@ position = "1920,0"
   without their comments. `State::import` replaces both files with such a file like a restore: `[shared]` becomes
   `settings.toml`, `[host]` this machine's overlay. Each part is built again from what loads, so a key the registry
   doesn't know or a value that doesn't fit is left out and reported; a file of another `version`, or one that isn't
-  TOML, is refused and nothing changes.
+  TOML, is refused and nothing changes. A file that isn't such an export is refused (`StateError::NotAnExport`), since
+  an import replaces everything. Before an import or a restore, the app and the CLI list the changes that bring commands
+  first and in full (`Setting::runs_commands`: a setting whose value decides what runs has to say so in the registry).
+  No text setting takes control characters, and only JSON takes line breaks (`Holds`).
 - **Backups:** we never write user files, so we never need to back them up. `history/` covers our own state.
 - **Window state:** `ui.toml` lists the collapsed sections by page id and section id (the English section title in
   lowercase words joined by dashes, `focused-tab-title`), version 1. The Bar page also lists its folded lanes

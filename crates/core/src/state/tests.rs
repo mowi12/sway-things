@@ -1637,6 +1637,25 @@ fn an_export_holds_both_layers_and_an_import_puts_them_back() {
 }
 
 #[test]
+fn an_import_says_which_changes_bring_commands() {
+    let mut state = Fixture::new(None, None).load();
+    let imported = state
+        .import(
+            "version = 1\n[shared.windows.gaps]\ninner = 8\n[shared.shortcuts]\n\
+             bindings = [\"bindsym $mod+Return exec foot\"]\n",
+        )
+        .unwrap();
+    let commands: Vec<&str> = imported
+        .changes
+        .keys
+        .iter()
+        .filter(|key| state.brings_commands(key))
+        .map(|key| key.key)
+        .collect();
+    assert_eq!(commands, ["shortcuts.bindings"]);
+}
+
+#[test]
 fn an_import_leaves_out_what_it_doesnt_know_and_refuses_a_newer_version() {
     let fixture = Fixture::new(None, None);
     let mut state = fixture.load();
@@ -1662,5 +1681,18 @@ fn an_import_leaves_out_what_it_doesnt_know_and_refuses_a_newer_version() {
         state.import("version = 1\nshared = 3\n"),
         Err(StateError::ImportSyntax { .. })
     ));
+    for other in [
+        "",
+        "version = 1\n",
+        "name = \"something else\"\n",
+        "[shared.windows.gaps]\ninner = 2\n",
+        "version = 1\n[windows.gaps]\ninner = 2\n",
+        "version = 1\n[shared.windows.gaps]\ninner = 2\n[package]\nname = \"x\"\n",
+    ] {
+        assert!(
+            matches!(state.import(other), Err(StateError::NotAnExport)),
+            "{other:?}"
+        );
+    }
     assert_eq!(state.get(GAPS, None).cloned(), before);
 }

@@ -615,7 +615,10 @@ fn files_changed_outside_are_only_overwritten_when_asked() {
     assert!(diagnosis.can_fix(true));
 
     let report = setup.fix(false).unwrap();
-    assert!(report.contains(&(ConfigFile::Appearance, Outcome::EditedOutside)));
+    assert!(report.contains(&(
+        ConfigFile::Appearance,
+        Outcome::EditedOutside { waits: false }
+    )));
     assert!(
         fs::read_to_string(&appearance)
             .unwrap()

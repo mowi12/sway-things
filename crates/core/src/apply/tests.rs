@@ -723,7 +723,10 @@ fn files_that_cant_be_written_are_reported() {
     assert!(!persisted.is_complete());
     assert_eq!(
         persisted.problems().collect::<Vec<_>>(),
-        [(ConfigFile::Appearance, &Outcome::EditedOutside)]
+        [(
+            ConfigFile::Appearance,
+            &Outcome::EditedOutside { waits: true }
+        )]
     );
     // After the user agreed.
     let persisted = setup.persist(&[ConfigFile::Appearance]);
@@ -1211,6 +1214,12 @@ const TOUCHPAD_EVENTS: &str = "input.touchpad.events";
 
 /// A laptop's sway: one keyboard, one touchpad and the power button, and every command succeeds.
 fn laptop() -> FakeSway {
+    let replies = laptop_replies();
+    FakeSway::with_version(SWAY, move |kind, _| replies(kind))
+}
+
+/// What the laptop's sway answers to a message of a kind.
+fn laptop_replies() -> impl Fn(u32) -> Vec<u8> + Send + Sync + 'static {
     let inputs = format!(
         r#"[{{"identifier": "{KEYBOARD_DEVICE}", "name": "AT keyboard", "type": "keyboard",
               "libinput": {{"send_events": "enabled"}}}},
@@ -1219,13 +1228,13 @@ fn laptop() -> FakeSway {
             {{"identifier": "0:1:Power_Button", "name": "Power Button", "type": "keyboard",
               "libinput": {{"send_events": "enabled"}}}}]"#
     );
-    FakeSway::with_version(SWAY, move |kind, _| {
+    move |kind| {
         if kind == crate::ipc::wire::GET_INPUTS {
             message(kind, &inputs)
         } else {
             message(kind, r#"[{"success": true}]"#)
         }
-    })
+    }
 }
 
 impl Setup {
@@ -1312,6 +1321,67 @@ fn a_risky_change_is_tried_and_stored_only_when_kept() {
     assert!(setup.applier.save_due().is_some());
     // Keeping sent nothing more.
     assert_eq!(sway.commands().len(), 1);
+}
+
+#[test]
+fn a_change_kept_after_sway_reloaded_waits_for_the_next_reload() {
+    let sway = laptop();
+    let mut setup = Setup::live(&sway, "version = 1\n");
+    setup.try_risky(LAYOUT, None, layouts(&["fr"]), "").unwrap();
+    setup.applier.reloaded();
+    let kept = setup.applier.keep(&setup.access).unwrap();
+    assert_eq!(kept.effect, Effect::AfterReload);
+    assert_eq!(
+        waiting(&setup.applier, crate::live::Until::Reload),
+        [LAYOUT]
+    );
+    block_on(setup.applier.persist(&[], &setup.access)).unwrap();
+    setup.applier.reloaded();
+    assert!(!setup.applier.waiting().any(crate::live::Until::Reload));
+}
+
+#[test]
+fn a_revert_sends_the_rest_if_a_command_fails() {
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicBool, Ordering};
+    let failing = Arc::new(AtomicBool::new(false));
+    let fails = Arc::clone(&failing);
+    let laptop = laptop_replies();
+    let sway = FakeSway::with_version(SWAY, move |kind, payload| {
+        if kind == crate::ipc::wire::RUN_COMMAND
+            && fails.load(Ordering::Relaxed)
+            && payload.contains("xkb_layout")
+        {
+            return message(kind, r#"[{"success": false, "error": "No"}]"#);
+        }
+        laptop(kind)
+    });
+    let mut setup = Setup::live(
+        &sway,
+        "version = 1\n\n[input.keyboard]\nxkb_layout = [\"us\", \"de\"]\nxkb_variant = [\"dvorak\", \"nodeadkeys\"]\n",
+    );
+    setup
+        .try_risky_all(
+            &[
+                (LAYOUT, Some(layouts(&["de", "us"]))),
+                (VARIANT, Some(layouts(&["nodeadkeys", "dvorak"]))),
+            ],
+            "",
+        )
+        .unwrap()
+        .unwrap();
+    failing.store(true, Ordering::Relaxed);
+    let before = sway.commands().len();
+    assert!(matches!(
+        block_on(setup.applier.revert()),
+        Err(ApplyError::Ipc(_))
+    ));
+    let sent = sway.commands().split_off(before);
+    assert!(
+        sent.last()
+            .is_some_and(|last| last.contains("dvorak,nodeadkeys")),
+        "{sent:?}"
+    );
 }
 
 #[test]
@@ -3283,6 +3353,83 @@ fn an_import_waits_behind_the_safety_net_and_a_revert_puts_everything_back() {
             .any(|command| command.contains("xkb_layout"))
     );
     assert_eq!(setup.applier.save_due(), None);
+}
+
+#[test]
+fn an_import_that_waits_is_neither_saved_nor_changed() {
+    let sway = obedient(SWAY);
+    let start = "version = 1\n\n[windows.gaps]\ninner = 8\n";
+    let mut setup = Setup::live(&sway, start);
+    // Not saved yet when the import starts.
+    block_on(
+        setup
+            .applier
+            .set("windows.gaps.outer", None, Value::Integer(5), &setup.access),
+    )
+    .unwrap();
+    block_on(setup.applier.try_import(IMPORTED)).unwrap();
+    assert_eq!(setup.applier.save_due(), None);
+    let refused = |done: Result<(), ApplyError>| {
+        assert!(
+            matches!(done, Err(ApplyError::PendingChange { .. })),
+            "{done:?}"
+        );
+    };
+    refused(block_on(setup.applier.persist(&[], &setup.access)).map(drop));
+    refused(
+        block_on(
+            setup
+                .applier
+                .set(GAPS, None, Value::Integer(3), &setup.access),
+        )
+        .map(drop),
+    );
+    refused(block_on(setup.applier.reset(GAPS, None, &setup.access)).map(drop));
+    // The very setting the import changed isn't taken for another try of the same change.
+    let french = Value::List(vec!["fr".to_owned()]);
+    refused(setup.try_risky(LAYOUT, None, french, "").map(drop));
+    assert_eq!(fs::read_to_string(setup.settings()).unwrap(), start);
+
+    let Effect::Live { commands } = block_on(setup.applier.revert()).unwrap() else {
+        panic!("nothing was sent");
+    };
+    assert!(commands.iter().any(|sent| sent.contains("xkb_layout")));
+    // The change from before the import is still to be saved.
+    assert!(setup.applier.save_due().is_some());
+    setup.persist(&[]);
+    let saved = fs::read_to_string(setup.settings()).unwrap();
+    assert!(
+        saved.contains("inner = 8") && saved.contains("outer = 5") && !saved.contains("\"de\""),
+        "{saved}"
+    );
+}
+
+#[test]
+fn a_save_that_failed_is_due_again_and_later_each_time() {
+    let sway = obedient(SWAY);
+    let mut setup = Setup::live(&sway, "version = 1\n");
+    block_on(
+        setup
+            .applier
+            .set(GAPS, None, Value::Integer(3), &setup.access),
+    )
+    .unwrap();
+    // A file where the folder of the history belongs: the snapshot can't be taken.
+    let history = setup.applier.state().paths().history().to_owned();
+    fs::create_dir_all(history.parent().unwrap()).unwrap();
+    fs::write(&history, "in the way").unwrap();
+    let mut waits = Vec::new();
+    for _ in 0..3 {
+        block_on(setup.applier.persist(&[], &setup.access)).unwrap_err();
+        let due = setup.applier.save_due().expect("a save is due again");
+        waits.push(due.saturating_duration_since(std::time::Instant::now()));
+    }
+    assert!(waits[0] < waits[1] && waits[1] < waits[2], "{waits:?}");
+    fs::remove_file(&history).unwrap();
+    setup.persist(&[]);
+    assert_eq!(setup.applier.save_due(), None);
+    let saved = fs::read_to_string(setup.settings()).unwrap();
+    assert!(saved.contains("inner = 3"), "{saved}");
 }
 
 #[test]

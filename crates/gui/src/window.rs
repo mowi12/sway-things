@@ -3,7 +3,7 @@
 
 //! The main window: the sidebar and the page beside it.
 
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use gtk::glib;
 use gtk::prelude::*;
@@ -33,6 +33,9 @@ use sway_things_ui::message::Kind;
 /// beside its text with the default fonts of Debian and of Arch Linux, which are
 /// wider than most.
 pub const NARROW_WIDTH: i32 = 960;
+
+/// How long the closed window waits for what is still to be saved or reverted.
+const CLOSE_LIMIT: Duration = Duration::from_secs(5);
 
 mod imp {
     use std::cell::{Cell, OnceCell, RefCell};
@@ -84,8 +87,8 @@ mod imp {
         pub countdown: Cell<Option<Countdown>>,
         /// Updates the seconds left while the banner is shown.
         pub safety_tick: RefCell<Option<glib::SourceId>>,
-        /// Set when the window was asked to close while a change waited: it closes once the
-        /// change is reverted.
+        /// Set when the window was asked to close while the model had something left to do: it is
+        /// hidden, and closes once that is done.
         pub closing: Cell<bool>,
         pub reload_button: gtk::Button,
         /// The window of "Show generated config", while it is open.
@@ -484,22 +487,65 @@ impl Window {
             self,
             move |_| window.follow_safety_net()
         ));
-        // A change that waits is reverted before the window closes.
+        // What is on trial is reverted and everything is saved before the window closes.
         self.connect_close_request(|window| {
-            let Some(model) = window.model() else {
+            if window.imp().closing.get() {
+                return glib::Propagation::Stop;
+            }
+            // First: a field that loses the focus and a row that is hidden send what they hold.
+            GtkWindowExt::set_focus(window, None::<&gtk::Widget>);
+            window.set_visible(false);
+            let Some(model) = window.model().filter(|model| !model.is_settled()) else {
                 return glib::Propagation::Proceed;
             };
-            if model.pending_change().is_none() {
-                return glib::Propagation::Proceed;
-            }
             window.imp().closing.set(true);
-            model.revert();
+            model.settle();
+            window.close_when_settled();
             glib::Propagation::Stop
         });
     }
 
-    /// Shows the banner of the safety net while a risky change waits, and closes the window if
-    /// that was asked for once the change is reverted.
+    /// Keeps the window if it is closing: the user started the app again meanwhile.
+    pub fn stay(&self) {
+        self.imp().closing.set(false);
+    }
+
+    /// Closes the hidden window once its model has nothing left to do, or after [`CLOSE_LIMIT`]
+    /// if something hangs.
+    fn close_when_settled(&self) {
+        let until = Instant::now() + CLOSE_LIMIT;
+        glib::timeout_add_local(
+            Duration::from_millis(20),
+            glib::clone!(
+                #[weak(rename_to = window)]
+                self,
+                #[upgrade_or]
+                glib::ControlFlow::Break,
+                move || {
+                    if !window.imp().closing.get() {
+                        return glib::ControlFlow::Break;
+                    }
+                    if let Some(model) = window.model().filter(|model| !model.is_settled()) {
+                        if Instant::now() < until {
+                            // The revert of a new bar, say, leaves something to save.
+                            if !model.is_busy() {
+                                model.settle();
+                            }
+                            return glib::ControlFlow::Continue;
+                        }
+                        glib::g_warning!(
+                            "sway-things",
+                            "closed before everything was saved or reverted"
+                        );
+                    }
+                    window.destroy();
+                    glib::ControlFlow::Break
+                }
+            ),
+        );
+    }
+
+    /// Shows the banner of the safety net while a risky change waits.
     fn follow_safety_net(&self) {
         let imp = self.imp();
         let Some(model) = imp.model.get() else { return };
@@ -508,14 +554,6 @@ impl Window {
             imp.countdown.take();
             if let Some(tick) = imp.safety_tick.take() {
                 tick.remove();
-            }
-            if imp.closing.replace(false) {
-                // After the model has finished the revert that sent this.
-                glib::idle_add_local_once(glib::clone!(
-                    #[weak(rename_to = window)]
-                    self,
-                    move || window.close()
-                ));
             }
             return;
         };

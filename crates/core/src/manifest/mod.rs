@@ -121,6 +121,13 @@ impl Manifest {
         })
     }
 
+    /// Whether `file` was last recorded with `content`.
+    pub fn records(&self, file: &Path, content: &str) -> bool {
+        file.to_str()
+            .and_then(|file| self.files.get(file))
+            .is_some_and(|recorded| *recorded == sha256(content.as_bytes()))
+    }
+
     /// Whether `file` is recorded.
     pub fn contains(&self, file: &Path) -> bool {
         file.to_str()

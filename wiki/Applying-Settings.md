@@ -49,14 +49,15 @@ What only changes how things are stored, such as the name of a wallpaper collect
   installed `sway` reports. The result says so.
 - **`persist`** saves the settings files, generates every file and writes those that changed. The result has the outcome
   per file, so the caller can show sway's errors with the settings behind them and ask before it overwrites a file that
-  was changed outside. The CLI calls it right after the change. The GUI asks the applier when saving is due, 500 ms
-  after the last change, and waits for that with a timer of its main loop. What it reads and writes on the disk runs on
-  the blocking pool, since `fsync` waits as long as the disk is busy ([State](State-and-Generated-Files.md#state)). In
-  order, it saves the settings, prepares what the lines name, has the stateful parts do what comes first
-  (`Sessions::before_write`: the displays are remembered and kanshi's file kept, then the notification daemon's files),
-  then generates and writes, keeps the files of other programs and runs their follow-ups (what each did is in
-  `Persisted::followed`, best effort: a service that isn't there reads its files when it starts), and has the parts
-  follow what was written (`Sessions::after_write`: the bar is set up).
+  was changed outside. After a save that failed, the next one is due again, later each time up to about a minute. The
+  CLI calls it right after the change. The GUI asks the applier when saving is due, 500 ms after the last change, and
+  waits for that with a timer of its main loop. What it reads and writes on the disk runs on the blocking pool, since
+  `fsync` waits as long as the disk is busy ([State](State-and-Generated-Files.md#state)). In order, it saves the
+  settings, prepares what the lines name, has the stateful parts do what comes first (`Sessions::before_write`: the
+  displays are remembered and kanshi's file kept, then the notification daemon's files), then generates and writes,
+  keeps the files of other programs and runs their follow-ups (what each did is in `Persisted::followed`, best effort: a
+  service that isn't there reads its files when it starts), and has the parts follow what was written
+  (`Sessions::after_write`: the bar is set up).
 - **Follow-ups of a change:** `Applier::after_change(keys)` runs what has to follow a change of `keys` in the running
   session, as the participants say (`Participant::follow_ups`): the clipboard history's watcher, the night light's tool
   and swayidle (each unless the user's config starts one) and the timers of the wallpaper collections follow the
@@ -123,7 +124,9 @@ Display mode, disabling an output or input device, changes of the keyboard layou
   variants), so no command in between pairs a layout with a variant it doesn't have; the revert does the same.
 - **`keep`** stores the value like any other change, or for a reset removes it (saved with `persist`); nothing more is
   sent. **`revert`** sends the snapshot; the caller runs it when the user says so and when `Countdown::elapsed` returns.
-  The countdown waits with `async_io`, so it works under the GTK main loop and `block_on` alike.
+  If sway rejects a command of a revert, the rest is sent all the same. If sway reloaded while the change waited, it
+  runs the old value again: a kept one then waits for the next reload like any other (`Until::Reload`). The countdown
+  waits with `async_io`, so it works under the GTK main loop and `block_on` alike.
 - **One at a time:** while a change waits, another risky change is refused until it is kept or reverted.
 - **Only in a session:** without a running sway nothing can be tried and reverted, so `try_risky` refuses.
   `set_risky_unchecked` and `reset_risky_unchecked` (for `sway-things set --yes` and `reset --yes`) send the value if
@@ -162,8 +165,12 @@ Display mode, disabling an output or input device, changes of the keyboard layou
 
 **In the app** (`crates/gui/src/model.rs`, `window.rs`): a change of a risky row goes through `try_risky` instead of
 `set`, and the model keeps the `Pending` change for the rows (they show its value) and the window (the banner). A glib
-timer at the countdown's deadline queues the revert; _Keep_ and _Revert_ queue `keep` and `revert`. Refusals reach the
-row through the `failed` signal. Closing the window while a change waits reverts it, then closes.
+timer at the countdown's deadline queues the revert. _Keep_ and _Revert_ go before everything else that waits
+(`Backlog::decide`). Refusals reach the row through the `failed` signal.
+
+**Closing the window** asks the model one question, `Model::is_settled`: nothing runs or waits, nothing is on trial, and
+everything is saved. If not, the window hides at once, the model reverts what is on trial and saves (`Model::settle`),
+and the window closes when that is done. If something hangs, it closes after five seconds and says so in its log.
 
 **From the CLI**: in an interactive terminal, `sway-things set` and `reset` apply live, ask `Keep? [y/N]` with the same
 countdown, and save only on `y`. Without a TTY it refuses unless `--yes` is given, so scripts and hooks never hang.
@@ -176,11 +183,12 @@ risky settings included, so they go through the safety net as one change (`crate
 two it is. Every changed setting is sent at once, once per directive, risky ones too (`apply_live` with them allowed):
 the countdown is what protects, as for a single risky change, so no lockout check runs. Nothing is saved until _Keep_,
 which leaves the new settings in the state for the next `persist`; that save takes a snapshot of the files it replaces,
-so the restore or import can be undone from the history. _Revert_, the end of the countdown or closing the window puts
-the settings from before back and sends the same settings again from them. Like any risky change it is one at a time,
-and a reload of sway waits for it. Without a session nothing can lock the user out: the settings are stored at once
-(`Tried::Stored`). The banner says _Keep the restored settings?_ or _Keep the imported settings?_; the CLI asks
-`Keep? [y/N]` with the countdown, or keeps them at once with `--yes`.
+so the restore or import can be undone from the history. While it waits, nothing is saved and no other change is taken
+(`ApplyError::PendingChange`): a save would keep it, and a revert would drop the change. _Revert_, the end of the
+countdown or closing the window puts the settings from before back and sends the same settings again from them. Like any
+risky change it is one at a time, and a reload of sway waits for it. Without a session nothing can lock the user out:
+the settings are stored at once (`Tried::Stored`). The banner says _Keep the restored settings?_ or _Keep the imported
+settings?_; the CLI asks `Keep? [y/N]` with the countdown, or keeps them at once with `--yes`.
 
 ### Apply modes
 

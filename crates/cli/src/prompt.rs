@@ -8,6 +8,8 @@ use std::io::{self, BufRead, IsTerminal};
 use std::thread;
 use std::time::Duration;
 
+use async_signal::{Signal, Signals};
+use futures_lite::StreamExt as _;
 use sway_things_core::apply::Countdown;
 use sway_things_core::i18n::{tr, trf};
 use sway_things_core::msg;
@@ -19,18 +21,41 @@ pub trait Prompt {
     /// Whether there is someone to ask. Without, a risky change needs `--yes`.
     fn is_interactive(&self) -> bool;
 
+    /// Prepares for [`Prompt::keep`], called before the change is sent: from here on, ending the
+    /// command (`Ctrl+C`, a closed terminal) answers no instead of leaving the change in effect.
+    fn prepare(&mut self) {}
+
     /// Asks whether to keep the change, until `countdown` elapses. `true` only if the user says
     /// yes in time.
     fn keep(&mut self, countdown: Countdown) -> impl Future<Output = bool>;
 }
 
 /// Asks in the terminal: `Keep? [y/N]` on stderr with the seconds left, the answer from stdin.
-#[derive(Debug, Clone, Copy, Default)]
-pub struct Terminal;
+#[derive(Debug, Default)]
+pub struct Terminal {
+    /// What would end the command, once [`Prompt::prepare`] was called.
+    ends: Option<Signals>,
+}
+
+/// Waits for a signal that would end the command. Never done without `ends`.
+async fn ended(ends: &mut Option<Signals>) {
+    let ended = match ends {
+        Some(ends) => ends.next().await.is_some(),
+        None => false,
+    };
+    if !ended {
+        std::future::pending::<()>().await;
+    }
+}
 
 impl Prompt for Terminal {
     fn is_interactive(&self) -> bool {
         io::stdin().is_terminal() && io::stderr().is_terminal()
+    }
+
+    fn prepare(&mut self) {
+        // Without them the countdown still reverts, as long as the command runs.
+        self.ends = Signals::new([Signal::Int, Signal::Hup, Signal::Term]).ok();
     }
 
     async fn keep(&mut self, countdown: Countdown) -> bool {
@@ -69,15 +94,25 @@ impl Prompt for Terminal {
             } else {
                 fraction
             };
-            let answer = futures_lite::future::or(async { Some(answers.recv().await) }, async {
-                async_io::Timer::after(tick).await;
-                None
-            })
-            .await;
+            let waited = futures_lite::future::or(
+                async { Some(answers.recv().await.unwrap_or(None)) },
+                async {
+                    async_io::Timer::after(tick).await;
+                    None
+                },
+            );
+            let stopped = async {
+                ended(&mut self.ends).await;
+                Some(None)
+            };
+            let answer = futures_lite::future::or(stopped, waited).await;
             match answer {
-                Some(Ok(Some(line))) => return is_yes(&line),
-                // End of input: no.
-                Some(_) => return false,
+                Some(Some(line)) => return is_yes(&line),
+                // End of input, or the command is to end: no.
+                Some(None) => {
+                    writeln!(stderr);
+                    return false;
+                }
                 None => {}
             }
         }
@@ -97,7 +132,23 @@ pub(crate) fn is_yes(line: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::is_yes;
+    use std::process::Command;
+
+    use super::{Prompt as _, Terminal, ended, is_yes};
+
+    #[test]
+    fn a_signal_that_ends_the_command_answers_no() {
+        let mut terminal = Terminal::default();
+        terminal.prepare();
+        // Before the question is asked: it isn't lost.
+        for signal in ["INT", "HUP", "TERM"] {
+            let sent = Command::new("kill")
+                .args(["-s", signal, &std::process::id().to_string()])
+                .status();
+            assert!(sent.is_ok_and(|status| status.success()));
+            async_io::block_on(ended(&mut terminal.ends));
+        }
+    }
 
     #[test]
     fn only_yes_keeps_the_change() {

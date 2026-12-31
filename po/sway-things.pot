@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-30 11:05+0100\n"
+"POT-Creation-Date: 2026-12-31 13:27+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -60,6 +60,14 @@ msgstr ""
 
 #: crates/cli/src/backup.rs
 msgid "The settings are replaced. They are reverted unless you keep them."
+msgstr ""
+
+#: crates/cli/src/backup.rs crates/gui/src/widgets/page_view/backup.rs
+msgid "These run commands:"
+msgstr ""
+
+#: crates/cli/src/backup.rs crates/gui/src/widgets/page_view/backup.rs
+msgid "The other changes:"
 msgstr ""
 
 #: crates/cli/src/backup.rs
@@ -218,8 +226,8 @@ msgstr ""
 
 #: crates/cli/src/change.rs
 msgid ""
-"The settings are saved. Run the command again with --overwrite to replace "
-"the file."
+"The settings are saved. To replace the file, run sway-things doctor --fix --"
+"overwrite."
 msgstr ""
 
 #: crates/cli/src/change.rs
@@ -10453,6 +10461,10 @@ msgid "must be one of: {choices}"
 msgstr ""
 
 #: crates/core/src/registry/value.rs
+msgid "can't have line breaks or control characters"
+msgstr ""
+
+#: crates/core/src/registry/value.rs
 msgid "must be a mode like 2560x1440 or 2560x1440@59.951Hz, or empty"
 msgstr ""
 
@@ -11716,6 +11728,12 @@ msgstr ""
 #: crates/core/src/state/mod.rs
 #, rust-format
 msgid "the file isn't a settings file: {error}"
+msgstr ""
+
+#: crates/core/src/state/mod.rs
+msgid ""
+"the file isn't an export of Sway Things. A copy of settings.toml goes to the "
+"folder of the settings instead."
 msgstr ""
 
 #: crates/core/src/state/mod.rs

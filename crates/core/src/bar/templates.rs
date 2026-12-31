@@ -25,7 +25,7 @@ use std::path::{Path, PathBuf};
 use serde_json::{Map, Value};
 
 use super::{BarError, WaybarFiles};
-use crate::command::PANEL_LINE;
+use crate::command::{IdleAction, PANEL_LINE};
 use crate::i18n::Msg;
 use crate::msg;
 use crate::notifications::Daemon;
@@ -238,7 +238,7 @@ pub const TEMPLATES: &[Template] = &[
         script: None,
         menu: Some(("power-menu.xml", include_str!("templates/power-menu.xml"))),
         module: r#"{"format": "⏻", "tooltip-format": "Power", "menu": "on-click",
-            "menu-file": "$MENU", "menu-actions": {"lock": "loginctl lock-session",
+            "menu-file": "$MENU", "menu-actions": {"lock": "$LOCK",
             "suspend": "systemctl suspend", "log-out": "swaymsg exit",
             "restart": "systemctl reboot", "shut-down": "systemctl poweroff"}}"#,
         name: None,
@@ -475,6 +475,8 @@ impl Template {
             text.replace("$SCRIPT", script)
                 .replace("$MENU", &menu)
                 .replace("$PANEL", PANEL_LINE)
+                // The lock itself: `loginctl lock-session` only asks for one.
+                .replace("$LOCK", &IdleAction::Lock.line())
                 .replace("$MAIN", main)
                 .replace("$OTHER", other)
         };
@@ -489,6 +491,13 @@ impl Template {
                     Value::Array(items) => {
                         for item in items {
                             if let Value::String(text) = item {
+                                *text = fill(text, "");
+                            }
+                        }
+                    }
+                    Value::Object(entries) => {
+                        for entry in entries.values_mut() {
+                            if let Value::String(text) = entry {
                                 *text = fill(text, "");
                             }
                         }
@@ -956,6 +965,7 @@ mod tests {
         ids.sort_unstable();
         assert_eq!(ids, entries);
         // Words only: nothing for a shell to read.
+        assert_eq!(actions["lock"], IdleAction::Lock.line());
         for command in actions.values() {
             let command = command.as_str().unwrap();
             assert!(
@@ -964,6 +974,21 @@ mod tests {
                     .all(|char| char.is_ascii_lowercase() || " -".contains(char)),
                 "{command}"
             );
+        }
+    }
+
+    #[test]
+    fn no_template_only_asks_for_a_lock() {
+        // logind's lock is a signal: without a program that listens, the screen stays open.
+        for template in TEMPLATES {
+            let texts = [Some(template.module), template.script.map(|(_, text)| text)];
+            for text in texts
+                .into_iter()
+                .flatten()
+                .chain(template.parts.iter().map(|part| part.1))
+            {
+                assert!(!text.contains("lock-session"), "{}", template.id);
+            }
         }
     }
 

@@ -34,6 +34,20 @@ impl Backlog {
         self.waiting.push_back(op);
     }
 
+    /// Adds what the user decided about the change that waits, [`Op::Keep`] or [`Op::Revert`],
+    /// before everything else: the safety net doesn't stand in line. The first decision counts.
+    /// A revert also drops the tries that wait, which the user no longer wants.
+    pub(super) fn decide(&mut self, op: Op) {
+        let decided = |op: &Op| matches!(op, Op::Keep | Op::Revert);
+        if self.waiting.iter().chain(&self.running).any(decided) {
+            return;
+        }
+        if op == Op::Revert {
+            self.drop_waiting(|waiting| matches!(waiting, Op::TryRiskyAll { .. }));
+        }
+        self.waiting.push_front(op);
+    }
+
     /// Adds the change `op`, an [`Op::Set`]. It takes the place of a change of the same setting
     /// that waits, if only changes of other settings stand behind that one: a reset in between
     /// would take the new value away again.
@@ -197,6 +211,28 @@ mod tests {
         backlog.change(set(GAPS, 1));
         backlog.add(reset(GAPS));
         assert_eq!(all(backlog), [reset(GAPS), set(GAPS, 1), reset(GAPS)]);
+    }
+
+    #[test]
+    fn a_revert_goes_before_everything_that_waits() {
+        let mut backlog = Backlog::default();
+        backlog.add(Op::Persist);
+        backlog.next();
+        backlog.change(set(GAPS, 1));
+        backlog.add(Op::TryRiskyAll {
+            device: None,
+            changes: Vec::new(),
+        });
+        backlog.decide(Op::Revert);
+        assert_eq!(all(backlog), [Op::Revert, set(GAPS, 1)]);
+    }
+
+    #[test]
+    fn the_first_decision_counts() {
+        let mut backlog = Backlog::default();
+        backlog.decide(Op::Keep);
+        backlog.decide(Op::Revert);
+        assert_eq!(all(backlog), [Op::Keep]);
     }
 
     #[test]

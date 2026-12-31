@@ -60,14 +60,16 @@ with what the app reads.
 - **Missing programs:** `set` stores a setting whose program isn't installed and warns that it does nothing without it,
   with the command that installs it; `get` says _Requires swaylock_.
 - **Risky settings:** in a terminal (stdin and stderr), `set` and `reset` try the value, ask `Keep? [y/N]` on stderr
-  with the seconds left and keep it only on `y`; anything else, the end of input or the timeout reverts it. Without a
-  terminal they refuse unless `--yes` is given ([safety net](Applying-Settings.md#risky-settings-safety-net)).
+  with the seconds left and keep it only on `y`; anything else, the end of input, `Ctrl+C`, a closed terminal or the
+  timeout reverts it. Without a terminal they refuse unless `--yes` is given
+  ([safety net](Applying-Settings.md#risky-settings-safety-net)).
 - **Read-only:** while the [include line](Reading-Sway.md#include-detection) is missing, `set` and `reset` print the
   explanation with the line to add and change nothing; `get`, `show-generated` and `doctor` work, and `doctor --fix`
   writes nothing.
-- **Writing:** a generated file that was changed outside is left alone and reported; the settings are saved, and the
-  same command with `--overwrite` replaces the file. When sway rejects a generated file, each rejected line is shown
-  with the settings it comes from. Problems in the settings files are warnings on stderr.
+- **Writing:** a generated file that was changed outside is left alone and reported. The settings are saved, what
+  follows the change in the session runs, and `doctor --fix --overwrite` replaces the file. If nothing of the change
+  belongs in that file, it is only a warning. When sway rejects a generated file, each rejected line is shown with the
+  settings it comes from. Problems in the settings files are warnings on stderr.
 - **Output that can't be written:** a command runs to its end whatever happens to its output; each stream keeps its
   first write error (`Stream`). A closed pipe (`sway-things get | head`) ends with the command's own exit code and no
   message; any other error on stdout (a full disk) is said on stderr and exits with 1.
@@ -283,8 +285,8 @@ one it started once the user's own waybar is back or the backend is no longer wa
 it finds the bar config sway made at the reload. Like `hook gsettings` it runs in a session with the settings loaded
 (`hook.rs`, `hook_waybar`). `sway-things -b <id>` (hidden from the help) is what sway runs as a bar of the user's that
 Sway Things took over (`bar <id> swaybar_command sway-things` in `75-bar.conf`): it becomes `waybar -c … -s …` with the
-files of Sway Things (`bar::takeover::become_bar`, which `run_bar` calls), or `swaybar -b <id>` if waybar can't be run,
-so the user keeps a bar.
+files of Sway Things (`bar::takeover::become_bar`, which `run_bar` calls) after it ended one Sway Things had started
+before, or `swaybar -b <id>` if waybar can't be run, so the user keeps a bar.
 
 The names of the hooks, and the switches of `hook quick`, are spelled out once, in `core::command::{Hook, QuickSwitch}`:
 the core builds every line that runs a hook from them (`command::hook` and `hook_at_start` for sway's `exec` lines,

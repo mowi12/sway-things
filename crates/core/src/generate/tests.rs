@@ -582,7 +582,7 @@ fn a_file_changed_outside_is_only_replaced_when_asked_to() {
     fs::write(&input, format!("{HEADER}input * tap enabled\n")).unwrap();
 
     let outcomes = written.write(&FakeValidator::default(), &[]);
-    assert_eq!(outcomes[0], Outcome::EditedOutside);
+    assert_eq!(outcomes[0], Outcome::EditedOutside { waits: false });
     assert_eq!(outcomes[1..], [const { Outcome::Unchanged }; 8]);
     assert!(
         fs::read_to_string(&input)
@@ -592,7 +592,7 @@ fn a_file_changed_outside_is_only_replaced_when_asked_to() {
 
     // The user agreed to replace this file; that says nothing about the others.
     let outcomes = written.write(&FakeValidator::default(), &[ConfigFile::Behavior]);
-    assert_eq!(outcomes[0], Outcome::EditedOutside);
+    assert_eq!(outcomes[0], Outcome::EditedOutside { waits: false });
     let outcomes = written.write(&FakeValidator::default(), &[ConfigFile::Input]);
     assert_eq!(outcomes[0], Outcome::Written);
     assert_eq!(fs::read_to_string(&input).unwrap(), written.files[0].text());
@@ -620,7 +620,7 @@ fn files_from_another_machine_are_adopted_and_foreign_files_are_never_written() 
         [
             Outcome::Unchanged,
             Outcome::Written,
-            Outcome::EditedOutside,
+            Outcome::EditedOutside { waits: true },
             Outcome::Foreign,
             Outcome::Written,
             Outcome::Written,
@@ -749,7 +749,7 @@ fn problems_with_generated_files_read_well() {
     assert_eq!(Outcome::Written.problem(ConfigFile::Input), None);
     assert_eq!(Outcome::Unchanged.problem(ConfigFile::Input), None);
     assert_eq!(
-        Outcome::EditedOutside
+        Outcome::EditedOutside { waits: true }
             .problem(ConfigFile::Appearance)
             .map(|text| text.english())
             .as_deref(),
@@ -996,6 +996,15 @@ fn what_sway_says_without_naming_a_line_is_an_error_only_if_it_fails() {
         block_on(super::SwayValidator::with_program(program).validate(Path::new("/dev/null")))
             .unwrap()
     };
+    // One that hangs is ended.
+    let dir = tempfile::tempdir().unwrap();
+    let hangs = dir.path().join("sway");
+    fs::write(&hangs, "#!/bin/sh\nexec sleep 60\n").unwrap();
+    fs::set_permissions(&hangs, std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
+    let mut slow = super::SwayValidator::with_program(&hangs);
+    slow.timeout = std::time::Duration::from_millis(50);
+    let error = block_on(slow.validate(Path::new("/dev/null"))).unwrap_err();
+    assert_eq!(error.kind(), std::io::ErrorKind::TimedOut);
     // Both take any argument and print nothing.
     assert_eq!(validate("true"), []);
     assert_eq!(

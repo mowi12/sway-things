@@ -122,7 +122,10 @@ impl FollowUp {
                     Some(_) if schedule::darkman_runs().await => None,
                     schedule => schedule,
                 };
-                Done::Style(schedule::follow(schedule.as_ref(), &crate::systemd::program()).await)
+                let now = schedule::clock();
+                Done::Style(
+                    schedule::follow(schedule.as_ref(), &crate::systemd::program(), &now).await,
+                )
             }
             Self::SyncIdle { settings, external } => Done::Idle {
                 result: blocking::unblock(move || idle::sync_with(|| settings, external)).await,

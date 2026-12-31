@@ -33,7 +33,7 @@ pub(crate) const USERS: &str = "gaps inner 6\nfocus_follows_mouse no\n";
 
 /// A model on settings files in a temporary directory, which goes away with it.
 pub(crate) struct Fixture {
-    pub(crate) _dir: tempfile::TempDir,
+    pub(crate) dir: tempfile::TempDir,
     pub(crate) model: Model,
     /// Where the collapsed sections are saved.
     pub(crate) ui: PathBuf,
@@ -57,6 +57,11 @@ impl Fixture {
             text.push_str(&self.include_line());
         }
         self.status_of(&text)
+    }
+
+    /// The settings file.
+    pub(crate) fn settings(&self) -> std::path::PathBuf {
+        self.dir.path().join("config/settings.toml")
     }
 
     /// The include status of a sway config with `text`.
@@ -134,6 +139,29 @@ pub(crate) fn fixture_with_gsettings(
     ui: Option<&str>,
     gsettings: Option<Box<dyn GSettingsStore>>,
 ) -> Result<Fixture, String> {
+    let (mut fixture, applier, status) =
+        unstarted(compositor, stored, users, include, sway, ui, gsettings)?;
+    fixture.model = Model::with_applier(applier, status);
+    Ok(fixture)
+}
+
+/// A model like [`fixture`] with the include line that saves by itself, as the app's does.
+pub(crate) fn autosaving_fixture(stored: &str) -> Result<Fixture, String> {
+    let (mut fixture, applier, status) = unstarted(SWAY, stored, USERS, true, None, None, None)?;
+    fixture.model = Model::with_autosave(applier, status);
+    Ok(fixture)
+}
+
+/// The parts of a [`fixture_with_gsettings`], whose model isn't made yet.
+fn unstarted(
+    compositor: Compositor,
+    stored: &str,
+    users: &str,
+    include: bool,
+    sway: Option<&FakeSway>,
+    ui: Option<&str>,
+    gsettings: Option<Box<dyn GSettingsStore>>,
+) -> Result<(Fixture, Applier, IncludeStatus), String> {
     let dir = tempfile::tempdir().map_err(|error| error.to_string())?;
     let config = dir.path().join("config");
     std::fs::create_dir_all(&config).map_err(|error| error.to_string())?;
@@ -148,12 +176,12 @@ pub(crate) fn fixture_with_gsettings(
     let state = State::load(Registry::builtin(), paths);
     let generated = dir.path().join("sway/sway-things");
     let locations = Locations::new(&generated, &dir.path().join("state"));
-    let mut fixture = Fixture {
+    let fixture = Fixture {
         model: Model::default(),
         ui: dir.path().join("state/ui.toml"),
         main: dir.path().join("sway/config"),
         locations: locations.clone(),
-        _dir: dir,
+        dir,
     };
     let status = fixture.status(users, include);
     // `true` accepts every file, so a reload of sway saves without running sway.
@@ -165,8 +193,7 @@ pub(crate) fn fixture_with_gsettings(
     if let Some(gsettings) = gsettings {
         applier.set_gsettings(gsettings);
     }
-    fixture.model = Model::with_applier(applier, status);
-    Ok(fixture)
+    Ok((fixture, applier, status))
 }
 
 /// Switches GTK between its light and dark style, as the desktop's preference would.

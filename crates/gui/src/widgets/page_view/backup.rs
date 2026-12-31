@@ -34,7 +34,7 @@ const RESTORE_QUESTION: Msg = msg!("Restore the settings of {time}?");
 /// Its button that restores.
 const RESTORE: Msg = msg!("Restore");
 
-/// The most changes a question lists before "and N more".
+/// The most changes that run no commands a question lists before "and N more".
 const LISTED: usize = 12;
 
 /// The "Backup & Restore" section, after "Generated config".
@@ -249,6 +249,7 @@ fn entry_row(
         }
         Some(differences) => differences.iter().map(difference_line).collect(),
     };
+    let changes: Vec<Change> = entry.differences.iter().flatten().map(Change::of).collect();
     for line in &lines {
         details.append(&crate::widgets::text::styled(line, &[style::DIM]));
     }
@@ -287,7 +288,7 @@ fn entry_row(
             ask(
                 &window,
                 &question,
-                &changes_detail(&lines, &keys),
+                &changes_detail(&changes, &keys),
                 tr(RESTORE),
                 {
                     let model = model.clone();
@@ -313,7 +314,7 @@ fn difference_line(difference: &Difference) -> String {
         value.as_ref().map_or_else(
             // TRANSLATORS: In what a restore or an import changes: no value is stored.
             || tr(msg!("not set")).to_owned(),
-            ToString::to_string,
+            Value::shown,
         )
     };
     trf(
@@ -338,12 +339,43 @@ fn setting_name(key: &ChangedKey) -> String {
     }
 }
 
-/// The detail of a question about replacing the settings: the changes in `lines` (shortened),
-/// the risky settings among `keys`, and that the safety net asks to keep them.
-fn changes_detail(lines: &[String], keys: &[ChangedKey]) -> String {
-    let mut detail: Vec<String> = lines.iter().take(LISTED).cloned().collect();
-    if lines.len() > LISTED {
-        let more = lines.len() - LISTED;
+/// A line of the question whether to replace the settings.
+struct Change {
+    line: String,
+    /// Whether it brings commands, which are never left out of the list.
+    commands: bool,
+}
+
+impl Change {
+    fn of(difference: &Difference) -> Self {
+        let runs = Registry::builtin()
+            .get(difference.key.key)
+            .is_some_and(sway_things_core::registry::Setting::runs_commands);
+        Self {
+            line: difference_line(difference),
+            commands: runs && difference.then.is_some(),
+        }
+    }
+}
+
+/// The detail of a question about replacing the settings: the `changes`, first and in full those
+/// that run commands and then the others (shortened), the risky settings among `keys`, and that
+/// the safety net asks to keep them.
+fn changes_detail(changes: &[Change], keys: &[ChangedKey]) -> String {
+    let (commands, others): (Vec<&Change>, Vec<&Change>) =
+        changes.iter().partition(|change| change.commands);
+    let mut detail = Vec::new();
+    if !commands.is_empty() {
+        detail.push(tr(msg!("These run commands:")).to_owned());
+        detail.extend(commands.iter().map(|change| change.line.clone()));
+        if !others.is_empty() {
+            detail.push(String::new());
+            detail.push(tr(msg!("The other changes:")).to_owned());
+        }
+    }
+    detail.extend(others.iter().take(LISTED).map(|change| change.line.clone()));
+    if others.len() > LISTED {
+        let more = others.len() - LISTED;
         detail.push(ntrf(
             msg_plural!("and {count} more", "and {count} more"),
             more,
@@ -492,10 +524,10 @@ fn confirm_import(window: &gtk::Window, model: &Model, text: String) {
         }
     };
     let keys = imported.changes.keys;
-    let lines: Vec<String> = keys
+    let changes: Vec<Change> = keys
         .iter()
         .map(|key| {
-            difference_line(&Difference {
+            Change::of(&Difference {
                 key: key.clone(),
                 now: before.get(key.key, key.device.as_deref()).cloned(),
                 then: preview.get(key.key, key.device.as_deref()).cloned(),
@@ -505,7 +537,7 @@ fn confirm_import(window: &gtk::Window, model: &Model, text: String) {
     let mut detail = if keys.is_empty() {
         tr(msg!("The file holds the settings you have now")).to_owned()
     } else {
-        changes_detail(&lines, &keys)
+        changes_detail(&changes, &keys)
     };
     if !imported.ignored.is_empty() {
         let ignored: Vec<String> = imported

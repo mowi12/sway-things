@@ -24,6 +24,7 @@ anstream.workspace = true
 anstyle.workspace = true
 async-channel.workspace = true
 async-io.workspace = true
+async-signal.workspace = true
 clap.workspace = true
 colorchoice-clap.workspace = true
 futures-lite.workspace = true

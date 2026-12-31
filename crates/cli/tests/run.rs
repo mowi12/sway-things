@@ -138,6 +138,7 @@ impl Setup {
                 applier,
                 status,
                 helpers: None,
+                saved: false,
             },
         }
     }
@@ -697,9 +698,16 @@ fn files_that_werent_written_are_reported() {
     );
     let file = setup.path("config/sway/sway-things/30-appearance.conf");
     fs::write(&file, "gaps inner 1\n").unwrap();
+    // A change that doesn't belong in it works, with a warning.
+    let ran = setup.run(&["set", "input.touchpad.tap", "true"]);
+    assert_eq!(ran.exit, Exit::Ok, "{ran:?}");
+    assert!(ran.err.contains("30-appearance.conf"), "{}", ran.err);
+    setup.session.saved = false;
     let ran = setup.run(&["set", "windows.gaps.inner", "9"]);
+    // What follows the change runs all the same.
+    assert!(setup.session.saved);
     assert_eq!(ran.exit, Exit::Refused, "{ran:?}");
-    assert!(ran.err.contains("--overwrite"), "{}", ran.err);
+    assert!(ran.err.contains("doctor --fix --overwrite"), "{}", ran.err);
     assert!(setup.settings().contains("inner = 9"));
     assert_eq!(fs::read_to_string(&file).unwrap(), "gaps inner 1\n");
     let ran = setup.run(&["set", "windows.gaps.inner", "9", "--overwrite"]);
@@ -1640,13 +1648,20 @@ fn export_import_and_history_replace_the_settings_and_can_be_undone() {
     assert!(fs::read_to_string(&file).unwrap().contains("inner = 8"));
 
     // An import that isn't kept changes nothing.
-    fs::write(&file, "version = 1\n\n[shared.windows.gaps]\ninner = 2\n").unwrap();
+    let export = "version = 1\n\n[shared.windows.gaps]\ninner = 2\n\"zz\\u001b[8m\" = 1\n";
+    fs::write(&file, export).unwrap();
     let mut no = Answer::new(true, false);
     let refused = setup.run_with(&["import", file.to_str().unwrap()], &mut no);
     assert_eq!(refused.exit, Exit::Refused, "{refused:?}");
     assert!(
         refused.err.contains("windows.gaps.inner: 8 → 2"),
         "{}",
+        refused.err
+    );
+    // The name of a setting it doesn't know can't hide what follows in the terminal.
+    assert!(
+        refused.err.contains("zz\\u{1b}[8m") && !refused.err.contains('\u{1b}'),
+        "{:?}",
         refused.err
     );
     assert_eq!(no.asked, 1);

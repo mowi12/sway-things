@@ -588,6 +588,9 @@ pub struct Session<V> {
     pub status: IncludeStatus,
     /// Which programs are installed, for the commands that say what a setting lacks.
     pub helpers: Option<helpers::Look>,
+    /// Whether the command saved the settings. What follows them then runs also if a generated
+    /// file couldn't be written.
+    pub saved: bool,
 }
 
 /// Whether to color what goes to `stream`: `--color`, `NO_COLOR`, `CLICOLOR`, `CLICOLOR_FORCE`
@@ -635,8 +638,9 @@ async fn for_user(command: &Command, out: &mut Stream<'_>, err: &mut Stream<'_>)
         applier,
         status,
         helpers,
+        saved: false,
     };
-    run_in(command, &mut session, &mut Terminal, out, err).await
+    run_in(command, &mut session, &mut Terminal::default(), out, err).await
 }
 
 /// After a command that changed `keys` and ended with `exit`: what follows the change in the
@@ -648,7 +652,7 @@ async fn after_change<V: Validate>(
     exit: Exit,
     io: &mut Io<'_, '_, '_>,
 ) -> Exit {
-    if exit != Exit::Ok {
+    if exit != Exit::Ok && !session.saved {
         return exit;
     }
     for done in session.applier.after_change(keys).await {
@@ -1074,12 +1078,12 @@ impl Io<'_, '_, '_> {
     }
 
     fn note(&mut self, text: impl fmt::Display) {
-        writeln!(self.err, "{text}");
+        writeln!(self.err, "{}", plain(&text));
     }
 
     fn warn(&mut self, text: impl fmt::Display) {
         // TRANSLATORS: A warning on the command line.
-        let line = trf(msg!("warning: {message}"), &[("message", &text)]);
+        let line = trf(msg!("warning: {message}"), &[("message", &plain(&text))]);
         writeln!(self.err, "{line}");
     }
 
@@ -1092,7 +1096,21 @@ impl Io<'_, '_, '_> {
 /// An error message on the command line: `error: ` and `text`.
 fn error_line(text: &dyn fmt::Display) -> String {
     // TRANSLATORS: An error on the command line.
-    trf(msg!("error: {message}"), &[("message", text)])
+    trf(msg!("error: {message}"), &[("message", &plain(text))])
+}
+
+/// `text` for the terminal: what a file or a device put into it can't move the cursor, hide what
+/// follows or change colors. Line breaks and tabs stay.
+fn plain(text: &dyn fmt::Display) -> String {
+    let mut plain = String::new();
+    for char in text.to_string().chars() {
+        if char.is_control() && !matches!(char, '\n' | '\t') {
+            plain.extend(char.escape_default());
+        } else {
+            plain.push(char);
+        }
+    }
+    plain
 }
 
 #[cfg(test)]

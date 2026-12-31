@@ -12,7 +12,7 @@
 pub mod gesture_item;
 pub mod item;
 
-use super::{Apply, Choice, Page, Setting, Value, ValueError, When};
+use super::{Apply, Choice, Holds, Page, Setting, Value, ValueError, When};
 use crate::msg;
 use crate::sway_config::bindings::Modifiers;
 
@@ -121,6 +121,7 @@ pub fn check_gesture(text: &str) -> Result<(), ValueError> {
 /// The setting of the gestures.
 fn gestures() -> Setting {
     Setting::list(GESTURES, Page::KeyboardShortcuts, &[])
+        .holds(Holds::Commands)
         .section(msg!("Touchpad Gestures"))
         .title(msg!("Touchpad gestures"))
         .subtitle(msg!(
@@ -142,6 +143,7 @@ fn gestures() -> Setting {
 pub(super) fn settings() -> Vec<Setting> {
     vec![
         Setting::list(BINDINGS, Page::KeyboardShortcuts, &[])
+            .holds(Holds::Commands)
             .section(msg!("Shortcuts"))
             .title(msg!("Shortcuts"))
             .subtitle(msg!(

@@ -23,6 +23,14 @@ pub(crate) fn check_safety_net() -> Vec<(String, Outcome)> {
             check_quit_reverts(),
         ),
         (
+            "saving: a change is saved by itself".to_owned(),
+            check_saves_by_itself(),
+        ),
+        (
+            "saving: closing right after a change saves it".to_owned(),
+            check_close_saves(),
+        ),
+        (
             "safety net: only one way back at a time".to_owned(),
             check_one_way_back(),
         ),
@@ -179,7 +187,9 @@ pub(crate) fn check_close_reverts() -> Outcome {
     let sway = laptop();
     let (fixture, window, _) = tried(&sway, STORED)?;
     window.close();
-    let closed = run_until(Duration::from_secs(5), || !window.is_visible());
+    let closed = run_until(Duration::from_secs(5), || {
+        !window.is_visible() && fixture.model.is_settled()
+    });
     ensure(closed, "the window didn't close within 5 s")?;
     ensure(
         fixture.model.pending_change().is_none(),
@@ -214,7 +224,7 @@ pub(crate) fn check_quit_reverts() -> Outcome {
     let (fixture, window, _) = tried(&sway, STORED)?;
     window.set_application(Some(&app));
     app.activate_action("quit", None);
-    let closed = run_until(Duration::from_secs(5), || !window.is_visible());
+    let closed = run_until(Duration::from_secs(5), || app.windows().is_empty());
     ensure(closed, "the window didn't close within 5 s")?;
     ensure(
         fixture.model.pending_change().is_none(),
@@ -228,6 +238,47 @@ pub(crate) fn check_quit_reverts() -> Outcome {
     )?;
     ensure(app.windows().is_empty(), "a window of the app stays open")?;
     Ok(())
+}
+
+/// Whether the settings file of `fixture` holds `inner` as the inner gaps.
+fn saved_gaps(fixture: &Fixture, inner: i64) -> bool {
+    std::fs::read_to_string(fixture.settings())
+        .is_ok_and(|text| text.contains(&format!("inner = {inner}")))
+}
+
+/// With the automatic save, as in the app: a change reaches the file a moment later.
+pub(crate) fn check_saves_by_itself() -> Outcome {
+    let fixture = autosaving_fixture("version = 1\n")?;
+    let model = &fixture.model;
+    model.set("windows.gaps.inner", None, Value::Integer(7));
+    ensure(!model.is_settled(), "nothing is left to save")?;
+    let settled = run_until(Duration::from_secs(5), || model.is_settled());
+    ensure(
+        settled && saved_gaps(&fixture, 7),
+        "the change wasn't saved within 5 s",
+    )
+}
+
+/// Closing the window right after a change, also during a save, saves it first.
+pub(crate) fn check_close_saves() -> Outcome {
+    let fixture = autosaving_fixture("version = 1\n")?;
+    let model = &fixture.model;
+    let window = open(&fixture, Page::Windows)?;
+    model.set("windows.gaps.inner", None, Value::Integer(7));
+    // The first save runs when the next change comes and the window closes.
+    run_until(Duration::from_secs(5), || {
+        model.is_settled() || saved_gaps(&fixture, 7)
+    });
+    model.set("windows.gaps.inner", None, Value::Integer(9));
+    window.close();
+    ensure(!window.is_visible(), "the window still shows")?;
+    // Asked again meanwhile, it doesn't close early.
+    window.close();
+    let closed = run_until(Duration::from_secs(5), || model.is_settled());
+    ensure(
+        closed && saved_gaps(&fixture, 9),
+        "the change wasn't saved before closing",
+    )
 }
 
 /// While a risky change waits, nothing else offers to undo something: a note goes, and what

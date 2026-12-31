@@ -324,13 +324,15 @@ pub(super) async fn hook_style<V: Validate>(session: &Session<V>, io: &mut Io<'_
         wanted = None;
     }
     let mut exit = Exit::Ok;
+    // One moment for both, so a turn between them isn't missed.
+    let now = schedule::clock();
     if let Some(schedule) = &wanted {
-        for error in schedule.write(session.applier.gsettings_store()) {
+        for error in schedule.write(session.applier.gsettings_store(), &now) {
             io.error(error.text().translated());
             exit = Exit::Failure;
         }
     }
-    if let Err(error) = schedule::follow(wanted.as_ref(), &program).await {
+    if let Err(error) = schedule::follow(wanted.as_ref(), &program, &now).await {
         io.error(error.translated());
         exit = Exit::Failure;
     }

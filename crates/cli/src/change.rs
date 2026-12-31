@@ -4,7 +4,11 @@
 //! The commands that read and change settings: `get`, `set`, `reset` and `show-generated`,
 //! with the safety net for risky settings and the saving afterwards.
 
-use sway_things_core::apply::{Applied, ApplyError, Effect, InEffect, Trial, Tried, in_effect};
+use std::cell::Cell;
+
+use sway_things_core::apply::{
+    Applied, ApplyError, Countdown, Effect, InEffect, Trial, Tried, in_effect,
+};
 use sway_things_core::command::input::InputSelector;
 use sway_things_core::command::output::OutputSelector;
 use sway_things_core::conflict::{Known, SessionOutputs};
@@ -12,6 +16,7 @@ use sway_things_core::generate::{Outcome, Validate};
 use sway_things_core::helpers::Lack;
 use sway_things_core::i18n::{Text, tr, trf};
 use sway_things_core::include::WriteAccess;
+use sway_things_core::live::ReloadWatch;
 use sway_things_core::msg;
 use sway_things_core::paths::Layer;
 use sway_things_core::registry::{Apply, ConfigFile, DeviceError, Setting, Value};
@@ -260,6 +265,7 @@ pub(super) async fn try_risky<V: Validate>(
     prompt: &mut impl Prompt,
     io: &mut Io<'_, '_, '_>,
 ) -> Result<Result<Applied, ApplyError>, Exit> {
+    prompt.prepare();
     let tried = session
         .applier
         .try_risky(
@@ -304,7 +310,7 @@ pub(super) async fn keep_or_revert<V: Validate>(
             ],
         ));
     }
-    if prompt.keep(trial.countdown).await {
+    if is_kept(session, prompt, trial.countdown).await {
         return Ok(session.applier.keep(access));
     }
     match session.applier.revert().await {
@@ -321,6 +327,33 @@ pub(super) async fn keep_or_revert<V: Validate>(
         }
     }
     Err(Exit::Refused)
+}
+
+/// Asks with `prompt` whether to keep the change that waits. A reload of sway meanwhile takes the
+/// change out of the session, so the applier learns of it.
+pub(super) async fn is_kept<V: Validate>(
+    session: &mut Session<V>,
+    prompt: &mut impl Prompt,
+    countdown: Countdown,
+) -> bool {
+    let socket = session.applier.socket();
+    let reloaded = Cell::new(false);
+    let follow = async {
+        // Without the events, a value that is kept is taken to be live, as before.
+        if let Some(socket) = socket
+            && let Ok(mut reloads) = ReloadWatch::connect(socket).await
+        {
+            while let Some(reload) = reloads.next().await {
+                reloaded.set(reloaded.get() || reload.is_ok());
+            }
+        }
+        std::future::pending().await
+    };
+    let keep = futures_lite::future::or(follow, prompt.keep(countdown)).await;
+    if reloaded.get() {
+        session.applier.reloaded();
+    }
+    keep
 }
 
 /// Refuses a risky change without someone to ask or `--yes`.
@@ -382,6 +415,7 @@ pub(super) async fn reset<V: Validate>(
             .reset_risky_unchecked(key, device, &session.status, &access)
             .await
     } else if prompt.is_interactive() {
+        prompt.prepare();
         match session
             .applier
             .try_risky_reset(key, device, &session.status, &access)
@@ -492,6 +526,7 @@ pub(super) async fn persist<V: Validate>(
         Ok(persisted) => persisted,
         Err(error) => return fail(io, &error),
     };
+    session.saved = true;
     // What the parts of the session do on the side (the notification daemon's files) is best
     // effort: the settings are saved.
     for problem in session.applier.problems() {
@@ -510,13 +545,19 @@ pub(super) async fn persist<V: Validate>(
                 }
                 exit = Exit::Failure;
             }
-            Outcome::EditedOutside => {
+            // Nothing of this change belongs in it.
+            Outcome::EditedOutside { waits: false } => {
+                if let Some(problem) = outcome.problem(file) {
+                    io.warn(problem.translated());
+                }
+            }
+            Outcome::EditedOutside { waits: true } => {
                 if let Some(problem) = outcome.problem(file) {
                     io.error(problem.translated());
                 }
                 io.note(tr(msg!(
-                    "The settings are saved. Run the command again with --overwrite to replace \
-                     the file."
+                    "The settings are saved. To replace the file, run sway-things doctor --fix \
+                     --overwrite."
                 )));
                 if exit == Exit::Ok {
                     exit = Exit::Refused;
