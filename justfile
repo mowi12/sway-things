@@ -24,6 +24,11 @@ cli *args:
 test:
     scripts/check-tests.sh
 
+# Run the GUI tests of GROUPS on a private display and keep a picture of each window, e.g. `just gui-tests displays`
+[positional-arguments]
+gui-tests *groups:
+    scripts/gui-screenshots.sh target/screenshots "$@"
+
 # Run the fast offline checks: no tests, no sway, no network
 lint:
     scripts/run-checks.sh lint

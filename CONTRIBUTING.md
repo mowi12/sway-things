@@ -190,7 +190,8 @@ just fmt                # format Rust, Markdown, TOML, YAML and JSON
 script, not all of CI: fuzzing (`scripts/fuzz.sh`), the package builds (`scripts/build-packages.sh`) and the online
 install from OBS (`scripts/check-install-from-obs.sh --container all`) run on their own. The tests against a real sway
 run only in containers: `scripts/check-integration.sh` builds and runs every one of `ci/containers/`; `--host` would
-start the sway on `PATH` instead and is only for the containers themselves.
+start the sway on `PATH` instead and is only for the containers themselves. `--part gui` runs only the GUI tests and
+`--part rest` the others, as the two jobs of CI do.
 
 Every script prints its header with `-h` or `--help` and refuses arguments it doesn't know. The helpers they share
 (`require`, `container_engine`, `repo_files`, the help) are in `scripts/lib.sh`, which each script sources.
@@ -328,8 +329,9 @@ and committed. After changing a command, an argument or a help text in `crates/c
   [wiki/UI-Gallery.md](wiki/UI-Gallery.md).
 - The GUI tests check the window with every page for contrast in light and dark, the keyboard navigation, and the
   setting rows (one per setting, a change, a locked setting, a failed change). They need a display, so they run in the
-  sway integration containers (`scripts/check-integration.sh --container all`). `scripts/gui-screenshots.sh` runs them
-  on a private display instead and keeps a PNG of every page in `target/screenshots/`.
+  sway integration containers (`scripts/check-integration.sh --container all`). `just gui-tests` runs them on a private
+  display instead and keeps a PNG of every page in `target/screenshots/`; `just gui-tests displays` runs only the groups
+  with that in their name, which is the quick way before a pull request.
 
 See [wiki/UI-Architecture.md](wiki/UI-Architecture.md) for the structure.
 

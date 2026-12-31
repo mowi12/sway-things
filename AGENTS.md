@@ -80,6 +80,7 @@ All of these are safe on the host: none starts sway.
 | --- | --- |
 | See every component in every state | `just gallery` |
 | Run the app, run the CLI | `just gui`, `just cli ARGS` (`just cli doctor`) |
+| Look at a page, run its GUI tests (private display, no sway) | `just gui-tests GROUP`, pictures in `target/screenshots/` |
 | Tests that need no sway | `just test`; one crate or test: `cargo test -p sway-things-core NAME` (`-cli`, `-gui`, `-architecture`) |
 | Offline checks | `just lint` (fast, no tests), `just check` (everything safe here); one check: `scripts/check-<name>.sh` |
 | List every check and where it may run | `just checks` |
