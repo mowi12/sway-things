@@ -222,7 +222,7 @@ impl Opened {
 /// Has `window` let go of its content once it is closed, after `last`. The buttons of a dialog
 /// hold the dialog and its window holds the buttons, so without this neither would ever be freed,
 /// nor what was typed in it.
-fn let_go_once_closed(window: &gtk::Window, last: impl Fn() + 'static) {
+pub fn let_go_once_closed(window: &gtk::Window, last: impl Fn() + 'static) {
     let last = Rc::new(last);
     window.connect_unrealize(move |window| {
         let (last, weak) = (Rc::clone(&last), window.downgrade());

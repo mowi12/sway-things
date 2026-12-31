@@ -265,6 +265,7 @@ impl GestureDialog {
         let window = self.window.clone();
         self.cancel.connect_clicked(move |_| window.close());
         crate::widgets::dialog::on_escape(&self.window, GtkWindowExt::close);
+        crate::widgets::dialog::let_go_once_closed(&self.window, || {});
     }
 
     /// Shows the gesture of the row at `index`, or a new one.
