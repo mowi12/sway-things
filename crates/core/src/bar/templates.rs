@@ -257,6 +257,7 @@ pub const TEMPLATES: &[Template] = &[
         script: Some(NOTIFICATIONS),
         menu: None,
         module: r#"{"exec": "$SCRIPT swaync", "return-type": "json", "escape": true,
+            "restart-interval": 5,
             "format": "{icon}{text}", "format-icons": {"default": "🔔", "dnd-notification": "🔕",
             "dnd-none": "🔕", "inhibited-notification": "🔕", "inhibited-none": "🔕",
             "dnd-inhibited-notification": "🔕", "dnd-inhibited-none": "🔕"},
@@ -849,15 +850,18 @@ mod tests {
             line(3, "notification"),
             line(10, "dnd-notification")
         );
-        let shown: Vec<(String, String)> =
-            bell(dir.path(), "swaync", &[("swaync-client", &client)])
-                .lines()
-                .map(|line| {
-                    let line: Value = serde_json::from_str(line).unwrap();
-                    let text = |key: &str| line[key].as_str().unwrap().to_owned();
-                    (text("text"), text("alt"))
-                })
-                .collect();
+        let shown: Vec<(String, String)> = bell(
+            dir.path(),
+            "swaync",
+            &[("swaync-client", &client), ("pgrep", "exit 0")],
+        )
+        .lines()
+        .map(|line| {
+            let line: Value = serde_json::from_str(line).unwrap();
+            let text = |key: &str| line[key].as_str().unwrap().to_owned();
+            (text("text"), text("alt"))
+        })
+        .collect();
         let expected = [
             ("", "none"),
             (" 3", "notification"),
@@ -893,9 +897,24 @@ mod tests {
         assert_eq!(shown("default do-not-disturb", ""), pair("", "dnd-none"));
         // Another mode with a similar name isn't Do Not Disturb.
         assert_eq!(shown("do-not-disturb-work", ""), pair("", "none"));
-        // Without mako nothing shows.
+        // Without mako nothing shows, unless swaync runs in its place.
         let dir = tempfile::tempdir().unwrap();
-        assert_eq!(bell(dir.path(), "mako", &[("makoctl", "exit 1")]), "");
+        let mut programs = [("makoctl", "exit 1"), ("swaync-client", "exit 1")];
+        assert_eq!(bell(dir.path(), "mako", &programs), "");
+        programs[1].1 = "case $2 in -c) echo 2 ;; -D) echo true ;; esac";
+        let line: Value = serde_json::from_str(&bell(dir.path(), "mako", &programs)).unwrap();
+        assert_eq!(
+            (&line["text"], &line["alt"]),
+            (&" 2".into(), &"dnd-notification".into())
+        );
+        // And the other way round.
+        let programs = [
+            ("makoctl", "[ \"$1\" = mode ] && echo default"),
+            ("pgrep", "exit 1"),
+            ("swaync-client", "exit 1"),
+        ];
+        let line: Value = serde_json::from_str(&bell(dir.path(), "swaync", &programs)).unwrap();
+        assert_eq!(line["alt"], "none");
     }
 
     #[test]
