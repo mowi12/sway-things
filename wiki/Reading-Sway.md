@@ -135,21 +135,25 @@ from the rules registry of xkeyboard-config. It only reads.
   `$XDG_CONFIG_HOME/i3/config`, `/etc/sway/config`, `/etc/i3/config`.
 - **Lines:** a line starting with `#` is a comment (there are no comments at the end of a line), a backslash at the end
   joins the next line, and a `{` on a line of its own belongs to the line before it.
-- **Blocks:** like sway, the parser puts the line that opened a block in front of every line inside it. A directive
-  carries its block as words: `["input", "type:touchpad"]`, `["bar", "colors"]`, `["mode", "resize"]`. `input`, `output`
-  and `seat` settings written on one line (`input type:touchpad tap enabled`) get the same block, so both spellings read
-  the same. Blocks nest at most 32 deep (each line repeats every line that opened its blocks, so deeper nesting would
-  take quadratic time); a deeper block is skipped up to its `}` with everything in it.
+- **Blocks:** like sway, the parser puts the line that opened a block in front of every line inside it. Only a block
+  whose settings count in there is a context of its own and carried as words with the directive:
+  `["input", "type:touchpad"]`, `["bar", "colors"]`, `["mode", "resize"]`. `input`, `output` and `seat` settings written
+  on one line (`input type:touchpad tap enabled`) get the same context. A block of any other command only repeats its
+  words, so the lines in `bindsym --to-code { … }` or `set { … }` are plain `bindsym` and `set` lines. Blocks nest at
+  most 32 deep (each line repeats every line that opened its blocks, so deeper nesting would take quadratic time); a
+  deeper block is skipped up to its `}` with everything in it.
 - **Variables:** `set $var` is applied **when each line is read** (see `config_command` in sway's `commands.c`), so a
   later `set` doesn't change earlier lines. Longer names are tried first, `$$` is a literal `$`, and the command itself
   can come from a variable. Variables carry over into included files.
 - **Arguments** are what the command gets: variables replaced, quotes removed and escapes resolved. `exec`,
   `exec_always`, `bindsym`, `bindcode`, `bindswitch`, `bindgesture`, `mode`, `set` and `for_window` keep their quotes,
   as in sway.
-- **Includes** are read in place, relative to the directory of the including file, each file at most once (which also
-  ends cycles). sway expands the path with `wordexp`; the parser does the same itself: words split at blanks, quotes
-  removed, `~` and `$VAR` / `${VAR}` replaced from the environment, globs matched with the rules of `glob(3)` (sorted,
-  no hidden files unless the pattern starts with a dot, a pattern that matches nothing stands for itself).
+- **Includes** are read in place, each file at most once (which also ends cycles). They are relative to the directory of
+  the including file: for the main config the one it was given with, also where it is a link to a file elsewhere, and
+  for an included file the one the file really is in, as in sway. sway expands the path with `wordexp`; the parser does
+  the same itself: words split at blanks, quotes removed, `~` and `$VAR` / `${VAR}` replaced from the environment, globs
+  matched with the rules of `glob(3)` (sorted, no hidden files unless the pattern starts with a dot, a pattern that
+  matches nothing stands for itself).
 - **Never executes anything.** An include with `$(…)` or backticks, `~user`, a `${VAR…}` operator or something `wordexp`
   rejects is reported as an unresolved include; what such a file would set is unknown.
 - **Output:** the directives in the order sway runs them, each with file, first line, block, command, resolved arguments
