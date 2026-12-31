@@ -534,6 +534,17 @@ pub(super) fn settings() -> Vec<Setting> {
             focus_wrapping,
             read_focus_wrapping,
         )
+        .also_set_by(Directive::top("force_focus_wrapping"), |args| {
+            // sway leaves `force` off with any other word, `toggle` included.
+            let mode = |word| {
+                if read::boolean(word, false) {
+                    "force"
+                } else {
+                    "yes"
+                }
+            };
+            Some(read::one(args).map(|word| Value::Choice(mode(word).to_owned())))
+        })
         .build(),
         Setting::choice(
             FOCUS_ON_ACTIVATION,

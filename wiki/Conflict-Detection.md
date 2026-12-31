@@ -32,6 +32,16 @@ the config or the settings files changed on disk.
   Identifiers and types compare exactly (`strcmp`). In a report for a whole input type, a line for one device is listed
   with that device and doesn't decide the type's value; with the device list, lines for devices of another type are left
   out.
+- **At login, a line for one device wins over its type** wherever it stands: sway reads the config before the devices
+  are there, and puts a device's own lines on top of its type's when it appears (`apply_input_type_config`). A stored
+  value for the type then only holds until the next login for that device. `Report::back_at_login` lists such lines, the
+  row shows _Your config wins at login_ and the doctor warns. A value stored for the device itself holds.
+- **Other lines that decide a setting** are named with it in the registry (`also_set_by`): i3's older names
+  (`new_window`, `new_float`, `force_focus_wrapping`), `hide_edge_borders smart` for smart borders, `gaps horizontal`
+  and the other sides for the outer gaps, and rules for `[app_id=".*"]` or `[title=".*"]` for the opacity of all
+  windows. `input … xkb_file` decides the layout, variants, model and options wherever it stands (`always_set_by`), so
+  it wins also from before the include. `default_border pixel` without a width leaves the width as it was
+  (`set_only_if`).
 - **`seat` options** count for `seat *` and the default seat, `seat0`: Sway Things sets every seat with `seat *`, and
   sway takes the cursor of the default seat for `XCURSOR_THEME`. Lines for other seats are left out.
 - **`output` settings** merge per output the same way: for one output, the last line wins among those for `*`, for its

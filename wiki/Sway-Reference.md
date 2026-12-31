@@ -74,6 +74,8 @@ This page has the facts about sway and SwayFX themselves and the distributions; 
 | Fact | Source |
 | --- | --- |
 | Input identifiers are `<vendor>:<product>:<name>`, decimal, with spaces and non-printable bytes in the name replaced by `_`. | `input_device_get_identifier` in `sway/input/input-manager.c`, 1.10 and 1.12 |
+| When an input device appears, its own `input` block goes on top of the one of its type, whatever their order in the config. While reading a config with the device there (a reload), the order of the lines counts. | `apply_input_type_config` in `sway/input/input-manager.c`, `store_input_config` in `sway/config/input.c`, 1.10 and 1.12 |
+| `xkb_file` replaces the whole keymap, whatever layout and options are set besides. | `sway_keyboard_compile_keymap` in `sway/input/keyboard.c`, 1.12 |
 | `pointer_accel` must be within −1 … 1 and `scroll_factor` ≥ 0 (both `parse_float`); `repeat_delay` and `repeat_rate` are read with `atoi` and must be ≥ 0. | `sway/commands/input/*.c` 1.10 |
 | `drag_lock enabled_sticky` needs sway 1.11 and a libinput with `LIBINPUT_CONFIG_DRAG_LOCK_ENABLED_STICKY`; otherwise `parse_boolean` reads it as disabled. | `sway-input.5.scd` 1.10 vs 1.11, `sway/commands/input/drag_lock.c`, `meson.build` 1.11 |
 | `xkb_numlock` and `xkb_capslock` are config-only. | `input_config_handlers` in `sway/commands/input.c` 1.10 |

@@ -7,6 +7,7 @@ use super::environment::{EnvironmentFn, EnvironmentMapping};
 use super::output_line;
 use super::page::Page;
 use super::read::{ReadError, ReadFn};
+use super::sway::Also;
 use super::sway::{ConfigFile, Directive, RenderFn, SwayMapping};
 use super::value::{Choice, Kind, Value, ValueError};
 use crate::command::Color;
@@ -252,6 +253,9 @@ pub struct Setting {
     dependency: Option<Dependency>,
     first: Option<(&'static str, Msg)>,
     sway: Option<SwayMapping>,
+    /// Which lines of its directive set it; `None` for all of them.
+    set_only_if: Option<fn(&[String]) -> bool>,
+    also: Vec<Also>,
     clears_first: Option<&'static str>,
     open_instance: Option<RenderFn>,
     overrides: Option<&'static str>,
@@ -323,6 +327,8 @@ impl Setting {
             sway: None,
             clears_first: None,
             open_instance: None,
+            set_only_if: None,
+            also: Vec::new(),
             overrides: None,
             placeholder: None,
             check_text: None,
@@ -715,8 +721,23 @@ impl Setting {
                 .find_map(|part| mapping.matches(part).map(|args| (mapping.read)(args)))
                 .map(|read| read.and_then(check));
         }
-        let args = mapping.matches(directive)?;
-        Some((mapping.read)(args).and_then(check))
+        let read = match mapping.matches(directive) {
+            Some(args) if self.set_only_if.is_some_and(|sets| !sets(args)) => return None,
+            Some(args) => (mapping.read)(args),
+            None => self
+                .also
+                .iter()
+                .find_map(|also| (also.read)(also.directive.arguments_in(directive)?))?,
+        };
+        Some(read.and_then(check))
+    }
+
+    /// Whether `directive`, a line that sets this setting, decides it wherever it stands: a line
+    /// of Sway Things after it doesn't take its place.
+    pub fn is_always_decided_by(&self, directive: &crate::sway_config::Directive) -> bool {
+        self.also
+            .iter()
+            .any(|also| also.always && also.directive.arguments_in(directive).is_some())
     }
 }
 
@@ -851,6 +872,42 @@ impl SettingBuilder {
             file,
             render,
             read,
+        });
+        self
+    }
+
+    /// Says which lines of the setting's directive set it, where some leave it as it was.
+    pub fn set_only_if(mut self, sets: fn(&[String]) -> bool) -> Self {
+        self.0.set_only_if = Some(sets);
+        self
+    }
+
+    /// Records another line that decides the setting: `read` gives the value, or `None` for a
+    /// line that leaves this one alone. Conflicts with it are found like those with the
+    /// setting's own directive.
+    pub fn also_set_by(
+        mut self,
+        directive: Directive,
+        read: fn(&[String]) -> Option<Result<Value, ReadError>>,
+    ) -> Self {
+        self.0.also.push(Also {
+            directive,
+            read,
+            always: false,
+        });
+        self
+    }
+
+    /// [`SettingBuilder::also_set_by`] for a line that decides wherever it stands.
+    pub fn always_set_by(
+        mut self,
+        directive: Directive,
+        read: fn(&[String]) -> Option<Result<Value, ReadError>>,
+    ) -> Self {
+        self.0.also.push(Also {
+            directive,
+            read,
+            always: true,
         });
         self
     }

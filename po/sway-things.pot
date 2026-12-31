@@ -8405,6 +8405,11 @@ msgstr ""
 #: crates/core/src/registry/lid.rs
 msgid ""
 "While another display is on, its workspaces move there and come back when "
+#: crates/core/src/registry/input.rs
+#, rust-format
+msgid "the keymap comes from {file}"
+msgstr ""
+
 "the lid opens. With no other display on, the system decides what closing the "
 "lid does."
 msgstr ""
@@ -11038,6 +11043,11 @@ msgstr ""
 
 #: crates/core/src/registry/windows.rs
 msgid "Hide borders at the display edge"
+#: crates/core/src/registry/windows.rs
+#, rust-format
+msgid "only some of the outer gaps: {text}"
+msgstr ""
+
 msgstr ""
 
 #: crates/core/src/registry/windows.rs

@@ -868,6 +868,7 @@ fn keyboard() -> Vec<Setting> {
                     ))
                 },
             )
+            .always_set_by(Directive::input("xkb_file"), read_keymap_file)
             .build(),
         Setting::list(XKB_VARIANT, Page::Keyboard, &[])
             .section(msg!("Layouts"))
@@ -893,6 +894,7 @@ fn keyboard() -> Vec<Setting> {
                 render_variants,
                 read_variants,
             )
+            .always_set_by(Directive::input("xkb_file"), read_keymap_file)
             .build(),
         Setting::text(XKB_MODEL, Page::Keyboard, "")
             .section(msg!("Layouts"))
@@ -914,6 +916,7 @@ fn keyboard() -> Vec<Setting> {
                 |ctx| Ok(vec![ctx.input()?.xkb_model(&ctx.text(XKB_MODEL)?)?]),
                 |args| Ok(Value::Text(read::one(args)?.to_owned())),
             )
+            .always_set_by(Directive::input("xkb_file"), read_keymap_file)
             .build(),
         Setting::list(XKB_OPTIONS, Page::Keyboard, &[])
             .section(msg!("Options"))
@@ -952,6 +955,7 @@ fn keyboard() -> Vec<Setting> {
                     ))
                 },
             )
+            .always_set_by(Directive::input("xkb_file"), read_keymap_file)
             .build(),
         Setting::integer(REPEAT_DELAY, Page::Keyboard, 600, 100, i64::from(u16::MAX))
             .section(msg!("Typing"))
@@ -1045,6 +1049,18 @@ fn keyboard() -> Vec<Setting> {
             )
             .build(),
     ]
+}
+
+/// An `xkb_file` line: the file is the whole keymap, whatever is set besides. `-` takes an earlier
+/// one back.
+fn read_keymap_file(args: &[String]) -> Option<Result<Value, ReadError>> {
+    let file = match read::one(args) {
+        Ok("-") => return None,
+        Ok(file) => file,
+        Err(error) => return Some(Err(error)),
+    };
+    let file = Text::new(msg!("the keymap comes from {file}")).arg("file", file);
+    Some(Err(ReadError::Unsupported(file)))
 }
 
 /// `xkb_variant`: one variant for each layout, at the same position. A shorter list is padded with

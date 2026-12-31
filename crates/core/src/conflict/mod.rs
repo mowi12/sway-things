@@ -212,6 +212,11 @@ impl Report {
                 Block::Workspace => reach_workspace(directive, mapping.directive().name, device),
                 Block::App => reach_app(directive, mapping.directive().name, device),
             };
+            // A line that decides wherever it stands wins like one after the generated file.
+            let order = match order {
+                Order::Before if setting.is_always_decided_by(directive) => Order::After,
+                order => order,
+            };
             let Some(reach) = reach else { continue };
             lines.push(UserLine {
                 directive: directive.clone(),

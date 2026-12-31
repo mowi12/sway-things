@@ -1247,11 +1247,9 @@ fn window_and_effect_lines_are_read_as_sway_and_swayfx_read_them() {
         other => panic!("{key} from {line}: {other:?}"),
     };
     let color = |red, green, blue| Value::Color(Color::rgb(red, green, blue));
-    // A border line without a width leaves sway's default; `atoi` reads the start of one.
-    assert_eq!(
-        ok("windows.border.width", "default_border pixel"),
-        Value::Integer(2)
-    );
+    // A border line without a width leaves it as it was; `atoi` reads the start of one.
+    assert_eq!(read("windows.border.width", "default_border pixel"), None);
+    assert_eq!(read("windows.border.width", "new_window pixel"), None);
     assert_eq!(
         ok(
             "windows.floating_border.width",
@@ -1320,6 +1318,10 @@ fn only_a_rule_for_all_windows_is_the_opacity_of_all() {
     let opacity = |line: &str| read("windows.opacity", line);
     assert!(matches!(
         opacity("for_window [all] opacity 0.9"),
+        Some(Ok(Value::Decimal(0.9)))
+    ));
+    assert!(matches!(
+        opacity(r#"for_window [app_id=".*"] opacity 0.9"#),
         Some(Ok(Value::Decimal(0.9)))
     ));
     assert_eq!(opacity(r#"for_window [app_id="foot"] opacity 0.9"#), None);
