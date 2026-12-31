@@ -55,6 +55,7 @@ use crate::sway_outputs::Displays;
 
 pub use crate::participant::{Line, Source};
 
+pub(crate) use write::write_within;
 pub use write::{
     ConfigError, InvalidLine, Locations, OnDisk, Outcome, Report, SwayValidator, Validate,
     WriteError, on_disk, write,

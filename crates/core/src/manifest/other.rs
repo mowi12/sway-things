@@ -64,7 +64,7 @@ impl Problem {
 }
 
 /// Brings the files on disk to `wanted`, with `manifest` saying which are Sway Things' as it
-/// wrote them, and records what it wrote there (the caller saves it). Returns what couldn't be
+/// wrote them, and records and saves there what it wrote, file by file. Returns what couldn't be
 /// done.
 ///
 /// # Blocking
@@ -131,6 +131,10 @@ pub fn keep(wanted: &[Wanted], manifest: &mut Manifest) -> Vec<Problem> {
                 problems.push(Problem::Edited(path.clone()));
             }
             (None, _) => {}
+        }
+        // At once: a file that is in place but not recorded would look edited by the user.
+        if let Err(error) = manifest.save() {
+            problems.push(Problem::Io(manifest.path().to_owned(), error.to_string()));
         }
     }
     problems

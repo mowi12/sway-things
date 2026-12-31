@@ -185,6 +185,13 @@ pub struct Reloaded {
     pub not_copied: Vec<GSettingsError>,
 }
 
+/// The directives sent to the session with their effect, and the GSettings keys that couldn't be
+/// copied, as in [`Reloaded`].
+type Sent = (
+    Vec<(ChangedKey, Result<Effect, ApplyError>)>,
+    Vec<GSettingsError>,
+);
+
 /// Applies changes of settings: live, to the settings files and to the generated files.
 #[derive(Debug)]
 pub struct Applier<V = SwayValidator> {
@@ -1227,9 +1234,21 @@ impl<V: Validate> Applier<V> {
         self.state.save_unblocked(access).await?;
         self.prepare_lines().await;
         self.sessions.before_write(&mut live!(self)).await;
+        // From here on no other process saves, and what one saved since is taken over: the files
+        // are made of the settings that are on disk.
+        let before = self.state.clone();
+        let saving = self.state.start_saving().await?;
+        self.state.save_within(&saving, access).await?;
         let files = self.generate();
-        let files =
-            generate::write(&files, &self.locations, &self.validator, overwrite, access).await?;
+        let written = generate::write_within(
+            &saving,
+            &files,
+            &self.locations,
+            &self.validator,
+            overwrite,
+            access,
+        );
+        let files = written.await?;
         // The participants may read the user's directories: on the blocking pool.
         let (state, dirs, locations) = (
             self.state.clone(),
@@ -1238,6 +1257,9 @@ impl<V: Validate> Applier<V> {
         );
         let (others, follow_ups) =
             blocking::unblock(move || keep_other_files(&state, dirs.as_ref(), &locations)).await;
+        drop(saving);
+        let arrived = self.state.take_arrived();
+        self.send_arrived(&before, &arrived).await;
         let mut followed = Vec::with_capacity(follow_ups.len());
         for follow_up in follow_ups {
             followed.push(follow_up.run().await);
@@ -1372,11 +1394,25 @@ impl<V: Validate> Applier<V> {
     pub async fn reload(&mut self, _access: &WriteAccess) -> Reloaded {
         let before = self.state.clone();
         let changes = self.state.reload();
+        let (applied, not_copied) = self.send_arrived(&before, &changes.keys).await;
+        if !changes.is_empty() {
+            self.unsaved_since = Some(Instant::now());
+        }
+        Reloaded {
+            changes,
+            applied,
+            not_copied,
+        }
+    }
+
+    /// Sends the settings `keys`, which were changed on disk by someone else, to the session, as
+    /// [`Applier::reload`] says. `before` has the values they had here.
+    async fn send_arrived(&mut self, before: &State, keys: &[ChangedKey]) -> Sent {
         let registry = self.state.registry();
         let mut seen = BTreeSet::new();
         let mut applied = Vec::new();
         let mut not_copied = Vec::new();
-        for changed in &changes.keys {
+        for changed in keys {
             let Some(setting) = registry.get(changed.key) else {
                 continue;
             };
@@ -1403,14 +1439,7 @@ impl<V: Validate> Applier<V> {
             }
             applied.push((changed.clone(), effect));
         }
-        if !changes.is_empty() {
-            self.unsaved_since = Some(Instant::now());
-        }
-        Reloaded {
-            changes,
-            applied,
-            not_copied,
-        }
+        (applied, not_copied)
     }
 }
 
@@ -1541,13 +1570,7 @@ fn keep_other_files(
         wanted.extend(files);
     }
     let mut manifest = crate::manifest::Manifest::load(locations.manifest());
-    let mut problems = crate::manifest::keep(&wanted, &mut manifest);
-    if let Err(error) = manifest.save() {
-        problems.push(crate::manifest::Problem::Io(
-            locations.manifest().to_owned(),
-            error.to_string(),
-        ));
-    }
+    let problems = crate::manifest::keep(&wanted, &mut manifest);
     let follow_ups = watched
         .into_iter()
         .filter(|(before, _)| before.iter().any(|(path, was)| read(path) != *was))

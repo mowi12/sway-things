@@ -76,6 +76,7 @@ use crate::include::WriteAccess;
 use crate::msg;
 use crate::paths::{Layer, Paths};
 use crate::registry::{DeviceError, Registry, Scope, Setting, Value, ValueError, Values};
+use crate::shared::FileLock;
 use crate::watch::{self, WatchError, Watcher};
 use file::{FileError, SettingsFile};
 
@@ -313,6 +314,8 @@ impl fmt::Display for ProblemKind {
 pub struct State {
     registry: &'static Registry,
     paths: Paths,
+    /// See [`State::take_arrived`].
+    arrived: BTreeSet<ChangedKey>,
     shared: SettingsFile,
     host: SettingsFile,
     shared_disk: Disk,
@@ -325,6 +328,31 @@ enum Disk {
     Missing,
     Text(String),
     Unreadable(String),
+}
+
+/// Whose value counts for a setting that was changed here and in the file.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Wins {
+    /// The one made here, not saved yet.
+    Here,
+    /// The one in the file.
+    Disk,
+}
+
+/// No other process of Sway Things saves while this lasts ([`State::start_saving`]).
+#[derive(Debug)]
+pub(crate) struct Saving(#[expect(dead_code, reason = "held for its drop")] FileLock);
+
+impl Saving {
+    /// Waits for the lock of `directory`, the one of the history and the manifest.
+    ///
+    /// # Errors
+    ///
+    /// Those of [`FileLock::wait`].
+    pub(crate) async fn start(directory: &Path) -> io::Result<Self> {
+        let directory = directory.to_owned();
+        blocking::unblock(move || FileLock::wait(&directory).map(Self)).await
+    }
 }
 
 impl Disk {
@@ -387,6 +415,7 @@ impl State {
             shared_disk,
             host_disk,
             paths,
+            arrived: BTreeSet::new(),
         }
     }
 
@@ -394,15 +423,15 @@ impl State {
     /// hand edit or a `git pull` of the dotfiles, and returns what changed. A file this state
     /// wrote itself hasn't changed, so a reload after [`State::save`] does nothing.
     ///
-    /// The file on disk wins: changes to a reloaded file that weren't saved yet are dropped, and
-    /// their keys are among the changed ones.
+    /// The file on disk wins: a change that wasn't saved yet stays only if the file has the same
+    /// value as before for it. Where it is dropped, its key is among the changed ones.
     pub fn reload(&mut self) -> Changes {
         let before = self.in_effect();
         let mut layers = Vec::new();
         for layer in Layer::ALL {
             let disk = Disk::read(self.paths.path(layer));
             if disk != *self.disk(layer) {
-                *self.file_mut(layer) = disk.parse(self.registry);
+                *self.file_mut(layer) = self.on_top_of(layer, &disk, Wins::Disk);
                 *self.disk_mut(layer) = disk;
                 layers.push(layer);
             }
@@ -414,6 +443,71 @@ impl State {
             layers,
             keys: self.changed_since(&before),
         }
+    }
+
+    /// The file `layer` as it is on `disk` now, with the changes made here and not saved yet on
+    /// top. `wins` decides about a setting that both changed.
+    fn on_top_of(&self, layer: Layer, disk: &Disk, wins: Wins) -> SettingsFile {
+        let mut file = disk.parse(self.registry);
+        let loaded = self.disk(layer).parse(self.registry);
+        for (setting, device) in self.file(layer).differences(&loaded, self.registry) {
+            let (key, device) = (setting.key(), device.as_deref());
+            let theirs = file.get(key, device);
+            let mine = self.file(layer).get(key, device);
+            if theirs == mine || (wins == Wins::Disk && theirs != loaded.get(key, device)) {
+                continue;
+            }
+            match mine.cloned() {
+                Some(value) => {
+                    #[allow(
+                        clippy::let_underscore_must_use,
+                        reason = "a file that can't take the value is reported as a problem, and \
+                                  nothing is written over it"
+                    )]
+                    let _ = file.set(setting, device, value);
+                }
+                None => {
+                    file.remove(setting, device);
+                }
+            }
+        }
+        file
+    }
+
+    /// Takes over what other processes and the user wrote to the files since they were read, so
+    /// a save doesn't undo it. The changes made here stay on top. What came in is in
+    /// [`State::take_arrived`].
+    ///
+    /// # Errors
+    ///
+    /// [`StateError::Unusable`] if a file can't be read as settings now: it isn't written over.
+    fn catch_up(&mut self) -> Result<(), StateError> {
+        let before = self.in_effect();
+        let mut found = false;
+        for layer in Layer::ALL {
+            let disk = Disk::read(self.paths.path(layer));
+            if disk == *self.disk(layer) {
+                continue;
+            }
+            let file = self.on_top_of(layer, &disk, Wins::Here);
+            if !file.is_usable() {
+                return Err(self.unusable(layer));
+            }
+            *self.file_mut(layer) = file;
+            *self.disk_mut(layer) = disk;
+            found = true;
+        }
+        if found {
+            let arrived = self.changed_since(&before);
+            self.arrived.extend(arrived);
+        }
+        Ok(())
+    }
+
+    /// The settings that saves found changed by someone else, once: they aren't in effect in the
+    /// session yet, unless whoever changed them saw to it.
+    pub(crate) fn take_arrived(&mut self) -> Vec<ChangedKey> {
+        std::mem::take(&mut self.arrived).into_iter().collect()
     }
 
     /// The settings whose value in effect differs from the one in `before`.
@@ -739,12 +833,16 @@ impl State {
     /// [`Snapshot`], unless the newest snapshot already holds the same contents. The history
     /// keeps the newest 50 snapshots.
     ///
+    /// What another process or the user wrote to a file since it was read stays: only the
+    /// changes made here are put on top of it.
+    ///
     /// Saving needs the [`WriteAccess`] of an
     /// [`IncludeStatus`](crate::include::IncludeStatus): while the user's sway config doesn't
     /// include the generated files, nothing is saved.
     ///
     /// # Errors
     ///
+    /// [`StateError::Unusable`] if a file can't be read as settings any more.
     /// [`StateError::Io`] if the snapshot or a file can't be written. Without the snapshot
     /// nothing is replaced; files written before a failing one stay written. The state stays
     /// dirty.
@@ -754,6 +852,10 @@ impl State {
     /// Writes the snapshot and the files, each synced to the disk (`fsync`), which waits as
     /// long as the disk is busy. [`State::save_unblocked`] does it on the blocking pool.
     pub fn save(&mut self, _access: &WriteAccess) -> Result<(), StateError> {
+        if !self.is_dirty() {
+            return Ok(());
+        }
+        let _lock = FileLock::wait(self.lock_directory()).map_err(|error| self.busy(error))?;
         self.write_changed()
     }
 
@@ -764,10 +866,36 @@ impl State {
     /// # Errors
     ///
     /// Those of [`State::save`].
-    pub async fn save_unblocked(&mut self, _access: &WriteAccess) -> Result<(), StateError> {
+    pub async fn save_unblocked(&mut self, access: &WriteAccess) -> Result<(), StateError> {
         if !self.is_dirty() {
             return Ok(());
         }
+        let saving = self.start_saving().await?;
+        self.save_within(&saving, access).await
+    }
+
+    /// Keeps every other process of Sway Things from saving until the result is dropped: the
+    /// settings, the generated files made of them and the manifest belong together.
+    ///
+    /// # Errors
+    ///
+    /// [`StateError::Io`] if another process doesn't finish.
+    pub(crate) async fn start_saving(&self) -> Result<Saving, StateError> {
+        let saving = Saving::start(self.lock_directory()).await;
+        saving.map_err(|error| self.busy(error))
+    }
+
+    /// [`State::save_unblocked`] while `_saving` lasts. Takes over what others saved also if
+    /// nothing changed here.
+    ///
+    /// # Errors
+    ///
+    /// Those of [`State::save`].
+    pub(crate) async fn save_within(
+        &mut self,
+        _saving: &Saving,
+        _access: &WriteAccess,
+    ) -> Result<(), StateError> {
         let mut state = self.clone();
         let (state, result) = blocking::unblock(move || {
             let result = state.write_changed();
@@ -784,6 +912,7 @@ impl State {
     ///
     /// Writes and syncs the files.
     fn write_changed(&mut self) -> Result<(), StateError> {
+        self.catch_up()?;
         if !self.is_dirty() {
             return Ok(());
         }
@@ -817,6 +946,19 @@ impl State {
             *self.disk_mut(layer) = Disk::Text(text);
         }
         Ok(())
+    }
+
+    /// The directory whose lock covers the settings, their history, the generated files and the
+    /// manifest.
+    fn lock_directory(&self) -> &Path {
+        self.paths.history().parent().unwrap_or(Path::new("."))
+    }
+
+    fn busy(&self, source: io::Error) -> StateError {
+        StateError::Io {
+            path: self.lock_directory().to_owned(),
+            source,
+        }
     }
 
     fn history_error(&self, source: io::Error) -> StateError {

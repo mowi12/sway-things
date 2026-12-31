@@ -1252,7 +1252,7 @@ fn a_failed_save_keeps_the_state_dirty() {
     fs::create_dir(fixture.path(Layer::Shared)).unwrap();
     assert!(matches!(
         state.save(&WriteAccess::for_tests()),
-        Err(StateError::Io { .. })
+        Err(StateError::Unusable { .. })
     ));
     assert!(state.is_dirty());
     assert_eq!(file_names(fixture.dir.path()), ["settings.toml"]);
@@ -1346,16 +1346,17 @@ fn the_file_on_disk_wins_over_unsaved_changes() {
     .unwrap();
     let changes = state.reload();
     assert_eq!(changes.layers, [Layer::Shared]);
-    assert_eq!(changes.keys, [changed(None, TAP), changed(None, GAPS)]);
+    assert_eq!(changes.keys, [changed(None, GAPS)]);
     assert_eq!(state.get(GAPS, None), Some(&Value::Integer(6)));
-    assert_eq!(state.get(TAP, None), None);
+    // The file has nothing new for this one, so it waits to be saved.
+    assert_eq!(state.get(TAP, None), Some(&Value::Bool(true)));
     // The overlay didn't change on disk, so its unsaved change is still there.
     assert_eq!(state.get(TAP, Some(TOUCHPAD)), Some(&Value::Bool(true)));
     assert!(state.is_dirty());
     state.save(&WriteAccess::for_tests()).unwrap();
     assert_eq!(
         fixture.text(Layer::Shared),
-        "version = 1\n[windows.gaps]\ninner = 6\n"
+        "version = 1\n[windows.gaps]\ninner = 6\n\n[input.touchpad]\ntap = true\n"
     );
 }
 
@@ -1509,16 +1510,16 @@ fn a_snapshot_that_cannot_be_restored_leaves_the_state_alone() {
         ));
     }
 
-    // A file broken by hand is kept in the history, but there is nothing in it to restore.
-    state.set(GAPS, None, Value::Integer(8), None).unwrap();
-    fs::write(fixture.path(Layer::Shared), "[windows.gaps\n").unwrap();
-    state.save(&WriteAccess::for_tests()).unwrap();
+    // A file broken by hand is in the history, but there is nothing in it to restore.
+    let broken = fixture.state_dir.path().join("history/20260101T000000Z");
+    fs::create_dir_all(&broken).unwrap();
+    fs::write(broken.join("settings.toml"), "[windows.gaps\n").unwrap();
     let ids = snapshot_ids(&state);
     assert!(matches!(
         state.restore(&ids[0]),
         Err(StateError::UnusableSnapshot { .. })
     ));
-    assert_eq!(state.get(GAPS, None), Some(&Value::Integer(8)));
+    assert_eq!(state.get(GAPS, None), Some(&Value::Integer(4)));
     assert!(!state.is_dirty());
 }
 
@@ -1695,4 +1696,74 @@ fn an_import_leaves_out_what_it_doesnt_know_and_refuses_a_newer_version() {
         );
     }
     assert_eq!(state.get(GAPS, None).cloned(), before);
+}
+
+#[test]
+fn a_save_keeps_what_another_process_saved() {
+    let access = WriteAccess::for_tests();
+    let fixture = Fixture::new(
+        Some("version = 1\n# mine\n[windows.gaps]\ninner = 4\nouter = 2\n"),
+        None,
+    );
+    let mut app = fixture.load();
+    let mut command = fixture.load();
+    command.set(TAP, None, Value::Bool(true), None).unwrap();
+    command.reset("windows.gaps.outer", None).unwrap();
+    command.save(&access).unwrap();
+    app.set(GAPS, None, Value::Integer(8), None).unwrap();
+    app.save(&access).unwrap();
+
+    let saved = fixture.load();
+    assert_eq!(saved.get(TAP, None), Some(&Value::Bool(true)));
+    assert_eq!(saved.get(GAPS, None), Some(&Value::Integer(8)));
+    assert_eq!(saved.get("windows.gaps.outer", None), None);
+    assert!(fixture.text(Layer::Shared).contains("# mine"));
+    // The app knows it now, and what it has to send to the session.
+    assert_eq!(app.entries().len(), saved.entries().len());
+    assert_eq!(app.get(TAP, None), saved.get(TAP, None));
+    let arrived: Vec<_> = app.take_arrived().into_iter().map(|key| key.key).collect();
+    assert_eq!(arrived, [TAP, "windows.gaps.outer"]);
+    assert_eq!(app.take_arrived(), []);
+}
+
+#[test]
+fn the_last_save_of_the_same_setting_counts() {
+    let access = WriteAccess::for_tests();
+    let fixture = Fixture::new(None, None);
+    let (mut first, mut second) = (fixture.load(), fixture.load());
+    first.set(GAPS, None, Value::Integer(1), None).unwrap();
+    second.set(GAPS, None, Value::Integer(2), None).unwrap();
+    second.save(&access).unwrap();
+    first.save(&access).unwrap();
+    assert_eq!(fixture.load().get(GAPS, None), Some(&Value::Integer(1)));
+}
+
+#[test]
+fn many_processes_at_once_lose_nothing() {
+    let fixture = Fixture::new(None, None);
+    std::thread::scope(|scope| {
+        for number in 0..8 {
+            let fixture = &fixture;
+            scope.spawn(move || {
+                let device = format!("1:{number}:Touchpad");
+                let mut state = fixture.load();
+                state
+                    .set(TAP, Some(&device), Value::Bool(true), None)
+                    .unwrap();
+                state.save(&WriteAccess::for_tests()).unwrap();
+            });
+        }
+    });
+    assert_eq!(fixture.load().entries().len(), 8);
+}
+
+#[test]
+fn a_file_broken_meanwhile_is_not_written_over() {
+    let fixture = Fixture::new(None, None);
+    let mut state = fixture.load();
+    state.set(GAPS, None, Value::Integer(1), None).unwrap();
+    fs::write(fixture.path(Layer::Shared), "half a [line").unwrap();
+    assert!(state.save(&WriteAccess::for_tests()).is_err());
+    assert_eq!(fixture.text(Layer::Shared), "half a [line");
+    assert!(state.is_dirty());
 }
