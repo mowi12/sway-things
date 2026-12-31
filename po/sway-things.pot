@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-30 11:05+0100\n"
+"POT-Creation-Date: 2026-12-31 13:15+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -218,8 +218,8 @@ msgstr ""
 
 #: crates/cli/src/change.rs
 msgid ""
-"The settings are saved. Run the command again with --overwrite to replace "
-"the file."
+"The settings are saved. To replace the file, run sway-things doctor --fix --"
+"overwrite."
 msgstr ""
 
 #: crates/cli/src/change.rs

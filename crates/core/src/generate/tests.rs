@@ -582,7 +582,7 @@ fn a_file_changed_outside_is_only_replaced_when_asked_to() {
     fs::write(&input, format!("{HEADER}input * tap enabled\n")).unwrap();
 
     let outcomes = written.write(&FakeValidator::default(), &[]);
-    assert_eq!(outcomes[0], Outcome::EditedOutside);
+    assert_eq!(outcomes[0], Outcome::EditedOutside { waits: false });
     assert_eq!(outcomes[1..], [const { Outcome::Unchanged }; 8]);
     assert!(
         fs::read_to_string(&input)
@@ -592,7 +592,7 @@ fn a_file_changed_outside_is_only_replaced_when_asked_to() {
 
     // The user agreed to replace this file; that says nothing about the others.
     let outcomes = written.write(&FakeValidator::default(), &[ConfigFile::Behavior]);
-    assert_eq!(outcomes[0], Outcome::EditedOutside);
+    assert_eq!(outcomes[0], Outcome::EditedOutside { waits: false });
     let outcomes = written.write(&FakeValidator::default(), &[ConfigFile::Input]);
     assert_eq!(outcomes[0], Outcome::Written);
     assert_eq!(fs::read_to_string(&input).unwrap(), written.files[0].text());
@@ -620,7 +620,7 @@ fn files_from_another_machine_are_adopted_and_foreign_files_are_never_written() 
         [
             Outcome::Unchanged,
             Outcome::Written,
-            Outcome::EditedOutside,
+            Outcome::EditedOutside { waits: true },
             Outcome::Foreign,
             Outcome::Written,
             Outcome::Written,
@@ -749,7 +749,7 @@ fn problems_with_generated_files_read_well() {
     assert_eq!(Outcome::Written.problem(ConfigFile::Input), None);
     assert_eq!(Outcome::Unchanged.problem(ConfigFile::Input), None);
     assert_eq!(
-        Outcome::EditedOutside
+        Outcome::EditedOutside { waits: true }
             .problem(ConfigFile::Appearance)
             .map(|text| text.english())
             .as_deref(),

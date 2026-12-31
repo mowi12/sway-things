@@ -66,9 +66,10 @@ with what the app reads.
 - **Read-only:** while the [include line](Reading-Sway.md#include-detection) is missing, `set` and `reset` print the
   explanation with the line to add and change nothing; `get`, `show-generated` and `doctor` work, and `doctor --fix`
   writes nothing.
-- **Writing:** a generated file that was changed outside is left alone and reported; the settings are saved, and the
-  same command with `--overwrite` replaces the file. When sway rejects a generated file, each rejected line is shown
-  with the settings it comes from. Problems in the settings files are warnings on stderr.
+- **Writing:** a generated file that was changed outside is left alone and reported. The settings are saved, what
+  follows the change in the session runs, and `doctor --fix --overwrite` replaces the file. If nothing of the change
+  belongs in that file, it is only a warning. When sway rejects a generated file, each rejected line is shown with the
+  settings it comes from. Problems in the settings files are warnings on stderr.
 - **Output that can't be written:** a command runs to its end whatever happens to its output; each stream keeps its
   first write error (`Stream`). A closed pipe (`sway-things get | head`) ends with the command's own exit code and no
   message; any other error on stdout (a full disk) is said on stderr and exits with 1.

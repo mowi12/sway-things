@@ -494,6 +494,7 @@ pub(super) async fn persist<V: Validate>(
         Ok(persisted) => persisted,
         Err(error) => return fail(io, &error),
     };
+    session.saved = true;
     // What the parts of the session do on the side (the notification daemon's files) is best
     // effort: the settings are saved.
     for problem in session.applier.problems() {
@@ -512,13 +513,19 @@ pub(super) async fn persist<V: Validate>(
                 }
                 exit = Exit::Failure;
             }
-            Outcome::EditedOutside => {
+            // Nothing of this change belongs in it.
+            Outcome::EditedOutside { waits: false } => {
+                if let Some(problem) = outcome.problem(file) {
+                    io.warn(problem.translated());
+                }
+            }
+            Outcome::EditedOutside { waits: true } => {
                 if let Some(problem) = outcome.problem(file) {
                     io.error(problem.translated());
                 }
                 io.note(tr(msg!(
-                    "The settings are saved. Run the command again with --overwrite to replace \
-                     the file."
+                    "The settings are saved. To replace the file, run sway-things doctor --fix \
+                     --overwrite."
                 )));
                 if exit == Exit::Ok {
                     exit = Exit::Refused;

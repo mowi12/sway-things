@@ -429,7 +429,7 @@ fn outcome_id(outcome: &Outcome) -> &'static str {
         Outcome::Written => "written",
         Outcome::Unchanged => "unchanged",
         Outcome::NotCreated => "not_created",
-        Outcome::EditedOutside => "edited_outside",
+        Outcome::EditedOutside { .. } => "edited_outside",
         Outcome::Foreign => "foreign",
         Outcome::Invalid(_) => "invalid",
     }

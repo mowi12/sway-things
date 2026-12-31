@@ -138,6 +138,7 @@ impl Setup {
                 applier,
                 status,
                 helpers: None,
+                saved: false,
             },
         }
     }
@@ -697,9 +698,16 @@ fn files_that_werent_written_are_reported() {
     );
     let file = setup.path("config/sway/sway-things/30-appearance.conf");
     fs::write(&file, "gaps inner 1\n").unwrap();
+    // A change that doesn't belong in it works, with a warning.
+    let ran = setup.run(&["set", "input.touchpad.tap", "true"]);
+    assert_eq!(ran.exit, Exit::Ok, "{ran:?}");
+    assert!(ran.err.contains("30-appearance.conf"), "{}", ran.err);
+    setup.session.saved = false;
     let ran = setup.run(&["set", "windows.gaps.inner", "9"]);
+    // What follows the change runs all the same.
+    assert!(setup.session.saved);
     assert_eq!(ran.exit, Exit::Refused, "{ran:?}");
-    assert!(ran.err.contains("--overwrite"), "{}", ran.err);
+    assert!(ran.err.contains("doctor --fix --overwrite"), "{}", ran.err);
     assert!(setup.settings().contains("inner = 9"));
     assert_eq!(fs::read_to_string(&file).unwrap(), "gaps inner 1\n");
     let ran = setup.run(&["set", "windows.gaps.inner", "9", "--overwrite"]);

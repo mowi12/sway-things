@@ -723,7 +723,10 @@ fn files_that_cant_be_written_are_reported() {
     assert!(!persisted.is_complete());
     assert_eq!(
         persisted.problems().collect::<Vec<_>>(),
-        [(ConfigFile::Appearance, &Outcome::EditedOutside)]
+        [(
+            ConfigFile::Appearance,
+            &Outcome::EditedOutside { waits: true }
+        )]
     );
     // After the user agreed.
     let persisted = setup.persist(&[ConfigFile::Appearance]);

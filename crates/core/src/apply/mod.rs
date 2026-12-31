@@ -166,7 +166,7 @@ impl Persisted {
             .filter(|(_, outcome)| {
                 matches!(
                     outcome,
-                    Outcome::EditedOutside | Outcome::Foreign | Outcome::Invalid(_)
+                    Outcome::EditedOutside { .. } | Outcome::Foreign | Outcome::Invalid(_)
                 )
             })
             .map(|(file, outcome)| (*file, outcome))
