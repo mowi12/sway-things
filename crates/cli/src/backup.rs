@@ -81,8 +81,8 @@ fn difference_json(difference: &Difference) -> Json {
     json!({
         "key": difference.key.key,
         "device": difference.key.device,
-        "now": difference.now.as_ref().map(ToString::to_string),
-        "then": difference.then.as_ref().map(ToString::to_string),
+        "now": difference.now.as_ref().map(crate::output::value),
+        "then": difference.then.as_ref().map(crate::output::value),
     })
 }
 

@@ -261,7 +261,7 @@ pub(crate) fn invalid_line(line: &InvalidLine) -> String {
 }
 
 /// A value as JSON: a boolean, a number, a list of strings, or a string for the others.
-fn value(value: &Value) -> Json {
+pub(super) fn value(value: &Value) -> Json {
     match value {
         Value::Bool(value) => json!(value),
         Value::Integer(value) => json!(value),
