@@ -17,11 +17,10 @@ use std::time::Duration;
 use futures_lite::{Stream, StreamExt};
 use zbus::OwnedObjectPath;
 use zbus::message::Type;
-use zbus::proxy::MethodFlags;
 use zbus::{Connection, MatchRule, MessageStream};
 
 use super::{Bus, Error, call_failure, connect};
-use crate::dbus::{Properties, flag, number, text};
+use crate::dbus::{self, Properties, flag, number, text};
 use crate::i18n::Text;
 use crate::msg;
 
@@ -261,25 +260,25 @@ impl Upower {
     ///
     /// [`Error::Unavailable`] without UPower, [`Error::Failed`] if it doesn't answer.
     pub async fn batteries(&self) -> Result<Vec<Battery>, Error> {
-        let reply = self
-            .connection
-            .call_method(Some(SERVICE), PATH, Some(SERVICE), "EnumerateDevices", &())
-            .await
-            .map_err(failure)?;
+        let reply = dbus::call(
+            &self.connection,
+            (SERVICE, PATH, SERVICE),
+            "EnumerateDevices",
+            &(),
+        )
+        .await
+        .map_err(failure)?;
         let mut paths: Vec<OwnedObjectPath> = reply.body().deserialize().map_err(failure)?;
         paths.sort_by(|a, b| a.as_str().cmp(b.as_str()));
         let mut devices = Vec::new();
         for path in paths {
-            let reply = self
-                .connection
-                .call_method(
-                    Some(SERVICE),
-                    path.as_str(),
-                    Some(PROPERTIES),
-                    "GetAll",
-                    &(DEVICE,),
-                )
-                .await;
+            let reply = dbus::call(
+                &self.connection,
+                (SERVICE, path.as_str(), PROPERTIES),
+                "GetAll",
+                &(DEVICE,),
+            )
+            .await;
             // A device that went away in between is no battery any more.
             let Ok(reply) = reply else { continue };
             let Ok(properties) = reply.body().deserialize::<Properties>() else {
@@ -308,17 +307,9 @@ impl Upower {
     /// [`Error::Denied`] if polkit says no, [`Error::Unavailable`] without UPower,
     /// [`Error::Failed`] if it refuses (a battery without a limit, firmware that won't).
     pub async fn set_charge_limit(&self, path: &str, on: bool) -> Result<(), Error> {
-        let proxy = zbus::Proxy::new(&self.connection, SERVICE, path, DEVICE)
+        let target = (SERVICE, path, DEVICE);
+        dbus::call_asking(&self.connection, target, "EnableChargeThreshold", &(on,))
             .await
-            .map_err(failure)?;
-        proxy
-            .call_with_flags::<_, _, ()>(
-                "EnableChargeThreshold",
-                MethodFlags::ALLOW_INTERACTIVE_AUTH,
-                &(on,),
-            )
-            .await
-            .map(drop)
             .map_err(failure)
     }
 
@@ -353,7 +344,7 @@ impl Upower {
         let mut streams = Vec::with_capacity(3);
         for rule in [changed, devices, owner] {
             streams.push(
-                MessageStream::for_match_rule(rule, &self.connection, None)
+                dbus::signals(&self.connection, rule)
                     .await
                     .map_err(failure)?,
             );

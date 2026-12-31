@@ -13,10 +13,10 @@ use std::collections::HashMap;
 
 use zbus::Connection;
 use zbus::OwnedVariant;
-use zbus::proxy::MethodFlags;
 
 use super::timedate::{call_failure, connect};
 use super::{Bus, Change, Error};
+use crate::dbus;
 use crate::i18n::Text;
 use crate::msg;
 use crate::region::locales::{Locale, is_locale_name};
@@ -131,11 +131,14 @@ impl Localed {
     ///
     /// [`Error::Unavailable`] without localed, [`Error::Failed`] if it doesn't answer.
     pub async fn locale(&self) -> Result<SystemLocale, Error> {
-        let reply = self
-            .connection
-            .call_method(Some(SERVICE), PATH, Some(PROPERTIES), "GetAll", &(SERVICE,))
-            .await
-            .map_err(failure)?;
+        let reply = dbus::call(
+            &self.connection,
+            (SERVICE, PATH, PROPERTIES),
+            "GetAll",
+            &(SERVICE,),
+        )
+        .await
+        .map_err(failure)?;
         let properties: HashMap<String, OwnedVariant> =
             reply.body().deserialize().map_err(failure)?;
         let variables = properties
@@ -154,17 +157,9 @@ impl Localed {
     /// [`Error::Denied`] if polkit says no, [`Error::Unavailable`] without localed,
     /// [`Error::Failed`] if localed refuses.
     pub async fn set_locale(&self, variables: &[String]) -> Result<(), Error> {
-        let proxy = zbus::Proxy::new(&self.connection, SERVICE, PATH, SERVICE)
+        let target = (SERVICE, PATH, SERVICE);
+        dbus::call_asking(&self.connection, target, "SetLocale", &(variables, true))
             .await
-            .map_err(failure)?;
-        proxy
-            .call_with_flags::<_, _, ()>(
-                "SetLocale",
-                MethodFlags::ALLOW_INTERACTIVE_AUTH,
-                &(variables, true),
-            )
-            .await
-            .map(|_| ())
             .map_err(failure)
     }
 }

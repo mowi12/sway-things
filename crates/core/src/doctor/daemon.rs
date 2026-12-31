@@ -23,6 +23,8 @@ pub struct DaemonLook {
     pub files: Files,
     /// The daemon that owns `org.freedesktop.Notifications`, if one does.
     pub server: Option<Server>,
+    /// Why a daemon that runs couldn't be asked: it hangs, say.
+    pub silent: Option<Text>,
     /// The daemons installed, of mako, swaync and dunst.
     pub installed: Vec<Daemon>,
     /// The daemons the bus starts on demand ([`starts::activatable`]).
@@ -40,7 +42,10 @@ impl DaemonLook {
     pub async fn for_user() -> Option<Self> {
         let files = Files::from_env()?;
         let bus = Notifications::session().await.ok()?;
-        let server = bus.server().await.ok()?;
+        let (server, silent) = match bus.server().await {
+            Ok(server) => (server, None),
+            Err(error) => (None, Some(error.text())),
+        };
         let pid = server.as_ref().and_then(|server| server.pid);
         // They read the bus's service files, `/proc` and the directories of `$PATH`: on the
         // blocking pool.
@@ -62,6 +67,7 @@ impl DaemonLook {
         Some(Self {
             files,
             server,
+            silent,
             installed,
             activatable,
             running_config,
@@ -70,12 +76,26 @@ impl DaemonLook {
     }
 }
 
+/// The finding for a daemon that has the name but doesn't answer, for the reason `why`.
+fn silent(why: &Text) -> Finding {
+    Finding::new(
+        Code::NotificationDaemon,
+        Severity::Warning,
+        Text::new(msg!("Notifications may not show: {reason}.")).text("reason", why.clone()),
+    )
+    .with_hint(msg!("Log out and back in to start it again."))
+}
+
 impl<V: Validate> Checkup<'_, V> {
     /// The findings about the notification daemon.
     pub(super) fn notification_daemon(&self, findings: &mut Vec<Finding>) {
         let Some(look) = &self.notifications else {
             return;
         };
+        if let Some(why) = &look.silent {
+            findings.push(silent(why));
+            return;
+        }
         let chosen = match self.state.get(START, None) {
             Some(Value::Choice(program)) => Daemon::from_program(program),
             _ => None,

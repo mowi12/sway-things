@@ -9,6 +9,7 @@
 //! pairings this connection starts; a running blueman-applet keeps handling the rest. It only
 //! answers calls from BlueZ itself: another program on the system bus can't make it show dialogs.
 
+use crate::dbus;
 use async_channel::{Receiver, Sender};
 use zbus::ObjectPath;
 use zbus::message::Header;
@@ -291,18 +292,8 @@ impl Agent {
 /// Fails unless the call comes from the program that owns BlueZ's name.
 async fn from_bluez(header: &Header<'_>, connection: &Connection) -> Result<(), AgentError> {
     let sender = header.sender().ok_or_else(rejected)?;
-    let owner: String = connection
-        .call_method(
-            Some("org.freedesktop.DBus"),
-            "/org/freedesktop/DBus",
-            Some("org.freedesktop.DBus"),
-            "GetNameOwner",
-            &(SERVICE,),
-        )
+    let owner = dbus::owner(connection, SERVICE)
         .await
-        .map_err(|_| rejected())?
-        .body()
-        .deserialize()
         .map_err(|_| rejected())?;
     if sender.as_str() == owner {
         Ok(())

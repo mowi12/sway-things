@@ -13,10 +13,11 @@ use std::collections::HashMap;
 use std::path::Path;
 use std::time::Duration;
 
+use crate::dbus;
 use futures_lite::StreamExt as _;
 use zbus::Variant;
 use zbus::message::Type;
-use zbus::{Connection, MatchRule, MessageStream};
+use zbus::{Connection, MatchRule};
 
 /// The notification server's bus name, path and interface.
 const SERVICE: &str = "org.freedesktop.Notifications";
@@ -89,16 +90,19 @@ impl Notifier {
     /// A [`NotifyError`] without a session bus.
     pub async fn connect() -> Result<Self, NotifyError> {
         Ok(Self {
-            connection: Connection::session().await.map_err(error)?,
+            connection: dbus::session().await.map_err(error)?,
         })
     }
 
     /// Whether the server shows buttons (`actions` among its capabilities).
     pub async fn has_actions(&self) -> bool {
-        let reply = self
-            .connection
-            .call_method(Some(SERVICE), PATH, Some(SERVICE), "GetCapabilities", &())
-            .await;
+        let reply = dbus::call(
+            &self.connection,
+            (SERVICE, PATH, SERVICE),
+            "GetCapabilities",
+            &(),
+        )
+        .await;
         reply
             .ok()
             .and_then(|reply| reply.body().deserialize::<Vec<String>>().ok())
@@ -126,26 +130,23 @@ impl Notifier {
         if let Some(image) = &image {
             hints.insert("image-path", Variant::from(image.as_str()));
         }
-        let reply = self
-            .connection
-            .call_method(
-                Some(SERVICE),
-                PATH,
-                Some(SERVICE),
-                "Notify",
-                &(
-                    APP_NAME,
-                    notification.replaces,
-                    "",
-                    notification.summary.as_str(),
-                    escape(&notification.body).as_str(),
-                    actions,
-                    hints,
-                    notification.timeout,
-                ),
-            )
-            .await
-            .map_err(error)?;
+        let reply = dbus::call(
+            &self.connection,
+            (SERVICE, PATH, SERVICE),
+            "Notify",
+            &(
+                APP_NAME,
+                notification.replaces,
+                "",
+                notification.summary.as_str(),
+                escape(&notification.body).as_str(),
+                actions,
+                hints,
+                notification.timeout,
+            ),
+        )
+        .await
+        .map_err(error)?;
         reply.body().deserialize::<u32>().map_err(error)
     }
 
@@ -155,17 +156,15 @@ impl Notifier {
     ///
     /// A [`NotifyError`] if the server can't be asked.
     pub async fn close(&self, id: u32) -> Result<(), NotifyError> {
-        self.connection
-            .call_method(
-                Some(SERVICE),
-                PATH,
-                Some(SERVICE),
-                "CloseNotification",
-                &(id,),
-            )
-            .await
-            .map(|_| ())
-            .map_err(error)
+        dbus::call(
+            &self.connection,
+            (SERVICE, PATH, SERVICE),
+            "CloseNotification",
+            &(id,),
+        )
+        .await
+        .map(|_| ())
+        .map_err(error)
     }
 
     /// Shows `notification` and waits until a button is pressed (its id comes back), it is
@@ -196,20 +195,13 @@ impl Notifier {
                 .member(member)
                 .build()
         };
-        let mut invoked = MessageStream::for_match_rule(
-            rule("ActionInvoked").map_err(error)?,
-            &self.connection,
-            None,
-        )
-        .await
-        .map_err(error)?;
-        let mut closed = MessageStream::for_match_rule(
-            rule("NotificationClosed").map_err(error)?,
-            &self.connection,
-            None,
-        )
-        .await
-        .map_err(error)?;
+        let mut invoked = dbus::signals(&self.connection, rule("ActionInvoked").map_err(error)?)
+            .await
+            .map_err(error)?;
+        let mut closed =
+            dbus::signals(&self.connection, rule("NotificationClosed").map_err(error)?)
+                .await
+                .map_err(error)?;
         let id = self.show(notification).await?;
         let wait = async {
             loop {

@@ -13,7 +13,7 @@ use async_channel::Receiver;
 use futures_lite::{Stream, StreamExt};
 use serde::Serialize;
 use zbus::message::Type;
-use zbus::{Connection, MatchRule, Message, MessageStream};
+use zbus::{Connection, MatchRule, Message};
 use zbus::{DynamicType, ObjectPath, OwnedObjectPath, Variant};
 
 use super::agent::{self, Agent, AgentEvent};
@@ -77,8 +77,7 @@ impl Bluez {
     ///
     /// [`Error::Unavailable`] without a system bus.
     pub async fn connect() -> Result<Self, Error> {
-        let builder = zbus::connection::Builder::system();
-        Self::build(builder, Some(PathBuf::from(battery::POWER_SUPPLY))).await
+        Self::at(&Endpoint::System).await
     }
 
     /// Connects to BlueZ at `endpoint`: [`Bluez::connect`] on the system bus, else
@@ -88,14 +87,11 @@ impl Bluez {
     ///
     /// [`Error::Unavailable`] without a bus there or with [`Endpoint::Off`].
     pub async fn at(endpoint: &Endpoint) -> Result<Self, Error> {
-        match endpoint {
-            Endpoint::System => Self::connect().await,
-            Endpoint::Session => {
-                let builder = zbus::connection::Builder::session();
-                Self::build(builder, None).await
-            }
-            Endpoint::Address(address) => Self::connect_to(address).await,
-            Endpoint::Off => Err(Error::Unavailable(msg!("no bus").into())),
+        let power_supply =
+            (*endpoint == Endpoint::System).then(|| PathBuf::from(battery::POWER_SUPPLY));
+        match endpoint.builder() {
+            Some(builder) => Self::build(builder, power_supply).await,
+            None => Err(Error::Unavailable(msg!("no bus").into())),
         }
     }
 
@@ -106,8 +102,7 @@ impl Bluez {
     ///
     /// [`Error::Unavailable`] if there is no bus at `address`.
     pub async fn connect_to(address: &str) -> Result<Self, Error> {
-        let builder = zbus::connection::Builder::address(address);
-        Self::build(builder, None).await
+        Self::at(&Endpoint::Address(address.to_owned())).await
     }
 
     /// Connects with the agent served from the start: an object added to a connection that is
@@ -152,17 +147,14 @@ impl Bluez {
     /// [`Error::Unavailable`] while BlueZ isn't running, [`Error::Failed`] if the reply can't be
     /// read.
     pub async fn snapshot(&self) -> Result<Snapshot, Error> {
-        let reply = self
-            .connection
-            .call_method(
-                Some(SERVICE),
-                "/",
-                Some(OBJECT_MANAGER),
-                "GetManagedObjects",
-                &(),
-            )
-            .await
-            .map_err(failure)?;
+        let reply = dbus::call(
+            &self.connection,
+            (SERVICE, "/", OBJECT_MANAGER),
+            "GetManagedObjects",
+            &(),
+        )
+        .await
+        .map_err(failure)?;
         let objects: HashMap<OwnedObjectPath, Interfaces> =
             reply.body().deserialize().map_err(failure)?;
         let mut snapshot = snapshot(&objects);
@@ -423,7 +415,7 @@ impl Bluez {
             .build()
             .map_err(failure)?;
         let upower_system = Arc::clone(&self.upower_system);
-        let stream = |rule| MessageStream::for_match_rule(rule, &self.connection, None);
+        let stream = |rule| dbus::signals(&self.connection, rule);
         let properties = stream(properties).await.map_err(failure)?;
         let objects = stream(objects).await.map_err(failure)?;
         let bluez_owner = stream(owner(SERVICE)?).await.map_err(failure)?;
@@ -446,16 +438,13 @@ impl Bluez {
     /// so this runs before each pairing.
     async fn register_agent(&self) -> Result<(), Error> {
         let path = object_path(agent::PATH)?;
-        match self
-            .connection
-            .call_method(
-                Some(SERVICE),
-                ROOT,
-                Some(AGENT_MANAGER),
-                "RegisterAgent",
-                &(path, agent::CAPABILITY),
-            )
-            .await
+        match dbus::call(
+            &self.connection,
+            (SERVICE, ROOT, AGENT_MANAGER),
+            "RegisterAgent",
+            &(path, agent::CAPABILITY),
+        )
+        .await
         {
             Ok(_) => Ok(()),
             Err(error)
@@ -492,11 +481,15 @@ impl Bluez {
         B: Serialize + DynamicType,
     {
         let path = object_path(path)?;
-        self.connection
-            .call_method(Some(SERVICE), path, Some(interface), method, body)
-            .await
-            .map(|_| ())
-            .map_err(failure)
+        dbus::call_patient(
+            &self.connection,
+            (SERVICE, path.as_str(), interface),
+            method,
+            body,
+        )
+        .await
+        .map(|_| ())
+        .map_err(failure)
     }
 
     /// Calls `method` of `interface` on the object at `path` without arguments, and counts the
@@ -509,10 +502,13 @@ impl Bluez {
         done: &str,
     ) -> Result<(), Error> {
         let path = object_path(path)?;
-        match self
-            .connection
-            .call_method(Some(SERVICE), path, Some(interface), method, &())
-            .await
+        match dbus::call_patient(
+            &self.connection,
+            (SERVICE, path.as_str(), interface),
+            method,
+            &(),
+        )
+        .await
         {
             Ok(_) => Ok(()),
             Err(error) if dbus::answered(&error).is_some_and(|(name, _)| name == done) => Ok(()),

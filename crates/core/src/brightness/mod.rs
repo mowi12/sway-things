@@ -20,6 +20,7 @@ pub mod stand_in;
 
 use std::path::{Path, PathBuf};
 
+use crate::dbus;
 use crate::i18n::Text;
 use crate::msg;
 
@@ -319,7 +320,7 @@ impl Logind {
     ///
     /// [`BrightnessError::NoLogind`] without a system bus.
     pub async fn connect() -> Result<Self, BrightnessError> {
-        let connection = zbus::Connection::system()
+        let connection = dbus::system()
             .await
             .map_err(|error| BrightnessError::NoLogind(error.to_string()))?;
         Ok(Self::with(connection, SESSION))
@@ -342,22 +343,24 @@ impl Logind {
     pub async fn set(&self, device: &Device, raw: u32) -> Result<(), BrightnessError> {
         let raw = raw.clamp(device.min_raw(), device.max);
         let path = self.path.to_string_lossy();
-        self.connection
-            .call_method(
-                Some("org.freedesktop.login1"),
+        dbus::call(
+            &self.connection,
+            (
+                "org.freedesktop.login1",
                 path.as_ref(),
-                Some("org.freedesktop.login1.Session"),
-                "SetBrightness",
-                &(device.kind.subsystem(), device.name.as_str(), raw),
-            )
-            .await
-            .map(|_| ())
-            .map_err(|error| match crate::dbus::answered(&error) {
-                Some((name, _)) if crate::dbus::is_gone(name.as_str()) => {
-                    BrightnessError::NoLogind(error.to_string())
-                }
-                _ => BrightnessError::Refused(error.to_string()),
-            })
+                "org.freedesktop.login1.Session",
+            ),
+            "SetBrightness",
+            &(device.kind.subsystem(), device.name.as_str(), raw),
+        )
+        .await
+        .map(|_| ())
+        .map_err(|error| match crate::dbus::answered(&error) {
+            Some((name, _)) if crate::dbus::is_gone(name.as_str()) => {
+                BrightnessError::NoLogind(error.to_string())
+            }
+            _ => BrightnessError::Refused(error.to_string()),
+        })
     }
 }
 

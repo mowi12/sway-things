@@ -1035,6 +1035,7 @@ fn daemon_look(setup: &Setup, server: Option<crate::notifications::Daemon>) -> s
         activatable: Vec::new(),
         running_config: None,
         swaync_unit: false,
+        silent: None,
     }
 }
 
@@ -1150,6 +1151,17 @@ fn mako_without_the_include_is_reported_with_the_line() {
     look.running_config = Some(given);
     let diagnosis = diagnose_with(&setup, look);
     none(&diagnosis, Code::MakoIncludeMissing);
+}
+
+#[test]
+fn a_notification_daemon_that_hangs_is_told() {
+    let setup = Setup::new("version = 1\n", INCLUDE);
+    let mut look = daemon_look(&setup, None);
+    look.silent = Some(crate::i18n::Text::data("no answer"));
+    let diagnosis = diagnose_with(&setup, look);
+    let finding = one(&diagnosis, Code::NotificationDaemon);
+    assert_eq!(finding.severity, Severity::Warning);
+    none(&diagnosis, Code::NoNotificationDaemon);
 }
 
 #[test]

@@ -12,6 +12,7 @@ use zbus::OwnedVariant;
 
 use crate::command::PowerSource;
 use crate::command::output::{Output, OutputSelector};
+use crate::dbus;
 use crate::i18n::Text;
 use crate::ipc::{Client, IpcError};
 use crate::msg;
@@ -57,16 +58,14 @@ pub async fn power_source(bus: &Bus, supplies: &Path) -> PowerSource {
 /// UPower's `OnBattery`, if UPower answers.
 async fn upower_on_battery(bus: &Bus) -> Option<bool> {
     let connection = bus.connect().await?.ok()?;
-    let reply = connection
-        .call_method(
-            Some(UPOWER),
-            UPOWER_PATH,
-            Some("org.freedesktop.DBus.Properties"),
-            "Get",
-            &(UPOWER, "OnBattery"),
-        )
-        .await
-        .ok()?;
+    let reply = dbus::call(
+        &connection,
+        (UPOWER, UPOWER_PATH, "org.freedesktop.DBus.Properties"),
+        "Get",
+        &(UPOWER, "OnBattery"),
+    )
+    .await
+    .ok()?;
     let value: OwnedVariant = reply.body().deserialize().ok()?;
     bool::try_from(value).ok()
 }
@@ -135,21 +134,19 @@ fn no_logind() -> Text {
 /// [`Error::Failed`] if logind does (an inhibitor that blocks it).
 pub async fn suspend(bus: &Bus) -> Result<(), Error> {
     let connection = connect(bus, no_logind).await?;
-    connection
-        .call_method(
-            Some(LOGIND),
-            LOGIND_PATH,
-            Some(LOGIND_MANAGER),
-            "Suspend",
-            &(false,),
-        )
-        .await
-        .map(|_| ())
-        .map_err(|error| {
-            call_failure(error, no_logind, |other| {
-                Text::new(msg!("logind didn't suspend: {error}")).arg("error", other)
-            })
+    dbus::call(
+        &connection,
+        (LOGIND, LOGIND_PATH, LOGIND_MANAGER),
+        "Suspend",
+        &(false,),
+    )
+    .await
+    .map(|_| ())
+    .map_err(|error| {
+        call_failure(error, no_logind, |other| {
+            Text::new(msg!("logind didn't suspend: {error}")).arg("error", other)
         })
+    })
 }
 
 /// Suspends through logind on `bus` if the computer runs on `source` ([`power_source`], with the

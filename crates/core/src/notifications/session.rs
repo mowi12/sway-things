@@ -117,8 +117,12 @@ impl Session {
         if !(mako_wanted || swaync_wanted || start) {
             return;
         }
+        let mut problem = None;
         let server = match &daemon.bus {
-            Some(bus) => bus.server().await.ok().flatten(),
+            Some(bus) => bus.server().await.unwrap_or_else(|error| {
+                problem = Some(error.text());
+                None
+            }),
             None => None,
         };
         // A mako started with `-c` reads that config.
@@ -133,7 +137,6 @@ impl Session {
         };
         let stored = Stored::new(live.state);
         let mut written = false;
-        let mut problem = None;
         let makes_mako =
             Daemon::Mako.installed() || files.mako_config.exists() || chosen == Some(Daemon::Mako);
         if mako_wanted && makes_mako {

@@ -18,15 +18,15 @@
 //!   (what `dunstctl set-paused`/`is-paused` use) and `ConfigReload`.
 
 use std::collections::HashMap;
-use std::num::NonZeroUsize;
 
 use futures_lite::{Stream, StreamExt};
+use serde::Serialize;
 use zbus::OwnedVariant;
-use zbus::names::{BusName, OwnedUniqueName};
-use zbus::proxy::CacheProperties;
-use zbus::{Connection, MatchRule, MessageStream};
+use zbus::names::OwnedUniqueName;
+use zbus::{Connection, DynamicType, MatchRule};
 
 use super::Daemon;
+use crate::dbus;
 use crate::i18n::Text;
 use crate::msg;
 
@@ -38,6 +38,7 @@ const MAKO: &str = "fr.emersion.Mako";
 const SWAYNC_PATH: &str = "/org/erikreider/swaync/cc";
 const SWAYNC: &str = "org.erikreider.swaync.cc";
 const DUNST: &str = "org.dunstproject.cmd0";
+const PROPERTIES: &str = "org.freedesktop.DBus.Properties";
 /// mako's mode for Do Not Disturb, which our `[mode=do-not-disturb]` section hides.
 pub const MAKO_DND_MODE: &str = "do-not-disturb";
 
@@ -112,7 +113,7 @@ impl Notifications {
     ///
     /// If there is no session bus.
     pub async fn session() -> Result<Self, Error> {
-        Ok(Self::new(Connection::session().await?))
+        Ok(Self::new(dbus::session().await?))
     }
 
     /// On `connection`.
@@ -125,19 +126,21 @@ impl Notifications {
         &self.connection
     }
 
-    async fn proxy(
+    /// What the daemon `server` answers to `method` of `interface` at `path`.
+    async fn call<B, R>(
         &self,
         server: &Server,
-        path: &'static str,
-        interface: &'static str,
-    ) -> Result<zbus::Proxy<'static>, Error> {
-        Ok(zbus::proxy::Builder::new(&self.connection)
-            .destination(BusName::from(server.owner.clone()))
-            .path(path)
-            .interface(interface)
-            .cache_properties(CacheProperties::No)
-            .build()
-            .await?)
+        (path, interface): (&str, &str),
+        method: &str,
+        body: &B,
+    ) -> Result<R, Error>
+    where
+        B: Serialize + DynamicType,
+        R: for<'d> zbus::wire::DynamicDeserialize<'d>,
+    {
+        let target = (server.owner.as_str(), path, interface);
+        let reply = dbus::call(&self.connection, target, method, body).await?;
+        Ok(reply.body().deserialize()?)
     }
 
     /// The daemon that shows notifications now, or `None` if nobody owns
@@ -147,17 +150,14 @@ impl Notifications {
     ///
     /// If the bus or the daemon doesn't answer.
     pub async fn server(&self) -> Result<Option<Server>, Error> {
-        let dbus = zbus::fdo::DBusProxy::new(&self.connection).await?;
-        let name = BusName::from_static_str(NAME)?;
-        let owner = match dbus.get_name_owner(name.clone()).await {
-            Ok(owner) => owner,
-            Err(zbus::fdo::Error::NameHasNoOwner(_)) => return Ok(None),
+        let owner = match dbus::owner(&self.connection, NAME).await {
+            Ok(owner) => OwnedUniqueName::try_from(owner)?,
+            Err(error) if dbus::answered(&error).is_some_and(|(name, _)| dbus::is_gone(&name)) => {
+                return Ok(None);
+            }
             Err(error) => return Err(error.into()),
         };
-        let pid = dbus
-            .get_connection_unix_process_id(BusName::from(owner.clone()))
-            .await
-            .ok();
+        let pid = dbus::process(&self.connection, &owner).await.ok();
         let mut server = Server {
             daemon: Daemon::Other,
             name: String::new(),
@@ -165,9 +165,9 @@ impl Notifications {
             owner,
             pid,
         };
-        let proxy = self.proxy(&server, PATH, NAME).await?;
-        let (name, _vendor, version, _spec): (String, String, String, String) =
-            proxy.call("GetServerInformation", &()).await?;
+        let (name, _vendor, version, _spec): (String, String, String, String) = self
+            .call(&server, (PATH, NAME), "GetServerInformation", &())
+            .await?;
         server.daemon = Daemon::from_server_name(&name);
         server.name = clean(&name);
         server.version = clean(&version);
@@ -188,15 +188,14 @@ impl Notifications {
                 .iter()
                 .any(|mode| mode == MAKO_DND_MODE)),
             Daemon::Swaync => Ok(self
-                .proxy(server, SWAYNC_PATH, SWAYNC)
-                .await?
-                .call("GetDnd", &())
+                .call(server, (SWAYNC_PATH, SWAYNC), "GetDnd", &())
                 .await?),
-            Daemon::Dunst => Ok(self
-                .proxy(server, PATH, DUNST)
-                .await?
-                .get_property("paused")
-                .await?),
+            Daemon::Dunst => {
+                let paused: OwnedVariant = self
+                    .call(server, (PATH, PROPERTIES), "Get", &(DUNST, "paused"))
+                    .await?;
+                Ok(bool::try_from(paused)?)
+            }
             Daemon::Other => Err(Error::Unsupported(server.name.clone())),
         }
     }
@@ -215,16 +214,17 @@ impl Notifications {
                 if on {
                     modes.push(MAKO_DND_MODE.to_owned());
                 }
-                let proxy = self.proxy(server, MAKO_PATH, MAKO).await?;
-                proxy.call::<_, _, ()>("SetModes", &(modes,)).await?;
+                self.call::<_, ()>(server, (MAKO_PATH, MAKO), "SetModes", &(modes,))
+                    .await?;
             }
             Daemon::Swaync => {
-                let proxy = self.proxy(server, SWAYNC_PATH, SWAYNC).await?;
-                proxy.call::<_, _, ()>("SetDnd", &(on,)).await?;
+                self.call::<_, ()>(server, (SWAYNC_PATH, SWAYNC), "SetDnd", &(on,))
+                    .await?;
             }
             Daemon::Dunst => {
-                let proxy = self.proxy(server, PATH, DUNST).await?;
-                proxy.set_property("paused", on).await?;
+                let args = (DUNST, "paused", zbus::Variant::from(on));
+                self.call::<_, ()>(server, (PATH, PROPERTIES), "Set", &args)
+                    .await?;
             }
             Daemon::Other => return Err(Error::Unsupported(server.name.clone())),
         }
@@ -232,11 +232,7 @@ impl Notifications {
     }
 
     async fn mako_modes(&self, server: &Server) -> Result<Vec<String>, Error> {
-        Ok(self
-            .proxy(server, MAKO_PATH, MAKO)
-            .await?
-            .call("ListModes", &())
-            .await?)
+        self.call(server, (MAKO_PATH, MAKO), "ListModes", &()).await
     }
 
     /// Has the daemon read its config again: mako's `Reload`, swaync's `ReloadConfig` and
@@ -248,19 +244,23 @@ impl Notifications {
     pub async fn reload(&self, server: &Server) -> Result<(), Error> {
         match server.daemon {
             Daemon::Mako => {
-                let proxy = self.proxy(server, MAKO_PATH, MAKO).await?;
-                proxy.call::<_, _, ()>("Reload", &()).await?;
+                self.call::<_, ()>(server, (MAKO_PATH, MAKO), "Reload", &())
+                    .await?;
             }
             Daemon::Swaync => {
-                let proxy = self.proxy(server, SWAYNC_PATH, SWAYNC).await?;
-                proxy.call::<_, _, ()>("ReloadConfig", &()).await?;
-                proxy.call::<_, _, bool>("ReloadCss", &()).await?;
+                self.call::<_, ()>(server, (SWAYNC_PATH, SWAYNC), "ReloadConfig", &())
+                    .await?;
+                self.call::<_, bool>(server, (SWAYNC_PATH, SWAYNC), "ReloadCss", &())
+                    .await?;
             }
             Daemon::Dunst => {
-                let proxy = self.proxy(server, PATH, DUNST).await?;
-                proxy
-                    .call::<_, _, ()>("ConfigReload", &(Vec::<String>::new(),))
-                    .await?;
+                self.call::<_, ()>(
+                    server,
+                    (PATH, DUNST),
+                    "ConfigReload",
+                    &(Vec::<String>::new(),),
+                )
+                .await?;
             }
             Daemon::Other => {}
         }
@@ -273,24 +273,24 @@ impl Notifications {
     ///
     /// If the daemon refuses it.
     pub async fn notify(&self, server: &Server, summary: &str, body: &str) -> Result<u32, Error> {
-        let proxy = self.proxy(server, PATH, NAME).await?;
         let hints: HashMap<&str, zbus::Variant<'_>> =
             HashMap::from([("desktop-entry", "io.github.mowi12.SwayThings".into())]);
-        Ok(proxy
-            .call(
-                "Notify",
-                &(
-                    "Sway Things",
-                    0_u32,
-                    "io.github.mowi12.SwayThings",
-                    summary,
-                    body,
-                    Vec::<&str>::new(),
-                    hints,
-                    -1_i32,
-                ),
-            )
-            .await?)
+        self.call(
+            server,
+            (PATH, NAME),
+            "Notify",
+            &(
+                "Sway Things",
+                0_u32,
+                "io.github.mowi12.SwayThings",
+                summary,
+                body,
+                Vec::<&str>::new(),
+                hints,
+                -1_i32,
+            ),
+        )
+        .await
     }
 
     /// Whether swaync's panel is open; no other daemon has one.
@@ -302,8 +302,8 @@ impl Notifications {
         if server.daemon != Daemon::Swaync {
             return Ok(false);
         }
-        let proxy = self.proxy(server, SWAYNC_PATH, SWAYNC).await?;
-        Ok(proxy.call("GetVisibility", &()).await?)
+        self.call(server, (SWAYNC_PATH, SWAYNC), "GetVisibility", &())
+            .await
     }
 
     /// Opens swaync's panel, which takes the notifications shown off the screen. Nothing for
@@ -314,8 +314,8 @@ impl Notifications {
     /// If swaync doesn't answer.
     pub async fn open_panel(&self, server: &Server) -> Result<(), Error> {
         if server.daemon == Daemon::Swaync {
-            let proxy = self.proxy(server, SWAYNC_PATH, SWAYNC).await?;
-            proxy.call::<_, _, ()>("SetVisibility", &(true,)).await?;
+            self.call::<_, ()>(server, (SWAYNC_PATH, SWAYNC), "SetVisibility", &(true,))
+                .await?;
         }
         Ok(())
     }
@@ -327,8 +327,8 @@ impl Notifications {
     /// If swaync doesn't answer.
     pub async fn reload_style(&self, server: &Server) -> Result<(), Error> {
         if server.daemon == Daemon::Swaync {
-            let proxy = self.proxy(server, SWAYNC_PATH, SWAYNC).await?;
-            proxy.call::<_, _, bool>("ReloadCss", &()).await?;
+            self.call::<_, bool>(server, (SWAYNC_PATH, SWAYNC), "ReloadCss", &())
+                .await?;
         }
         Ok(())
     }
@@ -340,8 +340,8 @@ impl Notifications {
     /// If swaync doesn't answer.
     pub async fn close_panel(&self, server: &Server) -> Result<(), Error> {
         if server.daemon == Daemon::Swaync {
-            let proxy = self.proxy(server, SWAYNC_PATH, SWAYNC).await?;
-            proxy.call::<_, _, ()>("SetVisibility", &(false,)).await?;
+            self.call::<_, ()>(server, (SWAYNC_PATH, SWAYNC), "SetVisibility", &(false,))
+                .await?;
         }
         Ok(())
     }
@@ -356,8 +356,9 @@ impl Notifications {
         server: &Server,
         id: u32,
     ) -> Result<Option<(String, String)>, Error> {
-        let proxy = self.proxy(server, MAKO_PATH, MAKO).await?;
-        let list: Vec<HashMap<String, OwnedVariant>> = proxy.call("ListNotifications", &()).await?;
+        let list: Vec<HashMap<String, OwnedVariant>> = self
+            .call(server, (MAKO_PATH, MAKO), "ListNotifications", &())
+            .await?;
         let text = |entry: &HashMap<String, OwnedVariant>, key: &str| {
             entry
                 .get(key)
@@ -382,20 +383,27 @@ impl Notifications {
     ///
     /// If mako doesn't answer.
     pub async fn mako_click(&self, server: &Server, id: u32) -> Result<(), Error> {
-        let proxy = self.proxy(server, MAKO_PATH, MAKO).await?;
-        proxy
-            .call::<_, _, ()>("InvokeAction", &(id, "default"))
+        self.call::<_, ()>(server, (MAKO_PATH, MAKO), "InvokeAction", &(id, "default"))
             .await?;
         let dismiss: HashMap<&str, zbus::Variant<'_>> = HashMap::from([("id", id.into())]);
         // mako 1.10 and newer; 1.9 has `DismissNotification(ub)`.
-        if proxy
-            .call::<_, _, ()>("DismissNotifications", &(dismiss,))
+        if self
+            .call::<_, ()>(
+                server,
+                (MAKO_PATH, MAKO),
+                "DismissNotifications",
+                &(dismiss,),
+            )
             .await
             .is_err()
         {
-            proxy
-                .call::<_, _, ()>("DismissNotification", &(id, true))
-                .await?;
+            self.call::<_, ()>(
+                server,
+                (MAKO_PATH, MAKO),
+                "DismissNotification",
+                &(id, true),
+            )
+            .await?;
         }
         Ok(())
     }
@@ -427,9 +435,7 @@ impl Notifications {
             .build()?;
         let mut streams = Vec::new();
         for rule in [owner, properties, swaync] {
-            streams.push(
-                MessageStream::for_match_rule(rule, &self.connection, NonZeroUsize::new(8)).await?,
-            );
+            streams.push(dbus::signals(&self.connection, rule).await?);
         }
         let mut merged: std::pin::Pin<Box<dyn Stream<Item = ()>>> =
             Box::pin(futures_lite::stream::empty());

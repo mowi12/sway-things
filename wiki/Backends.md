@@ -50,6 +50,16 @@ stand-in for tests, or none), with a connection builder; BlueZ and NetworkManage
 `NetworkManager::at`, and the buses of the pages, of timedated, cups-pk-helper and Avahi are it. The sound server isn't
 on D-Bus and has its own `Server`.
 
+`core::dbus` is the only way to a service, which the architecture test checks (R13). Whoever adds a call chooses how
+long it waits:
+
+- `dbus::call` for everything a service answers on its own. It gives up after five seconds. zbus itself waits forever,
+  so a service that hangs would keep a save, a page or the doctor.
+- `dbus::call_patient` for what waits for the user or another device: joining a network, pairing. `dbus::call_asking`
+  also lets polkit ask for a password.
+- `dbus::signals` to follow a service. It keeps far more unread signals than zbus does by itself. zbus stops reading
+  answers too once a subscription is full.
+
 Each area has its section on one of these pages:
 
 - [Services](Backends-Services.md): Bluetooth, the network, sound, printers, scanners, region and time, power

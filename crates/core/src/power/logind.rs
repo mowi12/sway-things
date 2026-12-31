@@ -18,6 +18,7 @@ use std::pin::Pin;
 use zbus::OwnedVariant;
 
 use super::{Bus, Error, call_failure, connect};
+use crate::dbus;
 use crate::i18n::Text;
 use crate::msg;
 
@@ -298,17 +299,14 @@ impl Logind {
     ///
     /// [`Error::Unavailable`] without logind, [`Error::Failed`] if it doesn't answer.
     pub async fn actions(&self) -> Result<Actions, Error> {
-        let reply = self
-            .connection
-            .call_method(
-                Some(LOGIND),
-                LOGIND_PATH,
-                Some("org.freedesktop.DBus.Properties"),
-                "GetAll",
-                &(LOGIND_MANAGER,),
-            )
-            .await
-            .map_err(failure)?;
+        let reply = dbus::call(
+            &self.connection,
+            (LOGIND, LOGIND_PATH, "org.freedesktop.DBus.Properties"),
+            "GetAll",
+            &(LOGIND_MANAGER,),
+        )
+        .await
+        .map_err(failure)?;
         let properties: HashMap<String, OwnedVariant> =
             reply.body().deserialize().map_err(failure)?;
         Ok(Actions::read(&properties))
@@ -337,11 +335,14 @@ impl Logind {
 
     /// logind's answer to the `Can*` method `method`.
     async fn can(&self, method: &str) -> Option<String> {
-        let reply = self
-            .connection
-            .call_method(Some(LOGIND), LOGIND_PATH, Some(LOGIND_MANAGER), method, &())
-            .await
-            .ok()?;
+        let reply = dbus::call(
+            &self.connection,
+            (LOGIND, LOGIND_PATH, LOGIND_MANAGER),
+            method,
+            &(),
+        )
+        .await
+        .ok()?;
         reply.body().deserialize().ok()
     }
 }
@@ -350,16 +351,14 @@ impl Logind {
 /// without logind.
 pub async fn lid_closed(bus: &Bus) -> Option<bool> {
     let connection = bus.connect().await?.ok()?;
-    let reply = connection
-        .call_method(
-            Some(LOGIND),
-            LOGIND_PATH,
-            Some("org.freedesktop.DBus.Properties"),
-            "Get",
-            &(LOGIND_MANAGER, "LidClosed"),
-        )
-        .await
-        .ok()?;
+    let reply = dbus::call(
+        &connection,
+        (LOGIND, LOGIND_PATH, "org.freedesktop.DBus.Properties"),
+        "Get",
+        &(LOGIND_MANAGER, "LidClosed"),
+    )
+    .await
+    .ok()?;
     let value: OwnedVariant = reply.body().deserialize().ok()?;
     bool::try_from(value).ok()
 }

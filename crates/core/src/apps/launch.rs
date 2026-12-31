@@ -9,6 +9,7 @@ use std::path::PathBuf;
 
 use super::entry::ExecError;
 use super::installed::{self, App};
+use crate::dbus;
 use crate::i18n::Text;
 use crate::msg;
 use crate::paths::Dirs;
@@ -161,21 +162,17 @@ pub fn bus_name_and_path(id: &str) -> Option<(String, String)> {
 /// Activates the app `id` over the session bus.
 async fn activate(id: &str) -> Result<(), String> {
     let (name, path) = bus_name_and_path(id).ok_or_else(|| format!("{id} isn't a D-Bus name"))?;
-    let connection = zbus::Connection::session()
-        .await
-        .map_err(|error| error.to_string())?;
+    let connection = dbus::session().await.map_err(|error| error.to_string())?;
     let path = zbus::ObjectPath::try_from(path).map_err(|error| error.to_string())?;
     let platform_data: std::collections::HashMap<&str, zbus::Variant<'_>> =
         std::collections::HashMap::new();
-    connection
-        .call_method(
-            Some(name.as_str()),
-            path,
-            Some("org.freedesktop.Application"),
-            "Activate",
-            &(platform_data,),
-        )
-        .await
-        .map(|_| ())
-        .map_err(|error| error.to_string())
+    dbus::call_patient(
+        &connection,
+        (name.as_str(), path.as_str(), "org.freedesktop.Application"),
+        "Activate",
+        &(platform_data,),
+    )
+    .await
+    .map(|_| ())
+    .map_err(|error| error.to_string())
 }

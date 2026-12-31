@@ -13,12 +13,11 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use futures_lite::{Stream, StreamExt};
 use zbus::message::Type;
-use zbus::proxy::MethodFlags;
 use zbus::{Connection, MatchRule, MessageStream};
 use zbus::{OwnedVariant, Variant};
 
 use super::{Bus, Error, call_failure, connect};
-use crate::dbus::{Properties, text};
+use crate::dbus::{self, Properties, text};
 use crate::i18n::Text;
 use crate::msg;
 
@@ -211,34 +210,24 @@ impl PowerProfiles {
 
     /// The daemon's properties at `names`.
     async fn properties(&self, names: Names) -> Result<Properties, Error> {
-        let reply = self
-            .connection
-            .call_method(
-                Some(names.service),
-                names.path,
-                Some(PROPERTIES),
-                "GetAll",
-                &(names.service,),
-            )
-            .await
-            .map_err(failure)?;
+        let reply = dbus::call(
+            &self.connection,
+            (names.service, names.path, PROPERTIES),
+            "GetAll",
+            &(names.service,),
+        )
+        .await
+        .map_err(failure)?;
         reply.body().deserialize().map_err(failure)
     }
 
     /// Sets the property `name` to `value`, allowing polkit to ask.
     async fn set(&self, name: &str, value: Variant<'_>) -> Result<(), Error> {
         let names = self.names();
-        let proxy = zbus::Proxy::new(&self.connection, names.service, names.path, PROPERTIES)
+        let target = (names.service, names.path, PROPERTIES);
+        let args = (names.service, name, value);
+        dbus::call_asking(&self.connection, target, "Set", &args)
             .await
-            .map_err(failure)?;
-        proxy
-            .call_with_flags::<_, _, ()>(
-                "Set",
-                MethodFlags::ALLOW_INTERACTIVE_AUTH,
-                &(names.service, name, value),
-            )
-            .await
-            .map(drop)
             .map_err(failure)
     }
 
@@ -276,10 +265,10 @@ impl PowerProfiles {
             .build()
             .map_err(failure)?;
         Ok([
-            MessageStream::for_match_rule(changed, &self.connection, None)
+            dbus::signals(&self.connection, changed)
                 .await
                 .map_err(failure)?,
-            MessageStream::for_match_rule(owner, &self.connection, None)
+            dbus::signals(&self.connection, owner)
                 .await
                 .map_err(failure)?,
         ])

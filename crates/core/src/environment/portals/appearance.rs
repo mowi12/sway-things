@@ -9,10 +9,10 @@
 
 use futures_lite::{Stream, StreamExt};
 use zbus::message::Type;
-use zbus::{Connection, MatchRule, MessageStream};
+use zbus::{Connection, MatchRule};
 use zbus::{OwnedVariant, Variant};
 
-use crate::dbus::Endpoint;
+use crate::dbus::{self, Endpoint};
 
 /// The portal's bus name.
 pub(crate) const SERVICE: &str = "org.freedesktop.portal.Desktop";
@@ -134,15 +134,13 @@ impl Appearance {
 
     /// Calls `method` of the portal's settings for the setting `key`.
     async fn call(&self, method: &str, key: &str) -> zbus::Result<zbus::Message> {
-        self.connection
-            .call_method(
-                Some(SERVICE),
-                PATH,
-                Some(INTERFACE),
-                method,
-                &(NAMESPACE, key),
-            )
-            .await
+        dbus::call(
+            &self.connection,
+            (SERVICE, PATH, INTERFACE),
+            method,
+            &(NAMESPACE, key),
+        )
+        .await
     }
 
     /// The preferences each time the portal says one changed, for as long as the connection
@@ -158,7 +156,7 @@ impl Appearance {
             .member("SettingChanged")
             .path(PATH)
             .build()?;
-        let stream = MessageStream::for_match_rule(rule, &self.connection, None).await?;
+        let stream = dbus::signals(&self.connection, rule).await?;
         Ok(stream.filter_map(|message| {
             let message = message.ok()?;
             let (namespace, key, value): (String, String, OwnedVariant) =
