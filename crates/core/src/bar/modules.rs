@@ -33,6 +33,7 @@ use crate::atomic;
 use crate::i18n::Text;
 use crate::include::WriteAccess;
 use crate::msg;
+use crate::shared::{FileLock, take_over};
 
 /// The first line of `bar.jsonc`.
 pub const HEADER: &str =
@@ -93,10 +94,27 @@ pub fn default_option(key: &str) -> Option<Value> {
 }
 
 /// The module definitions and the options of the bar without settings.
-#[derive(Debug, Clone, Default, PartialEq)]
+///
+/// The user edits the file too: a save puts only what was changed here on top of what the file
+/// has by then.
+#[derive(Debug, Clone, Default)]
 pub struct Modules {
     definitions: BTreeMap<String, Map<String, Value>>,
     bar: Map<String, Value>,
+    /// The definitions and options the changes started from ([`Modules::changed_from`]).
+    loaded: Contents,
+}
+
+/// The definitions by name and the options of a [`Modules`].
+type Contents = (
+    BTreeMap<String, Map<String, Value>>,
+    BTreeMap<String, Value>,
+);
+
+impl PartialEq for Modules {
+    fn eq(&self, other: &Self) -> bool {
+        self.definitions == other.definitions && self.bar == other.bar
+    }
 }
 
 /// Why `bar.jsonc` can't be used.
@@ -183,12 +201,17 @@ impl Modules {
             }
             Err(error) => return Err(ModulesError::Io(path.to_owned(), error.to_string())),
         };
+        Self::parse(path, &text)
+    }
+
+    /// The definitions in `text`, the content of `path`.
+    fn parse(path: &Path, text: &str) -> Result<Self, ModulesError> {
         // A file without our header isn't ours: it is reported, never used.
         if !text.starts_with(&format!("// {HEADER}")) {
             return Err(ModulesError::Foreign(path.to_owned()));
         }
         let broken = |reason: Text| ModulesError::Broken(path.to_owned(), reason);
-        let value = jsonc::parse(&text).map_err(|error| broken(error.text()))?;
+        let value = jsonc::parse(text).map_err(|error| broken(error.text()))?;
         let Value::Object(mut file) = value else {
             return Err(broken(msg!("expected an object").into()));
         };
@@ -209,16 +232,33 @@ impl Modules {
         if let Some(Value::Object(bar)) = file.remove("bar") {
             modules.set_bar_options(bar);
         }
+        modules.loaded = modules.contents();
         Ok(modules)
     }
 
-    /// Writes the definitions to `path`, atomically, unless the file there isn't ours. A file
+    fn contents(&self) -> Contents {
+        let bar = self.bar.iter();
+        let bar = bar.map(|(key, value)| (key.clone(), value.clone()));
+        (self.definitions.clone(), bar.collect())
+    }
+
+    /// These definitions as a change of `shown`: a save writes what differs between the two and
+    /// leaves everything else as the file has it.
+    #[must_use]
+    pub fn changed_from(mut self, shown: &Self) -> Self {
+        self.loaded = shown.contents();
+        self
+    }
+
+    /// Writes what was changed here to `path`, atomically, unless the file there isn't ours.
+    /// Everything else in the file stays, such as a module the user edited meanwhile. A file
     /// that would hold nothing isn't created.
     ///
     /// # Errors
     ///
     /// [`ModulesError::Foreign`] if the file there doesn't start with our header,
-    /// [`ModulesError::Io`] if it can't be written.
+    /// [`ModulesError::Broken`] if it can't be read any more, [`ModulesError::Io`] if it can't be
+    /// written.
     ///
     /// # Blocking
     ///
@@ -247,23 +287,26 @@ impl Modules {
     ///
     /// # Blocking
     ///
-    /// Writes the file.
+    /// Waits for another process that saves, and writes the file.
     fn write_to(&self, path: &Path) -> Result<(), ModulesError> {
-        match std::fs::read_to_string(path) {
-            Ok(old) => {
-                if !old.starts_with(&format!("// {HEADER}")) {
-                    return Err(ModulesError::Foreign(path.to_owned()));
-                }
-            }
+        let io_error = |error: std::io::Error| ModulesError::Io(path.to_owned(), error.to_string());
+        let _lock = FileLock::wait(path.parent().unwrap_or(path)).map_err(io_error)?;
+        let mut file = match std::fs::read_to_string(path) {
+            Ok(old) => Self::parse(path, &old)?,
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
                 if self == &Self::default() {
                     return Ok(());
                 }
+                Self::default()
             }
-            Err(error) => return Err(ModulesError::Io(path.to_owned(), error.to_string())),
-        }
-        atomic::write(path, &self.text())
-            .map_err(|error| ModulesError::Io(path.to_owned(), error.to_string()))
+            Err(error) => return Err(io_error(error)),
+        };
+        let (mine, mut theirs) = (self.contents(), file.contents());
+        take_over(&self.loaded.0, &mine.0, &mut theirs.0);
+        take_over(&self.loaded.1, &mine.1, &mut theirs.1);
+        file.definitions = theirs.0;
+        file.bar = theirs.1.into_iter().collect();
+        atomic::write(path, &file.text()).map_err(io_error)
     }
 
     /// The text of `bar.jsonc`.
@@ -401,6 +444,35 @@ mod tests {
             Value::Object(map) => map,
             _ => Map::new(),
         }
+    }
+
+    #[test]
+    fn a_hand_edit_stays_when_the_app_changes_something_else() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = Modules::path_in(dir.path());
+        let access = WriteAccess::for_tests();
+        let mut first = Modules::default();
+        first.set("clock", object(json!({"format": "a"})));
+        first.set("cpu", object(json!({"interval": 1})));
+        first.save(&path, &access).unwrap();
+        let shown = Modules::load(&path).unwrap();
+
+        let edited = std::fs::read_to_string(&path).unwrap();
+        std::fs::write(&path, edited.replace("\"a\"", "\"by hand\"")).unwrap();
+        let mut changed = shown.clone();
+        changed.reset("cpu");
+        changed.set("memory", object(json!({"interval": 5})));
+        let change = changed.clone().changed_from(&shown);
+        change.save(&path, &access).unwrap();
+        let mut expected = Modules::default();
+        expected.set("clock", object(json!({"format": "by hand"})));
+        expected.set("memory", object(json!({"interval": 5})));
+        assert_eq!(Modules::load(&path).unwrap(), expected);
+
+        // Back to what was shown, as after a trial.
+        let back = shown.clone().changed_from(&changed);
+        back.save(&path, &access).unwrap();
+        assert!(Modules::load(&path).unwrap().is_stored("cpu"));
     }
 
     #[test]

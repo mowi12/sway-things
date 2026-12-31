@@ -332,6 +332,7 @@ pub const CORE_LAYERS: &[Layer] = &[
         modules: &[
             "i18n",
             "atomic",
+            "shared",
             "delegate",
             "hook_program",
             "dbus",

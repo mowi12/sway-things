@@ -53,6 +53,7 @@ pub mod region;
 pub mod registry;
 pub mod scanners;
 pub mod session;
+pub(crate) mod shared;
 pub mod shell;
 pub mod sound;
 pub mod state;

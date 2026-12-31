@@ -406,6 +406,7 @@ impl Model {
                         &[("error", &error.text().translated())],
                     )),
                 }
+                model.watch_bar();
             }
             Err(error) => {
                 model.imp().error.replace(Some(error));
