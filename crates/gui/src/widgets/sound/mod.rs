@@ -23,7 +23,7 @@ use gtk::prelude::*;
 use gtk::subclass::prelude::*;
 use sway_things_core::delegate::{self, Tool};
 use sway_things_core::i18n::Msg;
-use sway_things_core::sound::{Device, Error, Meter, Snapshot, Sound};
+use sway_things_core::sound::{Device, Error, Meter, Snapshot, Sound, Volume};
 
 use self::volume::{Kind, VolumeControl};
 use super::placeholder;
@@ -137,6 +137,8 @@ mod imp {
 
     #[derive(Default)]
     pub struct SoundPage {
+        /// The volumes before they went to 0, which keep the balance of their channels.
+        pub(super) balances: RefCell<HashMap<(&'static str, u32), super::Volume>>,
         /// The only child: holds the placeholder and the controls.
         pub content: gtk::Box,
         /// Shown instead of the controls while no sound server runs.
@@ -486,7 +488,10 @@ impl SoundPage {
                 else {
                     return;
                 };
-                let volume = device.volume.with_level(level);
+                let Some(page) = weak.upgrade() else { return };
+                let kind = if output { "output" } else { "input" };
+                let volume = page.leveled((kind, device.index), &device.volume, level);
+                drop(page);
                 let result = if output {
                     sound.set_output_volume(device.index, &volume).await
                 } else {
@@ -527,6 +532,25 @@ impl SoundPage {
     }
 
     /// The connection and the default output (`output`) or input, as last read.
+    /// `volume` of `which` set to `level`. At 0 all channels are the same, so one that comes back
+    /// from there gets the balance it had.
+    pub(super) fn leveled(
+        &self,
+        which: (&'static str, u32),
+        volume: &Volume,
+        level: f64,
+    ) -> Volume {
+        let mut balances = self.imp().balances.borrow_mut();
+        if volume.level() > 0.0 {
+            balances.insert(which, volume.clone());
+            return volume.with_level(level);
+        }
+        let before = balances
+            .get(&which)
+            .filter(|before| before.channels.len() == volume.channels.len());
+        before.unwrap_or(volume).with_level(level)
+    }
+
     fn device(&self, output: bool) -> Option<(Sound, Device)> {
         let imp = self.imp();
         let sound = imp.sound.borrow().clone()?;
