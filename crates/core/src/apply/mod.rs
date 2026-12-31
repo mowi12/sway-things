@@ -195,6 +195,8 @@ pub struct Applier<V = SwayValidator> {
     compositor: Compositor,
     /// When the state last changed without being persisted.
     unsaved_since: Option<Instant>,
+    /// How many saves in a row failed: the next try waits longer each time.
+    failed_saves: u32,
     /// The risky change that waits to be kept or reverted.
     pending: Option<Pending>,
     /// The stored changes that wait for a reload of sway or the next login.
@@ -324,6 +326,7 @@ impl<V: Validate> Applier<V> {
             locations,
             validator,
             unsaved_since: None,
+            failed_saves: 0,
             pending: None,
             waiting: Waiting::default(),
             gsettings: Rc::new(NoGSettings),
@@ -351,6 +354,7 @@ impl<V: Validate> Applier<V> {
             locations,
             validator,
             unsaved_since: None,
+            failed_saves: 0,
             pending: None,
             waiting: Waiting::default(),
             gsettings: Rc::new(NoGSettings),
@@ -558,10 +562,27 @@ impl<V: Validate> Applier<V> {
     }
 
     /// When to call [`Applier::persist`]: [`SAVE_DELAY`] after the last change that isn't
-    /// persisted yet. `None` if there is nothing to persist. Each change moves it, so wait for it
-    /// with a timer of the main loop and ask again when that fires.
+    /// persisted yet, and longer after each save that failed, up to about a minute. `None` if there
+    /// is nothing to persist, or a restore or an import waits to be kept: it isn't saved before.
+    /// Each change moves it, so wait for it with a timer of the main loop and ask again when that
+    /// fires.
     pub fn save_due(&self) -> Option<Instant> {
-        self.unsaved_since.map(|since| since + SAVE_DELAY)
+        if self.whole_waits().is_err() {
+            return None;
+        }
+        let delay = SAVE_DELAY * 2_u32.pow(self.failed_saves.min(7));
+        self.unsaved_since.map(|since| since + delay)
+    }
+
+    /// Refuses while a restore or an import waits to be kept or reverted: it is in the settings
+    /// already, so a save would keep it, and a revert would drop a change made meanwhile.
+    fn whole_waits(&self) -> Result<(), ApplyError> {
+        match &self.pending {
+            Some(pending) if pending.whole().is_some() => {
+                Err(ApplyError::PendingChange { key: pending.key() })
+            }
+            _ => Ok(()),
+        }
     }
 
     /// Sets `key` to `value`, for the whole session or input type, or for one `device`: checks
@@ -585,6 +606,7 @@ impl<V: Validate> Applier<V> {
         value: Value,
         access: &WriteAccess,
     ) -> Result<Applied, ApplyError> {
+        self.whole_waits()?;
         self.displays_need_session(key)?;
         self.follow_combination(&[key]).await;
         // While kanshi sets up the displays, each one's values are stored for the combination:
@@ -714,6 +736,7 @@ impl<V: Validate> Applier<V> {
         device: Option<&str>,
         access: &WriteAccess,
     ) -> Result<Applied, ApplyError> {
+        self.whole_waits()?;
         self.displays_need_session(key)?;
         self.follow_combination(&[key]).await;
         // As for [`Applier::set`]: under kanshi, the value of every display is each one's.
@@ -783,6 +806,7 @@ impl<V: Validate> Applier<V> {
         layer: Layer,
         _access: &WriteAccess,
     ) -> Result<bool, ApplyError> {
+        self.whole_waits()?;
         let moved = self.state.move_to(key, device, layer)?;
         if self.state.is_dirty() {
             self.unsaved_since = Some(Instant::now());
@@ -808,6 +832,7 @@ impl<V: Validate> Applier<V> {
         report: &conflict::Report,
         _access: &WriteAccess,
     ) -> Result<Applied, ApplyError> {
+        self.whole_waits()?;
         let setting = self.setting(report.key())?;
         let device = report.device();
         let registry = self.state.registry();
@@ -1170,15 +1195,34 @@ impl<V: Validate> Applier<V> {
     ///
     /// # Errors
     ///
+    /// [`ApplyError::PendingChange`] while a restore or an import waits to be kept.
     /// [`ApplyError::State`] if a settings file can't be saved; nothing is generated then.
     /// [`ApplyError::Write`] if a generated file or the manifest can't be written, or sway can't
-    /// be run to validate. The settings are saved then.
+    /// be run to validate. The settings are saved then. After the last two, a save is due again
+    /// ([`Applier::save_due`]).
     pub async fn persist(
         &mut self,
         overwrite: &[ConfigFile],
         access: &WriteAccess,
     ) -> Result<Persisted, ApplyError> {
-        self.unsaved_since = None;
+        self.whole_waits()?;
+        let persisted = self.write_all(overwrite, access).await;
+        if persisted.is_ok() {
+            self.unsaved_since = None;
+            self.failed_saves = 0;
+        } else {
+            self.unsaved_since = Some(Instant::now());
+            self.failed_saves = self.failed_saves.saturating_add(1);
+        }
+        persisted
+    }
+
+    /// Writes everything, as [`Applier::persist`] says.
+    async fn write_all(
+        &mut self,
+        overwrite: &[ConfigFile],
+        access: &WriteAccess,
+    ) -> Result<Persisted, ApplyError> {
         let saved = self.state.is_dirty();
         self.state.save_unblocked(access).await?;
         self.prepare_lines().await;

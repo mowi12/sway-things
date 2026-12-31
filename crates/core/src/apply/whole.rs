@@ -95,6 +95,10 @@ impl<V: Validate> Applier<V> {
     /// the next reload of sway either way.
     pub(super) async fn revert_whole(&mut self, whole: WholeTrial) -> Effect {
         let tried = std::mem::replace(&mut self.state, whole.before);
+        // What wasn't saved before the trial still isn't.
+        if self.state.is_dirty() {
+            self.unsaved_since.get_or_insert_with(Instant::now);
+        }
         let commands = self.send_all(&whole.keys, &tried).await;
         Effect::Live { commands }
     }

@@ -3286,6 +3286,83 @@ fn an_import_waits_behind_the_safety_net_and_a_revert_puts_everything_back() {
 }
 
 #[test]
+fn an_import_that_waits_is_neither_saved_nor_changed() {
+    let sway = obedient(SWAY);
+    let start = "version = 1\n\n[windows.gaps]\ninner = 8\n";
+    let mut setup = Setup::live(&sway, start);
+    // Not saved yet when the import starts.
+    block_on(
+        setup
+            .applier
+            .set("windows.gaps.outer", None, Value::Integer(5), &setup.access),
+    )
+    .unwrap();
+    block_on(setup.applier.try_import(IMPORTED)).unwrap();
+    assert_eq!(setup.applier.save_due(), None);
+    let refused = |done: Result<(), ApplyError>| {
+        assert!(
+            matches!(done, Err(ApplyError::PendingChange { .. })),
+            "{done:?}"
+        );
+    };
+    refused(block_on(setup.applier.persist(&[], &setup.access)).map(drop));
+    refused(
+        block_on(
+            setup
+                .applier
+                .set(GAPS, None, Value::Integer(3), &setup.access),
+        )
+        .map(drop),
+    );
+    refused(block_on(setup.applier.reset(GAPS, None, &setup.access)).map(drop));
+    // The very setting the import changed isn't taken for another try of the same change.
+    let french = Value::List(vec!["fr".to_owned()]);
+    refused(setup.try_risky(LAYOUT, None, french, "").map(drop));
+    assert_eq!(fs::read_to_string(setup.settings()).unwrap(), start);
+
+    let Effect::Live { commands } = block_on(setup.applier.revert()).unwrap() else {
+        panic!("nothing was sent");
+    };
+    assert!(commands.iter().any(|sent| sent.contains("xkb_layout")));
+    // The change from before the import is still to be saved.
+    assert!(setup.applier.save_due().is_some());
+    setup.persist(&[]);
+    let saved = fs::read_to_string(setup.settings()).unwrap();
+    assert!(
+        saved.contains("inner = 8") && saved.contains("outer = 5") && !saved.contains("\"de\""),
+        "{saved}"
+    );
+}
+
+#[test]
+fn a_save_that_failed_is_due_again_and_later_each_time() {
+    let sway = obedient(SWAY);
+    let mut setup = Setup::live(&sway, "version = 1\n");
+    block_on(
+        setup
+            .applier
+            .set(GAPS, None, Value::Integer(3), &setup.access),
+    )
+    .unwrap();
+    // A file where the folder of the history belongs: the snapshot can't be taken.
+    let history = setup.applier.state().paths().history().to_owned();
+    fs::create_dir_all(history.parent().unwrap()).unwrap();
+    fs::write(&history, "in the way").unwrap();
+    let mut waits = Vec::new();
+    for _ in 0..3 {
+        block_on(setup.applier.persist(&[], &setup.access)).unwrap_err();
+        let due = setup.applier.save_due().expect("a save is due again");
+        waits.push(due.saturating_duration_since(std::time::Instant::now()));
+    }
+    assert!(waits[0] < waits[1] && waits[1] < waits[2], "{waits:?}");
+    fs::remove_file(&history).unwrap();
+    setup.persist(&[]);
+    assert_eq!(setup.applier.save_due(), None);
+    let saved = fs::read_to_string(setup.settings()).unwrap();
+    assert!(saved.contains("inner = 3"), "{saved}");
+}
+
+#[test]
 fn a_kept_import_is_saved_and_can_be_restored_from_the_history() {
     let sway = obedient(SWAY);
     let mut setup = Setup::live(&sway, "version = 1\n\n[windows.gaps]\ninner = 8\n");

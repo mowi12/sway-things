@@ -17,12 +17,14 @@ impl<V: Validate> Applier<V> {
     ///
     /// # Errors
     ///
+    /// [`ApplyError::PendingChange`] while a restore or an import waits to be kept, and
     /// [`ApplyError::State`] with the error of `change`.
     pub fn store_together(
         &mut self,
         change: impl FnOnce(&mut State) -> Result<(), StateError>,
         _access: &WriteAccess,
     ) -> Result<(), ApplyError> {
+        self.whole_waits()?;
         let mut state = self.state.clone();
         change(&mut state)?;
         self.state = state;

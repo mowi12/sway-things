@@ -289,6 +289,7 @@ impl<V: Validate> Applier<V> {
         status: &IncludeStatus,
         access: &WriteAccess,
     ) -> Result<Tried, ApplyError> {
+        self.whole_waits()?;
         let keys: Vec<&str> = changes.iter().map(|(key, _)| *key).collect();
         self.follow_combination(&keys).await;
         let placed = self.placed_when_on(device, changes).await;
@@ -326,8 +327,7 @@ impl<V: Validate> Applier<V> {
             return Ok(Tried::Waits(trial));
         }
         let is_keymap = |key: &str| KEYMAP.contains(&key);
-        if earlier.whole.is_none()
-            && earlier.values().all(|tried| is_keymap(tried.key))
+        if earlier.values().all(|tried| is_keymap(tried.key))
             && changes.iter().all(|(key, _)| is_keymap(key))
         {
             return self
