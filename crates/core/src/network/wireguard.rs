@@ -14,6 +14,7 @@ use std::net::IpAddr;
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
 
+use super::Hidden;
 use crate::i18n::Text;
 use crate::msg;
 
@@ -32,7 +33,7 @@ pub struct WireGuard {
     /// The connection's name.
     pub name: String,
     /// The private key, as base64.
-    pub private_key: String,
+    pub private_key: Hidden<String>,
     /// The addresses of the interface, each with an optional prefix (`10.0.0.2/24`).
     pub addresses: Vec<String>,
     /// The DNS servers, or search domains.
@@ -55,7 +56,7 @@ pub struct Peer {
     /// The networks that go to it.
     pub allowed_ips: Vec<String>,
     /// A preshared key, as base64.
-    pub preshared_key: Option<String>,
+    pub preshared_key: Option<Hidden<String>>,
     /// Seconds between keepalive packets; `None` sends none.
     pub keepalive: Option<u16>,
 }
@@ -196,7 +197,7 @@ fn interface_key(
     number: usize,
 ) -> Result<bool, ParseError> {
     match key {
-        "privatekey" => value.clone_into(&mut wireguard.private_key),
+        "privatekey" => value.clone_into(&mut wireguard.private_key.0),
         "address" => wireguard.addresses.extend(list(value)),
         "dns" => wireguard.dns.extend(list(value)),
         "listenport" => wireguard.listen_port = Some(parse_number(value, number)?),
@@ -213,7 +214,7 @@ fn peer_key(peer: &mut Peer, key: &str, value: &str, number: usize) -> Result<bo
         "publickey" => value.clone_into(&mut peer.public_key),
         "endpoint" => peer.endpoint = Some(value.to_owned()),
         "allowedips" => peer.allowed_ips.extend(list(value)),
-        "presharedkey" => peer.preshared_key = Some(value.to_owned()),
+        "presharedkey" => peer.preshared_key = Some(value.to_owned().into()),
         "persistentkeepalive" if value.eq_ignore_ascii_case("off") => peer.keepalive = None,
         "persistentkeepalive" => {
             peer.keepalive = Some(parse_number(value, number)?).filter(|seconds| *seconds > 0);

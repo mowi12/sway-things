@@ -500,7 +500,7 @@ fn an_enterprise_network_is_saved_for_the_user_and_asks_again() -> Result<()> {
         assert_eq!(eduroam.security, Security::Enterprise);
         let mut enterprise = Enterprise {
             identity: "jane@uni.example".to_owned(),
-            password: "secret".to_owned(),
+            password: "secret".to_owned().into(),
             ..Enterprise::default()
         };
         // No domain: refused before NetworkManager hears of it.
@@ -808,7 +808,9 @@ fn a_wireguard_connection_is_added_switched_off_with_a_free_interface() -> Resul
         stand_in.add_connection(&taken).await?;
         let mut wireguard = WireGuard {
             name: "Office".to_owned(),
-            private_key: "yAnz5TF+lXXJte14tji3zlMNq+hd2rYUIgJBgB3fBmk=".to_owned(),
+            private_key: "yAnz5TF+lXXJte14tji3zlMNq+hd2rYUIgJBgB3fBmk="
+                .to_owned()
+                .into(),
             addresses: vec!["10.44.0.2/24".to_owned()],
             peers: vec![Peer {
                 public_key: "xTIBA5rboUvnH4htodjb6e697QjLERt1NAB4mZqp8Dg=".to_owned(),

@@ -42,7 +42,7 @@ fn a_whole_file_is_read() -> Result<(), ParseError> {
         import.wireguard,
         WireGuard {
             name: String::new(),
-            private_key: KEY.to_owned(),
+            private_key: KEY.to_owned().into(),
             addresses: vec!["10.44.0.2/24".to_owned(), "fd00::2/64".to_owned()],
             dns: vec!["10.44.0.1".to_owned()],
             listen_port: Some(51820),
@@ -51,7 +51,7 @@ fn a_whole_file_is_read() -> Result<(), ParseError> {
                 public_key: PEER_KEY.to_owned(),
                 endpoint: Some("vpn.example.org:51820".to_owned()),
                 allowed_ips: vec!["10.44.0.0/24".to_owned(), "192.168.1.0/24".to_owned()],
-                preshared_key: Some(KEY.to_owned()),
+                preshared_key: Some(KEY.to_owned().into()),
                 keepalive: Some(25),
             }],
         }
@@ -209,7 +209,7 @@ fn addresses_networks_dns_and_endpoints_are_checked() {
 fn the_form_is_checked_field_by_field() {
     let mut wireguard = WireGuard {
         name: "Office".to_owned(),
-        private_key: KEY.to_owned(),
+        private_key: KEY.to_owned().into(),
         addresses: vec!["10.0.0.2/24".to_owned()],
         dns: Vec::new(),
         listen_port: None,

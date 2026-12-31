@@ -7,7 +7,7 @@ fn eduroam() -> Enterprise {
     Enterprise {
         identity: "jane@uni.example".to_owned(),
         anonymous_identity: " anonymous@uni.example ".to_owned(),
-        password: "secret".to_owned(),
+        password: "secret".to_owned().into(),
         server: ServerCheck::System {
             domain: "radius.uni.example".to_owned(),
         },
@@ -21,7 +21,7 @@ fn tls() -> Enterprise {
         identity: "jane".to_owned(),
         client_cert: Some(PathBuf::from("/home/jane/certs/jane.pem")),
         private_key: Some(PathBuf::from("/home/jane/certs/jane.key")),
-        key_password: "key secret".to_owned(),
+        key_password: "key secret".to_owned().into(),
         server: ServerCheck::File {
             ca: PathBuf::from("/home/jane/certs/ca.pem"),
             domain: String::new(),
@@ -110,7 +110,7 @@ fn the_check_names_the_field() {
     );
     assert_eq!(
         check(Enterprise {
-            password: String::new(),
+            password: String::new().into(),
             ..eduroam()
         }),
         (Field::Password, FieldError::NoPassword)
@@ -161,8 +161,8 @@ fn the_check_names_the_field() {
     // A TLS key without a password is fine; the password isn't asked for.
     assert_eq!(
         Enterprise {
-            key_password: String::new(),
-            password: String::new(),
+            key_password: String::new().into(),
+            password: String::new().into(),
             ..tls()
         }
         .check(),

@@ -158,10 +158,10 @@ impl Form {
             anonymous_identity: self.anonymous.text(),
             inner: pick(&INNER, &self.inner).unwrap_or_default(),
             // Passwords as typed: spaces may belong to them.
-            password: self.password.entry.text().to_string(),
+            password: self.password.entry.text().to_string().into(),
             client_cert: self.client_cert.path(),
             private_key: self.private_key.path(),
-            key_password: self.key_password.entry.text().to_string(),
+            key_password: self.key_password.entry.text().to_string().into(),
             server,
         }
     }

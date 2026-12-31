@@ -25,6 +25,7 @@ use async_process::{Child, ChildStdout, Command};
 use futures_lite::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
 use zbus::OwnedVariant;
 
+use super::Hidden;
 use super::agent::Settings;
 use super::clean;
 use crate::push;
@@ -161,7 +162,7 @@ pub(super) struct Request {
     pub(super) service: String,
     /// The VPN's data and the secrets NetworkManager has, sorted by key.
     pub(super) data: Vec<(String, String)>,
-    pub(super) secrets: Vec<(String, String)>,
+    pub(super) secrets: Hidden<Vec<(String, String)>>,
     /// NetworkManager's hints: the secrets it needs, or a message for the user.
     pub(super) hints: Vec<String>,
     /// Whether the dialog may ask the user.
@@ -206,7 +207,7 @@ impl Request {
             name: text(connection.get("id")).unwrap_or_default(),
             service,
             data: pairs("data"),
-            secrets: pairs("secrets"),
+            secrets: pairs("secrets").into(),
             hints,
             interactive,
             renew,
@@ -560,7 +561,7 @@ supports-hints=1
                 ("remote".to_owned(), "vpn.example.org".to_owned()),
                 ("evil".to_owned(), "x\nSECRET_KEY=y".to_owned()),
             ],
-            secrets: vec![("password".to_owned(), String::new())],
+            secrets: vec![("password".to_owned(), String::new())].into(),
             hints: vec!["x-vpn-message:Code?".to_owned()],
             interactive: true,
             renew: false,
@@ -728,7 +729,7 @@ supports-hints=1
             request.data,
             [("a".into(), "1".into()), ("b".into(), "2".into())]
         );
-        assert_eq!(request.secrets, []);
+        assert_eq!(request.secrets.0, []);
         if let Some(connection) = settings.get_mut("connection") {
             connection.insert("type".to_owned(), value(Variant::from("wireguard")));
         }

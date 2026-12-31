@@ -104,7 +104,7 @@ impl Form {
             public_key: self.peer_key.text(),
             endpoint: optional(&self.endpoint),
             allowed_ips: wireguard::list(&self.allowed.text()),
-            preshared_key: optional(&self.preshared),
+            preshared_key: optional(&self.preshared).map(Into::into),
             keepalive: u16::try_from(self.keepalive.value_as_int())
                 .ok()
                 .filter(|seconds| *seconds > 0),
@@ -112,7 +112,7 @@ impl Form {
         peers.extend(self.start.peers.iter().skip(1).cloned());
         WireGuard {
             name: self.name.text(),
-            private_key: self.private_key.text(),
+            private_key: self.private_key.text().into(),
             addresses: wireguard::list(&self.addresses.text()),
             dns: wireguard::list(&self.dns.text()),
             listen_port: self.start.listen_port,
@@ -382,7 +382,7 @@ fn build_fields(fields: &gtk::Box, start: &Start) -> (Form, gtk::Button) {
     let preshared = input(
         fields,
         tr(msg!("Preshared Key")),
-        secret(first.preshared_key.as_deref().unwrap_or_default()).named("preshared-key"),
+        secret(first.preshared_key.as_ref().map_or("", |key| key.as_str())).named("preshared-key"),
         Some(tr(msg!("Optional"))),
     );
     let keepalive = gtk::SpinButton::with_range(0.0, f64::from(u16::MAX), 1.0);
