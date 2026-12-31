@@ -514,7 +514,7 @@ fn import_settings(from: &gtk::Button, model: &Model) {
 /// The text of the file at `path`, read off the main loop, or the message why it can't be.
 async fn read_file(path: PathBuf) -> Result<String, String> {
     let shown = path.display().to_string();
-    gio::spawn_blocking(move || std::fs::read_to_string(&path))
+    gio::spawn_blocking(move || sway_things_core::state::read_text(&path))
         .await
         .map_err(|_| shown.clone())
         .and_then(|read| read.map_err(|error| format!("{shown}: {error}")))

@@ -138,7 +138,7 @@ pub(super) async fn replace<V: Validate>(
     };
     let text = match &source {
         Source::Snapshot(_) => None,
-        Source::File(file) => match std::fs::read_to_string(file) {
+        Source::File(file) => match sway_things_core::state::read_text(file) {
             Ok(text) => Some(text),
             Err(error) => {
                 io.error(format_args!("{}: {error}", file.display()));

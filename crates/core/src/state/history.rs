@@ -155,7 +155,7 @@ pub(super) fn read(history: &Path, id: &str, paths: &[&Path]) -> io::Result<Vec<
     }
     paths
         .iter()
-        .map(|path| match fs::read_to_string(snapshot.join(path)) {
+        .map(|path| match super::read_text(&snapshot.join(path)) {
             Ok(content) => Ok(Some(content)),
             Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(None),
             Err(error) => Err(error),
