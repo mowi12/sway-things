@@ -1007,7 +1007,7 @@ impl Model {
             return Some(list(core, &core.state, &path));
         }
         let mut state = core.state.clone();
-        self.imp().queue.borrow().foresee(&mut state);
+        self.foresee(&mut state);
         Some(list(core, &state, &path))
     }
 
@@ -1051,7 +1051,25 @@ impl Model {
     /// The items of the list setting `key` of `device` that a change in progress stores, if one
     /// does.
     pub fn queued_list(&self, key: &'static str, device: Option<&str>) -> Option<Vec<String>> {
-        self.imp().queue.borrow().list(key, device)
+        let queue = self.imp().queue.borrow();
+        if !queue.changes_many() {
+            return queue.list(key, device);
+        }
+        let core = self.imp().core.borrow();
+        let stored = &core.as_ref()?.state;
+        let mut state = stored.clone();
+        self.foresee(&mut state);
+        let then = state.get(key, device);
+        (then != stored.get(key, device)).then(|| match then {
+            Some(Value::List(items)) => items.clone(),
+            _ => Vec::new(),
+        })
+    }
+
+    /// Puts into `state` what it stores once everything to do is done.
+    fn foresee(&self, state: &mut State) {
+        let before = self.imp().before_reset.borrow();
+        self.imp().queue.borrow().foresee(state, &before);
     }
 
     /// The items of the list setting `key` of `device`, like [`list`](Self::list).
@@ -1233,34 +1251,9 @@ impl Model {
         self.imp().queue.borrow().changes(key, device)
     }
 
-    /// Whether a change of `key` for `device` is queued.
+    /// Whether a new value of `key` for `device` waits or is being stored.
     pub fn is_pending(&self, key: &str, device: Option<&str>) -> bool {
-        self.imp().queue.borrow().waiting().any(|op| match op {
-            Op::Set {
-                key: queued_key,
-                device: queued_device,
-                ..
-            } => *queued_key == key && queued_device.as_deref() == device,
-            Op::TryRiskyAll {
-                device: queued_device,
-                changes,
-            } => {
-                queued_device.as_deref() == device
-                    && changes.iter().any(|(queued_key, _)| *queued_key == key)
-            }
-            Op::SwitchLayout { .. }
-            | Op::Reset { .. }
-            | Op::MoveTo { .. }
-            | Op::LetConfigWin(_)
-            | Op::ResetPage(_)
-            | Op::UndoPageReset(_)
-            | Op::Keep
-            | Op::Revert
-            | Op::Persist
-            | Op::AfterChange(_)
-            | Op::Displays(_)
-            | Op::Session(_) => false,
-        })
+        self.imp().queue.borrow().sets(key, device)
     }
 
     /// Changes `key` to `value`, for the whole session or input type, or for one input `device`.
@@ -1276,6 +1269,7 @@ impl Model {
     }
 
     fn emit_failed(&self, key: &str, device: Option<&str>, message: &str) {
+        self.imp().queue.borrow_mut().failed(key, device);
         self.emit_by_name::<()>("failed", &[&key, &device.unwrap_or_default(), &message]);
     }
 
