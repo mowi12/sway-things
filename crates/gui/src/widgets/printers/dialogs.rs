@@ -187,7 +187,7 @@ impl AddDialog {
             glib::Propagation::Proceed
         });
         let dialog = self.clone();
-        close_on_escape(&self.window, move || dialog.finish(false));
+        crate::widgets::dialog::on_escape(&self.window, move |_| dialog.finish(false));
     }
 
     /// Closes the dialog: stops looking for printers, tells the page whether a printer was
@@ -421,19 +421,6 @@ fn end(state: &AddState, added: bool) {
     if let Some(done) = state.done.take() {
         done(added);
     }
-}
-
-/// Runs `close` when Escape is pressed in `window`.
-fn close_on_escape(window: &gtk::Window, close: impl Fn() + 'static) {
-    let escape = gtk::ShortcutController::new();
-    escape.add_shortcut(gtk::Shortcut::new(
-        gtk::ShortcutTrigger::parse_string("Escape"),
-        Some(gtk::CallbackAction::new(move |_, _| {
-            close();
-            glib::Propagation::Stop
-        })),
-    ));
-    window.add_controller(escape);
 }
 
 /// Asks whether to remove the printer titled `title`.

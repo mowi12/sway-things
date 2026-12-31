@@ -254,21 +254,7 @@ pub(super) fn dialog(
     let content = crate::widgets::dialog::content();
     content.append(&crate::widgets::dialog::heading(title));
     window.set_child(Some(&content));
-    let escape = gtk::ShortcutController::new();
-    escape.add_shortcut(gtk::Shortcut::new(
-        gtk::ShortcutTrigger::parse_string("Escape"),
-        Some(gtk::CallbackAction::new(glib::clone!(
-            #[weak]
-            window,
-            #[upgrade_or]
-            glib::Propagation::Stop,
-            move |_, _| {
-                window.close();
-                glib::Propagation::Stop
-            }
-        ))),
-    ));
-    window.add_controller(escape);
+    crate::widgets::dialog::on_escape(&window, GtkWindowExt::close);
     (window, content)
 }
 

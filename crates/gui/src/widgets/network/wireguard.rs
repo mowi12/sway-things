@@ -15,10 +15,10 @@ use gtk::prelude::*;
 use sway_things_core::network::NetworkManager;
 use sway_things_core::network::wireguard::{self, ALL_TRAFFIC, Import, Peer, Routing, WireGuard};
 
-use super::dialogs::Dialog;
 use super::form::{Input, error_label, input};
 use crate::i18n::{msg, tr, trf};
 use crate::style;
+use crate::widgets::dialog::Dialog;
 use crate::widgets::fields::{boxed, entry, labeled, secret};
 use crate::widgets::message;
 
@@ -216,7 +216,7 @@ pub fn form(
     } else {
         tr(msg!("Add"))
     };
-    let Some(accept) = dialog.buttons(&content, Some(add_label)) else {
+    let Some(accept) = dialog.buttons(&content, tr(msg!("Cancel")), Some(add_label)) else {
         return dialog;
     };
     let saving = Rc::new(Cell::new(false));

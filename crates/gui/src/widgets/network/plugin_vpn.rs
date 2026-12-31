@@ -15,10 +15,10 @@ use sway_things_core::network::new_vpn::{
     self, Authentication, NewVpn, OpenConnect, OpenVpn, Protocol,
 };
 
-use super::dialogs::Dialog;
 use super::form::{Input, error_label, input};
 use crate::i18n::{msg, tr, trf};
 use crate::style;
+use crate::widgets::dialog::Dialog;
 use crate::widgets::fields::{entry, labeled};
 use crate::widgets::message;
 
@@ -333,7 +333,7 @@ fn run<F: Fields>(
     let failure = gtk::Label::new(None);
     failure.set_visible(false);
     content.append(&message::wrap(message::Kind::Error, &failure));
-    let Some(accept) = dialog.buttons(&content, Some(tr(msg!("Add")))) else {
+    let Some(accept) = dialog.buttons(&content, tr(msg!("Cancel")), Some(tr(msg!("Add")))) else {
         return dialog;
     };
     let saving = Rc::new(Cell::new(false));

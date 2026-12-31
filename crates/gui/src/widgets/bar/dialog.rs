@@ -20,7 +20,6 @@
 
 use std::rc::Rc;
 
-use gtk::glib;
 use gtk::prelude::*;
 use serde_json::{Map, Number, Value as Json};
 use sway_things_core::bar::catalog::{self, Kind, Opt};
@@ -176,17 +175,7 @@ pub(crate) fn window(anchor: &gtk::Widget, title: &str, width: i32, height: i32)
         .build();
     window.set_transient_for(anchor.root().and_downcast::<gtk::Window>().as_ref());
     window.add_css_class("st-dialog");
-    let escape = gtk::ShortcutController::new();
-    escape.add_shortcut(gtk::Shortcut::new(
-        gtk::ShortcutTrigger::parse_string("Escape"),
-        Some(gtk::CallbackAction::new(|widget, _| {
-            if let Some(window) = widget.downcast_ref::<gtk::Window>() {
-                window.close();
-            }
-            glib::Propagation::Stop
-        })),
-    ));
-    window.add_controller(escape);
+    crate::widgets::dialog::on_escape(&window, GtkWindowExt::close);
     window
 }
 

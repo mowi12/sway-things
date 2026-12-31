@@ -6,6 +6,10 @@
 //! or browse has a header bar; a confirmation is a question of the UI library ([`confirm`]). The dialogs hold
 //! different content, so they share these parts instead of one widget.
 
+use std::cell::RefCell;
+use std::rc::Rc;
+
+use gtk::glib;
 use gtk::prelude::*;
 use sway_things_ui::ask::{Question, Weight, ask};
 
@@ -68,6 +72,158 @@ pub fn heading(title: &str) -> gtk::Label {
 /// The window `widget` is in.
 pub fn window_of(widget: &impl IsA<gtk::Widget>) -> Option<gtk::Window> {
     widget.root().and_downcast()
+}
+
+/// What a dialog calls once with its answer.
+type Done<T> = Rc<RefCell<Option<Box<dyn FnOnce(Option<T>)>>>>;
+
+/// An open dialog that answers with a `T`, or with nothing when it is closed any other way than
+/// its accept button.
+pub struct Dialog<T> {
+    window: gtk::Window,
+    done: Done<T>,
+}
+
+impl<T> Clone for Dialog<T> {
+    fn clone(&self) -> Self {
+        Self {
+            window: self.window.clone(),
+            done: Rc::clone(&self.done),
+        }
+    }
+}
+
+impl<T: 'static> Dialog<T> {
+    /// A dialog window titled `title` over `parent`, which calls `done` once.
+    pub fn new(
+        parent: Option<&gtk::Window>,
+        title: &str,
+        done: impl FnOnce(Option<T>) + 'static,
+    ) -> (Self, gtk::Box) {
+        let window = gtk::Window::builder()
+            .modal(true)
+            .resizable(false)
+            .destroy_with_parent(true)
+            .default_width(Width::Small.pixels())
+            .title(title)
+            .build();
+        window.set_transient_for(parent);
+        window.add_css_class("st-dialog");
+        let content = content();
+        content.append(&heading(title));
+        window.set_child(Some(&content));
+        let dialog = Self {
+            window,
+            done: Rc::new(RefCell::new(Some(Box::new(done)))),
+        };
+        let closing = Rc::clone(&dialog.done);
+        dialog.window.connect_close_request(move |_| {
+            if let Some(done) = closing.borrow_mut().take() {
+                done(None);
+            }
+            glib::Propagation::Proceed
+        });
+        // The window holds this: only the weak half of the dialog, or it would never go.
+        let done = Rc::clone(&dialog.done);
+        on_escape(&dialog.window, move |window| {
+            if let Some(done) = done.borrow_mut().take() {
+                done(None);
+            }
+            window.destroy();
+        });
+        (dialog, content)
+    }
+
+    /// The button `cancel` and, if `accept` is given, the button that accepts, at the end of `content`.
+    /// Returns the accept button.
+    pub fn buttons(
+        &self,
+        content: &gtk::Box,
+        cancel: &str,
+        accept: Option<&str>,
+    ) -> Option<gtk::Button> {
+        let buttons = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+        buttons.set_homogeneous(true);
+        buttons.set_margin_top(8);
+        let cancel = gtk::Button::with_label(cancel);
+        let dialog = self.clone();
+        cancel.connect_clicked(move |_| dialog.finish(None));
+        buttons.append(&cancel);
+        let accept = accept.map(|label| {
+            let button = gtk::Button::with_label(label);
+            button.add_css_class("suggested-action");
+            buttons.append(&button);
+            self.window.set_default_widget(Some(&button));
+            button
+        });
+        content.append(&buttons);
+        if accept.is_none() {
+            cancel.grab_focus();
+        }
+        accept
+    }
+
+    /// Closes the dialog without an answer, as when the service stops waiting.
+    pub fn close(&self) {
+        self.finish(None);
+    }
+
+    /// The dialog, whatever it answers with.
+    pub fn opened(&self) -> Opened {
+        let dialog = self.clone();
+        Opened {
+            window: self.window.clone(),
+            close: Rc::new(move || dialog.close()),
+        }
+    }
+
+    /// The dialog's window.
+    pub fn window(&self) -> &gtk::Window {
+        &self.window
+    }
+
+    /// Answers once and closes.
+    pub fn finish(&self, answer: Option<T>) {
+        if let Some(done) = self.done.borrow_mut().take() {
+            done(answer);
+        }
+        self.window.destroy();
+    }
+}
+
+/// An open dialog, whatever it answers with: to close it, or find its window.
+#[derive(Clone)]
+pub struct Opened {
+    window: gtk::Window,
+    close: Rc<dyn Fn()>,
+}
+
+impl Opened {
+    /// Closes the dialog without an answer.
+    pub fn close(&self) {
+        (self.close)();
+    }
+
+    /// The dialog's window.
+    pub fn window(&self) -> &gtk::Window {
+        &self.window
+    }
+}
+
+/// Calls `escaped` with `window` when the user presses Escape in it.
+pub fn on_escape(window: &gtk::Window, escaped: impl Fn(&gtk::Window) + 'static) {
+    let controller = gtk::ShortcutController::new();
+    let weak = window.downgrade();
+    controller.add_shortcut(gtk::Shortcut::new(
+        gtk::ShortcutTrigger::parse_string("Escape"),
+        Some(gtk::CallbackAction::new(move |_, _| {
+            if let Some(window) = weak.upgrade() {
+                escaped(&window);
+            }
+            glib::Propagation::Stop
+        })),
+    ));
+    window.add_controller(controller);
 }
 
 /// Asks `title` with `text` below it over `window`, and calls `yes` if the user picks `action`.

@@ -14,9 +14,9 @@ use sway_things_core::network::enterprise::{
     Enterprise, Field, FieldError, Inner, Method, ServerCheck,
 };
 
-use super::dialogs::Dialog;
 use crate::i18n::{msg, tr, trf};
 use crate::style;
+use crate::widgets::dialog::Dialog;
 use crate::widgets::fields::{Typed, entry, labeled, secret};
 use crate::widgets::message;
 
@@ -259,7 +259,8 @@ pub fn form(
     saved.add_css_class(style::DIM);
     content.append(&saved);
 
-    let Some(accept) = dialog.buttons(&content, Some(tr(msg!("Connect")))) else {
+    let Some(accept) = dialog.buttons(&content, tr(msg!("Cancel")), Some(tr(msg!("Connect"))))
+    else {
         return dialog;
     };
     let check = {

@@ -170,17 +170,7 @@ pub(super) fn dialog_window(from: &gtk::Widget, title: &str) -> (gtk::Window, gt
         .child(&content)
         .build();
     window.set_child(Some(&scroller));
-    let escape = gtk::ShortcutController::new();
-    escape.add_shortcut(gtk::Shortcut::new(
-        gtk::ShortcutTrigger::parse_string("Escape"),
-        Some(gtk::CallbackAction::new(|widget, _| {
-            if let Some(window) = widget.downcast_ref::<gtk::Window>() {
-                window.close();
-            }
-            glib::Propagation::Stop
-        })),
-    ));
-    window.add_controller(escape);
+    crate::widgets::dialog::on_escape(&window, GtkWindowExt::close);
     (window, content)
 }
 

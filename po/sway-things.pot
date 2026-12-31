@@ -13108,6 +13108,7 @@ msgid "Remove"
 msgstr ""
 
 #: crates/gui/src/widgets/apps/dialogs.rs crates/gui/src/widgets/dialog.rs
+#: crates/gui/src/widgets/network/add_vpn.rs
 #: crates/gui/src/widgets/network/dialogs.rs
 #: crates/gui/src/widgets/power/limit.rs crates/gui/src/widgets/power/logind.rs
 #: crates/gui/src/widgets/printers/details.rs
@@ -13145,6 +13146,25 @@ msgstr ""
 
 #: crates/gui/src/widgets/apps/dialogs.rs
 msgid "This command is in the list already"
+msgstr ""
+
+#: crates/gui/src/widgets/apps/dialogs.rs crates/gui/src/widgets/bar/dialog.rs
+#: crates/gui/src/widgets/bar/picker.rs crates/gui/src/widgets/bar/setup.rs
+#: crates/gui/src/widgets/bluetooth/dialogs.rs
+#: crates/gui/src/widgets/bluetooth/mod.rs crates/gui/src/widgets/dialog.rs
+#: crates/gui/src/widgets/environment/variables.rs
+#: crates/gui/src/widgets/network/dialogs.rs
+#: crates/gui/src/widgets/network/enterprise.rs
+#: crates/gui/src/widgets/network/mod.rs
+#: crates/gui/src/widgets/network/plugin_vpn.rs
+#: crates/gui/src/widgets/network/rows.rs
+#: crates/gui/src/widgets/network/wireguard.rs
+#: crates/gui/src/widgets/pickers.rs crates/gui/src/widgets/printers/details.rs
+#: crates/gui/src/widgets/printers/scan.rs crates/gui/src/widgets/region/mod.rs
+#: crates/gui/src/widgets/shortcuts/editor.rs
+#: crates/gui/src/widgets/shortcuts/gesture_dialog.rs
+#: crates/gui/src/widgets/shortcuts/mode_dialog.rs
+msgid "Cancel"
 msgstr ""
 
 #: crates/gui/src/widgets/apps/mod.rs
@@ -13385,21 +13405,6 @@ msgstr ""
 
 #: crates/gui/src/widgets/bar/dialog.rs
 msgid "Back to the item's definition in waybar's default config, or none"
-msgstr ""
-
-#: crates/gui/src/widgets/bar/dialog.rs crates/gui/src/widgets/bar/picker.rs
-#: crates/gui/src/widgets/bar/setup.rs
-#: crates/gui/src/widgets/bluetooth/dialogs.rs
-#: crates/gui/src/widgets/bluetooth/mod.rs crates/gui/src/widgets/dialog.rs
-#: crates/gui/src/widgets/environment/variables.rs
-#: crates/gui/src/widgets/network/dialogs.rs
-#: crates/gui/src/widgets/network/mod.rs crates/gui/src/widgets/network/rows.rs
-#: crates/gui/src/widgets/pickers.rs crates/gui/src/widgets/printers/details.rs
-#: crates/gui/src/widgets/printers/scan.rs crates/gui/src/widgets/region/mod.rs
-#: crates/gui/src/widgets/shortcuts/editor.rs
-#: crates/gui/src/widgets/shortcuts/gesture_dialog.rs
-#: crates/gui/src/widgets/shortcuts/mode_dialog.rs
-msgid "Cancel"
 msgstr ""
 
 #: crates/gui/src/widgets/bar/dialog.rs

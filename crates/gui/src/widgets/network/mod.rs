@@ -135,10 +135,10 @@ mod imp {
 
     use sway_things_ui::{Busy, Row};
 
-    use super::dialogs::Opened;
     use super::{NetRow, SystemSwitch, Work};
     use crate::widgets::problem::Problem;
     use sway_things_core::network::Keep;
+    use crate::widgets::dialog::Opened;
 
     #[derive(Default)]
     pub struct NetworkPage {

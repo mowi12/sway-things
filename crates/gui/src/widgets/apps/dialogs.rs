@@ -22,8 +22,8 @@ use super::{DIRS, apps, command_tile, show_icon};
 use crate::i18n::{Msg, msg, tr};
 use crate::model::{Model, Start};
 use crate::style;
+use crate::widgets::dialog::Dialog;
 use crate::widgets::message;
-use crate::widgets::network::dialogs::Dialog;
 use crate::widgets::setting_row::tilde;
 
 // Messages used inside `glib::clone!` blocks, which xgettext can't look into: they are marked
@@ -98,17 +98,7 @@ fn dialog_window(parent: Option<&gtk::Window>, title: &str) -> (gtk::Window, gtk
         .child(&content)
         .build();
     window.set_child(Some(&scroller));
-    let escape = gtk::ShortcutController::new();
-    escape.add_shortcut(gtk::Shortcut::new(
-        gtk::ShortcutTrigger::parse_string("Escape"),
-        Some(gtk::CallbackAction::new(|widget, _| {
-            if let Some(window) = widget.downcast_ref::<gtk::Window>() {
-                window.close();
-            }
-            glib::Propagation::Stop
-        })),
-    ));
-    window.add_controller(escape);
+    crate::widgets::dialog::on_escape(&window, GtkWindowExt::close);
     (window, content, heading)
 }
 
@@ -406,7 +396,7 @@ pub(super) fn open_add(from: &gtk::Widget, model: &Model) {
             Added::App(id)
         }));
     });
-    dialog.buttons(&content, None);
+    dialog.buttons(&content, tr(msg!("Close")), None);
     dialog.window().present();
     search.grab_focus();
 }
@@ -443,7 +433,7 @@ fn open_add_command(parent: Option<&gtk::Window>, model: &Model) {
     content.append(&crate::widgets::fields::framed(&entry));
     let twice = gtk::Label::new(Some(tr(msg!("This command is in the list already"))));
     content.append(&message::wrap(message::Kind::Error, &twice));
-    if let Some(accept) = dialog.buttons(&content, Some(tr(ADD))) {
+    if let Some(accept) = dialog.buttons(&content, tr(msg!("Cancel")), Some(tr(ADD))) {
         let check = glib::clone!(
             #[weak]
             accept,

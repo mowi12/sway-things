@@ -13,7 +13,6 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use gtk::glib;
 use gtk::prelude::*;
 use sway_things_core::bindings::gestures::{self, GestureListing, GestureRow, GestureRowKind};
 use sway_things_core::sway_config::bindings::gesture::{Direction, Kind};
@@ -265,17 +264,7 @@ impl GestureDialog {
         });
         let window = self.window.clone();
         self.cancel.connect_clicked(move |_| window.close());
-        let escape = gtk::ShortcutController::new();
-        escape.add_shortcut(gtk::Shortcut::new(
-            gtk::ShortcutTrigger::parse_string("Escape"),
-            Some(gtk::CallbackAction::new(|widget, _| {
-                if let Some(window) = widget.downcast_ref::<gtk::Window>() {
-                    window.close();
-                }
-                glib::Propagation::Stop
-            })),
-        ));
-        self.window.add_controller(escape);
+        crate::widgets::dialog::on_escape(&self.window, GtkWindowExt::close);
     }
 
     /// Shows the gesture of the row at `index`, or a new one.
