@@ -459,6 +459,9 @@ impl Slider {
     pub fn set_name_for_readers(&self, name: &str) {
         self.scale()
             .update_property(&[gtk::accessible::Property::Label(name)]);
+        self.imp()
+            .field
+            .update_property(&[gtk::accessible::Property::Label(name)]);
     }
 
     /// Lets values from `least` to `most` be typed, which may be more than the handle goes over.

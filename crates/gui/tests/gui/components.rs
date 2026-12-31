@@ -2590,6 +2590,7 @@ fn check_stylesheets() -> Outcome {
         sheet.show(Wishes {
             dark,
             high_contrast,
+            still: false,
             accent: Color::rgb(0x28, 0x55, 0x77),
         });
         wait_for_paint(&window)?;

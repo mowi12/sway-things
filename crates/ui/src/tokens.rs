@@ -47,6 +47,8 @@ pub struct Wishes {
     pub dark: bool,
     /// More contrast than usual.
     pub high_contrast: bool,
+    /// Nothing moves: changes show at once.
+    pub still: bool,
     /// The accent.
     pub accent: Color,
 }
@@ -351,6 +353,11 @@ pub fn css(wishes: Wishes, selector: &str) -> String {
         ("move", motion::MOVE),
         ("found", motion::FOUND),
     ] {
+        let duration = if wishes.still {
+            Duration::ZERO
+        } else {
+            duration
+        };
         put(name, milliseconds(duration));
     }
     css.push_str("}\n");
@@ -389,6 +396,7 @@ mod tests {
                 let wishes = Wishes {
                     dark,
                     high_contrast,
+                    still: false,
                     accent,
                 };
                 let name = format!("dark={dark} high={high_contrast} {accent}");
@@ -493,6 +501,7 @@ mod tests {
         let wishes = Wishes {
             dark: true,
             high_contrast: false,
+            still: false,
             accent: Color::rgb(0x28, 0x55, 0x77),
         };
         let css = css(wishes, ".st-ui");

@@ -260,6 +260,7 @@ fn build(app: &gtk::Application) {
         wishes: Cell::new(Wishes {
             dark: true,
             high_contrast: false,
+            still: false,
             accent: Color::rgb(0x28, 0x55, 0x77),
         }),
         slow_motion: Cell::new(false),

@@ -67,6 +67,7 @@ pub fn load(display: &gtk::gdk::Display) {
         "gtk-application-prefer-dark-theme",
         "gtk-interface-color-scheme",
         "gtk-interface-contrast",
+        "gtk-interface-reduced-motion",
     ] {
         if settings.find_property(property).is_some() {
             settings.connect_notify_local(Some(property), |_, _| {
@@ -96,6 +97,7 @@ fn show(accent: Color) {
         dark: is_dark(&settings),
         high_contrast: HIGH_CONTRAST.get()
             || nick(&settings, "gtk-interface-contrast").is_some_and(|nick| nick == "more"),
+        still: nick(&settings, "gtk-interface-reduced-motion").is_some_and(|nick| nick == "reduce"),
         accent,
     };
     LOOK.with_borrow_mut(|look| {

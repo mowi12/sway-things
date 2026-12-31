@@ -360,7 +360,8 @@ mod imp {
         pub fn left_out(&self) -> Vec<(usize, glib::GString)> {
             let buttons = self.buttons.borrow();
             let left = buttons.iter().enumerate();
-            left.filter(|(_, button)| !button.is_child_visible())
+            // One that was removed only stays until it has faded.
+            left.filter(|(_, button)| button.is_visible() && !button.is_child_visible())
                 .map(|(index, button)| (index, super::name_of(button)))
                 .collect()
         }
