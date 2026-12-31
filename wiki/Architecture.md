@@ -11,7 +11,8 @@ security model and the platform floor. The topics have pages of their own:
 | [Settings Registry](Settings-Registry.md) | Every setting defined once, and what derives from it |
 | [State and Generated Files](State-and-Generated-Files.md) | The settings files, history, file watcher, results that may fail, and the generated files |
 | [Applying Settings](Applying-Settings.md) | The data flow of a change, the safety net, apply modes, the typed sway command builders |
-| [Reading Sway](Reading-Sway.md) | IPC, input devices, themes, XKB rules, the config parser, include and conflict detection, the editor |
+| [Reading Sway](Reading-Sway.md) | IPC, input devices, themes, XKB rules, the config parser, include detection, the editor |
+| [Conflict Detection](Conflict-Detection.md) | Which lines of the user's config compete with a setting, and which one sway follows |
 | [Outputs](Outputs.md) | Displays: the output list, display profiles with kanshi, workspace placement, mirroring, arranging |
 | [Backends](Backends.md) | The services and tools besides sway, the planned backends |
 | [Command Line](Command-Line.md) | The commands, the doctor, the hooks instead of a daemon |
@@ -90,7 +91,7 @@ Each module starts with a doc comment that says what it is for; this map is wher
 | core | `participant` | the seam between the features and what applies, generates and checks every setting: each feature that adds more than its registry lines is a participant ([Participants](#participants)) |
 | core | `generate`, `manifest`, `command`, `version` | the generated sway files and the record of every generated file, the typed sway commands, version gating ([Generated files](State-and-Generated-Files.md#generated-files-and-the-file-rule), [command builders](Applying-Settings.md#sway-command-builders)) |
 | core | `apply`, `view`, `live` | changing a setting end to end, what a row shows, and what a stateful part may use of the applier for one call with the changes that wait ([Applying Settings](Applying-Settings.md)) |
-| core | `ipc`, `devices`, `sway_config`, `include`, `conflict`, `xkb`, `cursor`, `look`, `editor` | reading sway and the user's config ([Reading Sway](Reading-Sway.md)) |
+| core | `ipc`, `devices`, `sway_config`, `include`, `conflict`, `xkb`, `cursor`, `look`, `editor` | reading sway and the user's config ([Reading Sway](Reading-Sway.md), [Conflict Detection](Conflict-Detection.md)) |
 | core | `sway_outputs`, `outputs` | the outputs as sway reports them; displays, kanshi, workspace placement, mirroring ([Outputs](Outputs.md)) |
 | core | `bindings`, `swayosd` | every key binding of the config and of Sway Things, the bindings the Keyboard Shortcuts page writes, and how a change of them is sent; whether SwayOSD, which the media keys can show, is installed and its server runs ([Key bindings](Reading-Sway.md#key-bindings)) |
 | core | `brightness`, `night_light`, `packages` | the backlights through logind, the external monitors through ddcutil, the night light's tools and their location from the time zone, and the install command of the distribution for a missing program ([Backends](Backends-Session-Tools.md#brightness-and-night-light)) |
