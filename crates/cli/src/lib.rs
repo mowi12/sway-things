@@ -636,7 +636,7 @@ async fn for_user(command: &Command, out: &mut Stream<'_>, err: &mut Stream<'_>)
         status,
         helpers,
     };
-    run_in(command, &mut session, &mut Terminal, out, err).await
+    run_in(command, &mut session, &mut Terminal::default(), out, err).await
 }
 
 /// After a command that changed `keys` and ended with `exit`: what follows the change in the

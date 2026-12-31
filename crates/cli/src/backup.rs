@@ -189,6 +189,9 @@ pub(super) async fn replace<V: Validate>(
         )));
         return Exit::Refused;
     }
+    if in_session && !yes {
+        prompt.prepare();
+    }
     let tried = match &source {
         Source::Snapshot(id) => session.applier.try_restore(id).await,
         Source::File(_) => match &text {

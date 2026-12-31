@@ -260,6 +260,7 @@ pub(super) async fn try_risky<V: Validate>(
     prompt: &mut impl Prompt,
     io: &mut Io<'_, '_, '_>,
 ) -> Result<Result<Applied, ApplyError>, Exit> {
+    prompt.prepare();
     let tried = session
         .applier
         .try_risky(
@@ -382,6 +383,7 @@ pub(super) async fn reset<V: Validate>(
             .reset_risky_unchecked(key, device, &session.status, &access)
             .await
     } else if prompt.is_interactive() {
+        prompt.prepare();
         match session
             .applier
             .try_risky_reset(key, device, &session.status, &access)

@@ -60,8 +60,9 @@ with what the app reads.
 - **Missing programs:** `set` stores a setting whose program isn't installed and warns that it does nothing without it,
   with the command that installs it; `get` says _Requires swaylock_.
 - **Risky settings:** in a terminal (stdin and stderr), `set` and `reset` try the value, ask `Keep? [y/N]` on stderr
-  with the seconds left and keep it only on `y`; anything else, the end of input or the timeout reverts it. Without a
-  terminal they refuse unless `--yes` is given ([safety net](Applying-Settings.md#risky-settings-safety-net)).
+  with the seconds left and keep it only on `y`; anything else, the end of input, `Ctrl+C`, a closed terminal or the
+  timeout reverts it. Without a terminal they refuse unless `--yes` is given
+  ([safety net](Applying-Settings.md#risky-settings-safety-net)).
 - **Read-only:** while the [include line](Reading-Sway.md#include-detection) is missing, `set` and `reset` print the
   explanation with the line to add and change nothing; `get`, `show-generated` and `doctor` work, and `doctor --fix`
   writes nothing.
