@@ -24,6 +24,7 @@ use super::editor::caption;
 use super::{GdkKeymap, parts};
 use crate::i18n::{msg, tr, trf};
 use crate::model::Model;
+use crate::widgets::dialog::until_closed;
 use crate::widgets::message;
 use sway_things_ui::Message;
 use sway_things_ui::{Check, Radio};
@@ -231,19 +232,24 @@ impl ModeDialog {
         self.cancel.connect_clicked(move |_| window.close());
         let keys = gtk::EventControllerKey::new();
         keys.set_propagation_phase(gtk::PropagationPhase::Capture);
-        let dialog = self.clone();
+        // What the window holds itself.
+        let open = until_closed(&self.window, self.clone());
+        let dialog = open.clone();
         keys.connect_key_pressed(move |controller, keyval, keycode, state| {
-            dialog.key_pressed(controller, keyval, keycode, state)
+            dialog().map_or(glib::Propagation::Proceed, |dialog| {
+                dialog.key_pressed(controller, keyval, keycode, state)
+            })
         });
         self.window.add_controller(keys);
-        let dialog = self.clone();
+        let dialog = open.clone();
         self.window.connect_close_request(move |_| {
-            dialog.listen(false);
+            if let Some(dialog) = dialog() {
+                dialog.listen(false);
+            }
             glib::Propagation::Proceed
         });
-        let dialog = self.clone();
         self.window.connect_is_active_notify(move |window| {
-            if !window.is_active() {
+            if let Some(dialog) = open().filter(|_| !window.is_active()) {
                 dialog.listen(false);
             }
         });

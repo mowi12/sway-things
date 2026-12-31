@@ -45,6 +45,7 @@ use super::{GdkKeymap, parts};
 use crate::i18n::{Msg, msg, tr, trf};
 use crate::model::Model;
 use crate::style;
+use crate::widgets::dialog::until_closed;
 use crate::widgets::message;
 use sway_things_ui::Check;
 use sway_things_ui::ask::choose;
@@ -582,12 +583,17 @@ impl Editor {
         self.cancel.connect_clicked(move |_| window.close());
         let keys = gtk::EventControllerKey::new();
         keys.set_propagation_phase(gtk::PropagationPhase::Capture);
-        let editor = self.clone();
+        // What the window holds itself.
+        let open = until_closed(&self.window, self.clone());
+        let editor = open.clone();
         keys.connect_key_pressed(move |controller, keyval, keycode, state| {
-            editor.key_pressed(controller, keyval, keycode, state)
+            editor().map_or(glib::Propagation::Proceed, |editor| {
+                editor.key_pressed(controller, keyval, keycode, state)
+            })
         });
-        let editor = self.clone();
+        let editor = open.clone();
         keys.connect_key_released(move |_, keyval, _, state| {
+            let Some(editor) = editor() else { return };
             if editor.state.borrow().capturing {
                 editor.state.borrow_mut().held =
                     parts::held_in(state).without(parts::modifier_key(keyval));
@@ -595,17 +601,19 @@ impl Editor {
             }
         });
         self.window.add_controller(keys);
-        let editor = self.clone();
+        let editor = open.clone();
         self.window.connect_close_request(move |_| {
+            let Some(editor) = editor() else {
+                return glib::Propagation::Proceed;
+            };
             editor.listen(false);
             if let Some(question) = editor.take_question() {
                 question.open.close();
             }
             glib::Propagation::Proceed
         });
-        let editor = self.clone();
         self.window.connect_is_active_notify(move |window| {
-            if !window.is_active() {
+            if let Some(editor) = open().filter(|_| !window.is_active()) {
                 editor.listen(false);
             }
         });
