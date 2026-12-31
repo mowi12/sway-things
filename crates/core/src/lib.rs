@@ -33,6 +33,7 @@ mod fake_program;
 pub mod generate;
 pub mod gsettings;
 pub mod helpers;
+pub mod home;
 pub mod hook_program;
 pub mod i18n;
 pub mod include;

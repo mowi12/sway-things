@@ -6,7 +6,7 @@
 
 use std::time::{Duration, SystemTime};
 
-use super::collection::{Change, home};
+use super::collection::Change;
 use super::cycle::{current, picture_before, shown_on, unit};
 use super::has_timers;
 use crate::state::State;
@@ -44,7 +44,7 @@ pub async fn outlook(state: &State, output: Option<&str>) -> Option<Outlook> {
         let (state, output) = (state.clone(), output.map(ToOwned::to_owned));
         blocking::unblock(move || {
             let current = current(&state.paths().wallpaper_link(output.as_deref()));
-            let turns = collection.pictures(home().as_deref());
+            let turns = collection.pictures(crate::home::dir().as_deref());
             (
                 turns
                     .iter()

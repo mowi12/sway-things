@@ -10,6 +10,7 @@ use std::rc::Rc;
 
 use gtk::prelude::*;
 use gtk::{gio, glib};
+use sway_things_core::home::{self, tilde};
 use sway_things_core::registry::Value;
 use sway_things_core::wallpaper::photos::COLLECTION_NAME;
 use sway_things_core::wallpaper::{
@@ -25,7 +26,6 @@ use crate::i18n::{msg, msg_plural, ntrf, tr, trf};
 use crate::style;
 use crate::widgets::dialog::{confirm, window_of};
 use crate::widgets::note::{self, Note};
-use crate::widgets::setting_row::tilde;
 use sway_things_ui::Scene;
 use sway_things_ui::ask::Weight;
 use sway_things_ui::badge::{self, badge};
@@ -439,7 +439,7 @@ impl Ui {
             self.model.set(PICTURES, Some(name), Value::List(entries));
         }
         let mut left_out = collection.left_out.clone();
-        left_out.retain(|entry| !paths.contains(&wallpaper::expand(entry, Some(&home))));
+        left_out.retain(|entry| !paths.contains(&home::expand(entry, Some(&home))));
         self.set_left_out(&collection, left_out);
     }
 
@@ -480,7 +480,7 @@ impl Ui {
         self.acts_on(&collection.name);
         let home = glib::home_dir();
         let mut left_out = collection.left_out.clone();
-        left_out.retain(|entry| wallpaper::expand(entry, Some(&home)) != picture);
+        left_out.retain(|entry| home::expand(entry, Some(&home)) != picture);
         if out {
             left_out.push(tilde(picture));
         }
@@ -508,7 +508,7 @@ impl Ui {
         self.model
             .set(PICTURES, Some(&before.name), Value::List(entries));
         self.set_left_out(&before, left_out);
-        let path = wallpaper::expand(entry, Some(&home));
+        let path = home::expand(entry, Some(&home));
         let name = path.file_name().map_or_else(
             || entry.to_owned(),
             |name| name.to_string_lossy().into_owned(),

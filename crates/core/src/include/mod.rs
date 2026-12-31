@@ -54,7 +54,6 @@ use std::fmt;
 use std::path::{Path, PathBuf};
 
 pub use instructions::Instructions;
-use instructions::tilde;
 use overlay::Overlay;
 pub use watch::{IncludeWatch, MainConfig};
 
@@ -349,7 +348,7 @@ impl IncludeStatus {
 
     /// `file:line` for showing, with `~` for the home directory.
     fn place(&self, file: &Path, line: usize) -> String {
-        let file = tilde(file, self.home.as_deref());
+        let file = crate::home::tilde_in(file, self.home.as_deref());
         if line == 0 {
             file
         } else {

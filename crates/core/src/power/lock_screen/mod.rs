@@ -34,6 +34,7 @@ pub use background::{Background, Effect, GRIM, Shots, blurred};
 
 use crate::command::Color;
 use crate::command::output::Fill;
+use crate::home::expand;
 use crate::i18n::Text;
 use crate::msg;
 use crate::push;
@@ -47,7 +48,7 @@ use crate::registry::windows;
 use crate::registry::{Registry, Value};
 use crate::state::State;
 use crate::sway_config::SwayConfig;
-use crate::wallpaper::{current, expand, random};
+use crate::wallpaper::{current, random};
 
 /// The first line of the file Sway Things writes for swaylock; a file without it is someone
 /// else's and never written.
@@ -409,7 +410,7 @@ impl Look {
         let values = Values {
             state,
             sway,
-            home: crate::wallpaper::home(),
+            home: crate::home::dir(),
         };
         let mut look = if values.text(LOOK) == "custom" {
             Self::custom(&values)
@@ -662,7 +663,7 @@ fn quoted(path: &Path) -> Option<String> {
     if path.is_empty() || path.chars().any(char::is_control) || path.contains("  ") {
         return None;
     }
-    Some(format!("'{}'", path.replace('\'', r"'\''")))
+    Some(crate::shell::quoted(path))
 }
 
 /// The config next to [`config_path`] for a second try: the same look without pictures.

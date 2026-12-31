@@ -11,12 +11,13 @@
 use gtk::glib;
 use gtk::prelude::*;
 use sway_things_core::environment::screencast::{self, Chooser};
+use sway_things_core::home::tilde;
 use sway_things_core::packages;
 use sway_things_core::paths::Dirs;
 use sway_things_core::registry::Setting;
 use sway_things_core::registry::environment::{SCREENCAST_CHOOSER, SCREENCAST_OUTPUT};
 
-use super::{DIRS, tilde};
+use super::DIRS;
 use crate::i18n::{Msg, msg, tr, trf_rich};
 use crate::model::Model;
 use crate::widgets::SettingRow;

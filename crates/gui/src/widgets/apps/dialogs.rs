@@ -16,6 +16,7 @@ use gtk::glib;
 use gtk::prelude::*;
 use sway_things_core::apps::autostart::{ENTRIES, Entry, Item};
 use sway_things_core::apps::installed::App;
+use sway_things_core::home::tilde;
 
 use super::autostart::{change, position_of};
 use super::{DIRS, apps, command_tile, show_icon};
@@ -24,7 +25,6 @@ use crate::model::{Model, Start};
 use crate::style;
 use crate::widgets::dialog::Dialog;
 use crate::widgets::message;
-use crate::widgets::setting_row::tilde;
 
 // Messages used inside `glib::clone!` blocks, which xgettext can't look into: they are marked
 // out here.

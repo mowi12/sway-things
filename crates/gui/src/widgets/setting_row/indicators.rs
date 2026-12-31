@@ -8,6 +8,7 @@ use gtk::prelude::*;
 use gtk::subclass::prelude::*;
 use sway_things_core::conflict::{Report, UserLine};
 use sway_things_core::helpers::Lack;
+use sway_things_core::home::tilde;
 use sway_things_core::outputs;
 use sway_things_core::paths::Layer;
 use sway_things_core::registry::{Apply, Scope};
@@ -132,15 +133,6 @@ pub(super) fn badge(icon: Option<&str>, text: &str, attention: bool) -> gtk::Box
     let badge = badge::badge(text, icon, look);
     badge.set_margin_top(2);
     badge
-}
-
-/// `path` with the home directory written as `~`.
-pub(crate) fn tilde(path: &std::path::Path) -> String {
-    let home = glib::home_dir();
-    match path.strip_prefix(&home) {
-        Ok(rest) if !home.as_os_str().is_empty() => format!("~/{}", rest.display()),
-        _ => path.display().to_string(),
-    }
 }
 
 impl SettingRow {

@@ -20,6 +20,7 @@ use std::rc::{Rc, Weak};
 
 use gtk::glib;
 use gtk::prelude::*;
+use sway_things_core::home::tilde;
 use sway_things_core::participant::Done;
 use sway_things_core::power::idle::handover::{self, Event};
 use sway_things_core::power::idle::{self, ENABLED, KEYS, Problem, Settings, awake};
@@ -33,7 +34,6 @@ use crate::widgets::list::{heading, list_row, section};
 use crate::widgets::live::on_screen;
 use crate::widgets::message;
 use crate::widgets::missing;
-use crate::widgets::setting_row::tilde;
 use sway_things_ui::Message;
 
 // Messages used inside closures, which xgettext can't look into: they are marked out here.

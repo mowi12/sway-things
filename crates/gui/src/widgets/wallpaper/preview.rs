@@ -9,6 +9,7 @@ use std::rc::Rc;
 
 use gtk::prelude::*;
 use gtk::{gio, glib};
+use sway_things_core::home::{self, tilde};
 use sway_things_core::registry::Value;
 use sway_things_core::registry::wallpaper::{COLOR, FILL};
 use sway_things_core::state::State;
@@ -22,7 +23,6 @@ use crate::i18n::{msg, msg_plural, ntrf, tr, trf};
 use crate::model::measure::part;
 use crate::widgets::dialog::{is_confirmed, window_of};
 use crate::widgets::live::on_screen;
-use crate::widgets::setting_row::tilde;
 use sway_things_ui::Disc;
 use sway_things_ui::ask::Weight;
 use sway_things_ui::badge;
@@ -273,7 +273,7 @@ impl Ui {
         let home = glib::home_dir();
         let (title, detail) = part("wallpaper current text", || match &look {
             Look::Picture(image) => {
-                let path = wallpaper::expand(image, Some(&home));
+                let path = home::expand(image, Some(&home));
                 let folder = path.parent().map(tilde).unwrap_or_default();
                 // TRANSLATORS: Where the picture a display shows is, {folder} like ~/Pictures.
                 let place = trf(msg!("Picture in {folder}"), &[("folder", &folder)]);

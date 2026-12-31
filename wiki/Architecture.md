@@ -87,7 +87,7 @@ Each module starts with a doc comment that says what it is for; this map is wher
 | core | `registry` | every setting, defined once ([Settings registry](Settings-Registry.md#settings-registry)) |
 | core | `paths`, `state`, `ui_state`, `watch`, `atomic`, `best_effort` | where Sway Things keeps its files and the XDG directories of the session (`paths::Dirs`), the settings files, the window state, the file watcher, atomic writes, steps whose failure is noted for the caller instead of stopping the whole ([State](State-and-Generated-Files.md#state)) |
 | core | `push`, `child`, `channel` | building a `String` with `push!`/`pushln!`, ending and reaping child processes, handing a value to a channel whose receiver may be gone ([Results that may fail](State-and-Generated-Files.md#results-that-may-fail)) |
-| core | `shell` | quoting text and paths for the commands the app shows, which the user runs in a terminal |
+| core | `shell`, `home` | quoting text and paths for the commands the app shows, which the user runs in a terminal; paths in the home folder with `~`, as they are shown and stored |
 | core | `participant` | the seam between the features and what applies, generates and checks every setting: each feature that adds more than its registry lines is a participant ([Participants](#participants)) |
 | core | `generate`, `manifest`, `command`, `version` | the generated sway files and the record of every generated file, the typed sway commands, version gating ([Generated files](State-and-Generated-Files.md#generated-files-and-the-file-rule), [command builders](Applying-Settings.md#sway-command-builders)) |
 | core | `apply`, `view`, `live` | changing a setting end to end, what a row shows, and what a stateful part may use of the applier for one call with the changes that wait ([Applying Settings](Applying-Settings.md)) |
@@ -129,7 +129,7 @@ top-level module fails the test until it has a layer there and here.
 
 | Layer | Core modules |
 | --- | --- |
-| 0 foundation | `i18n`, `atomic`, `shared`, `delegate`, `hook_program`, `dbus`, `systemd`, `version`, `watch`, `session`, `manifest`, `best_effort`, `push`, `child`, `channel`, `os_release`, `shell` |
+| 0 foundation | `i18n`, `atomic`, `shared`, `delegate`, `hook_program`, `dbus`, `systemd`, `version`, `watch`, `session`, `manifest`, `best_effort`, `push`, `child`, `channel`, `os_release`, `shell`, `home` |
 | 1 sway | `command`, `sway_config`, `ipc` |
 | 2 registry | `registry` |
 | 3 state | `paths`, `state`, `include`, `ui_state`, `devices`, `gsettings`, `conflict`, `live`, `sway_outputs` |

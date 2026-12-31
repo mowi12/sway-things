@@ -21,11 +21,11 @@ use gtk::glib;
 use gtk::prelude::*;
 use sway_things_core::environment::files::{self, Line, Origin};
 use sway_things_core::environment::{self, session};
+use sway_things_core::home::tilde;
 use sway_things_core::paths::Dirs;
 use sway_things_core::registry::environment::{PORTAL_CONFIG, VARIABLES};
 use sway_things_core::registry::{EnvironmentMapping, Registry, Setting};
 
-use super::setting_row::tilde;
 use super::{CopyBlock, SettingRow};
 use crate::i18n::{Msg, msg, tr, trf};
 use crate::model::Model;

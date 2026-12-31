@@ -10,6 +10,7 @@ use std::rc::Rc;
 
 use gtk::prelude::*;
 use gtk::{gdk, gio, glib};
+use sway_things_core::home::tilde;
 use sway_things_core::wallpaper;
 use sway_things_ui::shelf::{Names, Shelf};
 use sway_things_ui::tile::{self, is_picked, pick};
@@ -18,7 +19,6 @@ use super::images::frame;
 use super::{Ui, one_line};
 use crate::i18n::{msg, tr, trf};
 use crate::style;
-use crate::widgets::setting_row::tilde;
 
 /// The least size of a picture in a row, in pixels.
 const TILE: (i32, i32) = (168, 105);

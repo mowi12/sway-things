@@ -5,6 +5,7 @@
 //! may draw over the background set here.
 
 use gtk::prelude::*;
+use sway_things_core::home::tilde;
 use sway_things_core::push;
 use sway_things_core::wallpaper::{self, Starter};
 
@@ -12,7 +13,6 @@ use super::Ui;
 use crate::i18n::{msg, trf_rich};
 use crate::model::Model;
 use crate::widgets::message;
-use crate::widgets::setting_row::tilde;
 use sway_things_ui::Message;
 
 impl Ui {

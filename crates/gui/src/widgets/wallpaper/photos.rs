@@ -15,6 +15,7 @@ use std::rc::Rc;
 
 use gtk::prelude::*;
 use gtk::{gio, glib};
+use sway_things_core::home::tilde;
 use sway_things_core::registry::Value;
 use sway_things_core::wallpaper::photos::{self, COLLECTION_NAME, Failure, Index, Photo};
 use sway_things_core::wallpaper::{Collection, PICTURES};
@@ -24,7 +25,6 @@ use super::{Ui, label, row};
 use crate::i18n::{msg, msg_plural, ntrf, tr, trf};
 use crate::style;
 use crate::widgets::dialog::{is_confirmed, window_of};
-use crate::widgets::setting_row::tilde;
 use sway_things_ui::Meter;
 use sway_things_ui::ask::Weight;
 

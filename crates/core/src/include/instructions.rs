@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 
 use super::find;
 use super::overlay::Overlay;
+use crate::home::tilde_in;
 use crate::i18n::Text;
 use crate::msg;
 use crate::registry::ConfigFile;
@@ -64,7 +65,7 @@ impl Instructions {
 
     /// [`Instructions::config`] for showing, with `~` for the home directory.
     pub fn config_display(&self) -> String {
-        tilde(&self.config, self.home.as_deref())
+        tilde_in(&self.config, self.home.as_deref())
     }
 
     /// The instructions as text, with the line on a line of its own at the end.
@@ -96,15 +97,6 @@ impl Instructions {
     }
 }
 
-/// `path` with `~` for the home directory.
-pub(super) fn tilde(path: &Path, home: Option<&Path>) -> String {
-    match home.and_then(|home| path.strip_prefix(home).ok()) {
-        Some(rest) if rest.as_os_str().is_empty() => "~".to_owned(),
-        Some(rest) => format!("~/{}", rest.display()),
-        None => path.display().to_string(),
-    }
-}
-
 /// Where sway looks for the user's config: `$XDG_CONFIG_HOME/sway/config`.
 fn user_config(files: &dyn Files, home: Option<&Path>) -> PathBuf {
     files
@@ -121,7 +113,7 @@ fn user_config(files: &dyn Files, home: Option<&Path>) -> PathBuf {
 /// directory.
 fn include_line(directory: &Path, config: &Path, files: &dyn Files, home: Option<&Path>) -> String {
     let absolute = directory.display().to_string();
-    let short = tilde(directory, home);
+    let short = tilde_in(directory, home);
     let mut candidates = Vec::new();
     for path in [&short, &absolute] {
         if path.chars().all(is_plain) && !candidates.contains(path) {

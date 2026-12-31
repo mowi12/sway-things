@@ -23,10 +23,11 @@ use std::rc::Rc;
 use gtk::glib;
 use gtk::prelude::*;
 use sway_things_core::environment::portals::{self, Check, Component};
+use sway_things_core::home::tilde;
 use sway_things_core::registry::Value;
 use sway_things_core::registry::environment::{PASS_SESSION_VARIABLES, PORTAL_CONFIG};
 
-use super::{DIRS, dialog_window, tilde};
+use super::{DIRS, dialog_window};
 use crate::i18n::{Msg, msg, tr, trf, trf_rich};
 use crate::model::Model;
 use crate::widgets::message;

@@ -11,6 +11,7 @@ use std::rc::Rc;
 
 use gtk::prelude::*;
 use gtk::{gio, glib};
+use sway_things_core::home::{self, tilde};
 use sway_things_core::registry::wallpaper::{FOLDER, IMAGE};
 use sway_things_core::registry::{Registry, Value};
 use sway_things_core::wallpaper::{self, Collection, EXTENSIONS};
@@ -29,7 +30,6 @@ use super::{Listing, Look, MAX_PICTURES, PER_ROW, Ui, grid, index, one_line, sha
 use crate::i18n::{Msg, msg, msg_plural, ntrf, tr, trf};
 use crate::style;
 use crate::widgets::message;
-use crate::widgets::setting_row::tilde;
 
 /// The rows of the folders, or all pictures of the one that is open.
 pub(super) struct Folders {
@@ -308,7 +308,7 @@ impl Ui {
             .and_then(|setting| self.model.view(setting, None))
             .and_then(|view| match view.value {
                 Value::Text(folder) if !folder.trim().is_empty() => {
-                    Some(wallpaper::expand(folder.trim(), Some(&glib::home_dir())))
+                    Some(home::expand(folder.trim(), Some(&glib::home_dir())))
                 }
                 _ => None,
             });
@@ -518,7 +518,7 @@ impl Ui {
         let is_default = self.own_keys(target).is_empty();
         let current = match self.look(target) {
             Look::Picture(image) if !is_default => {
-                Some(wallpaper::expand(&image, Some(&glib::home_dir())))
+                Some(home::expand(&image, Some(&glib::home_dir())))
             }
             _ => None,
         };

@@ -8,6 +8,7 @@
 use std::path::PathBuf;
 
 use sway_things_core::command::Color;
+use sway_things_core::home;
 use sway_things_core::registry::wallpaper::{COLOR, FILL, IMAGE};
 use sway_things_core::registry::{Registry, Value};
 use sway_things_core::sway_outputs::Output;
@@ -78,7 +79,7 @@ pub(super) fn fallback_look(model: &Model, output: Option<&str>) -> (Option<Path
     match fallback(model, output) {
         Fallback::AllDisplays => (picture_of(model, None), color_value(model, None)),
         Fallback::Config { image, color, .. } => (
-            image.map(|image| wallpaper::expand(&image, Some(&gtk::glib::home_dir()))),
+            image.map(|image| home::expand(&image, Some(&gtk::glib::home_dir()))),
             color,
         ),
         Fallback::Sway => (None, Color::rgb(0, 0, 0)),
@@ -88,7 +89,7 @@ pub(super) fn fallback_look(model: &Model, output: Option<&str>) -> (Option<Path
 /// The picture `output` shows now, if any: its own, or the current one of its collection.
 pub(super) fn picture_of(model: &Model, output: Option<&str>) -> Option<PathBuf> {
     match look(model, output) {
-        Look::Picture(image) => Some(wallpaper::expand(&image, Some(&gtk::glib::home_dir()))),
+        Look::Picture(image) => Some(home::expand(&image, Some(&gtk::glib::home_dir()))),
         Look::Collection(_, current) => current,
         Look::Color => None,
     }

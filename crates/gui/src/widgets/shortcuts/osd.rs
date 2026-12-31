@@ -10,11 +10,11 @@ use std::path::PathBuf;
 use gtk::glib;
 use gtk::prelude::*;
 use sway_things_core::bindings::ours::Group;
+use sway_things_core::home::tilde;
 use sway_things_core::include::IncludeStatus;
 use sway_things_core::registry::Value;
 use sway_things_core::swayosd::{self, Server};
 
-use super::tilde;
 use crate::i18n::{Rich, msg, tr, trf_rich};
 use crate::model::Model;
 use crate::widgets::{CopyBlock, message, text};

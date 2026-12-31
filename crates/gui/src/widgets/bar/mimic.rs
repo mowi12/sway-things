@@ -28,6 +28,7 @@ use gtk::{gio, glib};
 use sway_things_core::bar::catalog::Present;
 use sway_things_core::bar::preview::css_name;
 use sway_things_core::bar::{Modules, catalog, groups, kind_of, modules::members};
+use sway_things_core::home;
 use sway_things_core::registry::wallpaper::IMAGE;
 use sway_things_core::registry::{Registry, Value};
 use sway_things_core::wallpaper::{self, COLLECTION};
@@ -693,7 +694,7 @@ pub(super) fn wallpaper_picture(ctx: &Ctx) -> Option<PathBuf> {
         let state = ctx.model().state()?;
         return wallpaper::current(&state.paths().wallpaper_link(None));
     }
-    text(IMAGE).map(|image| wallpaper::expand(&image, Some(&glib::home_dir())))
+    text(IMAGE).map(|image| home::expand(&image, Some(&glib::home_dir())))
 }
 
 /// Draws `picture` in `area` as the top (or with `bottom`, the bottom) of a screen as wide as

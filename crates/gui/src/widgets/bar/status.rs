@@ -17,7 +17,8 @@ use std::time::{Duration, Instant};
 use gtk::glib;
 use gtk::prelude::*;
 use sway_things_core::bar::process::{self, Edit, Handover, Starter, TakesEffect};
-use sway_things_core::bar::{Backend, WaybarFiles, tilde};
+use sway_things_core::bar::{Backend, WaybarFiles};
+use sway_things_core::home::tilde;
 use sway_things_core::registry::{Value, bar as keys};
 
 use crate::i18n::{Msg, Rich, msg, tr, tr_rich, trf, trf_rich};

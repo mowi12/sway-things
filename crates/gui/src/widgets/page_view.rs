@@ -28,6 +28,7 @@ use gtk::glib;
 use gtk::prelude::*;
 use gtk::subclass::prelude::*;
 use sway_things_core::command::input::InputType;
+use sway_things_core::home::tilde;
 use sway_things_core::registry::{ConfigFile, Msg, Page, Registry, Scope, Setting, SettingGroup};
 use sway_things_core::ui_state;
 
@@ -41,7 +42,6 @@ use super::displays::{self, Arrangement, OutputPicker};
 use super::missing;
 use super::notifications;
 use super::placeholder;
-use super::setting_row::tilde;
 use super::{Clamp, GroupRow, SettingRow, ShortcutList, TestArea, WorkspaceMap};
 use crate::i18n::{msg, tr, trf};
 use crate::model::Model;

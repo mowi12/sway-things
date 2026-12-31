@@ -9,7 +9,8 @@ use std::path::PathBuf;
 use std::rc::Rc;
 
 use gtk::{gio, glib};
-use sway_things_core::wallpaper::{self, Collection, Contents};
+use sway_things_core::home;
+use sway_things_core::wallpaper::{Collection, Contents};
 
 use super::Ui;
 
@@ -96,6 +97,6 @@ pub(super) fn paths(folders: &[String]) -> Vec<PathBuf> {
     let home = glib::home_dir();
     folders
         .iter()
-        .map(|folder| wallpaper::expand(folder, Some(&home)))
+        .map(|folder| home::expand(folder, Some(&home)))
         .collect()
 }

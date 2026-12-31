@@ -5,7 +5,7 @@
 //! terminal, and for the lines of config files that a program gives to a shell. Sway Things
 //! itself runs no shell.
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 /// Something the user runs or writes themselves, as a text to copy.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -59,13 +59,11 @@ pub fn word(text: &str) -> String {
 /// `path` for a POSIX shell: `~/` and the rest where it is in the home directory, quoted where
 /// it needs to be.
 pub fn path(path: &Path) -> String {
-    let home = std::env::var_os("HOME").map(PathBuf::from);
-    match home
-        .as_deref()
-        .and_then(|home| path.strip_prefix(home).ok())
-    {
-        Some(relative) => format!("~/{}", word(&relative.display().to_string())),
-        None => word(&path.display().to_string()),
+    let text = crate::home::tilde(path);
+    match text.strip_prefix("~/") {
+        Some(relative) => format!("~/{}", word(relative)),
+        None if text == "~" => text,
+        None => word(&text),
     }
 }
 

@@ -11,6 +11,7 @@ use std::rc::Rc;
 
 use gtk::prelude::*;
 use gtk::{gdk, glib};
+use sway_things_core::home::tilde;
 use sway_things_core::wallpaper::photos::COLLECTION_NAME;
 use sway_things_core::wallpaper::{Collection, Order};
 use sway_things_ui::name::{Names, name};
@@ -276,7 +277,7 @@ impl Ui {
             if matches!(key, gdk::Key::Delete | gdk::Key::KP_Delete) {
                 let own = open.picture(&child).filter(|one| ui.is_own(one));
                 return own.map_or(glib::Propagation::Proceed, |picture| {
-                    ui.remove_from_open(&crate::widgets::setting_row::tilde(&picture));
+                    ui.remove_from_open(&tilde(&picture));
                     glib::Propagation::Stop
                 });
             }
@@ -487,7 +488,7 @@ impl Ui {
             &[("name", &name)],
         ))]);
         let weak = Rc::downgrade(self);
-        let entry = crate::widgets::setting_row::tilde(picture);
+        let entry = tilde(picture);
         remove.connect_clicked(move |_| {
             if let Some(ui) = weak.upgrade() {
                 ui.remove_from_open(&entry);

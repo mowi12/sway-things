@@ -41,10 +41,10 @@ use gtk::prelude::*;
 use sway_things_core::bindings::ours::{BINDINGS, Group};
 use sway_things_core::bindings::{Clash, ClashKind, DEFAULT_MODE, Listing, Row, RowKind, Source};
 use sway_things_core::bindings::{modes, owned};
+use sway_things_core::home::tilde;
 use sway_things_core::registry::{Page, Registry, Value};
 use sway_things_core::sway_config::bindings::{Category, Flags, Keymap, Origin, is_mode_name};
 
-use super::setting_row::tilde;
 use super::{Place, SettingRow};
 use crate::i18n::{Msg, msg, msg_plural, ntrf, tr, trf};
 use crate::model::Model;

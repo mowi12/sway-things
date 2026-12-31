@@ -18,6 +18,7 @@ use std::rc::{Rc, Weak};
 
 use gtk::glib;
 use gtk::prelude::*;
+use sway_things_core::home::tilde;
 use sway_things_core::outputs::lid;
 use sway_things_core::power::Bus;
 use sway_things_core::power::logind::{self, Action};
@@ -29,7 +30,6 @@ use crate::i18n::{msg, tr, trf_rich};
 use crate::model::Model;
 use crate::widgets::live::on_screen;
 use crate::widgets::message;
-use crate::widgets::setting_row::tilde;
 use crate::widgets::{CopyBlock, SettingRow};
 
 /// The generated files the lid's switch writes to, for the page's footer.

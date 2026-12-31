@@ -9,6 +9,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
+use crate::home::{expand, tilde_in};
 use crate::registry::{Registry, Scope, Value};
 use crate::state::{State, StateError};
 
@@ -48,29 +49,6 @@ pub fn pictures_in(folder: &Path) -> io::Result<Vec<PathBuf>> {
         .collect();
     pictures.sort();
     Ok(pictures)
-}
-
-/// The home folder, from `HOME`.
-pub fn home() -> Option<PathBuf> {
-    std::env::var_os("HOME")
-        .map(PathBuf::from)
-        .filter(|home| home.is_absolute())
-}
-
-/// `stored` with a leading `~/` replaced by `home`.
-pub fn expand(stored: &str, home: Option<&Path>) -> PathBuf {
-    match (stored.strip_prefix("~/"), home) {
-        (Some(rest), Some(home)) => home.join(rest),
-        _ => PathBuf::from(stored),
-    }
-}
-
-/// `path` as it is stored: with `~/` for `home`.
-pub fn tilde(path: &Path, home: Option<&Path>) -> String {
-    match home.and_then(|home| path.strip_prefix(home).ok()) {
-        Some(rest) if !rest.as_os_str().is_empty() => format!("~/{}", rest.display()),
-        _ => path.display().to_string(),
-    }
 }
 
 /// When the next picture of a collection is shown. A collection changes at login, too, when its
@@ -275,7 +253,7 @@ impl Collection {
         let sorted: BTreeSet<&PathBuf> = shown.iter().copied().collect();
         let others = self.entries.iter();
         let others = others.filter(|entry| !sorted.contains(&expand(entry, home)));
-        let first = shown.iter().map(|one| tilde(one, home));
+        let first = shown.iter().map(|one| tilde_in(one, home));
         first.chain(others.cloned()).collect()
     }
 
@@ -338,7 +316,8 @@ impl Collection {
 mod tests {
     use std::path::Path;
 
-    use super::{Collection, Contents, Order, expand, is_collection_name, pictures_in, tilde};
+    use super::{Collection, Contents, Order, is_collection_name, pictures_in};
+    use crate::home::{expand, tilde_in as tilde};
 
     #[test]
     fn a_collection_changes_by_the_interval_it_was_given() {
@@ -382,7 +361,7 @@ mod tests {
         );
         assert_eq!(expand("/srv/a.png", Some(home)), Path::new("/srv/a.png"));
         assert_eq!(tilde(&home.join("Pictures"), Some(home)), "~/Pictures");
-        assert_eq!(tilde(home, Some(home)), "/home/me");
+        assert_eq!(tilde(home, Some(home)), "~");
         assert_eq!(tilde(Path::new("/srv/a.png"), Some(home)), "/srv/a.png");
     }
 

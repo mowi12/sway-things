@@ -19,10 +19,10 @@ use gtk::glib;
 use gtk::prelude::*;
 use gtk::subclass::prelude::*;
 use sway_things_core::generate::{GeneratedFile, OnDisk};
+use sway_things_core::home::tilde;
 use sway_things_core::manifest::Ownership;
 use sway_things_core::registry::ConfigFile;
 
-use super::setting_row::tilde;
 use crate::i18n::{msg, tr, trf};
 use crate::model::Model;
 use crate::style;
