@@ -27,6 +27,7 @@ pub use super::starter::{
     handover_commands, handover_edit, swaybars,
 };
 pub use super::unit::{Enabled, UnitFile, commands as unit_commands};
+use crate::child::{SHORT, output_within_blocking};
 use crate::i18n::Text;
 use crate::msg;
 use crate::session::detached::Detached;
@@ -412,12 +413,9 @@ pub fn stop_started(files: &WaybarFiles) -> Result<usize, ProcessError> {
 ///
 /// Waits for `waybar --version`.
 pub fn version() -> Option<String> {
-    let output = Command::new("waybar")
-        .arg("--version")
-        .stdin(Stdio::null())
-        .stderr(Stdio::null())
-        .output()
-        .ok()?;
+    let mut waybar = Command::new("waybar");
+    waybar.arg("--version");
+    let output = output_within_blocking(waybar, SHORT).ok()?;
     version_in(&String::from_utf8_lossy(&output.stdout))
 }
 

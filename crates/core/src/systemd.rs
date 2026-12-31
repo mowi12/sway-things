@@ -9,26 +9,17 @@ use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use futures_lite::FutureExt;
+use crate::child::output_within;
+
+/// How long systemd gets to start or stop something.
+const LIMIT: Duration = Duration::from_secs(10);
 
 /// The output of `systemctl --user <args>`, if it ran within two seconds.
 pub(crate) async fn output(args: &[&str]) -> Option<String> {
-    let run = async {
-        let output = async_process::Command::new("systemctl")
-            .arg("--user")
-            .args(args)
-            .stdin(async_process::Stdio::null())
-            .stderr(async_process::Stdio::null())
-            .output()
-            .await
-            .ok()?;
-        Some(String::from_utf8_lossy(&output.stdout).into_owned())
-    };
-    let timeout = async {
-        async_io::Timer::after(Duration::from_secs(2)).await;
-        None
-    };
-    run.or(timeout).await
+    let mut systemctl = async_process::Command::new("systemctl");
+    systemctl.arg("--user").args(args);
+    let output = output_within(&mut systemctl, Duration::from_secs(2)).await;
+    Some(String::from_utf8_lossy(&output.ok()?.stdout).into_owned())
 }
 
 /// Whether a systemd user session answers and has the unit `name`.
@@ -61,29 +52,14 @@ pub(crate) fn starting(program: &Path, options: &[(&str, &Path)]) -> String {
 ///
 /// What `systemctl` reported, if it failed, couldn't be run or didn't answer.
 pub(crate) async fn run(args: &[&str]) -> Result<(), String> {
-    let run = async {
-        let output = async_process::Command::new("systemctl")
-            .arg("--user")
-            .args(args)
-            .stdin(async_process::Stdio::null())
-            .output()
-            .await
-            .map_err(|error| format!("systemctl: {error}"))?;
-        if output.status.success() {
-            Ok(())
-        } else {
-            Err(format!(
-                "systemctl --user {}: {}",
-                args.join(" "),
-                String::from_utf8_lossy(&output.stderr).trim()
-            ))
-        }
+    let mut systemctl = async_process::Command::new("systemctl");
+    systemctl.arg("--user").args(args);
+    let said = match output_within(&mut systemctl, LIMIT).await {
+        Ok(output) if output.status.success() => return Ok(()),
+        Ok(output) => String::from_utf8_lossy(&output.stderr).trim().to_owned(),
+        Err(error) => error.to_string(),
     };
-    let timeout = async {
-        async_io::Timer::after(Duration::from_secs(10)).await;
-        Err(format!("systemctl --user {}: no answer", args.join(" ")))
-    };
-    run.or(timeout).await
+    Err(format!("systemctl --user {}: {said}", args.join(" ")))
 }
 
 /// Whether a systemd user manager runs for this user, so there can be timers.
@@ -104,14 +80,13 @@ pub fn program() -> PathBuf {
 
 /// Stops the timers that match `pattern`, if any run.
 pub(crate) async fn stop_timers(pattern: &str) {
+    let mut systemctl = async_process::Command::new("systemctl");
+    systemctl.args(["--user", "stop", "--quiet", pattern]);
     #[allow(
         clippy::let_underscore_must_use,
         reason = "a timer that doesn't run is stopped already, and without systemd there is nothing to stop"
     )]
-    let _ = async_process::Command::new("systemctl")
-        .args(["--user", "stop", "--quiet", pattern])
-        .output()
-        .await;
+    let _ = output_within(&mut systemctl, LIMIT).await;
 }
 
 /// What a command of a timer needs of this process, as it runs outside the session: sway's
@@ -157,14 +132,14 @@ pub(crate) async fn start_timer(
     when: &[String],
     command: &[&OsStr],
 ) -> Result<(), String> {
-    let finished = async_process::Command::new("systemd-run")
-        .args(timer_args(
-            unit,
-            when,
-            |name| std::env::var_os(name),
-            command,
-        ))
-        .output()
+    let mut systemd_run = async_process::Command::new("systemd-run");
+    systemd_run.args(timer_args(
+        unit,
+        when,
+        |name| std::env::var_os(name),
+        command,
+    ));
+    let finished = output_within(&mut systemd_run, LIMIT)
         .await
         .map_err(|error| error.to_string())?;
     if finished.status.success() {

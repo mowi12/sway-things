@@ -28,6 +28,8 @@ pub mod devices;
 pub mod doctor;
 pub mod editor;
 pub mod environment;
+#[cfg(test)]
+mod fake_program;
 pub mod generate;
 pub mod gsettings;
 pub mod helpers;

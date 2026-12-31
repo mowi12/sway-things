@@ -72,12 +72,8 @@ pub async fn outlook(state: &State, output: Option<&str>) -> Option<Outlook> {
 
 /// How long until `timer` of the user runs next; `None` if it doesn't.
 async fn left(timer: &str) -> Option<Duration> {
-    let answer = async_process::Command::new("systemctl")
-        .args(["--user", "list-timers", "--output=json", timer])
-        .output()
-        .await
-        .ok()?;
-    let next = next_run(&answer.stdout)?;
+    let answer = crate::systemd::output(&["list-timers", "--output=json", timer]).await?;
+    let next = next_run(answer.as_bytes())?;
     Some(next.duration_since(SystemTime::now()).unwrap_or_default())
 }
 

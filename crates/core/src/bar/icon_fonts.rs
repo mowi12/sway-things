@@ -18,10 +18,12 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 use std::process::Command;
+use std::time::Duration;
 
 use serde_json::Value;
 
 use super::Modules;
+use crate::child::output_within_blocking;
 use crate::i18n::Text;
 use crate::msg;
 use crate::packages::{self, Package};
@@ -138,10 +140,10 @@ impl FcList {
     /// Runs `fc-list` and waits for it.
     fn lists(&self, pattern: &str) -> Option<Vec<String>> {
         let program = self.program.as_deref()?;
-        let output = Command::new(program)
-            .args(["--format", "%{family}\n", pattern])
-            .output()
-            .ok()?;
+        let mut fc_list = Command::new(program);
+        fc_list.args(["--format", "%{family}\n", pattern]);
+        // It may have to read every font first.
+        let output = output_within_blocking(fc_list, Duration::from_secs(30)).ok()?;
         if !output.status.success() {
             return None;
         }

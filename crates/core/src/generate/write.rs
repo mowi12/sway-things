@@ -9,13 +9,13 @@ use std::fs;
 use std::future::Future;
 use std::io;
 use std::path::{Path, PathBuf};
-use std::process::Stdio;
 use std::time::Duration;
 
 use async_process::Command;
 
 use super::{GeneratedFile, Source};
 use crate::atomic;
+use crate::child::output_within;
 use crate::i18n::Text;
 use crate::include::WriteAccess;
 use crate::ipc::Compositor;
@@ -81,11 +81,8 @@ impl SwayValidator {
     ///
     /// The I/O error if the binary can't be run.
     pub async fn compositor(&self) -> io::Result<Option<Compositor>> {
-        let output = Command::new(&self.program)
-            .arg("--version")
-            .stdin(Stdio::null())
-            .output()
-            .await?;
+        let mut sway = Command::new(&self.program);
+        let output = output_within(sway.arg("--version"), self.timeout).await?;
         Ok(Compositor::from_version_output(&String::from_utf8_lossy(
             &output.stdout,
         )))
@@ -101,19 +98,10 @@ impl Default for SwayValidator {
 impl Validate for SwayValidator {
     async fn validate(&self, staged: &Path) -> io::Result<Vec<ConfigError>> {
         // An argument array, never a shell.
-        let output = Command::new(&self.program)
-            .arg("--validate")
-            .arg("--config")
-            .arg(staged)
-            .stdin(Stdio::null())
-            .kill_on_drop(true)
-            .output();
+        let mut sway = Command::new(&self.program);
+        sway.arg("--validate").arg("--config").arg(staged);
         // A sway that hangs would hold every change after this one, a revert too.
-        let output = futures_lite::future::or(output, async {
-            async_io::Timer::after(self.timeout).await;
-            Err(io::ErrorKind::TimedOut.into())
-        })
-        .await?;
+        let output = output_within(&mut sway, self.timeout).await?;
         let log = String::from_utf8_lossy(&output.stderr);
         let mut errors: Vec<ConfigError> = log
             .lines()

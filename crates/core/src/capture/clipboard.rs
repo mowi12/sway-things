@@ -25,6 +25,7 @@ use std::time::Duration;
 
 use super::tools::{self, CLIPHIST, WL_COPY, WL_PASTE};
 use super::{CaptureError, HISTORY, MAX_ENTRIES, Settings};
+use crate::child::{SHORT, output_within_blocking};
 use crate::msg;
 use crate::session::detached::{Detached, StartError};
 use crate::session::process;
@@ -341,11 +342,9 @@ pub fn clear() -> Result<(), CaptureError> {
 ///
 /// Waits for the clipboard tools to print their version.
 fn version(program: tools::Program, args: &[&str]) -> Option<(u32, u32, u32)> {
-    let output = Command::new(program.find()?)
-        .args(args)
-        .stdin(Stdio::null())
-        .output()
-        .ok()?;
+    let mut tool = Command::new(program.find()?);
+    tool.args(args);
+    let output = output_within_blocking(tool, SHORT).ok()?;
     let mut text = String::from_utf8_lossy(&output.stdout).into_owned();
     text.push('\n');
     text.push_str(&String::from_utf8_lossy(&output.stderr));

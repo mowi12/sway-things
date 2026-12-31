@@ -16,8 +16,10 @@
 
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::Command;
+use std::time::Duration;
 
+use crate::child::output_within_blocking;
 use crate::delegate::find_program;
 use crate::i18n::Text;
 use crate::msg;
@@ -147,6 +149,9 @@ pub fn access_in(dev: &Path) -> Access {
     }
 }
 
+/// How long ddcutil gets: it asks every monitor in turn, some of them several times.
+const LIMIT: Duration = Duration::from_secs(60);
+
 /// Runs ddcutil with `args` and returns what it printed.
 ///
 /// # Blocking
@@ -154,10 +159,9 @@ pub fn access_in(dev: &Path) -> Access {
 /// Waits for ddcutil, which talks to the monitor and can take seconds.
 fn run(args: &[OsString]) -> Result<String, DdcError> {
     let program = find().ok_or(DdcError::Missing)?;
-    let output = Command::new(program)
-        .args(args)
-        .stdin(Stdio::null())
-        .output()
+    let mut ddcutil = Command::new(program);
+    ddcutil.args(args);
+    let output = output_within_blocking(ddcutil, LIMIT)
         .map_err(|error| DdcError::Failed(error.to_string()))?;
     let stdout = String::from_utf8_lossy(&output.stdout).into_owned();
     if output.status.success() {

@@ -14,6 +14,7 @@
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+use std::sync::{Arc, Mutex, mpsc};
 use std::time::{Duration, Instant};
 
 use serde_json::Value;
@@ -205,8 +206,8 @@ pub fn test(
         .stderr(Stdio::piped())
         .spawn()
         .map_err(|error| TestError::Start(error.to_string()))?;
-    let stdout = child.stdout.take().map(|pipe| reader(pipe, lines));
-    let stderr = child.stderr.take().map(|pipe| reader(pipe, false));
+    let stdout = child.stdout.take().map(reader);
+    let stderr = child.stderr.take().map(reader);
     let mut timed_out = false;
     let mut first_line = false;
     let status = loop {
@@ -216,7 +217,7 @@ pub fn test(
         if lines
             && stdout
                 .as_ref()
-                .is_some_and(|(_, seen)| seen.load(std::sync::atomic::Ordering::Relaxed))
+                .is_some_and(|reading| reading.has(|out| out.contains(&b'\n')))
         {
             first_line = true;
             break None;
@@ -231,12 +232,8 @@ pub fn test(
     if status.is_none() {
         crate::child::end(&mut child);
     }
-    let collect = |handle: Option<(std::thread::JoinHandle<Vec<u8>>, _)>| {
-        handle
-            .and_then(|(thread, _)| thread.join().ok())
-            .map(|bytes| String::from_utf8_lossy(&bytes).into_owned())
-            .unwrap_or_default()
-    };
+    // What it printed is there at once, unless a process it left behind holds the output open.
+    let collect = |reading: Option<Reading>| reading.map(Reading::finish).unwrap_or_default();
     let mut stdout = collect(stdout);
     if first_line && let Some(end) = stdout.find('\n') {
         stdout.truncate(end + 1);
@@ -253,35 +250,50 @@ pub fn test(
     })
 }
 
-/// Reads `pipe` up to [`MAX_OUTPUT`] bytes on a thread of its own; with `lines`, the flag it
-/// returns says once a whole line has come.
-fn reader(
-    mut pipe: impl std::io::Read + Send + 'static,
-    lines: bool,
-) -> (
-    std::thread::JoinHandle<Vec<u8>>,
-    std::sync::Arc<std::sync::atomic::AtomicBool>,
-) {
-    let seen = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
-    let flag = seen.clone();
-    let thread = std::thread::spawn(move || {
-        let mut out = Vec::new();
+/// How long [`Reading::finish`] waits for the end of the output.
+const REST: Duration = Duration::from_millis(300);
+
+/// What a pipe brought so far, read on a thread of its own.
+struct Reading {
+    out: Arc<Mutex<Vec<u8>>>,
+    /// Closed at the end of the output.
+    ended: mpsc::Receiver<()>,
+}
+
+impl Reading {
+    /// Whether what came so far is as `wanted` says.
+    fn has(&self, wanted: impl Fn(&[u8]) -> bool) -> bool {
+        self.out.lock().is_ok_and(|out| wanted(&out))
+    }
+
+    /// What came, once the output ended or [`REST`] is over.
+    fn finish(self) -> String {
+        #[allow(
+            clippy::let_underscore_must_use,
+            reason = "what came is taken, whether the output ended or the wait did"
+        )]
+        let _ = self.ended.recv_timeout(REST);
+        let out = self.out.lock();
+        out.map(|out| String::from_utf8_lossy(&out).into_owned())
+            .unwrap_or_default()
+    }
+}
+
+/// Reads `pipe` up to [`MAX_OUTPUT`] bytes.
+fn reader(mut pipe: impl std::io::Read + Send + 'static) -> Reading {
+    let out = Arc::new(Mutex::new(Vec::new()));
+    let (running, ended) = mpsc::channel();
+    let filled = out.clone();
+    std::thread::spawn(move || {
+        let _running: mpsc::Sender<()> = running;
         let mut buffer = [0u8; 4096];
-        loop {
-            match pipe.read(&mut buffer) {
-                Ok(0) | Err(_) => break,
-                Ok(read) => {
-                    let room = MAX_OUTPUT.saturating_sub(out.len());
-                    out.extend_from_slice(buffer.get(..read.min(room)).unwrap_or_default());
-                    if lines && out.contains(&b'\n') {
-                        flag.store(true, std::sync::atomic::Ordering::Relaxed);
-                    }
-                }
-            }
+        while let Ok(read @ 1..) = pipe.read(&mut buffer) {
+            let Ok(mut out) = filled.lock() else { break };
+            let room = MAX_OUTPUT.saturating_sub(out.len());
+            out.extend_from_slice(buffer.get(..read.min(room)).unwrap_or_default());
         }
-        out
     });
-    (thread, seen)
+    Reading { out, ended }
 }
 
 /// The fields of the first line of `stdout` as waybar reads a custom module's JSON (`text`,
@@ -449,6 +461,19 @@ mod tests {
         assert_eq!(run.stdout, "first\n");
         assert!(!run.timed_out);
         assert!(run.took < Duration::from_secs(5));
+    }
+
+    #[test]
+    fn a_process_left_behind_doesn_t_hold_the_test() {
+        let run = test(
+            &words(&["sh", "-c", "echo text; sleep 10 &"]),
+            Duration::from_secs(5),
+            false,
+            false,
+        )
+        .unwrap();
+        assert_eq!((run.stdout.as_str(), run.code), ("text\n", Some(0)));
+        assert!(run.took < Duration::from_secs(3));
     }
 
     #[test]
