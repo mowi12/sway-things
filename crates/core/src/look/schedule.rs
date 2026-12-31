@@ -19,7 +19,7 @@ use std::path::{Path, PathBuf};
 
 use jiff::civil::Time;
 use jiff::tz::TimeZone;
-use jiff::{SignedDuration, Timestamp, ToSpan, ZonedDateTime};
+use jiff::{RoundMode, SignedDuration, Timestamp, TimestampRound, ToSpan, Unit, ZonedDateTime};
 
 use super::sun;
 use crate::gsettings::{self, GSettingsError, GSettingsStore};
@@ -60,6 +60,9 @@ const VARIABLES: [&str; 4] = ["SWAYSOCK", "XDG_CONFIG_HOME", "XDG_STATE_HOME", "
 /// How long after it looked for a sunset or sunrise that doesn't come, as in the polar summer, the
 /// hook looks again.
 const LOOK_AGAIN: SignedDuration = SignedDuration::from_hours(24);
+
+/// How far ahead a timer is at least: systemd never runs one whose time has passed.
+const AHEAD: SignedDuration = SignedDuration::from_secs(2);
 
 /// When the automatic style turns.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -240,10 +243,10 @@ impl Schedule {
         self.values(&ZonedDateTime::now())
     }
 
-    /// Writes the style and the GTK theme it is time for now to `store`. Returns the errors of the
-    /// keys that couldn't be written.
-    pub fn write(&self, store: &dyn GSettingsStore) -> Vec<GSettingsError> {
-        self.values_now()
+    /// Writes the style and the GTK theme it is time for at `now` to `store`. Returns the errors of
+    /// the keys that couldn't be written.
+    pub fn write(&self, store: &dyn GSettingsStore, now: &ZonedDateTime) -> Vec<GSettingsError> {
+        self.values(now)
             .iter()
             .filter_map(|(key, value)| {
                 let setting = Registry::builtin().get(key)?;
@@ -252,8 +255,9 @@ impl Schedule {
             .collect()
     }
 
-    /// When its timer runs, as options of `systemd-run`.
-    fn when(&self, now: &ZonedDateTime) -> Result<Vec<String>, Problem> {
+    /// When its timer runs after `now`, as options of `systemd-run`: in full seconds, never before
+    /// the turn, and not before `earliest`.
+    fn when(&self, now: &ZonedDateTime, earliest: Timestamp) -> Result<Vec<String>, Problem> {
         let moment = self.at(now)?;
         Ok(match self.turns {
             Turns::Times(from, to) => [from, to]
@@ -265,7 +269,15 @@ impl Schedule {
                     let again = now.timestamp().checked_add(LOOK_AGAIN);
                     again.unwrap_or(Timestamp::MAX)
                 });
-                let utc = next.to_zoned_datetime(TimeZone::UTC);
+                let next = next.max(earliest);
+                // Cutting the fraction off would run it before the turn.
+                let up = TimestampRound::new()
+                    .smallest(Unit::Second)
+                    .mode(RoundMode::Ceil);
+                let utc = next
+                    .round(up)
+                    .unwrap_or(next)
+                    .to_zoned_datetime(TimeZone::UTC);
                 vec![format!(
                     "--on-calendar={} UTC",
                     utc.strftime("%Y-%m-%d %H:%M:%S")
@@ -275,13 +287,23 @@ impl Schedule {
     }
 }
 
+/// The time now, in the time zone of the computer.
+pub fn clock() -> ZonedDateTime {
+    ZonedDateTime::now()
+}
+
 /// Starts the timer that turns the style as `schedule` says, in place of the one that runs, or only
 /// stops that one for `None`. Nothing without a systemd user manager. `program` is `sway-things`.
+/// `now` is the moment the style was written for: a turn since then is caught up on at once.
 ///
 /// # Errors
 ///
 /// Why the style can't follow the time, or the message of `systemd-run`.
-pub async fn follow(schedule: Option<&Schedule>, program: &Path) -> Result<(), Text> {
+pub async fn follow(
+    schedule: Option<&Schedule>,
+    program: &Path,
+    now: &ZonedDateTime,
+) -> Result<(), Text> {
     if !systemd::has_timers() {
         return Ok(());
     }
@@ -289,9 +311,12 @@ pub async fn follow(schedule: Option<&Schedule>, program: &Path) -> Result<(), T
     let Some(schedule) = schedule else {
         return Ok(());
     };
-    let now = ZonedDateTime::now();
-    let when = schedule.when(&now).map_err(|problem| problem.text())?;
-    let unit = format!("{UNIT}-{}", now.timestamp().as_millisecond());
+    let clock = Timestamp::now();
+    let earliest = clock.checked_add(AHEAD).unwrap_or(clock);
+    let when = schedule
+        .when(now, earliest)
+        .map_err(|problem| problem.text())?;
+    let unit = format!("{UNIT}-{}", clock.as_millisecond());
     let command = [program.as_os_str(), OsStr::new("hook"), OsStr::new("style")];
     systemd::start_timer(&unit, &when, &VARIABLES, &command)
         .await
@@ -424,7 +449,7 @@ mod tests {
         let same = times("08:00", "08:00");
         let now = now("2026-12-29T12:00:00");
         assert_eq!(same.at(&now), Err(Problem::SameTimes));
-        assert_eq!(same.when(&now), Err(Problem::SameTimes));
+        assert_eq!(same.when(&now, now.timestamp()), Err(Problem::SameTimes));
         assert_eq!(same.values(&now), []);
     }
 
@@ -432,18 +457,45 @@ mod tests {
     fn the_timer_of_fixed_times_comes_back_and_that_of_the_sun_runs_once() {
         let at = now("2026-12-21T12:00:00");
         assert_eq!(
-            times("20:00", "7:05").when(&at).unwrap(),
+            times("20:00", "7:05").when(&at, at.timestamp()).unwrap(),
             [
                 "--on-calendar=*-*-* 20:00:00",
                 "--on-calendar=*-*-* 07:05:00"
             ]
         );
-        let sunset = berlin().when(&at).unwrap();
+        let sunset = berlin().when(&at, at.timestamp()).unwrap();
         assert_eq!(sunset.len(), 1);
         assert!(
             sunset[0].starts_with("--on-calendar=2026-12-21 14:5") && sunset[0].ends_with(" UTC"),
             "{sunset:?}"
         );
+    }
+
+    /// The time in the only option of `when`.
+    fn printed(when: &[String]) -> jiff::Timestamp {
+        let text = when[0].strip_prefix("--on-calendar=").unwrap();
+        let text = text.strip_suffix(" UTC").unwrap().replace(' ', "T");
+        format!("{text}Z").parse().unwrap()
+    }
+
+    #[test]
+    fn the_timer_never_runs_before_the_sun_has_turned() {
+        let schedule = berlin();
+        let mut at = now("2027-01-01T00:00:00");
+        for _ in 0..730 {
+            let dark = schedule.at(&at).unwrap().dark;
+            let runs = printed(&schedule.when(&at, at.timestamp()).unwrap());
+            at = runs.to_zoned_datetime(at.time_zone().clone());
+            assert_eq!(schedule.at(&at).unwrap().dark, !dark, "{at}");
+        }
+    }
+
+    #[test]
+    fn a_turn_that_passed_meanwhile_is_caught_up_on() {
+        let before = now("2026-12-21T12:00:00");
+        let late = now("2026-12-21T18:00:00.5").timestamp();
+        let runs = printed(&berlin().when(&before, late).unwrap());
+        assert_eq!(runs, now("2026-12-21T18:00:01").timestamp());
     }
 
     #[test]
@@ -458,7 +510,7 @@ mod tests {
         assert!(!moment.dark);
         assert_eq!(moment.next, None);
         assert_eq!(
-            schedule.when(&at).unwrap(),
+            schedule.when(&at, at.timestamp()).unwrap(),
             ["--on-calendar=2026-06-22 10:00:00 UTC"]
         );
     }

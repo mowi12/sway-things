@@ -68,10 +68,11 @@ doesn't turn brings the stored GTK theme back; without one, the key keeps the th
   again a day later. A time zone without a place (UTC) and two equal times are reported, and nothing is written.
 - **What turns it:** `sway-things hook style`, run by `80-hooks.conf` at every start and reload of sway and by a
   transient timer (`systemd-run --user`, no unit file). Fixed times are one timer that comes back every day in local
-  time; for sunset and sunrise the hook starts the timer for the next one each time. A turn missed during suspend
-  happens on waking up. Each timer is `sway-things-style-<milliseconds>`, since the hook starts the next one while its
-  own service still has its name. A change of a setting writes the values at once, and the timer follows once the
-  settings stood still.
+  time; for sunset and sunrise the hook starts the timer for the next one each time, in full seconds and never before
+  the turn. The style and the timer go by one look at the clock, so a turn between them isn't missed. A turn missed
+  during suspend happens on waking up. Each timer is `sway-things-style-<milliseconds>`, since the hook starts the next
+  one while its own service still has its name. A change of a setting writes the values at once, and the timer follows
+  once the settings stood still.
 - **When it stops:** the hook ends the timer once the style is another one, or the sway that started it is gone, so it
   never changes the style of another desktop.
 - **Without systemd** the style turns only when sway starts or reloads, which the page says.
