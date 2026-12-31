@@ -320,6 +320,19 @@ fn lines_after_the_include_and_conflicts_are_listed() {
 }
 
 #[test]
+fn a_line_for_one_device_that_comes_back_at_login_is_a_warning() {
+    let setup = Setup::new(
+        "[input.touchpad]\ntap = true\n",
+        &format!("input 1:2:Touchpad tap disabled\n{INCLUDE}"),
+    );
+    let back = one(&setup.diagnose(), Code::ConfigBackAtLogin).clone();
+    assert_eq!(back.severity, Severity::Warning);
+    assert_eq!(back.key, Some("input.touchpad.tap"));
+    assert_eq!(back.line, Some(1));
+    assert!(back.message.english().contains("1:2:Touchpad"));
+}
+
+#[test]
 fn many_lines_after_the_include_are_cut_short() {
     let lines: String = (1..=12).fold(String::new(), |lines, gap| {
         lines + &format!("gaps outer {gap}\n")

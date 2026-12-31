@@ -34,6 +34,34 @@ mod kanshi;
 mod lid;
 pub mod report;
 mod scanners;
+
+/// `line` of the user's config decides again at login for `device`, over the value of `entry`.
+fn back_at_login(
+    name: &Text,
+    line: &conflict::UserLine,
+    device: &str,
+    entry: &crate::state::Entry<'_>,
+) -> Finding {
+    Finding::new(
+        Code::ConfigBackAtLogin,
+        Severity::Warning,
+        Text::new(msg!(
+            "{setting}: at the next login {place} ({line}) decides again for \
+                             {device}, as sway prefers a line for one device then."
+        ))
+        .text("setting", name.clone())
+        .arg("place", place(line.file(), line.line()))
+        .arg("line", line.text())
+        .arg("device", device),
+    )
+    .with_hint(msg!(
+        "Remove that line, or set the value for the device too."
+    ))
+    .at(line.file(), line.line())
+    .with_text(line.text())
+    .for_setting(entry.setting.key(), entry.device)
+}
+
 #[cfg(test)]
 mod tests;
 mod wallpaper;
@@ -550,6 +578,11 @@ impl<V: Validate> Checkup<'_, V> {
                     .with_text(line.text())
                     .for_setting(entry.setting.key(), entry.device),
                 );
+            }
+            for line in report.back_at_login(self.state) {
+                if let conflict::Reach::Device(device) = &line.reach {
+                    findings.push(back_at_login(&name, line, device, &entry));
+                }
             }
             for line in report.overridden() {
                 findings.push(

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-31 14:13+0100\n"
+"POT-Creation-Date: 2026-12-31 14:44+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2762,6 +2762,17 @@ msgstr ""
 msgid ""
 "“Change…” under “Lid and Power Button” on the Power & Battery page shows the "
 "command that turns this off."
+msgstr ""
+
+#: crates/core/src/doctor/mod.rs
+#, rust-format
+msgid ""
+"{setting}: at the next login {place} ({line}) decides again for {device}, as "
+"sway prefers a line for one device then."
+msgstr ""
+
+#: crates/core/src/doctor/mod.rs
+msgid "Remove that line, or set the value for the device too."
 msgstr ""
 
 #: crates/core/src/doctor/mod.rs
@@ -8394,6 +8405,11 @@ msgstr ""
 msgid "uppercase"
 msgstr ""
 
+#: crates/core/src/registry/input.rs
+#, rust-format
+msgid "the keymap comes from {file}"
+msgstr ""
+
 #: crates/core/src/registry/lid.rs
 msgid "Laptop Lid"
 msgstr ""
@@ -8405,11 +8421,6 @@ msgstr ""
 #: crates/core/src/registry/lid.rs
 msgid ""
 "While another display is on, its workspaces move there and come back when "
-#: crates/core/src/registry/input.rs
-#, rust-format
-msgid "the keymap comes from {file}"
-msgstr ""
-
 "the lid opens. With no other display on, the system decides what closing the "
 "lid does."
 msgstr ""
@@ -11034,6 +11045,11 @@ msgstr ""
 
 #: crates/core/src/registry/windows.rs
 #, rust-format
+msgid "only some of the outer gaps: {text}"
+msgstr ""
+
+#: crates/core/src/registry/windows.rs
+#, rust-format
 msgid "negative padding: {px}"
 msgstr ""
 
@@ -11043,11 +11059,6 @@ msgstr ""
 
 #: crates/core/src/registry/windows.rs
 msgid "Hide borders at the display edge"
-#: crates/core/src/registry/windows.rs
-#, rust-format
-msgid "only some of the outer gaps: {text}"
-msgstr ""
-
 msgstr ""
 
 #: crates/core/src/registry/windows.rs
@@ -18851,11 +18862,29 @@ msgid "Reset to default"
 msgstr ""
 
 #: crates/gui/src/widgets/setting_row/indicators.rs
+msgid "Applies after reload"
+msgstr ""
+
+#: crates/gui/src/widgets/setting_row/indicators.rs
+msgid "Applies after re-login"
+msgstr ""
+
+#: crates/gui/src/widgets/setting_row/indicators.rs
 msgid "Your config wins"
 msgstr ""
 
 #: crates/gui/src/widgets/setting_row/indicators.rs
 msgid "This line comes after the include line, so it decides after a reload"
+msgstr ""
+
+#: crates/gui/src/widgets/setting_row/indicators.rs
+msgid "Your config wins at login"
+msgstr ""
+
+#: crates/gui/src/widgets/setting_row/indicators.rs
+msgid ""
+"This line is for one device, so it decides for it again at the next login. "
+"Set the value for that device to keep it."
 msgstr ""
 
 #: crates/gui/src/widgets/setting_row/indicators.rs
@@ -18869,14 +18898,6 @@ msgstr ""
 #: crates/gui/src/widgets/setting_row/indicators.rs
 msgid ""
 "Sway Things’ value comes later and wins, so this line is no longer in effect"
-msgstr ""
-
-#: crates/gui/src/widgets/setting_row/indicators.rs
-msgid "Applies after reload"
-msgstr ""
-
-#: crates/gui/src/widgets/setting_row/indicators.rs
-msgid "Applies after re-login"
 msgstr ""
 
 #: crates/gui/src/widgets/setting_row/indicators.rs
