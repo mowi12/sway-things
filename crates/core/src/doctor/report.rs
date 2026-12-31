@@ -326,6 +326,11 @@ fn with_path(text: &str, file: Option<&Path>) -> Line {
 /// Adds `text` in `style` to `line`, unless it is empty.
 fn push_text(line: &mut Line, style: Style, text: &str) {
     if !text.is_empty() {
+        // Names of devices and lines of files can hold escape codes.
+        let text: String = text
+            .chars()
+            .map(|char| if char.is_control() { '\u{fffd}' } else { char })
+            .collect();
         line.push(Span::new(style, text));
     }
 }

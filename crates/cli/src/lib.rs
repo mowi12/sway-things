@@ -1078,12 +1078,12 @@ impl Io<'_, '_, '_> {
     }
 
     fn note(&mut self, text: impl fmt::Display) {
-        writeln!(self.err, "{text}");
+        writeln!(self.err, "{}", plain(&text));
     }
 
     fn warn(&mut self, text: impl fmt::Display) {
         // TRANSLATORS: A warning on the command line.
-        let line = trf(msg!("warning: {message}"), &[("message", &text)]);
+        let line = trf(msg!("warning: {message}"), &[("message", &plain(&text))]);
         writeln!(self.err, "{line}");
     }
 
@@ -1096,7 +1096,21 @@ impl Io<'_, '_, '_> {
 /// An error message on the command line: `error: ` and `text`.
 fn error_line(text: &dyn fmt::Display) -> String {
     // TRANSLATORS: An error on the command line.
-    trf(msg!("error: {message}"), &[("message", text)])
+    trf(msg!("error: {message}"), &[("message", &plain(text))])
+}
+
+/// `text` for the terminal: what a file or a device put into it can't move the cursor, hide what
+/// follows or change colors. Line breaks and tabs stay.
+fn plain(text: &dyn fmt::Display) -> String {
+    let mut plain = String::new();
+    for char in text.to_string().chars() {
+        if char.is_control() && !matches!(char, '\n' | '\t') {
+            plain.extend(char.escape_default());
+        } else {
+            plain.push(char);
+        }
+    }
+    plain
 }
 
 #[cfg(test)]
