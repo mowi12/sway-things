@@ -197,6 +197,11 @@ impl Ui {
             return;
         }
         self.show_checking();
+        // What is being stored now belongs into the checkup: the model says `changed` once it is.
+        if model.is_busy() {
+            self.after_change.set(true);
+            return;
+        }
         let (Some(state), Some(locations), Some(status), Some(validator)) = (
             model.state(),
             model.locations(),

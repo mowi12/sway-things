@@ -442,9 +442,7 @@ impl PrintersPage {
     fn build(&self) {
         let imp = self.imp();
         self.connect_map(|page| {
-            page.imp()
-                .own_default
-                .replace(sway_things_core::printers::own_default());
+            page.read_own_default();
             page.search_scanners();
         });
         let page = self.downgrade();
@@ -506,11 +504,31 @@ impl PrintersPage {
         self.build_scanners();
     }
 
+    /// Reads the user's own default printer, and shows it with the state read last.
+    fn read_own_default(&self) {
+        let page = self.downgrade();
+        glib::spawn_future_local(async move {
+            let read = gio::spawn_blocking(sway_things_core::printers::own_default).await;
+            let (Some(page), Ok(own)) = (page.upgrade(), read) else {
+                return;
+            };
+            let imp = page.imp();
+            if *imp.own_default.borrow() == own {
+                return;
+            }
+            imp.own_default.replace(own.clone());
+            let shows = imp.snapshot.borrow_mut().as_mut().map(|snapshot| {
+                snapshot.set_user_default(own.as_deref());
+            });
+            if shows.is_some() {
+                page.render();
+            }
+        });
+    }
+
     /// Finds CUPS and reads its state.
     fn connect(&self) {
-        self.imp()
-            .own_default
-            .replace(sway_things_core::printers::own_default());
+        self.read_own_default();
         let service = self.imp().service.borrow().clone();
         let cups = match &service {
             Service::System => Cups::local(),

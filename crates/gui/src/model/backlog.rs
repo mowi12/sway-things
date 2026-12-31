@@ -87,6 +87,14 @@ impl Backlog {
         self.waiting.iter()
     }
 
+    /// Whether a change of `key` for `device` waits or runs.
+    pub(super) fn changes(&self, key: &str, device: Option<&str>) -> bool {
+        self.running.iter().chain(&self.waiting).any(|op| {
+            matches!(op, Op::Set { key: set, device: of, .. } | Op::Reset { key: set, device: of }
+                if *set == key && of.as_deref() == device)
+        })
+    }
+
     /// Puts into `state` what it stores once the changes of settings are done. One that can't be
     /// stored changes nothing.
     pub(super) fn foresee(&self, state: &mut State) {

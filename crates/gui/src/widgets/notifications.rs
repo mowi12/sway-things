@@ -780,33 +780,55 @@ fn import_note(model: &Model, files: &Files) -> gtk::Widget {
         &[("file", &files.shown(&files.swaync_user_config))],
     );
     let button = gtk::Button::with_label(tr(msg!("Import My swaync Config")));
+    let failed = crate::widgets::text::wrapped("");
+    failed.set_visible(false);
     let path = files.swaync_user_config.clone();
-    button.connect_clicked(glib::clone!(
-        #[weak]
-        model,
-        move |button| {
-            let imported = std::fs::read_to_string(&path)
-                .map_err(|error| error.to_string())
-                .and_then(|text| {
-                    swaync::import(&text, &swaync::default_config())
-                        .map_err(|error| error.to_string())
-                });
-            match imported {
-                Ok(imported) => {
+    let said = failed.clone();
+    let run = move |model: Model, button: gtk::Button| {
+        let (path, said) = (path.clone(), said.clone());
+        glib::spawn_future_local(async move {
+            let read = gio::spawn_blocking(move || {
+                let text = std::fs::read_to_string(&path).map_err(|error| error.to_string())?;
+                let imported = swaync::import(&text, &swaync::default_config())
+                    .map_err(|error| error.to_string())?;
+                Ok::<_, String>((imported, swaync::style_beside(&path)))
+            })
+            .await;
+            button.set_sensitive(true);
+            said.set_visible(false);
+            match read {
+                Ok(Ok((imported, style))) => {
                     for (key, value) in imported.values {
                         model.set(key, None, value);
                     }
                     model.set(swaync_keys::OTHER, None, Value::Text(imported.other));
-                    if let Some((key, value)) = swaync::style_beside(&path) {
+                    if let Some((key, value)) = style {
                         model.set(key, None, value);
                     }
                     button.set_label(tr(IMPORTED));
                 }
-                Err(error) => button.set_label(&error),
+                Ok(Err(error)) => {
+                    said.set_text(&error);
+                    said.set_visible(true);
+                }
+                Err(_) => {}
             }
+        });
+    };
+    button.connect_clicked(glib::clone!(
+        #[weak]
+        model,
+        move |button| {
+            button.set_sensitive(false);
+            run(model, button.clone());
         }
     ));
-    note(message::Kind::Info, &text, &[], &[&button])
+    note(
+        message::Kind::Info,
+        &text,
+        &[failed.upcast_ref()],
+        &[&button],
+    )
 }
 
 /// A note of `kind` about the page: `text`, what is `below` it, and `buttons`.

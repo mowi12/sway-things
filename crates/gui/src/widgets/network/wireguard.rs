@@ -13,7 +13,9 @@ use std::rc::Rc;
 use gtk::glib;
 use gtk::prelude::*;
 use sway_things_core::network::NetworkManager;
-use sway_things_core::network::wireguard::{self, ALL_TRAFFIC, Import, Peer, Routing, WireGuard};
+use sway_things_core::network::wireguard::{
+    self, ALL_TRAFFIC, Field, Import, Peer, Routing, WireGuard,
+};
 
 use super::form::{Input, error_label, input};
 use crate::i18n::{msg, tr, trf};
@@ -86,6 +88,8 @@ struct Form {
     routing: gtk::Label,
     preshared: Input,
     keepalive: gtk::SpinButton,
+    /// What is wrong with the other peers of a file, which have no fields.
+    others: gtk::Label,
     /// The connection as it started, for what the form doesn't show.
     start: Rc<WireGuard>,
 }
@@ -145,7 +149,28 @@ impl Form {
                     .and_then(|key| wireguard::check_key(key).err()),
             );
         }
-        wireguard.check().is_ok()
+        let checked = wireguard.check();
+        let other = checked.as_ref().err().and_then(|(field, error)| {
+            let (Field::PublicKey(peer)
+            | Field::Endpoint(peer)
+            | Field::AllowedIps(peer)
+            | Field::PresharedKey(peer)) = field
+            else {
+                return None;
+            };
+            (*peer > 0).then(|| {
+                trf(
+                    msg!("Peer {number} of the file can't be used: {error}"),
+                    &[
+                        ("number", &(peer + 1)),
+                        ("error", &error.text().translated()),
+                    ],
+                )
+            })
+        });
+        self.others.set_visible(other.is_some());
+        self.others.set_text(&other.unwrap_or_default());
+        checked.is_ok()
     }
 
     /// Calls `check` whenever a field changes.
@@ -379,6 +404,7 @@ fn build_fields(fields: &gtk::Box, start: &Start) -> (Form, gtk::Button) {
         routing,
         preshared,
         keepalive,
+        others: error_label(fields),
         start: Rc::new(start.wireguard.clone()),
     };
     (form, generate)

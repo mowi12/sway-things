@@ -957,7 +957,9 @@ impl Canvas {
             let value = Value::Text(format!("{},{}", rect.x, rect.y));
             let stored = model.stored_in(setting, Some(identifier)).is_some();
             let current = model.view(setting, Some(identifier)).map(|view| view.value);
-            if !stored || current.as_ref() != Some(&value) {
+            // A move just before may still be on its way.
+            let moving = model.is_changing(POSITION, Some(identifier));
+            if moving || !stored || current.as_ref() != Some(&value) {
                 model.set(POSITION, Some(identifier), value);
             }
         }

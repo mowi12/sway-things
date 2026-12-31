@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-31 15:05+0100\n"
+"POT-Creation-Date: 2026-12-31 15:11+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -16942,6 +16942,11 @@ msgstr ""
 #: crates/gui/src/widgets/network/wireguard.rs
 #, rust-format
 msgid "“{file}” can't be imported: {error}"
+msgstr ""
+
+#: crates/gui/src/widgets/network/wireguard.rs
+#, rust-format
+msgid "Peer {number} of the file can't be used: {error}"
 msgstr ""
 
 #: crates/gui/src/widgets/network/wireguard.rs

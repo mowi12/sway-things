@@ -17,7 +17,7 @@ use sway_things_ui::{Row, Switch};
 use super::Help;
 use crate::i18n::{Msg, msg, tr, trf};
 use crate::widgets::list::{heading, list_row, section};
-use crate::widgets::live::follow_changes;
+use crate::widgets::live::{follow_changes, follow_screen, on_screen};
 use crate::widgets::placeholder;
 use crate::widgets::problem::Trouble;
 use crate::widgets::system_switch::{Answer, SystemSwitch};
@@ -125,6 +125,16 @@ impl TimeSection {
 
     fn build(&self, content: &gtk::Box) {
         let inner = &self.inner;
+        let weak = Rc::downgrade(inner);
+        follow_screen(&inner.list, move || {
+            let shown = weak.upgrade().is_some_and(|inner| on_screen(&inner.list));
+            if shown {
+                let weak = weak.clone();
+                glib::spawn_future_local(async move {
+                    refresh(&weak).await;
+                });
+            }
+        });
         inner.zone_button.set_valign(gtk::Align::Center);
         inner
             .zone_button
@@ -204,6 +214,10 @@ impl TimeSection {
             let again = glib::spawn_future_local(async move {
                 loop {
                     glib::timeout_future(RETRY).await;
+                    // Read again right away when the page shows.
+                    if reads.upgrade().is_some_and(|inner| !on_screen(&inner.list)) {
+                        continue;
+                    }
                     if !refresh(&reads).await {
                         return;
                     }

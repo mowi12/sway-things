@@ -379,18 +379,22 @@ fn recording_status() -> gtk::Widget {
         #[weak(rename_to = stop_button)]
         stop,
         move || {
-            let running = record::running();
-            note.set_visible(!running.is_empty());
-            if running.is_empty() {
-                stop_button.set_sensitive(true);
-            }
-            if let Some(recording) = running.first() {
-                let text = recording.file.as_deref().map_or_else(
-                    || tr(RECORDING_NOW_PLAIN).to_owned(),
-                    |file| trf(RECORDING_NOW, &[("file", &super::setting_row::tilde(file))]),
-                );
-                label.set_text(&text);
-            }
+            glib::spawn_future_local(async move {
+                let running = gtk::gio::spawn_blocking(record::running)
+                    .await
+                    .unwrap_or_default();
+                note.set_visible(!running.is_empty());
+                if running.is_empty() {
+                    stop_button.set_sensitive(true);
+                }
+                if let Some(recording) = running.first() {
+                    let text = recording.file.as_deref().map_or_else(
+                        || tr(RECORDING_NOW_PLAIN).to_owned(),
+                        |file| trf(RECORDING_NOW, &[("file", &super::setting_row::tilde(file))]),
+                    );
+                    label.set_text(&text);
+                }
+            });
         }
     );
     refresh();
@@ -427,7 +431,7 @@ fn recording_status() -> gtk::Widget {
             }
         ),
     );
-    note.set_visible(!record::running().is_empty());
+    note.set_visible(false);
     note.upcast()
 }
 

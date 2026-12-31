@@ -249,6 +249,10 @@ impl NetworkPage {
         let Some(nm) = self.imp().nm.borrow().clone() else {
             return;
         };
+        // A second click while it looks for the plugins opens no second dialog.
+        if self.imp().choosing_vpn.replace(true) {
+            return;
+        }
         let weak = self.downgrade();
         glib::spawn_future_local(async move {
             let installed = gio::spawn_blocking(move || {
@@ -266,6 +270,7 @@ impl NetworkPage {
             let Some(page) = weak.upgrade() else {
                 return;
             };
+            page.imp().choosing_vpn.set(false);
             let mut kinds = vec![add_vpn::Kind::WireGuard];
             kinds.extend(installed);
             kinds.push(add_vpn::Kind::Import);

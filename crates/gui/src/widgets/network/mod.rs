@@ -145,6 +145,8 @@ mod imp {
 
     #[derive(Default)]
     pub struct NetworkPage {
+        /// Set while the page looks for the kinds of VPN to offer.
+        pub choosing_vpn: Cell<bool>,
         /// The only child: holds the placeholder and the controls.
         pub content: gtk::Box,
         /// Shown instead of the controls while there is nothing to show.

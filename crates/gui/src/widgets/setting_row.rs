@@ -211,6 +211,8 @@ mod imp {
         pub(super) setting: OnceCell<&'static Setting>,
         pub(super) device: RefCell<Option<String>>,
         pub(super) model: OnceCell<Model>,
+        /// The row's handlers in the model, which go with it.
+        pub(super) handlers: RefCell<Vec<glib::SignalHandlerId>>,
         pub(super) control: OnceCell<super::Control>,
         /// The missing programs the page says above the row.
         pub(super) said_above: RefCell<Vec<&'static Helper>>,
@@ -270,6 +272,11 @@ mod imp {
             // A value of the number control that waits is sent before the row goes: the control
             // showed it.
             self.obj().flush_unsent();
+            if let Some(model) = self.model.get() {
+                for handler in self.handlers.take() {
+                    model.disconnect(handler);
+                }
+            }
             while let Some(child) = self.obj().first_child() {
                 child.unparent();
             }
@@ -369,7 +376,7 @@ impl SettingRow {
         crate::cell::init(&imp.control, control);
 
         if let Some(model) = imp.model.get() {
-            model.connect_changed_reading(
+            let changed = model.connect_changed_reading(
                 reads(setting),
                 glib::clone!(
                     #[weak(rename_to = row)]
@@ -377,7 +384,7 @@ impl SettingRow {
                     move |_| row.refresh()
                 ),
             );
-            model.connect_failed(glib::clone!(
+            let failed = model.connect_failed(glib::clone!(
                 #[weak(rename_to = row)]
                 self,
                 move |_, key, device, message| {
@@ -387,6 +394,7 @@ impl SettingRow {
                     }
                 }
             ));
+            imp.handlers.replace(vec![changed, failed]);
         }
         self.refresh();
     }

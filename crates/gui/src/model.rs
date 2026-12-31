@@ -1227,6 +1227,12 @@ impl Model {
         }
     }
 
+    /// Whether a change of `key` for `device` is on its way, so [`Model::view`] may show the value
+    /// before it.
+    pub fn is_changing(&self, key: &str, device: Option<&str>) -> bool {
+        self.imp().queue.borrow().changes(key, device)
+    }
+
     /// Whether a change of `key` for `device` is queued.
     pub fn is_pending(&self, key: &str, device: Option<&str>) -> bool {
         self.imp().queue.borrow().waiting().any(|op| match op {

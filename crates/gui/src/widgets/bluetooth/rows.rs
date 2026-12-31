@@ -200,15 +200,19 @@ impl BluetoothPage {
         imp.missing.set_visible(true);
     }
 
-    /// Says below the row of the device at `path` what went wrong with it.
+    /// Says below the row of the device at `path` what went wrong with it, or at the top of the page
+    /// if the device is gone: BlueZ forgets one that couldn't be paired.
     pub(super) fn say_problem(&self, path: &str, text: String) {
         if let Some(row) = self.imp().rows.borrow().get(path) {
             row.problem.say(&text.into());
+        } else {
+            self.show_error(&text);
         }
     }
 
     /// Folds away what went wrong with the device at `path`: another try begins.
     pub(super) fn clear_problem(&self, path: &str) {
+        self.show_error("");
         if let Some(row) = self.imp().rows.borrow().get(path) {
             row.problem.clear();
         }

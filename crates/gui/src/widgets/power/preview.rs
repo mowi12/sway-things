@@ -59,6 +59,8 @@ pub struct Preview {
     look: Rc<RefCell<Option<Look>>>,
     /// The picture drawn.
     picture: Rc<RefCell<Option<Drawn>>>,
+    /// Where the picture to draw is looked for.
+    wanted: Rc<RefCell<Vec<PathBuf>>>,
     /// The picture drawn, blurred for the screen last.
     blurred: Rc<RefCell<Option<Blurred>>>,
     /// Why the last try didn't lock.
@@ -97,6 +99,7 @@ impl Preview {
             area,
             look: Rc::default(),
             picture: Rc::default(),
+            wanted: Rc::default(),
             blurred: Rc::default(),
             error,
         };
@@ -158,6 +161,7 @@ impl Preview {
             .borrow()
             .as_ref()
             .is_some_and(|(paths, _)| *paths == wanted);
+        self.wanted.replace(wanted.clone());
         if wanted.is_empty() {
             self.picture.replace(None);
         } else if !known {
@@ -172,6 +176,7 @@ impl Preview {
     fn read(&self, paths: Vec<PathBuf>) {
         self.picture.replace(None);
         let (picture, area) = (Rc::downgrade(&self.picture), self.area.downgrade());
+        let wanted = Rc::clone(&self.wanted);
         glib::spawn_future_local(async move {
             let read = {
                 let paths = paths.clone();
@@ -182,6 +187,10 @@ impl Preview {
             else {
                 return;
             };
+            // Another one was chosen meanwhile.
+            if *wanted.borrow() != paths {
+                return;
+            }
             let pixbuf = gdk_pixbuf::Pixbuf::from_bytes(
                 &pixels.bytes,
                 gdk_pixbuf::Colorspace::Rgb,
