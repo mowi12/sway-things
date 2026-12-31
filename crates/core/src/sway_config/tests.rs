@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 
 use proptest::prelude::*;
 
-use super::line::{self, Variable};
+use super::line::{self, Variables};
 use super::{
     Diagnostic, DiagnosticKind, Directive, Disk, ExpandError, Files, MemoryFiles, SwayConfig,
     default_path, parse,
@@ -620,6 +620,9 @@ fn long_lines_take_linear_time() {
     assert_eq!(parsed(&blanks).directives.len(), 1);
     let continued = format!("gaps {}inner 1\n", "\\\n".repeat(1_000_000));
     assert_eq!(parsed(&continued).directives[0].args, ["inner", "1"]);
+    let set: Vec<String> = (0..50_000).map(|n| format!("set $v{n} {n}")).collect();
+    let config = parsed(&format!("{}\ngaps inner $v49999\n", set.join("\n")));
+    assert_eq!(config.directives[50_000].args, ["inner", "49999"]);
 }
 
 #[test]
@@ -956,7 +959,7 @@ proptest! {
     fn lines_split_like_the_port_of_sway(text in "[ -~]{0,40}") {
         if let Ok(expected) = model::config_command(text.as_bytes()) {
             let stripped = line::strip_whitespace(text.as_bytes());
-            prop_assert_eq!(line::arguments(stripped, &[], usize::MAX), Some(expected));
+            prop_assert_eq!(line::arguments(stripped, &Variables::default(), usize::MAX), Some(expected));
         }
     }
 
@@ -964,7 +967,7 @@ proptest! {
     fn hostile_lines_split_like_the_port_of_sway(text in "[a-c \"'\\\\\\[\\]$#{}x0-2]{0,24}") {
         if let Ok(expected) = model::config_command(text.as_bytes()) {
             let stripped = line::strip_whitespace(text.as_bytes());
-            prop_assert_eq!(line::arguments(stripped, &[], usize::MAX), Some(expected));
+            prop_assert_eq!(line::arguments(stripped, &Variables::default(), usize::MAX), Some(expected));
         }
     }
 
@@ -974,10 +977,8 @@ proptest! {
         name in "\\$[a-c]{0,3}",
         value in "[a-c $\\\\\"']{0,6}",
     ) {
-        let variables = [Variable {
-            name: name.into_bytes(),
-            value: value.into_bytes(),
-        }];
+        let mut variables = Variables::default();
+        variables.set(name.into_bytes(), value.into_bytes());
         let _ = line::arguments(text.as_bytes(), &variables, usize::MAX);
     }
 

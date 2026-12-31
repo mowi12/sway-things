@@ -7,7 +7,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use super::line::{self, Variable};
+use super::line::{self, Variables};
 use super::{Files, expand};
 use crate::sway_config::ExpandError;
 
@@ -207,7 +207,7 @@ pub fn parse(main: &Path, files: &dyn Files) -> SwayConfig {
     let mut parser = Parser {
         files,
         config: SwayConfig::default(),
-        variables: Vec::new(),
+        variables: Variables::default(),
         stopped: false,
         budget: MAX_TEXT,
     };
@@ -232,8 +232,8 @@ pub fn parse(main: &Path, files: &dyn Files) -> SwayConfig {
 struct Parser<'a> {
     files: &'a dyn Files,
     config: SwayConfig,
-    /// The variables set so far, longest name first.
-    variables: Vec<Variable>,
+    /// The variables set so far.
+    variables: Variables,
     /// Whether the config was too big to read to the end: nothing more is read.
     stopped: bool,
     /// How much more text the config may expand to, see [`MAX_TEXT`].
@@ -437,8 +437,7 @@ impl Parser<'_> {
         self.config.directives.push(directive);
     }
 
-    /// `set $name value…`: sway keeps the variables sorted by the length of their names, longest
-    /// first, so that `$mod_alt` is found before `$mod`.
+    /// `set $name value…`.
     fn set(&mut self, args: &[String]) {
         let Some((name, value)) = args.split_first() else {
             return;
@@ -448,17 +447,7 @@ impl Parser<'_> {
         }
         let name = name.as_bytes().to_vec();
         let value = value.join(" ").into_bytes();
-        if let Some(variable) = self
-            .variables
-            .iter_mut()
-            .find(|variable| variable.name == name)
-        {
-            variable.value = value;
-        } else {
-            self.variables.push(Variable { name, value });
-            self.variables
-                .sort_by_key(|variable| std::cmp::Reverse(variable.name.len()));
-        }
+        self.variables.set(name, value);
     }
 
     /// `include <paths>`: reads the files in place, relative to the directory of the file the
