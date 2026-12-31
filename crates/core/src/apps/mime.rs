@@ -32,6 +32,8 @@ pub const OURS: &str = "sway-mimeapps.list";
 pub const TERMINALS: &str = "sway-xdg-terminals.list";
 /// The group of the default apps in a MIME apps list.
 const DEFAULTS: &str = "Default Applications";
+/// The group with the apps that don't open a type.
+const REMOVED: &str = "Removed Associations";
 /// The group of added associations in a MIME apps list.
 const ADDED: &str = "Added Associations";
 /// The MIME type of the default terminal.
@@ -123,6 +125,8 @@ pub struct List {
     pub defaults: BTreeMap<String, Vec<String>>,
     /// `[Added Associations]`: the IDs for each type, in order.
     pub added: BTreeMap<String, Vec<String>>,
+    /// `[Removed Associations]`: the IDs that don't open each type.
+    pub removed: BTreeMap<String, Vec<String>>,
 }
 
 impl List {
@@ -154,6 +158,7 @@ impl List {
             let target = match group.as_str() {
                 DEFAULTS => &mut list.defaults,
                 ADDED => &mut list.added,
+                REMOVED => &mut list.removed,
                 _ => continue,
             };
             target.insert(mime.trim().to_ascii_lowercase(), ids);
@@ -242,12 +247,24 @@ pub fn default_for(
             });
         }
     }
-    let added = lists.iter().find_map(|(_, list)| {
-        list.added
+    // A list removes what the lists after it add and what the apps say themselves.
+    let mut removed: Vec<&String> = Vec::new();
+    let mut added = None;
+    for (_, list) in &lists {
+        added = list
+            .added
             .get(&mime)
-            .and_then(|ids| ids.iter().find(|id| installed(id)))
-    });
-    let declared = || apps.iter().find(|app| app.opens(&mime)).map(|app| &app.id);
+            .and_then(|ids| ids.iter().find(|id| installed(id) && !removed.contains(id)));
+        if added.is_some() {
+            break;
+        }
+        removed.extend(list.removed.get(&mime).into_iter().flatten());
+    }
+    let declared = || {
+        apps.iter()
+            .find(|app| app.opens(&mime) && !removed.contains(&&app.id))
+            .map(|app| &app.id)
+    };
     added.or_else(declared).map(|id| DefaultApp {
         id: id.clone(),
         source: Source::Fallback,
