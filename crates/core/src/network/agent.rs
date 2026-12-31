@@ -452,7 +452,14 @@ impl Agent {
             .send(AgentEvent::SignIn(sign_in))
             .await
             .map_err(|_| canceled())?;
-        let run = openconnect::sign_in(&program, &args, &steps, &answers, &known, &answered);
+        let run = openconnect::sign_in(
+            &program,
+            (&args, &request.data),
+            &steps,
+            &answers,
+            &known,
+            &answered,
+        );
         let dropped = async {
             // Nothing is ever sent: the receiver learns only that the sender went.
             let (Ok(()) | Err(_)) = gone.recv().await;

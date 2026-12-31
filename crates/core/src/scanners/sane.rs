@@ -436,13 +436,13 @@ impl Scan {
             };
             let mut buffer = [0u8; 4096];
             let mut pending = String::new();
+            let mut pieces = crate::child::Pieces::default();
             loop {
                 let read = match stderr.read(&mut buffer).await {
                     Ok(0) | Err(_) => break,
                     Ok(read) => read,
                 };
-                let chunk = String::from_utf8_lossy(buffer.get(..read).unwrap_or_default());
-                pending.push_str(&chunk);
+                pending.push_str(&pieces.text(buffer.get(..read).unwrap_or_default()));
                 // Progress ends in a carriage return, the other lines in a newline.
                 while let Some(end) = pending.find(['\r', '\n']) {
                     let line: String = pending.drain(..=end).collect();

@@ -100,27 +100,28 @@ for in a dialog of its own. `CancelGetSecrets` ends a running dialog. OpenConnec
 which fails for some servers: the agent signs in itself (`network::openconnect`), as nmcli does. It runs
 `openconnect --authenticate` (found in `/usr/sbin`, `/sbin`, `/usr/local/sbin`, then the `bin` directories) in the
 C.UTF-8 locale with the profile's settings as `--option=value` (`protocol`, `useragent`, `reported_os`, certificates,
-proxy, token mode) and the server after `--`, plus `--external-browser=xdg-open` for web sign-ins. openconnect asks one
-field at a time on stderr, a prompt without a line break (ending in a colon, or followed by half a second of silence)
-and a line read from stdin; its progress lines are recognized by their beginnings, and the other lines are the server's
-message for the next prompt. A field is secret unless its label names a user, account or group; `LABEL [a|b]:` is a
-choice. Each prompt is a step of a `SignIn`, which the page shows in one dialog; an answer has its line breaks taken
-out. The `COOKIE`, `CONNECT_URL` (else `HOST`), `FINGERPRINT` and `RESOLVE` it prints become the `cookie`, `gateway`,
-`gwcert` and `resolve` secrets. A prompt to accept a certificate that failed verification ends the sign-in. Why it
-failed (no openconnect, the certificate, the server's last message) is noted for `connect_vpn`. Before it connects an
-OpenConnect VPN, `connect_vpn` gives a profile without them the flags 2 (not saved) for `cookie`, `gateway`, `gwcert`
-and `resolve`, as the plugin's editor does (`Update`, with the secrets NetworkManager keeps): NetworkManager drops
-secrets from an agent for keys it takes to be stored, which a profile made with `nmcli connection add` would lead to.
-Nothing is stored by Sway Things: the secrets go back to NetworkManager, which keeps them as their flags say; those left
-to an agent are asked for again (no keyring). A sign-in can be remembered field by field (`network::remember`). A field
-may be remembered if it isn't secret (a user name, a group) or is the first secret one (the password, also when asked
-again); a later secret one, such as a one-time code, changes each time (`VpnPrompt::may_keep`, `SignInStep::Ask`'s
-`may_keep`). `VpnPrompt::keep` and `SignIn::keep` turn the user's choice per field into a `Keep`: the answers to
-remember and the remembered ones to forget. Once the VPN is up, `remember_sign_in` applies it through `Update`, with the
-secrets NetworkManager keeps; while it keeps none, `GetSecrets` says no agent had them (`AgentManager.NoSecrets`), which
-counts as none, and any other error stops it, so kept secrets are never lost. Answers are kept in the connection's VPN
-secrets with flags 0: a plugin's under their own keys, so the plugin asks only for what is missing, and our OpenConnect
-answers as `form:sway-things:<prompt>`, which NetworkManager-openconnect accepts without a word, as it does GNOME's
+proxy, token mode), its passwords and the token's secret in a file for `--config` that only the user can read, and the
+server after `--`, plus `--external-browser=xdg-open` for web sign-ins. openconnect asks one field at a time on stderr,
+a prompt without a line break (ending in a colon, or followed by half a second of silence) and a line read from stdin;
+its progress lines are recognized by their beginnings, and the other lines are the server's message for the next prompt.
+A field is secret unless its label names a user, account or group; `LABEL [a|b]:` is a choice. Each prompt is a step of
+a `SignIn`, which the page shows in one dialog; an answer has its line breaks taken out. The `COOKIE`, `CONNECT_URL`
+(else `HOST`), `FINGERPRINT` and `RESOLVE` it prints become the `cookie`, `gateway`, `gwcert` and `resolve` secrets. A
+prompt to accept a certificate that failed verification ends the sign-in. Why it failed (no openconnect, the
+certificate, the server's last message) is noted for `connect_vpn`. Before it connects an OpenConnect VPN, `connect_vpn`
+gives a profile without them the flags 2 (not saved) for `cookie`, `gateway`, `gwcert` and `resolve`, as the plugin's
+editor does (`Update`, with the secrets NetworkManager keeps): NetworkManager drops secrets from an agent for keys it
+takes to be stored, which a profile made with `nmcli connection add` would lead to. Nothing is stored by Sway Things:
+the secrets go back to NetworkManager, which keeps them as their flags say; those left to an agent are asked for again
+(no keyring). A sign-in can be remembered field by field (`network::remember`). A field may be remembered if it isn't
+secret (a user name, a group) or is the first secret one (the password, also when asked again); a later secret one, such
+as a one-time code, changes each time (`VpnPrompt::may_keep`, `SignInStep::Ask`'s `may_keep`). `VpnPrompt::keep` and
+`SignIn::keep` turn the user's choice per field into a `Keep`: the answers to remember and the remembered ones to
+forget. Once the VPN is up, `remember_sign_in` applies it through `Update`, with the secrets NetworkManager keeps; while
+it keeps none, `GetSecrets` says no agent had them (`AgentManager.NoSecrets`), which counts as none, and any other error
+stops it, so kept secrets are never lost. Answers are kept in the connection's VPN secrets with flags 0: a plugin's
+under their own keys, so the plugin asks only for what is missing, and our OpenConnect answers as
+`form:sway-things:<prompt>`, which NetworkManager-openconnect accepts without a word, as it does GNOME's
 `form:<form>:<field>`. The next sign-in fills in a remembered answer when openconnect asks that prompt the first time;
 asked again, it was refused, and the field starts empty. A VPN whose data has a kept secret (flags 0, not one of the
 four of the sign-in) is `remembered`; `forget_sign_in` drops the OpenConnect answers and gives each kept plugin secret
