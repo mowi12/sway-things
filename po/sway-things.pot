@@ -1359,6 +1359,22 @@ msgstr ""
 
 #: crates/core/src/bar/import.rs
 #, rust-format
+msgid "{option} can't be {value} here, so it has its default"
+msgstr ""
+
+#: crates/core/src/bar/import.rs
+#, rust-format
+msgid ""
+"The items {items} are left out, because an item can't have such a name here"
+msgstr ""
+
+#: crates/core/src/bar/import.rs
+#, rust-format
+msgid "The options {options} of the bar can't be kept here"
+msgstr ""
+
+#: crates/core/src/bar/import.rs
+#, rust-format
 msgid ""
 "The config has {count} bars. The first one is taken over and shows on every "
 "display."
