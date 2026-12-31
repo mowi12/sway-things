@@ -256,7 +256,7 @@ To set it up by hand instead, follow your distribution below.
 
 ```sh
 repo=https://download.opensuse.org/repositories/home:/mowi12:/sway-things
-sudo zypper addrepo "$repo/openSUSE_Tumbleweed/home:mowi12:sway-things.repo"
+sudo zypper addrepo --refresh --gpgcheck-strict "$repo/openSUSE_Tumbleweed/" home_mowi12_sway-things
 sudo zypper install sway-things
 ```
 
@@ -266,13 +266,16 @@ On aarch64, use `openSUSE_Factory_ARM` instead of `openSUSE_Tumbleweed`. On Slow
 
 ```sh
 repo=https://download.opensuse.org/repositories/home:/mowi12:/sway-things
-sudo dnf config-manager addrepo --from-repofile="$repo/Fedora_$(rpm -E %fedora)/home:mowi12:sway-things.repo"
+repo=$repo/Fedora_$(rpm -E %fedora)
+sudo dnf config-manager addrepo --id=home_mowi12_sway-things --set=baseurl="$repo/" --set=gpgcheck=1 \
+  --set=gpgkey="$repo/repodata/repomd.xml.key"
 sudo dnf install sway-things
 ```
 
 On Fedora Rawhide, use `Fedora_Rawhide` instead of `Fedora_$(rpm -E %fedora)`.
 
-Both ask you to trust the repository's signing key on first use.
+Both ask you to trust the repository's signing key on first use. Its fingerprint is
+`CB6F 077B 87FA C932 145E E009 6C2A 5AE8 E919 FAB8`.
 
 ### Debian and Ubuntu
 
