@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-31 14:44+0100\n"
+"POT-Creation-Date: 2026-12-31 14:58+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -15168,6 +15168,10 @@ msgid "Clear History…"
 msgstr ""
 
 #: crates/gui/src/widgets/capture.rs
+msgid "The history is empty"
+msgstr ""
+
+#: crates/gui/src/widgets/capture.rs
 msgid ""
 "The history keeps everything you copy. Passwords that your password manager "
 "marks as such, as KeePassXC does, are left out."
@@ -15196,6 +15200,15 @@ msgstr ""
 
 #: crates/gui/src/widgets/capture.rs
 msgid "Clear"
+msgstr ""
+
+#: crates/gui/src/widgets/capture.rs
+msgid "The history couldn’t be cleared"
+msgstr ""
+
+#: crates/gui/src/widgets/capture.rs
+#, rust-format
+msgid "The recording couldn’t be stopped: {error}"
 msgstr ""
 
 #: crates/gui/src/widgets/capture.rs
@@ -18501,6 +18514,17 @@ msgid "Scan Another Page"
 msgstr ""
 
 #: crates/gui/src/widgets/printers/scan.rs
+#, rust-format
+msgid "Discard {count} scanned page?"
+msgid_plural "Discard {count} scanned pages?"
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/gui/src/widgets/printers/scan.rs
+msgid "What you scanned isn't saved yet"
+msgstr ""
+
+#: crates/gui/src/widgets/printers/scan.rs
 msgid "Reading what the scanner can do…"
 msgstr ""
 
@@ -18511,17 +18535,6 @@ msgstr ""
 #: crates/gui/src/widgets/printers/scan.rs
 #, rust-format
 msgid "{dpi} dpi"
-msgstr ""
-
-#: crates/gui/src/widgets/printers/scan.rs
-#, rust-format
-msgid "Discard {count} scanned page?"
-msgid_plural "Discard {count} scanned pages?"
-msgstr[0] ""
-msgstr[1] ""
-
-#: crates/gui/src/widgets/printers/scan.rs
-msgid "What you scanned isn't saved yet"
 msgstr ""
 
 #: crates/gui/src/widgets/printers/scan.rs
@@ -18742,6 +18755,13 @@ msgid ""
 "password."
 msgstr ""
 
+#: crates/gui/src/widgets/region/language.rs
+#, rust-format
+msgid ""
+"The system also sets {variable}, which stays and decides the language of "
+"texts"
+msgstr ""
+
 #: crates/gui/src/widgets/region/time.rs
 msgid "Set time automatically"
 msgstr ""
@@ -18771,13 +18791,6 @@ msgstr ""
 #: crates/gui/src/widgets/region/time.rs
 msgid "Set the date and time"
 msgstr ""
-#: crates/gui/src/widgets/region/language.rs
-#, rust-format
-msgid ""
-"The system also sets {variable}, which stays and decides the language of "
-"texts"
-msgstr ""
-
 
 #: crates/gui/src/widgets/region/time.rs
 msgid "Not set"

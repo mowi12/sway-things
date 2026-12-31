@@ -52,8 +52,8 @@ needs, so a key press is quick. The facts behind it are in the
   takes the place of the last one about a recording (its id in `$XDG_RUNTIME_DIR/sway-things-recording.notification`).
   The next press finds the recorder, sends `SIGINT` (`kill -s INT`), waits up to ten seconds for it to end, so the file
   is complete, lets go of the lock and replaces the notification with where the file is and _Open_. The page looks for a
-  recording every two seconds while it is on screen and shows _Stop_, which runs `sway-things record` without waiting
-  for it.
+  recording every two seconds while it is on screen and shows _Stop_, which runs `sway-things record --stop`: that only
+  stops, so a recording that ended by itself just before doesn't start a new one.
 - **Clipboard history** (`capture::clipboard`): `sync_with` has exactly the watcher run that the settings ask for:
   `setsid -f wl-paste --watch cliphist -max-items <n> store` with `SWAY_THINGS_CLIPBOARD=1`, or none; it ends the marked
   ones that differ (also when the history was switched off by hand in `settings.toml`), so running it twice changes

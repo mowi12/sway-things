@@ -644,6 +644,7 @@ all\:"Every display"))' \
 (record)
 _arguments "${_arguments_options[@]}" : \
 '--color=[Controls when to use color]:WHEN:(auto always never)' \
+'()--stop[Only stop the recording that runs; without one, do nothing]' \
 '-h[Print help (see more with '\''--help'\'')]' \
 '--help[Print help (see more with '\''--help'\'')]' \
 '::area -- What to record; without it, what the Screenshots & Clipboard page says:((region\:"A region you select, or a window you click"

@@ -3037,7 +3037,7 @@ _sway__things() {
             return 0
             ;;
         sway__subcmd__things__subcmd__record)
-            opts="-h --color --help region display"
+            opts="-h --stop --color --help region display"
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 2 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
                 return 0

@@ -42,6 +42,7 @@ use crate::style;
 use crate::widgets::dialog::{confirm, window_of};
 use crate::widgets::list;
 use crate::widgets::live::on_screen;
+use crate::widgets::problem::Problem;
 use sway_things_ui::ask::Weight;
 
 // Messages used inside `glib::clone!` blocks, which xgettext can't look into: they are marked
@@ -278,8 +279,14 @@ fn history_note(model: &Model) -> gtk::Widget {
     let clear = gtk::Button::with_label(tr(msg!("Clear History…")));
     clear.set_halign(gtk::Align::Start);
     clear.set_sensitive(tools::CLIPHIST.installed());
-    clear.connect_clicked(confirm_clear);
-    note.append(&clear);
+    let problem = Problem::default();
+    let done = crate::widgets::text::dim(tr(msg!("The history is empty")));
+    done.set_visible(false);
+    let line = gtk::Box::new(gtk::Orientation::Vertical, 6);
+    line.append(&clear);
+    line.append(&done);
+    note.append(&problem.below(&line, &clear));
+    clear.connect_clicked(move |button| confirm_clear(button, &problem, &done));
     note.upcast()
 }
 
@@ -314,8 +321,10 @@ fn own_history(model: &Model) -> Option<String> {
     })
 }
 
-/// Asks, then removes every entry of the history.
-fn confirm_clear(button: &gtk::Button) {
+/// Asks, then removes every entry of the history. `done` shows that it worked, `problem` why it
+/// didn't.
+fn confirm_clear(button: &gtk::Button, problem: &Problem, done: &gtk::Label) {
+    let (problem, done) = (problem.clone(), done.clone());
     confirm(
         window_of(button).as_ref(),
         (
@@ -326,21 +335,25 @@ fn confirm_clear(button: &gtk::Button) {
         ),
         tr(msg!("Clear")),
         Weight::Removes,
-        glib::clone!(
-            #[weak]
-            button,
-            move || {
-                glib::spawn_future_local(async move {
-                    // `cliphist wipe` is waited for: off the main context.
-                    if let Ok(Err(error)) = gtk::gio::spawn_blocking(clipboard::clear).await {
-                        button.set_tooltip_text(Some(&trf(
-                            NOT_CLEARED,
-                            &[("error", &error.text().translated())],
-                        )));
+        move || {
+            problem.clear();
+            done.set_visible(false);
+            glib::spawn_future_local(async move {
+                // `cliphist wipe` is waited for: off the main context.
+                let failed = match gtk::gio::spawn_blocking(clipboard::clear).await {
+                    Ok(Ok(())) => None,
+                    Ok(Err(error)) => {
+                        let error = error.text().translated();
+                        Some(trf(NOT_CLEARED, &[("error", &error)]))
                     }
-                });
-            }
-        ),
+                    Err(_) => Some(tr(msg!("The history couldn’t be cleared")).to_owned()),
+                };
+                match failed {
+                    Some(text) => problem.say(&text.into()),
+                    None => done.set_visible(true),
+                }
+            });
+        },
     );
 }
 
@@ -356,7 +369,8 @@ fn recording_status() -> gtk::Widget {
     line.append(&icon);
     line.append(&label);
     line.append(&stop);
-    note.append(&line);
+    let problem = Problem::default();
+    note.append(&problem.below(&line, &stop));
     let refresh = glib::clone!(
         #[weak]
         note,
@@ -381,24 +395,19 @@ fn recording_status() -> gtk::Widget {
     );
     refresh();
     stop.connect_clicked(move |button| {
-        // `sway-things record` stops it as the key does, and says where the file is; waited for
-        // on the main loop, since the recorder takes a moment to finish the file.
-        let argv = [
-            std::ffi::OsStr::new("sway-things"),
-            std::ffi::OsStr::new("record"),
-        ];
-        let Ok(process) = gtk::gio::Subprocess::newv(&argv, gtk::gio::SubprocessFlags::NONE) else {
-            return;
-        };
-        // The command waits for a click on its notification; the page doesn't wait for it, the
-        // sign goes once the recorder ended.
+        problem.clear();
         button.set_sensitive(false);
+        let (button, problem) = (button.clone(), problem.clone());
         glib::spawn_future_local(async move {
-            #[allow(
-                clippy::let_underscore_must_use,
-                reason = "the wait only reaps the command: its notification says how the recording went"
-            )]
-            let _ = process.wait_future().await;
+            let stopped = stop_recording().await;
+            button.set_sensitive(true);
+            if let Err(error) = stopped {
+                let text = trf(
+                    msg!("The recording couldn’t be stopped: {error}"),
+                    &[("error", &error)],
+                );
+                problem.say(&text.into());
+            }
         });
     });
     glib::timeout_add_seconds_local(
@@ -420,6 +429,23 @@ fn recording_status() -> gtk::Widget {
     );
     note.set_visible(!record::running().is_empty());
     note.upcast()
+}
+
+/// Has `sway-things record --stop` stop the recording as the key does and say where the file is,
+/// and waits for it on the main loop: the recorder takes a moment to finish the file, and the
+/// command stays for a click on its notification. The error is what it said.
+async fn stop_recording() -> Result<(), String> {
+    let argv = ["sway-things", "record", "--stop"].map(std::ffi::OsStr::new);
+    let process = gtk::gio::Subprocess::newv(&argv, gtk::gio::SubprocessFlags::STDERR_PIPE)
+        .map_err(|error| error.to_string())?;
+    let (_, said) = process
+        .communicate_utf8_future(None)
+        .await
+        .map_err(|error| error.to_string())?;
+    if process.is_successful() {
+        return Ok(());
+    }
+    Err(said.unwrap_or_default().trim().to_owned())
 }
 
 /// Shows the keys of the row of the setting `key` as keycaps with a chevron, and makes the row

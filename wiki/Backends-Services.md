@@ -301,12 +301,12 @@ a change, so the page reads the clock every 5 s too. `region::zones` reads the s
 the date and time picked in the clock's dialog into the moment in the system's zone (a time skipped when the clocks go
 forward counts as the time after the gap).
 
-The language and the formats are the user's own settings (`region.language`, `region.formats`; empty means not set),
-which go into Sway Things' environment.d file ([Environment](Backends-Desktop-Integration.md#environment)): the language
 The language of the whole system is what `LANG` in `/etc/locale.conf` says. A change of it (`SystemLocale::wanted`)
 starts from the variables localed has, since `SetLocale` replaces them all: variables the page doesn't show, such as
 `LC_MESSAGES`, stay.
 
+The language and the formats are the user's own settings (`region.language`, `region.formats`; empty means not set),
+which go into Sway Things' environment.d file ([Environment](Backends-Desktop-Integration.md#environment)): the language
 writes `LANG`, `LC_MESSAGES` and every category of formats, so formats the system sets in `/etc/locale.conf` can't win
 over it, and formats set on their own (every `LC_*` but `LC_MESSAGES`, `LC_CTYPE` and `LC_COLLATE`) come later in the
 registry and replace those. Values are checked to be UTF-8 locale names (`de_DE.UTF-8`, `sr_RS.UTF-8@latin`), so nothing
