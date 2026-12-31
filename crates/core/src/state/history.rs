@@ -27,6 +27,8 @@ use jiff::Timestamp;
 use jiff::civil::DateTime;
 use jiff::tz::TimeZone;
 
+use crate::best_effort::repeated_later;
+
 /// How many snapshots are kept. Older ones are deleted.
 pub(super) const LIMIT: usize = 50;
 
@@ -117,7 +119,9 @@ pub(super) fn take(
 
     // The new snapshot is one more than `snapshots`, which is newest first.
     for old in snapshots.iter().skip(limit.saturating_sub(1)) {
-        fs::remove_dir_all(history.join(old.id()))?;
+        // The new one is there: an old one that stays doesn't make the save fail. Another process
+        // may delete it at the same time, and the next save tries again.
+        repeated_later(fs::remove_dir_all(history.join(old.id())));
     }
     Ok(())
 }
