@@ -210,10 +210,15 @@ pub(super) async fn set<V: Validate>(
     {
         return fail(io, &error);
     }
-    io.out(changed(setting, device, &value, &applied));
+    let done = changed(setting, device, &value, &applied);
     warn_not_copied(&applied, io);
     warn_lacking(session, setting, &value, io);
-    persist(session, overwrite, &access, io).await
+    session.saved = false;
+    let exit = persist(session, overwrite, &access, io).await;
+    if session.saved {
+        io.out(done);
+    }
+    exit
 }
 
 /// Warns about the GSettings keys a change couldn't be copied to: the change is made, but GTK

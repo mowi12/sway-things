@@ -1537,6 +1537,22 @@ fn a_snapshot_brings_the_bar_s_items_back_with_the_settings() {
 }
 
 #[test]
+fn an_import_keeps_a_copy_of_a_file_that_is_not_text() {
+    let fixture = Fixture::new(Some(""), None);
+    let path = fixture.load().paths().path(Layer::Shared).to_owned();
+    std::fs::write(&path, b"version = 1\n# old\xe9\n").unwrap();
+    let mut state = fixture.load();
+    state.import("version = 1\n[shared]\n").unwrap();
+    state.save(&WriteAccess::for_tests()).unwrap();
+    let copy = state
+        .paths()
+        .history()
+        .with_file_name("unreadable-settings.toml");
+    assert_eq!(std::fs::read(copy).unwrap(), b"version = 1\n# old\xe9\n");
+    assert!(!std::fs::read_to_string(&path).unwrap().contains("old"));
+}
+
+#[test]
 fn a_snapshot_that_cannot_be_restored_leaves_the_state_alone() {
     let fixture = Fixture::new(Some("version = 1\n[windows.gaps]\ninner = 4\n"), None);
     let mut state = fixture.load();

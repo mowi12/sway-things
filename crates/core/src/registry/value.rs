@@ -56,7 +56,17 @@ impl fmt::Display for Value {
             Self::Decimal(value) => value.fmt(f),
             Self::Choice(text) | Self::Text(text) => f.write_str(text),
             Self::Color(color) => color.fmt(f),
-            Self::List(items) => f.write_str(&items.join(",")),
+            Self::List(items) => {
+                // What the items separated by commas would lose, the list as JSON keeps.
+                let plain = items.last().is_none_or(|last| !last.is_empty())
+                    && items.iter().all(|item| {
+                        !item.contains(',') && !item.starts_with('[') && item.trim() == item
+                    });
+                if plain {
+                    return f.write_str(&items.join(","));
+                }
+                f.write_str(&serde_json::to_string(items).map_err(|_| fmt::Error)?)
+            }
         }
     }
 }
@@ -183,7 +193,8 @@ impl Kind {
     /// `#rrggbbaa`, any text, or a list as its items separated by commas (`us,de`, like sway's
     /// `xkb_layout`). Blanks around an item and empty items at the end are dropped, so an empty
     /// text is an empty list; empty items before others stay, because a list can line up with
-    /// another one (`,nodeadkeys`: no variant for the first layout).
+    /// another one (`,nodeadkeys`: no variant for the first layout). A list can also be a JSON array
+    /// of texts, for items with a comma: that is how such a value is printed.
     ///
     /// # Errors
     ///
@@ -206,6 +217,13 @@ impl Kind {
             }
             Self::Text { .. } => Value::Text(text.to_owned()),
             Self::List { .. } => {
+                if text.trim_start().starts_with('[')
+                    && let Ok(items) = serde_json::from_str(text)
+                {
+                    let value = Value::List(items);
+                    self.check(&value)?;
+                    return Ok(value);
+                }
                 let mut items: Vec<String> =
                     text.split(',').map(|item| item.trim().to_owned()).collect();
                 while items.last().is_some_and(String::is_empty) {

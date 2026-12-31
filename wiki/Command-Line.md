@@ -51,8 +51,8 @@ with what the app reads.
   take the flag and print as before.
 - **Values** are typed as `Kind::parse` reads them and `Value`'s `Display` writes them: `true`/`false`, a number, a
   choice's id, `#rrggbb` or `#rrggbbaa`, any text, and a list as its items separated by commas (`us,de`, like
-  `xkb_layout`; empty items at the end are dropped, those before others stay: `,nodeadkeys`). An empty text is an empty
-  list. A value may start with `-`.
+  `xkb_layout`; empty items at the end are dropped, those before others stay: `,nodeadkeys`). A list with a comma in an
+  item is printed, and can be typed, as a JSON array. An empty text is an empty list. A value may start with `-`.
 - **`--json`** gives an object per setting: `key`, `device`, `value` (a boolean, a number, a list of strings, or a
   string), `source` (`kind`: `shared`, `host`, `config` or `default`, with `file`, `line` and `for_type` where they
   apply), `line` (the sway line), `overridden_by` (`file`, `line`), `unsupported` and `missing` (the programs it needs

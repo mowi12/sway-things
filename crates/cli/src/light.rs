@@ -169,10 +169,20 @@ pub(super) fn starts_its_own<V>(session: &Session<V>) -> bool {
 /// on `err` why it runs none. [`Exit::Failure`] only if it couldn't look.
 pub(super) fn follow_night_light<V: Validate>(session: &Session<V>, err: &mut Stream<'_>) -> Exit {
     let external = starts_its_own(session);
-    match night_light::sync(session.applier.state(), external) {
+    // Read again once no other process changes it: that one may have saved newer settings.
+    let mut state = session.applier.state().clone();
+    let settings = move || {
+        state.reload();
+        night_light::Settings::of(&state)
+    };
+    match night_light::sync_with(settings, external) {
         Ok(synced) => {
             report(&synced, external, err);
-            Exit::Ok
+            if synced.problem.is_some() {
+                Exit::Failure
+            } else {
+                Exit::Ok
+            }
         }
         Err(error) => fail_with(err, &error.text()),
     }

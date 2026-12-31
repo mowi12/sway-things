@@ -941,11 +941,16 @@ impl State {
 
     /// Copies the settings files and the definitions of the bar's items as they are on disk into the
     /// history.
+    ///
+    /// # Blocking
+    ///
+    /// Writes and syncs the snapshot.
     fn take_snapshot(&self) -> Result<(), StateError> {
         let content = |path: &Path| match Disk::read(path) {
             Disk::Text(text) => Some(text),
             Disk::Missing | Disk::Unreadable(_) => None,
         };
+        self.copy_unreadable()?;
         let mut on_disk = Layer::ALL
             .map(|layer| (self.paths.relative(layer), content(self.paths.path(layer))))
             .to_vec();
@@ -957,6 +962,30 @@ impl State {
             history::LIMIT,
         )
         .map_err(|source| self.history_error(source))
+    }
+
+    /// Copies a settings file that isn't text beside the history, which holds only text, before an
+    /// import replaces it: `unreadable-settings.toml`.
+    ///
+    /// # Blocking
+    ///
+    /// Writes and syncs the copy.
+    fn copy_unreadable(&self) -> Result<(), StateError> {
+        for layer in Layer::ALL {
+            let path = self.paths.path(layer);
+            let (Disk::Unreadable(_), Some(name)) = (Disk::read(path), path.file_name()) else {
+                continue;
+            };
+            let mut copy = std::ffi::OsString::from("unreadable-");
+            copy.push(name);
+            let copy = self.paths.history().with_file_name(copy);
+            let copied = std::fs::read(path).and_then(|bytes| atomic::write_bytes(&copy, &bytes));
+            copied.map_err(|source| StateError::Io {
+                path: path.to_owned(),
+                source,
+            })?;
+        }
+        Ok(())
     }
 
     /// Takes a snapshot before something else than the settings that the history keeps is
