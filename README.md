@@ -267,8 +267,10 @@ On aarch64, use `openSUSE_Factory_ARM` instead of `openSUSE_Tumbleweed`. On Slow
 ```sh
 repo=https://download.opensuse.org/repositories/home:/mowi12:/sway-things
 repo=$repo/Fedora_$(rpm -E %fedora)
+key=/etc/pki/rpm-gpg/RPM-GPG-KEY-sway-things
+curl -fsSL "$repo/repodata/repomd.xml.key" | sudo tee "$key" >/dev/null
 sudo dnf config-manager addrepo --id=home_mowi12_sway-things --set=baseurl="$repo/" --set=gpgcheck=1 \
-  --set=gpgkey="$repo/repodata/repomd.xml.key"
+  --set=gpgkey="file://$key"
 sudo dnf install sway-things
 ```
 
