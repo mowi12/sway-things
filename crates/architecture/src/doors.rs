@@ -46,6 +46,45 @@ pub const ALL: &[Door] = &[
     },
     Door {
         calls: &[
+            "File::create",
+            "File::create_new",
+            "File::options",
+            "OpenOptions::new",
+            "fs::copy",
+            "fs::rename",
+            "fs::write",
+        ],
+        through: &[
+            "core::atomic",
+            // Files of the session in `$XDG_RUNTIME_DIR`: notes, locks and logs, gone at logout.
+            "core::bar::process",
+            "core::bar::takeover",
+            "core::capture::record",
+            "core::outputs::declared",
+            "core::outputs::names",
+            "core::outputs::new_display",
+            "core::power::idle::locking",
+            "core::power::lock_screen::background",
+            "core::session::detached",
+            "core::session::lock",
+            "core::session::note",
+            // Devices.
+            "core::bluetooth::rfkill",
+            "core::brightness::ddc",
+            // New files only, which never replace one, and files made whole before they are renamed.
+            "core::capture::name",
+            "core::notifications::files",
+            "core::outputs::kanshi",
+            "core::state::history",
+            "core::wallpaper::cycle",
+            "core::wallpaper::photos::download",
+            "gui::widgets::shortcuts::sheet",
+        ],
+        instead: "Take `core::atomic`, or `core::shared` for a file others change too: a file \
+                  written in place is half there after a crash, and a link of the user's is lost",
+    },
+    Door {
+        calls: &[
             ".call_method",
             ".call_noreply",
             ".call_with_flags",
