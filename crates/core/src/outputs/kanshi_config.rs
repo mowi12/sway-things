@@ -375,6 +375,17 @@ fn shell_words(command: &str) -> Option<Vec<String>> {
     Some(words)
 }
 
+/// `text` without the spaces at its end, but with one that a `\` escapes.
+fn trim_end(text: &str) -> &str {
+    let trimmed = text.trim_end();
+    let backslashes = trimmed.len() - trimmed.trim_end_matches('\\').len();
+    let escaped = text[trimmed.len()..]
+        .chars()
+        .next()
+        .filter(|next| backslashes % 2 == 1 && *next != '\n');
+    &text[..trimmed.len() + escaped.map_or(0, char::len_utf8)]
+}
+
 /// Reads a kanshi config from left to right.
 struct Reader<'a> {
     text: &'a str,
@@ -505,9 +516,17 @@ impl<'a> Reader<'a> {
             match char {
                 '\n' | '#' | '{' | '}' => return,
                 '"' | '\'' => self.skip_quoted(),
-                '\\' => self.at = (self.at + 2).min(self.chars.len()),
+                '\\' => self.skip_escaped(),
                 _ => self.at += 1,
             }
+        }
+    }
+
+    /// Past a `\` and the character it escapes; a line break isn't one.
+    fn skip_escaped(&mut self) {
+        self.at += 1;
+        if self.peek().is_some_and(|next| next != '\n') {
+            self.at += 1;
         }
     }
 
@@ -529,7 +548,7 @@ impl<'a> Reader<'a> {
                 }
                 '#' => self.skip_line(),
                 '"' | '\'' => self.skip_quoted(),
-                '\\' => self.at = (self.at + 2).min(self.chars.len()),
+                '\\' => self.skip_escaped(),
                 _ => self.at += 1,
             }
         }
@@ -589,7 +608,7 @@ impl<'a> Reader<'a> {
                 end = self.offset_of(self.at);
             }
             statements.push(Statement {
-                text: self.text[start..end].trim_end().to_owned(),
+                text: trim_end(&self.text[start..end]).to_owned(),
                 kind,
             });
         }
@@ -839,5 +858,43 @@ mod tests {
         let found = profiles("profile desk {\n    \\\n    output eDP-1 enable\n}\n");
         assert_eq!(found.len(), 1);
         assert_eq!(found[0].outputs, ["eDP-1"]);
+    }
+
+    #[test]
+    fn an_escaped_space_at_the_end_of_a_line_stays_in_the_copy() {
+        let text = "profile a {\n  output Home\\  # desk\n  output DP-1 enable\n}\n";
+        let profile = &profiles(text)[0];
+        assert_eq!(profile.outputs, ["Home ", "DP-1"]);
+        let copy = profile.copy("~/k", &[], false).unwrap();
+        assert_eq!(profiles(&copy)[0].outputs, profile.outputs);
+        // A line break isn't escaped: the next line is one of its own.
+        let text = "profile a {\n  output Home\\\n  output DP-1 enable\n}\n";
+        assert_eq!(profiles(text)[0].outputs, ["Home", "DP-1"]);
+    }
+
+    proptest::proptest! {
+        #[test]
+        fn the_copy_of_a_profile_is_that_profile(
+            parts in proptest::collection::vec(
+                proptest::sample::select(vec![
+                    "profile", "output", "...output", "exec", "swaymsg", "workspace", "1", "include",
+                    "sway-things hook lid", " ", " ", "\n", "{", "}", "\"", "'", "\\", "#", "a", "é", "\t",
+                ]),
+                0..60,
+            ),
+        ) {
+            let text = format!("profile a {{\noutput DP-1 {}\n}}", parts.concat());
+            for profile in profiles(&text) {
+                for places in [false, true] {
+                    let Some(copy) = profile.copy("~/k", &[], places) else { continue };
+                    let read = parse(&copy);
+                    let [Item::Profile(again)] = read.as_slice() else {
+                        return Err(proptest::test_runner::TestCaseError::fail(copy));
+                    };
+                    proptest::prop_assert_eq!(&again.name, &profile.copy_name());
+                    proptest::prop_assert_eq!(&again.outputs, &profile.outputs, "{}", copy);
+                }
+            }
+        }
     }
 }
