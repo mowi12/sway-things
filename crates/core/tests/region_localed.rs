@@ -36,7 +36,9 @@ fn the_system_locale_is_read_and_set() -> Result<()> {
         let locale = localed.locale().await?;
         assert_eq!(locale.language, "en_US.UTF-8");
         assert_eq!(locale.formats, None);
-        let wanted = SystemLocale::wanted("en_US.UTF-8", Some("de_DE.UTF-8")).ok_or("wanted")?;
+        let wanted = locale
+            .wanted("en_US.UTF-8", Some("de_DE.UTF-8"))
+            .ok_or("wanted")?;
         localed.set_locale(&wanted).await?;
         assert_eq!(stand_in.record().locale, wanted);
         let locale = localed.locale().await?;
@@ -52,7 +54,9 @@ fn a_refusal_gives_the_command() -> Result<()> {
         let stand_in = StandIn::start().await?;
         let localed = stand_in.localed().await?;
         stand_in.change(|record| record.deny = true);
-        let wanted = SystemLocale::wanted("de_DE.UTF-8", None).ok_or("wanted")?;
+        let wanted = SystemLocale::default()
+            .wanted("de_DE.UTF-8", None)
+            .ok_or("wanted")?;
         assert_eq!(
             localed.set_locale(&wanted).await,
             Err(RegionError::Denied("Access denied".to_owned()))

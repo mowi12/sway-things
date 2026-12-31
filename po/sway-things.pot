@@ -18755,6 +18755,13 @@ msgstr ""
 #: crates/gui/src/widgets/region/time.rs
 msgid "Set the date and time"
 msgstr ""
+#: crates/gui/src/widgets/region/language.rs
+#, rust-format
+msgid ""
+"The system also sets {variable}, which stays and decides the language of "
+"texts"
+msgstr ""
+
 
 #: crates/gui/src/widgets/region/time.rs
 msgid "Not set"

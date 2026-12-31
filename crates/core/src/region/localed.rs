@@ -70,17 +70,25 @@ impl SystemLocale {
         }
     }
 
-    /// The variables to set for `language` and `formats` (`None` or the same locale: they follow
-    /// the language). `None` if either isn't a locale Sway Things writes.
-    pub fn wanted(language: &str, formats: Option<&str>) -> Option<Vec<String>> {
-        if !is_locale_name(language) {
+    /// The variables to set to change this locale to `language` and `formats` (`None` or the same
+    /// locale: they follow the language). localed replaces the whole set, so every variable the
+    /// change isn't about (`LC_MESSAGES`, `LC_COLLATE`) is among them as it is. `None` if either
+    /// isn't a locale Sway Things writes.
+    pub fn wanted(&self, language: &str, formats: Option<&str>) -> Option<Vec<String>> {
+        let formats = formats.filter(|formats| *formats != language);
+        if !is_locale_name(language) || formats.is_some_and(|formats| !is_locale_name(formats)) {
             return None;
         }
+        // Formats that follow the language can still be set, to the language of before.
+        let keeps_formats =
+            formats == self.formats.as_deref() && (formats.is_some() || language == self.language);
         let mut variables = vec![format!("LANG={language}")];
-        if let Some(formats) = formats.filter(|formats| *formats != language) {
-            if !is_locale_name(formats) {
-                return None;
-            }
+        variables.extend(self.variables.iter().filter_map(|variable| {
+            let (name, _) = variable.split_once('=')?;
+            let stays = name != "LANG" && (keeps_formats || !FORMAT_VARIABLES.contains(&name));
+            stays.then(|| variable.clone())
+        }));
+        if let Some(formats) = formats.filter(|_| !keeps_formats) {
             variables.extend(
                 FORMAT_VARIABLES
                     .iter()
@@ -88,6 +96,15 @@ impl SystemLocale {
             );
         }
         Some(variables)
+    }
+
+    /// The variable that decides the language of the texts in place of `LANG`, as localed has it
+    /// (`LC_MESSAGES=en_US.UTF-8`), if the system sets one.
+    pub fn texts_variable(&self) -> Option<&str> {
+        ["LANGUAGE=", "LC_MESSAGES="].iter().find_map(|name| {
+            let mut variables = self.variables.iter().map(String::as_str);
+            variables.find(|variable| variable.starts_with(name) && variable.len() > name.len())
+        })
     }
 
     /// The change that sets `variables`, for the command that does it in a terminal.
@@ -210,16 +227,54 @@ mod tests {
     }
 
     #[test]
+    fn a_change_keeps_what_it_isnt_about() {
+        let system = SystemLocale::from_variables(&strings(&[
+            "LANG=de_DE.UTF-8",
+            "LC_TIME=en_GB.UTF-8",
+            "LC_MESSAGES=en_US.UTF-8",
+            "LC_COLLATE=C",
+        ]));
+        assert_eq!(system.texts_variable(), Some("LC_MESSAGES=en_US.UTF-8"));
+        // Only the language: the format set apart stays the only one.
+        assert_eq!(
+            system.wanted("fr_FR.UTF-8", Some("en_GB.UTF-8")),
+            Some(strings(&[
+                "LANG=fr_FR.UTF-8",
+                "LC_TIME=en_GB.UTF-8",
+                "LC_MESSAGES=en_US.UTF-8",
+                "LC_COLLATE=C"
+            ]))
+        );
+        // The formats follow the language again.
+        assert_eq!(
+            system.wanted("de_DE.UTF-8", None),
+            Some(strings(&[
+                "LANG=de_DE.UTF-8",
+                "LC_MESSAGES=en_US.UTF-8",
+                "LC_COLLATE=C"
+            ]))
+        );
+        // A format set to the old language doesn't stay behind.
+        let same =
+            SystemLocale::from_variables(&strings(&["LANG=de_DE.UTF-8", "LC_TIME=de_DE.UTF-8"]));
+        assert_eq!(
+            same.wanted("fr_FR.UTF-8", None),
+            Some(strings(&["LANG=fr_FR.UTF-8"]))
+        );
+    }
+
+    #[test]
     fn the_wanted_locale_sets_every_format_apart_from_the_language() {
+        let none = SystemLocale::default();
         assert_eq!(
-            SystemLocale::wanted("de_DE.UTF-8", None),
+            none.wanted("de_DE.UTF-8", None),
             Some(strings(&["LANG=de_DE.UTF-8"]))
         );
         assert_eq!(
-            SystemLocale::wanted("de_DE.UTF-8", Some("de_DE.UTF-8")),
+            none.wanted("de_DE.UTF-8", Some("de_DE.UTF-8")),
             Some(strings(&["LANG=de_DE.UTF-8"]))
         );
-        let mixed = SystemLocale::wanted("en_US.UTF-8", Some("de_DE.UTF-8")).unwrap();
+        let mixed = none.wanted("en_US.UTF-8", Some("de_DE.UTF-8")).unwrap();
         assert_eq!(mixed.len(), 1 + FORMAT_VARIABLES.len());
         assert!(mixed.contains(&"LC_PAPER=de_DE.UTF-8".to_owned()));
         assert!(
@@ -227,8 +282,8 @@ mod tests {
                 .iter()
                 .any(|variable| variable.starts_with("LC_MESSAGES"))
         );
-        assert_eq!(SystemLocale::wanted("de_DE", None), None);
-        assert_eq!(SystemLocale::wanted("de_DE.UTF-8", Some("x y")), None);
+        assert_eq!(none.wanted("de_DE", None), None);
+        assert_eq!(none.wanted("de_DE.UTF-8", Some("x y")), None);
         assert_eq!(
             SystemLocale::change(&strings(&["LANG=de_DE.UTF-8", "LC_TIME=en_GB.UTF-8"])).command(),
             "localectl set-locale LANG=de_DE.UTF-8 LC_TIME=en_GB.UTF-8"

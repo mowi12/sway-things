@@ -415,7 +415,8 @@ impl LanguageSection {
 
     /// Sets the system's locale to `language` and `formats` as the dialog does, for tests.
     pub fn set_system_locale(&self, language: &str, formats: Option<&str>) {
-        if let Some(variables) = SystemLocale::wanted(language, formats) {
+        let system = self.inner.system.borrow().clone().unwrap_or_default();
+        if let Some(variables) = system.wanted(language, formats) {
             self.set_system(variables);
         }
     }
@@ -544,6 +545,15 @@ fn open_system_dialog(
     crate::widgets::text::wrap(&note);
     note.set_max_width_chars(50);
     content.append(&note);
+    if let Some(variable) = system.texts_variable() {
+        let texts = crate::widgets::text::dim(trf(
+            msg!("The system also sets {variable}, which stays and decides the language of texts"),
+            &[("variable", &variable)],
+        ));
+        texts.set_max_width_chars(50);
+        content.append(&texts);
+    }
+    let system = system.clone();
 
     let mut languages = installed.to_vec();
     if !system.language.is_empty() && !languages.iter().any(|(name, _)| *name == system.language) {
@@ -606,7 +616,7 @@ fn open_system_dialog(
             let language = value(&languages, &language);
             let formats = value(&formats_choices, &formats);
             let formats = (!formats.is_empty()).then_some(formats.as_str());
-            if let Some(variables) = SystemLocale::wanted(&language, formats)
+            if let Some(variables) = system.wanted(&language, formats)
                 && let Some(done) = picked.borrow_mut().take()
             {
                 done(variables);
