@@ -478,6 +478,11 @@ jobs:
         env:
           BASE_REF: ${{ github.base_ref }}
         run: scripts/check-commits.sh "origin/$BASE_REF"
+      # In the summary of the run. It informs, and never fails on a large change.
+      - name: Report Changed Lines by Review
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: scripts/report-review.sh "origin/$BASE_REF" >>"$GITHUB_STEP_SUMMARY"
 
   integration:
     name: Run Integration Tests (${{ matrix.compositor }})

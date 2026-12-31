@@ -47,6 +47,9 @@ report security issues privately as described in [SECURITY.md](SECURITY.md), nev
     may bypass the review, never CI);
   - new commits dismiss earlier approvals, and all review conversations must be resolved;
   - no force pushes to `main`.
+- **Review by the harm a mistake does**: the summary of the _Check Commits_ job (`scripts/report-review.sh`) says how
+  many lines need which review. Read what can lose settings, lock out or install something wrong line by line, look at
+  pages, and split a PR past 1,000 lines unless it only moves code.
 - **Merge commits only**: a PR lands as a merge commit ("Merge pull request #N from …"), and every commit of the PR
   stays in the history as is. Keep commits meaningful and conventional, and clean them up with an interactive rebase
   before merging. The merge commit keeps the PR's boundary visible: it groups the PR's commits and names its number.
