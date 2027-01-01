@@ -256,7 +256,8 @@ pub(crate) fn check_scan_dialog() -> Outcome {
     preview.emit_clicked();
     scanned(&dialog)?;
     ensure(
-        dialog.has_picture() && dialog.page_count() == 0,
+        // The picture is read off the main loop.
+        run_until(Duration::from_secs(10), || dialog.has_picture()) && dialog.page_count() == 0,
         &format!("  no preview: {:?}", dialog.error_text()),
     )?;
 

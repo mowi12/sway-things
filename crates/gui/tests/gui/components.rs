@@ -621,6 +621,9 @@ fn check_mark() -> Outcome {
         own.is_none_or(|own| own.propagation_phase() == gtk::PropagationPhase::None),
         "GTK's own handler hears the wheel",
     )?;
+    // GTK gives a new window's focus to the first widget that takes it, here the slider.
+    gtk::prelude::GtkWindowExt::set_focus(&window, gtk::Widget::NONE);
+    ensure(!scale.is_focus(), "  it keeps the focus")?;
     ensure(
         !notch() && (scale.value() - 0.5).abs() < 1e-6,
         "without the focus, the wheel doesn't go on to the page",
