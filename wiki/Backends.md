@@ -10,7 +10,7 @@ The plan (not built yet) is a backend trait for each area that has competing too
 Things drives are kanshi, in `crates/core/src/outputs/kanshi.rs` ([Outputs](Outputs.md)), the notification daemons
 ([Notifications](Backends-Session-Tools.md#notifications)), and waybar or swaybar, in `crates/core/src/bar/`
 ([Bar](Backends-Bar.md#bar)), without a trait yet; Bluetooth, the network, sound and printers are services with no
-competing stack and use no trait ([Services](Backends-Services.md)).
+competing stack and use no trait ([Services](Backends-Services.md), [Printers](Backends-Printers.md)).
 
 ```rust
 // planned
@@ -67,7 +67,8 @@ a second later `detached` looks whether something with that mark runs. If not, t
 
 Each area has its section on one of these pages:
 
-- [Services](Backends-Services.md): Bluetooth, the network, sound, printers, scanners, region and time, power
+- [Services](Backends-Services.md): Bluetooth, the network, sound, scanners, region and time, power
+- [Printers](Backends-Printers.md): CUPS, cups-pk-helper and Avahi
 - [Session tools](Backends-Session-Tools.md): screenshots, clipboard and recording, idle and lock, brightness and night
   light, notifications
 - [Bar](Backends-Bar.md): waybar and swaybar

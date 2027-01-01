@@ -10,6 +10,7 @@
   - [Outputs](Outputs.md)
   - [Backends](Backends.md)
     - [Services](Backends-Services.md)
+    - [Printers](Backends-Printers.md)
     - [Session tools](Backends-Session-Tools.md)
     - [Bar](Backends-Bar.md)
     - [Desktop integration](Backends-Desktop-Integration.md)
