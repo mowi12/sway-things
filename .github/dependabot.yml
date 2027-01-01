@@ -89,7 +89,8 @@ updates:
     labels: ["area:ci"]
 
   # The images of the workflows and of scripts/check-install-from-obs.sh, whose versions are chosen by hand: Fedora is
-  # the newest release with packages on OBS, so only its digest is updated.
+  # the newest release with packages on OBS, and each Ubuntu release has a stage of its own, so only their digests are
+  # updated.
   - package-ecosystem: docker
     directory: /ci/images
     schedule:
@@ -99,6 +100,8 @@ updates:
     ignore:
       - dependency-name: fedora
         update-types: ["version-update:semver-major"]
+      - dependency-name: ubuntu
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
     groups:
       docker-images:
         patterns: ["*"]
