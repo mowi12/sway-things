@@ -169,12 +169,8 @@ enum SessionOp {
     StartAutostart(Start),
     /// Stores the module definitions of the bar and sets up the bar with them.
     BarModules(sway_things_core::bar::Modules),
-    /// Notes the bar as it is now, before another one takes its place as a whole.
-    NoteBar,
-    /// Another bar took the place of the noted one for good.
-    BarReplaced,
-    /// Has waybar start again for a bar that is about to be set up as a whole.
-    StartBarAnew,
+    /// A step of setting up another bar.
+    Bar(BarOp),
     /// Has the waybar processes of the session that run our config read it again.
     ReloadBar,
     /// Shows the next picture of the collection of an output, or of every output.
@@ -190,6 +186,24 @@ enum SessionOp {
     TryRestore(String),
     /// Imports the settings of this exported file, behind the safety net.
     TryImport(String),
+}
+
+/// A step of setting up another bar than the one of now, and of taking it back.
+#[derive(Debug, Clone, PartialEq)]
+enum BarOp {
+    /// Notes the bar as it is now, before another one takes its place as a whole: this change of it,
+    /// if that waits to be kept.
+    Note(Option<BarChange>),
+    /// Keeps the new bar that waits.
+    Keep,
+    /// The bar before the new one is stored again: nothing waits any more.
+    Reverted,
+    /// Takes back a new bar that nobody kept before the app ended.
+    Recover,
+    /// Another bar took the place of the noted one for good.
+    Replaced,
+    /// Has waybar start again for a bar that is about to be set up as a whole.
+    StartAnew,
 }
 
 /// What the model works with once it is loaded.
@@ -499,6 +513,7 @@ impl Model {
         if autosave {
             let keys = Registry::builtin().iter().map(Setting::key).collect();
             self.queue(Op::AfterChange(keys));
+            self.queue(Op::Session(SessionOp::Bar(BarOp::Recover)));
         }
         if let Some(socket) = socket {
             self.watch_devices(socket.clone());

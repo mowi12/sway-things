@@ -164,7 +164,7 @@ pub(crate) fn live_autosaving_fixture(sway: &FakeSway, stored: &str) -> Result<F
 }
 
 /// The parts of a [`fixture_with_gsettings`], whose model isn't made yet.
-fn unstarted(
+pub(crate) fn unstarted(
     compositor: Compositor,
     stored: &str,
     users: &str,

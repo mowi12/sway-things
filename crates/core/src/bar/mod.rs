@@ -41,6 +41,7 @@ pub mod style;
 pub mod swaybar;
 pub mod takeover;
 pub mod templates;
+pub mod trial;
 pub mod unit;
 pub mod vertical;
 pub mod waybar;

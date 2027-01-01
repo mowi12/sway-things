@@ -270,6 +270,11 @@ impl BarController {
         self.model.queue(Op::Session(SessionOp::BarModules(change)));
     }
 
+    /// Takes `modules` as what the file of the definitions has now.
+    pub(super) fn know_modules(&self, modules: Modules) {
+        self.model.imp().bar.borrow_mut().read.modules = Some(Ok(modules));
+    }
+
     /// Has the waybar processes of the session that run our config read it again.
     pub fn reload(&self) {
         self.model.queue(Op::Session(SessionOp::ReloadBar));

@@ -10,6 +10,7 @@ use gtk::subclass::prelude::*;
 use sway_things_core::apply::{
     Applier, ApplyError, Countdown, PageReset, Pending, SAVE_DELAY, StoredValue,
 };
+use sway_things_core::bar::trial;
 use sway_things_core::command::input::{InputSelector, XkbSwitch};
 use sway_things_core::conflict::Known;
 use sway_things_core::devices::Devices;
@@ -20,7 +21,7 @@ use sway_things_core::state::State;
 use sway_things_core::sway_outputs::Outputs;
 use sway_things_core::wallpaper::{COLLECTION, Collection, Moment, PICTURES};
 
-use super::{Changed, Model, Op, SessionOp, Start, explained, is_risky};
+use super::{BarOp, Changed, Model, Op, SessionOp, Start, explained, is_risky};
 
 /// How long the settings stand still before what follows a change of them runs.
 const SETTLE: std::time::Duration = std::time::Duration::from_millis(800);
@@ -529,7 +530,6 @@ impl Model {
                 SessionOp::ReloadSway
                 | SessionOp::Overwrite(_)
                 | SessionOp::BarModules(_)
-                | SessionOp::BarReplaced
                 | SessionOp::TryRestore(_)
                 | SessionOp::TryImport(_),
                 Err(read_only),
@@ -538,19 +538,7 @@ impl Model {
             (SessionOp::StartAutostart(start), access) => {
                 self.start_now(applier, &start, access.ok()).await;
             }
-            (SessionOp::NoteBar, access) => {
-                // What is only in memory yet belongs to the bar of now.
-                if let Ok(access) = &access {
-                    self.save_if_due(applier, access).await;
-                }
-                let state = applier.state().clone();
-                let bar = gtk::gio::spawn_blocking(move || state.bar()).await.ok();
-                self.imp().bar_trials.borrow_mut().note(bar);
-            }
-            (SessionOp::BarReplaced, Ok(access)) => {
-                self.bar_replaced_now(applier, &access).await;
-            }
-            (SessionOp::StartBarAnew, _) => applier.sessions_mut().bar().start_anew(),
+            (SessionOp::Bar(op), access) => self.bar_now(applier, op, access).await,
             (SessionOp::ReloadBar, _) => applier.sessions_mut().bar().reload().await,
             // It stores nothing, so it needs no include line.
             (SessionOp::NextPicture(output), _) => {
@@ -595,6 +583,68 @@ impl Model {
         }
     }
 
+    /// Runs a step of setting up another bar.
+    async fn bar_now(
+        &self,
+        applier: &mut Applier,
+        op: BarOp,
+        access: Result<WriteAccess, ReadOnly>,
+    ) {
+        match (op, access) {
+            (BarOp::Note(change), access) => {
+                // What is only in memory yet belongs to the bar of now.
+                if let Ok(access) = &access {
+                    self.save_if_due(applier, access).await;
+                }
+                let state = applier.state().clone();
+                let noted = gtk::gio::spawn_blocking(move || {
+                    let bar = state.bar();
+                    let begun = change.map_or(Ok(()), |change| {
+                        trial::begin(&state, &bar, &change.values, change.modules.as_ref())
+                    });
+                    (bar, begun)
+                })
+                .await;
+                let (bar, begun) = noted.map_or((None, Ok(())), |(bar, begun)| (Some(bar), begun));
+                self.imp().bar_trials.borrow_mut().note(bar);
+                if let Err(error) = begun {
+                    self.emit_problem(&trf(
+                        msg!("If Sway Things ends before you choose, the new bar stays: {error}"),
+                        &[("error", &error)],
+                    ));
+                }
+            }
+            (BarOp::Keep, access) => {
+                // Kept once nothing would take it back any more.
+                self.end_bar_trial(applier).await;
+                self.imp().bar_trials.borrow_mut().kept();
+                if let Ok(access) = &access {
+                    self.bar_replaced_now(applier, access).await;
+                }
+            }
+            (BarOp::Reverted, Ok(access)) => {
+                // One that isn't saved is taken back at the next start.
+                if self.save_if_due(applier, &access).await {
+                    self.end_bar_trial(applier).await;
+                }
+            }
+            (BarOp::Recover, Ok(_)) => {
+                let state = applier.state().clone();
+                let found = gtk::gio::spawn_blocking(move || trial::recover(&state)).await;
+                if let Ok(Some(unfinished)) = found {
+                    self.bar().take_back(unfinished);
+                }
+            }
+            // Nothing can be stored without the include line: with the first start that has it.
+            (BarOp::Reverted | BarOp::Recover, Err(_)) => {}
+            (BarOp::Replaced, Ok(access)) => {
+                self.bar_replaced_now(applier, &access).await;
+            }
+            (BarOp::StartAnew, _) => applier.sessions_mut().bar().start_anew(),
+            (BarOp::Replaced, Err(read_only)) => self.emit_problem(&explained(&read_only)),
+        }
+    }
+
     /// Saves and writes the files, replacing the generated files `overwrite` changed outside.
     pub(super) async fn persist_now(
         &self,
@@ -617,8 +667,9 @@ impl Model {
         }
     }
 
-    /// Saves what isn't saved yet, unless saving is left to the user.
-    async fn save_if_due(&self, applier: &mut Applier, access: &WriteAccess) {
+    /// Saves what isn't saved yet, unless saving is left to the user. Whether nothing is left to save
+    /// here.
+    async fn save_if_due(&self, applier: &mut Applier, access: &WriteAccess) -> bool {
         let autosave = self
             .imp()
             .core
@@ -627,6 +678,19 @@ impl Model {
             .is_some_and(|core| core.autosave);
         if autosave && applier.save_due().is_some() {
             self.persist_now(applier, &[], access).await;
+        }
+        !autosave || applier.save_due().is_none()
+    }
+
+    /// Removes the note of the new bar that waited, so no start takes it back.
+    async fn end_bar_trial(&self, applier: &Applier) {
+        let state = applier.state().clone();
+        let ended = gtk::gio::spawn_blocking(move || trial::end(&state)).await;
+        if let Ok(Err(error)) = ended {
+            self.emit_problem(&trf(
+                msg!("The next start may bring the bar from before back: {error}"),
+                &[("error", &error)],
+            ));
         }
     }
 

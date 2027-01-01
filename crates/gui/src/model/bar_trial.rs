@@ -10,6 +10,8 @@
 //! page says why ([`SwitchedBack`]), with what waybar wrote ([`takeover::log_errors`]), or with the
 //! commands that turn waybar's systemd service off where that runs the bar and ours gave way to it.
 //!
+//! If the app ends meanwhile, its next start takes the new bar back ([`sway_things_core::bar::trial`]).
+//!
 //! A bar can also show in place of the user's own, without editing their config. Where the user's sway config starts their bar in a `bar { … }` block before our include,
 //! [`BarController::apply`] stores the bar with the IDs of theirs (`bar.take_over`) and reloads
 //! sway, which then runs Sway Things' waybar as their first bar and nothing for the others
@@ -22,11 +24,12 @@ use gtk::glib;
 use gtk::prelude::*;
 use gtk::subclass::prelude::*;
 use sway_things_core::apply::safety_net_timeout;
+use sway_things_core::bar::trial::Unfinished;
 use sway_things_core::bar::{Modules, WaybarFiles, process, swaybar, takeover};
 use sway_things_core::registry::{Value, bar as keys};
 use sway_things_core::state::StoredBar;
 
-use super::{BarController, Changed, Op, SessionOp};
+use super::{BarController, BarOp, Changed, Op, SessionOp};
 use crate::i18n::{Msg, msg};
 
 /// How long after it was set up the new bar must show.
@@ -139,6 +142,8 @@ struct Trial {
     swaybar: bool,
     /// What it replaces.
     replaces: BarBefore,
+    /// Whether the user kept it, which is being written down.
+    kept: bool,
     /// The bar before.
     before: BarChange,
 }
@@ -162,6 +167,13 @@ impl Trials {
     /// Notes `bar`, which another one is about to replace.
     pub(super) fn note(&mut self, bar: Option<StoredBar>) {
         self.noted = bar;
+    }
+
+    /// The new bar that waits is kept: the one before is for the Bar page to take back.
+    pub(super) fn kept(&mut self) {
+        if let Some(trial) = self.now.take() {
+            self.replaced = Some(trial.before);
+        }
     }
 
     /// The bar noted last, once.
@@ -272,7 +284,8 @@ impl BarController {
         });
         let replaces = BarBefore::of(&change, &before);
         let keep_for = self.keeps_for();
-        self.model.queue(Op::Session(SessionOp::NoteBar));
+        let note = SessionOp::Bar(BarOp::Note(Some(change.clone())));
+        self.model.queue(Op::Session(note));
         self.apply_anew(change);
         {
             let mut trials = self.model.imp().bar_trials.borrow_mut();
@@ -287,6 +300,7 @@ impl BarController {
                 keep_for,
                 swaybar,
                 replaces,
+                kept: false,
                 before,
             });
         }
@@ -304,14 +318,17 @@ impl BarController {
     /// Stores `change`, another bar than now, for good: without a question, as it doesn't show yet or
     /// is the user's own.
     pub fn replace(&self, change: BarChange) {
-        self.model.queue(Op::Session(SessionOp::NoteBar));
+        self.model
+            .queue(Op::Session(SessionOp::Bar(BarOp::Note(None))));
         self.apply_anew(change);
-        self.model.queue(Op::Session(SessionOp::BarReplaced));
+        self.model
+            .queue(Op::Session(SessionOp::Bar(BarOp::Replaced)));
     }
 
     /// Stores `change`, another bar as a whole: its waybar starts even if the one of before ended.
     fn apply_anew(&self, change: BarChange) {
-        self.model.queue(Op::Session(SessionOp::StartBarAnew));
+        self.model
+            .queue(Op::Session(SessionOp::Bar(BarOp::StartAnew)));
         self.apply(change);
     }
 
@@ -338,14 +355,17 @@ impl BarController {
         self.model.changed(Changed::nothing());
     }
 
-    /// Keeps the new bar.
+    /// Keeps the new bar. It waits no longer once that is on the disk ([`BarOp::Keep`]), so
+    /// what the user sees kept also is if the app ends.
     pub fn keep(&self) {
-        {
+        let keeps = {
             let mut trials = self.model.imp().bar_trials.borrow_mut();
-            trials.replaced = trials.now.take().map(|trial| trial.before);
+            let trial = trials.now.as_mut();
+            trial.is_some_and(|trial| !std::mem::replace(&mut trial.kept, true))
+        };
+        if keeps {
+            self.model.queue(Op::Session(SessionOp::Bar(BarOp::Keep)));
         }
-        self.model.queue(Op::Session(SessionOp::BarReplaced));
-        self.model.changed(Changed::nothing());
     }
 
     /// The bar that a new one replaced for good since the last call, to take that back.
@@ -362,13 +382,42 @@ impl BarController {
     fn go_back(&self, why: Option<SwitchedBack>) {
         let trial = {
             let mut trials = self.model.imp().bar_trials.borrow_mut();
+            if trials.now.as_ref().is_some_and(|trial| trial.kept) {
+                return;
+            }
             trials.back = why;
             trials.now.take()
         };
         if let Some(trial) = trial {
             self.apply_anew(trial.before);
+            self.model
+                .queue(Op::Session(SessionOp::Bar(BarOp::Reverted)));
         }
         self.model.changed(Changed::nothing());
+    }
+
+    /// Takes back a new bar that nobody kept before the app ended.
+    pub(super) fn take_back(&self, unfinished: Unfinished) {
+        let change = |values| BarChange {
+            values,
+            modules: None,
+        };
+        let (after, mut before) = (change(unfinished.after), change(unfinished.before));
+        let what = BarBefore::of(&after, &before).is_back();
+        if let Some((items, now)) = unfinished.modules {
+            before.modules = Some(items);
+            // What they are a change of, also before the first read.
+            self.know_modules(now);
+        }
+        self.model.imp().bar_trials.borrow_mut().back = Some(SwitchedBack {
+            what,
+            why: msg!("Sway Things ended before you kept the new one."),
+            log: Vec::new(),
+            service: None,
+        });
+        self.apply_anew(before);
+        self.model
+            .queue(Op::Session(SessionOp::Bar(BarOp::Reverted)));
     }
 
     /// Looks at what runs in a moment, and again while a new bar waits.
@@ -406,7 +455,7 @@ impl BarController {
         let saved = self.model.save_wanted().is_none();
         let trial = {
             let mut trials = self.model.imp().bar_trials.borrow_mut();
-            let Some(trial) = trials.now.as_mut() else {
+            let Some(trial) = trials.now.as_mut().filter(|trial| !trial.kept) else {
                 return;
             };
             trial.busy_seen |= busy;

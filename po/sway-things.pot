@@ -12989,6 +12989,10 @@ msgid "Sway Things' Waybar didn't start. Is waybar installed?"
 msgstr ""
 
 #: crates/gui/src/model/bar_trial.rs
+msgid "Sway Things ended before you kept the new one."
+msgstr ""
+
+#: crates/gui/src/model/bar_trial.rs
 msgid "The new one ended."
 msgstr ""
 
@@ -13047,6 +13051,16 @@ msgstr ""
 #: crates/gui/src/model/queue.rs crates/gui/src/widgets/page_view/backup.rs
 #, rust-format
 msgid "The settings weren’t imported: {error}"
+msgstr ""
+
+#: crates/gui/src/model/queue.rs
+#, rust-format
+msgid "If Sway Things ends before you choose, the new bar stays: {error}"
+msgstr ""
+
+#: crates/gui/src/model/queue.rs
+#, rust-format
+msgid "The next start may bring the bar from before back: {error}"
 msgstr ""
 
 #: crates/gui/src/model/queue.rs crates/gui/src/widgets/keyboard.rs

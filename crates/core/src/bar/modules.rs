@@ -320,6 +320,11 @@ impl Modules {
         atomic::write(path, &file.text()).map_err(io_error)
     }
 
+    /// Whether these are the same definitions and options as `other`, however they came here.
+    pub(super) fn same(&self, other: &Self) -> bool {
+        self.contents() == other.contents()
+    }
+
     /// The text of `bar.jsonc`.
     pub fn text(&self) -> String {
         let mut file = Map::new();

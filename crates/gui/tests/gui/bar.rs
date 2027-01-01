@@ -123,6 +123,10 @@ pub(crate) fn check_bar_pages() -> Vec<(String, Outcome)> {
             check_bar_program_kept(),
         ),
         (
+            "bar: a new bar nobody kept is taken back when the app starts again".to_owned(),
+            check_bar_after_crash(),
+        ),
+        (
             "bar: rows show while they change something, the preview while the page scrolls"
                 .to_owned(),
             check_bar_rows(),
@@ -2143,10 +2147,16 @@ fn check_bar_program_kept() -> Outcome {
             &format!("  the banner says {:?}", window.bar_banner().text()),
         )
     };
+    // The note that has the next start take the bar back, if the app ended now.
+    let noted = || {
+        let note = model.with_state(|state| state.paths().bar_trial().exists());
+        note == Some(true)
+    };
     let has_none = || -> Result<bool, String> {
         Ok(matches!(value(model, keys::BACKEND)?, Some(Value::Choice(id)) if id == "none"))
     };
     set_up()?;
+    ensure(noted(), "  nothing notes the bar that waits")?;
     let back = run_until(Duration::from_secs(10), || model.bar().trial().is_none());
     wait_for_model(model)?;
     settle(&window)?;
@@ -2156,8 +2166,14 @@ fn check_bar_program_kept() -> Outcome {
             && all_text(&content).contains("The new bar is gone again. The new one wasn't kept."),
         "  the bar before isn't back without an answer",
     )?;
+    ensure(!noted(), "  the note stays after the bar before is back")?;
     set_up()?;
     banner_button(&window, "Keep")?.emit_clicked();
+    let kept = run_until(Duration::from_secs(5), || model.bar().trial().is_none());
+    ensure(
+        kept && !noted(),
+        "  a kept bar would be taken back at the next start",
+    )?;
     // Longer than it waited to be kept.
     run_until(Duration::from_secs(6), || false);
     wait_for_model(model)?;
@@ -2166,6 +2182,50 @@ fn check_bar_program_kept() -> Outcome {
             && model.bar().switched_back().is_none()
             && !model.asks_to_keep(),
         "  the bar wasn't kept",
+    )?;
+    window.destroy();
+    Ok(())
+}
+
+/// The app ended while a new bar waited to be kept: the next start brings the one before back, says
+/// so on the page and removes the note.
+fn check_bar_after_crash() -> Outcome {
+    use sway_things_core::bar::trial;
+    use sway_things_core::registry::bar as keys;
+    use sway_things_core::state::StoredBar;
+    let program = |id: &str| Value::Choice(id.to_owned());
+    let stored = "version = 1\n[bar]\nbackend = \"waybar\"\nheight = 40\n";
+    let (mut fixture, applier, status) = unstarted(SWAY, stored, USERS, true, None, None, None)?;
+    let before = StoredBar {
+        values: [(keys::BACKEND, program("swaybar"))].into(),
+        items: Some(String::new()),
+    };
+    let change = [
+        (keys::BACKEND, Some(program("waybar"))),
+        (keys::HEIGHT, Some(Value::Integer(40))),
+    ];
+    trial::begin(applier.state(), &before, &change, None).map_err(|error| error.to_string())?;
+    let note = applier.state().paths().bar_trial().to_owned();
+    fixture.model = Model::with_autosave(applier, status);
+    let model = &fixture.model;
+    let window = open(&fixture, Page::Bar)?;
+    let content = window
+        .content()
+        .ok_or_else(|| "  no content pane".to_owned())?;
+    let ended = run_until(Duration::from_secs(10), || !note.exists());
+    wait_for_model(model)?;
+    settle(&window)?;
+    ensure(
+        ended
+            && value(model, keys::BACKEND)? == Some(program("swaybar"))
+            && model.with_state(|state| state.get(keys::HEIGHT, None).is_none()) == Some(true),
+        "  the bar before isn't back",
+    )?;
+    ensure(
+        all_text(&content).contains(
+            "The bar from before is back. Sway Things ended before you kept the new one.",
+        ),
+        "  the page doesn't say why",
     )?;
     window.destroy();
     Ok(())

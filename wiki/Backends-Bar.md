@@ -219,6 +219,11 @@ its definition there.
   user made stay. `is_set_up` says whether there is a bar to go on with. The page applies it, or an imported bar
   (`Setup::of`), in one step with the program. That step can be taken back with Ctrl+Z, also after _Keep_, and the
   history keeps the bar that was replaced (`State::note_replaced_bar`).
+- **A new bar that waits to be kept** (`bar::trial`): `bar-trial.json` next to the history holds the bar before and the
+  new one. It is written and synced before anything of the new bar is. _Keep_ removes it first, and only then the banner
+  goes. A revert removes it once the bar before is saved. If the app ends meanwhile, its next start finds the note
+  (`trial::recover`) and brings back what the new bar changed, whatever part of it was written, and the card says so. If
+  the user changed one of those settings or the items since, by hand or from the command line, the bar stays as it is.
 - **Left and right** (`bar::vertical`): the definitions are made for one line, so `waybar::config` gives a bar at the
   left or right edge fitted ones (`fitted`), as the preview does: short formats get a line per word and `justify`, long
   ones `rotate` (90 at the left, 270 at the right) and a `max-length`, a group without an orientation or with
