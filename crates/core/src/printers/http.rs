@@ -23,6 +23,10 @@ use futures_lite::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt, future};
 const MAX_RESPONSE: usize = 4 * 1024 * 1024;
 /// How many interim answers (`100 Continue`) may come before the real one.
 const MAX_INTERIM: usize = 8;
+/// The size from which a request waits for CUPS's go-ahead before its body is sent. CUPS refuses a
+/// user it doesn't let change printers by the header alone and closes the connection: a body that
+/// doesn't fit in the buffers would then break in the middle, and the refusal could be lost.
+const WAITS_FROM: usize = 16 * 1024;
 
 /// CUPS's default domain socket, and where older systems have it.
 const SOCKETS: [&str; 2] = ["/run/cups/cups.sock", "/var/run/cups/cups.sock"];
@@ -145,11 +149,11 @@ async fn exchange(
     body: &[u8],
     authorization: Option<&str>,
 ) -> io::Result<Response> {
-    let request = request(path, body, authorization);
+    let head = head(path, body.len(), authorization);
     match endpoint.resolved() {
         Endpoint::Socket(socket) => {
             let stream = Async::<UnixStream>::connect(socket).await?;
-            send(stream, &request).await
+            send(stream, &head, body).await
         }
         Endpoint::Loopback(host, port) => {
             // Only ever the loopback address: CUPS on this machine.
@@ -163,51 +167,107 @@ async fn exchange(
                     Err(_) => Async::<TcpStream>::connect(v6).await?,
                 },
             };
-            send(stream, &request).await
+            send(stream, &head, body).await
         }
         // `resolved` never gives it.
         Endpoint::Default => Err(io::Error::from(io::ErrorKind::NotFound)),
     }
 }
 
-/// The bytes of the request.
-fn request(path: &str, body: &[u8], authorization: Option<&str>) -> Vec<u8> {
+/// Whether a request with a body of `length` bytes waits for the go-ahead.
+fn waits(length: usize) -> bool {
+    length >= WAITS_FROM
+}
+
+/// The header of a request with a body of `length` bytes.
+fn head(path: &str, length: usize, authorization: Option<&str>) -> Vec<u8> {
     let mut head = format!(
         "POST {path} HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/ipp\r\n\
-         Content-Length: {}\r\nConnection: close\r\nUser-Agent: Sway-Things\r\n",
-        body.len()
+         Content-Length: {length}\r\nConnection: close\r\nUser-Agent: Sway-Things\r\n"
     );
+    if waits(length) {
+        head.push_str("Expect: 100-continue\r\n");
+    }
     if let Some(authorization) = authorization {
         head.push_str("Authorization: ");
         head.push_str(authorization);
         head.push_str("\r\n");
     }
     head.push_str("\r\n");
-    let mut bytes = head.into_bytes();
-    bytes.extend_from_slice(body);
-    bytes
+    head.into_bytes()
 }
 
-/// Writes `request` to `stream` and reads the answer.
+/// Writes a request of `head` and `body` to `stream` and reads the answer.
+///
+/// CUPS may answer after the header and close the connection (a `401`). What is still written then
+/// fails, but the answer is there, and it counts.
 async fn send<S: AsyncRead + AsyncWrite + Unpin>(
     mut stream: S,
-    request: &[u8],
+    head: &[u8],
+    body: &[u8],
 ) -> io::Result<Response> {
-    stream.write_all(request).await?;
-    stream.flush().await?;
     let mut reader = Reader::default();
-    let mut chunk = vec![0u8; 16384];
+    let unsent = match write(&mut stream, &mut reader, head, body).await {
+        Ok(Some(response)) => return Ok(response),
+        Ok(None) => None,
+        Err(error) if is_closed(&error) => Some(error),
+        Err(error) => return Err(error),
+    };
     loop {
-        let n = stream.read(&mut chunk).await?;
-        if n == 0 {
-            return reader.finish()?.ok_or_else(|| {
-                io::Error::new(io::ErrorKind::UnexpectedEof, "CUPS closed the connection")
-            });
-        }
-        if let Some(response) = reader.feed(chunk.get(..n).unwrap_or_default())? {
-            return Ok(response);
+        match receive(&mut stream, &mut reader).await {
+            Ok(Some(response)) => return Ok(response),
+            Ok(None) => {}
+            // Without an answer, that the request couldn't be sent says more.
+            Err(error) => return Err(unsent.unwrap_or(error)),
         }
     }
+}
+
+/// Whether `error` says that the other side closed the connection.
+fn is_closed(error: &io::Error) -> bool {
+    matches!(
+        error.kind(),
+        io::ErrorKind::BrokenPipe | io::ErrorKind::ConnectionReset
+    )
+}
+
+/// Writes a request of `head` and `body` to `stream`: a small one at once, a large body only when
+/// CUPS asks for it. The answer, if CUPS gives it instead of asking.
+async fn write<S: AsyncRead + AsyncWrite + Unpin>(
+    stream: &mut S,
+    reader: &mut Reader,
+    head: &[u8],
+    body: &[u8],
+) -> io::Result<Option<Response>> {
+    if waits(body.len()) {
+        stream.write_all(head).await?;
+        stream.flush().await?;
+        while reader.interim == 0 {
+            if let Some(response) = receive(stream, reader).await? {
+                return Ok(Some(response));
+            }
+        }
+        stream.write_all(body).await?;
+    } else {
+        stream.write_all(&[head, body].concat()).await?;
+    }
+    stream.flush().await?;
+    Ok(None)
+}
+
+/// Gives `reader` what comes next from `stream`; the answer once it is complete.
+async fn receive<S: AsyncRead + Unpin>(
+    stream: &mut S,
+    reader: &mut Reader,
+) -> io::Result<Option<Response>> {
+    let mut chunk = vec![0u8; 16384];
+    let n = stream.read(&mut chunk).await?;
+    if n == 0 {
+        return reader.finish()?.map(Some).ok_or_else(|| {
+            io::Error::new(io::ErrorKind::UnexpectedEof, "CUPS closed the connection")
+        });
+    }
+    reader.feed(chunk.get(..n).unwrap_or_default())
 }
 
 fn invalid(message: &str) -> io::Error {
@@ -476,6 +536,9 @@ fn find(haystack: &[u8], needle: &[u8]) -> Option<usize> {
 
 #[cfg(test)]
 mod tests {
+    use std::pin::Pin;
+    use std::task::{Context, Poll};
+
     use super::*;
 
     #[test]
@@ -512,12 +575,171 @@ mod tests {
 
     #[test]
     fn a_request_has_the_ipp_headers() {
-        let bytes = request("/admin/", b"IPP", Some("PeerCred alice"));
+        let bytes = head("/admin/", 3, Some("PeerCred alice"));
         let text = String::from_utf8(bytes).unwrap();
         assert!(text.starts_with("POST /admin/ HTTP/1.1\r\nHost: localhost\r\n"));
         assert!(text.contains("Content-Type: application/ipp\r\nContent-Length: 3\r\n"));
         assert!(text.contains("Authorization: PeerCred alice\r\n"));
-        assert!(text.ends_with("\r\n\r\nIPP"));
+        assert!(!text.contains("Expect"));
+        assert!(text.ends_with("\r\n\r\n"));
+    }
+
+    /// Serves one connection on a socket of its own with `serve`, and posts `body` to it.
+    fn posted(
+        body: &[u8],
+        serve: impl FnOnce(UnixStream) + Send + 'static,
+    ) -> io::Result<Response> {
+        let dir = tempfile::tempdir().unwrap();
+        let socket = dir.path().join("cups.sock");
+        let listener = std::os::unix::net::UnixListener::bind(&socket).unwrap();
+        let server = std::thread::spawn(move || serve(listener.accept().unwrap().0));
+        let answer = async_io::block_on(post(
+            &Endpoint::Socket(socket),
+            "/admin/",
+            body,
+            None,
+            Duration::from_secs(10),
+        ));
+        server.join().unwrap();
+        answer
+    }
+
+    /// Reads the header of a request from `stream`.
+    fn read_head(stream: &mut UnixStream) -> String {
+        use std::io::Read;
+        let mut head = Vec::new();
+        while !head.ends_with(b"\r\n\r\n") {
+            let mut byte = [0];
+            stream.read_exact(&mut byte).unwrap();
+            head.extend(byte);
+        }
+        String::from_utf8(head).unwrap()
+    }
+
+    #[test]
+    fn a_refusal_of_a_large_request_is_read_before_its_body_is_sent() {
+        use std::io::Write;
+        let answer = posted(&vec![b'x'; 3 * 1024 * 1024], |mut stream| {
+            assert!(read_head(&mut stream).contains("Expect: 100-continue\r\n"));
+            stream
+                .write_all(b"HTTP/1.1 401 Unauthorized\r\nContent-Length: 0\r\n\r\n")
+                .unwrap();
+        });
+        assert_eq!(answer.unwrap().status, 401);
+    }
+
+    /// Answers that the user may not do it.
+    fn refuse(stream: &mut UnixStream) {
+        use std::io::Write;
+        stream
+            .write_all(b"HTTP/1.1 401 Unauthorized\r\nContent-Length: 0\r\n\r\n")
+            .unwrap();
+    }
+
+    #[test]
+    fn a_refusal_right_after_the_header_is_read_although_the_connection_closes() {
+        use std::io::{Read, Write};
+        // Often: whether the connection closes before everything is written is a race. One read
+        // takes the header, so the connection closes as soon as it can.
+        for _ in 0..2000 {
+            let answer = posted(b"a small body", |mut stream| {
+                assert_ne!(stream.read(&mut [0; 4096]).unwrap(), 0);
+                refuse(&mut stream);
+            });
+            assert_eq!(answer.unwrap().status, 401);
+        }
+        for _ in 0..30 {
+            let answer = posted(&vec![b'x'; 3 * 1024 * 1024], |mut stream| {
+                read_head(&mut stream);
+                stream.write_all(b"HTTP/1.1 100 Continue\r\n\r\n").unwrap();
+                // Takes the start of the body and then no more.
+                stream.read_exact(&mut [0; 1024]).unwrap();
+                refuse(&mut stream);
+            });
+            assert_eq!(answer.unwrap().status, 401);
+        }
+    }
+
+    /// A connection that takes `takes` bytes and then is closed, with `answer` to read.
+    struct Closing {
+        takes: usize,
+        answer: &'static [u8],
+    }
+
+    impl AsyncWrite for Closing {
+        fn poll_write(
+            mut self: Pin<&mut Self>,
+            _: &mut Context<'_>,
+            bytes: &[u8],
+        ) -> Poll<io::Result<usize>> {
+            let taken = bytes.len().min(self.takes);
+            self.takes -= taken;
+            Poll::Ready(if taken == 0 {
+                Err(io::ErrorKind::BrokenPipe.into())
+            } else {
+                Ok(taken)
+            })
+        }
+
+        fn poll_flush(self: Pin<&mut Self>, _: &mut Context<'_>) -> Poll<io::Result<()>> {
+            Poll::Ready(Ok(()))
+        }
+
+        fn poll_close(self: Pin<&mut Self>, _: &mut Context<'_>) -> Poll<io::Result<()>> {
+            Poll::Ready(Ok(()))
+        }
+    }
+
+    impl AsyncRead for Closing {
+        fn poll_read(
+            mut self: Pin<&mut Self>,
+            cx: &mut Context<'_>,
+            buffer: &mut [u8],
+        ) -> Poll<io::Result<usize>> {
+            Pin::new(&mut self.answer).poll_read(cx, buffer)
+        }
+    }
+
+    #[test]
+    fn what_a_closed_connection_answered_counts() {
+        let head = head("/admin/", 4, None);
+        let refusal = b"HTTP/1.1 401 Unauthorized\r\nContent-Length: 0\r\n\r\n";
+        for takes in [1, head.len(), head.len() + 2] {
+            let sent = |answer| async_io::block_on(send(Closing { takes, answer }, &head, b"body"));
+            assert_eq!(sent(refusal).unwrap().status, 401);
+            // Without a whole answer, the error is that of writing.
+            for answer in [&b""[..], &refusal[..20]] {
+                let error = sent(answer).unwrap_err();
+                assert_eq!(error.kind(), io::ErrorKind::BrokenPipe);
+            }
+        }
+    }
+
+    #[test]
+    fn a_body_that_cannot_be_sent_is_the_error_without_an_answer() {
+        use std::io::Write;
+        let answer = posted(&vec![b'x'; 3 * 1024 * 1024], |mut stream| {
+            read_head(&mut stream);
+            stream.write_all(b"HTTP/1.1 100 Continue\r\n\r\n").unwrap();
+        });
+        assert!(is_closed(&answer.unwrap_err()));
+    }
+
+    #[test]
+    fn a_large_body_follows_the_go_ahead() {
+        use std::io::{Read, Write};
+        let size = 3 * 1024 * 1024;
+        let answer = posted(&vec![b'x'; size], move |mut stream| {
+            read_head(&mut stream);
+            stream.write_all(b"HTTP/1.1 100 Continue\r\n\r\n").unwrap();
+            let mut body = vec![0; size];
+            stream.read_exact(&mut body).unwrap();
+            assert!(body.iter().all(|byte| *byte == b'x'));
+            stream
+                .write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok")
+                .unwrap();
+        });
+        assert_eq!(answer.unwrap().body, b"ok");
     }
 
     #[test]
