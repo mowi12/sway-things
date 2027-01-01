@@ -230,7 +230,9 @@ pub fn let_go_once_closed(window: &gtk::Window, last: impl Fn() + 'static) {
         glib::idle_add_local_once(move || {
             last();
             if let Some(window) = weak.upgrade() {
-                window.set_child(None::<&gtk::Widget>);
+                // It keeps what had the focus last, also without its content.
+                GtkWindowExt::set_focus(&window, gtk::Widget::NONE);
+                window.set_child(gtk::Widget::NONE);
             }
         });
     });
