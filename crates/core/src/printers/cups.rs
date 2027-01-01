@@ -18,8 +18,8 @@ use super::admin::{self, Bus};
 use super::http::{self, Endpoint, IPP_PORT, Loopback};
 use super::ipp::{Attribute, Message, Value, tag};
 use super::{
-    Error, Job, JobState, Level, Marker, NewPrinter, Printer, PrinterState, Reason, Snapshot,
-    clean, parse_colors, percent_decode, queue_name, test_page,
+    Error, Job, JobState, Level, Marker, NewPrinter, Options, Printer, PrinterState, Reason,
+    Snapshot, clean, options, parse_colors, percent_decode, queue_name, test_page,
 };
 use crate::i18n::{Text, tr};
 use crate::msg;
@@ -185,11 +185,7 @@ impl Cups {
     /// [`Error::Unavailable`] if CUPS can't be reached, else what it answered.
     pub async fn snapshot(&self) -> Result<Snapshot, Error> {
         let mut request = self.request(op::CUPS_GET_PRINTERS);
-        request.add(
-            tag::OPERATION,
-            "requested-attributes",
-            keywords(&PRINTER_ATTRIBUTES),
-        );
+        request.add(tag::OPERATION, "requested-attributes", printer_attributes());
         let mut printers: Vec<Printer> = match self.call("/", request, READ_TIMEOUT).await {
             Ok(response) => response
                 .groups(tag::PRINTER)
@@ -818,6 +814,15 @@ fn unreachable(endpoint: &Endpoint, error: &std::io::Error) -> Error {
     }
 }
 
+/// The names of the attributes of a printer that are read.
+fn printer_attributes() -> Vec<Value> {
+    [
+        keywords(&PRINTER_ATTRIBUTES),
+        keywords(&options::ATTRIBUTES),
+    ]
+    .concat()
+}
+
 /// The values of `names` as keywords.
 fn keywords(names: &[&str]) -> Vec<Value> {
     names
@@ -922,6 +927,12 @@ fn parse_printer(attributes: &[Attribute]) -> Option<Printer> {
             high: highs.get(i).copied().unwrap_or(100),
         })
         .collect();
+    let temporary = get("printer-is-temporary")
+        .and_then(Attribute::bool)
+        .unwrap_or(false);
+    let class = get("printer-type")
+        .and_then(Attribute::int)
+        .is_some_and(|kind| kind & CUPS_PRINTER_CLASS != 0);
     Some(Printer {
         info: text("printer-info"),
         location: text("printer-location"),
@@ -936,13 +947,14 @@ fn parse_printer(attributes: &[Attribute]) -> Option<Printer> {
         shared: get("printer-is-shared")
             .and_then(Attribute::bool)
             .unwrap_or(false),
-        temporary: get("printer-is-temporary")
-            .and_then(Attribute::bool)
-            .unwrap_or(false),
-        class: get("printer-type")
-            .and_then(Attribute::int)
-            .is_some_and(|kind| kind & CUPS_PRINTER_CLASS != 0),
+        temporary,
+        class,
         markers,
+        options: if temporary || class {
+            Options::default()
+        } else {
+            Options::from_attributes(attributes)
+        },
         name,
     })
 }

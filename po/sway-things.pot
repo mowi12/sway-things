@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2027-01-01 17:50+0100\n"
+"POT-Creation-Date: 2027-01-01 17:54+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -4736,6 +4736,90 @@ msgid ""
 "ipps://"
 msgstr ""
 
+#: crates/core/src/printers/options.rs crates/gui/src/widgets/printers/scan.rs
+msgid "Paper size"
+msgstr ""
+
+#: crates/core/src/printers/options.rs
+msgid "Two-sided"
+msgstr ""
+
+#: crates/core/src/printers/options.rs crates/core/src/registry/effects.rs
+#: crates/core/src/registry/wallpaper.rs
+#: crates/gui/src/widgets/printers/scan.rs
+msgid "Color"
+msgstr ""
+
+#: crates/core/src/printers/options.rs
+#, rust-format
+msgid "Envelope {name}"
+msgstr ""
+
+#: crates/core/src/printers/options.rs crates/core/src/region/locales.rs
+msgid "Letter"
+msgstr ""
+
+#: crates/core/src/printers/options.rs
+msgid "Legal"
+msgstr ""
+
+#: crates/core/src/printers/options.rs
+msgid "Tabloid"
+msgstr ""
+
+#: crates/core/src/printers/options.rs
+msgid "Executive"
+msgstr ""
+
+#: crates/core/src/printers/options.rs
+msgid "Statement"
+msgstr ""
+
+#: crates/core/src/printers/options.rs
+msgid "Postcard"
+msgstr ""
+
+#. TRANSLATORS: A paper size in inches, such as 4 × 6 in.
+#: crates/core/src/printers/options.rs
+#, rust-format
+msgid "{width} × {height} in"
+msgstr ""
+
+#: crates/core/src/printers/options.rs crates/core/src/region/locales.rs
+#, rust-format
+msgid "{width} × {height} mm"
+msgstr ""
+
+#. TRANSLATORS: Two-sided printing is off.
+#: crates/core/src/printers/options.rs crates/core/src/registry/behavior.rs
+#: crates/core/src/registry/input.rs crates/gui/src/widgets/bar/dialog.rs
+#: crates/gui/src/widgets/bluetooth/rows.rs
+#: crates/gui/src/widgets/brightness.rs
+#: crates/gui/src/widgets/displays/canvas/geometry.rs
+#: crates/gui/src/widgets/network/rows.rs crates/gui/src/widgets/values.rs
+#: crates/gui/src/widgets/xkb_options.rs
+msgid "Off"
+msgstr ""
+
+#. TRANSLATORS: Two-sided printing with pages that turn like those of a book.
+#: crates/core/src/printers/options.rs
+msgid "Long edge"
+msgstr ""
+
+#. TRANSLATORS: Two-sided printing with pages that turn like those of a wall calendar.
+#: crates/core/src/printers/options.rs
+msgid "Short edge"
+msgstr ""
+
+#: crates/core/src/printers/options.rs
+msgid "Grayscale"
+msgstr ""
+
+#: crates/core/src/printers/options.rs
+#, rust-format
+msgid "{paper}, borderless"
+msgstr ""
+
 #: crates/core/src/printers/ppd.rs
 msgid "The printer has no usable driver file"
 msgstr ""
@@ -4818,15 +4902,6 @@ msgstr ""
 
 #: crates/core/src/region/locales.rs
 msgid "Metric (centimeters, kilograms)"
-msgstr ""
-
-#: crates/core/src/region/locales.rs
-msgid "Letter"
-msgstr ""
-
-#: crates/core/src/region/locales.rs
-#, rust-format
-msgid "{width} × {height} mm"
 msgstr ""
 
 #: crates/core/src/region/mod.rs
@@ -6306,16 +6381,6 @@ msgstr ""
 msgid "One above the other"
 msgstr ""
 
-#: crates/core/src/registry/behavior.rs crates/core/src/registry/input.rs
-#: crates/gui/src/widgets/bar/dialog.rs
-#: crates/gui/src/widgets/bluetooth/rows.rs
-#: crates/gui/src/widgets/brightness.rs
-#: crates/gui/src/widgets/displays/canvas/geometry.rs
-#: crates/gui/src/widgets/network/rows.rs crates/gui/src/widgets/values.rs
-#: crates/gui/src/widgets/xkb_options.rs
-msgid "Off"
-msgstr ""
-
 #: crates/core/src/registry/behavior.rs
 #: crates/core/src/sway_config/bindings/keys.rs
 #: crates/gui/src/widgets/layout_picture.rs
@@ -7385,11 +7450,6 @@ msgstr ""
 
 #: crates/core/src/registry/effects.rs
 msgid "depth"
-msgstr ""
-
-#: crates/core/src/registry/effects.rs crates/core/src/registry/wallpaper.rs
-#: crates/gui/src/widgets/printers/scan.rs
-msgid "Color"
 msgstr ""
 
 #: crates/core/src/registry/effects.rs
@@ -18629,10 +18689,6 @@ msgstr ""
 
 #: crates/gui/src/widgets/printers/scan.rs
 msgid "Resolution"
-msgstr ""
-
-#: crates/gui/src/widgets/printers/scan.rs
-msgid "Paper size"
 msgstr ""
 
 #: crates/gui/src/widgets/printers/scan.rs

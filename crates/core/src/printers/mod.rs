@@ -23,6 +23,7 @@ mod cups;
 mod discovery;
 mod http;
 pub mod ipp;
+mod options;
 pub mod ppd;
 #[cfg(any(test, feature = "test-support"))]
 pub mod stand_in;
@@ -42,6 +43,7 @@ pub use admin::Bus;
 pub use cups::Cups;
 pub use discovery::{Discovered, Discovery, Found};
 pub use http::{Endpoint, Loopback};
+pub use options::{Offer, OptionKind, Options, OwnOptions, labels};
 pub use watch::Watch;
 
 /// What CUPS reports: the print queues, the jobs that aren't done, and the default printer.
@@ -332,6 +334,9 @@ pub struct Printer {
     pub class: bool,
     /// Its supplies.
     pub markers: Vec<Marker>,
+    /// What it offers for the options with a default, and the defaults. None for a class, and
+    /// for a temporary queue, which CUPS keeps no defaults for.
+    pub options: Options,
 }
 
 impl Printer {
@@ -747,6 +752,7 @@ mod tests {
             temporary: false,
             class: false,
             markers: Vec::new(),
+            options: Options::default(),
         }
     }
 
