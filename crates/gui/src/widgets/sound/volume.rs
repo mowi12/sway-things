@@ -84,6 +84,7 @@ impl VolumeControl {
         slider.set_width_request(140);
         slider.set_valign(gtk::Align::Center);
         slider.scale().set_increments(5.0, 10.0);
+        slider.scroll_always();
         slider.set_name_for_readers(name);
         let line = gtk::Box::new(gtk::Orientation::Horizontal, 6);
         line.set_hexpand(true);

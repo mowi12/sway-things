@@ -40,7 +40,7 @@ with what the app reads.
 | `doctor [--fix [--overwrite]] [--json]` | why settings might not take effect, section by section ([Doctor](#doctor)); `--fix` writes the generated files that are missing or out of date, with `--overwrite` also those changed outside. |
 | `hook <gsettings\|displays\|workspaces\|mirror\|new-display\|lid\|wallpaper\|waybar\|clipboard\|night-light\|idle\|timezone\|launch\|autostart>` | the glue that generated config runs at login, on reload and on hotplug, so nothing has to keep running ([No daemon](#no-daemon-the-cli-as-a-hook)). |
 | `screenshot region\|window\|display\|all` | takes a screenshot as Screenshots & Clipboard says ([Backends](Backends-Session-Tools.md#screenshots-clipboard-and-recording)); the screenshot keys run it. |
-| `record [region\|display]` | stops the recording Sway Things started, or starts one; without an argument, what the page says. The recording key runs it. |
+| `record [region\|display]` | stops the recording Sway Things started, or starts one; without an argument, what the page says. The recording key runs it. `--stop` only stops one. |
 | `clipboard pick\|clear` | shows the clipboard history in the launcher and copies the entry picked again, or empties the history. |
 | `brightness get\|set <N>%\|up\|down [--device <name>]` | prints the brightness of the screen's backlight in percent (`auto` for a keyboard light in its automatic mode, where `up` and `down` fail), or sets it through logind, in steps of 5 % for `up` and `down`; never below 1 % for a backlight. `--device` names a backlight or keyboard light by its sysfs name. It reads neither the settings nor sway ([Brightness](Backends-Session-Tools.md#brightness-and-night-light)). |
 | `power-profile get\|set <power-saver\|balanced\|performance>` | prints the active power profile of power-profiles-daemon (and why performance is reduced, on stderr), or switches to one the computer offers; a profile it doesn't offer is a usage error. It reads neither the settings nor sway ([Power](Backends-Services.md#power)). |
@@ -51,8 +51,8 @@ with what the app reads.
   take the flag and print as before.
 - **Values** are typed as `Kind::parse` reads them and `Value`'s `Display` writes them: `true`/`false`, a number, a
   choice's id, `#rrggbb` or `#rrggbbaa`, any text, and a list as its items separated by commas (`us,de`, like
-  `xkb_layout`; empty items at the end are dropped, those before others stay: `,nodeadkeys`). An empty text is an empty
-  list. A value may start with `-`.
+  `xkb_layout`; empty items at the end are dropped, those before others stay: `,nodeadkeys`). A list with a comma in an
+  item is printed, and can be typed, as a JSON array. An empty text is an empty list. A value may start with `-`.
 - **`--json`** gives an object per setting: `key`, `device`, `value` (a boolean, a number, a list of strings, or a
   string), `source` (`kind`: `shared`, `host`, `config` or `default`, with `file`, `line` and `for_type` where they
   apply), `line` (the sway line), `overridden_by` (`file`, `line`), `unsupported` and `missing` (the programs it needs

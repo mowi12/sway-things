@@ -137,9 +137,10 @@
   clashes of its `RowKind::Feature` row in `Model::bindings`. Below the switches: the missing programs and their
   packages (`capture::tools`), the launcher, recorder and editor in use; below a file name, the next name (every second
   while on screen); below the history, the password note, the user's own history (`clipboard::own_history`, or a foreign
-  watcher) and _Clear History…_ after a question; below the recording switch, while `record::running` finds a recording
-  (looked for every two seconds while on screen), _Stop_, which runs `sway-things record`. The history's watcher follows
-  its switch and size through the model's `Op::AfterChange`. Its footer names `50-bindings.conf` and `80-hooks.conf`.
+  watcher) and _Clear History…_ after a question, with whether it worked below it; below the recording switch, while
+  `record::running` finds a recording (looked for every two seconds while on screen), _Stop_, which runs
+  `sway-things record --stop` and says below itself why that failed. The history's watcher follows its switch and size
+  through the model's `Op::AfterChange`. Its footer names `50-bindings.conf` and `80-hooks.conf`.
 - **Brightness & Night Light page** (`crates/gui/src/widgets/brightness.rs`, `night_light.rs`): `PageView` starts the
   page with a "Brightness" section (`brightness::panel`), then the night light's rows from the registry with its parts
   through `page_view/parts.rs`. The panel builds a row for the screen's backlight and one for the keyboard light from
@@ -211,45 +212,49 @@
   `app.wifi_search`, `app.sound_above_100`) and puts its _Advanced…_ button, which starts the specialist tool, in the
   page header. Each page follows the service's change stream on the main loop (`glib::spawn_future_local`, holding the
   page by a `WeakRef`), reads a new snapshot at most every 200 ms (Sound 100 ms, `live::follow_changes`) and updates its
-  rows in place; the tasks end in `dispose`. Power & Battery (`power/`) is built the same way around
-  `power::PowerProfiles` and `power::Upower` (100 ms, no _Advanced…_ button): a battery's rows are kept by its UPower
-  object and updated in place, so a switch keeps its focus. Lock Screen (`LockScreenPage`, in `power/` too) has rows
-  from the registry instead, like Region & Time: the Lock and Turn Off section (`power/idle.rs`) builds a `SettingRow`
-  per idle setting, which `build_page` hands to the view for search, the indicators and the page's reset; below the
-  switch, notes like the night light's say whether swayidle runs, why not, or that the user's config starts one, and
-  lock the rows meanwhile. The Style section (`power/lock_screen.rs`) does the same for the look and shows the custom
-  rows only while _Custom_ is chosen; its preview (`power/preview.rs`) is a `gtk::DrawingArea` that draws the core's
-  `lock_screen::Look` with cairo (the picture read off the main loop at a third of a screen's width, swaylock-effects'
-  blur as a small copy drawn large, the blurred screen's with `lock_screen::blurred`, kept until the picture or the
-  strength changes), and _Lock Now to Try_ runs `lock_screen::lock_with` on the look of the model. Bluetooth follows
-  UPower's changes too and, while the snapshot says `ChargeSource::Kernel` (no UPower, and a paired device connected or
-  a device's battery among the kernel's power supplies, which report nothing), reads a snapshot every 30 s;
-  `bluetooth/rows.rs` turns a battery into the row's text and icon. The sections, rows and hints are the shared ones of
-  `widgets/list.rs` (the messages of every page are `widgets/message.rs`, every command or line to copy a
-  `widgets::CopyBlock`), the forget dialog is `live::confirm_forget`, and `window::live_view` puts each page under its
-  title with its _Advanced…_ button. Bluetooth and Network search only while the page is on screen and the radio is on,
-  or after _Search_ with the preference set to manual. Their dialogs (`dialogs.rs`) take the pairing agent's and the
-  secret agent's questions (Wi-Fi passwords, a VPN plugin's fields, the steps of an OpenConnect sign-in), renaming,
-  passwords, hidden networks and forgetting. Device, network and app names are untrusted and only ever set as plain
-  label text. The tests run the pages against the stand-ins of `bluetooth::stand_in`, `network::stand_in` and
-  `sound::stand_in`.
+  rows in place; the tasks end in `dispose`. What such a page shares is in `widgets/live.rs`, and a new one starts from
+  it: `on_screen` and `follow_screen` say whether the user sees the page (a window on a hidden workspace is suspended,
+  but still mapped) for every timer, search and stream that only runs then, `Reader` lets one read run at a time and
+  reads once more if asked meanwhile, and `Works` knows what runs on which row and whether it was canceled, a mark that
+  ends with the work. Power & Battery (`power/`) is built the same way around `power::PowerProfiles` and `power::Upower`
+  (100 ms, no _Advanced…_ button): a battery's rows are kept by its UPower object and updated in place, so a switch
+  keeps its focus. Lock Screen (`LockScreenPage`, in `power/` too) has rows from the registry instead, like Region &
+  Time: the Lock and Turn Off section (`power/idle.rs`) builds a `SettingRow` per idle setting, which `build_page` hands
+  to the view for search, the indicators and the page's reset; below the switch, notes like the night light's say
+  whether swayidle runs, why not, or that the user's config starts one, and lock the rows meanwhile. The Style section
+  (`power/lock_screen.rs`) does the same for the look and shows the custom rows only while _Custom_ is chosen; its
+  preview (`power/preview.rs`) is a `gtk::DrawingArea` that draws the core's `lock_screen::Look` with cairo (the picture
+  read off the main loop at a third of a screen's width, swaylock-effects' blur as a small copy drawn large, the blurred
+  screen's with `lock_screen::blurred`, kept until the picture or the strength changes), and _Lock Now to Try_ runs
+  `lock_screen::lock_with` on the look of the model. Bluetooth follows UPower's changes too and, while the snapshot says
+  `ChargeSource::Kernel` (no UPower, and a paired device connected or a device's battery among the kernel's power
+  supplies, which report nothing), reads a snapshot every 30 s; `bluetooth/rows.rs` turns a battery into the row's text
+  and icon. The sections, rows and hints are the shared ones of `widgets/list.rs` (the messages of every page are
+  `widgets/message.rs`, every command or line to copy a `widgets::CopyBlock`), the forget dialog is
+  `live::confirm_forget`, a dialog that answers with a value is `widgets::dialog::Dialog` (Escape in any window of its
+  own is `dialog::on_escape`), and `window::live_view` puts each page under its title with its _Advanced…_ button.
+  Bluetooth and Network search only while the page is on screen and the radio is on, or after _Search_ with the
+  preference set to manual. Their dialogs (`dialogs.rs`) take the pairing agent's and the secret agent's questions
+  (Wi-Fi passwords, a VPN plugin's fields, the steps of an OpenConnect sign-in), renaming, passwords, hidden networks
+  and forgetting. Device, network and app names are untrusted and only ever set as plain label text. The tests run the
+  pages against the stand-ins of `bluetooth::stand_in`, `network::stand_in` and `sound::stand_in`.
 - **Printers page** (`crates/gui/src/widgets/printers/`; its rows in `rows.rs`, what they do in `actions.rs`, the
   dialogs for adding a printer, its details and removing it in `dialogs.rs`, the ink and toner bars in `supplies.rs`):
   live like the pages above, but CUPS has no change stream to follow, so it reads a snapshot every 2 s while it is on
-  screen and its window isn't suspended, at once when it comes on screen, and after each action
-  ([Backends](Backends.md)). `window::live_view` puts it under its title with its _Advanced…_ button
-  (system-config-printer, else CUPS's web interface), and its sections, rows and hints are those of `widgets/list.rs`.
-  Printer names, models, locations, job titles and owners are only ever set as plain label text. The tests run it
-  against the stand-ins of `printers::stand_in`.
+  screen (`live::on_screen`), at once when it comes on screen, and after each action ([Backends](Backends.md)).
+  `window::live_view` puts it under its title with its _Advanced…_ button (system-config-printer, else CUPS's web
+  interface), and its sections, rows and hints are those of `widgets/list.rs`. Printer names, models, locations, job
+  titles and owners are only ever set as plain label text. The tests run it against the stand-ins of
+  `printers::stand_in`.
 - **Notifications page** (`crates/gui/src/widgets/notifications.rs`): the Do Not Disturb section's panel (the switch,
   the daemon that runs and what started it, _Send Test Notification_ and the notes with what to do) and the checklist
   (`Checklist`) below the row of swaync's widgets. `notification_panel.rs` has the picture of swaync's panel
   (`SmallDesktop`, from the core's `notifications::look`) and the divided `Checklist` that stores both lists of buttons;
   the row of those that fold out isn't shown, and links to it lead to the list. The section's panel reads the daemon
   through `Model::daemon_bus` on each change it reports (`live::follow_changes`), every three seconds while on screen
-  (mapped, in a window that isn't suspended on a hidden workspace) and after every change of the settings, one read at a
-  time (asked during one, it reads once more after it), and tells the page which daemon it is about, so only that
-  daemon's sections show ([Notifications](Backends-Session-Tools.md#notifications)).
+  (`live::on_screen`) and after every change of the settings, one read at a time (`live::Reader`), and tells the page
+  which daemon it is about, so only that daemon's sections show
+  ([Notifications](Backends-Session-Tools.md#notifications)).
 - **Bar page** (`crates/gui/src/widgets/bar/`): its parts share a `Ctx` while the page is built (the model and the steps
   Ctrl+Z takes back, each the values of the settings it changed before). What the page reads of files is the model's bar
   part (`Model::bar`, a `BarController` in `crates/gui/src/model/bar.rs`): the module definitions in `bar.jsonc`, the

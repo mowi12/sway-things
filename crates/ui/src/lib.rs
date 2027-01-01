@@ -129,6 +129,7 @@ pub mod turn;
 mod unfold;
 pub mod wait;
 mod wait_button;
+mod wheel;
 
 pub use announce::announce;
 pub use appear::{appear, fades_in, open_inward};

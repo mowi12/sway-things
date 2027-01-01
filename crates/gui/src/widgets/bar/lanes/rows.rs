@@ -15,7 +15,7 @@ use super::edit::rename;
 use super::folding::GroupFold;
 use super::menus::{add_keys, group_menu, item_menu, member_menu, popover};
 use super::{Kind, Lane, lane_name};
-use crate::i18n::{Msg, msg, msg_plural, ntrf, tr, trf};
+use crate::i18n::{Msg, MsgPlural, msg, msg_plural, ntrf, tr, trf};
 use crate::widgets::bar::preview::{group_title, item_missing, item_sample, item_title, spoken};
 use crate::widgets::bar::{Ctx, dialog};
 use crate::widgets::{RowLayout, message};
@@ -32,7 +32,10 @@ const ROW_NAME: Msg = msg!("{item}, {position} of {count} in {lane}");
 /// A member row's accessible name.
 const MEMBER_NAME: Msg = msg!("{item}, in group {group}, {position} of {count}");
 /// A group's accessible name.
-const GROUP_NAME: Msg = msg!("Group {group} with {count} items, {position} of {total} in {lane}");
+const GROUP_NAME: MsgPlural = msg_plural!(
+    "Group {group} with {count} item, {position} of {total} in {lane}",
+    "Group {group} with {count} items, {position} of {total} in {lane}"
+);
 /// The badge of a drawer's first member.
 const ALWAYS: Msg = msg!("Always shown");
 /// The badge of a drawer's other members.
@@ -399,8 +402,9 @@ impl Lane {
         row.set_child(Some(&card));
         row.set_cursor_from_name(Some("grab"));
         row.update_property(&[
-            gtk::accessible::Property::Label(&trf(
+            gtk::accessible::Property::Label(&ntrf(
                 GROUP_NAME,
+                members.len(),
                 &[
                     ("group", &title),
                     ("count", &members.len()),

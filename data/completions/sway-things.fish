@@ -282,6 +282,7 @@ complete -c sway-things -n "__fish_sway_things_using_subcommand screenshot" -s h
 complete -c sway-things -n "__fish_sway_things_using_subcommand record" -l color -d 'Controls when to use color' -r -f -a "auto\t''
 always\t''
 never\t''"
+complete -c sway-things -n "__fish_sway_things_using_subcommand record" -l stop -d 'Only stop the recording that runs; without one, do nothing'
 complete -c sway-things -n "__fish_sway_things_using_subcommand record" -s h -l help -d 'Print help (see more with \'--help\')'
 complete -c sway-things -n "__fish_sway_things_using_subcommand clipboard; and not __fish_seen_subcommand_from pick clear help" -l color -d 'Controls when to use color' -r -f -a "auto\t''
 always\t''

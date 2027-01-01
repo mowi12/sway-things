@@ -28,6 +28,7 @@ use crate::i18n::{msg, tr};
 use crate::model::Model;
 use crate::widgets::SettingRow;
 use crate::widgets::list::{heading, list_row, section};
+use crate::widgets::live::on_screen;
 use crate::widgets::message;
 use crate::widgets::missing;
 use crate::widgets::shortcuts::ActionRow;
@@ -162,7 +163,7 @@ impl LockScreenSection {
             let Some(inner) = weak.upgrade() else {
                 return glib::ControlFlow::Break;
             };
-            if inner.rows.first().is_some_and(|(item, _)| item.is_mapped())
+            if inner.rows.first().is_some_and(|(item, _)| on_screen(item))
                 && let Some(model) = inner.model.upgrade()
             {
                 model.look_for_helpers();

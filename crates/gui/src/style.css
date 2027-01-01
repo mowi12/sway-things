@@ -810,15 +810,6 @@ st-page row.st-drop-combine {
   background-color: var(--st-selected);
 }
 
-/* The note with Undo after a removal or a preset */
-.st-toast {
-  margin-top: 8px;
-  padding: 8px 8px 8px 14px;
-  border-radius: var(--st-card-radius);
-  background-color: var(--st-overlay);
-  box-shadow: 0 0 0 1px var(--st-edge);
-}
-
 .st-bar-menu {
   padding: 4px;
 }

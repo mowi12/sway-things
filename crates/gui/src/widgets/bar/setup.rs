@@ -482,12 +482,11 @@ fn set_up(ctx: &Ctx, program: Program, setup: Option<Setup>) {
         change.modules = Some(setup.modules);
     }
     let replaces = program == Program::Waybar && replaces_own(ctx);
-    let taken = !ctx.list(keys::TAKE_OVER).is_empty();
     if replaces {
         change
             .values
             .push((keys::TAKE_OVER, Some(Value::List(bar.takeable()))));
-    } else if program != Program::Waybar && taken {
+    } else if program != Program::Waybar && !ctx.list(keys::TAKE_OVER).is_empty() {
         // Theirs shows again.
         change.values.push((keys::TAKE_OVER, None));
     }
@@ -504,13 +503,12 @@ fn set_up(ctx: &Ctx, program: Program, setup: Option<Setup>) {
             .flatten(),
     };
     if replaces {
+        // The page remembers what was before once the new one is kept.
         bar.try_out(change, before);
-        return;
-    }
-    if !taken || program == Program::Waybar {
+    } else {
         ctx.remember_with(before.values, before.modules);
+        bar.apply(change);
     }
-    bar.apply(change);
 }
 
 /// What setting up `program` with `start` does with the bars there are, in words.

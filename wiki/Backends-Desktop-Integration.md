@@ -192,7 +192,8 @@ This is the one network access of Sway Things ([rule 7](../CONTRIBUTING.md#engin
   order (`$XDG_CONFIG_HOME`, `$XDG_CONFIG_DIRS`, then `applications/` of the data directories; in each the
   `<desktop>-mimeapps.list` of every desktop of `XDG_CURRENT_DESKTOP`, lowercase, then `mimeapps.list`), the first
   installed ID of `[Default Applications]` winning; without one, the first installed app of `[Added Associations]`, else
-  the first that opens the type. A row says whether Sway Things' list wins, and which list does instead.
+  the first that opens the type, in both cases not one in `[Removed Associations]`. A row says whether Sway Things' list
+  wins, and which list does instead.
 - **Autostart entries** (`autostart`, setting `autostart.entries`): `exec <command line>` or `app <desktop file ID>`,
   switched off with `#` and a space in front. `70-autostart.conf` has an `exec` line for each one switched on, the
   command line as one quoted argument (`SwayCmd::exec`): sway defers `exec` while it reads the config and runs the line

@@ -48,32 +48,34 @@ sees when the device starts to charge or is full.
 The network needs none either: NetworkManager owns the connections and their passwords. `crates/core/src/network/` has a
 `NetworkManager` handle on the system bus: `GetManagedObjects` on `/org/freedesktop` and `GetSettings` of each saved
 connection give a snapshot of the devices (with their IP configuration), access points, saved and active connections;
-Wi-Fi networks are the access points of one SSID merged, sorted by signal level (the four bars) so small changes don't
-reorder them. The actions are D-Bus calls: `WirelessEnabled` and `Enable` (polkit), `RequestScan`, `ActivateConnection`
-(a saved connection, the best one for a device with "/", a VPN), `AddAndActivateConnection` for a new or hidden network,
-`Disconnect`, `DeactivateConnection` and `Delete`, and `AddConnection` of the settings object for a new WireGuard,
-OpenConnect or OpenVPN connection. The page asks for a scan every 15 s while it is on screen and Wi-Fi is on, or with
-`app.wifi_search = "manual"` for one after _Search_, which waits until the device's `LastScan` moves on (at most 15 s).
-A new connection is built as `nmcli device wifi connect` builds it: no `connection.permissions` (every user), the
-password with `psk-flags` 0 (kept by NetworkManager), `key-mgmt` from the access point's flags (`wpa-psk`, `sae`,
-`owe`). An 802.1X network (`network::enterprise`) gets a connection only for the user of the session
-(`connection.permissions` `user:<name>:`, the name from the passwd entry), as GNOME Settings makes it, with `key-mgmt`
-`wpa-eap` and the `802-1x` setting: the method (`peap`, `ttls` with `phase2-auth` `mschapv2` or `pap`, `tls` with
-`client-cert`, `private-key` and its password), the secrets with flags 0, files as `file://` paths that NetworkManager
-reads where they are, and the server check: `system-ca-certs` with a required `domain-suffix-match` (the system's CAs
-alone would accept any server with a public certificate), a `ca-cert` file with an optional domain, or none. A WireGuard
-connection (`network::wireguard`) is built as `nmcli connection import type wireguard` builds it: the keys with flags 0,
-an IP family without an address `disabled`, the DNS servers with the search domain `~` unless the file has search
-domains, plus `autoconnect` off and an interface name of its own (`wg-` and the name, cut to 15 bytes, numbered when
-taken by a device or another connection). Its `.conf` file is read by our own parser, as nmcli's importer refuses any
-file whose name isn't an interface name and saves without a preview: unknown keys and the `wg-quick` ones (`PreUp`,
-`PostUp`, `Table`, `SaveConfig`, `FwMark`) are listed and left out, never run. A new private key comes from the OS's
-random bytes (`getrandom`), clamped as `wg genkey` does, its public key from X25519 (`x25519-dalek`). OpenConnect and
-OpenVPN connections (`network::new_vpn`) are saved for every user with `autoconnect` off and only the `vpn` data needed
-to reach the server: OpenConnect's `gateway` and `protocol`, with the flags 2 for `cookie`, `gateway`, `gwcert` and
-`resolve` as the plugin's editor writes them; OpenVPN's `remote`, `connection-type` (`password`, `tls`, `password-tls`),
-`ca`, and `username` or `cert` and `key`, with `password-flags` and `cert-pass-flags` 2, so passwords are asked when the
-VPN connects. `has_vpn_plugin` looks for the plugin's `.name` file as the agent does. Any other VPN file goes to
+Wi-Fi networks are the access points of one SSID that are joined the same way (`Joining`: freely, with a key, a password
+or a sign-in) merged, so an open network never stands in for one of the same name with a password, sorted by signal
+level (the four bars) so small changes don't reorder them. The actions are D-Bus calls: `WirelessEnabled` and `Enable`
+(polkit), `RequestScan`, `ActivateConnection` (a saved connection, the best one for a device with "/", a VPN),
+`AddAndActivateConnection` for a new or hidden network, `Disconnect`, `DeactivateConnection` and `Delete`, and
+`AddConnection` of the settings object for a new WireGuard, OpenConnect or OpenVPN connection. The page asks for a scan
+every 15 s while it is on screen and Wi-Fi is on, or with `app.wifi_search = "manual"` for one after _Search_, which
+waits until the device's `LastScan` moves on (at most 15 s). A new connection is built as `nmcli device wifi connect`
+builds it: no `connection.permissions` (every user), the password with `psk-flags` 0 (kept by NetworkManager),
+`key-mgmt` from the access point's flags (`wpa-psk`, `sae`, `owe`). An 802.1X network (`network::enterprise`) gets a
+connection only for the user of the session (`connection.permissions` `user:<name>:`, the name from the passwd entry),
+as GNOME Settings makes it, with `key-mgmt` `wpa-eap` and the `802-1x` setting: the method (`peap`, `ttls` with
+`phase2-auth` `mschapv2` or `pap`, `tls` with `client-cert`, `private-key` and its password), the secrets with flags 0,
+files as `file://` paths that NetworkManager reads where they are, and the server check: `system-ca-certs` with a
+required `domain-suffix-match` (the system's CAs alone would accept any server with a public certificate), a `ca-cert`
+file with an optional domain, or none. A WireGuard connection (`network::wireguard`) is built as
+`nmcli connection import type wireguard` builds it: the keys with flags 0, an IP family without an address `disabled`,
+the DNS servers with the search domain `~` unless the file has search domains, plus `autoconnect` off and an interface
+name of its own (`wg-` and the name, cut to 15 bytes, numbered when taken by a device or another connection). Its
+`.conf` file is read by our own parser, as nmcli's importer refuses any file whose name isn't an interface name and
+saves without a preview: unknown keys and the `wg-quick` ones (`PreUp`, `PostUp`, `Table`, `SaveConfig`, `FwMark`) are
+listed and left out, never run. A new private key comes from the OS's random bytes (`getrandom`), clamped as `wg genkey`
+does, its public key from X25519 (`x25519-dalek`). OpenConnect and OpenVPN connections (`network::new_vpn`) are saved
+for every user with `autoconnect` off and only the `vpn` data needed to reach the server: OpenConnect's `gateway` and
+`protocol`, with the flags 2 for `cookie`, `gateway`, `gwcert` and `resolve` as the plugin's editor writes them;
+OpenVPN's `remote`, `connection-type` (`password`, `tls`, `password-tls`), `ca`, and `username` or `cert` and `key`,
+with `password-flags` and `cert-pass-flags` 2, so passwords are asked when the VPN connects. `has_vpn_plugin` looks for
+the plugin's `.name` file as the agent does. Any other VPN file goes to
 `nmcli connection import type <type> file <path>` (an argument array; nmcli found in `/usr/bin`, `/bin`,
 `/usr/local/bin`), whose error is shown as plain text; `new_vpn::file_kind` tells the type from the file: an
 `[Interface]` section is WireGuard's (read by our parser), `.pcf` or a `[main]` section vpnc's, `.ovpn` or OpenVPN's
@@ -98,27 +100,28 @@ for in a dialog of its own. `CancelGetSecrets` ends a running dialog. OpenConnec
 which fails for some servers: the agent signs in itself (`network::openconnect`), as nmcli does. It runs
 `openconnect --authenticate` (found in `/usr/sbin`, `/sbin`, `/usr/local/sbin`, then the `bin` directories) in the
 C.UTF-8 locale with the profile's settings as `--option=value` (`protocol`, `useragent`, `reported_os`, certificates,
-proxy, token mode) and the server after `--`, plus `--external-browser=xdg-open` for web sign-ins. openconnect asks one
-field at a time on stderr, a prompt without a line break (ending in a colon, or followed by half a second of silence)
-and a line read from stdin; its progress lines are recognized by their beginnings, and the other lines are the server's
-message for the next prompt. A field is secret unless its label names a user, account or group; `LABEL [a|b]:` is a
-choice. Each prompt is a step of a `SignIn`, which the page shows in one dialog; an answer has its line breaks taken
-out. The `COOKIE`, `CONNECT_URL` (else `HOST`), `FINGERPRINT` and `RESOLVE` it prints become the `cookie`, `gateway`,
-`gwcert` and `resolve` secrets. A prompt to accept a certificate that failed verification ends the sign-in. Why it
-failed (no openconnect, the certificate, the server's last message) is noted for `connect_vpn`. Before it connects an
-OpenConnect VPN, `connect_vpn` gives a profile without them the flags 2 (not saved) for `cookie`, `gateway`, `gwcert`
-and `resolve`, as the plugin's editor does (`Update`, with the secrets NetworkManager keeps): NetworkManager drops
-secrets from an agent for keys it takes to be stored, which a profile made with `nmcli connection add` would lead to.
-Nothing is stored by Sway Things: the secrets go back to NetworkManager, which keeps them as their flags say; those left
-to an agent are asked for again (no keyring). A sign-in can be remembered field by field (`network::remember`). A field
-may be remembered if it isn't secret (a user name, a group) or is the first secret one (the password, also when asked
-again); a later secret one, such as a one-time code, changes each time (`VpnPrompt::may_keep`, `SignInStep::Ask`'s
-`may_keep`). `VpnPrompt::keep` and `SignIn::keep` turn the user's choice per field into a `Keep`: the answers to
-remember and the remembered ones to forget. Once the VPN is up, `remember_sign_in` applies it through `Update`, with the
-secrets NetworkManager keeps; while it keeps none, `GetSecrets` says no agent had them (`AgentManager.NoSecrets`), which
-counts as none, and any other error stops it, so kept secrets are never lost. Answers are kept in the connection's VPN
-secrets with flags 0: a plugin's under their own keys, so the plugin asks only for what is missing, and our OpenConnect
-answers as `form:sway-things:<prompt>`, which NetworkManager-openconnect accepts without a word, as it does GNOME's
+proxy, token mode), its passwords and the token's secret in a file for `--config` that only the user can read, and the
+server after `--`, plus `--external-browser=xdg-open` for web sign-ins. openconnect asks one field at a time on stderr,
+a prompt without a line break (ending in a colon, or followed by half a second of silence) and a line read from stdin;
+its progress lines are recognized by their beginnings, and the other lines are the server's message for the next prompt.
+A field is secret unless its label names a user, account or group; `LABEL [a|b]:` is a choice. Each prompt is a step of
+a `SignIn`, which the page shows in one dialog; an answer has its line breaks taken out. The `COOKIE`, `CONNECT_URL`
+(else `HOST`), `FINGERPRINT` and `RESOLVE` it prints become the `cookie`, `gateway`, `gwcert` and `resolve` secrets. A
+prompt to accept a certificate that failed verification ends the sign-in. Why it failed (no openconnect, the
+certificate, the server's last message) is noted for `connect_vpn`. Before it connects an OpenConnect VPN, `connect_vpn`
+gives a profile without them the flags 2 (not saved) for `cookie`, `gateway`, `gwcert` and `resolve`, as the plugin's
+editor does (`Update`, with the secrets NetworkManager keeps): NetworkManager drops secrets from an agent for keys it
+takes to be stored, which a profile made with `nmcli connection add` would lead to. Nothing is stored by Sway Things:
+the secrets go back to NetworkManager, which keeps them as their flags say; those left to an agent are asked for again
+(no keyring). A sign-in can be remembered field by field (`network::remember`). A field may be remembered if it isn't
+secret (a user name, a group) or is the first secret one (the password, also when asked again); a later secret one, such
+as a one-time code, changes each time (`VpnPrompt::may_keep`, `SignInStep::Ask`'s `may_keep`). `VpnPrompt::keep` and
+`SignIn::keep` turn the user's choice per field into a `Keep`: the answers to remember and the remembered ones to
+forget. Once the VPN is up, `remember_sign_in` applies it through `Update`, with the secrets NetworkManager keeps; while
+it keeps none, `GetSecrets` says no agent had them (`AgentManager.NoSecrets`), which counts as none, and any other error
+stops it, so kept secrets are never lost. Answers are kept in the connection's VPN secrets with flags 0: a plugin's
+under their own keys, so the plugin asks only for what is missing, and our OpenConnect answers as
+`form:sway-things:<prompt>`, which NetworkManager-openconnect accepts without a word, as it does GNOME's
 `form:<form>:<field>`. The next sign-in fills in a remembered answer when openconnect asks that prompt the first time;
 asked again, it was refused, and the field starts empty. A VPN whose data has a kept secret (flags 0, not one of the
 four of the sign-in) is `remembered`; `forget_sign_in` drops the OpenConnect answers and gives each kept plugin secret
@@ -298,6 +301,10 @@ a change, so the page reads the clock every 5 s too. `region::zones` reads the s
 (`/usr/share/zoneinfo`, or `$TZDIR`; no bundled copy) for the abbreviation, offset and local time of a zone, and turns
 the date and time picked in the clock's dialog into the moment in the system's zone (a time skipped when the clocks go
 forward counts as the time after the gap).
+
+The language of the whole system is what `LANG` in `/etc/locale.conf` says. A change of it (`SystemLocale::wanted`)
+starts from the variables localed has, since `SetLocale` replaces them all: variables the page doesn't show, such as
+`LC_MESSAGES`, stay.
 
 The language and the formats are the user's own settings (`region.language`, `region.formats`; empty means not set),
 which go into Sway Things' environment.d file ([Environment](Backends-Desktop-Integration.md#environment)): the language

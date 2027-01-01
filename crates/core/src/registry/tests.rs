@@ -2280,3 +2280,21 @@ fn every_command_of_a_config_is_known() {
         .collect();
     assert_eq!(twice, Vec::<&&str>::new());
 }
+
+#[test]
+fn a_printed_list_can_be_read_again() {
+    let kind = Kind::List { default: &[] };
+    for items in [
+        &["us", "de"][..],
+        &["", "nodeadkeys"],
+        &["Mod4+x exec a, b", "Mod4+y kill"],
+        &["[class=\"x\"] kill"],
+        &["last", ""],
+        &[" blank "],
+        &[],
+    ] {
+        let value = list(items);
+        assert_eq!(kind.parse(&value.to_string()), Ok(value));
+    }
+    assert_eq!(list(&["us", "de"]).to_string(), "us,de");
+}

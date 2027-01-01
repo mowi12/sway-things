@@ -226,7 +226,8 @@ impl NetworkPage {
         let Some(nm) = imp.nm.borrow().clone() else {
             return;
         };
-        let wanted = imp.snapshot.borrow().is_some() && (self.is_mapped() || imp.pending.get() > 0);
+        let wanted = imp.snapshot.borrow().is_some()
+            && (crate::widgets::live::on_screen(self) || imp.pending.get() > 0);
         if imp.agent.get() == wanted {
             return;
         }

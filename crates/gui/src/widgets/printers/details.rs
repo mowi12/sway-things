@@ -342,16 +342,8 @@ impl DetailsDialog {
             dialog.closing();
             glib::Propagation::Proceed
         });
-        let escape = gtk::ShortcutController::new();
         let dialog = self.clone();
-        escape.add_shortcut(gtk::Shortcut::new(
-            gtk::ShortcutTrigger::parse_string("Escape"),
-            Some(gtk::CallbackAction::new(move |_, _| {
-                dialog.close();
-                glib::Propagation::Stop
-            })),
-        ));
-        self.window.add_controller(escape);
+        crate::widgets::dialog::on_escape(&self.window, move |_| dialog.close());
     }
 
     /// Scrolls to the print queue and puts the focus there: on _Cancel All_, or on the first

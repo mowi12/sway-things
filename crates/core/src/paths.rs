@@ -49,6 +49,7 @@ pub struct Paths {
     history: PathBuf,
     ui: PathBuf,
     displays: PathBuf,
+    bar: PathBuf,
     wallpaper: PathBuf,
     /// The home folder, which a `bg` line names the links by (`~/`); `None` in tests.
     home: Option<PathBuf>,
@@ -79,6 +80,7 @@ impl Paths {
             history: state_dir.join("history"),
             ui: state_dir.join("ui.toml"),
             displays: config_dir.join("displays.toml"),
+            bar: config_dir.join("bar.jsonc"),
             wallpaper: state_dir.join("wallpaper"),
             home: None,
         })
@@ -129,6 +131,12 @@ impl Paths {
             Layer::Shared => PathBuf::from(name),
             Layer::Host => Path::new("settings.d").join(name),
         }
+    }
+
+    /// The definitions of the items of the bar, next to the shared settings, which the history keeps
+    /// with the settings.
+    pub fn bar_items(&self) -> &Path {
+        &self.bar
     }
 
     /// The directory with the snapshots of the settings files.

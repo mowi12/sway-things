@@ -184,7 +184,7 @@ fn try_it() -> gtk::Widget {
     let entry = gtk::Entry::new();
     entry.set_placeholder_text(Some(tr(msg!("Type here to try the keyboard"))));
     entry.set_hexpand(true);
-    entry.update_property(&[gtk::accessible::Property::Label("Try it")]);
+    entry.update_property(&[gtk::accessible::Property::Label(tr(msg!("Try it")))]);
     let row = Row::new(tr(msg!("Try it")));
     row.set_growth(TRY_IT_WIDTH);
     row.controls()

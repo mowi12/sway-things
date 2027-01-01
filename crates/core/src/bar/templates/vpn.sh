@@ -7,8 +7,10 @@
 # Run it every half minute.
 set -u
 
-active=$(nmcli -t -f NAME,TYPE connection show --active 2>/dev/null |
-  awk -F: '$2 == "vpn" || $2 == "wireguard" { printf "%s%s", sep, $1; sep = ", " }')
+# nmcli writes a colon in a name as \: and a backslash as \\, so the name comes last.
+active=$(nmcli -t -f TYPE,NAME connection show --active 2>/dev/null |
+  sed -n -e 's/^vpn://p' -e 's/^wireguard://p' | sed 's/\\\(.\)/\1/g' |
+  awk '{ printf "%s%s", sep, $0; sep = ", " }')
 if [ -n "$active" ]; then
   printf '{"text": "🔒", "tooltip": "VPN: %s", "class": "up"}\n' "$(printf '%s' "$active" | sed 's/[\\"]/\\&/g')"
 else

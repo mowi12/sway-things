@@ -99,10 +99,59 @@ pub async fn reap(mut child: async_process::Child) {
     let _ = child.status().await;
 }
 
+/// Makes text of what a program writes, read in pieces: a character split between two of them stays
+/// whole.
+#[derive(Debug, Default)]
+pub(crate) struct Pieces {
+    /// The start of a character whose end hasn't come yet.
+    rest: Vec<u8>,
+}
+
+impl Pieces {
+    /// The text in `bytes`, the next piece. What isn't UTF-8 becomes `\u{fffd}`.
+    pub(crate) fn text(&mut self, bytes: &[u8]) -> String {
+        self.rest.extend_from_slice(bytes);
+        let whole = match std::str::from_utf8(&self.rest) {
+            Err(error) if error.error_len().is_none() => error.valid_up_to(),
+            // Something wrong before the end: only a character begun at the very end waits.
+            Err(_) => {
+                let start = (1..=3.min(self.rest.len()))
+                    .map(|back| self.rest.len() - back)
+                    .find(|at| self.rest.get(*at).is_some_and(|byte| *byte >= 0xC0));
+                let begun = start.filter(|at| {
+                    std::str::from_utf8(self.rest.get(*at..).unwrap_or_default())
+                        .is_err_and(|error| error.error_len().is_none())
+                });
+                begun.unwrap_or(self.rest.len())
+            }
+            Ok(_) => self.rest.len(),
+        };
+        let rest = self.rest.split_off(whole);
+        let text = String::from_utf8_lossy(&self.rest).into_owned();
+        self.rest = rest;
+        text
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use std::process::{Command, Stdio};
     use std::time::{Duration, Instant};
+
+    #[test]
+    fn a_character_split_between_two_pieces_stays_whole() {
+        for text in ["Größe: 5 €", "🔒 a", "plain"] {
+            for at in 0..=text.len() {
+                let (first, second) = text.as_bytes().split_at(at);
+                let mut pieces = super::Pieces::default();
+                let read = pieces.text(first) + &pieces.text(second);
+                assert_eq!(read, text, "{at}");
+            }
+        }
+        let mut pieces = super::Pieces::default();
+        assert_eq!(pieces.text(b"a\xffb\xc3"), "a\u{fffd}b");
+        assert_eq!(pieces.text(b"\xa4"), "ä");
+    }
 
     #[test]
     fn a_program_gets_no_longer_than_its_limit() {

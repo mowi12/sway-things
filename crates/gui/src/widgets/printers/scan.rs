@@ -103,6 +103,8 @@ struct Parts {
     options: RefCell<Options>,
     /// The picture: the preview, or the last page scanned.
     picture: gtk::Picture,
+    /// The file the frame shows, or will once it is read.
+    pictured: RefCell<Option<PathBuf>>,
     /// What the frame says while it has no picture.
     empty: gtk::Label,
     /// The option rows: their label and drop-down.
@@ -311,6 +313,7 @@ impl ScanDialog {
                 scanner,
                 options: RefCell::new(Options::default()),
                 picture,
+                pictured: RefCell::default(),
                 empty,
                 source,
                 mode,
@@ -388,21 +391,42 @@ impl ScanDialog {
             dialog.closing();
             glib::Propagation::Proceed
         });
-        let escape = gtk::ShortcutController::new();
         let dialog = self.clone();
-        escape.add_shortcut(gtk::Shortcut::new(
-            gtk::ShortcutTrigger::parse_string("Escape"),
-            Some(gtk::CallbackAction::new(move |_, _| {
-                // Escape cancels a scan that runs, else closes.
-                if dialog.parts.running.borrow().is_some() {
-                    dialog.cancel();
-                } else {
-                    dialog.close();
-                }
-                glib::Propagation::Stop
-            })),
-        ));
-        self.window.add_controller(escape);
+        crate::widgets::dialog::on_escape(&self.window, move |_| dialog.escape());
+    }
+
+    /// Escape cancels a scan that runs, else closes: with pages not saved yet, after asking.
+    fn escape(&self) {
+        if self.parts.running.borrow().is_some() {
+            self.cancel();
+            return;
+        }
+        // A save that runs reads the pages: closing leaves it to end.
+        let pages = if self.parts.saving.get() {
+            0
+        } else {
+            self.parts.pages.borrow().len()
+        };
+        if pages == 0 {
+            self.close();
+            return;
+        }
+        let title = ntrf(
+            msg_plural!(
+                "Discard {count} scanned page?",
+                "Discard {count} scanned pages?"
+            ),
+            pages,
+            &[("count", &pages)],
+        );
+        let dialog = self.clone();
+        crate::widgets::dialog::confirm(
+            Some(&self.window),
+            (&title, tr(msg!("What you scanned isn't saved yet"))),
+            tr(msg!("Discard")),
+            sway_things_ui::ask::Weight::Removes,
+            move || dialog.close(),
+        );
     }
 
     /// Closes the dialog: a scan that runs is canceled, and the pages not saved are removed.
@@ -848,6 +872,7 @@ impl ScanDialog {
         parts.pages.borrow_mut().clear();
         parts.pages_type.set(None);
         parts.status.set_text("");
+        parts.pictured.replace(None);
         parts.picture.set_paintable(gtk::gdk::Paintable::NONE);
         parts.empty.set_visible(true);
         self.update();
@@ -855,17 +880,29 @@ impl ScanDialog {
 
     /// Shows the image file `path` in the frame.
     fn show_picture(&self, path: &Path) {
-        let parts = &self.parts;
-        if let Ok(texture) = gtk::gdk::Texture::from_filename(path) {
-            parts.picture.set_paintable(Some(&texture));
-            parts.empty.set_visible(false);
-        } else {
-            parts.picture.set_paintable(gtk::gdk::Paintable::NONE);
-            parts
-                .empty
-                .set_text(tr(msg!("Scanned. The page can't be shown here.")));
-            parts.empty.set_visible(true);
-        }
+        let parts = Rc::clone(&self.parts);
+        let path = path.to_owned();
+        parts.pictured.replace(Some(path.clone()));
+        glib::spawn_future_local(async move {
+            let read = {
+                let path = path.clone();
+                gio::spawn_blocking(move || gtk::gdk::Texture::from_filename(path)).await
+            };
+            // Another page came, or they were discarded meanwhile.
+            if parts.pictured.borrow().as_ref() != Some(&path) {
+                return;
+            }
+            if let Ok(Ok(texture)) = read {
+                parts.picture.set_paintable(Some(&texture));
+                parts.empty.set_visible(false);
+            } else {
+                parts.picture.set_paintable(gtk::gdk::Paintable::NONE);
+                parts
+                    .empty
+                    .set_text(tr(msg!("Scanned. The page can't be shown here.")));
+                parts.empty.set_visible(true);
+            }
+        });
     }
 
     /// Asks where to save, in a file chooser that starts in the documents folder with a dated

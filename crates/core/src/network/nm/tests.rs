@@ -48,6 +48,10 @@ fn wifi_settings_of(id: &str, ssid: &[u8]) -> Settings {
             "802-11-wireless".to_owned(),
             props(vec![("ssid", value(ssid.to_vec()))]),
         ),
+        (
+            "802-11-wireless-security".to_owned(),
+            props(vec![("key-mgmt", value("wpa-psk"))]),
+        ),
     ])
 }
 

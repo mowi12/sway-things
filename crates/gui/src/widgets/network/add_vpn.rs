@@ -8,9 +8,9 @@ use std::path::{Path, PathBuf};
 use gtk::gio;
 use gtk::prelude::*;
 
-use super::dialogs::Dialog;
 use crate::i18n::{msg, tr, trf};
 use crate::style;
+use crate::widgets::dialog::Dialog;
 
 /// The kinds of VPN the page can add.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -93,7 +93,7 @@ pub fn choose_kind(
         answer.finish(kind);
     });
     content.append(&list);
-    dialog.buttons(&content, None);
+    dialog.buttons(&content, tr(msg!("Close")), None);
     dialog.window().present();
     if let Some(first) = list.row_at_index(0) {
         first.grab_focus();

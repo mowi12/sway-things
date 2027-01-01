@@ -29,7 +29,7 @@ use sway_things_core::registry::{Value, bar as keys};
 
 use super::lanes::lane_name;
 use super::{Ctx, dialog, follow_present, mimic};
-use crate::i18n::{Msg, msg, tr, trf};
+use crate::i18n::{Msg, MsgPlural, msg, msg_plural, ntrf, tr, trf};
 use crate::model::measure::part;
 
 /// A preview item that opens its settings.
@@ -615,8 +615,10 @@ fn set_caption(caption: &gtk::Label, text: &str, wider: bool) {
 /// Said when the bar is wider than the preview.
 const WIDER: Msg = msg!("Scroll sideways to see all of it");
 /// The items of the bar, counted.
-const COUNTED: Msg =
-    msg!("{count} items: {start} at the start, {center} in the center, {end} at the end");
+const COUNTED: MsgPlural = msg_plural!(
+    "{count} item: {start} at the start, {center} in the center, {end} at the end",
+    "{count} items: {start} at the start, {center} in the center, {end} at the end"
+);
 /// Commands of the user's, which the preview doesn't run.
 const COMMANDS: Msg = msg!(
     "Your scripts don't run here, so their items show a sample or their \
@@ -965,8 +967,9 @@ fn refresh(ctx: &Rc<Ctx>, class: &str, provider: &gtk::CssProvider, parts: &Part
         caption = format!(
             "{} {}",
             sentence(&caption),
-            trf(
+            ntrf(
                 COUNTED,
+                start + center + end,
                 &[
                     ("count", &(start + center + end)),
                     ("start", &start),

@@ -201,6 +201,13 @@ fn open(notes: &gtk::Box, button: &gtk::Button, tool: Tool) {
                     &[("tool", &tool.program), ("error", &error.to_string())],
                 ),
             );
+            // In place of what an earlier click said.
+            if let Some(before) = button
+                .next_sibling()
+                .and_downcast::<sway_things_ui::Message>()
+            {
+                notes.remove(&before);
+            }
             notes.insert_child_after(&said, Some(button));
         }
     }

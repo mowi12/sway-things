@@ -192,14 +192,25 @@ pub(super) async fn import_swaync<V: Validate>(
     let mut values = imported.values.clone();
     values.push((OTHER, Value::Text(imported.other.clone())));
     values.extend(swaync::style_beside(&path));
+    let (mut set, mut exit) = (Vec::new(), Exit::Ok);
     for (key, value) in values {
-        if let Err(error) = session.applier.set(key, None, value, &access).await {
-            io.error(error.text().translated());
-            return Exit::Failure;
+        match session.applier.set(key, None, value, &access).await {
+            Ok(_) => set.push(key),
+            // The others are taken over all the same.
+            Err(error) => {
+                io.error(format_args!("{key}: {}", error.text().translated()));
+                exit = Exit::Failure;
+            }
         }
-        io.out(key);
     }
-    persist(session, false, &access, io).await
+    session.saved = false;
+    let saved = persist(session, false, &access, io).await;
+    if session.saved {
+        for key in set {
+            io.out(key);
+        }
+    }
+    if saved == Exit::Ok { exit } else { saved }
 }
 
 /// A hook the notification daemon or the generated config runs (`notification-click`,

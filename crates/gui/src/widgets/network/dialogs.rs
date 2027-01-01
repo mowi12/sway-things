@@ -18,7 +18,7 @@ use sway_things_core::network::{Security, VpnField, check_password, check_ssid};
 
 use crate::i18n::{Msg, msg, tr, trf};
 use crate::style;
-use crate::widgets::dialog::is_confirmed;
+use crate::widgets::dialog::{Dialog, Opened, is_confirmed};
 use crate::widgets::fields::{self, Typed, entry, labeled, secret};
 use crate::widgets::message;
 use sway_things_ui::ask::Weight;
@@ -31,143 +31,6 @@ const HIDDEN_SECURITY: [(Security, Msg); 3] = [
     (Security::Personal, msg!("WPA & WPA2 Personal")),
     (Security::Wpa3Personal, msg!("WPA3 Personal")),
 ];
-
-/// What a dialog calls once with its answer.
-type Done<T> = Rc<RefCell<Option<Box<dyn FnOnce(Option<T>)>>>>;
-
-/// An open dialog that answers with a `T`, or with nothing when it is closed any other way than
-/// its accept button.
-pub struct Dialog<T> {
-    window: gtk::Window,
-    done: Done<T>,
-}
-
-impl<T> Clone for Dialog<T> {
-    fn clone(&self) -> Self {
-        Self {
-            window: self.window.clone(),
-            done: Rc::clone(&self.done),
-        }
-    }
-}
-
-impl<T: 'static> Dialog<T> {
-    /// A dialog window titled `title` over `parent`, which calls `done` once.
-    pub(crate) fn new(
-        parent: Option<&gtk::Window>,
-        title: &str,
-        done: impl FnOnce(Option<T>) + 'static,
-    ) -> (Self, gtk::Box) {
-        let window = gtk::Window::builder()
-            .modal(true)
-            .resizable(false)
-            .destroy_with_parent(true)
-            .default_width(crate::widgets::dialog::Width::Small.pixels())
-            .title(title)
-            .build();
-        window.set_transient_for(parent);
-        window.add_css_class("st-dialog");
-        let content = crate::widgets::dialog::content();
-        content.append(&crate::widgets::dialog::heading(title));
-        window.set_child(Some(&content));
-        let dialog = Self {
-            window,
-            done: Rc::new(RefCell::new(Some(Box::new(done)))),
-        };
-        let closing = Rc::clone(&dialog.done);
-        dialog.window.connect_close_request(move |_| {
-            if let Some(done) = closing.borrow_mut().take() {
-                done(None);
-            }
-            glib::Propagation::Proceed
-        });
-        let escape = gtk::ShortcutController::new();
-        let weak = dialog.clone();
-        escape.add_shortcut(gtk::Shortcut::new(
-            gtk::ShortcutTrigger::parse_string("Escape"),
-            Some(gtk::CallbackAction::new(move |_, _| {
-                weak.finish(None);
-                glib::Propagation::Stop
-            })),
-        ));
-        dialog.window.add_controller(escape);
-        (dialog, content)
-    }
-
-    /// Cancel and, if `accept` is given, the button that accepts, at the end of `content`.
-    /// Returns the accept button.
-    pub(crate) fn buttons(&self, content: &gtk::Box, accept: Option<&str>) -> Option<gtk::Button> {
-        let buttons = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-        buttons.set_homogeneous(true);
-        buttons.set_margin_top(8);
-        let cancel = gtk::Button::with_label(tr(if accept.is_some() {
-            msg!("Cancel")
-        } else {
-            msg!("Close")
-        }));
-        let dialog = self.clone();
-        cancel.connect_clicked(move |_| dialog.finish(None));
-        buttons.append(&cancel);
-        let accept = accept.map(|label| {
-            let button = gtk::Button::with_label(label);
-            button.add_css_class("suggested-action");
-            buttons.append(&button);
-            self.window.set_default_widget(Some(&button));
-            button
-        });
-        content.append(&buttons);
-        if accept.is_none() {
-            cancel.grab_focus();
-        }
-        accept
-    }
-
-    /// Closes the dialog without an answer, as when NetworkManager stops waiting.
-    pub fn close(&self) {
-        self.finish(None);
-    }
-
-    /// The dialog, whatever it answers with.
-    pub fn opened(&self) -> Opened {
-        let dialog = self.clone();
-        Opened {
-            window: self.window.clone(),
-            close: Rc::new(move || dialog.close()),
-        }
-    }
-
-    /// The dialog's window.
-    pub fn window(&self) -> &gtk::Window {
-        &self.window
-    }
-
-    /// Answers once and closes.
-    pub(crate) fn finish(&self, answer: Option<T>) {
-        if let Some(done) = self.done.borrow_mut().take() {
-            done(answer);
-        }
-        self.window.destroy();
-    }
-}
-
-/// An open dialog, whatever it answers with: to close it, or find its window.
-#[derive(Clone)]
-pub struct Opened {
-    window: gtk::Window,
-    close: Rc<dyn Fn()>,
-}
-
-impl Opened {
-    /// Closes the dialog without an answer.
-    pub fn close(&self) {
-        (self.close)();
-    }
-
-    /// The dialog's window.
-    pub fn window(&self) -> &gtk::Window {
-        &self.window
-    }
-}
 
 /// What the password dialog shows.
 pub struct PasswordSpec {
@@ -201,7 +64,7 @@ pub fn password(
         content.append(&note);
     }
     let security = spec.security;
-    if let Some(accept) = dialog.buttons(&content, Some(tr(msg!("Connect")))) {
+    if let Some(accept) = dialog.buttons(&content, tr(msg!("Cancel")), Some(tr(msg!("Connect")))) {
         let check = glib::clone!(
             #[weak]
             accept,
@@ -224,7 +87,7 @@ pub fn password(
             move |_| answer.finish(Some(entry.text().to_string()))
         ));
     }
-    dialog.window.present();
+    dialog.window().present();
     entry.grab_focus();
     dialog
 }
@@ -263,7 +126,7 @@ pub fn vpn(
             entry
         })
         .collect();
-    if let Some(accept) = dialog.buttons(&content, Some(tr(msg!("Connect")))) {
+    if let Some(accept) = dialog.buttons(&content, tr(msg!("Cancel")), Some(tr(msg!("Connect")))) {
         let answer = dialog.clone();
         let values = entries.clone();
         accept.connect_clicked(move |_| {
@@ -279,7 +142,7 @@ pub fn vpn(
             )));
         });
     }
-    dialog.window.present();
+    dialog.window().present();
     if let Some(first) = entries
         .iter()
         .find(|entry| entry.text().is_empty())
@@ -342,7 +205,7 @@ impl SignInDialog {
         status.append(&status_label);
         content.append(&status);
         let accept = dialog
-            .buttons(&content, Some(tr(msg!("Continue"))))
+            .buttons(&content, tr(msg!("Cancel")), Some(tr(msg!("Continue"))))
             .unwrap_or_default();
         let current: Reading = Rc::default();
         let sign_in = Self {
@@ -369,7 +232,7 @@ impl SignInDialog {
             }
         });
         sign_in.working();
-        sign_in.dialog.window.present();
+        sign_in.dialog.window().present();
         sign_in
     }
 
@@ -501,7 +364,7 @@ pub fn hidden(
             .and_then(|i| HIDDEN_SECURITY.get(i))
             .map_or(Security::Personal, |(security, _)| *security)
     };
-    if let Some(accept) = dialog.buttons(&content, Some(tr(msg!("Connect")))) {
+    if let Some(accept) = dialog.buttons(&content, tr(msg!("Cancel")), Some(tr(msg!("Connect")))) {
         let check = glib::clone!(
             #[weak]
             accept,
@@ -549,7 +412,7 @@ pub fn hidden(
             }
         ));
     }
-    dialog.window.present();
+    dialog.window().present();
     ssid.grab_focus();
     dialog
 }
@@ -577,8 +440,8 @@ pub fn details(parent: Option<&gtk::Window>, title: &str, rows: &[(&str, String)
         grid.attach(&value, 1, row, 1, 1);
     }
     content.append(&grid);
-    dialog.buttons(&content, None);
-    dialog.window.present();
+    dialog.buttons(&content, tr(msg!("Close")), None);
+    dialog.window().present();
     dialog
 }
 

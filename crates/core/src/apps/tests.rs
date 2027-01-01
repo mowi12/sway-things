@@ -311,6 +311,13 @@ fn the_first_list_that_names_an_installed_app_wins() {
         ("imv.desktop", Source::Fallback)
     );
     assert!(mime::default_for(dirs, "application/pdf", &apps, None).is_none());
+    let jpeg = |dirs| mime::default_for(dirs, "image/jpeg", &apps, None);
+    assert_eq!(jpeg(dirs).unwrap().id, "imv.desktop");
+    // The user said that it doesn't open this type.
+    let list = config.join("sway-mimeapps.list");
+    fs::write(&list, "[Removed Associations]\nimage/jpeg=imv.desktop;\n").unwrap();
+    assert!(jpeg(dirs).is_none());
+    fs::remove_file(&list).unwrap();
 
     // Sway Things' list comes first while XDG_CURRENT_DESKTOP names sway.
     let ours = mime::ours(dirs);

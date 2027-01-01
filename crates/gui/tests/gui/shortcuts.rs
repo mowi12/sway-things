@@ -140,8 +140,7 @@ pub(crate) fn check_shortcuts() -> Vec<(String, Outcome)> {
     ]
 }
 
-/// The second change starts from the bindings as the first one makes them, also while that one
-/// runs and no longer waits.
+/// The second change starts from the bindings as the first one makes them, while that one runs.
 fn check_quick_changes() -> Outcome {
     let sway = laptop();
     let fixture = live_fixture(&sway, "version = 1\n")?;
@@ -155,7 +154,14 @@ fn check_quick_changes() -> Outcome {
     };
     let both = ["bindsym Mod4+F7 exec foot", "bindsym Mod4+F8 exec mako"];
     add(both[0]);
-    while model.is_pending(bindings, None) {
+    // What is started after the first change runs after it has begun, and before its answer.
+    let begun = std::rc::Rc::new(std::cell::Cell::new(false));
+    glib::spawn_future_local(glib::clone!(
+        #[strong]
+        begun,
+        async move { begun.set(true) }
+    ));
+    while !begun.get() {
         glib::MainContext::default().iteration(true);
     }
     ensure(model.is_busy(), "  the first change is done already")?;

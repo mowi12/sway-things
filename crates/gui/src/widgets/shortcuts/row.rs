@@ -25,11 +25,10 @@ pub(super) struct Built {
     pub content: gtk::Box,
 }
 
-/// The row of the binding `row` at `index` of `listing`.
+/// The row of the binding `row` of `listing`.
 pub(super) fn build(
     model: &Model,
     listing: &Listing,
-    index: usize,
     row: &Row,
     keymap: Option<&dyn Keymap>,
     writable: bool,
@@ -70,7 +69,7 @@ pub(super) fn build(
         said.push(reason);
     }
     if edit::can_restore(row) {
-        content.append(&restore_button(model, index, writable));
+        content.append(&restore_button(model, row, writable));
     }
     let keys = labels(row, listing, keymap);
     let caps = keycaps(&keys);
@@ -122,7 +121,7 @@ fn clash_sign(row: &Row) -> Option<gtk::Image> {
 }
 
 /// The button that puts back the user's binding that Sway Things changed or removes.
-fn restore_button(model: &Model, index: usize, writable: bool) -> gtk::Button {
+fn restore_button(model: &Model, row: &Row, writable: bool) -> gtk::Button {
     let button = sway_things_ui::TurnButton::back();
     button.add_css_class("flat");
     button.set_valign(gtk::Align::Center);
@@ -130,12 +129,14 @@ fn restore_button(model: &Model, index: usize, writable: bool) -> gtk::Button {
     let title = tr(msg!("Back to Your Config's Binding"));
     button.set_tooltip_text(Some(title));
     button.update_property(&[gtk::accessible::Property::Label(title)]);
+    let row = row.clone();
     button.connect_clicked(glib::clone!(
         #[weak]
         model,
-        move |_| store(&model, |listing, items| edit::restore(
-            listing, items, index
-        ))
+        move |_| store(&model, |listing, items| match listing.index_of(&row) {
+            Some(index) => edit::restore(listing, items, index),
+            None => items.to_vec(),
+        })
     ));
     button.upcast()
 }

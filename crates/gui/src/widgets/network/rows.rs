@@ -12,8 +12,9 @@ use sway_things_core::network::{
 use sway_things_ui::WaitButton;
 use sway_things_ui::glyph::{Glyph, Shape};
 
+use super::super::live::Works;
 use super::actions::switch_row;
-use super::text::{first_address, hex, security_text, signal_label, vpn_kind};
+use super::text::{away_key, first_address, network_key, security_text, signal_label, vpn_kind};
 use super::{NetRow, NetworkPage, Work, update_menu};
 use crate::i18n::{msg, tr, trf};
 use crate::widgets::list::{arrange, list_row, remove_row, row, set_hint, tile_with};
@@ -63,7 +64,7 @@ impl NetworkPage {
         imp.portal_open
             .set_visible(snapshot.connectivity_uri.is_some());
 
-        let running = imp.running.borrow().clone();
+        let running = &imp.running;
         let mut keys: Vec<String> = Vec::new();
         let device = imp
             .selected
@@ -71,9 +72,9 @@ impl NetworkPage {
             .as_deref()
             .and_then(|path| snapshot.device(path))
             .cloned();
-        let (known, others) = self.render_wifi(snapshot, device.as_ref(), &running, &mut keys);
-        let wired_rows = self.render_wired(&wired, &running, &mut keys);
-        let vpn_rows = self.render_vpns(snapshot, &vpns, &running, &mut keys);
+        let (known, others) = self.render_wifi(snapshot, device.as_ref(), running, &mut keys);
+        let wired_rows = self.render_wired(&wired, running, &mut keys);
+        let vpn_rows = self.render_vpns(snapshot, &vpns, running, &mut keys);
 
         let mut rows = imp.rows.borrow_mut();
         rows.retain(|key, row| {
@@ -104,7 +105,7 @@ impl NetworkPage {
         &self,
         snapshot: &Snapshot,
         device: Option<&Device>,
-        running: &std::collections::HashMap<String, Work>,
+        running: &Works<Work>,
         keys: &mut Vec<String>,
     ) -> (Vec<String>, Vec<String>) {
         let imp = self.imp();
@@ -146,9 +147,9 @@ impl NetworkPage {
         let (mut known, mut others) = (Vec::new(), Vec::new());
         if let (true, Some(device)) = (on, device) {
             for network in &networks {
-                let key = format!("net:{}", hex(&network.ssid));
+                let key = network_key(network);
                 let row = self.ensure_row(&key, false);
-                self.update_network_row(&row, network, running.get(&key).copied());
+                self.update_network_row(&row, network, running.on(&key));
                 if network.saved.is_empty() && network.active.is_none() {
                     others.push(key.clone());
                 } else {
@@ -157,9 +158,9 @@ impl NetworkPage {
                 keys.push(key);
             }
             for network in snapshot.networks_away(&device.path) {
-                let key = format!("away:{}", hex(&network.ssid));
+                let key = away_key(&network);
                 let row = self.ensure_row(&key, false);
-                self.update_away_row(&row, &network, running.get(&key).copied());
+                self.update_away_row(&row, &network, running.on(&key));
                 known.push(key.clone());
                 keys.push(key);
             }
@@ -193,7 +194,7 @@ impl NetworkPage {
     pub(super) fn render_wired(
         &self,
         devices: &[&Device],
-        running: &std::collections::HashMap<String, Work>,
+        running: &Works<Work>,
         keys: &mut Vec<String>,
     ) -> Vec<String> {
         let imp = self.imp();
@@ -211,7 +212,7 @@ impl NetworkPage {
             } else {
                 tr(msg!("Wired")).to_owned()
             };
-            self.update_wired_row(&row, device, &title, running.get(&key).copied());
+            self.update_wired_row(&row, device, &title, running.on(&key));
             shown.push(key.clone());
             keys.push(key);
         }
@@ -223,19 +224,14 @@ impl NetworkPage {
         &self,
         snapshot: &Snapshot,
         vpns: &[&Connection],
-        running: &std::collections::HashMap<String, Work>,
+        running: &Works<Work>,
         keys: &mut Vec<String>,
     ) -> Vec<String> {
         let mut shown = Vec::new();
         for vpn in vpns {
             let key = format!("vpn:{}", vpn.path);
             let row = self.ensure_row(&key, true);
-            self.update_vpn_row(
-                &row,
-                vpn,
-                snapshot.active_of(&vpn.path),
-                running.get(&key).copied(),
-            );
+            self.update_vpn_row(&row, vpn, snapshot.active_of(&vpn.path), running.on(&key));
             shown.push(key.clone());
             keys.push(key);
         }

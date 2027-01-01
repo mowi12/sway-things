@@ -311,7 +311,7 @@ impl ModeDialog {
         let keymap = (*making.keymap)
             .as_ref()
             .map(|keymap| keymap as &dyn Keymap);
-        making.model.as_ref()?.bindings(keymap)
+        making.model.as_ref()?.upcoming_bindings(keymap)
     }
 
     /// The binding of the default mode on the keys pressed, whose command `modes::add` sets.

@@ -613,9 +613,24 @@ fn check_mark() -> Outcome {
         )?;
     }
     scale.set_value(0.5);
-    controller::<gtk::EventControllerScroll>(&slider)
-        .ok_or("  it doesn't hear the wheel")?
-        .emit_by_name::<bool>("scroll", &[&0.0_f64, &-1.0_f64]);
+    let wheel =
+        controller::<gtk::EventControllerScroll>(&slider).ok_or("  it doesn't hear the wheel")?;
+    let notch = || wheel.emit_by_name::<bool>("scroll", &[&0.0_f64, &-1.0_f64]);
+    let own = controller::<gtk::EventControllerScroll>(&scale);
+    ensure(
+        own.is_none_or(|own| own.propagation_phase() == gtk::PropagationPhase::None),
+        "GTK's own handler hears the wheel",
+    )?;
+    // GTK gives a new window's focus to the first widget that takes it, here the slider.
+    gtk::prelude::GtkWindowExt::set_focus(&window, gtk::Widget::NONE);
+    ensure(!scale.is_focus(), "  it keeps the focus")?;
+    ensure(
+        !notch() && (scale.value() - 0.5).abs() < 1e-6,
+        "without the focus, the wheel doesn't go on to the page",
+    )?;
+    scale.grab_focus();
+    ensure(run_until(ARRIVES, || scale.is_focus()), "  it has no focus")?;
+    notch();
     ensure(
         (scale.value() - 0.55).abs() < 1e-6,
         "a notch of the wheel isn't one step",
@@ -1780,6 +1795,25 @@ fn check_reorder() -> Outcome {
         moves.borrow().len() == 1,
         &format!("  a row that came back tells {:?}", moves.borrow()),
     )?;
+    // A row that is still on its way has its place: another one that moves, or the list going off
+    // screen, doesn't take that back.
+    moves.borrow_mut().clear();
+    let before = list.rows();
+    list.step(0, true);
+    list.step(2, false);
+    ensure(
+        *moves.borrow() == [(0, 1)],
+        &format!("  the second move leaves {:?} of the first", moves.borrow()),
+    )?;
+    list.set_visible(false);
+    ensure(
+        *moves.borrow() == [(0, 1), (2, 1)],
+        &format!("  hidden, it tells {:?}", moves.borrow()),
+    )?;
+    ensure(
+        list.rows() == [before[1].clone(), before[2].clone(), before[0].clone()],
+        "  the rows aren't in the order of both moves",
+    )?;
     window.destroy();
     Ok(())
 }
@@ -2559,6 +2593,7 @@ fn check_stylesheets() -> Outcome {
         sheet.show(Wishes {
             dark,
             high_contrast,
+            still: false,
             accent: Color::rgb(0x28, 0x55, 0x77),
         });
         wait_for_paint(&window)?;

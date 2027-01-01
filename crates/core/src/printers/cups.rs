@@ -53,6 +53,7 @@ mod status {
     pub const FORBIDDEN: u16 = 0x0401;
     pub const NOT_AUTHENTICATED: u16 = 0x0402;
     pub const NOT_AUTHORIZED: u16 = 0x0403;
+    pub const NOT_POSSIBLE: u16 = 0x0404;
     pub const NOT_FOUND: u16 = 0x0406;
     pub const DOCUMENT_FORMAT_NOT_SUPPORTED: u16 = 0x040A;
 }
@@ -385,7 +386,7 @@ impl Cups {
         // CUPS 2.4.10 (Debian 13) keeps the queue of a printer it couldn't add, which would print
         // nowhere; 2.4.20 removes it itself. The name was free before, so the queue is this
         // add's own.
-        if let Err(Error::Failed(_)) = &added
+        if added.is_err()
             && let Ok(snapshot) = self.snapshot().await
             && snapshot.printer(&name).is_some()
         {
@@ -460,12 +461,44 @@ impl Cups {
     ///
     /// As any change: see [`Error`].
     pub async fn cancel_job(&self, id: i32) -> Result<(), Error> {
-        let mut request = self.target_request(op::CANCEL_JOB, "ipp://localhost/");
-        request.add(tag::OPERATION, "job-id", vec![Value::Integer(id)]);
-        self.change(request, "/jobs/", READ_TIMEOUT, || async {
-            admin::call(&self.admin, "JobCancelPurge", &(id, false)).await
+        self.change(self.cancel_request(id), "/jobs/", READ_TIMEOUT, || {
+            self.cancel_as_admin(id)
         })
         .await
+    }
+
+    /// Cancels every one of the jobs `ids`. One that is done already, or that CUPS no longer
+    /// knows, is as good as canceled.
+    ///
+    /// # Errors
+    ///
+    /// The first [`Error`], after all of them were tried.
+    pub async fn cancel_jobs(&self, ids: &[i32]) -> Result<(), Error> {
+        let mut first = Ok(());
+        for &id in ids {
+            let canceled = match self
+                .call("/jobs/", self.cancel_request(id), READ_TIMEOUT)
+                .await
+            {
+                Ok(_) | Err(CallError::NotFound | CallError::Failed(status::NOT_POSSIBLE, _)) => {
+                    Ok(())
+                }
+                Err(CallError::NotAuthorized) => self.cancel_as_admin(id).await,
+                Err(error) => Err(Self::error(error)),
+            };
+            first = first.and(canceled);
+        }
+        first
+    }
+
+    fn cancel_request(&self, id: i32) -> Message {
+        let mut request = self.target_request(op::CANCEL_JOB, "ipp://localhost/");
+        request.add(tag::OPERATION, "job-id", vec![Value::Integer(id)]);
+        request
+    }
+
+    async fn cancel_as_admin(&self, id: i32) -> Result<(), Error> {
+        admin::call(&self.admin, "JobCancelPurge", &(id, false)).await
     }
 
     /// Prints a test page on the printer `name`; the id of the job.

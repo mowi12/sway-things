@@ -732,13 +732,13 @@ impl Editor {
         model.map_or(Modifiers::SUPER, |model| parts::main_modifier(&model))
     }
 
-    /// The listing of the model, with the keymap.
+    /// The listing of the model with the changes in progress done, with the keymap.
     fn listing(&self) -> Option<Listing> {
         let editing = self.state.borrow();
         let keymap = (*editing.keymap)
             .as_ref()
             .map(|keymap| keymap as &dyn Keymap);
-        editing.model.as_ref()?.bindings(keymap)
+        editing.model.as_ref()?.upcoming_bindings(keymap)
     }
 
     /// Fills the dialog with the binding of the row at `index`, or leaves it empty.
@@ -811,7 +811,7 @@ impl Editor {
             .append(&parts::details(model, &row, &listing, keymap, read_only));
         self.details.set_open(read_only);
         // A binding of Sway Things as stored, with `$mod`.
-        let items = model.binding_items();
+        let items = model.stored_binding_items();
         let stored = match row.kind {
             RowKind::Added { item } | RowKind::Changed { item, .. } => items
                 .get(item)
@@ -1142,13 +1142,10 @@ impl Editor {
         let keymap = (*editing.keymap)
             .as_ref()
             .map(|keymap| keymap as &dyn Keymap);
-        let Some(listing) = model.bindings(keymap) else {
+        let Some(listing) = model.upcoming_bindings(keymap) else {
             return (Vec::new(), false);
         };
-        let skip = editing
-            .row
-            .as_ref()
-            .and_then(|row| listing.rows().iter().position(|other| other == row));
+        let skip = editing.row.as_ref().and_then(|row| listing.index_of(row));
         let identity = ours::resolve(line, listing.modifier()).identity(keymap);
         let mut texts = Vec::new();
         let mut blocked = false;
@@ -1177,10 +1174,7 @@ impl Editor {
             let keymap = (*editing.keymap)
                 .as_ref()
                 .map(|keymap| keymap as &dyn Keymap);
-            let skip = editing
-                .row
-                .as_ref()
-                .and_then(|row| listing.rows().iter().position(|other| other == row));
+            let skip = editing.row.as_ref().and_then(|row| listing.index_of(row));
             let old = listing.replaced_by(&line, keymap, skip)?;
             let setting = owned::keys_setting(&old.kind);
             Some((old.line.clone(), setting, super::title_of(old).0))
@@ -1278,7 +1272,7 @@ impl Editor {
         };
         let Some(model) = model else { return false };
         let keymap = (*keymap).as_ref().map(|keymap| keymap as &dyn Keymap);
-        let Some(listing) = model.bindings(keymap) else {
+        let Some(listing) = model.upcoming_bindings(keymap) else {
             return false;
         };
         let items = model.binding_items();
@@ -1288,10 +1282,13 @@ impl Editor {
                 // A setting has one binding, whatever changed about it meanwhile: another one
                 // that took its keys leaves it out of effect.
                 let setting = owned::keys_setting(&row.kind);
-                let found = listing.rows().iter().position(|other| match setting {
-                    Some(setting) => owned::keys_setting(&other.kind) == Some(setting),
-                    None => other == row,
-                });
+                let found = match setting {
+                    Some(setting) => listing
+                        .rows()
+                        .iter()
+                        .position(|other| owned::keys_setting(&other.kind) == Some(setting)),
+                    None => listing.index_of(row),
+                };
                 let Some(index) = found else {
                     self.changed_meanwhile();
                     return false;
@@ -1329,7 +1326,7 @@ impl Editor {
         let Some(listing) = self.listing() else {
             return;
         };
-        let Some(index) = listing.rows().iter().position(|other| *other == row) else {
+        let Some(index) = listing.index_of(&row) else {
             self.changed_meanwhile();
             return;
         };
@@ -1350,7 +1347,7 @@ impl Editor {
         let (Some(model), Some(row), Some(listing)) = (model, row, self.listing()) else {
             return;
         };
-        let Some(index) = listing.rows().iter().position(|other| *other == row) else {
+        let Some(index) = listing.index_of(&row) else {
             self.changed_meanwhile();
             return;
         };

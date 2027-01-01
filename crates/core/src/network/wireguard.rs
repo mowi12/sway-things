@@ -325,6 +325,23 @@ pub enum Field {
 }
 
 impl WireGuard {
+    /// The DNS servers that can't be used: NetworkManager takes those of an IP version only with an
+    /// address of it.
+    pub fn unused_dns(&self) -> Vec<&str> {
+        let has = |v4: bool| {
+            let mut addresses = self.addresses.iter().filter_map(|text| cidr(text));
+            addresses.any(|(address, _)| address.is_ipv4() == v4)
+        };
+        self.dns
+            .iter()
+            .filter(|entry| {
+                let server = entry.parse::<std::net::IpAddr>();
+                server.is_ok_and(|server| !has(server.is_ipv4()))
+            })
+            .map(String::as_str)
+            .collect()
+    }
+
     /// Checks every field, as [`NetworkManager::add_wireguard`](super::NetworkManager) does
     /// before saving.
     ///

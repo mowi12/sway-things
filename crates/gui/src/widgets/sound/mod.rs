@@ -14,6 +14,7 @@ mod volume;
 
 use std::cell::RefCell;
 use std::future::Future;
+use std::rc::Rc;
 use std::time::Duration;
 
 use futures_lite::StreamExt;
@@ -22,13 +23,13 @@ use gtk::prelude::*;
 use gtk::subclass::prelude::*;
 use sway_things_core::delegate::{self, Tool};
 use sway_things_core::i18n::Msg;
-use sway_things_core::sound::{Device, Error, Meter, Snapshot, Sound};
+use sway_things_core::sound::{Device, Error, Meter, Snapshot, Sound, Volume};
 
 use self::volume::{Kind, VolumeControl};
 use super::placeholder;
 use crate::i18n::{msg, tr, trf};
 use crate::widgets::list::{heading, hint, list_row, passive, section};
-use crate::widgets::live::follow_changes;
+use crate::widgets::live::{follow_changes, follow_screen, on_screen};
 use crate::widgets::problem::Problem;
 use crate::widgets::rows::plain_row;
 
@@ -122,6 +123,7 @@ impl Side {
 mod imp {
     use std::cell::{Cell, OnceCell, RefCell};
     use std::collections::HashMap;
+    use std::rc::Rc;
 
     use gtk::glib;
     use gtk::prelude::*;
@@ -130,10 +132,13 @@ mod imp {
     use sway_things_ui::Row;
 
     use super::{CardRow, Side, StreamRow};
+    use crate::widgets::live::Reader;
     use crate::widgets::problem::Problem;
 
     #[derive(Default)]
     pub struct SoundPage {
+        /// The volumes before they went to 0, which keep the balance of their channels.
+        pub(super) balances: RefCell<HashMap<(&'static str, u32), super::Volume>>,
         /// The only child: holds the placeholder and the controls.
         pub content: gtk::Box,
         /// Shown instead of the controls while no sound server runs.
@@ -150,8 +155,8 @@ mod imp {
         pub tested: RefCell<Option<String>>,
         /// The headset whose test is over but which isn't asleep again yet.
         pub settling: RefCell<Option<String>>,
-        /// The window the page is in, and our handler of its `suspended`, while mapped.
-        pub window: RefCell<Option<(gtk::Window, glib::SignalHandlerId)>>,
+        /// Reads the sound server, one read at a time.
+        pub(super) reader: Rc<Reader>,
         pub apps: gtk::ListBox,
         pub apps_hint: gtk::Label,
         pub(super) streams: RefCell<HashMap<(bool, u32), StreamRow>>,
@@ -197,39 +202,11 @@ mod imp {
             if let Some((_, _, task)) = self.metering.take() {
                 task.abort();
             }
-            if let Some((window, handler)) = self.window.take() {
-                window.disconnect(handler);
-            }
             self.content.unparent();
         }
     }
 
-    impl WidgetImpl for SoundPage {
-        fn map(&self) {
-            self.parent_map();
-            // A window on a hidden workspace stays mapped, but is suspended.
-            if let Some(window) = self.obj().root().and_downcast::<gtk::Window>() {
-                let page = self.obj().downgrade();
-                let handler = window.connect_suspended_notify(move |_| {
-                    if let Some(page) = page.upgrade() {
-                        page.update_meter();
-                    }
-                });
-                if let Some((old, handler)) = self.window.replace(Some((window, handler))) {
-                    old.disconnect(handler);
-                }
-            }
-            self.obj().update_meter();
-        }
-
-        fn unmap(&self) {
-            self.parent_unmap();
-            if let Some((window, handler)) = self.window.take() {
-                window.disconnect(handler);
-            }
-            self.obj().update_meter();
-        }
-    }
+    impl WidgetImpl for SoundPage {}
 }
 
 glib::wrapper! {
@@ -365,6 +342,12 @@ impl SoundPage {
     /// Lays out the widgets.
     fn build(&self) {
         let imp = self.imp();
+        let page = self.downgrade();
+        follow_screen(self, move || {
+            if let Some(page) = page.upgrade() {
+                page.update_meter();
+            }
+        });
         imp.built.get_or_init(|| ());
         imp.content.set_orientation(gtk::Orientation::Vertical);
         imp.content.append(&imp.missing);
@@ -505,7 +488,10 @@ impl SoundPage {
                 else {
                     return;
                 };
-                let volume = device.volume.with_level(level);
+                let Some(page) = weak.upgrade() else { return };
+                let kind = if output { "output" } else { "input" };
+                let volume = page.leveled((kind, device.index), &device.volume, level);
+                drop(page);
                 let result = if output {
                     sound.set_output_volume(device.index, &volume).await
                 } else {
@@ -546,6 +532,25 @@ impl SoundPage {
     }
 
     /// The connection and the default output (`output`) or input, as last read.
+    /// `volume` of `which` set to `level`. At 0 all channels are the same, so one that comes back
+    /// from there gets the balance it had.
+    pub(super) fn leveled(
+        &self,
+        which: (&'static str, u32),
+        volume: &Volume,
+        level: f64,
+    ) -> Volume {
+        let mut balances = self.imp().balances.borrow_mut();
+        if volume.level() > 0.0 {
+            balances.insert(which, volume.clone());
+            return volume.with_level(level);
+        }
+        let before = balances
+            .get(&which)
+            .filter(|before| before.channels.len() == volume.channels.len());
+        before.unwrap_or(volume).with_level(level)
+    }
+
     fn device(&self, output: bool) -> Option<(Sound, Device)> {
         let imp = self.imp();
         let sound = imp.sound.borrow().clone()?;
@@ -791,12 +796,7 @@ impl SoundPage {
     /// plays music is measured only on a click, as that changes how the music sounds.
     fn update_meter(&self) {
         let imp = self.imp();
-        let visible = self.is_mapped()
-            && self
-                .root()
-                .and_downcast::<gtk::Window>()
-                .is_none_or(|window| !window.is_suspended());
-        let device = visible.then(|| self.device(false)).flatten();
+        let device = on_screen(self).then(|| self.device(false)).flatten();
         let input = device.as_ref().map(|(_, device)| &device.name);
         if imp.tested.borrow().as_ref() != input {
             imp.tested.take();
@@ -871,6 +871,13 @@ fn show_level(meter: &sway_things_ui::Meter, level: f64) {
 
 /// Reads the snapshot of `sound` and shows it on the page; `false` once the page is gone.
 async fn refresh(page: &glib::WeakRef<SoundPage>, sound: &Sound) -> bool {
+    let Some(reader) = page.upgrade().map(|page| Rc::clone(&page.imp().reader)) else {
+        return false;
+    };
+    reader.read(|| read_and_show(page, sound)).await
+}
+
+async fn read_and_show(page: &glib::WeakRef<SoundPage>, sound: &Sound) -> bool {
     let snapshot = sound.snapshot().await;
     let Some(page) = page.upgrade() else {
         return false;

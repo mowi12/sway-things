@@ -8,9 +8,13 @@ use gtk::prelude::*;
 use gtk::subclass::prelude::*;
 use sway_things_core::delegate;
 
+use super::super::live::on_screen;
 use super::super::search_button;
 use super::{BluetoothPage, SEARCH_FOR};
 use crate::i18n::{msg, tr, trf};
+
+/// How long after a search couldn't start the page tries again.
+const TRY_AGAIN: std::time::Duration = std::time::Duration::from_secs(10);
 
 impl BluetoothPage {
     /// Whether a turning ring shows, next to the heading or in the Search button; for
@@ -108,7 +112,7 @@ impl BluetoothPage {
     /// started with _Search_ that no longer applies.
     pub(super) fn wanted_discovery(&self) -> Option<String> {
         let imp = self.imp();
-        let adapter = self.powered_adapter().filter(|_| self.is_mapped());
+        let adapter = self.powered_adapter().filter(|_| on_screen(self));
         let requested = imp
             .requested
             .borrow()
@@ -135,9 +139,22 @@ impl BluetoothPage {
         imp.discovery.replace(Some(path.clone()));
         let weak = self.downgrade();
         glib::spawn_future_local(async move {
-            if let Err(error) = bluez.start_discovery(&path).await
-                && let Some(page) = weak.upgrade()
-            {
+            let started = bluez.start_discovery(&path).await;
+            let Some(page) = weak.upgrade() else { return };
+            if let Err(error) = started {
+                // Tried again after a while, if the page still wants it.
+                page.imp()
+                    .discovery
+                    .borrow_mut()
+                    .take_if(|wanted| *wanted == path);
+                glib::timeout_add_local_once(
+                    TRY_AGAIN,
+                    glib::clone!(
+                        #[weak]
+                        page,
+                        move || page.update_discovery()
+                    ),
+                );
                 page.show_error(&trf(
                     msg!("Couldn't look for devices: {error}"),
                     &[("error", &error.text().translated())],

@@ -42,18 +42,22 @@ const PROGRAM_DIRS: [&str; 6] = [
     "/usr/local/bin",
 ];
 /// The profile's settings that become arguments, as nmcli passes them.
-const ARGUMENTS: [(&str, &str); 11] = [
+const ARGUMENTS: [(&str, &str); 9] = [
     ("usercert", "--certificate"),
     ("cacert", "--cafile"),
     ("userkey", "--sslkey"),
-    ("key_pass", "--key-password"),
     ("protocol", "--protocol"),
     ("proxy", "--proxy"),
     ("useragent", "--useragent"),
     ("reported_os", "--os"),
     ("mca_cert", "--mca-certificate"),
     ("mca_key", "--mca-key"),
-    ("mca_key_pass", "--mca-key-password"),
+];
+/// Those that are secret, as the options of a file that only the user can read: every program of
+/// the user, and with some systems every user, can read the arguments of another.
+const SECRET_OPTIONS: [(&str, &str); 2] = [
+    ("key_pass", "key-password"),
+    ("mca_key_pass", "mca-key-password"),
 ];
 /// How long a prompt without a colon must stay unanswered before it counts as one.
 const PROMPT_WAIT: Duration = Duration::from_millis(500);
@@ -95,8 +99,74 @@ pub(super) fn find_program() -> Option<PathBuf> {
         .find(|path| super::vpn::is_executable(path))
 }
 
-/// openconnect's arguments for the VPN with `data` (the `vpn` setting's data); `None` without a
-/// server.
+/// The passwords and the token's secret in `data` as the lines of a file for openconnect's
+/// `--config`; empty without any.
+fn secret_options(data: &[(String, String)]) -> String {
+    let get = |key: &str| data.iter().find(|(k, _)| k == key).map(|(_, value)| value);
+    let mut options: Vec<(&str, &String)> = SECRET_OPTIONS
+        .into_iter()
+        .filter_map(|(key, option)| Some((option, get(key)?)))
+        .collect();
+    let takes_secret = ["manual", "totp", "hotp", "yubioath"];
+    if get("stoken_source").is_some_and(|source| takes_secret.contains(&source.as_str())) {
+        options.extend(get("stoken_string").map(|secret| ("token-secret", secret)));
+    }
+    let mut lines = String::new();
+    for (option, value) in options {
+        // A second line would be an option of its own.
+        if !value.is_empty() && !value.contains(['\n', '\r']) {
+            lines.extend([option, "=", value, "\n"]);
+        }
+    }
+    lines
+}
+
+/// A file with openconnect's secret options, in a directory of its own that only the user can
+/// open. Removed when dropped.
+#[derive(Debug)]
+struct SecretFile {
+    dir: PathBuf,
+}
+
+impl SecretFile {
+    /// The file with `options`, in the user's runtime directory, which is never on a disk.
+    ///
+    /// # Blocking
+    ///
+    /// Writes the file.
+    fn new(options: &str) -> std::io::Result<Self> {
+        use std::os::unix::fs::DirBuilderExt;
+        let runtime = std::env::var_os("XDG_RUNTIME_DIR")
+            .map(PathBuf::from)
+            .filter(|dir| dir.is_absolute())
+            .ok_or_else(|| std::io::Error::other("XDG_RUNTIME_DIR isn't set"))?;
+        let stamp = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |time| time.as_nanos());
+        let dir = runtime.join(format!("sway-things-vpn-{}-{stamp}", std::process::id()));
+        std::fs::DirBuilder::new().mode(0o700).create(&dir)?;
+        let file = Self { dir };
+        crate::atomic::write(&file.path(), options)?;
+        Ok(file)
+    }
+
+    fn path(&self) -> PathBuf {
+        self.dir.join("options")
+    }
+}
+
+impl Drop for SecretFile {
+    fn drop(&mut self) {
+        #[allow(
+            clippy::let_underscore_must_use,
+            reason = "the runtime directory goes with the session, and only the user can open it"
+        )]
+        let _ = std::fs::remove_dir_all(&self.dir);
+    }
+}
+
+/// openconnect's arguments for the VPN with `data` (the `vpn` setting's data), without the
+/// secrets; `None` without a server.
 pub(super) fn arguments(data: &[(String, String)]) -> Option<Vec<String>> {
     let get = |key: &str| {
         data.iter()
@@ -123,21 +193,14 @@ pub(super) fn arguments(data: &[(String, String)]) -> Option<Vec<String>> {
         args.push(format!("--csd-wrapper={wrapper}"));
     }
     if let Some(mode) = get("stoken_source") {
-        let mut secret = get("stoken_string");
         let mode = match mode {
-            "manual" if secret.is_some() => Some("rsa"),
-            "stokenrc" => {
-                secret = None;
-                Some("rsa")
-            }
+            "manual" if get("stoken_string").is_some() => Some("rsa"),
+            "stokenrc" => Some("rsa"),
             "totp" | "hotp" | "yubioath" => Some(mode),
             _ => None,
         };
         if let Some(mode) = mode {
             args.push(format!("--token-mode={mode}"));
-            if let Some(secret) = secret {
-                args.push(format!("--token-secret={secret}"));
-            }
         }
     }
     args.push("--".to_owned());
@@ -258,20 +321,26 @@ pub(super) enum SignInFailure {
     Failed(String),
 }
 
-/// Runs `openconnect` with `args`, sending each step to `steps` and reading the answers from
-/// `answers`. A prompt with a `known` answer (remembered, by prompt) is filled in with it the
-/// first time; asked again, its answer was refused and it starts empty. Every answer goes to
-/// `answered` with its field. Dropping the future, or closing `answers`, ends openconnect.
-pub(super) async fn sign_in(
+/// Starts `openconnect` with `args` and the secret `options`, whose file is to be kept while it
+/// runs.
+async fn start(
     program: &Path,
     args: &[String],
-    steps: &Sender<SignInStep>,
-    answers: &Receiver<String>,
-    known: &[(String, String)],
-    answered: &Mutex<Vec<(VpnField, String)>>,
-) -> Result<SignedIn, SignInFailure> {
-    let mut memory = Memory::new(known);
-    let child = Command::new(program)
+    options: String,
+) -> Result<(Child, Option<SecretFile>), SignInFailure> {
+    let secrets = if options.is_empty() {
+        None
+    } else {
+        let file = blocking::unblock(move || SecretFile::new(&options)).await;
+        Some(file.map_err(|_| SignInFailure::Start)?)
+    };
+    let config = secrets.as_ref().map(|file| {
+        let mut option = std::ffi::OsString::from("--config=");
+        option.push(file.path());
+        option
+    });
+    Command::new(program)
+        .args(config)
         .args(args)
         // Its own messages untranslated, so its progress lines are recognized; text in UTF-8.
         .env("LC_ALL", "C.UTF-8")
@@ -280,12 +349,30 @@ pub(super) async fn sign_in(
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
-        .map_err(|_| SignInFailure::Start)?;
+        .map(|child| (child, secrets))
+        .map_err(|_| SignInFailure::Start)
+}
+
+/// Runs `openconnect` with `args` and the secrets in `data`, sending each step to `steps` and reading the answers from
+/// `answers`. A prompt with a `known` answer (remembered, by prompt) is filled in with it the
+/// first time; asked again, its answer was refused and it starts empty. Every answer goes to
+/// `answered` with its field. Dropping the future, or closing `answers`, ends openconnect.
+pub(super) async fn sign_in(
+    program: &Path,
+    (args, data): (&[String], &[(String, String)]),
+    steps: &Sender<SignInStep>,
+    answers: &Receiver<String>,
+    known: &[(String, String)],
+    answered: &Mutex<Vec<(VpnField, String)>>,
+) -> Result<SignedIn, SignInFailure> {
+    let mut memory = Memory::new(known);
+    let (child, _secrets) = start(program, args, secret_options(data)).await?;
     let mut child = Running(Some(child));
     let (mut stdin, stdout, stderr) = child.pipes().ok_or(SignInFailure::Start)?;
     let talk = async {
         let mut stderr = stderr;
         let mut reader = Reader::default();
+        let mut pieces = crate::child::Pieces::default();
         let mut message: Vec<String> = Vec::new();
         let mut last = String::new();
         let mut buffer = [0_u8; 4096];
@@ -300,7 +387,7 @@ pub(super) async fn sign_in(
             };
             let pieces = match futures_lite::future::or(read, waited).await {
                 Some(Ok(0) | Err(_)) => return Talk::Ended(last),
-                Some(Ok(n)) => reader.feed(&String::from_utf8_lossy(&buffer[..n])),
+                Some(Ok(n)) => reader.feed(&pieces.text(&buffer[..n])),
                 None => reader.idle().into_iter().collect(),
             };
             for piece in pieces {
@@ -528,12 +615,25 @@ mod tests {
                 "--protocol=anyconnect",
                 "--useragent=AnyConnect",
                 "--token-mode=totp",
-                "--token-secret=base32:ABC",
                 "--",
                 "-vpn.example.org",
             ]
         );
         assert_eq!(arguments(&data(&[("protocol", "gp")])), None);
+        let secrets = secret_options(&data(&[
+            ("key_pass", "a = b"),
+            ("mca_key_pass", "two\nscript=evil"),
+            ("stoken_source", "totp"),
+            ("stoken_string", "base32:ABC"),
+        ]));
+        assert_eq!(secrets, "key-password=a = b\ntoken-secret=base32:ABC\n");
+        assert_eq!(
+            secret_options(&data(&[
+                ("stoken_source", "stokenrc"),
+                ("stoken_string", "x")
+            ])),
+            ""
+        );
         let stokenrc = arguments(&data(&[
             ("gateway", "vpn"),
             ("stoken_source", "stokenrc"),

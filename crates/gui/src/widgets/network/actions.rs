@@ -15,7 +15,8 @@ use sway_things_ui::WaitButton;
 
 use super::dialogs::PasswordSpec;
 use super::text::{
-    device_details, failed, hex, ip_details, security_name, signal_quality, vpn_kind,
+    away_key, device_details, failed, ip_details, network_key, security_name, signal_quality,
+    vpn_kind,
 };
 use super::{
     HIDDEN, NetworkPage, Target, Work, add_vpn, dialogs, enterprise, plugin_vpn, refresh,
@@ -40,18 +41,17 @@ impl NetworkPage {
             return Some(Target::Vpn(vpn, active));
         }
         let device = snapshot.device(imp.selected.borrow().as_deref()?)?.clone();
-        if let Some(ssid) = key.strip_prefix("net:") {
+        if key.starts_with("net:") {
             return snapshot
                 .networks(&device.path)
                 .into_iter()
-                .find(|n| hex(&n.ssid) == ssid)
+                .find(|n| network_key(n) == key)
                 .map(|network| Target::Network(network, device));
         }
-        let ssid = key.strip_prefix("away:")?;
         snapshot
             .networks_away(&device.path)
             .into_iter()
-            .find(|n| hex(&n.ssid) == ssid)
+            .find(|n| away_key(n) == key)
             .map(Target::Away)
     }
 
@@ -83,7 +83,7 @@ impl NetworkPage {
         };
         match self.running(key) {
             Some(Work::Connect) => {
-                self.cancel(key, device.path);
+                self.cancel(key);
                 return;
             }
             Some(_) => return,
@@ -152,7 +152,7 @@ impl NetworkPage {
                 return;
             };
             let name = network.name.clone();
-            page.run_connection(&id, move |nm| async move {
+            page.run_connection(&id, &device.path.clone(), move |nm| async move {
                 let active = nm.connect_enterprise(&device, &network, &enterprise).await;
                 let result = match active {
                     Ok(active) => nm.wait_connected(&active, Some(&device.path)).await,
@@ -180,7 +180,7 @@ impl NetworkPage {
         password: Option<String>,
     ) {
         let name = network.name.clone();
-        self.run_connection(key, move |nm| async move {
+        self.run_connection(key, &device.path.clone(), move |nm| async move {
             let active = nm
                 .connect_network(&device, &network, password.as_deref())
                 .await;
@@ -200,10 +200,10 @@ impl NetworkPage {
 
     /// Asks for a hidden network, or cancels the connection to the one asked for.
     pub(super) fn hidden_clicked(&self) {
-        let device = self.imp().selected.borrow().clone();
-        match device.filter(|_| self.running(HIDDEN).is_some()) {
-            Some(device) => self.cancel(HIDDEN, device),
-            None => self.ask_hidden(),
+        if self.running(HIDDEN).is_some() {
+            self.cancel(HIDDEN);
+        } else {
+            self.ask_hidden();
         }
     }
 
@@ -223,7 +223,7 @@ impl NetworkPage {
                 return;
             };
             page.show_hidden(Some(&ssid));
-            page.run_connection(HIDDEN, move |nm| async move {
+            page.run_connection(HIDDEN, &device.clone(), move |nm| async move {
                 let active = nm
                     .connect_hidden(&device, &ssid, security, password.as_deref())
                     .await;
@@ -249,6 +249,10 @@ impl NetworkPage {
         let Some(nm) = self.imp().nm.borrow().clone() else {
             return;
         };
+        // A second click while it looks for the plugins opens no second dialog.
+        if self.imp().choosing_vpn.replace(true) {
+            return;
+        }
         let weak = self.downgrade();
         glib::spawn_future_local(async move {
             let installed = gio::spawn_blocking(move || {
@@ -266,6 +270,7 @@ impl NetworkPage {
             let Some(page) = weak.upgrade() else {
                 return;
             };
+            page.imp().choosing_vpn.set(false);
             let mut kinds = vec![add_vpn::Kind::WireGuard];
             kinds.extend(installed);
             kinds.push(add_vpn::Kind::Import);
@@ -403,22 +408,18 @@ impl NetworkPage {
 
     /// What runs on the row with `key`.
     fn running(&self, key: &str) -> Option<Work> {
-        self.imp().running.borrow().get(key).copied()
+        self.imp().running.on(key)
     }
 
-    /// Cancels the connection to the network of the row with `key`, which runs on `device`.
+    /// Cancels the connection to the network of the row with `key`, on the device it runs on.
     /// [`run_connection`](Self::run_connection) drops its result.
-    fn cancel(&self, key: &str, device: String) {
+    fn cancel(&self, key: &str) {
         let imp = self.imp();
         let Some(nm) = imp.nm.borrow().clone() else {
             return;
         };
-        let first = imp
-            .canceled
-            .borrow_mut()
-            .insert(key.to_owned(), device.clone())
-            .is_none();
-        if first {
+        let device = imp.connecting.borrow().get(key).cloned();
+        if let Some(device) = device.filter(|_| imp.running.cancel(key)) {
             glib::spawn_future_local(async move { stop(&nm, &device).await });
         }
     }
@@ -651,23 +652,27 @@ impl NetworkPage {
         });
     }
 
-    /// Runs `action`, a connection the page starts, for the row with `key`. Nothing is said if it
-    /// was canceled.
-    pub(super) fn run_connection<F, Fut>(&self, key: &str, action: F)
+    /// Runs `action`, a connection on `device` the page starts, for the row with `key`. Nothing is
+    /// said if it was canceled.
+    pub(super) fn run_connection<F, Fut>(&self, key: &str, device: &str, action: F)
     where
         F: FnOnce(NetworkManager) -> Fut + 'static,
         Fut: Future<Output = Result<(), String>> + 'static,
     {
         let weak = self.downgrade();
         let id = key.to_owned();
+        let device = device.to_owned();
+        let mut connecting = self.imp().connecting.borrow_mut();
+        connecting.insert(id.clone(), device.clone());
+        drop(connecting);
         self.run(key, Work::Connect, move |nm| async move {
             let result = action(nm.clone()).await;
             let canceled = weak
                 .upgrade()
-                .and_then(|page| page.imp().canceled.borrow_mut().remove(&id));
-            let Some(device) = canceled else {
+                .is_some_and(|page| page.imp().running.is_canceled(&id));
+            if !canceled {
                 return result;
-            };
+            }
             if result.is_ok() {
                 // It was up before the cancel arrived.
                 stop(&nm, &device).await;

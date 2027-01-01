@@ -3607,9 +3607,10 @@ impl Setup {
                 let had = fs::rename(&history, &aside).is_ok();
                 fs::create_dir_all(history.parent().unwrap()).unwrap();
                 fs::write(&history, "").unwrap();
-                let dirty = self.applier.state().is_dirty();
-                let saved = block_on(self.applier.persist(&[], &self.access));
-                assert!(saved.is_err() || !dirty);
+                // It succeeds only if there is nothing to write, as after a change that was undone.
+                if block_on(self.applier.persist(&[], &self.access)).is_ok() {
+                    assert_eq!(Self::gaps(&self.read_again()), (told.inner, told.outer));
+                }
                 fs::remove_file(&history).unwrap();
                 if had {
                     fs::rename(&aside, &history).unwrap();

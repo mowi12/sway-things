@@ -237,7 +237,10 @@ impl SoundPage {
                 let Some(volume) = stream.volume else {
                     return;
                 };
-                let volume = volume.with_level(level);
+                let Some(page) = weak.upgrade() else { return };
+                let kind = if recording { "recording" } else { "playing" };
+                let volume = page.leveled((kind, index), &volume, level);
+                drop(page);
                 let result = if recording {
                     sound.set_recording_volume(index, &volume).await
                 } else {

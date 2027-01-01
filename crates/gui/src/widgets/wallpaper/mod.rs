@@ -152,6 +152,7 @@ pub fn page(model: &Model) -> (gtk::Box, impl Fn(&str) -> Option<gtk::Widget> + 
         }
     });
     ui.follow_time();
+    ui.follow_folder();
     let weak = Rc::downgrade(&ui);
     let find = move |key: &str| weak.upgrade()?.lead_to(key);
     // The widgets live as long as the page; the shared parts as long as the widgets.

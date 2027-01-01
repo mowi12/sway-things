@@ -204,13 +204,16 @@ its definition there.
   several bars gives its first, for every display: the `output` it was limited to is dropped. Values with a setting
   become its values (the height, or of a vertical bar the width; a missing one is 0, which fits the bar to its modules;
   `margin` in each of its spellings); outputs that are negated, `*` or a variable are noted. Every module definition
-  (also unused ones) and every other option of the bar are kept. The stylesheet next to the config becomes the user's
-  own, with no look of ours under it. Nothing is written.
+  (also unused ones) and every other option of the bar are kept, and an item that is only named gets an empty one, or it
+  would show waybar's default config instead of its built-in look. Whatever is left out has a note: a value a setting
+  can't have, an item with a blank in its name, the bar's own `modes`. The stylesheet next to the config becomes the
+  user's own, with no look of ours under it. Nothing is written.
 - **A new bar** (`bar::fresh`): `fresh` makes up the bar a user starts with, in the look `simple` with grouped items,
   from what works here (`catalog::Present`, the notification daemon): every `bar.*` setting that isn't the bar program
   or the takeover, `None` for a default, the module definitions and the templates whose files it needs. Definitions the
   user made stay. `is_set_up` says whether there is a bar to go on with. The page applies it, or an imported bar
-  (`Setup::of`), in one step with the program.
+  (`Setup::of`), in one step with the program. That step can be taken back with Ctrl+Z, also after _Keep_ where the bar
+  took the place of the user's own, which then shows again.
 - **Left and right** (`bar::vertical`): the definitions are made for one line, so `waybar::config` gives a bar at the
   left or right edge fitted ones (`fitted`), as the preview does: short formats get a line per word and `justify`, long
   ones `rotate` (90 at the left, 270 at the right) and a `max-length`, a group without an orientation or with

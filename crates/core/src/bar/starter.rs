@@ -545,7 +545,16 @@ pub struct Commands {
 pub fn handover_commands(edit: &Handover) -> Option<Commands> {
     let real = std::fs::canonicalize(&edit.line.file).ok()?;
     let (first, last) = match edit.edit {
-        Edit::Replace(_) => (edit.line.line, edit.line.line),
+        Edit::Replace(_) => {
+            // A line that ends in a backslash goes on in the next one.
+            let text = std::fs::read_to_string(&real).ok()?;
+            let more = text
+                .lines()
+                .skip(edit.line.line.saturating_sub(1))
+                .take_while(|line| line.ends_with('\\'))
+                .count();
+            (edit.line.line, edit.line.line + more)
+        }
         Edit::RemoveBar => {
             let text = std::fs::read_to_string(&real).ok()?;
             block_around(&text, edit.line.line)?
@@ -786,6 +795,13 @@ mod tests {
             edit: Edit::Replace(String::new()),
             takes_effect: TakesEffect::Reload,
         };
+        let continued = dir.path().join("continued");
+        std::fs::write(&continued, "exec waybar \\\n  -c x \\\n  -s y\nkill\n").unwrap();
+        let mut long = exec.clone();
+        long.line.file = continued;
+        long.line.line = 1;
+        let change = handover_commands(&long).unwrap().change;
+        assert!(change.contains("sed -i '1,3s/^/# /'"), "{change}");
         let commands = handover_commands(&exec).unwrap();
         assert_eq!(
             commands.change,

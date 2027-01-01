@@ -38,6 +38,10 @@ const DIRS: &[&str] = &[
     "$HOME/waybar",
 ];
 
+/// Options of the bar that an import can't keep: modes of the user's own, and what a signal does
+/// that Sway Things sends for a reload.
+const NOT_KEPT: [&str; 2] = ["modes", "on-sigusr2"];
+
 /// The most files read, so includes can't make the work grow without end. Every level of
 /// includes reads a file, so this also limits how deep they go.
 const MAX_FILES: usize = 64;
@@ -201,12 +205,116 @@ pub fn read(found: &Found, files: &dyn Files) -> Result<Imported, ImportError> {
     imported.notes.append(&mut reader.notes);
     // Every value is one its setting takes.
     let registry = Registry::builtin();
+    let mut notes = Vec::new();
     imported.values.retain(|(key, value)| {
-        registry
-            .get(key)
-            .is_some_and(|setting| setting.check(value).is_ok())
+        let Some(setting) = registry.get(key) else {
+            return false;
+        };
+        let fits = setting.check(value).is_ok();
+        if !fits {
+            notes.push(unfit(setting.title(), &value.to_string()));
+        }
+        fits
     });
+    imported.notes.append(&mut notes);
     Ok(imported)
+}
+
+/// Says that `option` has a `value` it can't have here.
+fn unfit(option: impl Into<Text>, value: &str) -> Text {
+    Text::new(msg!(
+        "{option} can't be {value} here, so it has its default"
+    ))
+    .text("option", option)
+    .text("value", Text::data(value.to_owned()))
+}
+
+/// Whether a value of an option can be taken over.
+type Fits<'a> = &'a dyn Fn(&Json) -> bool;
+
+/// The options of the bar with a setting whose value waybar takes in another form, or not at all.
+fn unfit_options(bar: &Map<String, Json>, across: &str) -> Vec<Text> {
+    let number = |value: &Json| value.as_i64().is_some_and(|number| number >= 0);
+    let margin = |value: &Json| match value {
+        Json::String(text) => {
+            let words = text.split_whitespace();
+            let numbers = words.clone().all(|word| word.parse::<u32>().is_ok());
+            numbers && (1..=4).contains(&words.count())
+        }
+        other => number(other),
+    };
+    let names = |value: &Json| match value {
+        Json::Array(names) => names.iter().all(Json::is_string),
+        other => other.is_string(),
+    };
+    let sides = ["margin-top", "margin-right", "margin-bottom", "margin-left"];
+    let mut checks: Vec<(&str, Fits)> = vec![
+        ("position", &Json::is_string),
+        ("layer", &Json::is_string),
+        (across, &number),
+        ("exclusive", &Json::is_boolean),
+        ("spacing", &number),
+        ("margin", &margin),
+        ("output", &names),
+    ];
+    checks.extend(sides.map(|side| (side, &number as Fits)));
+    checks
+        .into_iter()
+        .filter_map(|(option, fits)| {
+            let value = bar.get(option).filter(|value| !fits(value))?;
+            Some(unfit(Text::data(option.to_owned()), &value.to_string()))
+        })
+        .collect()
+}
+
+/// What else of `bar` an import leaves out: items whose names can't be used, and options that
+/// can't be kept.
+fn left_out(bar: &Map<String, Json>) -> Vec<Text> {
+    let mut names: Vec<String> = Vec::new();
+    let mut take = |name: String| {
+        if !names.contains(&name) {
+            names.push(name);
+        }
+    };
+    let lists = ["modules-left", "modules-center", "modules-right"]
+        .iter()
+        .filter_map(|list| bar.get(*list));
+    let members = bar
+        .iter()
+        .filter(|(name, _)| super::groups::is_group(name))
+        .filter_map(|(_, group)| group.get("modules"));
+    for item in lists.chain(members).filter_map(Json::as_array).flatten() {
+        match item.as_str() {
+            Some(name) if super::is_module_name(name) => {}
+            Some(name) => take(name.to_owned()),
+            None => take(item.to_string()),
+        }
+    }
+    for (name, _) in bar.iter().filter(|(_, value)| value.is_object()) {
+        if !super::is_module_name(name) {
+            take(name.clone());
+        }
+    }
+    let mut notes = Vec::new();
+    if !names.is_empty() {
+        notes.push(
+            Text::new(msg!(
+                "The items {items} are left out, because an item can't have such a name here"
+            ))
+            .text("items", Text::data(names.join(", "))),
+        );
+    }
+    let options: Vec<&str> = NOT_KEPT
+        .into_iter()
+        .filter(|option| bar.contains_key(*option))
+        .collect();
+    if !options.is_empty() {
+        notes.push(
+            Text::new(msg!("The options {options} of the bar can't be kept here"))
+                .text("options", Text::data(options.join(", "))),
+        );
+    }
+    notes
 }
 
 struct Reader<'a> {
@@ -394,28 +502,9 @@ fn settings(mut bar: Map<String, Json>, notes: &mut Vec<Text>) -> Imported {
     {
         values.push((key, Value::Integer(margin)));
     }
-    let outputs: Vec<String> = match bar.get("output") {
-        Some(Json::String(output)) => vec![output.clone()],
-        Some(Json::Array(outputs)) => outputs
-            .iter()
-            .filter_map(Json::as_str)
-            .map(ToOwned::to_owned)
-            .collect(),
-        _ => Vec::new(),
-    };
-    let (plain, special): (Vec<String>, Vec<String>) = outputs
-        .into_iter()
-        .partition(|output| !output.starts_with(['!', '*', '$']));
-    if !special.is_empty() {
-        notes.push(
-            Text::new(msg!(
-                "The displays {outputs} can't be picked here. The bar shows on the others named, \
-                 or on all."
-            ))
-            .text("outputs", Text::data(special.join(", "))),
-        );
-    }
-    values.push((keys::OUTPUTS, Value::List(plain)));
+    values.push((keys::OUTPUTS, Value::List(outputs(&bar, notes))));
+    notes.extend(unfit_options(&bar, across));
+    notes.extend(left_out(&bar));
     for (key, name) in [
         (keys::MODULES_LEFT, "modules-left"),
         (keys::MODULES_CENTER, "modules-center"),
@@ -439,6 +528,7 @@ fn settings(mut bar: Map<String, Json>, notes: &mut Vec<Text>) -> Imported {
     let mut options = Map::new();
     for (key, value) in std::mem::take(&mut bar) {
         match value {
+            Json::Object(_) if NOT_KEPT.contains(&key.as_str()) => {}
             Json::Object(mut definition) if super::is_module_name(&key) => {
                 if side.is_some() {
                     super::vertical::keep(&key, &mut definition);
@@ -451,11 +541,67 @@ fn settings(mut bar: Map<String, Json>, notes: &mut Vec<Text>) -> Imported {
         }
     }
     modules.set_bar_options(options);
+    define_named(&mut modules, &values, side);
     Imported {
         values,
         modules,
         read: Vec::new(),
         notes: Vec::new(),
+    }
+}
+
+/// The displays the bar names. Those that can't be picked here are noted.
+fn outputs(bar: &Map<String, Json>, notes: &mut Vec<Text>) -> Vec<String> {
+    let outputs: Vec<String> = match bar.get("output") {
+        Some(Json::String(output)) => vec![output.clone()],
+        Some(Json::Array(outputs)) => outputs
+            .iter()
+            .filter_map(Json::as_str)
+            .map(ToOwned::to_owned)
+            .collect(),
+        _ => Vec::new(),
+    };
+    let (plain, special): (Vec<String>, Vec<String>) = outputs
+        .into_iter()
+        .partition(|output| !output.starts_with(['!', '*', '$']));
+    if !special.is_empty() {
+        notes.push(
+            Text::new(msg!(
+                "The displays {outputs} can't be picked here. The bar shows on the others named, \
+                 or on all."
+            ))
+            .text("outputs", Text::data(special.join(", "))),
+        );
+    }
+    plain
+}
+
+/// Gives an item the config only names an empty definition: it has waybar's built-in defaults.
+/// Without a definition it would get the one of waybar's default config, which looks different.
+fn define_named(modules: &mut Modules, values: &[(&'static str, Value)], side: Option<Side>) {
+    let lists: Vec<Vec<String>> = values
+        .iter()
+        .filter(|(key, _)| {
+            [
+                keys::MODULES_LEFT,
+                keys::MODULES_CENTER,
+                keys::MODULES_RIGHT,
+            ]
+            .contains(key)
+        })
+        .filter_map(|(_, value)| match value {
+            Value::List(list) => Some(list.clone()),
+            _ => None,
+        })
+        .collect();
+    for name in modules.shown(&lists) {
+        if !modules.is_stored(&name) {
+            let mut definition = Map::new();
+            if side.is_some() {
+                super::vertical::keep(&name, &mut definition);
+            }
+            modules.set(&name, definition);
+        }
     }
 }
 
@@ -651,10 +797,45 @@ mod tests {
         })
         .collect();
         for name in modules.shown(&lists) {
-            if name != "tray" {
-                assert!(modules.is_stored(&name), "{name}");
-            }
+            assert!(modules.is_stored(&name), "{name}");
         }
+        assert_eq!(imported.notes, []);
+    }
+
+    #[test]
+    fn what_an_import_changes_is_noted() {
+        let imported = |config: &str| {
+            let path = "/home/u/.config/waybar/config";
+            let files = MemoryFiles::new().var("HOME", "/home/u").file(path, config);
+            read(&find(&files, Path::new("/nowhere")).unwrap(), &files).unwrap()
+        };
+        // Only named: as waybar shows it on its own, not as its default config does.
+        let named = imported(
+            r#"{"modules-left": ["network", "group/a"], "group/a": {"modules": ["cpu"]}}"#,
+        );
+        assert_eq!(named.modules.definition("network"), Some(Map::new()));
+        assert_eq!(named.modules.definition("cpu"), Some(Map::new()));
+        assert_eq!(named.notes, []);
+
+        for (config, said) in [
+            (r#"{"layer": "sky"}"#, "sky"),
+            (r#"{"height": "30"}"#, "height"),
+            (r#"{"exclusive": "yes"}"#, "exclusive"),
+            (r#"{"margin": "1 -2"}"#, "margin"),
+            (r#"{"margin-left": -4}"#, "margin-left"),
+            (r#"{"modules-left": ["my clock"]}"#, "my clock"),
+            (
+                r#"{"modules-left": ["group/a"], "group/a": {"modules": ["cpu", "a b"]}}"#,
+                "a b",
+            ),
+            (r#"{"modes": {"dim": {"layer": "bottom"}}}"#, "modes"),
+            (r#"{"on-sigusr2": "hide"}"#, "on-sigusr2"),
+        ] {
+            let notes: Vec<String> = imported(config).notes.iter().map(Text::english).collect();
+            assert_eq!(notes.len(), 1, "{config}: {notes:?}");
+            assert!(notes[0].contains(said), "{config}: {notes:?}");
+        }
+        assert!(!imported(r#"{"modes": {}}"#).modules.is_stored("modes"));
     }
 
     #[test]

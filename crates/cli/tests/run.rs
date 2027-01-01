@@ -1694,7 +1694,7 @@ fn export_import_and_history_replace_the_settings_and_can_be_undone() {
     let json: serde_json::Value = serde_json::from_str(&listed.out).unwrap();
     let id = json[0]["id"].as_str().unwrap().to_owned();
     assert_eq!(json[0]["differences"][0]["key"], "windows.gaps.inner");
-    assert_eq!(json[0]["differences"][0]["then"], "8");
+    assert_eq!(json[0]["differences"][0]["then"], 8);
     let text = setup.run(&["history"]);
     assert!(
         text.out.contains(&format!("{id}  ")) && text.out.contains("1 setting differs"),

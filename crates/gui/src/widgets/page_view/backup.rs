@@ -166,6 +166,8 @@ struct Entry {
     time: String,
     /// What differs from now; `None` if the snapshot can't be read.
     differences: Option<Vec<Difference>>,
+    /// Whether the options of the bar's items differ too.
+    bar_items: bool,
 }
 
 /// Opens the history dialog over the window of `from`.
@@ -194,6 +196,7 @@ fn show_history(from: &gtk::Button, model: &Model) {
                             id: snapshot.id().to_owned(),
                             time: local_time(snapshot.taken_at()),
                             differences: state.differences(snapshot.id()).ok(),
+                            bar_items: state.restores_bar_items(snapshot.id()).unwrap_or(false),
                         })
                         .collect::<Vec<_>>()
                 })
@@ -242,14 +245,23 @@ fn entry_row(
     let details = gtk::Box::new(gtk::Orientation::Vertical, 4);
     details.set_margin_top(6);
     details.set_margin_start(18);
-    let lines = match &entry.differences {
+    let mut lines = match &entry.differences {
         None => vec![tr(msg!("This snapshot can’t be read")).to_owned()],
-        Some(differences) if differences.is_empty() => {
+        Some(differences) if differences.is_empty() && !entry.bar_items => {
             vec![tr(msg!("Same as now")).to_owned()]
         }
         Some(differences) => differences.iter().map(difference_line).collect(),
     };
-    let changes: Vec<Change> = entry.differences.iter().flatten().map(Change::of).collect();
+    let mut changes: Vec<Change> = entry.differences.iter().flatten().map(Change::of).collect();
+    if entry.bar_items {
+        let line = tr(msg!("The options of the bar's items")).to_owned();
+        lines.push(line.clone());
+        // The items can run commands.
+        changes.push(Change {
+            line,
+            commands: true,
+        });
+    }
     for line in &lines {
         details.append(&crate::widgets::text::styled(line, &[style::DIM]));
     }
@@ -260,7 +272,7 @@ fn entry_row(
     let differs = entry
         .differences
         .as_ref()
-        .is_some_and(|differences| !differences.is_empty());
+        .is_some_and(|differences| !differences.is_empty() || entry.bar_items);
     restore.set_sensitive(differs && writable);
     if !writable {
         restore.set_tooltip_text(Some(tr(msg!("Add the include line to change settings"))));
@@ -595,16 +607,6 @@ fn dialog(from: &impl IsA<gtk::Widget>, title: &str) -> (gtk::Window, gtk::Box) 
         .vexpand(true)
         .build();
     window.set_child(Some(&scroller));
-    let escape = gtk::ShortcutController::new();
-    escape.add_shortcut(gtk::Shortcut::new(
-        gtk::ShortcutTrigger::parse_string("Escape"),
-        Some(gtk::CallbackAction::new(|widget, _| {
-            if let Some(window) = widget.downcast_ref::<gtk::Window>() {
-                window.close();
-            }
-            glib::Propagation::Stop
-        })),
-    ));
-    window.add_controller(escape);
+    crate::widgets::dialog::on_escape(&window, GtkWindowExt::close);
     (window, content)
 }

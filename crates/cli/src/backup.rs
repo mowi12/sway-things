@@ -81,8 +81,8 @@ fn difference_json(difference: &Difference) -> Json {
     json!({
         "key": difference.key.key,
         "device": difference.key.device,
-        "now": difference.now.as_ref().map(ToString::to_string),
-        "then": difference.then.as_ref().map(ToString::to_string),
+        "now": difference.now.as_ref().map(crate::output::value),
+        "then": difference.then.as_ref().map(crate::output::value),
     })
 }
 
@@ -166,11 +166,14 @@ pub(super) async fn replace<V: Validate>(
             &[("problem", &ignored.translated())],
         ));
     }
-    if keys.is_empty() {
+    if keys.is_empty() && !preview.brings_bar_items() {
         io.note(tr(msg!("Nothing changes.")));
         return Exit::Ok;
     }
     list_changes(&keys, &before, &preview, io);
+    if preview.brings_bar_items() {
+        io.note(tr(msg!("The options of the bar's items change too.")));
+    }
     let in_session = session.applier.in_session();
     if in_session && !yes && !prompt.is_interactive() {
         io.error(tr(msg!(

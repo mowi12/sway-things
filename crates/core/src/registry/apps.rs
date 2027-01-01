@@ -136,7 +136,7 @@ impl Kind {
 }
 
 /// Whether `id` can be a desktop file ID Sway Things writes or passes on: a name ending in
-/// `.desktop` of ASCII letters, digits, `-`, `_` and `.`, not starting with `-` or `.`. That is
+/// `.desktop` of letters, digits, `-`, `_`, `.`, `+`, `@` and `:`, not starting with `-` or `.`. That is
 /// what desktop file IDs consist of in practice, and none of these characters means anything to
 /// a shell or to sway.
 pub fn is_desktop_id(id: &str) -> bool {
@@ -145,8 +145,8 @@ pub fn is_desktop_id(id: &str) -> bool {
         && id.ends_with(".desktop")
         && !id.starts_with(['-', '.'])
         && id
-            .bytes()
-            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b'.'))
+            .chars()
+            .all(|char| char.is_alphanumeric() || matches!(char, '-' | '_' | '.' | '+' | '@' | ':'))
 }
 
 /// The check of a default app: empty (none chosen) or a desktop file ID.

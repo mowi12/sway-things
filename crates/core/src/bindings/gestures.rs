@@ -341,6 +341,23 @@ impl Lock {
 }
 
 impl GestureRow {
+    /// Whether `other` is this gesture in another listing, whatever changed around it.
+    fn is_same(&self, other: &Self) -> bool {
+        self.line == other.line
+            && match (&self.kind, &other.kind) {
+                (GestureRowKind::Hand, GestureRowKind::Hand) => self.source == other.source,
+                (GestureRowKind::Added { .. }, GestureRowKind::Added { .. })
+                | (GestureRowKind::Removed { .. }, GestureRowKind::Removed { .. }) => true,
+                (
+                    GestureRowKind::Changed { original, .. },
+                    GestureRowKind::Changed {
+                        original: other, ..
+                    },
+                ) => original == other,
+                _ => false,
+            }
+    }
+
     /// What kind of thing it does.
     pub fn category(&self) -> Category {
         self.line
@@ -428,6 +445,12 @@ impl GestureListing {
         Self {
             rows: rows(&entries, &items),
         }
+    }
+
+    /// The index of `row`, a row of an earlier listing, in this one, like
+    /// [`Listing::index_of`](super::Listing::index_of).
+    pub fn index_of(&self, row: &GestureRow) -> Option<usize> {
+        self.rows.iter().position(|other| row.is_same(other))
     }
 
     /// The rows, in the order sway reads the gestures.

@@ -381,7 +381,9 @@ impl Ui {
     /// Stops showing a collection on the edited output, if it does.
     pub(super) fn leave_collection(&self) {
         let target = self.target();
-        if matches!(self.look(target.as_deref()), Look::Collection(..)) {
+        // One chosen just before may still be on its way.
+        let chosen = self.model.is_changing(COLLECTION, target.as_deref());
+        if chosen || matches!(self.look(target.as_deref()), Look::Collection(..)) {
             self.set(COLLECTION, Value::Text(String::new()));
         }
     }

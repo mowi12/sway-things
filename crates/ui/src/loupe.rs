@@ -404,6 +404,8 @@ struct Session {
     /// The screen the pointer is on.
     active: RefCell<glib::WeakRef<Loupe>>,
     level: Cell<usize>,
+    /// Whether Tab moved the focus to a button last, which Enter and Space press then.
+    on_button: Cell<bool>,
     done: RefCell<Option<Done>>,
 }
 
@@ -485,6 +487,16 @@ impl Session {
             1
         };
         match key {
+            gdk::Key::Tab | gdk::Key::ISO_Left_Tab => {
+                self.on_button.set(true);
+                return glib::Propagation::Proceed;
+            }
+            gdk::Key::Return | gdk::Key::KP_Enter | gdk::Key::space if self.on_button.get() => {
+                return glib::Propagation::Proceed;
+            }
+            _ => self.on_button.set(false),
+        }
+        match key {
             gdk::Key::Escape => self.end(None),
             gdk::Key::Return | gdk::Key::KP_Enter | gdk::Key::space => self.pick(),
             gdk::Key::Left | gdk::Key::KP_Left => self.step(-by, 0),
@@ -509,6 +521,7 @@ pub fn pick(screens: Vec<Screen>, names: Names, done: impl FnOnce(Option<Color>)
         screens: RefCell::default(),
         active: RefCell::default(),
         level: Cell::default(),
+        on_button: Cell::default(),
         done: RefCell::new(Some(Box::new(done))),
     });
     for screen in screens {

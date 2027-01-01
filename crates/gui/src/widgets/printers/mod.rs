@@ -29,6 +29,7 @@ pub use scan::ScanDialog;
 pub use scanners::ScanService;
 
 use std::path::PathBuf;
+use std::rc::Rc;
 use std::time::Duration;
 
 use gtk::glib;
@@ -40,6 +41,7 @@ use sway_things_core::printers::{Bus, Cups, Endpoint, Error, START_COMMAND, Snap
 use sway_things_core::shell::Snippet;
 
 use super::list::{heading, hint, labels_in, remove_row, section};
+use super::live::{follow_screen, on_screen};
 use super::{placeholder, search_button};
 use crate::i18n::{Rich, msg, tr};
 use crate::style;
@@ -147,6 +149,7 @@ struct PrinterRow {
 mod imp {
     use std::cell::{Cell, RefCell};
     use std::collections::HashMap;
+    use std::rc::Rc;
 
     use gtk::glib;
     use gtk::prelude::*;
@@ -154,6 +157,7 @@ mod imp {
     use sway_things_core::printers::{Cups, Snapshot, Watch};
 
     use super::{PrinterRow, Service};
+    use crate::widgets::live::Reader;
 
     #[derive(Default)]
     pub struct PrintersPage {
@@ -183,15 +187,15 @@ mod imp {
         pub(super) rows: RefCell<HashMap<String, PrinterRow>>,
         /// What runs on which printer or job (`job:ID`), as its row shows it.
         pub(super) running: RefCell<HashMap<String, &'static str>>,
-        /// Whether a snapshot is being read.
-        pub reading: Cell<bool>,
+        /// Reads CUPS, one read at a time.
+        pub(super) reader: Rc<Reader>,
+        /// Whether the next read takes the whole state, not only what CUPS says changed.
+        pub whole: Cell<bool>,
         /// Asks CUPS for changes every few seconds while the page is on screen.
         pub poll: RefCell<Option<glib::SourceId>>,
         /// The subscription to CUPS's events while the page is on screen; taken out while a poll
         /// runs.
         pub watch: RefCell<Option<Watch>>,
-        /// The window the page is in, and our handler of its `suspended`, while mapped.
-        pub window: RefCell<Option<(gtk::Window, glib::SignalHandlerId)>>,
         /// The user's own default printer from `~/.cups/lpoptions`, read when the page comes on
         /// screen rather than with every snapshot.
         pub own_default: RefCell<Option<String>>,
@@ -240,42 +244,11 @@ mod imp {
             if let Some(dialog) = self.scan.dialog.take() {
                 dialog.close();
             }
-            if let Some((window, handler)) = self.window.take() {
-                window.disconnect(handler);
-            }
             self.content.unparent();
         }
     }
 
-    impl WidgetImpl for PrintersPage {
-        fn map(&self) {
-            self.parent_map();
-            // A window on a hidden workspace stays mapped, but is suspended.
-            if let Some(window) = self.obj().root().and_downcast::<gtk::Window>() {
-                let page = self.obj().downgrade();
-                let handler = window.connect_suspended_notify(move |_| {
-                    if let Some(page) = page.upgrade() {
-                        page.update_poll();
-                    }
-                });
-                if let Some((old, handler)) = self.window.replace(Some((window, handler))) {
-                    old.disconnect(handler);
-                }
-            }
-            self.own_default
-                .replace(sway_things_core::printers::own_default());
-            self.obj().update_poll();
-            self.obj().search_scanners();
-        }
-
-        fn unmap(&self) {
-            self.parent_unmap();
-            if let Some((window, handler)) = self.window.take() {
-                window.disconnect(handler);
-            }
-            self.obj().update_poll();
-        }
-    }
+    impl WidgetImpl for PrintersPage {}
 }
 
 glib::wrapper! {
@@ -441,16 +414,11 @@ impl PrintersPage {
             return;
         };
         let imp = self.imp();
-        if imp.reading.replace(true) {
-            return;
-        }
+        imp.whole.set(true);
+        let reader = Rc::clone(&imp.reader);
         let weak = self.downgrade();
         glib::spawn_future_local(async move {
-            let snapshot = cups.snapshot().await;
-            if let Some(page) = weak.upgrade() {
-                page.imp().reading.set(false);
-                page.show(snapshot);
-            }
+            reader.read(|| read_and_show(&weak, &cups)).await;
         });
     }
 
@@ -460,36 +428,29 @@ impl PrintersPage {
         let Some(cups) = imp.cups.borrow().clone() else {
             return;
         };
-        if imp.reading.replace(true) {
+        let reader = Rc::clone(&imp.reader);
+        if reader.is_reading() {
             return;
         }
-        let mut watch = imp.watch.take().unwrap_or_else(|| Watch::new(cups));
         let weak = self.downgrade();
         glib::spawn_future_local(async move {
-            let changed = watch.poll().await;
-            let Some(page) = weak.upgrade() else {
-                watch.stop().await;
-                return;
-            };
-            let imp = page.imp();
-            imp.reading.set(false);
-            // The page went off screen meanwhile.
-            if imp.poll.borrow().is_none() {
-                watch.stop().await;
-            } else {
-                imp.watch.replace(Some(watch));
-            }
-            match changed {
-                Ok(Some(snapshot)) => page.show(Ok(snapshot)),
-                Ok(None) => {}
-                Err(error) => page.show(Err(error)),
-            }
+            reader.read(|| read_and_show(&weak, &cups)).await;
         });
     }
 
     /// Lays out the widgets.
     fn build(&self) {
         let imp = self.imp();
+        self.connect_map(|page| {
+            page.read_own_default();
+            page.search_scanners();
+        });
+        let page = self.downgrade();
+        follow_screen(self, move || {
+            if let Some(page) = page.upgrade() {
+                page.update_poll();
+            }
+        });
         imp.content.set_orientation(gtk::Orientation::Vertical);
         imp.content.append(&imp.controls);
         imp.missing.set_orientation(gtk::Orientation::Vertical);
@@ -543,11 +504,31 @@ impl PrintersPage {
         self.build_scanners();
     }
 
+    /// Reads the user's own default printer, and shows it with the state read last.
+    fn read_own_default(&self) {
+        let page = self.downgrade();
+        glib::spawn_future_local(async move {
+            let read = gio::spawn_blocking(sway_things_core::printers::own_default).await;
+            let (Some(page), Ok(own)) = (page.upgrade(), read) else {
+                return;
+            };
+            let imp = page.imp();
+            if *imp.own_default.borrow() == own {
+                return;
+            }
+            imp.own_default.replace(own.clone());
+            let shows = imp.snapshot.borrow_mut().as_mut().map(|snapshot| {
+                snapshot.set_user_default(own.as_deref());
+            });
+            if shows.is_some() {
+                page.render();
+            }
+        });
+    }
+
     /// Finds CUPS and reads its state.
     fn connect(&self) {
-        self.imp()
-            .own_default
-            .replace(sway_things_core::printers::own_default());
+        self.read_own_default();
         let service = self.imp().service.borrow().clone();
         let cups = match &service {
             Service::System => Cups::local(),
@@ -569,12 +550,7 @@ impl PrintersPage {
     /// that isn't suspended on a hidden workspace. Off screen, the subscription is cancelled.
     fn update_poll(&self) {
         let imp = self.imp();
-        let shown = self.is_mapped()
-            && self
-                .root()
-                .and_downcast::<gtk::Window>()
-                .is_none_or(|window| !window.is_suspended());
-        let wanted = shown && imp.cups.borrow().is_some();
+        let wanted = on_screen(self) && imp.cups.borrow().is_some();
         if wanted == imp.poll.borrow().is_some() {
             return;
         }
@@ -785,4 +761,35 @@ pub(super) fn set_class(widget: &impl IsA<gtk::Widget>, class: &str, on: bool) {
     } else {
         widget.remove_css_class(class);
     }
+}
+
+/// Reads the state of CUPS and shows it: all of it if that was asked for, else what changed since
+/// the last time. False once the page is gone.
+async fn read_and_show(page: &glib::WeakRef<PrintersPage>, cups: &Cups) -> bool {
+    let whole = page.upgrade().map(|page| page.imp().whole.take());
+    if whole != Some(false) {
+        let snapshot = cups.snapshot().await;
+        return page.upgrade().map(|page| page.show(snapshot)).is_some();
+    }
+    let Some(watch) = page.upgrade().map(|page| page.imp().watch.take()) else {
+        return false;
+    };
+    let mut watch = watch.unwrap_or_else(|| Watch::new(cups.clone()));
+    let changed = watch.poll().await;
+    let Some(page) = page.upgrade() else {
+        watch.stop().await;
+        return false;
+    };
+    // The page may have gone off screen meanwhile.
+    if page.imp().poll.borrow().is_none() {
+        watch.stop().await;
+    } else {
+        page.imp().watch.replace(Some(watch));
+    }
+    match changed {
+        Ok(Some(snapshot)) => page.show(Ok(snapshot)),
+        Ok(None) => {}
+        Err(error) => page.show(Err(error)),
+    }
+    true
 }

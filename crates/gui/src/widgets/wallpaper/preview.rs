@@ -21,6 +21,7 @@ use super::{FITS, Look, Ui, index_of};
 use crate::i18n::{msg, msg_plural, ntrf, tr, trf};
 use crate::model::measure::part;
 use crate::widgets::dialog::{is_confirmed, window_of};
+use crate::widgets::live::on_screen;
 use crate::widgets::setting_row::tilde;
 use sway_things_ui::Disc;
 use sway_things_ui::ask::Weight;
@@ -400,7 +401,7 @@ impl Ui {
             let Some(ui) = weak.upgrade() else {
                 return glib::ControlFlow::Break;
             };
-            if ui.body.is_mapped() {
+            if on_screen(&ui.body) {
                 look(&ui);
             }
             glib::ControlFlow::Continue

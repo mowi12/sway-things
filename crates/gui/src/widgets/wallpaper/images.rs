@@ -119,6 +119,11 @@ pub(super) fn thumbnail_into(image: &gtk::Picture, path: &Path) {
     });
 }
 
+/// Forgets which pictures couldn't be read: the disk they are on may be there by now.
+pub(super) fn forget_unreadable() {
+    THUMBNAILS.with(|cache| cache.borrow_mut().retain(|_, texture| texture.is_some()));
+}
+
 /// Calls `done` with whether `path` can be read as a picture: at once if it was read before,
 /// else once it is. swaybg reads pictures with the same loaders (gdk-pixbuf), so a picture that
 /// can't be read here likely can't be shown as a wallpaper either.

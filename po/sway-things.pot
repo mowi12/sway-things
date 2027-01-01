@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-31 14:44+0100\n"
+"POT-Creation-Date: 2026-12-31 15:19+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -50,6 +50,10 @@ msgstr ""
 
 #: crates/cli/src/backup.rs
 msgid "Nothing changes."
+msgstr ""
+
+#: crates/cli/src/backup.rs
+msgid "The options of the bar's items change too."
 msgstr ""
 
 #: crates/cli/src/backup.rs
@@ -1351,6 +1355,22 @@ msgstr ""
 #: crates/core/src/bar/import.rs crates/core/src/bar/modules.rs
 #, rust-format
 msgid "Can't read {path}: {reason}"
+msgstr ""
+
+#: crates/core/src/bar/import.rs
+#, rust-format
+msgid "{option} can't be {value} here, so it has its default"
+msgstr ""
+
+#: crates/core/src/bar/import.rs
+#, rust-format
+msgid ""
+"The items {items} are left out, because an item can't have such a name here"
+msgstr ""
+
+#: crates/core/src/bar/import.rs
+#, rust-format
+msgid "The options {options} of the bar can't be kept here"
 msgstr ""
 
 #: crates/core/src/bar/import.rs
@@ -8210,7 +8230,7 @@ msgstr ""
 msgid "Off ignores the keyboard until it is turned on again"
 msgstr ""
 
-#: crates/core/src/registry/input.rs
+#: crates/core/src/registry/input.rs crates/gui/src/widgets/layout_list.rs
 msgid "Layouts"
 msgstr ""
 
@@ -12909,8 +12929,10 @@ msgstr ""
 
 #: crates/gui/src/widgets/app_picker.rs
 #, rust-format
-msgid "{app} · {count} windows"
-msgstr ""
+msgid "{app} · {count} window"
+msgid_plural "{app} · {count} windows"
+msgstr[0] ""
+msgstr[1] ""
 
 #: crates/gui/src/widgets/app_picker.rs crates/gui/src/widgets/apps/dialogs.rs
 #: crates/gui/src/widgets/layout_list.rs
@@ -13108,6 +13130,7 @@ msgid "Remove"
 msgstr ""
 
 #: crates/gui/src/widgets/apps/dialogs.rs crates/gui/src/widgets/dialog.rs
+#: crates/gui/src/widgets/network/add_vpn.rs
 #: crates/gui/src/widgets/network/dialogs.rs
 #: crates/gui/src/widgets/power/limit.rs crates/gui/src/widgets/power/logind.rs
 #: crates/gui/src/widgets/printers/details.rs
@@ -13145,6 +13168,25 @@ msgstr ""
 
 #: crates/gui/src/widgets/apps/dialogs.rs
 msgid "This command is in the list already"
+msgstr ""
+
+#: crates/gui/src/widgets/apps/dialogs.rs crates/gui/src/widgets/bar/dialog.rs
+#: crates/gui/src/widgets/bar/picker.rs crates/gui/src/widgets/bar/setup.rs
+#: crates/gui/src/widgets/bluetooth/dialogs.rs
+#: crates/gui/src/widgets/bluetooth/mod.rs crates/gui/src/widgets/dialog.rs
+#: crates/gui/src/widgets/environment/variables.rs
+#: crates/gui/src/widgets/network/dialogs.rs
+#: crates/gui/src/widgets/network/enterprise.rs
+#: crates/gui/src/widgets/network/mod.rs
+#: crates/gui/src/widgets/network/plugin_vpn.rs
+#: crates/gui/src/widgets/network/rows.rs
+#: crates/gui/src/widgets/network/wireguard.rs
+#: crates/gui/src/widgets/pickers.rs crates/gui/src/widgets/printers/details.rs
+#: crates/gui/src/widgets/printers/scan.rs crates/gui/src/widgets/region/mod.rs
+#: crates/gui/src/widgets/shortcuts/editor.rs
+#: crates/gui/src/widgets/shortcuts/gesture_dialog.rs
+#: crates/gui/src/widgets/shortcuts/mode_dialog.rs
+msgid "Cancel"
 msgstr ""
 
 #: crates/gui/src/widgets/apps/mod.rs
@@ -13385,21 +13427,6 @@ msgstr ""
 
 #: crates/gui/src/widgets/bar/dialog.rs
 msgid "Back to the item's definition in waybar's default config, or none"
-msgstr ""
-
-#: crates/gui/src/widgets/bar/dialog.rs crates/gui/src/widgets/bar/picker.rs
-#: crates/gui/src/widgets/bar/setup.rs
-#: crates/gui/src/widgets/bluetooth/dialogs.rs
-#: crates/gui/src/widgets/bluetooth/mod.rs crates/gui/src/widgets/dialog.rs
-#: crates/gui/src/widgets/environment/variables.rs
-#: crates/gui/src/widgets/network/dialogs.rs
-#: crates/gui/src/widgets/network/mod.rs crates/gui/src/widgets/network/rows.rs
-#: crates/gui/src/widgets/pickers.rs crates/gui/src/widgets/printers/details.rs
-#: crates/gui/src/widgets/printers/scan.rs crates/gui/src/widgets/region/mod.rs
-#: crates/gui/src/widgets/shortcuts/editor.rs
-#: crates/gui/src/widgets/shortcuts/gesture_dialog.rs
-#: crates/gui/src/widgets/shortcuts/mode_dialog.rs
-msgid "Cancel"
 msgstr ""
 
 #: crates/gui/src/widgets/bar/dialog.rs
@@ -13776,8 +13803,11 @@ msgstr ""
 
 #: crates/gui/src/widgets/bar/lanes/rows.rs
 #, rust-format
-msgid "Group {group} with {count} items, {position} of {total} in {lane}"
-msgstr ""
+msgid "Group {group} with {count} item, {position} of {total} in {lane}"
+msgid_plural ""
+"Group {group} with {count} items, {position} of {total} in {lane}"
+msgstr[0] ""
+msgstr[1] ""
 
 #: crates/gui/src/widgets/bar/lanes/rows.rs
 #: crates/gui/src/widgets/bar/preview.rs
@@ -14060,8 +14090,11 @@ msgstr ""
 #: crates/gui/src/widgets/bar/preview.rs
 #, rust-format
 msgid ""
+"{count} item: {start} at the start, {center} in the center, {end} at the end"
+msgid_plural ""
 "{count} items: {start} at the start, {center} in the center, {end} at the end"
-msgstr ""
+msgstr[0] ""
+msgstr[1] ""
 
 #: crates/gui/src/widgets/bar/preview.rs
 msgid "Your scripts don't run here, so their items show a sample or their name"
@@ -15163,6 +15196,10 @@ msgid "Clear History…"
 msgstr ""
 
 #: crates/gui/src/widgets/capture.rs
+msgid "The history is empty"
+msgstr ""
+
+#: crates/gui/src/widgets/capture.rs
 msgid ""
 "The history keeps everything you copy. Passwords that your password manager "
 "marks as such, as KeePassXC does, are left out."
@@ -15191,6 +15228,15 @@ msgstr ""
 
 #: crates/gui/src/widgets/capture.rs
 msgid "Clear"
+msgstr ""
+
+#: crates/gui/src/widgets/capture.rs
+msgid "The history couldn’t be cleared"
+msgstr ""
+
+#: crates/gui/src/widgets/capture.rs
+#, rust-format
+msgid "The recording couldn’t be stopped: {error}"
 msgstr ""
 
 #: crates/gui/src/widgets/capture.rs
@@ -16907,6 +16953,16 @@ msgid "“{file}” can't be imported: {error}"
 msgstr ""
 
 #: crates/gui/src/widgets/network/wireguard.rs
+#, rust-format
+msgid "Not used, because the VPN has no address of their IP version: {servers}"
+msgstr ""
+
+#: crates/gui/src/widgets/network/wireguard.rs
+#, rust-format
+msgid "Peer {number} of the file can't be used: {error}"
+msgstr ""
+
+#: crates/gui/src/widgets/network/wireguard.rs
 msgid "Import WireGuard VPN"
 msgstr ""
 
@@ -17424,6 +17480,10 @@ msgstr ""
 
 #: crates/gui/src/widgets/page_view/backup.rs
 msgid "Same as now"
+msgstr ""
+
+#: crates/gui/src/widgets/page_view/backup.rs
+msgid "The options of the bar's items"
 msgstr ""
 
 #: crates/gui/src/widgets/page_view/backup.rs
@@ -18496,6 +18556,17 @@ msgid "Scan Another Page"
 msgstr ""
 
 #: crates/gui/src/widgets/printers/scan.rs
+#, rust-format
+msgid "Discard {count} scanned page?"
+msgid_plural "Discard {count} scanned pages?"
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/gui/src/widgets/printers/scan.rs
+msgid "What you scanned isn't saved yet"
+msgstr ""
+
+#: crates/gui/src/widgets/printers/scan.rs
 msgid "Reading what the scanner can do…"
 msgstr ""
 
@@ -18724,6 +18795,13 @@ msgid ""
 "For every user, the login screen and the console, in /etc/locale.conf. Your "
 "own choice on this page wins over it. Changing it needs an administrator's "
 "password."
+msgstr ""
+
+#: crates/gui/src/widgets/region/language.rs
+#, rust-format
+msgid ""
+"The system also sets {variable}, which stays and decides the language of "
+"texts"
 msgstr ""
 
 #: crates/gui/src/widgets/region/time.rs

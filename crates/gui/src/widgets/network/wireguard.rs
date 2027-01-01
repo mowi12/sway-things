@@ -13,12 +13,14 @@ use std::rc::Rc;
 use gtk::glib;
 use gtk::prelude::*;
 use sway_things_core::network::NetworkManager;
-use sway_things_core::network::wireguard::{self, ALL_TRAFFIC, Import, Peer, Routing, WireGuard};
+use sway_things_core::network::wireguard::{
+    self, ALL_TRAFFIC, Field, Import, Peer, Routing, WireGuard,
+};
 
-use super::dialogs::Dialog;
 use super::form::{Input, error_label, input};
 use crate::i18n::{msg, tr, trf};
 use crate::style;
+use crate::widgets::dialog::Dialog;
 use crate::widgets::fields::{boxed, entry, labeled, secret};
 use crate::widgets::message;
 
@@ -86,6 +88,10 @@ struct Form {
     routing: gtk::Label,
     preshared: Input,
     keepalive: gtk::SpinButton,
+    /// What is wrong with the other peers of a file, which have no fields.
+    others: gtk::Label,
+    /// Which DNS servers can't be used.
+    unused_dns: gtk::Label,
     /// The connection as it started, for what the form doesn't show.
     start: Rc<WireGuard>,
 }
@@ -145,7 +151,34 @@ impl Form {
                     .and_then(|key| wireguard::check_key(key).err()),
             );
         }
-        wireguard.check().is_ok()
+        let unused = wireguard.unused_dns().join(", ");
+        self.unused_dns.set_visible(!unused.is_empty());
+        self.unused_dns.set_text(&trf(
+            msg!("Not used, because the VPN has no address of their IP version: {servers}"),
+            &[("servers", &unused)],
+        ));
+        let checked = wireguard.check();
+        let other = checked.as_ref().err().and_then(|(field, error)| {
+            let (Field::PublicKey(peer)
+            | Field::Endpoint(peer)
+            | Field::AllowedIps(peer)
+            | Field::PresharedKey(peer)) = field
+            else {
+                return None;
+            };
+            (*peer > 0).then(|| {
+                trf(
+                    msg!("Peer {number} of the file can't be used: {error}"),
+                    &[
+                        ("number", &(peer + 1)),
+                        ("error", &error.text().translated()),
+                    ],
+                )
+            })
+        });
+        self.others.set_visible(other.is_some());
+        self.others.set_text(&other.unwrap_or_default());
+        checked.is_ok()
     }
 
     /// Calls `check` whenever a field changes.
@@ -216,7 +249,7 @@ pub fn form(
     } else {
         tr(msg!("Add"))
     };
-    let Some(accept) = dialog.buttons(&content, Some(add_label)) else {
+    let Some(accept) = dialog.buttons(&content, tr(msg!("Cancel")), Some(add_label)) else {
         return dialog;
     };
     let saving = Rc::new(Cell::new(false));
@@ -379,6 +412,13 @@ fn build_fields(fields: &gtk::Box, start: &Start) -> (Form, gtk::Button) {
         routing,
         preshared,
         keepalive,
+        others: error_label(fields),
+        unused_dns: {
+            let unused = gtk::Label::new(None);
+            unused.set_visible(false);
+            fields.append(&message::wrap(message::Kind::Warning, &unused));
+            unused
+        },
         start: Rc::new(start.wireguard.clone()),
     };
     (form, generate)

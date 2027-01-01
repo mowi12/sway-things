@@ -256,6 +256,9 @@ pub enum Command {
         /// What to record; without it, what the Screenshots & Clipboard page says
         #[arg(value_enum)]
         area: Option<capture::RecordArea>,
+        /// Only stop the recording that runs; without one, do nothing
+        #[arg(long, conflicts_with = "area")]
+        stop: bool,
     },
     /// Pick an entry of the clipboard history, or clear it
     #[command(subcommand)]
@@ -776,7 +779,7 @@ async fn run_alone(command: &Command, out: &mut Stream<'_>, err: &mut Stream<'_>
     Some(match command {
         Command::Open { link } => open(link.as_deref(), err),
         Command::Screenshot { area } => capture::screenshot(*area, err).await,
-        Command::Record { area } => capture::record(*area, err).await,
+        Command::Record { area, stop } => capture::record(*area, *stop, err).await,
         Command::Clipboard(action) => capture::clipboard(*action, err).await,
         Command::Brightness { action, device } => {
             light::brightness(

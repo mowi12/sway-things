@@ -31,6 +31,7 @@ use sway_things_ui::Row;
 
 use super::list::{self, list_row, section_list};
 use crate::i18n::{Msg, msg, tr, trf};
+use crate::widgets::live::on_screen;
 use crate::widgets::message;
 use crate::widgets::rows::plain_row;
 use sway_things_ui::{Segments, Slider};
@@ -167,7 +168,7 @@ impl Ui {
             let Some(ui) = weak.upgrade() else {
                 return glib::ControlFlow::Break;
             };
-            if ui.list.is_mapped() && !ui.reading.replace(true) {
+            if on_screen(&ui.list) && !ui.reading.replace(true) {
                 let names: Vec<String> = ui
                     .backlights
                     .borrow()
@@ -237,6 +238,7 @@ impl Ui {
                 Some(Access::Granted) => {}
                 None => {
                     ui.detecting.set(false);
+                    ui.show_hint();
                     if external {
                         ui.notes.append(&missing_ddcutil());
                     }
@@ -244,6 +246,7 @@ impl Ui {
                 }
                 Some(access) => {
                     ui.detecting.set(false);
+                    ui.show_hint();
                     if external {
                         ui.notes.append(&access_notice(access));
                     }
@@ -372,6 +375,7 @@ fn percent_slider(name: &str, min: f64, auto: &Rc<Cell<bool>>) -> Slider {
     slider.set_width_request(160);
     slider.set_valign(gtk::Align::Center);
     slider.scale().set_increments(5.0, 10.0);
+    slider.scroll_always();
     slider.set_name_for_readers(name);
     slider
 }
@@ -595,6 +599,7 @@ fn monitor_row(monitor: &Monitor, level: &Result<Level, ddc::DdcError>) -> gtk::
         Err(error) => error.text().translated(),
     };
     let content = slider_row(&monitor.name, &subtitle, &slider);
+    let problem = content.problem().clone();
     let item = list_row(&content);
     let Ok(level) = *level else {
         slider.set_sensitive(false);
@@ -616,6 +621,7 @@ fn monitor_row(monitor: &Monitor, level: &Result<Level, ddc::DdcError>) -> gtk::
             source.remove();
         }
         let (done, busy, wanted) = (Rc::clone(&pending), Rc::clone(&busy), Rc::clone(&wanted));
+        let problem = problem.clone();
         let source = glib::timeout_add_local_once(DDC_SETTLE, move || {
             done.borrow_mut().take();
             if busy.get() {
@@ -626,11 +632,13 @@ fn monitor_row(monitor: &Monitor, level: &Result<Level, ddc::DdcError>) -> gtk::
             glib::spawn_future_local(async move {
                 let mut next = Some(value);
                 while let Some(value) = next {
-                    #[allow(
-                        clippy::let_underscore_must_use,
-                        reason = "a monitor that doesn't take a value keeps its own level, and the slider can be moved again"
-                    )]
-                    let _ = gtk::gio::spawn_blocking(move || ddc::set(bus, value)).await;
+                    match gtk::gio::spawn_blocking(move || ddc::set(bus, value)).await {
+                        Ok(Err(error)) => {
+                            problem.say(message::Kind::Error, &error.text().translated());
+                        }
+                        Ok(Ok(())) => problem.set_open(false),
+                        Err(_) => {}
+                    }
                     next = wanted.take();
                 }
                 busy.set(false);

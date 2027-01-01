@@ -16,14 +16,9 @@ set -u
 signal=8
 mode=do-not-disturb
 
-case ${1:-} in
-swaync)
-  # swaync prints the number always; a 0 is left out here, waybar's formats can't.
-  swaync-client -swb |
-    sed -u -e 's/"text": "0"/"text": ""/' -e 's/"text": "\([1-9]\)/"text": " \1/'
-  ;;
-mako)
-  modes=$(makoctl mode 2>/dev/null) || exit 0
+# mako's bell; fails while mako doesn't run.
+of_mako() {
+  modes=$(makoctl mode 2>/dev/null) || return 1
   count=$(makoctl list 2>/dev/null | grep -c '^Notification [0-9]')
   state=none text='' tooltip='No notifications'
   if [ "$count" -gt 0 ]; then
@@ -33,9 +28,40 @@ mako)
     state=dnd-$state tooltip="$tooltip, Do Not Disturb is on"
   fi
   printf '{"text": "%s", "alt": "%s", "tooltip": "%s", "class": "%s"}\n' "$text" "$state" "$tooltip" "$state"
+}
+
+# swaync's bell, once.
+of_swaync() {
+  count=$(swaync-client -sw -c 2>/dev/null) || return 1
+  case $count in
+  '' | *[!0-9]*) return 1 ;;
+  esac
+  state=none text='' tooltip='No notifications'
+  if [ "$count" -gt 0 ]; then
+    state=notification text=" $count" tooltip="Notifications: $count"
+  fi
+  if [ "$(swaync-client -sw -D 2>/dev/null)" = true ]; then
+    state=dnd-$state tooltip="$tooltip, Do Not Disturb is on"
+  fi
+  printf '{"text": "%s", "alt": "%s", "tooltip": "%s", "class": "%s"}\n' "$text" "$state" "$tooltip" "$state"
+}
+
+case ${1:-} in
+swaync)
+  # mako runs in its place: waybar starts this again after a while.
+  if ! pgrep -x swaync >/dev/null 2>&1 && of_mako; then
+    exit 0
+  fi
+  # swaync prints the number always; a 0 is left out here, waybar's formats can't.
+  swaync-client -swb |
+    sed -u -e 's/"text": "0"/"text": ""/' -e 's/"text": "\([1-9]\)/"text": " \1/'
+  ;;
+mako)
+  # swaync may run in its place.
+  of_mako || of_swaync || exit 0
   ;;
 toggle)
-  makoctl mode -t "$mode" >/dev/null
+  makoctl mode -t "$mode" >/dev/null 2>&1 || swaync-client -sw -d >/dev/null 2>&1
   pkill -RTMIN+$signal -x waybar 2>/dev/null
   ;;
 *)

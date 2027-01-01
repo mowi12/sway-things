@@ -118,6 +118,25 @@ pub struct Row {
 }
 
 impl Row {
+    /// Whether `other` is this binding in another listing, whatever changed around it: the same
+    /// line, from the same place. The numbers of items and of generated lines don't count, they
+    /// move with every other change.
+    fn is_same(&self, other: &Self) -> bool {
+        self.line == other.line
+            && match (&self.kind, &other.kind) {
+                (RowKind::Hand, RowKind::Hand) => self.source == other.source,
+                (RowKind::Added { .. }, RowKind::Added { .. })
+                | (RowKind::Removed { .. }, RowKind::Removed { .. }) => true,
+                (
+                    RowKind::Changed { original, .. },
+                    RowKind::Changed {
+                        original: other, ..
+                    },
+                ) => original == other,
+                (kind, other) => kind == other,
+            }
+    }
+
     /// The mode the binding is in.
     pub fn mode(&self) -> &str {
         &self.line.mode
@@ -253,6 +272,12 @@ pub fn sequence_of(
 }
 
 impl Listing {
+    /// The index of `row`, a row of an earlier listing, in this one. `None` if the binding
+    /// changed or went since.
+    pub fn index_of(&self, row: &Row) -> Option<usize> {
+        self.rows.iter().position(|other| row.is_same(other))
+    }
+
     /// The bindings of the user's config in `status` and of the settings in `state`, whose
     /// generated file is at `path`. `keymap` compares keysyms with keycodes.
     pub fn new(

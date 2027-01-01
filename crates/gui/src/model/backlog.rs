@@ -7,7 +7,10 @@
 
 use std::collections::VecDeque;
 
-use sway_things_core::registry::Value;
+use sway_things_core::apply::{PageReset, StoredValue};
+use sway_things_core::registry::{Page, Value};
+use sway_things_core::state::State;
+use sway_things_core::wallpaper::Collection;
 
 use super::{Op, SessionOp};
 
@@ -20,7 +23,15 @@ pub(super) struct Backlog {
 
 impl Backlog {
     /// Adds `op`, unless the same one waits already and no change stands behind it.
+    /// Of several choices of the same thing only the last one counts.
     pub(super) fn add(&mut self, op: Op) {
+        let since = self.waiting.iter().rposition(changes_settings);
+        let mut at = 0;
+        self.waiting.retain(|waiting| {
+            let late = since.is_none_or(|since| at > since);
+            at += 1;
+            !(late && is_same_choice(waiting, &op))
+        });
         if !counts_each_time(&op) {
             for waiting in self.waiting.iter().rev() {
                 if *waiting == op {
@@ -76,14 +87,94 @@ impl Backlog {
         self.running = None;
     }
 
+    /// Notes that the running operation couldn't change `key` for `device`: what is stored counts
+    /// again.
+    pub(super) fn failed(&mut self, key: &str, device: Option<&str>) {
+        self.running.take_if(|op| sets(op, key, device));
+    }
+
+    /// Whether a new value of `key` for `device` waits or is being stored.
+    pub(super) fn sets(&self, key: &str, device: Option<&str>) -> bool {
+        self.running
+            .iter()
+            .chain(&self.waiting)
+            .any(|op| sets(op, key, device))
+    }
+
+    /// Whether something to do changes settings it doesn't name: a page that is reset or put
+    /// back, or a collection that gets another name.
+    pub(super) fn changes_many(&self) -> bool {
+        self.running.iter().chain(&self.waiting).any(|op| {
+            matches!(
+                op,
+                Op::ResetPage(_)
+                    | Op::UndoPageReset(_)
+                    | Op::Session(SessionOp::RenameCollection(..))
+            )
+        })
+    }
+
     /// Drops the operations that wait and are `unwanted`.
     pub(super) fn drop_waiting(&mut self, unwanted: impl Fn(&Op) -> bool) {
         self.waiting.retain(|op| !unwanted(op));
     }
 
-    /// The operations that wait.
-    pub(super) fn waiting(&self) -> impl Iterator<Item = &Op> {
-        self.waiting.iter()
+    /// Whether a change of `key` for `device` waits or runs.
+    pub(super) fn changes(&self, key: &str, device: Option<&str>) -> bool {
+        self.running.iter().chain(&self.waiting).any(|op| {
+            matches!(op, Op::Set { key: set, device: of, .. } | Op::Reset { key: set, device: of }
+                if *set == key && of.as_deref() == device)
+        })
+    }
+
+    /// Puts into `state` what it stores once the changes of settings are done. One that can't be
+    /// stored changes nothing. `before_reset` is what the last resets of pages removed.
+    pub(super) fn foresee(&self, state: &mut State, before_reset: &[(Page, Vec<StoredValue>)]) {
+        let mut before = before_reset.to_vec();
+        for op in self.running.iter().chain(&self.waiting) {
+            match op {
+                Op::Set { key, device, value } => {
+                    state.set(key, device.as_deref(), value.clone(), None).ok();
+                }
+                Op::Reset { key, device } => {
+                    state.reset(key, device.as_deref()).ok();
+                }
+                Op::TryRiskyAll { device, changes } => {
+                    for (key, value) in changes {
+                        match value {
+                            Some(value) => {
+                                state.set(key, device.as_deref(), value.clone(), None).ok();
+                            }
+                            None => {
+                                state.reset(key, device.as_deref()).ok();
+                            }
+                        }
+                    }
+                }
+                Op::ResetPage(page) => {
+                    let removed = PageReset::plan(state, *page).removed;
+                    for was in &removed {
+                        state.reset(was.key, was.device.as_deref()).ok();
+                    }
+                    before.retain(|(of, _)| of != page);
+                    before.push((*page, removed));
+                }
+                Op::UndoPageReset(page) => {
+                    let at = before.iter().position(|(of, _)| of == page);
+                    let removed = at.map(|at| before.swap_remove(at).1).unwrap_or_default();
+                    for was in removed {
+                        let device = was.device.as_deref();
+                        if state.get(was.key, device).is_none() {
+                            state.set(was.key, device, was.value, Some(was.layer)).ok();
+                        }
+                    }
+                }
+                Op::Session(SessionOp::RenameCollection(old, new)) => {
+                    Collection::rename(state, old, new).ok();
+                }
+                _ => {}
+            }
+        }
     }
 
     /// The items the list setting `key` of `device` has once everything is done, or `None` if
@@ -100,6 +191,16 @@ impl Backlog {
                 key: changed,
                 device: of,
             } if *changed == key && of.as_deref() == device => Some(Vec::new()),
+            Op::TryRiskyAll {
+                device: of,
+                changes,
+            } if of.as_deref() == device => changes
+                .iter()
+                .find(|(changed, _)| *changed == key)
+                .map(|(_, value)| match value {
+                    Some(Value::List(items)) => items.clone(),
+                    _ => Vec::new(),
+                }),
             _ => None,
         })
     }
@@ -116,6 +217,35 @@ fn is_same_setting(one: &Op, other: &Op) -> bool {
                 ..
             },
         ) => key == other_key && device == other_device,
+        _ => false,
+    }
+}
+
+/// Whether `op` gives `key` of `device` a new value.
+fn sets(op: &Op, key: &str, device: Option<&str>) -> bool {
+    match op {
+        Op::Set {
+            key: set,
+            device: of,
+            ..
+        } => *set == key && of.as_deref() == device,
+        Op::TryRiskyAll {
+            device: of,
+            changes,
+        } => of.as_deref() == device && changes.iter().any(|(set, _)| *set == key),
+        _ => false,
+    }
+}
+
+/// Whether both choose one of the same things, the layout of a keyboard or the picture of a
+/// display: then only the last one counts.
+fn is_same_choice(one: &Op, other: &Op) -> bool {
+    match (one, other) {
+        (Op::SwitchLayout { device: of, .. }, Op::SwitchLayout { device, .. }) => of == device,
+        (
+            Op::Session(SessionOp::ShowPicture(of, _)),
+            Op::Session(SessionOp::ShowPicture(output, _)),
+        ) => of == output,
         _ => false,
     }
 }
@@ -186,6 +316,22 @@ mod tests {
     }
 
     #[test]
+    fn the_next_edit_of_a_list_starts_from_the_one_that_waits() {
+        let mut backlog = Backlog::default();
+        assert_eq!(backlog.list(ENTRIES, None), None);
+        backlog.add(set_list(None, &["one"]));
+        backlog.add(Op::TryRiskyAll {
+            device: None,
+            changes: vec![
+                (GAPS, Some(Value::Integer(4))),
+                (ENTRIES, Some(Value::List(vec!["two".to_owned()]))),
+            ],
+        });
+        assert_eq!(backlog.list(ENTRIES, None), Some(vec!["two".to_owned()]));
+        assert_eq!(backlog.list(ENTRIES, Some("other")), None);
+    }
+
+    #[test]
     fn a_change_takes_the_place_of_the_one_before_it() {
         let mut backlog = Backlog::default();
         backlog.change(set(GAPS, 1));
@@ -242,6 +388,62 @@ mod tests {
         backlog.add(Op::AfterChange(vec![GAPS]));
         backlog.add(Op::Persist);
         assert_eq!(all(backlog), [Op::Persist, Op::AfterChange(vec![GAPS])]);
+    }
+
+    #[test]
+    fn the_last_choice_of_a_layout_counts() {
+        let switch = |index| Op::SwitchLayout {
+            device: None,
+            index,
+        };
+        let mut backlog = Backlog::default();
+        backlog.add(Op::Persist);
+        backlog.next();
+        for index in [0, 1, 0] {
+            backlog.add(switch(index));
+        }
+        assert_eq!(all(backlog), [switch(0)]);
+        // One before a change of settings stays.
+        let mut backlog = Backlog::default();
+        backlog.add(switch(1));
+        backlog.change(set(GAPS, 1));
+        backlog.add(switch(0));
+        assert_eq!(all(backlog), [switch(1), set(GAPS, 1), switch(0)]);
+    }
+
+    #[test]
+    fn a_value_is_on_its_way_until_it_is_stored_or_fails() {
+        let mut backlog = Backlog::default();
+        backlog.change(set(GAPS, 1));
+        backlog.next();
+        assert!(backlog.sets(GAPS, None) && !backlog.sets(GAPS, Some("eDP-1")));
+        backlog.failed("windows.gaps.outer", None);
+        assert!(backlog.sets(GAPS, None));
+        backlog.failed(GAPS, None);
+        assert!(!backlog.sets(GAPS, None));
+    }
+
+    #[test]
+    fn an_edit_after_a_page_reset_starts_from_the_reset_page() {
+        const ITEMS: &str = "shortcuts.bindings";
+        let dir = tempfile::tempdir().unwrap();
+        let paths = sway_things_core::paths::Paths::new(dir.path(), dir.path(), "laptop").unwrap();
+        let mut stored = State::load(sway_things_core::registry::Registry::builtin(), paths);
+        let list = Value::List(vec!["bindsym Mod4+y nop".to_owned()]);
+        stored.set(ITEMS, None, list.clone(), None).unwrap();
+        let page = stored.registry().get(ITEMS).unwrap().page();
+        let foreseen = |backlog: &Backlog| {
+            let mut state = stored.clone();
+            backlog.foresee(&mut state, &[]);
+            state.get(ITEMS, None).cloned()
+        };
+        let mut backlog = Backlog::default();
+        assert!(!backlog.changes_many());
+        backlog.add(Op::ResetPage(page));
+        assert!(backlog.changes_many());
+        assert_eq!(foreseen(&backlog), None);
+        backlog.add(Op::UndoPageReset(page));
+        assert_eq!(foreseen(&backlog), Some(list));
     }
 
     #[test]

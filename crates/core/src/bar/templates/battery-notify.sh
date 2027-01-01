@@ -15,6 +15,8 @@ warned=$XDG_RUNTIME_DIR/sway-things-battery-warned
 capacity="" status=""
 for battery in /sys/class/power_supply/*; do
   [ "$(cat "$battery/type" 2>/dev/null)" = Battery ] || continue
+  # The battery of a mouse or a headset.
+  [ "$(cat "$battery/scope" 2>/dev/null)" = Device ] && continue
   capacity=$(cat "$battery/capacity" 2>/dev/null)
   status=$(cat "$battery/status" 2>/dev/null)
   break

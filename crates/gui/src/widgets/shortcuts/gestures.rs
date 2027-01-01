@@ -251,14 +251,28 @@ fn restore_button(model: &Model, row: &GestureRow, writable: bool) -> gtk::Butto
     button.connect_clicked(glib::clone!(
         #[weak]
         model,
-        move |_| store(&model, |_, items| gestures::restore(items, &row))
+        move |_| change_row(&model, &row, gestures::restore)
     ));
     button.upcast()
 }
 
-/// Stores the items `change` makes of the items stored now, for the listing of `model`.
+/// Stores the items `change` makes for `row`, a row of the list as shown, unless the gesture
+/// changed since.
+pub(super) fn change_row(
+    model: &Model,
+    row: &GestureRow,
+    change: fn(&[String], &GestureRow) -> Vec<String>,
+) {
+    store(model, |listing, items| {
+        let now = listing.index_of(row).and_then(|at| listing.rows().get(at));
+        now.map_or_else(|| items.to_vec(), |now| change(items, now))
+    });
+}
+
+/// Stores the items `change` makes of the items stored now, for the gestures of `model` with the
+/// changes in progress done.
 pub(super) fn store(model: &Model, change: impl FnOnce(&GestureListing, &[String]) -> Vec<String>) {
-    let Some(listing) = model.gestures() else {
+    let Some(listing) = model.upcoming_gestures() else {
         return;
     };
     let items = model.list(GESTURES);

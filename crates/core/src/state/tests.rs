@@ -1500,6 +1500,59 @@ fn a_snapshot_restores_both_files_and_can_be_undone() {
 }
 
 #[test]
+fn a_snapshot_brings_the_bar_s_items_back_with_the_settings() {
+    const OURS: &str = "// Written by Sway Things.\n";
+    let fixture = Fixture::new(Some("version = 1\n[windows.gaps]\ninner = 4\n"), None);
+    let mut state = fixture.load();
+    let path = state.paths().bar_items().to_owned();
+    let write = |text: &str| std::fs::write(&path, format!("{OURS}{text}")).unwrap();
+    let access = WriteAccess::for_tests();
+    write("before");
+    state.set(GAPS, None, Value::Integer(8), None).unwrap();
+    state.save(&access).unwrap();
+    write("after");
+
+    let id = snapshot_ids(&state)[0].clone();
+    assert!(state.restores_bar_items(&id).unwrap());
+    let changes = state.restore(&id).unwrap();
+    assert_eq!(changes.keys, [changed(None, GAPS)]);
+    // Nothing is on disk until the save, which keeps what it replaces.
+    assert_eq!(
+        std::fs::read_to_string(&path).unwrap(),
+        format!("{OURS}after")
+    );
+    state.save(&access).unwrap();
+    assert_eq!(
+        std::fs::read_to_string(&path).unwrap(),
+        format!("{OURS}before")
+    );
+    let newest = snapshot_ids(&state)[0].clone();
+    assert!(state.restores_bar_items(&newest).unwrap());
+
+    // A file there that isn't ours stays.
+    std::fs::write(&path, "mine").unwrap();
+    state.restore(&newest).unwrap();
+    state.save(&access).unwrap();
+    assert_eq!(std::fs::read_to_string(&path).unwrap(), "mine");
+}
+
+#[test]
+fn an_import_keeps_a_copy_of_a_file_that_is_not_text() {
+    let fixture = Fixture::new(Some(""), None);
+    let path = fixture.load().paths().path(Layer::Shared).to_owned();
+    std::fs::write(&path, b"version = 1\n# old\xe9\n").unwrap();
+    let mut state = fixture.load();
+    state.import("version = 1\n[shared]\n").unwrap();
+    state.save(&WriteAccess::for_tests()).unwrap();
+    let copy = state
+        .paths()
+        .history()
+        .with_file_name("unreadable-settings.toml");
+    assert_eq!(std::fs::read(copy).unwrap(), b"version = 1\n# old\xe9\n");
+    assert!(!std::fs::read_to_string(&path).unwrap().contains("old"));
+}
+
+#[test]
 fn a_snapshot_that_cannot_be_restored_leaves_the_state_alone() {
     let fixture = Fixture::new(Some("version = 1\n[windows.gaps]\ninner = 4\n"), None);
     let mut state = fixture.load();

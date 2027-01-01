@@ -370,6 +370,40 @@ impl Ui {
         });
     }
 
+    /// Lists the folder again each time the page shows: files may have come or gone, and a disk may
+    /// have been mounted.
+    pub(super) fn follow_folder(self: &Rc<Self>) {
+        let weak = Rc::downgrade(self);
+        self.body.connect_map(move |_| {
+            let Some(ui) = weak.upgrade() else { return };
+            super::images::forget_unreadable();
+            let folder = ui.folder();
+            let weak = weak.clone();
+            glib::spawn_future_local(async move {
+                let listed = {
+                    let folder = folder.clone();
+                    gio::spawn_blocking(move || list_folder(&folder)).await
+                };
+                let (Some(ui), Ok(listed)) = (weak.upgrade(), listed) else {
+                    return;
+                };
+                let changed = {
+                    let shown = ui.listed.borrow();
+                    let before = shown.as_ref().filter(|(shown, _)| *shown == folder);
+                    let failed = ui.folders.problem.is_visible();
+                    before.is_some_and(|(_, before)| match &listed {
+                        Ok(now) => failed || before != now,
+                        Err(_) => !failed,
+                    })
+                };
+                if changed {
+                    ui.listed.replace(None);
+                    ui.refresh_folder();
+                }
+            });
+        });
+    }
+
     /// A row for the folder, which begins with the default, and one for each subfolder with
     /// pictures.
     fn fill_folders(self: &Rc<Self>) {

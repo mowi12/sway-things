@@ -69,13 +69,23 @@ fn starts_its_own<V>(session: &Session<V>) -> bool {
 }
 
 /// `hook idle`: has swayidle follow the settings of `session` ([`idle::sync`]) and says on
-/// stderr why it runs none. [`Exit::Failure`] only if it couldn't look.
+/// stderr why it runs none. [`Exit::Failure`] if it couldn't look, or swayidle can't run as set.
 pub(super) fn hook_idle<V: Validate>(session: &Session<V>, io: &mut Io<'_, '_, '_>) -> Exit {
     let external = starts_its_own(session);
-    match idle::sync(session.applier.state(), external) {
+    // Read again once no other process changes it: that one may have saved newer settings.
+    let mut state = session.applier.state().clone();
+    let settings = move || {
+        state.reload();
+        idle::Settings::of(&state)
+    };
+    match idle::sync_with(settings, external) {
         Ok(synced) => {
             report(&synced, external, io.err);
-            Exit::Ok
+            if synced.problem.is_some() {
+                Exit::Failure
+            } else {
+                Exit::Ok
+            }
         }
         Err(error) => fail_with(io.err, &error.text()),
     }

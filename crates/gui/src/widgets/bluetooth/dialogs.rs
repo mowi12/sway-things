@@ -7,9 +7,6 @@
 //! Device names are untrusted: they only ever go into label text and dialog messages, which GTK
 //! shows as plain text.
 
-use std::cell::RefCell;
-use std::rc::Rc;
-
 use gtk::glib;
 use gtk::prelude::*;
 use sway_things_core::bluetooth::passkey_text;
@@ -46,19 +43,14 @@ pub struct Spec {
     pub accept: Option<&'static str>,
 }
 
-/// An open dialog.
+/// An open dialog. It answers with the field's text (empty without one) on accept.
 #[derive(Clone)]
 pub struct Dialog {
-    window: gtk::Window,
+    question: crate::widgets::dialog::Dialog<String>,
     typed: gtk::Label,
     untyped: gtk::Label,
     note: gtk::Label,
-    /// Called once: with the field's text (empty without one) on accept, `None` otherwise.
-    done: Done,
 }
-
-/// What a dialog calls with its answer, until it has.
-type Done = Rc<RefCell<Option<Box<dyn FnOnce(Option<String>)>>>>;
 
 impl Dialog {
     /// Opens a dialog with `spec` over `parent`. `done` gets the answer once; closing the dialog
@@ -68,22 +60,7 @@ impl Dialog {
         spec: &Spec,
         done: impl FnOnce(Option<String>) + 'static,
     ) -> Self {
-        let window = gtk::Window::builder()
-            .modal(true)
-            .resizable(false)
-            .destroy_with_parent(true)
-            .default_width(crate::widgets::dialog::Width::Small.pixels())
-            .title(&spec.title)
-            .build();
-        window.set_transient_for(parent);
-        window.add_css_class("st-dialog");
-
-        let content = crate::widgets::dialog::content();
-
-        let title = centered(&spec.title);
-        title.add_css_class("title-2");
-        title.set_accessible_role(gtk::AccessibleRole::Heading);
-        content.append(&title);
+        let (dialog, content) = crate::widgets::dialog::Dialog::new(parent, &spec.title, done);
         content.append(&centered(&spec.body));
 
         let typed = gtk::Label::new(None);
@@ -118,27 +95,7 @@ impl Dialog {
         note.set_visible(spec.note.is_some());
         content.append(&note);
 
-        let buttons = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-        buttons.set_homogeneous(true);
-        buttons.set_margin_top(8);
-        let cancel = gtk::Button::with_label(tr(msg!("Cancel")));
-        buttons.append(&cancel);
-        content.append(&buttons);
-        window.set_child(Some(&content));
-
-        let dialog = Self {
-            window: window.clone(),
-            typed,
-            untyped,
-            note,
-            done: Rc::new(RefCell::new(Some(Box::new(done)))),
-        };
-
-        if let Some(label) = spec.accept {
-            let accept = gtk::Button::with_label(label);
-            accept.add_css_class("suggested-action");
-            buttons.append(&accept);
-            window.set_default_widget(Some(&accept));
+        if let Some(accept) = dialog.buttons(&content, tr(msg!("Cancel")), spec.accept) {
             if let Some((entry, valid)) = &entry {
                 let valid = *valid;
                 accept.set_sensitive(valid(&entry.text()));
@@ -149,55 +106,22 @@ impl Dialog {
                 ));
             }
             let text = entry.as_ref().map(|(entry, _)| entry.clone());
-            accept.connect_clicked(glib::clone!(
-                #[strong]
-                dialog,
-                move |_| {
-                    let answer = text.as_ref().map(|entry| entry.text().to_string());
-                    dialog.finish(Some(answer.unwrap_or_default()));
-                }
-            ));
+            let answer = dialog.clone();
+            accept.connect_clicked(move |_| {
+                let text = text.as_ref().map(|entry| entry.text().to_string());
+                answer.finish(Some(text.unwrap_or_default()));
+            });
         }
-        dialog.connect_closing(&cancel);
-
-        window.present();
+        dialog.window().present();
         if let Some((entry, _)) = &entry {
             entry.grab_focus();
-        } else if spec.accept.is_none() {
-            cancel.grab_focus();
         }
-        dialog
-    }
-
-    /// Makes Cancel, Escape and closing the window answer no.
-    fn connect_closing(&self, cancel: &gtk::Button) {
-        let dialog = self;
-        let window = &self.window;
-        cancel.connect_clicked(glib::clone!(
-            #[strong(rename_to = dialog)]
-            self,
-            move |_| dialog.finish(None)
-        ));
-        let done = Rc::clone(&dialog.done);
-        window.connect_close_request(move |_| {
-            if let Some(done) = done.borrow_mut().take() {
-                done(None);
-            }
-            glib::Propagation::Proceed
-        });
-        let escape = gtk::ShortcutController::new();
-        escape.add_shortcut(gtk::Shortcut::new(
-            gtk::ShortcutTrigger::parse_string("Escape"),
-            Some(gtk::CallbackAction::new(glib::clone!(
-                #[strong(rename_to = dialog)]
-                self,
-                move |_, _| {
-                    dialog.finish(None);
-                    glib::Propagation::Stop
-                }
-            ))),
-        ));
-        window.add_controller(escape);
+        Self {
+            question: dialog,
+            typed,
+            untyped,
+            note,
+        }
     }
 
     /// Shows that `entered` digits of the code are typed on the device.
@@ -214,20 +138,12 @@ impl Dialog {
 
     /// Closes the dialog without an answer, as when BlueZ cancels.
     pub fn close(&self) {
-        self.finish(None);
+        self.question.close();
     }
 
     /// The dialog's window.
     pub fn window(&self) -> &gtk::Window {
-        &self.window
-    }
-
-    /// Answers once and closes.
-    fn finish(&self, answer: Option<String>) {
-        if let Some(done) = self.done.borrow_mut().take() {
-            done(answer);
-        }
-        self.window.destroy();
+        self.question.window()
     }
 }
 

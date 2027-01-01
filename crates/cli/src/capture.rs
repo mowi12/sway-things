@@ -265,8 +265,9 @@ fn spawn_with_input(
 
 /// `record`: stops the recording that runs, or starts one. A lock of the session is held from
 /// looking for a recording until a new one runs, so a second press meanwhile starts none, however
-/// long the region is being selected.
-pub async fn record(area: Option<RecordArea>, err: &mut Stream<'_>) -> Exit {
+/// long the region is being selected. With `only_stop` it never starts one: a recording may have
+/// ended by itself just before.
+pub async fn record(area: Option<RecordArea>, only_stop: bool, err: &mut Stream<'_>) -> Exit {
     let lock = match Lock::take("sway-things-record.lock") {
         Ok(lock) => lock,
         // Another press is busy with it: this one does nothing.
@@ -290,6 +291,9 @@ pub async fn record(area: Option<RecordArea>, err: &mut Stream<'_>) -> Exit {
         for (recording, ended) in &stopped {
             notify_stopped(recording, *ended, err).await;
         }
+        return Exit::Ok;
+    }
+    if only_stop {
         return Exit::Ok;
     }
     let settings = settings();

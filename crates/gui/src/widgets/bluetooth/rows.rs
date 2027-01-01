@@ -41,8 +41,6 @@ impl BluetoothPage {
         imp.searching.set_visible(searching);
 
         let devices: Vec<&Device> = snapshot.devices_of(&adapter.path).collect();
-        let running = imp.running.borrow().clone();
-        let canceled = imp.canceled.borrow().clone();
         let mut rows = imp.rows.borrow_mut();
         rows.retain(|path, row| {
             let keep = devices.iter().any(|device| device.path == *path);
@@ -58,8 +56,8 @@ impl BluetoothPage {
             update_row(
                 row,
                 device,
-                running.get(&device.path).copied(),
-                canceled.contains(&device.path),
+                imp.running.on(&device.path),
+                imp.running.is_canceled(&device.path),
                 adapter.powered,
             );
         }
@@ -202,15 +200,19 @@ impl BluetoothPage {
         imp.missing.set_visible(true);
     }
 
-    /// Says below the row of the device at `path` what went wrong with it.
+    /// Says below the row of the device at `path` what went wrong with it, or at the top of the page
+    /// if the device is gone: BlueZ forgets one that couldn't be paired.
     pub(super) fn say_problem(&self, path: &str, text: String) {
         if let Some(row) = self.imp().rows.borrow().get(path) {
             row.problem.say(&text.into());
+        } else {
+            self.show_error(&text);
         }
     }
 
     /// Folds away what went wrong with the device at `path`: another try begins.
     pub(super) fn clear_problem(&self, path: &str) {
+        self.show_error("");
         if let Some(row) = self.imp().rows.borrow().get(path) {
             row.problem.clear();
         }
