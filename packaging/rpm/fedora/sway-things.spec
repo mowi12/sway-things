@@ -58,6 +58,8 @@ BuildRequires:  pkgconfig(xkbcommon)
 BuildRequires:  gettext
 BuildRequires:  desktop-file-utils
 BuildRequires:  appstream
+# A private bus for the tests
+BuildRequires:  dbus-daemon
 # Either compositor; Fedora only has sway.
 Requires:       (sway or swayfx)
 # WebP wallpapers: swaybg and the Wallpaper page read pictures with gdk-pixbuf.

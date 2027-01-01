@@ -10,6 +10,7 @@ Maintainer: Sway Things Maintainers <packaging@sway-things.org>
 Build-Depends:
  appstream,
  cargo (>= 1.89),
+ dbus-daemon <!nocheck>,
  debhelper-compat (= 13),
  desktop-file-utils,
  gettext,

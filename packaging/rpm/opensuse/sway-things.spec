@@ -40,6 +40,8 @@ BuildRequires:  desktop-file-utils
 # Owns the icon directories.
 BuildRequires:  hicolor-icon-theme
 BuildRequires:  AppStream
+# A private bus for the tests
+BuildRequires:  dbus-1-daemon
 Requires:       (sway or swayfx)
 # Downloads the wallpaper photos, only when asked to.
 Recommends:     curl
