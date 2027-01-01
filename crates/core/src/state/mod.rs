@@ -58,6 +58,7 @@
 //! # Ok::<(), Box<dyn std::error::Error>>(())
 //! ```
 
+mod bars;
 mod file;
 mod history;
 mod read;
@@ -81,6 +82,7 @@ use crate::shared::FileLock;
 use crate::watch::{self, WatchError, Watcher};
 use file::{FileError, SettingsFile};
 
+pub use bars::{EarlierBar, StoredBar};
 pub use history::{Snapshot, local_time};
 pub use read::read_text;
 pub use transfer::{Difference, Imported};
@@ -844,7 +846,7 @@ impl State {
     ///
     /// Before anything is replaced, both files as they are on disk go to the history as one
     /// [`Snapshot`], unless the newest snapshot already holds the same contents. The history
-    /// keeps the newest 50 snapshots.
+    /// keeps the newest 50 snapshots, and those of the last bars ([`State::earlier_bars`]).
     ///
     /// What another process or the user wrote to a file since it was read stays: only the
     /// changes made here are put on top of it.
@@ -961,25 +963,34 @@ impl State {
     /// Writes and syncs the snapshot.
     fn take_snapshot(&self) -> Result<(), StateError> {
         self.copy_unreadable()?;
+        self.take_snapshot_at(SystemTime::now())
+            .map_err(|source| self.history_error(source))
+    }
+
+    /// [`State::take_snapshot`] as of `now`. The oldest beyond [`history::LIMIT`] go, but not the
+    /// last bars to go back to ([`State::spared_snapshots`]).
+    ///
+    /// # Blocking
+    ///
+    /// Writes and syncs the snapshot.
+    fn take_snapshot_at(&self, now: SystemTime) -> io::Result<()> {
         let mut on_disk = self.settings_on_disk();
         on_disk.push((
             self.bar_items_name(),
             Disk::read(self.paths.bar_items()).content(),
         ));
-        history::take(
-            self.paths.history(),
-            &on_disk,
-            SystemTime::now(),
-            history::LIMIT,
-        )
-        .map_err(|source| self.history_error(source))
+        let note = self.bar_note(&self.bar_on_disk(&on_disk))?;
+        if history::take(self.paths.history(), &on_disk, note.as_slice(), now)? {
+            history::prune(
+                self.paths.history(),
+                history::LIMIT,
+                &self.spared_snapshots()?,
+            )?;
+        }
+        Ok(())
     }
 
     /// The settings files as they are on disk, as a snapshot holds them.
-    ///
-    /// # Blocking
-    ///
-    /// Reads the files.
     fn settings_on_disk(&self) -> Vec<history::File> {
         Layer::ALL
             .map(|layer| {
@@ -997,10 +1008,6 @@ impl State {
     /// # Errors
     ///
     /// [`StateError::Io`] if the history can't be read.
-    ///
-    /// # Blocking
-    ///
-    /// Reads the files and the newest snapshot.
     fn items_just_changed(&self) -> Result<bool, StateError> {
         if self.bar_items.is_some() {
             return Ok(false);

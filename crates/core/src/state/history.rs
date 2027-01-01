@@ -17,6 +17,7 @@
 //!
 //! A file that didn't exist at that time is missing from the snapshot.
 
+use std::collections::BTreeSet;
 use std::fs;
 use std::io;
 use std::os::unix::fs::PermissionsExt as _;
@@ -29,7 +30,8 @@ use jiff::tz::TimeZone;
 
 use crate::best_effort::repeated_later;
 
-/// How many snapshots are kept. Older ones are deleted.
+/// How many snapshots are kept. Older ones are deleted, except those of the last bars
+/// ([`super::bars`]).
 pub(super) const LIMIT: usize = 50;
 
 /// How long after a snapshot for the bar's items the settings that go with them are saved at the
@@ -74,24 +76,22 @@ pub fn local_time(time: SystemTime) -> String {
     )
 }
 
-/// Saves `files` as a snapshot taken at `now` and deletes the oldest snapshots beyond `limit`.
-/// Nothing is saved if no file exists, or if the newest snapshot holds the same contents.
+/// Saves `files` as a snapshot taken at `now`, with `notes` about it beside them. Returns whether it
+/// was: not if no file exists, or if the newest snapshot holds the same contents.
 pub(super) fn take(
     history: &Path,
     files: &[File],
+    notes: &[File],
     now: SystemTime,
-    limit: usize,
-) -> io::Result<()> {
+) -> io::Result<bool> {
     if files.iter().all(|(_, content)| content.is_none()) {
-        return Ok(());
+        return Ok(false);
     }
-    let snapshots = list(history)?;
-    if let Some(newest) = snapshots.first() {
-        let paths: Vec<&Path> = files.iter().map(|(path, _)| path.as_path()).collect();
-        let contents = read(history, newest.id(), &paths)?;
-        if contents.iter().eq(files.iter().map(|(_, content)| content)) {
-            return Ok(());
-        }
+    if list(history)?
+        .first()
+        .is_some_and(|newest| holds(history, newest, files))
+    {
+        return Ok(false);
     }
 
     // Written under another name first, so a snapshot is complete or not there.
@@ -102,7 +102,7 @@ pub(super) fn take(
     if temporary.exists() {
         fs::remove_dir_all(&temporary)?;
     }
-    for (path, content) in files {
+    for (path, content) in files.iter().chain(notes) {
         if let Some(content) = content {
             let path = temporary.join(path);
             if let Some(directory) = path.parent() {
@@ -120,21 +120,30 @@ pub(super) fn take(
         .find(|id| !history.join(id).exists())
         .ok_or_else(|| io::Error::other("too many snapshots within one second"))?;
     fs::rename(&temporary, history.join(id))?;
+    Ok(true)
+}
 
-    // The new snapshot is one more than `snapshots`, which is newest first.
-    for old in snapshots.iter().skip(limit.saturating_sub(1)) {
-        // The new one is there: an old one that stays doesn't make the save fail. Another process
-        // may delete it at the same time, and the next save tries again.
-        repeated_later(fs::remove_dir_all(history.join(old.id())));
+/// Deletes the oldest snapshots beyond `limit`, except those in `spared`.
+pub(super) fn prune(history: &Path, limit: usize, spared: &BTreeSet<String>) -> io::Result<()> {
+    for old in list(history)?.iter().skip(limit) {
+        if !spared.contains(old.id()) {
+            // The new one is there: an old one that stays doesn't make the save fail. Another
+            // process may delete it at the same time, and the next save tries again.
+            repeated_later(fs::remove_dir_all(history.join(old.id())));
+        }
     }
     Ok(())
 }
 
+/// Whether `snapshot` holds exactly `files`; not one that can't be read, which never keeps a save
+/// from taking another.
+fn holds(history: &Path, snapshot: &Snapshot, files: &[File]) -> bool {
+    let paths: Vec<&Path> = files.iter().map(|(path, _)| path.as_path()).collect();
+    read(history, snapshot.id(), &paths)
+        .is_ok_and(|contents| contents.iter().eq(files.iter().map(|(_, content)| content)))
+}
+
 /// Whether the newest snapshot holds `files` and was taken less than [`ONE_CHANGE`] before `now`.
-///
-/// # Blocking
-///
-/// Reads the newest snapshot.
 pub(super) fn just_taken(history: &Path, files: &[File], now: SystemTime) -> io::Result<bool> {
     let snapshots = list(history)?;
     let Some(newest) = snapshots.first().filter(|newest| {
@@ -143,9 +152,7 @@ pub(super) fn just_taken(history: &Path, files: &[File], now: SystemTime) -> io:
     }) else {
         return Ok(false);
     };
-    let paths: Vec<&Path> = files.iter().map(|(path, _)| path.as_path()).collect();
-    let contents = read(history, newest.id(), &paths)?;
-    Ok(contents.iter().eq(files.iter().map(|(_, content)| content)))
+    Ok(holds(history, newest, files))
 }
 
 /// The snapshots, newest first. Anything else in the directory is ignored.
@@ -239,11 +246,12 @@ fn parse_id(id: &str) -> Option<Snapshot> {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeSet;
     use std::fs;
     use std::path::{Path, PathBuf};
     use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-    use super::{File, just_taken, list, parse_id, read, take, timestamp};
+    use super::{File, just_taken, list, parse_id, prune, read, take, timestamp};
 
     fn at(seconds: u64) -> SystemTime {
         UNIX_EPOCH + Duration::from_secs(seconds)
@@ -332,21 +340,21 @@ mod tests {
         assert_eq!(ids(&history), Vec::<String>::new());
 
         // Nothing existed: nothing to keep.
-        take(&history, &files(None, None), at(1_794_320_635), 50).unwrap();
+        take(&history, &files(None, None), &[], at(1_794_320_635)).unwrap();
         assert!(!history.exists());
 
         take(
             &history,
             &files(Some("a = 1\n"), None),
+            &[],
             at(1_794_320_635),
-            50,
         )
         .unwrap();
         take(
             &history,
             &files(Some("a = 2\n"), Some("b = 1\n")),
+            &[],
             at(1_794_321_062),
-            50,
         )
         .unwrap();
         assert_eq!(ids(&history), ["20261110T143102Z", "20261110T142355Z"]);
@@ -380,13 +388,13 @@ mod tests {
     fn the_same_contents_are_kept_once() {
         let dir = tempfile::tempdir().unwrap();
         let history = dir.path();
-        take(history, &files(Some("a = 1\n"), None), at(100), 50).unwrap();
-        take(history, &files(Some("a = 1\n"), None), at(200), 50).unwrap();
+        take(history, &files(Some("a = 1\n"), None), &[], at(100)).unwrap();
+        take(history, &files(Some("a = 1\n"), None), &[], at(200)).unwrap();
         assert_eq!(ids(history), ["19700101T000140Z"]);
         // A file that appears makes it a new state, even if empty.
-        take(history, &files(Some("a = 1\n"), Some("")), at(300), 50).unwrap();
+        take(history, &files(Some("a = 1\n"), Some("")), &[], at(300)).unwrap();
         // Going back to an older state is a new snapshot too.
-        take(history, &files(Some("a = 1\n"), None), at(400), 50).unwrap();
+        take(history, &files(Some("a = 1\n"), None), &[], at(400)).unwrap();
         assert_eq!(ids(history).len(), 3);
     }
 
@@ -396,7 +404,7 @@ mod tests {
         let history = dir.path();
         let now = files(Some("a = 1\n"), None);
         assert!(!just_taken(history, &now, at(100)).unwrap());
-        take(history, &now, at(100), 50).unwrap();
+        take(history, &now, &[], at(100)).unwrap();
         assert!(just_taken(history, &now, at(101)).unwrap());
         assert!(!just_taken(history, &now, at(110)).unwrap());
         // The clock was set back: nothing says how long ago that was.
@@ -410,7 +418,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let history = dir.path();
         for content in ["a = 1\n", "a = 2\n", "a = 3\n"] {
-            take(history, &files(Some(content), None), at(100), 50).unwrap();
+            take(history, &files(Some(content), None), &[], at(100)).unwrap();
         }
         assert_eq!(
             ids(history),
@@ -433,7 +441,8 @@ mod tests {
 
         for second in 0..5 {
             let content = format!("a = {second}\n");
-            take(history, &files(Some(&content), None), at(second), 3).unwrap();
+            take(history, &files(Some(&content), None), &[], at(second)).unwrap();
+            prune(history, 3, &BTreeSet::new()).unwrap();
         }
         assert_eq!(
             ids(history),

@@ -186,9 +186,10 @@ pub enum Command {
     },
     /// List the snapshots of the settings files, newest first, or restore one
     ///
-    /// A snapshot is taken each time the settings are saved; the newest 50 are kept. A restore
-    /// prints what it changes, then replaces the settings and asks to keep them, as for a setting
-    /// that can lock you out; the save takes a snapshot first, so it can be undone.
+    /// A snapshot is taken each time the settings are saved; the newest 50 are kept, and those of
+    /// the last ten bars. A restore prints what it changes, then replaces the settings and asks to
+    /// keep them, as for a setting that can lock you out; the save takes a snapshot first, so it
+    /// can be undone.
     History {
         /// Restore a snapshot
         #[command(subcommand)]
