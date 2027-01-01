@@ -195,6 +195,17 @@ impl ConfigFile {
 /// Builds the commands of a directive from the values in the [`Context`].
 pub type RenderFn = fn(&Context<'_>) -> Result<Vec<SwayCmd>, RenderError>;
 
+/// Another line of the user's config that decides a setting, beside its own directive: an older
+/// name sway still takes, or a line that sets this and something else.
+#[derive(Debug, Clone, Copy)]
+pub struct Also {
+    pub(super) directive: Directive,
+    /// `None` for a line that leaves the setting as it is.
+    pub(super) read: fn(&[String]) -> Option<Result<Value, super::ReadError>>,
+    /// Whether it decides wherever it stands, also before the generated files.
+    pub(super) always: bool,
+}
+
 /// How a setting maps to sway.
 #[derive(Debug, Clone, Copy)]
 pub struct SwayMapping {
@@ -222,22 +233,32 @@ impl SwayMapping {
     /// Which `input` identifiers, seat names, output names and workspace names count is up to
     /// the caller.
     pub fn matches<'a>(&self, directive: &'a sway_config::Directive) -> Option<&'a [String]> {
-        if self.directive.block == Block::Workspace {
-            let (_, rest) = workspace_line(directive, self.directive.name)?;
+        self.directive.arguments_in(directive)
+    }
+}
+
+impl Directive {
+    /// [`SwayMapping::matches`] for this directive.
+    pub(super) fn arguments_in<'a>(
+        &self,
+        directive: &'a sway_config::Directive,
+    ) -> Option<&'a [String]> {
+        if self.block == Block::Workspace {
+            let (_, rest) = workspace_line(directive, self.name)?;
             return self.leading(rest);
         }
-        if self.directive.block == Block::App {
-            let (_, rest) = app_line(directive, self.directive.name)?;
+        if self.block == Block::App {
+            let (_, rest) = app_line(directive, self.name)?;
             return self.leading(rest);
         }
-        let block = match self.directive.block {
+        let block = match self.block {
             Block::Top => directive.block.is_empty(),
             Block::Input => is_block(directive, "input"),
             Block::Seat => is_block(directive, "seat"),
             Block::Output => is_block(directive, "output"),
             Block::Workspace | Block::App => false,
         };
-        if !block || !directive.name.eq_ignore_ascii_case(self.directive.name) {
+        if !block || !directive.name.eq_ignore_ascii_case(self.name) {
             return None;
         }
         self.leading(&directive.args)
@@ -246,11 +267,10 @@ impl SwayMapping {
     /// The arguments after the directive's leading ones, if `args` start with them and the first
     /// one after isn't excluded.
     fn leading<'a>(&self, args: &'a [String]) -> Option<&'a [String]> {
-        let leading = self.directive.arguments;
+        let leading = self.arguments;
         let rest = args.get(leading.len()..)?;
         let excluded = rest.first().is_some_and(|first| {
-            self.directive
-                .except
+            self.except
                 .iter()
                 .any(|word| first.eq_ignore_ascii_case(word))
         });

@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 
 use proptest::prelude::*;
 
-use super::line::{self, Variable};
+use super::line::{self, Variables};
 use super::{
     Diagnostic, DiagnosticKind, Directive, Disk, ExpandError, Files, MemoryFiles, SwayConfig,
     default_path, parse,
@@ -522,7 +522,7 @@ fn unbalanced_braces_are_reported() {
         [
             "config:2: gaps <inner> <1>",
             "config:4: input * | tap <enabled>",
-            "config:6: input * bar | position <top>",
+            "config:6: input * | bar <position> <top>",
         ]
     );
 }
@@ -620,6 +620,9 @@ fn long_lines_take_linear_time() {
     assert_eq!(parsed(&blanks).directives.len(), 1);
     let continued = format!("gaps {}inner 1\n", "\\\n".repeat(1_000_000));
     assert_eq!(parsed(&continued).directives[0].args, ["inner", "1"]);
+    let set: Vec<String> = (0..50_000).map(|n| format!("set $v{n} {n}")).collect();
+    let config = parsed(&format!("{}\ngaps inner $v49999\n", set.join("\n")));
+    assert_eq!(config.directives[50_000].args, ["inner", "49999"]);
 }
 
 #[test]
@@ -628,10 +631,11 @@ fn blocks_nested_too_deeply_are_skipped() {
     let deepest = format!("{}x 1\n{}", "b {\n".repeat(32), "}\n".repeat(32));
     let config = parsed(&deepest);
     assert_eq!(kinds(&config), []);
-    assert_eq!(config.directives[0].block, vec!["b"; 32]);
+    assert_eq!(config.directives[0].name, "b");
+    assert_eq!(config.directives[0].args.len(), 33);
 
     // A block deeper than that is skipped up to its brace, with the blocks in it, and what
-    // follows is read in the right block.
+    // follows is read with the words of the right block.
     let deeper = format!(
         "{}gaps inner 1\n{}x 1\n{}y 2\n{}gaps outer 2\n",
         "b {\n".repeat(32),
@@ -647,12 +651,12 @@ fn blocks_nested_too_deeply_are_skipped() {
         .map(|directive| {
             (
                 directive.line,
-                directive.block.len(),
+                directive.args.len(),
                 directive.name.as_str(),
             )
         })
         .collect();
-    assert_eq!(read, [(33, 32, "gaps"), (51, 32, "y"), (84, 0, "gaps")]);
+    assert_eq!(read, [(33, 34, "b"), (51, 33, "b"), (84, 2, "gaps")]);
 
     // A line in it is skipped too, even one with more words than the blocks around it.
     let long = format!(
@@ -956,7 +960,7 @@ proptest! {
     fn lines_split_like_the_port_of_sway(text in "[ -~]{0,40}") {
         if let Ok(expected) = model::config_command(text.as_bytes()) {
             let stripped = line::strip_whitespace(text.as_bytes());
-            prop_assert_eq!(line::arguments(stripped, &[], usize::MAX), Some(expected));
+            prop_assert_eq!(line::arguments(stripped, &Variables::default(), usize::MAX), Some(expected));
         }
     }
 
@@ -964,7 +968,7 @@ proptest! {
     fn hostile_lines_split_like_the_port_of_sway(text in "[a-c \"'\\\\\\[\\]$#{}x0-2]{0,24}") {
         if let Ok(expected) = model::config_command(text.as_bytes()) {
             let stripped = line::strip_whitespace(text.as_bytes());
-            prop_assert_eq!(line::arguments(stripped, &[], usize::MAX), Some(expected));
+            prop_assert_eq!(line::arguments(stripped, &Variables::default(), usize::MAX), Some(expected));
         }
     }
 
@@ -974,10 +978,8 @@ proptest! {
         name in "\\$[a-c]{0,3}",
         value in "[a-c $\\\\\"']{0,6}",
     ) {
-        let variables = [Variable {
-            name: name.into_bytes(),
-            value: value.into_bytes(),
-        }];
+        let mut variables = Variables::default();
+        variables.set(name.into_bytes(), value.into_bytes());
         let _ = line::arguments(text.as_bytes(), &variables, usize::MAX);
     }
 
@@ -1123,4 +1125,134 @@ fn a_file_in_memory_that_is_missing_is_an_error() {
             .kind(),
         std::io::ErrorKind::NotFound
     );
+}
+
+#[test]
+fn a_block_reads_like_its_lines() {
+    let without_places = |config: &SwayConfig| -> Vec<_> {
+        let directives = config.directives.iter();
+        directives
+            .map(|directive| {
+                let Directive {
+                    block, name, args, ..
+                } = directive.clone();
+                (block, name.to_lowercase(), args)
+            })
+            .collect()
+    };
+    let lines = parsed(
+        r#"set $mod Mod4
+set $term foot
+bindsym --to-code $mod+Return exec $term
+bindsym --to-code $mod+x kill
+gaps inner 4
+gaps outer 2
+client.focused #111111 #222222 #333333
+mode "resize" {
+    bindsym --locked Left resize shrink width
+    bindsym --locked Escape mode default
+}
+bar {
+    position top
+    bindsym button4 nop
+    bindsym button5 nop
+    colors {
+        background #000000
+    }
+}
+input type:touchpad {
+    tap enabled
+}
+"#,
+    );
+    let blocks = parsed(
+        r#"set {
+    $mod Mod4
+    $term foot
+}
+BINDSYM --to-code {
+    $mod+Return exec $term
+    $mod+x kill
+}
+gaps {
+    inner 4
+    outer 2
+}
+client.focused {
+    #111111 #222222 #333333
+}
+mode "resize" {
+    bindsym --locked {
+        Left resize shrink width
+        Escape mode default
+    }
+}
+bar {
+    position top
+    bindsym {
+        button4 nop
+        button5 nop
+    }
+    colors
+    {
+        background #000000
+    }
+}
+input {
+    type:touchpad tap enabled
+}
+"#,
+    );
+    assert_eq!(blocks.diagnostics, []);
+    // A line that starts with `#` is a comment in a block too.
+    let mut lines = without_places(&lines);
+    lines.retain(|(_, name, _)| name != "client.focused");
+    assert_eq!(without_places(&blocks), lines);
+}
+
+#[test]
+fn an_include_block_reads_its_files() {
+    let files = files("include {\n  a.conf\n  b.conf\n}\n")
+        .file("/home/me/.config/sway/a.conf", "gaps inner 1\n")
+        .file("/home/me/.config/sway/b.conf", "gaps inner 2\n");
+    let config = parse(Path::new(MAIN), &files);
+    assert_eq!(
+        listing(&config),
+        ["a.conf:1: gaps <inner> <1>", "b.conf:1: gaps <inner> <2>"]
+    );
+    assert_eq!(config.includes.len(), 2);
+}
+
+#[test]
+fn a_linked_config_includes_from_beside_the_link() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().canonicalize().unwrap();
+    let (sway, dotfiles) = (root.join("sway"), root.join("dotfiles"));
+    for (path, text) in [
+        (
+            dotfiles.join("config"),
+            "include colors.conf\ninclude linked.conf\n",
+        ),
+        (dotfiles.join("deep.conf"), "include beside.conf\n"),
+        (dotfiles.join("beside.conf"), "gaps inner 2\n"),
+        (dotfiles.join("colors.conf"), "gaps inner 9\n"),
+        (sway.join("colors.conf"), "gaps inner 1\n"),
+        (sway.join("beside.conf"), "gaps inner 9\n"),
+    ] {
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, text).unwrap();
+    }
+    std::os::unix::fs::symlink(dotfiles.join("config"), sway.join("config")).unwrap();
+    // Only for the main config: an included file is where it really is.
+    std::os::unix::fs::symlink(dotfiles.join("deep.conf"), sway.join("linked.conf")).unwrap();
+    let config = parse(&sway.join("config"), &Disk);
+    assert_eq!(
+        listing(&config),
+        [
+            "colors.conf:1: gaps <inner> <1>",
+            "beside.conf:1: gaps <inner> <2>"
+        ]
+    );
+    assert_eq!(config.diagnostics, []);
+    assert_eq!(*config.files[0], *dotfiles.join("config"));
 }

@@ -7,7 +7,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use super::line::{self, Variable};
+use super::line::{self, Variables};
 use super::{Files, expand};
 use crate::sway_config::ExpandError;
 
@@ -50,8 +50,10 @@ pub struct Directive {
     /// The block the directive is in, as words: `["input", "type:touchpad"]`, `["bar"]`,
     /// `["mode", "resize"]`, `["bar", "colors"]`. Empty at the top level.
     ///
-    /// `input`, `output` and `seat` settings have their block here also when they are written on
-    /// one line (`input type:touchpad tap enabled`), so both spellings read the same.
+    /// Both ways to write a line read the same: `input`, `output` and `seat` settings have their
+    /// block here also when they are written on one line (`input type:touchpad tap enabled`), and
+    /// a block of any other command only repeats its words, so the lines in
+    /// `bindsym --to-code { … }` are `bindsym` lines here.
     pub block: Vec<String>,
     /// The command, as written: `tap`, `gaps`, `client.focused`. sway ignores its case.
     pub name: String,
@@ -207,9 +209,10 @@ pub fn parse(main: &Path, files: &dyn Files) -> SwayConfig {
     let mut parser = Parser {
         files,
         config: SwayConfig::default(),
-        variables: Vec::new(),
+        variables: Variables::default(),
         stopped: false,
         budget: MAX_TEXT,
+        directory: None,
     };
     let path: Arc<Path> = match files.canonicalize(main) {
         Ok(path) => path.into(),
@@ -225,6 +228,10 @@ pub fn parse(main: &Path, files: &dyn Files) -> SwayConfig {
             return parser.config;
         }
     };
+    parser.directory = main
+        .parent()
+        .filter(|directory| directory.is_absolute())
+        .map(Path::to_owned);
     parser.load(&path, 0);
     parser.config
 }
@@ -232,12 +239,16 @@ pub fn parse(main: &Path, files: &dyn Files) -> SwayConfig {
 struct Parser<'a> {
     files: &'a dyn Files,
     config: SwayConfig,
-    /// The variables set so far, longest name first.
-    variables: Vec<Variable>,
+    /// The variables set so far.
+    variables: Variables,
     /// Whether the config was too big to read to the end: nothing more is read.
     stopped: bool,
     /// How much more text the config may expand to, see [`MAX_TEXT`].
     budget: usize,
+    /// The directory of the main config as it was given: sway looks there for its includes, also
+    /// if the config is a link to a file elsewhere. In an included file, it looks where the file
+    /// really is.
+    directory: Option<PathBuf>,
 }
 
 /// An open block.
@@ -246,6 +257,8 @@ struct Block {
     prefix: Vec<u8>,
     /// How many arguments the prefix has.
     words: usize,
+    /// How many of them are the block the lines inside are in; the others start each line.
+    context: usize,
     /// The line it was opened on.
     line: usize,
 }
@@ -358,9 +371,11 @@ impl Parser<'_> {
                         skipped = 1;
                     } else {
                         let words = &raw_args[..raw_args.len() - 1];
+                        let kept = context(words, blocks.last());
                         blocks.push(Block {
                             prefix: words.join(&b' '),
                             words: words.len(),
+                            context: kept,
                             line: number,
                         });
                     }
@@ -377,7 +392,7 @@ impl Parser<'_> {
                 Some(_) if skipped > 0 => continue,
                 Some(_) => {}
             }
-            let block_words = blocks.last().map_or(0, |block| block.words);
+            let block_words = blocks.last().map_or(0, |block| block.context);
             self.command(path, number, text, &expanded, block_words, depth);
         }
         // A config that wasn't read to the end may well close its blocks after that.
@@ -387,7 +402,8 @@ impl Parser<'_> {
     }
 
     /// Runs the line `text` (number `number`) of the file at `path`, which is `expanded` with the
-    /// prefix of its block (`block_words` arguments), the way sway runs it while reading.
+    /// prefix of its block (`block_words` arguments of it are its context), the way sway runs it
+    /// while reading.
     fn command(
         &mut self,
         path: &Arc<Path>,
@@ -437,8 +453,7 @@ impl Parser<'_> {
         self.config.directives.push(directive);
     }
 
-    /// `set $name value…`: sway keeps the variables sorted by the length of their names, longest
-    /// first, so that `$mod_alt` is found before `$mod`.
+    /// `set $name value…`.
     fn set(&mut self, args: &[String]) {
         let Some((name, value)) = args.split_first() else {
             return;
@@ -448,17 +463,7 @@ impl Parser<'_> {
         }
         let name = name.as_bytes().to_vec();
         let value = value.join(" ").into_bytes();
-        if let Some(variable) = self
-            .variables
-            .iter_mut()
-            .find(|variable| variable.name == name)
-        {
-            variable.value = value;
-        } else {
-            self.variables.push(Variable { name, value });
-            self.variables
-                .sort_by_key(|variable| std::cmp::Reverse(variable.name.len()));
-        }
+        self.variables.set(name, value);
     }
 
     /// `include <paths>`: reads the files in place, relative to the directory of the file the
@@ -477,7 +482,8 @@ impl Parser<'_> {
             self.config.includes.push(include);
             return;
         };
-        let directory = file.parent().unwrap_or(Path::new("/"));
+        let given = self.directory.as_deref().filter(|_| depth == 0);
+        let directory = given.or(file.parent()).unwrap_or(Path::new("/"));
         match expand(pattern, directory, self.files) {
             Ok(paths) => include.paths = paths,
             Err(reason) => {
@@ -526,6 +532,40 @@ impl Parser<'_> {
                 include.loaded.push(real);
             }
         }
+    }
+}
+
+/// How many of `words`, which open a block in `parent`, are a block of their own for the lines
+/// inside: those of the commands whose settings only count in there. For any other command, sway
+/// only puts the words in front of each line.
+fn context(words: &[Vec<u8>], parent: Option<&Block>) -> usize {
+    /// The commands, with how many words their block has at least.
+    const CONTEXTS: [(&[u8], usize); 5] = [
+        (b"input", 2),
+        (b"output", 2),
+        (b"seat", 2),
+        (b"mode", 2),
+        (b"bar", 1),
+    ];
+    let is = |word: Option<&Vec<u8>>, name: &[u8]| {
+        word.is_some_and(|word| word.eq_ignore_ascii_case(name))
+    };
+    match parent.filter(|parent| parent.context > 0) {
+        None => {
+            let own = CONTEXTS
+                .iter()
+                .any(|(name, least)| is(words.first(), name) && words.len() >= *least);
+            if own { words.len() } else { 0 }
+        }
+        // `bar { colors { … } }`
+        Some(parent)
+            if parent.context == parent.words
+                && is(words.first(), b"bar")
+                && is(words.get(parent.words), b"colors") =>
+        {
+            words.len()
+        }
+        Some(parent) => parent.context,
     }
 }
 

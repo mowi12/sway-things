@@ -19,7 +19,8 @@ This wiki is for developers, human and AI. The user-facing overview is the [READ
 | ↳ [Settings Registry](Settings-Registry.md) | Every setting defined once, and what derives from it |
 | ↳ [State and Generated Files](State-and-Generated-Files.md) | Settings files, history, file watcher, results that may fail, generated files |
 | ↳ [Applying Settings](Applying-Settings.md) | Data flow of a change, safety net, apply modes, typed sway command builders |
-| ↳ [Reading Sway](Reading-Sway.md) | IPC, input devices, themes, XKB rules, config parser, include and conflict detection, key bindings |
+| ↳ [Reading Sway](Reading-Sway.md) | IPC, input devices, themes, XKB rules, config parser, include detection, key bindings |
+| ↳ [Conflict Detection](Conflict-Detection.md) | which lines of the user's config compete with a setting, and which one sway follows |
 | ↳ [Outputs](Outputs.md) | Displays, kanshi profiles, workspace placement, mirroring |
 | ↳ [Backends](Backends.md) | The services and tools besides sway, the planned backend trait |
 | ↳↳ [Services](Backends-Services.md) | BlueZ, NetworkManager, the sound server, CUPS, SANE, timedated and localed, power |

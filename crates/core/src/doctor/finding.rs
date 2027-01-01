@@ -219,6 +219,9 @@ pub enum Code {
     /// A line of the user's config comes before the generated file and has no effect while the
     /// setting is stored.
     ConfigLineDead,
+    /// A line of the user's config for one input device decides again at login over the stored
+    /// value for its type.
+    ConfigBackAtLogin,
     /// Default apps are chosen, and `XDG_CURRENT_DESKTOP` names sway, so they apply.
     DesktopSway,
     /// Default apps are chosen, but `XDG_CURRENT_DESKTOP` doesn't name sway, so apps don't read
@@ -320,6 +323,7 @@ impl Code {
             Self::NoConflicts => "no_conflicts",
             Self::ConfigWins => "config_wins",
             Self::ConfigLineDead => "config_line_dead",
+            Self::ConfigBackAtLogin => "config_back_at_login",
             Self::DesktopSway => "desktop_sway",
             Self::DesktopNotSway => "desktop_not_sway",
             Self::AppsFile => "apps_file",
@@ -397,7 +401,10 @@ impl Code {
             | Self::BarOther
             | Self::BarUnitEnabled
             | Self::BarUnitDropIn => Section::Generated,
-            Self::NoConflicts | Self::ConfigWins | Self::ConfigLineDead => Section::Conflicts,
+            Self::NoConflicts
+            | Self::ConfigWins
+            | Self::ConfigLineDead
+            | Self::ConfigBackAtLogin => Section::Conflicts,
             Self::DesktopSway
             | Self::DesktopNotSway
             | Self::AppsFile

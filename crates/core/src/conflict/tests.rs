@@ -527,3 +527,50 @@ fn for_window_lines_count_for_the_one_app_they_name() {
     ));
     assert!(!lines.lines()[1].is_effective());
 }
+
+#[test]
+fn a_line_for_one_device_comes_back_at_login() {
+    let status = status(&format!(
+        "input {TOUCHPAD} tap disabled\ninput * tap disabled\n{INCLUDE}\n"
+    ));
+    let dir = tempfile::tempdir().unwrap();
+    let paths = crate::paths::Paths::new(dir.path(), dir.path(), "host").unwrap();
+    let mut state = crate::state::State::load(Registry::builtin(), paths);
+    let key = "input.touchpad.tap";
+    state.set(key, None, Value::Bool(true), None).unwrap();
+    let all = report(&status, key, None);
+    assert_eq!(numbers(all.back_at_login(&state)), [1]);
+    assert_eq!(numbers(all.overridden()), [2]);
+    // A value for the device itself is put on top of the user's, at login too.
+    let one = report(&status, key, Some(TOUCHPAD));
+    assert_eq!(numbers(one.back_at_login(&state)), Vec::<usize>::new());
+    assert_eq!(numbers(one.overridden()), [1, 2]);
+    state
+        .set(key, Some(TOUCHPAD), Value::Bool(true), None)
+        .unwrap();
+    assert_eq!(numbers(all.back_at_login(&state)), Vec::<usize>::new());
+}
+
+#[test]
+fn a_keymap_file_wins_wherever_it_stands() {
+    let status = status(&format!("input * xkb_file ~/my.xkb\n{INCLUDE}\n"));
+    for key in ["xkb_layout", "xkb_variant", "xkb_model", "xkb_options"] {
+        let report = report(&status, &format!("input.keyboard.{key}"), None);
+        assert_eq!(report.overriding().map(UserLine::line), Some(1), "{key}");
+        assert!(matches!(
+            report.user_value().unwrap().value,
+            Err(ReadError::Unsupported(_))
+        ));
+    }
+    let status = self::status(&format!("input * xkb_file -\n{INCLUDE}\n"));
+    let report = report(&status, "input.keyboard.xkb_layout", None);
+    assert_eq!(numbers(report.lines()), Vec::<usize>::new());
+}
+
+#[test]
+fn a_gap_of_one_side_is_part_of_the_outer_ones() {
+    let status = status(&format!("{INCLUDE}\ngaps horizontal 20\ngaps sideways 3\n"));
+    let report = report(&status, "windows.gaps.outer", None);
+    assert_eq!(numbers(report.lines()), [2]);
+    assert_eq!(report.overriding().map(UserLine::line), Some(2));
+}

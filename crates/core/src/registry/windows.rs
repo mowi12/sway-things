@@ -366,8 +366,13 @@ fn read_border_style(args: &[String]) -> Result<Value, ReadError> {
     read::choice(read::first(args)?, &["normal", "pixel", "none"], true)
 }
 
-/// The width of a `default_border` line: its second argument through `atoi`; a line without
-/// one, or with more, leaves sway's default.
+/// Whether a `default_border` line sets the width too. Without one, or with more words after it,
+/// the width stays what an earlier line made it.
+fn has_border_width(args: &[String]) -> bool {
+    args.len() == 2 || read_border_style(args).is_err()
+}
+
+/// The width of a `default_border` line: its second argument through `atoi`.
 fn read_border_width(args: &[String]) -> Result<Value, ReadError> {
     read_border_style(args)?;
     match args {
@@ -381,7 +386,8 @@ const DEFAULT_BORDER_WIDTH: i64 = 2;
 
 /// The border settings of one window kind: tiled (`default_border`) or floating.
 fn border_settings(floating: bool) -> Vec<Setting> {
-    let (style_key, width_key, directive, render, title, keywords): (
+    // The second name is i3's, which sway still takes.
+    let (style_key, width_key, [directive, older], render, title, keywords): (
         _,
         _,
         _,
@@ -392,7 +398,7 @@ fn border_settings(floating: bool) -> Vec<Setting> {
         (
             FLOATING_BORDER_STYLE,
             FLOATING_BORDER_WIDTH,
-            "default_floating_border",
+            ["default_floating_border", "new_float"],
             render_floating_border,
             [msg!("Floating windows"), msg!("Floating border width")],
             &[msg!("frame"), msg!("decoration"), msg!("floating")],
@@ -401,7 +407,7 @@ fn border_settings(floating: bool) -> Vec<Setting> {
         (
             BORDER_STYLE,
             BORDER_WIDTH,
-            "default_border",
+            ["default_border", "new_window"],
             render_border,
             [msg!("Tiled windows"), msg!("Tiled border width")],
             &[msg!("frame"), msg!("decoration"), msg!("tiling")],
@@ -425,6 +431,7 @@ fn border_settings(floating: bool) -> Vec<Setting> {
                 render,
                 read_border_style,
             )
+            .also_set_by(Directive::top(older), |args| Some(read_border_style(args)))
             .build(),
         Setting::integer(width_key, Page::Windows, DEFAULT_BORDER_WIDTH, 0, 100)
             .section(msg!("Borders"))
@@ -441,6 +448,10 @@ fn border_settings(floating: bool) -> Vec<Setting> {
                 render,
                 read_border_width,
             )
+            .also_set_by(Directive::top(older), |args| {
+                has_border_width(args).then(|| read_border_width(args))
+            })
+            .set_only_if(has_border_width)
             .build(),
     ]
 }
@@ -614,6 +625,17 @@ fn read_gaps(args: &[String], at_least: i64) -> Result<Value, ReadError> {
     }
 }
 
+/// A `gaps <side> <px>` line, which sets only some of the four outer gaps.
+fn read_sides(args: &[String]) -> Option<Result<Value, ReadError>> {
+    const SIDES: [&str; 6] = ["horizontal", "vertical", "top", "right", "bottom", "left"];
+    let (side, pixels) = args.split_first()?;
+    if !SIDES.iter().any(|known| side.eq_ignore_ascii_case(known)) {
+        return None;
+    }
+    let sides = Text::new(msg!("only some of the outer gaps: {text}")).arg("text", args.join(" "));
+    Some(read_gaps(pixels, i64::from(i16::MIN)).and(Err(ReadError::Unsupported(sides))))
+}
+
 /// A `titlebar_padding` line: the horizontal padding, and the vertical one or the same again.
 fn read_titlebar_padding(args: &[String]) -> Result<(i64, i64), ReadError> {
     let size = |text: &str| match read::whole(text)? {
@@ -706,6 +728,19 @@ pub(super) fn settings() -> Vec<Setting> {
                     Ok(Value::Choice(id.to_owned()))
                 },
             )
+            // The other words leave smart borders as they are.
+            .also_set_by(Directive::top("hide_edge_borders"), |args| {
+                let id = match args
+                    .iter()
+                    .map(String::as_str)
+                    .find(|word| *word != "--i3")?
+                {
+                    "smart" => "on",
+                    "smart_no_gaps" => "no_gaps",
+                    _ => return None,
+                };
+                Some(Ok(Value::Choice(id.to_owned())))
+            })
             .build(),
         Setting::integer(GAPS_INNER, Page::Windows, 0, 0, i64::from(i16::MAX))
             .section(msg!("Gaps"))
@@ -747,6 +782,7 @@ pub(super) fn settings() -> Vec<Setting> {
             |ctx| gaps(ctx, Gaps::Outer, GAPS_OUTER),
             |args| read_gaps(args, i64::from(i16::MIN)),
         )
+        .also_set_by(Directive::top("gaps"), read_sides)
         .build(),
         Setting::integer(
             WORKSPACE_GAPS_INNER,
@@ -794,6 +830,7 @@ pub(super) fn settings() -> Vec<Setting> {
             |ctx| workspace_gaps(ctx, Gaps::Outer, WORKSPACE_GAPS_OUTER, GAPS_OUTER),
             |args| read_workspace_gaps(args, i64::from(i16::MIN)),
         )
+        .also_set_by(Directive::workspace("gaps"), read_sides)
         .open_instance(|ctx| {
             open_workspace_gaps(ctx, Gaps::Outer, WORKSPACE_GAPS_OUTER, GAPS_OUTER)
         })
@@ -949,6 +986,15 @@ fn opacity() -> Setting {
             ConfigFile::Appearance,
             |ctx| Ok(vec![window::every_opacity(ctx.decimal(OPACITY)?)?]),
             read_opacity,
+        )
+        // Other ways to say every window.
+        .also_set_by(
+            Directive::top("for_window").arguments(&["[app_id=\".*\"]", "opacity"]),
+            |args| Some(read_opacity(args)),
+        )
+        .also_set_by(
+            Directive::top("for_window").arguments(&["[title=\".*\"]", "opacity"]),
+            |args| Some(read_opacity(args)),
         )
         .open_instance(|ctx| Ok(vec![window::open_every_opacity(ctx.decimal(OPACITY)?)?]))
         .build()

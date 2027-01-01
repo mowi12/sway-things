@@ -6,6 +6,7 @@
   - [State and Generated Files](State-and-Generated-Files.md)
   - [Applying Settings](Applying-Settings.md)
   - [Reading Sway](Reading-Sway.md)
+  - [Conflict Detection](Conflict-Detection.md)
   - [Outputs](Outputs.md)
   - [Backends](Backends.md)
     - [Services](Backends-Services.md)

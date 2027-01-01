@@ -8,6 +8,8 @@
 //! The functions work on bytes like the C code, so every quirk carries over; the tests compare
 //! them with the independent port the command builders are tested against.
 
+use std::collections::{BTreeMap, HashMap};
+
 const WHITESPACE: &[u8] = b" \x0c\n\r\t\x0b";
 
 /// Commands whose arguments `config_command` doesn't unquote.
@@ -23,12 +25,25 @@ const KEEPS_QUOTES: &[&[u8]] = &[
     b"for_window",
 ];
 
-/// A `$variable` set in the config.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(super) struct Variable {
-    /// The name with its `$`.
-    pub(super) name: Vec<u8>,
-    pub(super) value: Vec<u8>,
+/// The `$variables` set in the config, by the length of their names (with the `$`): sway tries
+/// longer names first, so that `$mod_alt` is found before `$mod`.
+#[derive(Debug, Default)]
+pub(super) struct Variables(BTreeMap<usize, HashMap<Vec<u8>, Vec<u8>>>);
+
+impl Variables {
+    /// Sets `name` (with its `$`), in place of an earlier value.
+    pub(super) fn set(&mut self, name: Vec<u8>, value: Vec<u8>) {
+        self.0.entry(name.len()).or_default().insert(name, value);
+    }
+
+    /// The variable with the longest name `text` starts with: how long the name is, and the
+    /// value.
+    fn at_start_of(&self, text: &[u8]) -> Option<(usize, &[u8])> {
+        let mut lengths = self.0.range(1..=text.len()).rev();
+        lengths.find_map(|(length, named)| {
+            Some((*length, named.get(text.get(..*length)?)?.as_slice()))
+        })
+    }
 }
 
 pub(super) fn is_space(byte: u8) -> bool {
@@ -181,12 +196,11 @@ pub(super) fn unescape_string(input: &[u8]) -> Option<Vec<u8>> {
     Some(text.into_iter().filter(|&byte| byte != 0).collect())
 }
 
-/// Replaces the variables in `input`. `variables` are tried in order, so the longest names come
-/// first. `$$` becomes `$`, a `$` after a single backslash stays, and a name that isn't set stays
+/// Replaces the variables in `input`, the longest name first. `$$` becomes `$`, a `$` after a single backslash stays, and a name that isn't set stays
 /// as written. `None` if the result would be longer than `limit` bytes.
 pub(super) fn replace_variables(
     input: &[u8],
-    variables: &[Variable],
+    variables: &Variables,
     limit: usize,
 ) -> Option<Vec<u8>> {
     let text = c_str(input);
@@ -211,13 +225,10 @@ pub(super) fn replace_variables(
         } else if at(text, index + 1) == b'$' {
             out.push(b'$');
             index += 2;
-        } else if let Some(variable) = variables
-            .iter()
-            .find(|variable| !variable.name.is_empty() && text[index..].starts_with(&variable.name))
-        {
+        } else if let Some((length, value)) = variables.at_start_of(&text[index..]) {
             // The value isn't looked at again, so a variable can't expand forever.
-            out.extend_from_slice(&variable.value);
-            index += variable.name.len();
+            out.extend_from_slice(value);
+            index += length;
         } else {
             out.push(b'$');
             index += 1;
@@ -239,7 +250,7 @@ pub(super) fn replace_variables(
 /// `None` if the line with its variables replaced would be longer than `limit` bytes. A variable
 /// holds a whole line, so without a limit a few lines that each use a variable twice in the next
 /// one's value would grow exponentially.
-pub(super) fn arguments(line: &[u8], variables: &[Variable], limit: usize) -> Option<Vec<Vec<u8>>> {
+pub(super) fn arguments(line: &[u8], variables: &Variables, limit: usize) -> Option<Vec<Vec<u8>>> {
     let mut argv = split_args(line);
     // The command itself can be stored in a variable.
     if argv.first().is_some_and(|name| name.first() == Some(&b'$')) {

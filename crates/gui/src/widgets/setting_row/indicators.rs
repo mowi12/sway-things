@@ -20,6 +20,7 @@ use crate::model::Model;
 use crate::style;
 use crate::widgets::{install, values};
 use sway_things_core::registry::Setting;
+use sway_things_core::state::State;
 use sway_things_ui::badge::{self, Look};
 
 /// The note under the line: where the value comes from, or why it can't be changed. For one
@@ -91,16 +92,27 @@ pub(super) fn join(parts: impl IntoIterator<Item = Rich>) -> Rich {
 pub(super) enum Conflict {
     /// It comes after the generated files and decides.
     Wins,
+    /// It is for one input device and decides for it again at login.
+    BackAtLogin,
     /// It comes before them and is no longer in effect.
     Overridden,
 }
 
 /// The line of the user's config that conflicts with a stored value in `report`: the one that
-/// wins over it, else the last one it made dead.
-pub(super) fn conflict_line(report: &Report) -> Option<(Conflict, &UserLine)> {
+/// wins over it, else the last one that comes back at login, else the last one it made dead.
+pub(super) fn conflict_line<'a>(
+    report: &'a Report,
+    state: &State,
+) -> Option<(Conflict, &'a UserLine)> {
     report
         .overriding()
         .map(|line| (Conflict::Wins, line))
+        .or_else(|| {
+            report
+                .back_at_login(state)
+                .last()
+                .map(|line| (Conflict::BackAtLogin, line))
+        })
         .or_else(|| {
             report
                 .overridden()
@@ -194,34 +206,15 @@ impl SettingRow {
         let before = self.badges();
         let mut badges = Vec::new();
         let users = model.report(setting, device);
+        let conflict = users.as_ref().and_then(|report| {
+            let found = model.with_state(|state| conflict_line(report, state));
+            found.flatten()
+        });
         // Room for the ⋮ menu wherever it could appear once a value is stored.
-        imp.conflict
-            .set_visible(users.as_ref().and_then(conflict_line).is_some());
-        let report = users.filter(|_| layer.is_some());
-        let found = report.as_ref().and_then(conflict_line);
-        match &found {
-            Some((Conflict::Wins, line)) => {
-                badges.push(badge(None, tr(msg!("Your config wins")), true));
-                imp.conflict_title.set_text(tr(msg!("Your config wins")));
-                imp.conflict_text.set_text(tr(msg!(
-                    "This line comes after the include line, so it decides after a reload"
-                )));
-                self.show_conflict(line);
-            }
-            Some((Conflict::Overridden, line)) => {
-                badges.push(badge(
-                    Some("action-unavailable-symbolic"),
-                    tr(msg!("Overridden")),
-                    false,
-                ));
-                imp.conflict_title
-                    .set_text(tr(msg!("Overridden in your config")));
-                imp.conflict_text.set_text(tr(msg!(
-                    "Sway Things’ value comes later and wins, so this line is no longer in effect"
-                )));
-                self.show_conflict(line);
-            }
-            None => {}
+        imp.conflict.set_visible(conflict.is_some());
+        let found = conflict.filter(|_| layer.is_some());
+        if let Some((conflict, line)) = found {
+            badges.push(self.show_conflict_as(conflict, line));
         }
         if let Some(locked @ Locked::Unsupported(_)) = &view.locked {
             badges.push(badge(
@@ -251,8 +244,44 @@ impl SettingRow {
         imp.let_config_win
             .set_visible(setting.apply() != Apply::Risky);
         imp.report
-            .replace(found.is_some().then_some(report).flatten());
+            .replace(found.is_some().then(|| users.clone()).flatten());
         self.show_badges(&badges, link, &before);
+    }
+
+    /// Fills the ⋮ menu for `line`, which conflicts with the value as `conflict` says, and gives
+    /// its badge.
+    fn show_conflict_as(&self, conflict: Conflict, line: &UserLine) -> gtk::Box {
+        let imp = self.imp();
+        let (badge, title, text) = match conflict {
+            Conflict::Wins => (
+                badge(None, tr(msg!("Your config wins")), true),
+                msg!("Your config wins"),
+                msg!("This line comes after the include line, so it decides after a reload"),
+            ),
+            Conflict::BackAtLogin => (
+                badge(None, tr(msg!("Your config wins at login")), true),
+                msg!("Your config wins at login"),
+                msg!(
+                    "This line is for one device, so it decides for it again at the next login. \
+                     Set the value for that device to keep it."
+                ),
+            ),
+            Conflict::Overridden => (
+                badge(
+                    Some("action-unavailable-symbolic"),
+                    tr(msg!("Overridden")),
+                    false,
+                ),
+                msg!("Overridden in your config"),
+                msg!(
+                    "Sway Things’ value comes later and wins, so this line is no longer in effect"
+                ),
+            ),
+        };
+        imp.conflict_title.set_text(tr(title));
+        imp.conflict_text.set_text(tr(text));
+        self.show_conflict(line);
+        badge
     }
 
     /// Shows which programs the setting lacks, as far as the page doesn't say so above the row: a

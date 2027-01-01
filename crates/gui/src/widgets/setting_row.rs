@@ -71,6 +71,7 @@ use sway_things_core::helpers::Helper;
 use sway_things_core::outputs;
 use sway_things_core::paths::Layer;
 use sway_things_core::registry::{Scope, Setting, Value};
+use sway_things_core::state::State;
 use sway_things_ui::{Field, Row, Slider, Switch, Toggle};
 
 use crate::i18n::{msg, tr, tr_rich};
@@ -489,14 +490,14 @@ impl SettingRow {
     /// Opens the file with the line of the user's config in the user's text editor, at the line,
     /// as _Open Config in Editor_ in the ⋮ menu does.
     pub fn open_config(&self) {
-        let Some((file, line)) = self
-            .imp()
-            .report
-            .borrow()
-            .as_ref()
-            .and_then(conflict_line)
-            .map(|(_, line)| (line.file().to_owned(), line.line()))
-        else {
+        let imp = self.imp();
+        let place = imp.report.borrow().as_ref().and_then(|report| {
+            let state = |state: &State| {
+                conflict_line(report, state).map(|(_, line)| (line.file().to_owned(), line.line()))
+            };
+            imp.model.get()?.with_state(state)?
+        });
+        let Some((file, line)) = place else {
             return;
         };
         self.show_error(None);

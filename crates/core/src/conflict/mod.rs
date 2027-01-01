@@ -13,7 +13,12 @@
 //! - **`input` options** merge per device: for one device, the last line wins among those for
 //!   `*`, for its type and for its identifier, in config order (sway's `store_input_config`
 //!   merges each onto the others). For a whole input type, a line for one device is reported
-//!   with that device; it doesn't decide the type's value.
+//!   with that device; it doesn't decide the type's value. At login it does for its device, also
+//!   from before the generated file: sway reads the config before the devices are there, and
+//!   puts the lines of a device on top of those of its type when it appears
+//!   ([`Report::back_at_login`]).
+//! - **Older names and wider lines** (`new_window`, `gaps horizontal`, `hide_edge_borders smart`)
+//!   count for the settings they decide, and `xkb_file` decides the keymap wherever it stands.
 //! - **`seat` options** count for `seat *` and the default seat, `seat0`, which are those Sway
 //!   Things changes with `seat *`.
 //! - **`output` settings** merge per output the same way: the last line wins among those for
@@ -64,6 +69,7 @@ use crate::include::IncludeStatus;
 use crate::registry::{
     Block, ReadError, Registry, Scope, Setting, Value, app_line, workspace_line,
 };
+use crate::state::State;
 use crate::sway_config::Directive;
 
 /// Where a user's line runs, relative to the generated file of the setting.
@@ -172,6 +178,8 @@ impl UserLine {
 pub struct Report {
     key: &'static str,
     device: Option<String>,
+    /// Whether it is about input devices.
+    input: bool,
     lines: Vec<UserLine>,
 }
 
@@ -204,6 +212,11 @@ impl Report {
             let Some(value) = setting.read(directive) else {
                 continue;
             };
+            // A line that decides wherever it stands wins like one after the generated file.
+            let order = match order {
+                Order::Before if setting.is_always_decided_by(directive) => Order::After,
+                order => order,
+            };
             let reach = match block {
                 Block::Top => Some(Reach::All),
                 Block::Input => reach(directive, setting.scope(), device, known.devices),
@@ -223,6 +236,7 @@ impl Report {
         Some(Self {
             key: setting.key(),
             device: device.map(str::to_owned),
+            input: block == Block::Input,
             lines,
         })
     }
@@ -251,9 +265,28 @@ impl Report {
     /// The lines before the generated file that sway takes: dead while Sway Things stores a
     /// value. ("Overridden: your config line N is no longer in effect.")
     pub fn overridden(&self) -> impl Iterator<Item = &UserLine> {
-        self.lines
-            .iter()
-            .filter(|line| line.order == Order::Before && line.is_effective())
+        self.lines.iter().filter(|line| {
+            line.order == Order::Before && line.is_effective() && !self.comes_back(line)
+        })
+    }
+
+    /// In a report for a whole input type, the lines before the generated file that name one
+    /// device. A value for the type takes their place now and after a reload, but at login
+    /// each decides for its device again, unless Sway Things stores a value for the device
+    /// itself in `state`.
+    pub fn back_at_login(&self, state: &State) -> impl Iterator<Item = &UserLine> {
+        self.lines.iter().filter(|line| {
+            self.comes_back(line)
+                && matches!(&line.reach, Reach::Device(device)
+                    if state.get(self.key, Some(device)).is_none())
+        })
+    }
+
+    fn comes_back(&self, line: &UserLine) -> bool {
+        self.input
+            && line.order == Order::Before
+            && line.is_effective()
+            && matches!(line.reach, Reach::Device(_))
     }
 
     /// The last line after the generated file that sway takes and that covers everything the

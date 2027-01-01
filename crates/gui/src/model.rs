@@ -652,6 +652,13 @@ impl Model {
             .map(|core| core.state.clone())
     }
 
+    /// What `read` finds in the stored settings, without a copy of them as [`Model::state`]
+    /// makes.
+    pub fn with_state<T>(&self, read: impl FnOnce(&State) -> T) -> Option<T> {
+        let core = self.imp().core.borrow();
+        core.as_ref().map(|core| read(&core.state))
+    }
+
     /// The risky change that waits to be kept or reverted, if there is one.
     pub fn pending_change(&self) -> Option<Pending> {
         self.imp()
