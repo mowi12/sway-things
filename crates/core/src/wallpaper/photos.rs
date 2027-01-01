@@ -26,7 +26,8 @@ use std::path::Path;
 
 use toml_edit::{DocumentMut, Item, Table};
 
-use super::collection::{expand, is_picture};
+use super::collection::is_picture;
+use crate::home::expand;
 
 pub use download::{CURL, Failure, download, downloaded, folder, is_downloaded, missing, remove};
 

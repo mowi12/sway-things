@@ -14,6 +14,7 @@
 
 mod agent;
 pub mod enterprise;
+mod hidden;
 pub mod new_vpn;
 mod nm;
 mod openconnect;
@@ -31,6 +32,7 @@ use crate::i18n::Text;
 use crate::msg;
 
 pub use agent::{AgentEvent, Secret, SecretPrompt, SignIn, VpnPrompt};
+pub use hidden::Hidden;
 pub use nm::NetworkManager;
 pub use openconnect::SignInStep;
 pub use vpn::VpnField;

@@ -1,0 +1,24 @@
+# SPDX-FileCopyrightText: 2026 Sway Things contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# The words of a kanshi config, and the characters its reader treats specially.
+"profile"
+"output"
+"...output"
+"include"
+"exec"
+"swaymsg"
+"workspace"
+"move workspace to"
+"sway-things hook"
+"enable"
+"disable"
+"mode"
+"position"
+"scale"
+"{"
+"}"
+"#"
+"\""
+"'"
+"\\"

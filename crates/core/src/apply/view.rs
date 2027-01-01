@@ -9,7 +9,7 @@
 use std::path::PathBuf;
 
 use super::Pending;
-use crate::outputs::POSITION;
+use crate::participant::ALONG;
 use crate::registry::{Setting, Value, Values};
 use crate::state::State;
 use crate::sway_outputs::Outputs;
@@ -55,7 +55,7 @@ pub fn in_effect(
             view.line = state.registry().config_line(setting, &tried, device).ok();
         }
     }
-    if setting.key() == POSITION {
+    if setting.key() == ALONG {
         let along = effect
             .pending
             .zip(device)

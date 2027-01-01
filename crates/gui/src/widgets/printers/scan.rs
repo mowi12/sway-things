@@ -377,7 +377,7 @@ impl ScanDialog {
         let dialog = self.clone();
         parts.cancel.connect_clicked(move |_| dialog.cancel());
         let dialog = self.clone();
-        close.connect_clicked(move |_| dialog.close());
+        close.connect_clicked(move |_| dialog.ask_to_close());
         for drop_down in [&parts.source.1, &parts.mode.1, &parts.format] {
             let dialog = self.clone();
             drop_down.connect_selected_notify(move |_| dialog.update());
@@ -386,21 +386,33 @@ impl ScanDialog {
         open_file.connect_clicked(move |_| dialog.launch(false));
         let dialog = self.clone();
         show_folder.connect_clicked(move |_| dialog.launch(true));
-        let dialog = self.clone();
+        // What the window holds itself: the pages are large, so nothing may stay of them.
+        let open = crate::widgets::dialog::until_closed(&self.window, self.clone());
+        let dialog = open.clone();
         self.window.connect_close_request(move |_| {
-            dialog.closing();
+            if let Some(dialog) = dialog() {
+                dialog.closing();
+            }
             glib::Propagation::Proceed
         });
-        let dialog = self.clone();
-        crate::widgets::dialog::on_escape(&self.window, move |_| dialog.escape());
+        crate::widgets::dialog::on_escape(&self.window, move |_| {
+            if let Some(dialog) = open() {
+                dialog.escape();
+            }
+        });
     }
 
-    /// Escape cancels a scan that runs, else closes: with pages not saved yet, after asking.
+    /// Escape cancels a scan that runs, else closes.
     fn escape(&self) {
         if self.parts.running.borrow().is_some() {
             self.cancel();
             return;
         }
+        self.ask_to_close();
+    }
+
+    /// Closes the dialog, with pages not saved yet after asking.
+    fn ask_to_close(&self) {
         // A save that runs reads the pages: closing leaves it to end.
         let pages = if self.parts.saving.get() {
             0

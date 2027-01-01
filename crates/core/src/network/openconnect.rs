@@ -26,6 +26,7 @@ use async_io::Timer;
 use async_process::{Child, ChildStderr, Command};
 use futures_lite::io::{AsyncReadExt, AsyncWriteExt};
 
+use super::Hidden;
 use super::vpn::VpnField;
 
 /// The VPN service of NetworkManager-openconnect.
@@ -305,7 +306,7 @@ pub enum SignInStep {
 #[derive(Debug, Default, PartialEq, Eq)]
 pub(super) struct SignedIn {
     /// The secrets, by key: `cookie`, `gateway`, `gwcert` and maybe `resolve`.
-    pub(super) secrets: Vec<(String, String)>,
+    pub(super) secrets: Hidden<Vec<(String, String)>>,
 }
 
 /// Why a sign-in failed.
@@ -543,7 +544,9 @@ fn result(output: &str) -> SignedIn {
     if let Some(resolve) = value("RESOLVE=") {
         secrets.push(("resolve".to_owned(), resolve));
     }
-    SignedIn { secrets }
+    SignedIn {
+        secrets: secrets.into(),
+    }
 }
 
 /// A running openconnect, ended when it is dropped before it ended by itself.
@@ -704,7 +707,7 @@ mod tests {
                       CONNECT_URL='https://vpn.example.org/'\n\
                       FINGERPRINT='pin-sha256:xyz='\nRESOLVE='vpn.example.org:2001:db8::1'\n";
         assert_eq!(
-            result(output).secrets,
+            result(output).secrets.0,
             [
                 ("cookie".to_owned(), "webvpn=abc".to_owned()),
                 ("gateway".to_owned(), "https://vpn.example.org/".to_owned()),

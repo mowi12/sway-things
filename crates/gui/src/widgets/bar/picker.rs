@@ -18,7 +18,8 @@ use gtk::prelude::*;
 use gtk::{gio, glib};
 use sway_things_core::bar::catalog::{self, Category, Module, Need, Works};
 use sway_things_core::bar::templates::{self, TEMPLATES, Template};
-use sway_things_core::bar::{Modules, WaybarFiles, tilde};
+use sway_things_core::bar::{Modules, WaybarFiles};
+use sway_things_core::home::tilde;
 use sway_things_core::notifications::Daemon;
 
 use super::lanes::{self, lane_name};

@@ -12,7 +12,6 @@ use std::ffi::OsString;
 use std::io::Write;
 
 use crate::Stream;
-use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::Duration;
 
@@ -22,6 +21,7 @@ use sway_things_core::capture::tools::{self, SATTY, SWAPPY};
 use sway_things_core::capture::{
     Afterwards, CaptureError, Settings, clipboard as history, open_file, record as rec,
 };
+use sway_things_core::home::tilde;
 use sway_things_core::i18n::{Msg, tr, trf};
 use sway_things_core::msg;
 use sway_things_core::session::{Lock, LockError};
@@ -77,18 +77,6 @@ pub enum Clipboard {
 /// The settings in effect, from the settings files; the defaults if they can't be read.
 fn settings() -> Settings {
     Settings::load()
-}
-
-/// `path` with the home folder as `~`.
-fn tilde(path: &Path) -> String {
-    let home = std::env::var_os("HOME").map(PathBuf::from);
-    match home
-        .as_deref()
-        .and_then(|home| path.strip_prefix(home).ok())
-    {
-        Some(rest) => format!("~/{}", rest.display()),
-        None => path.display().to_string(),
-    }
 }
 
 /// Says `error` on standard error and in a notification titled `title`, unless it is a

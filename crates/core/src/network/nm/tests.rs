@@ -304,7 +304,7 @@ fn an_enterprise_connection_is_only_for_the_user() {
     use crate::network::enterprise::{Enterprise, ServerCheck};
     let enterprise = Enterprise {
         identity: "jane".to_owned(),
-        password: "secret".to_owned(),
+        password: "secret".to_owned().into(),
         server: ServerCheck::None,
         ..Enterprise::default()
     };
@@ -328,7 +328,9 @@ fn an_enterprise_connection_is_only_for_the_user() {
 fn office() -> WireGuard {
     WireGuard {
         name: " Office ".to_owned(),
-        private_key: "yAnz5TF+lXXJte14tji3zlMNq+hd2rYUIgJBgB3fBmk=".to_owned(),
+        private_key: "yAnz5TF+lXXJte14tji3zlMNq+hd2rYUIgJBgB3fBmk="
+            .to_owned()
+            .into(),
         addresses: vec!["10.44.0.2/24".to_owned(), "fd00::2".to_owned()],
         dns: vec!["10.44.0.1".to_owned()],
         listen_port: None,

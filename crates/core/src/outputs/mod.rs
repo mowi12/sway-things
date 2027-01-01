@@ -19,6 +19,7 @@ pub mod mirror;
 pub mod modes;
 pub mod names;
 pub mod new_display;
+pub(crate) mod place;
 pub mod profiles;
 mod session;
 

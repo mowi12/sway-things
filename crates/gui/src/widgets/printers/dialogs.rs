@@ -186,8 +186,12 @@ impl AddDialog {
             end(&state, false);
             glib::Propagation::Proceed
         });
-        let dialog = self.clone();
-        crate::widgets::dialog::on_escape(&self.window, move |_| dialog.finish(false));
+        let open = crate::widgets::dialog::until_closed(&self.window, self.clone());
+        crate::widgets::dialog::on_escape(&self.window, move |_| {
+            if let Some(dialog) = open() {
+                dialog.finish(false);
+            }
+        });
     }
 
     /// Closes the dialog: stops looking for printers, tells the page whether a printer was

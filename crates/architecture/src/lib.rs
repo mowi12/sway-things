@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Sway Things contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Architecture tests of Sway Things: the module graph of the crates `core`, `cli` and `gui`, the
+//! Architecture tests of Sway Things: the module graph of the crates `core`, `cli`, `gui` and `ui`, the
 //! rules it must follow (layers of the core, front ends that reach sway only through the core, no
 //! cycles, no spelled-out keys and hooks, stand-ins only for tests, the GUI's messages, wrapping
 //! labels and controls built only by their components, how long things move said in one place) and the baseline of the violations that are accepted

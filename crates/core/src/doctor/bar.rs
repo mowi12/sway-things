@@ -189,7 +189,8 @@ impl<V: Validate> Checkup<'_, V> {
             let (running, files) = (running.clone(), files.clone());
             blocking::unblock(move || Starter::detect(&config, &generated, &running, &files)).await
         };
-        if let Some(problem) = process::last_problem() {
+        // What went wrong earlier is over once ours runs.
+        if let Some(problem) = process::last_problem().filter(|_| ours == 0) {
             findings.push(
                 Finding::new(Code::BarRunning, Severity::Problem, problem.text())
                     .with_hint(msg!("This command starts it again:"))
@@ -213,6 +214,19 @@ impl<V: Validate> Checkup<'_, V> {
                     "To use the bar of the Bar page there, write the line like this:"
                 ))
                 .with_line(process::handover(&starter, files).unwrap_or_default()),
+            );
+        }
+        if ours > 0 && running.len() > 1 {
+            findings.push(
+                Finding::new(
+                    Code::BarOther,
+                    Severity::Warning,
+                    msg!("Another waybar runs next to the one of Sway Things."),
+                )
+                .with_hint(msg!(
+                    "If you don't want two bars, take out what starts the other one, such as a \
+                     line of your sway config."
+                )),
             );
         }
         let finding = if ours > 0 {

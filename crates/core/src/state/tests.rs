@@ -1646,6 +1646,52 @@ fn a_snapshot_lists_what_it_would_change() {
 }
 
 #[test]
+fn an_export_without_settings_can_be_imported() {
+    let state = Fixture::new(None, None).load();
+    let mut target = Fixture::new(Some("[windows.gaps]\ninner = 2\n"), None).load();
+    let imported = target.import(&state.export("now")).unwrap();
+    assert_eq!(imported.changes.keys, [changed(None, GAPS)]);
+}
+
+proptest::proptest! {
+    #[test]
+    fn what_an_import_takes_is_exported_and_imported_unchanged(
+        values in proptest::collection::vec(
+            (
+                proptest::sample::select(Registry::builtin().iter().collect::<Vec<_>>()),
+                proptest::sample::select(vec![
+                    "true", "-1", "24", "1.5", "nan", "\"\"", "\"flat\"", "\"a \\\"b\\\" $c\"", "\"éé…\"",
+                    "\"#102030\"", "[]", "[\"a\", \"é\\u0007\"]", "[\"bindsym é…é exec x\"]", "{ a = 1 }",
+                ]),
+                proptest::bool::ANY,
+            ),
+            0..12,
+        ),
+    ) {
+        let mut text = "version = 1\n[shared]\n[host]\n".to_owned();
+        let mut seen = std::collections::BTreeSet::new();
+        for (setting, value, host) in values {
+            let key = setting.key();
+            // A key twice isn't TOML.
+            if seen.insert(key) {
+                let (table, name) = key.rsplit_once('.').unwrap();
+                let part = if host { "host" } else { "shared" };
+                if seen.insert(table) {
+                    crate::push!(text, "[{part}.{table}]\n{name} = {value}\n");
+                }
+            }
+        }
+        let mut state = Fixture::new(None, None).load();
+        if state.import(&text).is_ok() {
+            let exported = state.export("now");
+            let again = state.clone().import(&exported).unwrap();
+            proptest::prop_assert!(again.ignored.is_empty(), "{}", exported);
+            proptest::prop_assert!(again.changes.keys.is_empty(), "{}", exported);
+        }
+    }
+}
+
+#[test]
 fn an_export_holds_both_layers_and_an_import_puts_them_back() {
     let fixture = Fixture::new(
         Some("# my gaps\n[windows.gaps]\ninner = 8 # wide\n"),

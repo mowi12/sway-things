@@ -34,7 +34,7 @@ pub mod photos;
 
 pub use collection::{
     CHANGE, COLLECTION, Change, Collection, Contents, EXTENSIONS, INTERVAL, KEYS, LEFT_OUT, ORDER,
-    Order, PICTURES, expand, home, is_collection_name, is_picture, pictures_in, tilde,
+    Order, PICTURES, is_collection_name, is_picture, pictures_in,
 };
 pub use cycle::{
     Cycle, CycleError, Moment, Shown, Timer, current, first_picture, is_due, point, prepare,

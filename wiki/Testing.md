@@ -199,8 +199,10 @@ The rules, in `crates/architecture/src/rules.rs`:
   participant rather than an arm in each of them. The uses that belong to no one feature are allowed by name, each with
   its reason (`PARTICIPANT_EXCEPTIONS` in `rules.rs`: `apply` works out a change of the bindings with `bindings::live`
   on the whole table), instead of a forwarder in `participant` that would only hide them; an entry that no longer occurs
-  fails its own test. `doctor` isn't under the rule: it checks every feature by design, one file per feature in
-  `doctor/`.
+  fails its own test. Nor may they name a key that a feature passes on from the registry (`outputs::POSITION`), which
+  `rules::feature_keys` finds. `doctor` isn't under the rule: it names the features by design. A feature it doesn't look
+  at needs a reason in `NOT_CHECKED`, such as that another service keeps everything itself
+  (`the_checkup_looks_at_every_feature_or_says_why_not`).
 - **R3, front ends** (`R3-front-ends`): `cli` and `gui` don't use the core's sway layer (`command`, `sway_config`,
   `ipc`) or the participants; they reach sway through the core's use cases
   ([Front ends](Architecture.md#layers-of-the-core)). It is checked per item, not per module: `FRONT_END_VALUES` in
@@ -221,7 +223,7 @@ The rules, in `crates/architecture/src/rules.rs`:
   (`R4-copied-commands`): it goes into a snippet of the finding, which the app shows with a copy button.
 - **R5, stand-ins** (`R5-stand-ins`): a module `stand_in` is declared behind
   `#[cfg(any(test, feature = "test-support"))]`, so the normal build never has one and the front ends' tests can use it.
-- **R5, blocking**: a call graph over the functions of the three crates finds which ones block. It starts from the
+- **R5, blocking**: a call graph over the functions of the four crates finds which ones block. It starts from the
   primitives that wait (`std::thread::sleep`, `read_dir`, `fsync` as `.sync_all()` or `.sync_data()`, `block_on`, a
   synchronous `std::process` call, the session lock's `wait`, and any use of `core::sway_config::files::Disk`, the real
   file system behind the parser's `Files`, which reads and lists through methods) and follows calls by path (`a::f()`,
@@ -331,7 +333,10 @@ minimized, uploads what it finds, and opens a Bug issue per crash signature (the
 timeout or out of memory) with the minimized input as base64 and hex, or comments on the open issue with that title. The
 WireGuard file reader (`wireguard`) gets `.conf` files from `fuzz/seeds/wireguard/`; the target checks that it ends
 without a panic, lists no ignored key twice, and that the form's key check and the public key agree on what a key is.
-The report job alone may write issues, and the input reaches the issue only as base64 and hex.
+The kanshi config reader (`kanshi_config`) gets a config and copies each profile as Sway Things does; the target checks
+that the copy is read as that one profile again. The import (`settings_import`) gets an export; the target checks that
+what it takes is exported and imported again without a change. The report job alone may write issues, and the input
+reaches the issue only as base64 and hex.
 
 ## Test quality
 

@@ -224,18 +224,6 @@ impl std::fmt::Display for BarError {
 
 impl std::error::Error for BarError {}
 
-/// `path` with `~` for the home directory, as people write it.
-pub fn tilde(path: &Path) -> String {
-    let home = std::env::var_os("HOME").map(PathBuf::from);
-    match home
-        .as_deref()
-        .and_then(|home| path.strip_prefix(home).ok())
-    {
-        Some(relative) => format!("~/{}", relative.display()),
-        None => path.display().to_string(),
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

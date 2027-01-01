@@ -337,13 +337,19 @@ impl DetailsDialog {
         close.connect_clicked(move |_| dialog.close());
         // The compositor's close and Escape: the changes are saved, and the page forgets the
         // dialog, before GTK destroys the window.
-        let dialog = self.clone();
+        let open = crate::widgets::dialog::until_closed(&self.window, self.clone());
+        let dialog = open.clone();
         self.window.connect_close_request(move |_| {
-            dialog.closing();
+            if let Some(dialog) = dialog() {
+                dialog.closing();
+            }
             glib::Propagation::Proceed
         });
-        let dialog = self.clone();
-        crate::widgets::dialog::on_escape(&self.window, move |_| dialog.close());
+        crate::widgets::dialog::on_escape(&self.window, move |_| {
+            if let Some(dialog) = open() {
+                dialog.close();
+            }
+        });
     }
 
     /// Scrolls to the print queue and puts the focus there: on _Cancel All_, or on the first

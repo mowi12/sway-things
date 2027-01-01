@@ -130,7 +130,8 @@ impl State {
             // Only the settings: the comments stay in the files.
             table.decor_mut().clear();
             clear_comments(&mut table);
-            table.set_implicit(true);
+            // An empty one is written: an import takes only a file that says something of them.
+            table.set_implicit(!table.is_empty());
             document.insert(name, Item::Table(table));
         }
         format!("# Sway Things settings, exported {exported} from {host}\n{document}")

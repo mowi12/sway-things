@@ -1,0 +1,288 @@
+version = 1
+
+[shared.input.pointer]
+accel_profile = "flat"
+scroll_method = "on_button_down"
+scroll_button = "button8"
+left_handed = true
+
+[shared.input.touchpad]
+tap = true
+pointer_accel = 0.3
+natural_scroll = true
+scroll_factor = 0.5
+drag_lock = "enabled_sticky"
+click_method = "clickfinger"
+
+[shared.input.keyboard]
+xkb_layout = ["us", "de"]
+xkb_variant = ["", "nodeadkeys"]
+xkb_model = "pc104"
+xkb_options = ["caps:escape", "compose:ralt"]
+repeat_delay = 300
+repeat_rate = 30
+xkb_numlock = true
+xkb_capslock = false
+
+[shared.input.tablet_tool]
+map_to_output = "*"
+tool_mode = "relative"
+
+[shared.input.touch]
+map_to_output = "eDP-1"
+
+[shared.cursor]
+theme = "Adwaita"
+size = 32
+hide = true
+hide_after = 2.5
+hide_when_typing = true
+
+[shared.windows]
+opacity = 0.98
+font = "Noto Sans 11"
+title_align = "center"
+hide_edge_borders = "both"
+hide_lone_tab = true
+smart_borders = "no_gaps"
+smart_gaps = "on"
+
+[shared.windows.gaps]
+inner = 8
+outer = -2
+
+[shared.workspaces]
+more_keys = true
+display_keys = true
+
+[shared.workspace."3: mail".gaps]
+inner = 0
+outer = 24
+
+[shared.workspace.2]
+name = "code"
+
+[shared.workspace.9]
+name = "🎵 music"
+
+[shared.workspace.9.gaps]
+inner = 16
+
+[shared.app_rule.foot]
+opacity = 0.85
+
+[shared.app_rule."org.gnome.Nautilus"]
+opacity = 0.95
+
+[shared.windows.focused]
+text = "#eeeeee"
+child_border = "#3b6e4f"
+
+[shared.windows.focused_inactive]
+border = "#444444"
+
+[shared.windows.unfocused]
+text = "#999999"
+
+[shared.windows.urgent]
+background = "#aa0000"
+
+[shared.windows.focused_tab_title]
+background = "#335577"
+
+[shared.windows.border]
+style = "pixel"
+width = 3
+
+[shared.windows.floating_border]
+style = "none"
+
+[shared.windows.titlebar]
+border_thickness = 2
+padding_horizontal = 8
+padding_vertical = 3
+
+[shared.effects]
+corner_radius = 8
+smart_corner_radius = false
+blur = true
+blur_passes = 2
+blur_noise = 0.05
+shadows = true
+shadow_color = "#00000080"
+shadow_offset_x = 2.0
+shadow_offset_y = -1.5
+dim_inactive = 0.2
+animation_duration_ms = 200
+
+[shared.effects.dim_inactive_colors]
+urgent = "#880000"
+
+[shared.notifications]
+blur = true
+
+[shared.behavior]
+focus_follows_mouse = "always"
+mouse_warping = "container"
+focus_wrapping = "workspace"
+focus_on_window_activation = "smart"
+workspace_layout = "tabbed"
+default_orientation = "vertical"
+workspace_auto_back_and_forth = true
+tiling_drag = true
+tiling_drag_threshold = 20
+popup_during_fullscreen = "leave_fullscreen"
+inhibit_idle_fullscreen = true
+xwayland = "disable"
+
+[shared.behavior.floating_modifier]
+key = "Mod4"
+buttons = "inverse"
+
+[shared.behavior.floating_minimum_size]
+mode = "none"
+
+[shared.behavior.floating_maximum_size]
+mode = "custom"
+width = 1600
+height = 900
+
+[shared.wallpaper]
+color = "#285577"
+
+[shared.shortcuts]
+modifier = "alt"
+bindings = [
+  "unbindsym Mod4+Return => bindsym $mod+Return exec \"foot\"",
+  "unbindsym --locked XF86AudioMute",
+  "bindsym --to-code --no-repeat $mod+Shift+p exec 'notify-send \"a b\" $HOME'",
+  "bindcode --release Mod4+38 focus left",
+]
+gestures = [
+  "unbindgesture swipe:4:up => bindgesture swipe:4:up fullscreen",
+  "bindgesture swipe:3:left workspace next",
+  "bindgesture swipe:3:right workspace prev",
+]
+
+[shared.shortcuts.media]
+volume = true
+volume_osd = true
+brightness = true
+player = true
+player_osd = true
+
+[shared.screenshots]
+enabled = true
+destination = "folder"
+
+[shared.screenshots.key]
+all = ""
+window = "$mod+Print"
+
+[shared.clipboard]
+enabled = true
+
+[shared.recording]
+enabled = true
+
+[shared.apps]
+terminal = "alacritty -e 'tmux new -A -s \"main\"'"
+terminal_keys = "$mod+Shift+Return"
+launcher = "wofi --show drun"
+
+[shared.apps.default]
+browser = "org.mozilla.firefox.desktop"
+terminal = "foot.desktop"
+
+[shared.autostart]
+runner = "systemd"
+entries = [
+  "exec nm-applet --indicator",
+  "exec swaybg -c '#333333' & echo \"$HOME; a, b\"",
+  "exec notify-send \"a # b\" '#c' # d",
+  "# exec switched-off --never",
+  "app org.gnome.Nautilus.desktop",
+]
+hidden = ["geoclue-demo-agent.desktop"]
+
+[shared.night_light]
+enabled = true
+schedule = "times"
+from = "21:00"
+to = "06:30"
+temperature_night = 3500
+
+[shared.look]
+style = "auto"
+
+[shared.idle]
+enabled = true
+lock_after = 3
+screens_off_after = 7
+suspend_battery = true
+suspend_battery_after = 20
+
+[shared.lid]
+panel_off = true
+
+[shared.region]
+automatic_timezone = true
+language = "en_US.UTF-8"
+formats = "de_DE.UTF-8"
+
+[shared.environment]
+qt_wayland = true
+java_nonreparenting = true
+variables = ["EDITOR=nvim", "PATH=$HOME/.local/bin:$PATH", "GREETING=\"a b\""]
+pass_session_variables = true
+portal_config = true
+screencast_chooser = "output"
+screencast_output = "HEADLESS-1"
+[shared.bar]
+backend = "swaybar"
+position = "bottom"
+visibility = "hold"
+modifier = "Mod1"
+height = 28
+layer = "top"
+blur = true
+
+[shared.bar.style]
+theme = "custom"
+font = "Noto Sans Bold 11"
+background = "#202020e0"
+focused = "#3b6e4f"
+
+[shared.bar.swaybar]
+status_command = "while date +'%Y-%m-%d %X $USER \"now\"'; do sleep 1; done"
+
+[shared.app]
+safety_net_timeout = 20
+
+[host.windows.gaps]
+inner = 6
+
+[host.device."1267:12377:ELAN1300:00_04F3:3059_Touchpad".input.touchpad]
+tap = false
+dwt = false
+
+[host.device."1:1:AT_Translated_Set_2_keyboard".input.keyboard]
+xkb_layout = ["fr", "us"]
+xkb_variant = ["bepo"]
+xkb_options = []
+
+[host.display."Fake Make Co.,Ltd Model 0x1".output]
+mode = "2560x1440@59.951Hz"
+scale = 1.25
+transform = "90"
+position = "1920,0"
+
+[host.display."DP-99".output]
+enabled = false
+
+[host.display."HEADLESS-1".wallpaper]
+image = "/etc/passwd"
+fill = "fit"
+
+[host.bar]
+outputs = ["HEADLESS-1", "Dell \"U2415\" $1"]

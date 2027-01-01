@@ -19,6 +19,7 @@
 
 mod action;
 mod action_row;
+mod capture;
 mod editor;
 mod gesture_dialog;
 mod gestures;
@@ -41,10 +42,10 @@ use gtk::prelude::*;
 use sway_things_core::bindings::ours::{BINDINGS, Group};
 use sway_things_core::bindings::{Clash, ClashKind, DEFAULT_MODE, Listing, Row, RowKind, Source};
 use sway_things_core::bindings::{modes, owned};
+use sway_things_core::home::tilde;
 use sway_things_core::registry::{Page, Registry, Value};
 use sway_things_core::sway_config::bindings::{Category, Flags, Keymap, Origin, is_mode_name};
 
-use super::setting_row::tilde;
 use super::{Place, SettingRow};
 use crate::i18n::{Msg, msg, msg_plural, ntrf, tr, trf};
 use crate::model::Model;
@@ -56,8 +57,9 @@ use sway_things_ui::Message;
 use sway_things_ui::ask::Weight;
 
 pub use action_row::ActionRow;
+pub use capture::{Captured, capture};
 pub(crate) use editor::store_changes;
-pub use editor::{Answer, Captured, Editor, capture};
+pub use editor::{Answer, Editor};
 pub use gesture_dialog::GestureDialog;
 pub use gestures::GestureList;
 pub use mode_dialog::ModeDialog;

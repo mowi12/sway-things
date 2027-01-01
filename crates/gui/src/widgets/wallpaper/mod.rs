@@ -40,6 +40,7 @@ use std::rc::Rc;
 
 use gtk::prelude::*;
 use sway_things_core::command::Color;
+use sway_things_core::home::tilde;
 use sway_things_core::registry::wallpaper::{COLOR, FILL, FOLDER, IMAGE};
 use sway_things_core::registry::{Registry, Value};
 use sway_things_core::sway_outputs::Output;
@@ -52,7 +53,6 @@ use crate::model::measure::part;
 use crate::style;
 use crate::widgets::missing;
 use crate::widgets::pickers::ColorPick;
-use crate::widgets::setting_row::tilde;
 use sway_things_core::participant::Done;
 
 mod collections;

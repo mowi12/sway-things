@@ -19,10 +19,12 @@ use sway_things_core::bindings::modes::{self, ModeError, Start};
 use sway_things_core::bindings::{DEFAULT_MODE, Listing, RowKind, ours};
 use sway_things_core::sway_config::bindings::{Keymap, Line, Modifiers, is_mode_name};
 
-use super::editor::{caption, first_level};
-use super::{Captured, GdkKeymap, capture, parts};
+use super::capture::{Captured, Press, pass_keys};
+use super::editor::caption;
+use super::{GdkKeymap, parts};
 use crate::i18n::{msg, tr, trf};
 use crate::model::Model;
+use crate::widgets::dialog::until_closed;
 use crate::widgets::message;
 use sway_things_ui::Message;
 use sway_things_ui::{Check, Radio};
@@ -230,19 +232,24 @@ impl ModeDialog {
         self.cancel.connect_clicked(move |_| window.close());
         let keys = gtk::EventControllerKey::new();
         keys.set_propagation_phase(gtk::PropagationPhase::Capture);
-        let dialog = self.clone();
+        // What the window holds itself.
+        let open = until_closed(&self.window, self.clone());
+        let dialog = open.clone();
         keys.connect_key_pressed(move |controller, keyval, keycode, state| {
-            dialog.key_pressed(controller, keyval, keycode, state)
+            dialog().map_or(glib::Propagation::Proceed, |dialog| {
+                dialog.key_pressed(controller, keyval, keycode, state)
+            })
         });
         self.window.add_controller(keys);
-        let dialog = self.clone();
+        let dialog = open.clone();
         self.window.connect_close_request(move |_| {
-            dialog.listen(false);
+            if let Some(dialog) = dialog() {
+                dialog.listen(false);
+            }
             glib::Propagation::Proceed
         });
-        let dialog = self.clone();
         self.window.connect_is_active_notify(move |window| {
-            if !window.is_active() {
+            if let Some(dialog) = open().filter(|_| !window.is_active()) {
                 dialog.listen(false);
             }
         });
@@ -252,13 +259,7 @@ impl ModeDialog {
     /// window.
     fn listen(&self, on: bool) {
         let was = std::mem::replace(&mut self.state.borrow_mut().capturing, on);
-        if let Some(toplevel) = self.window.surface().and_downcast::<gdk::Toplevel>() {
-            if on && !was {
-                toplevel.inhibit_system_shortcuts(None::<&gdk::Event>);
-            } else if !on && was {
-                toplevel.restore_system_shortcuts();
-            }
-        }
+        pass_keys(&self.window, was, on);
         self.refresh();
     }
 
@@ -278,19 +279,8 @@ impl ModeDialog {
             }
             return glib::Propagation::Proceed;
         }
-        let event = controller
-            .current_event()
-            .and_then(|event| event.downcast::<gdk::KeyEvent>().ok());
-        let modifier = event.as_ref().map_or(
-            !parts::modifier_key(keyval).is_empty(),
-            gdk::KeyEvent::is_modifier,
-        );
-        let layout = event.as_ref().map_or(0, gdk::KeyEvent::layout);
-        let level = event.as_ref().map_or(0, gdk::KeyEvent::level);
-        let name = first_level(&WidgetExt::display(&self.window), keycode, layout)
-            .or_else(|| keyval.to_lower().name().map(|name| name.to_string()))
-            .unwrap_or_default();
-        match capture(&name, state, level, self.main_modifier(), modifier) {
+        let press = Press::read(&self.window, controller, keyval, keycode, state);
+        match press.capture(self.main_modifier()) {
             Captured::Wait => return glib::Propagation::Stop,
             Captured::Cancel => {}
             Captured::Clear => self.state.borrow_mut().keys = None,

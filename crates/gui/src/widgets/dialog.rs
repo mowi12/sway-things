@@ -116,6 +116,7 @@ impl<T: 'static> Dialog<T> {
             window,
             done: Rc::new(RefCell::new(Some(Box::new(done)))),
         };
+        let_go_once_closed(&dialog.window, || {});
         let closing = Rc::clone(&dialog.done);
         dialog.window.connect_close_request(move |_| {
             if let Some(done) = closing.borrow_mut().take() {
@@ -182,6 +183,14 @@ impl<T: 'static> Dialog<T> {
         &self.window
     }
 
+    /// Says `text`, what went wrong, in a window over `parent` if the user closed the dialog
+    /// meanwhile, where it can't show it any more.
+    pub fn tell_if_closed(&self, parent: Option<&gtk::Window>, text: &str) {
+        if !self.window.is_visible() {
+            tell(parent, &self.window.title().unwrap_or_default(), text);
+        }
+    }
+
     /// Answers once and closes.
     pub fn finish(&self, answer: Option<T>) {
         if let Some(done) = self.done.borrow_mut().take() {
@@ -208,6 +217,37 @@ impl Opened {
     pub fn window(&self) -> &gtk::Window {
         &self.window
     }
+}
+
+/// Has `window` let go of its content once it is closed, after `last`. The buttons of a dialog
+/// hold the dialog and its window holds the buttons, so without this neither would ever be freed,
+/// nor what was typed in it.
+pub fn let_go_once_closed(window: &gtk::Window, last: impl Fn() + 'static) {
+    let last = Rc::new(last);
+    window.connect_unrealize(move |window| {
+        let (last, weak) = (Rc::clone(&last), window.downgrade());
+        // Not while GTK still takes the window apart, or a handler of its content runs.
+        glib::idle_add_local_once(move || {
+            last();
+            if let Some(window) = weak.upgrade() {
+                // It keeps what had the focus last, also without its content.
+                GtkWindowExt::set_focus(&window, gtk::Widget::NONE);
+                window.set_child(gtk::Widget::NONE);
+            }
+        });
+    });
+}
+
+/// Gives `dialog` to the handlers of its `window` itself until that is closed, which then lets go
+/// of its content too: a handler that kept the dialog would keep the window for good.
+pub fn until_closed<T: Clone + 'static>(
+    window: &gtk::Window,
+    dialog: T,
+) -> impl Fn() -> Option<T> + Clone + 'static {
+    let held = Rc::new(RefCell::new(Some(dialog)));
+    let holder = Rc::clone(&held);
+    let_go_once_closed(window, move || drop(holder.take()));
+    move || held.borrow().clone()
 }
 
 /// Calls `escaped` with `window` when the user presses Escape in it.

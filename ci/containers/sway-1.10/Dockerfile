@@ -20,6 +20,7 @@ COPY --chown=tester crates/ /work/crates/
 COPY --chown=tester po/sway-things.pot /work/po/
 USER tester
 WORKDIR /work
-# The tests that need sway are built on the system they run on.
-RUN scripts/check-integration.sh --build
+# The tests that need sway are built on the system they run on: those of PART (gui, rest or all).
+ARG PART=all
+RUN scripts/check-integration.sh --build --part "$PART"
 CMD ["scripts/check-integration.sh", "--host"]

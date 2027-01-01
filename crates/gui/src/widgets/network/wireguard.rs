@@ -104,7 +104,7 @@ impl Form {
             public_key: self.peer_key.text(),
             endpoint: optional(&self.endpoint),
             allowed_ips: wireguard::list(&self.allowed.text()),
-            preshared_key: optional(&self.preshared),
+            preshared_key: optional(&self.preshared).map(Into::into),
             keepalive: u16::try_from(self.keepalive.value_as_int())
                 .ok()
                 .filter(|seconds| *seconds > 0),
@@ -112,7 +112,7 @@ impl Form {
         peers.extend(self.start.peers.iter().skip(1).cloned());
         WireGuard {
             name: self.name.text(),
-            private_key: self.private_key.text(),
+            private_key: self.private_key.text().into(),
             addresses: wireguard::list(&self.addresses.text()),
             dns: wireguard::list(&self.dns.text()),
             listen_port: self.start.listen_port,
@@ -267,6 +267,7 @@ pub fn form(
     on_generate(&generate, &form.private_key);
 
     let answer = dialog.clone();
+    let parent = parent.cloned();
     let name_entry = form.name.entry.clone();
     accept.connect_clicked(move |accept| {
         let wireguard = form.wireguard();
@@ -276,6 +277,7 @@ pub fn form(
         failure.set_visible(false);
         let nm = nm.clone();
         let answer = answer.clone();
+        let parent = parent.clone();
         let failure = failure.clone();
         let saving = Rc::clone(&saving);
         let accept = accept.clone();
@@ -285,10 +287,12 @@ pub fn form(
             match nm.add_wireguard(&wireguard).await {
                 Ok(_) => answer.finish(Some(())),
                 Err(error) => {
-                    failure.set_text(&trf(
+                    let text = trf(
                         msg!("Couldn't add the VPN: {error}"),
                         &[("error", &error.text().translated())],
-                    ));
+                    );
+                    answer.tell_if_closed(parent.as_ref(), &text);
+                    failure.set_text(&text);
                     failure.set_visible(true);
                     saving.set(false);
                     accept.set_label(label);
@@ -382,7 +386,7 @@ fn build_fields(fields: &gtk::Box, start: &Start) -> (Form, gtk::Button) {
     let preshared = input(
         fields,
         tr(msg!("Preshared Key")),
-        secret(first.preshared_key.as_deref().unwrap_or_default()).named("preshared-key"),
+        secret(first.preshared_key.as_ref().map_or("", |key| key.as_str())).named("preshared-key"),
         Some(tr(msg!("Optional"))),
     );
     let keepalive = gtk::SpinButton::with_range(0.0, f64::from(u16::MAX), 1.0);

@@ -8,12 +8,12 @@
 //! external UI mode the fields it describes become a [`VpnPrompt`].
 //!
 //! The page registers it only while it is open. It answers only for WPA and WPA3 Personal
-//! passwords, only when NetworkManager allows a question, and for VPNs whose plugin has an auth
-//! dialog: everything else (802.1X, WireGuard) it leaves to other agents, such as nm-applet's. It
-//! keeps no secrets: those it gets are kept as their flags tell NetworkManager (a remembered
-//! sign-in too, see [`remember`]), or asked for
-//! again. It only answers calls from NetworkManager itself: another program on the system bus
-//! can't make it show dialogs or run programs.
+//! passwords and those of an 802.1X network (the account's or the private key's), only when
+//! NetworkManager allows a question, and for VPNs whose plugin has an auth dialog: everything
+//! else (WireGuard) it leaves to other agents, such as nm-applet's. It keeps no secrets: those
+//! it gets are kept as their flags tell NetworkManager (a remembered sign-in too, see
+//! [`remember`]), or asked for again. It only answers calls from NetworkManager itself: another
+//! program on the system bus can't make it show dialogs or run programs.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -466,7 +466,7 @@ impl Agent {
             Err(SignInFailure::Canceled)
         };
         let failure = match futures_lite::future::or(run, dropped).await {
-            Ok(signed_in) => return Ok(signed_in.secrets),
+            Ok(signed_in) => return Ok(signed_in.secrets.0),
             Err(SignInFailure::Canceled) => return Err(canceled()),
             Err(SignInFailure::Start) => Error::NoOpenConnect,
             Err(SignInFailure::Certificate) => Error::UntrustedCertificate,

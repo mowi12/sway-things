@@ -1,13 +1,16 @@
 name: Packages
 
 # Builds the distribution packages in clean containers: the OBS packages and the AUR release package from the release
-# tarball as the openSUSE Build Service gets it, and the AUR -git package from GitHub's main. Not a check on pull
-# requests: the builds take long. A break shows up here right after the merge, or in the weekly run that catches changes
-# in the distributions. The release workflow calls it with the tarball of the tag; the AUR -git package isn't built
-# then, since it doesn't use the tarball.
+# tarball as the openSUSE Build Service gets it, and the AUR -git package from GitHub's main. A pull request that
+# changes the dependencies only makes the tarball: the builds take long. A break of a build shows up here right after
+# the merge, or in the weekly run that catches changes in the distributions. The release workflow calls it with the
+# tarball of the tag; the AUR -git package isn't built then, since it doesn't use the tarball.
 on:
   push:
     branches: [main]
+  # Only the tarball: new dependencies are what broke it.
+  pull_request:
+    paths: [Cargo.lock, scripts/make-tarball.sh, .github/workflows/packages.yml]
   schedule:
     - cron: "17 4 * * 1"
   workflow_dispatch:
@@ -53,7 +56,7 @@ jobs:
   build:
     name: Build Package (${{ matrix.name }})
     needs: tarball
-    if: ${{ !cancelled() && (needs.tarball.result == 'success' || needs.tarball.result == 'skipped') }}
+    if: ${{ !cancelled() && github.event_name != 'pull_request' && (needs.tarball.result == 'success' || needs.tarball.result == 'skipped') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions:
@@ -83,7 +86,7 @@ jobs:
   # above, so a break in the script or on OBS shows up here, and in the weekly run.
   install:
     name: Install From OBS (${{ matrix.name }})
-    if: inputs.artifact == ''
+    if: inputs.artifact == '' && github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -104,7 +107,7 @@ jobs:
 
   aur:
     name: Build Package (arch-git)
-    if: inputs.artifact == ''
+    if: inputs.artifact == '' && github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions:

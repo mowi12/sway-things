@@ -271,6 +271,37 @@ impl Graph {
             .collect()
     }
 
+    /// The constants of other modules that the modules `which` picks re-export by name
+    /// (`pub use crate::registry::output::POSITION`), as the defining module and the name there.
+    pub fn passed_on(&self, which: impl Fn(&Module) -> bool) -> BTreeSet<(usize, String)> {
+        let mut found = BTreeSet::new();
+        for (index, module) in self.modules.iter().enumerate() {
+            if !which(module) {
+                continue;
+            }
+            for item in &module.items {
+                let Item::Use(item) = item else { continue };
+                if matches!(item.vis, syn::Visibility::Inherited) || test_only(&item.attrs) {
+                    continue;
+                }
+                for leaf in use_leaves(item) {
+                    let Leaf::Named { segments, .. } = leaf else {
+                        continue;
+                    };
+                    if let Some(Named::Item(to, path)) = self.resolve_named(index, &segments)
+                        && let [name] = path.as_slice()
+                        && name
+                            .chars()
+                            .all(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || c == '_')
+                    {
+                        found.insert((to, name.clone()));
+                    }
+                }
+            }
+        }
+        found
+    }
+
     /// The edges as pairs of module names, for tests.
     pub fn edge_names(&self) -> BTreeSet<(String, String)> {
         self.edges

@@ -58,7 +58,6 @@ pub(super) fn every_instance(model: &Model, setting: &Setting) -> Option<Value> 
     model.view(every, None).map(|view| view.value)
 }
 use self::controls::{control, number, show_value};
-pub(crate) use self::indicators::tilde;
 use self::indicators::{conflict_line, note};
 use std::cell::RefCell;
 use std::rc::Rc;

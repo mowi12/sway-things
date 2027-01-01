@@ -34,6 +34,9 @@ const REFUSED: i32 = 2;
 /// The note of the swaylock that locked the screen, in `$XDG_RUNTIME_DIR`.
 const NOTE: &str = "sway-things-locked";
 
+/// The note of why the screen wasn't locked, until it is.
+const FAILURE_NOTE: &str = "sway-things-not-locked";
+
 /// The lock held while swaylock is started.
 const START_LOCK: &str = "sway-things-locking.lock";
 
@@ -62,6 +65,25 @@ pub enum LockError {
 }
 
 impl LockError {
+    /// The lines that say it in a note.
+    fn lines(&self) -> Vec<String> {
+        match self {
+            Self::NoSwaylock => vec!["missing".to_owned()],
+            Self::Failed(said) => vec!["failed".to_owned(), said.clone()],
+            Self::TimedOut => vec!["late".to_owned()],
+        }
+    }
+
+    /// What [`LockError::lines`] wrote.
+    fn from_lines(lines: &[String]) -> Option<Self> {
+        match lines.first()?.as_str() {
+            "missing" => Some(Self::NoSwaylock),
+            "failed" => Some(Self::Failed(lines.get(1).cloned().unwrap_or_default())),
+            "late" => Some(Self::TimedOut),
+            _ => None,
+        }
+    }
+
     /// What is wrong, to show.
     pub fn text(&self) -> Text {
         match self {
@@ -100,14 +122,44 @@ pub fn is_locked() -> bool {
 ///
 /// [`LockError::NoSwaylock`] if it isn't installed, else why the last one didn't lock.
 pub fn lock(config: Option<&Path>, plain: Option<&Path>) -> Result<Locked, LockError> {
-    let program = find(SWAYLOCK).ok_or(LockError::NoSwaylock)?;
-    let locker = Locker::here(program);
-    if locker.is_locked() {
-        return Ok(Locked::Already);
+    let result = find(SWAYLOCK)
+        .ok_or(LockError::NoSwaylock)
+        .and_then(|program| {
+            let locker = Locker::here(program);
+            if locker.is_locked() {
+                return Ok(Locked::Already);
+            }
+            // Without the lock the screen is locked all the same: at worst a second swaylock
+            // gets none.
+            let _turn = Lock::wait(START_LOCK, LIMIT * 2).ok();
+            locker.lock(config, plain)
+        });
+    if let Some(note) = super::session_note(FAILURE_NOTE) {
+        remember(&note, &result);
     }
-    // Without the lock the screen is locked all the same: at worst a second swaylock gets none.
-    let _turn = Lock::wait(START_LOCK, LIMIT * 2).ok();
-    locker.lock(config, plain)
+    result
+}
+
+/// Notes in `note` why the screen isn't locked, or that it is.
+fn remember(note: &Note, result: &Result<Locked, LockError>) {
+    let noted = match result {
+        Ok(_) => note.remove(),
+        Err(error) => note.write(&error.lines()),
+    };
+    #[allow(
+        clippy::let_underscore_must_use,
+        reason = "the note only tells the checkup; whoever locks shows the error itself"
+    )]
+    let _ = noted;
+}
+
+/// Why the last try to lock the screen of this session failed, if it did.
+///
+/// # Blocking
+///
+/// Looks for sway's socket where `$SWAYSOCK` isn't set.
+pub fn last_failure() -> Option<LockError> {
+    LockError::from_lines(&super::session_note(FAILURE_NOTE)?.lines()?)
 }
 
 /// What it takes to lock one session.
@@ -371,5 +423,24 @@ done <"$3"
             Ok(Locked::Now)
         );
         setup.unlock();
+    }
+
+    #[test]
+    fn why_the_screen_was_not_locked_is_noted_until_it_is() {
+        let dir = tempfile::tempdir().unwrap();
+        let note = Note::new(&dir.path().join("note"), "/run/sway.sock");
+        let noted = || note.lines().and_then(|lines| LockError::from_lines(&lines));
+        assert_eq!(noted(), None);
+        for error in [
+            LockError::NoSwaylock,
+            LockError::TimedOut,
+            LockError::Failed(String::new()),
+            LockError::Failed("no such file".to_owned()),
+        ] {
+            super::remember(&note, &Err(error.clone()));
+            assert_eq!(noted(), Some(error));
+        }
+        super::remember(&note, &Ok(Locked::Already));
+        assert_eq!(noted(), None);
     }
 }

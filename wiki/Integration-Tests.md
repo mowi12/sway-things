@@ -7,6 +7,8 @@ These tests are `#[ignore]`, so `cargo test` skips them, and `scripts/check-inte
 `--test NAME` in the test array of its container (`sway_tests`, `cli_tests`, `dbus_tests`, `gui_tests`). A test file
 with an ignored test that no array names would run nowhere; the architecture crate's
 `every_ignored_test_runs_in_the_integration_script` fails on one ([Architecture tests](Testing.md#architecture-tests)).
+A failed array doesn't keep the others from running; the script names every one that failed at its end. CI runs the GUI
+tests in a job of their own (`--part gui`) next to the rest (`--part rest`).
 
 ## Integration
 

@@ -23,7 +23,7 @@ use gtk::glib;
 use gtk::prelude::*;
 use serde_json::Value as Json;
 use sway_things_core::bar::script::{self, TestError, TestRun};
-use sway_things_core::bar::tilde;
+use sway_things_core::home::tilde;
 
 use super::dialog::Form;
 use crate::i18n::{Msg, msg, tr, trf};

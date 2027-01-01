@@ -35,6 +35,7 @@ use sway_things_core::apps::autostart::{self as core_autostart, RUNNER, Runner, 
 use sway_things_core::apps::launchers::{self, Binding};
 use sway_things_core::apps::mime::{self, Kind, Source};
 use sway_things_core::bindings::{ClashKind, Listing, RowKind, owned};
+use sway_things_core::home::tilde;
 use sway_things_core::paths::Dirs;
 use sway_things_core::registry::{Registry, Setting, Value};
 use sway_things_core::sway_config::bindings::{Keymap, Origin};
@@ -42,7 +43,6 @@ use sway_things_core::sway_config::bindings::{Keymap, Origin};
 pub use autostart::AutostartList;
 
 use super::SettingRow;
-use super::setting_row::tilde;
 use super::shortcuts::{self, GdkKeymap, clash_line, place};
 use crate::i18n::{msg, tr, trf, trf_rich};
 use crate::model::{Model, Start};

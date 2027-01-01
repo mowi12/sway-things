@@ -47,6 +47,9 @@ report security issues privately as described in [SECURITY.md](SECURITY.md), nev
     may bypass the review, never CI);
   - new commits dismiss earlier approvals, and all review conversations must be resolved;
   - no force pushes to `main`.
+- **Review by the harm a mistake does**: the summary of the _Check Commits_ job (`scripts/report-review.sh`) says how
+  many lines need which review. Read what can lose settings, lock out or install something wrong line by line, look at
+  pages, and split a PR past 1,000 lines unless it only moves code.
 - **Merge commits only**: a PR lands as a merge commit ("Merge pull request #N from …"), and every commit of the PR
   stays in the history as is. Keep commits meaningful and conventional, and clean them up with an interactive rebase
   before merging. The merge commit keeps the PR's boundary visible: it groups the PR's commits and names its number.
@@ -190,7 +193,8 @@ just fmt                # format Rust, Markdown, TOML, YAML and JSON
 script, not all of CI: fuzzing (`scripts/fuzz.sh`), the package builds (`scripts/build-packages.sh`) and the online
 install from OBS (`scripts/check-install-from-obs.sh --container all`) run on their own. The tests against a real sway
 run only in containers: `scripts/check-integration.sh` builds and runs every one of `ci/containers/`; `--host` would
-start the sway on `PATH` instead and is only for the containers themselves.
+start the sway on `PATH` instead and is only for the containers themselves. `--part gui` runs only the GUI tests and
+`--part rest` the others, as the two jobs of CI do.
 
 Every script prints its header with `-h` or `--help` and refuses arguments it doesn't know. The helpers they share
 (`require`, `container_engine`, `repo_files`, the help) are in `scripts/lib.sh`, which each script sources.
@@ -211,8 +215,9 @@ tools of `tools/binaries.txt` from their GitHub releases (into `target/tools`, u
 | Links | `lychee --offline` (relative links + anchors); external links weekly, dead ones open a Docs issue |
 | Licensing | `reuse lint` |
 | Container images | every image is pinned to a digest, the same one everywhere an image:tag appears, and the workflows' images are in `ci/images/Dockerfile`, where Dependabot updates them (`scripts/check-images.sh`) |
-| Dependencies | `cargo deny check` (advisories, GPL-compatible licenses, sources) |
+| Dependencies | `cargo deny check` (advisories, yanked versions, GPL-compatible licenses, sources) |
 | npm licenses | `license-checker-rseidelsohn`: the packages of `website/` and `tools/` against the allow list of `deny.toml`, with a few reasoned exceptions for build-only packages (`scripts/check-npm-licenses.sh`) |
+| npm advisories | `npm audit`: names every package of `website/` and `tools/` with a known advisory, and fails on a high or critical one (`scripts/check-npm-audit.sh`) |
 | Website | `scripts/check-website.sh`: the unit tests of `website/src/lib/`, builds the site, then `html-validate` and `lychee --offline` on the built pages and checks the served install script; `scripts/check-website-performance.sh`: Lighthouse on every page, as a phone and as a desktop (performance ≥ 95, accessibility, best practices and SEO 100) |
 | Tests | `cargo test --workspace` (unit, golden-file, command-line, translation, architecture, man page and doc tests) on MSRV **1.89** and stable, in a Debian 13 container (GTK 4.18) |
 | Install | `scripts/build.sh` and `scripts/install.sh` into a temporary `DESTDIR`, for `PREFIX=/usr/local` (the default) and `/usr` (packages): the exact list of installed files, `appstreamcli validate-tree`, `desktop-file-validate`, `groff` warnings in the man pages, the syntax of the bash, zsh and fish completions, and `--uninstall` leaving nothing behind |
@@ -328,8 +333,9 @@ and committed. After changing a command, an argument or a help text in `crates/c
   [wiki/UI-Gallery.md](wiki/UI-Gallery.md).
 - The GUI tests check the window with every page for contrast in light and dark, the keyboard navigation, and the
   setting rows (one per setting, a change, a locked setting, a failed change). They need a display, so they run in the
-  sway integration containers (`scripts/check-integration.sh --container all`). `scripts/gui-screenshots.sh` runs them
-  on a private display instead and keeps a PNG of every page in `target/screenshots/`.
+  sway integration containers (`scripts/check-integration.sh --container all`). `just gui-tests` runs them on a private
+  display instead and keeps a PNG of every page in `target/screenshots/`; `just gui-tests displays` runs only the groups
+  with that in their name, which is the quick way before a pull request.
 
 See [wiki/UI-Architecture.md](wiki/UI-Architecture.md) for the structure.
 

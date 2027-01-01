@@ -21,6 +21,7 @@ use std::rc::{Rc, Weak};
 
 use gtk::glib;
 use gtk::prelude::*;
+use sway_things_core::home::tilde;
 use sway_things_core::night_light::{
     self, ENABLED, FROM, LATITUDE, LOCATION, LONGITUDE, Problem, SCHEDULE, Schedule, Settings,
     TEMPERATURE_DAY, TO, TOOL, Tool,
@@ -29,7 +30,6 @@ use sway_things_core::participant::Done;
 use sway_things_core::registry::{ConfigFile, Page, Registry, Setting};
 
 use super::SettingRow;
-use super::setting_row::tilde;
 use crate::i18n::{Msg, msg, tr, trf, trf_rich};
 use crate::model::Model;
 use crate::widgets::live::on_screen;

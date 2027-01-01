@@ -180,6 +180,24 @@ offline() {
       failures=$((failures + 1))
     fi
   done
+  # A release without packages can still be cleaned up: the system was upgraded, or its packages ended.
+  local release expected
+  for release in 'bookworm:rm -f /etc/apt/sources\.list\.d/sway-things\.sources' \
+    'mint-22:rm -f /etc/apt/sources\.list\.d/sway-things\.sources' \
+    'centos:rm -f /etc/yum\.repos\.d/home:mowi12:sway-things\.repo'; do
+    expected=${release#*:}
+    release=${release%%:*}
+    status=0
+    output=$(SWAY_THINGS_OS_RELEASE=$dir/$release SWAY_THINGS_ARCH=riscv64 dash /work/install.sh --dry-run --yes \
+      --uninstall 2>&1) || status=$?
+    if ((status == 0)) && grep -qE "^\\+ (sudo )?$expected" <<<"$output"; then
+      echo "ok: $release --uninstall"
+    else
+      echo "FAILED: $release --uninstall exited $status; output:" >&2
+      printf '%s\n' "$output" | sed 's/^/  | /' >&2
+      failures=$((failures + 1))
+    fi
+  done
   if dash /work/install.sh --bogus >/dev/null 2>&1; then
     echo "FAILED: an unknown option was accepted" >&2
     failures=$((failures + 1))

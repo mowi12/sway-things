@@ -87,7 +87,7 @@ Each module starts with a doc comment that says what it is for; this map is wher
 | core | `registry` | every setting, defined once ([Settings registry](Settings-Registry.md#settings-registry)) |
 | core | `paths`, `state`, `ui_state`, `watch`, `atomic`, `best_effort` | where Sway Things keeps its files and the XDG directories of the session (`paths::Dirs`), the settings files, the window state, the file watcher, atomic writes, steps whose failure is noted for the caller instead of stopping the whole ([State](State-and-Generated-Files.md#state)) |
 | core | `push`, `child`, `channel` | building a `String` with `push!`/`pushln!`, ending and reaping child processes, handing a value to a channel whose receiver may be gone ([Results that may fail](State-and-Generated-Files.md#results-that-may-fail)) |
-| core | `shell` | quoting text and paths for the commands the app shows, which the user runs in a terminal |
+| core | `shell`, `home` | quoting text and paths for the commands the app shows, which the user runs in a terminal; paths in the home folder with `~`, as they are shown and stored |
 | core | `participant` | the seam between the features and what applies, generates and checks every setting: each feature that adds more than its registry lines is a participant ([Participants](#participants)) |
 | core | `generate`, `manifest`, `command`, `version` | the generated sway files and the record of every generated file, the typed sway commands, version gating ([Generated files](State-and-Generated-Files.md#generated-files-and-the-file-rule), [command builders](Applying-Settings.md#sway-command-builders)) |
 | core | `apply`, `view`, `live` | changing a setting end to end, what a row shows, and what a stateful part may use of the applier for one call with the changes that wait ([Applying Settings](Applying-Settings.md)) |
@@ -118,7 +118,7 @@ Each module starts with a doc comment that says what it is for; this map is wher
 | ui | `Glyph`, `Disc`, `Swatch`, `Ink`, `Code`, `tip` | icons that follow a state, numbers, samples and levels, the text of a file, tooltips |
 | gui | `app`, `args`, `window`, `model`, `stalls` | the application, its argument, the main window, the settings behind it, the log of a blocked main context ([UI Architecture](UI-Architecture.md)) |
 | gui | `widgets` | every building block and custom page, one module each |
-| gui | `theme`, `style`, `icons`, `contrast`, `i18n`, `xkb`, `themes`, `apps`, `editor`, `cell`, `draw` | colors, the style sheet, bundled icons, the runtime contrast check, translations, the XKB names, the installed themes and apps (each read once at startup, off the main context), opening the editor, filling a widget's cells once in its constructor, ending a cairo drawing step |
+| gui | `theme`, `style`, `icons`, `contrast`, `i18n`, `names`, `xkb`, `themes`, `apps`, `editor`, `cell`, `draw` | colors, the style sheet, bundled icons, the runtime contrast check, translations, how a text names a setting, the XKB names, the installed themes and apps (each read once at startup, off the main context), opening the editor, filling a widget's cells once in its constructor, ending a cairo drawing step |
 
 ### Layers of the core
 
@@ -129,7 +129,7 @@ top-level module fails the test until it has a layer there and here.
 
 | Layer | Core modules |
 | --- | --- |
-| 0 foundation | `i18n`, `atomic`, `shared`, `delegate`, `hook_program`, `dbus`, `systemd`, `version`, `watch`, `session`, `manifest`, `best_effort`, `push`, `child`, `channel`, `os_release`, `shell` |
+| 0 foundation | `i18n`, `atomic`, `shared`, `delegate`, `hook_program`, `dbus`, `systemd`, `version`, `watch`, `session`, `manifest`, `best_effort`, `push`, `child`, `channel`, `os_release`, `shell`, `home` |
 | 1 sway | `command`, `sway_config`, `ipc` |
 | 2 registry | `registry` |
 | 3 state | `paths`, `state`, `include`, `ui_state`, `devices`, `gsettings`, `conflict`, `live`, `sway_outputs` |
@@ -138,8 +138,8 @@ top-level module fails the test until it has a layer there and here.
 | 6 use cases | `apply`, `doctor` |
 
 A layer is assigned per top-level module, its submodules included. Features may use each other as long as no cycle
-forms. `apply` and `generate` reach a feature only through the [participants](#participants); `doctor` checks every
-feature itself, one file per feature.
+forms. `apply` and `generate` reach a feature only through the [participants](#participants); `doctor` checks the
+features itself, and the architecture test wants a reason for each one it leaves out.
 
 The front ends (`cli`, `gui`) don't use the sway layer or the participants, so what is sent to sway, read from it and
 watched is decided in the core. Only the core holds a sway client: the applier, or a use case of the core that connects
@@ -168,15 +168,16 @@ stored settings, with `Line::plain`, `Line::rendered` and `Line::comment`); name
 (`other_files`, kept like the generated files through `manifest::keep`) and what happens once one of them changed
 (`when_written`); says whether a key is applied as a change of the bindings (`binds`); makes what its lines name exist
 before they are written (`prepare`, the wallpaper's links); and says what follows a change in the running session
-(`follow_ups`). Follow-ups are data (`FollowUp`: the clipboard history's watcher, the night light's tool, swayidle, the
-timers of the wallpaper collections, the user manager reading environment.d again, the portals restarting); only the
+(`follow_ups`). Follow-ups are data (`FollowUp`: the clipboard history's watcher, the night light's tool, the timer of
+the automatic style, swayidle, the lid's switch, the timers of the wallpaper collections, the names of the open
+workspaces, the user manager reading environment.d again, the portals and the screen sharing restarting); only the
 applier runs them, off its executor (`FollowUp::run`), and returns what they say (`Done`, a value the front ends may
 use): `Applier::persist` the ones of the files it wrote, `Applier::after_change` the ones of a change. A new follow-up
-is added in its participant only. So `generate` and `apply` don't name the features, and the architecture test holds
-them to it (`R7-participants`), with the few uses it allows by name and reason (`apply` works out a change of the
-bindings with `bindings::live`, on the whole table across the participants). The doctor does name them: it checks every
-feature by design, one file per feature in `doctor/`. A participant also says when a change it holds takes effect only
-at a reload (`waits_for_reload`: swaybar's font taken away).
+is added in its participant only. So `generate` and `apply` don't name the features or the keys of their settings, and
+the architecture test holds them to it (`R7-participants`), with the few uses it allows by name and reason (`apply`
+works out a change of the bindings with `bindings::live`, on the whole table across the participants). The doctor does
+name them, by design; a feature it doesn't look at has a reason in `NOT_CHECKED`. A participant also says when a change
+it holds takes effect only at a reload (`waits_for_reload`: swaybar's font taken away).
 
 A feature that keeps state between changes or does async work around persisting is a part of `participant::Sessions`
 instead (the notification daemon, `notifications::Session`; the bar, `bar::Session`): the applier calls each part

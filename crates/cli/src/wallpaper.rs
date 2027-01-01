@@ -10,6 +10,7 @@ use std::path::Path;
 
 use sway_things_core::command::output::OutputSelector;
 use sway_things_core::generate::Validate;
+use sway_things_core::home;
 use sway_things_core::i18n::{ntrf, tr, trf};
 use sway_things_core::state::StateError;
 use sway_things_core::wallpaper::{self, Moment, photos};
@@ -119,7 +120,7 @@ pub(super) fn download(yes: bool, out: &mut Stream<'_>, err: &mut Stream<'_>) ->
         );
         return Exit::Failure;
     };
-    let shown_folder = wallpaper::tilde(&folder, wallpaper::home().as_deref());
+    let shown_folder = home::tilde(&folder);
     let Some(curl) = photos::CURL.find() else {
         writeln!(
             err,

@@ -30,7 +30,7 @@ use jiff::civil::Date;
 use jiff::tz::TimeZone;
 
 use super::before;
-use super::collection::{COLLECTION, Change, Collection, Order, home, is_picture, pictures_in};
+use super::collection::{COLLECTION, Change, Collection, Order, is_picture, pictures_in};
 use crate::command::{SwayCmd, Target};
 use crate::i18n::Text;
 use crate::ipc::{Client, IpcError};
@@ -236,7 +236,7 @@ pub fn shown_on(state: &State, output: Option<&str>) -> Option<Shown> {
 ///
 /// The first error of the operating system; the other links are made anyway.
 pub fn prepare(state: &State) -> io::Result<()> {
-    let home = home();
+    let home = crate::home::dir();
     let mut result = Ok(());
     for shown in shown(state) {
         let link = state.paths().wallpaper_link(shown.output.as_deref());
@@ -276,7 +276,7 @@ pub(crate) async fn next(
     let current = current(&link);
     let collection = shown.collection.clone();
     let (all, turns) = blocking::unblock(move || {
-        let home = home();
+        let home = crate::home::dir();
         let all = collection.all_pictures(home.as_deref());
         let turns = collection.taking_turns(&all, home.as_deref());
         (all, turns)
@@ -321,7 +321,7 @@ pub(crate) async fn next(
 pub(super) fn picture_before(state: &State, output: Option<&str>) -> Option<PathBuf> {
     let collection = shown_on(state, output)?.collection;
     let current = current(&state.paths().wallpaper_link(output));
-    let home = home();
+    let home = crate::home::dir();
     let all = collection.all_pictures(home.as_deref());
     let turns = collection.taking_turns(&all, home.as_deref());
     match collection.order {
@@ -382,7 +382,7 @@ pub(crate) async fn show_picture(
     let shown = shown_on(state, output).ok_or(CycleError::NoCollection)?;
     let entry = entry.to_path_buf();
     let picture = blocking::unblock(move || {
-        let pictures = shown.collection.all_pictures(home().as_deref());
+        let pictures = shown.collection.all_pictures(crate::home::dir().as_deref());
         first_picture(&entry)
             .filter(|picture| pictures.contains(picture))
             .ok_or_else(|| entry.is_dir())

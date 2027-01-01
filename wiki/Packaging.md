@@ -226,8 +226,9 @@ project's key.
     runs `sway-things --version` and `--help`. sway is installed for the dependency, never started.
 - `.github/workflows/packages.yml` runs it on every push to `main`, weekly, by hand, and from the release workflow
   (`workflow_call` with the tarball of the tag). It makes the tarball once with `--check` and builds every package from
-  it. It isn't a required check on pull requests (too slow); `scripts/check-packaging.sh` is, and catches license and
-  version drift and a wrong source URL there.
+  it. A pull request that changes `Cargo.lock` or `scripts/make-tarball.sh` only makes the tarball. The builds aren't a
+  required check on pull requests (too slow); `scripts/check-packaging.sh` is, and catches license and version drift and
+  a wrong source URL there.
 
 ## The install script
 

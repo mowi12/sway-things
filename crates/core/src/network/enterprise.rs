@@ -11,6 +11,7 @@ use std::path::{Path, PathBuf};
 
 use zbus::Variant;
 
+use super::Hidden;
 use crate::i18n::Text;
 use crate::msg;
 
@@ -108,13 +109,13 @@ pub struct Enterprise {
     /// How the password goes inside the tunnel (PEAP, TTLS).
     pub inner: Inner,
     /// The password (PEAP, TTLS).
-    pub password: String,
+    pub password: Hidden<String>,
     /// The user's certificate (TLS).
     pub client_cert: Option<PathBuf>,
     /// The private key of the user's certificate (TLS).
     pub private_key: Option<PathBuf>,
     /// The password of the private key (TLS), or empty.
-    pub key_password: String,
+    pub key_password: Hidden<String>,
     /// How the server is checked.
     pub server: ServerCheck,
 }
@@ -231,7 +232,7 @@ impl Enterprise {
         }
         if self.method.uses_password() {
             setting.insert("phase2-auth", Variant::from(self.inner.phase2()));
-            setting.insert("password", Variant::from(self.password.clone()));
+            setting.insert("password", Variant::from(self.password.0.clone()));
             setting.insert("password-flags", Variant::from(0u32));
         } else {
             if let Some(cert) = &self.client_cert {
@@ -242,7 +243,7 @@ impl Enterprise {
             }
             setting.insert(
                 "private-key-password",
-                Variant::from(self.key_password.clone()),
+                Variant::from(self.key_password.0.clone()),
             );
             setting.insert("private-key-password-flags", Variant::from(0u32));
         }

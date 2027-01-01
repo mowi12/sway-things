@@ -40,10 +40,12 @@ use sway_things_ui::Message;
 use sway_things_ui::message::Placement;
 
 use super::action::ActionPicker;
+use super::capture::{Captured, Press, pass_keys};
 use super::{GdkKeymap, parts};
 use crate::i18n::{Msg, msg, tr, trf};
 use crate::model::Model;
 use crate::style;
+use crate::widgets::dialog::until_closed;
 use crate::widgets::message;
 use sway_things_ui::Check;
 use sway_things_ui::ask::choose;
@@ -54,59 +56,6 @@ const MAX_TAKEN: usize = 48;
 thread_local! {
     /// The dialog opened last, for [`Editor::last_opened`].
     static LAST: RefCell<Option<Editor>> = const { RefCell::new(None) };
-}
-
-/// What the key field made of a key press.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Captured {
-    /// Only a modifier: the field waits for the key.
-    Wait,
-    /// Escape alone: the field stops listening and keeps the keys it had.
-    Cancel,
-    /// Backspace alone: the keys are cleared.
-    Clear,
-    /// The keys as an item writes them (`$mod+Shift+e`).
-    Keys(String),
-}
-
-/// What the key press of `name` (the keysym of the key's first level) with the modifiers
-/// `state` makes. `main` is the main modifier, which becomes `$mod`; `modifier` says whether the
-/// key itself is a modifier. `level` is the shift level the key gave: GTK 4 has no mask for
-/// `Mod5`, but a third level or above (`AltGr`, which XKB maps to `Mod5`) shows in it. GTK 4 has
-/// none for `Mod3` either, which no common layout uses.
-pub fn capture(
-    name: &str,
-    state: gdk::ModifierType,
-    level: u32,
-    main: Modifiers,
-    modifier: bool,
-) -> Captured {
-    if modifier {
-        return Captured::Wait;
-    }
-    let held = [
-        (gdk::ModifierType::SUPER_MASK, Modifiers::SUPER, "Mod4"),
-        (gdk::ModifierType::ALT_MASK, Modifiers::ALT, "Mod1"),
-        (gdk::ModifierType::CONTROL_MASK, Modifiers::CTRL, "Ctrl"),
-        (gdk::ModifierType::SHIFT_MASK, Modifiers::SHIFT, "Shift"),
-    ];
-    let mut parts: Vec<&str> = held
-        .iter()
-        .filter(|(mask, _, _)| state.contains(*mask))
-        .map(|(_, modifier, word)| if *modifier == main { "$mod" } else { word })
-        .collect();
-    if level >= 2 {
-        parts.push("Mod5");
-    }
-    if parts.is_empty() {
-        match name {
-            "Escape" => return Captured::Cancel,
-            "BackSpace" => return Captured::Clear,
-            _ => {}
-        }
-    }
-    parts.push(name);
-    Captured::Keys(parts.join("+"))
 }
 
 /// What the line below the keys says.
@@ -634,12 +583,17 @@ impl Editor {
         self.cancel.connect_clicked(move |_| window.close());
         let keys = gtk::EventControllerKey::new();
         keys.set_propagation_phase(gtk::PropagationPhase::Capture);
-        let editor = self.clone();
+        // What the window holds itself.
+        let open = until_closed(&self.window, self.clone());
+        let editor = open.clone();
         keys.connect_key_pressed(move |controller, keyval, keycode, state| {
-            editor.key_pressed(controller, keyval, keycode, state)
+            editor().map_or(glib::Propagation::Proceed, |editor| {
+                editor.key_pressed(controller, keyval, keycode, state)
+            })
         });
-        let editor = self.clone();
+        let editor = open.clone();
         keys.connect_key_released(move |_, keyval, _, state| {
+            let Some(editor) = editor() else { return };
             if editor.state.borrow().capturing {
                 editor.state.borrow_mut().held =
                     parts::held_in(state).without(parts::modifier_key(keyval));
@@ -647,17 +601,19 @@ impl Editor {
             }
         });
         self.window.add_controller(keys);
-        let editor = self.clone();
+        let editor = open.clone();
         self.window.connect_close_request(move |_| {
+            let Some(editor) = editor() else {
+                return glib::Propagation::Proceed;
+            };
             editor.listen(false);
             if let Some(question) = editor.take_question() {
                 question.open.close();
             }
             glib::Propagation::Proceed
         });
-        let editor = self.clone();
         self.window.connect_is_active_notify(move |window| {
-            if !window.is_active() {
+            if let Some(editor) = open().filter(|_| !window.is_active()) {
                 editor.listen(false);
             }
         });
@@ -673,13 +629,7 @@ impl Editor {
             }
             std::mem::replace(&mut editing.capturing, on)
         };
-        if let Some(toplevel) = self.window.surface().and_downcast::<gdk::Toplevel>() {
-            if on && !was {
-                toplevel.inhibit_system_shortcuts(None::<&gdk::Event>);
-            } else if !on && was {
-                toplevel.restore_system_shortcuts();
-            }
-        }
+        pass_keys(&self.window, was, on);
         self.refresh();
     }
 
@@ -699,24 +649,13 @@ impl Editor {
             }
             return glib::Propagation::Proceed;
         }
-        let event = controller
-            .current_event()
-            .and_then(|event| event.downcast::<gdk::KeyEvent>().ok());
-        let pressed = parts::modifier_key(keyval);
-        let modifier = event
-            .as_ref()
-            .map_or(!pressed.is_empty(), gdk::KeyEvent::is_modifier);
-        let layout = event.as_ref().map_or(0, gdk::KeyEvent::layout);
-        let level = event.as_ref().map_or(0, gdk::KeyEvent::level);
-        if modifier {
-            self.state.borrow_mut().held = parts::held_in(state).union(pressed);
+        let press = Press::read(&self.window, controller, keyval, keycode, state);
+        if let Some(held) = press.held {
+            self.state.borrow_mut().held = held;
             self.show_taken();
             return glib::Propagation::Stop;
         }
-        let name = first_level(&WidgetExt::display(&self.window), keycode, layout)
-            .or_else(|| keyval.to_lower().name().map(|name| name.to_string()))
-            .unwrap_or_default();
-        match capture(&name, state, level, self.main_modifier(), modifier) {
+        match press.capture(self.main_modifier()) {
             Captured::Wait => return glib::Propagation::Stop,
             Captured::Cancel => {}
             Captured::Clear => self.state.borrow_mut().keys = None,
@@ -1381,99 +1320,10 @@ pub(crate) fn store_changes(model: &Model, changes: owned::Changes) {
     }
 }
 
-/// The keysym of the first level of `keycode` in `layout`.
-pub(crate) fn first_level(display: &gdk::Display, keycode: u32, layout: u32) -> Option<String> {
-    display
-        .map_keycode(keycode)?
-        .into_iter()
-        .find(|(key, _)| key.level() == 0 && key.group() == i32::try_from(layout).unwrap_or(0))
-        .and_then(|(_, keyval)| keyval.name())
-        .map(|name| name.to_string())
-}
-
 /// A caption above a part of the dialog.
 pub(super) fn caption(text: Msg) -> gtk::Label {
     let label = gtk::Label::new(Some(tr(text)));
     label.set_xalign(0.0);
     label.add_css_class("heading");
     label
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn key_presses_become_keys() {
-        let none = gdk::ModifierType::empty();
-        let super_shift = gdk::ModifierType::SUPER_MASK | gdk::ModifierType::SHIFT_MASK;
-        let keys = |keys: &str| Captured::Keys(keys.to_owned());
-        let cases = [
-            (
-                ("e", super_shift, 0, Modifiers::SUPER, false),
-                keys("$mod+Shift+e"),
-            ),
-            (
-                ("e", super_shift, 0, Modifiers::ALT, false),
-                keys("Mod4+Shift+e"),
-            ),
-            (
-                (
-                    "Return",
-                    gdk::ModifierType::CONTROL_MASK,
-                    0,
-                    Modifiers::SUPER,
-                    false,
-                ),
-                keys("Ctrl+Return"),
-            ),
-            (
-                (
-                    "Super_L",
-                    gdk::ModifierType::SUPER_MASK,
-                    0,
-                    Modifiers::SUPER,
-                    true,
-                ),
-                Captured::Wait,
-            ),
-            (
-                ("Escape", none, 0, Modifiers::SUPER, false),
-                Captured::Cancel,
-            ),
-            (
-                ("BackSpace", none, 0, Modifiers::SUPER, false),
-                Captured::Clear,
-            ),
-            (
-                (
-                    "Escape",
-                    gdk::ModifierType::SUPER_MASK,
-                    0,
-                    Modifiers::SUPER,
-                    false,
-                ),
-                keys("$mod+Escape"),
-            ),
-            // AltGr gives the third level, which sway sees as Mod5.
-            (
-                (
-                    "q",
-                    gdk::ModifierType::SUPER_MASK,
-                    2,
-                    Modifiers::SUPER,
-                    false,
-                ),
-                keys("$mod+Mod5+q"),
-            ),
-            (("a", none, 0, Modifiers::SUPER, false), keys("a")),
-        ];
-        for ((name, state, level, main, modifier), expected) in cases {
-            assert_eq!(
-                capture(name, state, level, main, modifier),
-                expected,
-                "{name}"
-            );
-        }
-    }
 }

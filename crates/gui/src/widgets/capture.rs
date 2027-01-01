@@ -31,6 +31,7 @@ use sway_things_core::capture::{
     AFTERWARDS, FILE_NAME, FOLDER, HISTORY, RECORDING, RECORDING_FILE_NAME, clipboard, name,
     record, shot,
 };
+use sway_things_core::home::tilde;
 use sway_things_core::registry::{ConfigFile, Page, Registry, Value};
 use sway_things_core::sway_config::bindings::{Keymap, Modifiers};
 
@@ -312,13 +313,8 @@ fn privacy_text(skips: Option<bool>) -> Msg {
 /// Where the user's config starts cliphist or clipman itself, as `file:line`.
 fn own_history(model: &Model) -> Option<String> {
     let status = model.status()?;
-    clipboard::own_history(&status.config().directives).map(|directive| {
-        format!(
-            "{}:{}",
-            super::setting_row::tilde(&directive.file),
-            directive.line
-        )
-    })
+    clipboard::own_history(&status.config().directives)
+        .map(|directive| format!("{}:{}", tilde(&directive.file), directive.line))
 }
 
 /// Asks, then removes every entry of the history. `done` shows that it worked, `problem` why it
@@ -390,7 +386,7 @@ fn recording_status() -> gtk::Widget {
                 if let Some(recording) = running.first() {
                     let text = recording.file.as_deref().map_or_else(
                         || tr(RECORDING_NOW_PLAIN).to_owned(),
-                        |file| trf(RECORDING_NOW, &[("file", &super::setting_row::tilde(file))]),
+                        |file| trf(RECORDING_NOW, &[("file", &tilde(file))]),
                     );
                     label.set_text(&text);
                 }

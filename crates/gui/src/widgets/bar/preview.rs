@@ -24,6 +24,7 @@ use sway_things_core::bar::style::{self, Look};
 use sway_things_core::bar::vertical::{self, Side};
 use sway_things_core::bar::{Backend, Modules, groups, kind_of, modules::members, templates};
 use sway_things_core::command::Color;
+use sway_things_core::home::tilde;
 use sway_things_core::push;
 use sway_things_core::registry::{Value, bar as keys};
 
@@ -980,7 +981,7 @@ fn refresh(ctx: &Rc<Ctx>, class: &str, provider: &gtk::CssProvider, parts: &Part
         );
     }
     if let Extra::Unreadable(path) = extra {
-        let path = sway_things_core::bar::tilde(&path);
+        let path = tilde(&path);
         caption = format!("{caption} {}", trf(UNREADABLE, &[("file", &path)]));
     }
     if no_icon_font {

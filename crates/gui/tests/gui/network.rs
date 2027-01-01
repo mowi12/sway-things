@@ -649,6 +649,7 @@ pub(crate) fn check_network_password(page: &NetworkPage, stand_in: &NmStandIn) -
     )?;
     let dialog = page.open_dialog().ok_or("  no dialog")?;
     let entry = find::<gtk::PasswordEntry>(dialog.upcast_ref()).ok_or("  no password field")?;
+    let gone = (dialog.downgrade(), entry.downgrade());
     let connect =
         button_labeled(dialog.upcast_ref(), "Connect").ok_or("  the dialog has no Connect")?;
     entry.set_text("short");
@@ -676,6 +677,14 @@ pub(crate) fn check_network_password(page: &NetworkPage, stand_in: &NmStandIn) -
         &format!("  the password didn't reach NetworkManager: {sent}"),
     )?;
     ensure(page.open_dialog().is_none(), "  the dialog stayed open")?;
+    // Nor does it stay in memory, with the password in it.
+    drop((dialog, entry, connect));
+    ensure(
+        run_until(Duration::from_secs(5), || {
+            gone.0.upgrade().is_none() && gone.1.upgrade().is_none()
+        }),
+        "  the closed dialog stays in memory",
+    )?;
     Ok(())
 }
 

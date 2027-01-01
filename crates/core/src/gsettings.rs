@@ -479,6 +479,11 @@ mod tests {
             .arg(dir.path())
             .status()
         else {
+            // GitHub sets it: there the test may not pass without having run.
+            assert!(
+                std::env::var_os("CI").is_none(),
+                "glib-compile-schemas isn't installed"
+            );
             eprintln!("skipped: glib-compile-schemas isn't installed");
             return None;
         };

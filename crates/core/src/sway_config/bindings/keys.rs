@@ -511,7 +511,12 @@ fn sym_key(part: &str, first: bool, device: &mut Device) -> Result<Key, KeyError
 /// `get_mouse_bindsym`: `button1` to `button9` (without regard to case) or an event name
 /// `BTN_…`; `None` if `part` is neither.
 fn mouse_button(part: &str) -> Result<Option<Key>, KeyError> {
-    if part.len() >= 6 && part[..6].eq_ignore_ascii_case("button") {
+    // By bytes: the sixth one can be in the middle of a character.
+    if part
+        .as_bytes()
+        .get(..6)
+        .is_some_and(|start| start.eq_ignore_ascii_case(b"button"))
+    {
         let digit = part.as_bytes().get(6).copied().unwrap_or(0);
         return match digit {
             b'1'..=b'9' if part.len() == 7 => {
@@ -712,4 +717,32 @@ fn symbol(canonical: &str) -> Option<&'static str> {
         "asterisk" => "*",
         _ => return None,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Key, KeyError, parse};
+
+    #[test]
+    fn a_key_outside_ascii_is_an_error_and_no_panic() {
+        // The sixth byte is in the middle of a character.
+        for key in [
+            "abcde\u{fffd}",
+            "mouse\u{fffd}1",
+            "\u{fffd}\u{fffd}\u{fffd}",
+        ] {
+            for mouse in [false, true] {
+                assert!(
+                    matches!(parse(key, false, mouse), Err(KeyError::InvalidKey(_))),
+                    "{key}"
+                );
+            }
+        }
+        assert!(matches!(
+            parse("button10", false, true),
+            Err(KeyError::InvalidButton(_))
+        ));
+        let left = parse("Button1", false, true).unwrap();
+        assert!(matches!(left.keys.as_slice(), [Key::Button(_)]));
+    }
 }

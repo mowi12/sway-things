@@ -316,10 +316,24 @@ detect() {
     *) unsupported "OBS builds Sway Things only for x86_64 and aarch64, not $arch." ;;
   esac
   repo=$OBS_BASE/$directory
-  if [ "$dry_run" != 1 ] && [ "$uninstall" != 1 ] && ! exists "$repo/"; then
+  if [ "$dry_run" != 1 ] && ! exists "$repo/"; then
     exists "$OBS_BASE/" || die "can't reach $OBS_BASE; is the network up? Nothing was changed."
     unsupported "$name has no packages yet (no $repo)."
   fi
+}
+
+# Finds what --uninstall needs, the package manager ($manager) and the name: on every release, also one without packages,
+# since the system may have been upgraded after the installation. No repository is looked up.
+detect_manager() {
+  [ -r "$os_release" ] || die "can't read $os_release, so the distribution is unknown"
+  name=$(os_value PRETTY_NAME)
+  case " $(os_value ID) $(os_value ID_LIKE) " in
+    *' opensuse'*) manager=zypper ;;
+    *' fedora '*) manager=dnf ;;
+    *' debian '* | *' ubuntu '*) manager=apt ;;
+    *' arch '*) manager=pacman ;;
+    *) die "$name has no package manager this script knows, so it installed nothing here." ;;
+  esac
 }
 
 # Takes a derivative for the distribution it is built on, by what its family puts in os-release(5): Ubuntu's
@@ -617,7 +631,11 @@ main() {
   fi
   os_release=${SWAY_THINGS_OS_RELEASE:-/etc/os-release}
   [ -r "$os_release" ] || os_release=/usr/lib/os-release
-  detect
+  if [ "$uninstall" = 1 ]; then
+    detect_manager
+  else
+    detect
+  fi
   find_root
   yes_flag=
   if [ "$yes" = 1 ]; then

@@ -46,3 +46,17 @@ path = "fuzz_targets/wireguard.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "kanshi_config"
+path = "fuzz_targets/kanshi_config.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "settings_import"
+path = "fuzz_targets/settings_import.rs"
+test = false
+doc = false
+bench = false

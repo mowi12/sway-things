@@ -61,15 +61,7 @@ impl KanshiFiles {
     /// The line the user's kanshi config needs: `include` of ours, with `~` for the home
     /// directory where it is in there.
     pub fn include_line(&self) -> String {
-        let home = std::env::var_os("HOME").map(PathBuf::from);
-        let shown = home
-            .as_deref()
-            .and_then(|home| self.ours.strip_prefix(home).ok())
-            .map_or_else(
-                || self.ours.display().to_string(),
-                |relative| format!("~/{}", relative.display()),
-            );
-        format!("include {shown}")
+        format!("include {}", crate::home::tilde(&self.ours))
     }
 
     /// Whether the file of ours is someone else's: there, with something in it, and without our
@@ -277,19 +269,8 @@ impl KanshiFiles {
     ) -> String {
         let theirs = self.after_ours();
         let ask = super::mirror::installed() && self.includes_after_ours().is_empty();
-        let from = Self::shown(&self.config);
+        let from = crate::home::tilde(&self.config);
         super::profiles::kanshi_config_with(profiles, placing, lid, &theirs, &from, ask)
-    }
-
-    /// `path` as people write it: with `~` for the home directory.
-    fn shown(path: &Path) -> String {
-        let home = std::env::var_os("HOME").map(PathBuf::from);
-        home.as_deref()
-            .and_then(|home| path.strip_prefix(home).ok())
-            .map_or_else(
-                || path.display().to_string(),
-                |relative| format!("~/{}", relative.display()),
-            )
     }
 
     /// Whether the user's kanshi config includes ours: [`Inclusion::NoConfig`] if there is

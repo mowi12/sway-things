@@ -9,7 +9,7 @@
 use std::rc::Rc;
 
 use gtk::prelude::*;
-use sway_things_core::bar::tilde;
+use sway_things_core::home::tilde;
 use sway_things_core::registry::{ConfigFile, Value, bar as keys};
 
 use super::{Ctx, follow};

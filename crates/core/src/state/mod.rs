@@ -60,6 +60,7 @@
 
 mod file;
 mod history;
+mod read;
 #[cfg(test)]
 mod tests;
 mod transfer;
@@ -81,6 +82,7 @@ use crate::watch::{self, WatchError, Watcher};
 use file::{FileError, SettingsFile};
 
 pub use history::{Snapshot, local_time};
+pub use read::read_text;
 pub use transfer::{Difference, Imported};
 
 /// A stored value.
@@ -359,7 +361,7 @@ impl Saving {
 
 impl Disk {
     fn read(path: &Path) -> Self {
-        match std::fs::read_to_string(path) {
+        match read_text(path) {
             Ok(text) => Self::Text(text),
             Err(error) if error.kind() == io::ErrorKind::NotFound => Self::Missing,
             Err(error) => Self::Unreadable(error.to_string()),

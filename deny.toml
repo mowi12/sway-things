@@ -1,6 +1,13 @@
 [graph]
 all-features = true
 
+[advisories]
+# A version its authors took back, except these.
+yanked = "deny"
+ignore = [
+  { crate = "field-offset@0.3.6", reason = "gtk4 needs it, and there is no other version it takes" },
+]
+
 [licenses]
 # Licenses compatible with GPL-3.0-or-later.
 allow = [

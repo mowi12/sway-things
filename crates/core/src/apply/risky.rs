@@ -23,6 +23,7 @@ use crate::devices::{Devices, Lockout, Sending};
 use crate::generate::Validate;
 use crate::include::{IncludeStatus, WriteAccess};
 use crate::ipc::{Client, Compositor};
+use crate::participant::{ALONG, along};
 use crate::registry::input::{XKB_LAYOUT, XKB_OPTIONS, XKB_VARIANT};
 use crate::registry::{Apply, Block, Scope, Setting, Value};
 use crate::state::{State, StateError};
@@ -295,7 +296,7 @@ impl<V: Validate> Applier<V> {
         self.whole_waits()?;
         let keys: Vec<&str> = changes.iter().map(|(key, _)| *key).collect();
         self.follow_combination(&keys).await;
-        let placed = self.placed_when_on(device, changes).await;
+        let placed = self.with_along(device, changes).await;
         let changes = placed.as_deref().unwrap_or(changes);
         let Some(earlier) = self.pending.take() else {
             return self.try_fresh(device, changes, status, access, false).await;
@@ -304,11 +305,11 @@ impl<V: Validate> Applier<V> {
         // tried in its place, and a revert still brings back what was before the first.
         let same_keys = earlier.device.as_deref() == device
             && changes.iter().all(|(key, _)| {
-                *key == crate::outputs::POSITION || earlier.values().any(|tried| tried.key == *key)
+                *key == ALONG || earlier.values().any(|tried| tried.key == *key)
             })
             // The place a display switched on got along with it isn't asked for again.
             && earlier.values().all(|tried| {
-                tried.key == crate::outputs::POSITION
+                tried.key == ALONG
                     || changes.iter().any(|(key, _)| tried.key == *key)
             });
         let again = same_keys
@@ -561,7 +562,7 @@ impl<V: Validate> Applier<V> {
         for (index, (key, change)) in changes.iter().enumerate() {
             // The first is risky; a position can come along with it (a display switched on gets
             // its place in the same trial).
-            let setting = if index > 0 && *key == crate::outputs::POSITION {
+            let setting = if index > 0 && *key == ALONG {
                 self.state
                     .registry()
                     .get(key)
@@ -662,9 +663,10 @@ impl<V: Validate> Applier<V> {
             }
         });
         let stored = stored.and_then(|()| {
-            pending.along.iter().try_for_each(|(moved, place)| {
-                state.set(crate::outputs::POSITION, Some(moved), place.clone(), None)
-            })
+            pending
+                .along
+                .iter()
+                .try_for_each(|(moved, place)| state.set(ALONG, Some(moved), place.clone(), None))
         });
         if let Err(error) = stored {
             self.pending = Some(pending);
@@ -719,21 +721,20 @@ impl<V: Validate> Applier<V> {
         pending: &mut Pending,
         places: &[(String, Value)],
     ) -> Result<(), ApplyError> {
-        use crate::outputs::POSITION;
-        let position =
-            self.state
-                .registry()
-                .get(POSITION)
-                .ok_or_else(|| StateError::UnknownKey {
-                    key: POSITION.to_owned(),
-                })?;
+        let position = self
+            .state
+            .registry()
+            .get(ALONG)
+            .ok_or_else(|| StateError::UnknownKey {
+                key: ALONG.to_owned(),
+            })?;
         let Some(client) = &mut self.client else {
-            return Err(ApplyError::NoSession { key: POSITION });
+            return Err(ApplyError::NoSession { key: ALONG });
         };
         let outputs = Outputs::new(&client.outputs().await.map_err(ApplyError::Ipc)?);
         for (device, place) in places {
             let mut moved = self.state.clone();
-            moved.set(POSITION, Some(device), place.clone(), None)?;
+            moved.set(ALONG, Some(device), place.clone(), None)?;
             let commands = render(
                 &moved,
                 &BTreeMap::new(),
@@ -745,10 +746,10 @@ impl<V: Validate> Applier<V> {
             let first = pending.along.iter().all(|(known, _)| known != device);
             let was = outputs
                 .find(device)
-                .and_then(|output| output.session_value(POSITION));
+                .and_then(|output| output.session_value(ALONG));
             if let (true, Some(was)) = (first, was) {
                 let mut before = self.state.clone();
-                before.set(POSITION, Some(device), was, None)?;
+                before.set(ALONG, Some(device), was, None)?;
                 pending.undo.extend(render(
                     &before,
                     &BTreeMap::new(),
@@ -966,40 +967,28 @@ impl<V: Validate> Applier<V> {
             })
     }
 
-    /// `changes` with a place for the display `device` if they switch it on while it is off and
-    /// don't place it themselves: right of the displays that are on, at the top of the one
-    /// furthest right. sway would put it at 0,0, over another one. `None` to leave them as they
-    /// are, also without a session.
-    async fn placed_when_on<'a>(
+    /// `changes` of `device` with what goes [along] with them, such as a place for a display that
+    /// is switched on. `None` to leave them as they are, also without a session.
+    async fn with_along<'a>(
         &mut self,
         device: Option<&str>,
         changes: &[(&'a str, Option<Value>)],
     ) -> Option<Vec<(&'a str, Option<Value>)>> {
-        use crate::outputs::{ENABLED, POSITION};
         let device = device?;
-        let switches_on = changes
-            .iter()
-            .any(|(key, value)| *key == ENABLED && *value == Some(Value::Bool(true)));
-        // A place it has (in the settings, or in the change) is where it goes.
-        let places = changes.iter().any(|(key, _)| *key == POSITION)
-            || self.state.get(POSITION, Some(device)).is_some();
-        if !switches_on || places {
+        // Asks sway only for a change of a display.
+        if !changes.iter().any(|(key, _)| {
+            self.state
+                .registry()
+                .get(key)
+                .is_some_and(Setting::sets_up_display)
+        }) {
             return None;
         }
         let client = self.client.as_mut()?;
         let outputs = Outputs::new(&client.outputs().await.ok()?);
-        if outputs.find(device)?.is_enabled() {
-            return None;
-        }
-        let furthest = outputs
-            .enabled()
-            .filter_map(crate::sway_outputs::Output::rect)
-            .max_by_key(|rect| (rect.right(), std::cmp::Reverse(rect.y)))?;
+        let place = along(&self.state, device, changes, &outputs)?;
         let mut with_place = changes.to_vec();
-        with_place.push((
-            POSITION,
-            Some(Value::Text(format!("{},{}", furthest.right(), furthest.y))),
-        ));
+        with_place.push((ALONG, Some(place)));
         Some(with_place)
     }
 

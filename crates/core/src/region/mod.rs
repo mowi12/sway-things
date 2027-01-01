@@ -68,23 +68,9 @@ impl Change {
     pub fn command(&self) -> String {
         self.args()
             .iter()
-            .map(|arg| quote(arg))
+            .map(|arg| crate::shell::word(arg))
             .collect::<Vec<_>>()
             .join(" ")
-    }
-}
-
-/// `arg` as a shell reads it back: in single quotes unless it only has characters that are safe
-/// bare.
-fn quote(arg: &str) -> String {
-    let safe = !arg.is_empty()
-        && arg
-            .chars()
-            .all(|c| c.is_ascii_alphanumeric() || "-_./:+=@,".contains(c));
-    if safe {
-        arg.to_owned()
-    } else {
-        format!("'{}'", arg.replace('\'', r"'\''"))
     }
 }
 
@@ -149,8 +135,8 @@ mod tests {
             Change::Time("2026-11-24 21:35:00".to_owned()).command(),
             "timedatectl set-time '2026-11-24 21:35:00'"
         );
-        assert_eq!(quote("it's"), r"'it'\''s'");
-        assert_eq!(quote(""), "''");
+        assert_eq!(crate::shell::word("it's"), r"'it'\''s'");
+        assert_eq!(crate::shell::word(""), "''");
         assert_eq!(
             Change::Time("x y".to_owned()).args(),
             ["timedatectl", "set-time", "x y"]

@@ -522,7 +522,7 @@ impl LayoutList {
         imp.results.set_selection_mode(gtk::SelectionMode::Browse);
         imp.results.set_activate_on_single_click(true);
         imp.results
-            .update_property(&[gtk::accessible::Property::Label("Layouts")]);
+            .update_property(&[gtk::accessible::Property::Label(tr(msg!("Layouts")))]);
         imp.results.set_filter_func(glib::clone!(
             #[weak(rename_to = list)]
             self,

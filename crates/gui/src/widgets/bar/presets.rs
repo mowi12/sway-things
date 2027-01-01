@@ -17,6 +17,7 @@ use gtk::prelude::*;
 use sway_things_core::bar::style::{
     OWN, PRESET_KEYS, PRESETS, Preset, extra_css_active, preset_values,
 };
+use sway_things_core::home::tilde;
 use sway_things_core::registry::{Value, bar as keys};
 
 use std::cell::RefCell;
@@ -142,9 +143,7 @@ impl Presets {
                         .file_name()
                         .map_or_else(|| path.clone(), |name| name.to_string_lossy().into_owned());
                     description.set_text(&name);
-                    description.set_tooltip_text(Some(&sway_things_core::bar::tilde(
-                        std::path::Path::new(path),
-                    )));
+                    description.set_tooltip_text(Some(&tilde(std::path::Path::new(path))));
                 }
             }
             draw_thumbs(&ctx, &thumbs, &provider, &drawn);
