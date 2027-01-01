@@ -4,7 +4,9 @@
 //! The Printers page against CUPS's stand-in.
 
 use sway_things_core::packages::{self, Installer};
+use sway_things_core::printers::OptionKind;
 use sway_things_core::shell::Snippet;
+use sway_things_gui::widgets::PrinterDetails;
 
 use super::*;
 
@@ -85,6 +87,10 @@ pub(crate) fn check_printers_pages() -> Vec<(String, Outcome)> {
         (
             "printers: resume, pause, test page and cancel".to_owned(),
             check_printers_actions(),
+        ),
+        (
+            "printers: the default options".to_owned(),
+            check_printers_options(),
         ),
         (
             "printers: a change that needs an administrator".to_owned(),
@@ -217,6 +223,13 @@ pub(crate) fn check_printers() -> Outcome {
             shown("Pause")
         ),
     )?;
+    ensure(
+        OptionKind::ALL
+            .iter()
+            .all(|kind| details.option(*kind).is_none())
+            && details.defaults_hint().is_empty(),
+        "  defaults of a printer without a driver",
+    )?;
     details.close();
     page.activate_row("Office");
     let details = page.details_dialog().ok_or("  no details of Office")?;
@@ -333,6 +346,99 @@ pub(crate) fn check_printers_actions() -> Outcome {
     details.close();
     ensure(page.error_text().is_empty(), &page.error_text())?;
     window.destroy();
+    Ok(())
+}
+
+/// The choices of `kind` in `details`, and the one that is selected.
+fn options(details: &PrinterDetails, kind: OptionKind) -> Option<(Vec<String>, Option<String>)> {
+    let dropdown = details.option(kind)?;
+    let text = |item: Option<gtk::glib::Object>| {
+        let item = item.and_downcast::<gtk::StringObject>()?;
+        Some(item.string().to_string())
+    };
+    let model = dropdown.model()?;
+    let choices = (0..model.n_items()).filter_map(|at| text(model.item(at)));
+    Some((choices.collect(), text(dropdown.selected_item())))
+}
+
+/// The defaults in the details: what the printer offers with its default, a choice that CUPS
+/// takes, one that it refuses, which goes back with the reason below its row, and the lock while
+/// the printer prints.
+pub(crate) fn check_printers_options() -> Outcome {
+    for admin in [true, false] {
+        let stand_in = CupsStandIn::start_with_driver(admin, PRINTERS_CONF, "Office")
+            .map_err(|error| format!("  CUPS's stand-in: {error}"))?;
+        let page = PrintersPage::new(&print_service(&stand_in));
+        let window = printers_window(&page, 2)?;
+        page.activate_row("Office");
+        let details = page.details_dialog().ok_or("  no details of Office")?;
+        for (kind, choices, default) in [
+            (
+                OptionKind::Paper,
+                &["A4", "Letter", "A4, borderless"][..],
+                "A4",
+            ),
+            (
+                OptionKind::Sides,
+                &["Off", "Long edge", "Short edge"],
+                "Off",
+            ),
+            (OptionKind::Color, &["Color", "Grayscale"], "Color"),
+        ] {
+            let shown = options(&details, kind);
+            ensure(
+                shown.as_ref().is_some_and(|(all, selected)| {
+                    all == choices && selected.as_deref() == Some(default)
+                }),
+                &format!("  {kind:?}: {shown:?}"),
+            )?;
+        }
+        let sides = details.option(OptionKind::Sides).ok_or("  no sides")?;
+        sides.set_selected(1);
+        ensure(!sides.is_sensitive(), "  not locked while it is saved")?;
+        ensure(
+            run_until(Duration::from_secs(20), || sides.is_sensitive()),
+            "  saving didn't end",
+        )?;
+        let error = details.option_error(OptionKind::Sides);
+        let snapshot = async_io::block_on(stand_in.cups().snapshot())
+            .map_err(|error| format!("  reading CUPS: {error}"))?;
+        let default = snapshot
+            .printer("Office")
+            .and_then(|printer| printer.options.get(OptionKind::Sides)?.default.clone());
+        if admin {
+            ensure(error.is_empty(), &format!("  error: {error}"))?;
+            ensure(
+                sides.selected() == 1 && default.as_deref() == Some("two-sided-long-edge"),
+                &format!("  not saved: {} {default:?}", sides.selected()),
+            )?;
+            async_io::block_on(stand_in.cups().print_test_page("Office"))
+                .map_err(|error| format!("  a test page: {error}"))?;
+            page.refresh();
+            ensure(
+                run_until(Duration::from_secs(20), || !sides.is_sensitive()),
+                &format!("  not locked while it prints: {:?}", page.rows()),
+            )?;
+            let hint = details.defaults_hint();
+            ensure(
+                hint == "Can be changed when the printer is done",
+                &format!("  hint: {hint}"),
+            )?;
+        } else {
+            ensure(
+                error.starts_with(
+                    "Couldn't change “Office”: Changing printers needs an administrator.",
+                ),
+                &format!("  error: {error}"),
+            )?;
+            ensure(
+                sides.selected() == 0 && default.as_deref() == Some("one-sided"),
+                &format!("  not as before: {} {default:?}", sides.selected()),
+            )?;
+        }
+        details.close();
+        window.destroy();
+    }
     Ok(())
 }
 
@@ -583,7 +689,7 @@ Shared No
 /// driverless printer on the network that isn't added: the list, the details of a printer and
 /// _Add Printer…_.
 pub(crate) fn shoot_printers(scheme: &str) -> Outcome {
-    let stand_in = CupsStandIn::start_with(true, OFFICE_CONF)
+    let stand_in = CupsStandIn::start_with_driver(true, OFFICE_CONF, "Seeded")
         .map_err(|error| format!("  CUPS's stand-in: {error}"))?;
     for _ in 0..2 {
         async_io::block_on(stand_in.cups().print_test_page("Seeded"))

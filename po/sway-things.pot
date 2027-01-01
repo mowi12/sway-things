@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2027-01-01 18:00+0100\n"
+"POT-Creation-Date: 2027-01-01 18:03+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -18449,6 +18449,31 @@ msgstr ""
 
 #: crates/gui/src/widgets/printers/actions.rs
 msgid "The printer is gone"
+msgstr ""
+
+#: crates/gui/src/widgets/printers/defaults.rs
+msgid "Defaults"
+msgstr ""
+
+#: crates/gui/src/widgets/printers/defaults.rs
+#, rust-format
+msgid "Some apps use “{value}” from {file} instead"
+msgstr ""
+
+#: crates/gui/src/widgets/printers/defaults.rs
+msgid "Can be changed when the printer is done"
+msgstr ""
+
+#: crates/gui/src/widgets/printers/defaults.rs
+msgid "Changes apply to every user of this computer"
+msgstr ""
+
+#: crates/gui/src/widgets/printers/defaults.rs
+msgid "Not supported"
+msgstr ""
+
+#: crates/gui/src/widgets/printers/defaults.rs
+msgid "Grayscale only"
 msgstr ""
 
 #: crates/gui/src/widgets/printers/details.rs

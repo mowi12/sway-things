@@ -80,7 +80,8 @@ window on a display.
   access told apart from a CUPS that is off, printers and jobs from their attributes (reasons, supplies, colors, names
   cleaned), state in words, queue names made from a model, addresses typed by the user, Avahi's TXT records and service
   URIs, the test page's cross-reference table, the group to suggest when CUPS refuses a change (the first of `lpadmin`,
-  `wheel` and `sys` that exists), and the user's default from `~/.cups/lpoptions`
+  `wheel` and `sys` that exists), the user's default and options from `~/.cups/lpoptions`, the names of paper sizes, a
+  default changed in a driver file with every other byte kept (property test), and setting one against a fake CUPS
 - Scanners: the lines of `scanimage -f` and `-L` (sane-airscan eSCL and WSD, escl through ipp-usb, USB and network
   backends, a webcam, none, a backend's noise, a broken line, a device twice, names with control characters), how a
   scanner is connected and its title, the options of `-A` (SANE's test backend, sane-airscan with a feeder, a vendor

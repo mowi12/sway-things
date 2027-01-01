@@ -239,13 +239,13 @@
   and forgetting. Device, network and app names are untrusted and only ever set as plain label text. The tests run the
   pages against the stand-ins of `bluetooth::stand_in`, `network::stand_in` and `sound::stand_in`.
 - **Printers page** (`crates/gui/src/widgets/printers/`; its rows in `rows.rs`, what they do in `actions.rs`, the
-  dialogs for adding a printer, its details and removing it in `dialogs.rs`, the ink and toner bars in `supplies.rs`):
-  live like the pages above, but CUPS has no change stream to follow, so it reads a snapshot every 2 s while it is on
-  screen (`live::on_screen`), at once when it comes on screen, and after each action ([Backends](Backends.md)).
-  `window::live_view` puts it under its title with its _Advanced…_ button (system-config-printer, else CUPS's web
-  interface), and its sections, rows and hints are those of `widgets/list.rs`. Printer names, models, locations, job
-  titles and owners are only ever set as plain label text. The tests run it against the stand-ins of
-  `printers::stand_in`.
+  dialogs for adding and removing a printer in `dialogs.rs`, its details in `details.rs` with the default options in
+  `defaults.rs`, the ink and toner bars in `supplies.rs`): live like the pages above, but CUPS has no change stream to
+  follow, so it reads a snapshot every 2 s while it is on screen (`live::on_screen`), at once when it comes on screen,
+  and after each action ([Backends](Backends.md)). `window::live_view` puts it under its title with its _Advanced…_
+  button (system-config-printer, else CUPS's web interface), and its sections, rows and hints are those of
+  `widgets/list.rs`. Printer names, models, locations, job titles and owners are only ever set as plain label text. The
+  tests run it against the stand-ins of `printers::stand_in`.
 - **Notifications page** (`crates/gui/src/widgets/notifications.rs`): the Do Not Disturb section's panel (the switch,
   the daemon that runs and what started it, _Send Test Notification_ and the notes with what to do) and the checklist
   (`Checklist`) below the row of swaync's widgets. `notification_panel.rs` has the picture of swaync's panel

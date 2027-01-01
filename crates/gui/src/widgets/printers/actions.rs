@@ -4,13 +4,15 @@
 //! What the lines and the details do: resume, pause, set as default, print a test page, cancel
 //! jobs, remove a printer and change its details, add a printer, and open the specialist tool.
 
+use std::rc::Rc;
+
 use gtk::glib;
 use gtk::prelude::*;
 use gtk::subclass::prelude::*;
 use sway_things_core::delegate;
-use sway_things_core::printers::{Cups, Error};
+use sway_things_core::printers::{Cups, Error, OptionKind};
 
-use super::{DetailsDialog, PrintersPage, details, dialogs, title_of};
+use super::{DetailsDialog, PrintersPage, details, dialogs, read_and_show, title_of};
 use crate::i18n::{Msg, Text, msg, tr, trf};
 use crate::widgets::system_switch::Answer;
 
@@ -209,6 +211,34 @@ impl PrintersPage {
                 cups.set_location(&changes.name, location).await?;
             }
             Ok(())
+        });
+    }
+
+    /// Makes `value` the default of `kind` of the printer `name`. Its row shows the choice until
+    /// CUPS is read again, and what CUPS has then.
+    pub(super) fn set_option(&self, name: &str, kind: OptionKind, value: &str) {
+        let Some(cups) = self.imp().cups.borrow().clone() else {
+            return;
+        };
+        let failed = Text::new(msg!("Couldn't change “{printer}”: {error}"))
+            .arg("printer", self.title(name));
+        let key = details::option_key(name, kind);
+        let (name, value) = (name.to_owned(), value.to_owned());
+        let weak = self.downgrade();
+        self.say_trouble(&key, "");
+        self.set_running(&key, Some(tr(msg!("Saving…"))));
+        glib::spawn_future_local(async move {
+            let result = cups.set_option(&name, kind, &value).await;
+            let Some(page) = weak.upgrade() else { return };
+            page.imp().whole.set(true);
+            let reader = Rc::clone(&page.imp().reader);
+            drop(page);
+            reader.read(|| read_and_show(&weak, &cups)).await;
+            let Some(page) = weak.upgrade() else { return };
+            page.set_running(&key, None);
+            if let Err(error) = result {
+                page.say_trouble(&key, &failed.text("error", error.text()).translated());
+            }
         });
     }
 

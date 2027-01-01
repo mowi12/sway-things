@@ -8,6 +8,7 @@
 //! - what can be done with it: _Set as Default_, _Pause_ or _Resume_, _Print Test Page_;
 //! - its ink or toner, a bar with name and level each;
 //! - its print queue, a line per job with _Cancel_, and _Cancel All_;
+//! - its defaults, such as the paper size ([`Defaults`]);
 //! - its description and location, which are saved when Enter is pressed in them or the dialog
 //!   closes, and whether it is shared, which is saved at once;
 //! - the technical details: the queue's name, the model (CUPS's driver) and the address;
@@ -22,10 +23,11 @@ use std::rc::Rc;
 
 use gtk::glib;
 use gtk::prelude::*;
-use sway_things_core::printers::{Job, JobState, Printer};
+use sway_things_core::printers::{Job, JobState, OptionKind, OwnOptions, Printer};
 use sway_things_ui::Switch;
 use sway_things_ui::badge::{Look, badge};
 
+use super::defaults::Defaults;
 use super::rows::wait;
 use super::{PrintersPage, actions, set_class, supplies};
 use crate::i18n::{Msg, msg, tr, trf};
@@ -105,6 +107,7 @@ struct Parts {
     jobs_hint: gtk::Label,
     cancel_all: gtk::Button,
     job_rows: RefCell<HashMap<i32, JobRow>>,
+    defaults: Defaults,
     info: gtk::Entry,
     location: gtk::Entry,
     shared: SystemSwitch,
@@ -213,6 +216,9 @@ impl DetailsDialog {
         jobs_hint.add_css_class(style::DIM);
         content.append(&jobs_hint);
 
+        let defaults = Defaults::new();
+        content.append(defaults.widget());
+
         let settings = heading(tr(msg!("Printer")), false);
         settings.set_margin_top(8);
         settings.set_margin_bottom(0);
@@ -285,6 +291,7 @@ impl DetailsDialog {
                 jobs_hint,
                 cancel_all,
                 job_rows: RefCell::new(HashMap::new()),
+                defaults,
                 info,
                 location,
                 shared,
@@ -318,6 +325,12 @@ impl DetailsDialog {
         action(&parts.test_page, PrintersPage::print_test_page);
         action(&parts.cancel_all, PrintersPage::cancel_all);
         action(remove, PrintersPage::remove);
+        let (page, name) = (parts.page.clone(), self.name.clone());
+        parts.defaults.connect(move |kind, value| {
+            if let Some(page) = page.upgrade() {
+                page.set_option(&name, kind, value);
+            }
+        });
         for entry in [&parts.info, &parts.location] {
             let dialog = self.clone();
             entry.connect_activate(move |_| dialog.save());
@@ -423,13 +436,15 @@ impl DetailsDialog {
     }
 
     /// Shows `printer` as it is now: the default if `is_default`, with `jobs`, while `running`
-    /// (what the page does with it) runs.
+    /// (what the page does with it) runs; `saving` is the default that is being saved, and `own`
+    /// what the user set for themselves.
     pub(super) fn update(
         &self,
         printer: &Printer,
         is_default: bool,
         jobs: &[&Job],
         running: Option<&'static str>,
+        (saving, own): (Option<OptionKind>, &OwnOptions),
     ) {
         let parts = &self.parts;
         parts.heading.set_text(printer.title());
@@ -461,6 +476,9 @@ impl DetailsDialog {
         parts
             .supplies_heading
             .set_visible(!printer.markers.is_empty());
+        parts
+            .defaults
+            .update(printer, own, running.is_some(), saving);
         parts.shared.show(printer.shared);
         parts.model.set_text(&printer.model);
         parts.address.set_text(&printer.device_uri);
@@ -524,8 +542,14 @@ impl DetailsDialog {
         row
     }
 
-    /// Where to say what went wrong with `key`, if that is a job listed here.
+    /// Where to say what went wrong with `key`, if that is a job listed here or a default of this
+    /// printer.
     pub(super) fn trouble(&self, key: &str) -> Option<Problem> {
+        for kind in OptionKind::ALL {
+            if key == option_key(&self.name, kind) {
+                return self.parts.defaults.trouble(kind);
+            }
+        }
         let id: i32 = key.strip_prefix("job:")?.parse().ok()?;
         let rows = self.parts.job_rows.borrow();
         Some(rows.get(&id)?.trouble.clone())
@@ -572,6 +596,22 @@ impl DetailsDialog {
             self.parts.location.clone(),
             self.parts.shared.widget().clone(),
         )
+    }
+
+    /// The drop-down with the choices of `kind`, if the printer has several; for tests.
+    pub fn option(&self, kind: OptionKind) -> Option<gtk::DropDown> {
+        self.parts.defaults.dropdown(kind)
+    }
+
+    /// What is said above the defaults; for tests.
+    pub fn defaults_hint(&self) -> String {
+        self.parts.defaults.hint_text()
+    }
+
+    /// What went wrong with the default of `kind`, empty if nothing; for tests.
+    pub fn option_error(&self, kind: OptionKind) -> String {
+        let trouble = self.parts.defaults.trouble(kind);
+        trouble.map(|trouble| trouble.text()).unwrap_or_default()
     }
 
     /// The status line as it reads; for tests.
@@ -623,8 +663,13 @@ fn time_text(created: i64) -> Option<String> {
     time.format(format).ok().map(|text| text.to_string())
 }
 
+/// The key of saving the default of `kind` of the printer `name`.
+pub(super) fn option_key(name: &str, kind: OptionKind) -> String {
+    format!("{}:{name}", kind.ipp())
+}
+
 /// The name of a fact or field.
-fn fact_name(text: &str) -> gtk::Label {
+pub(super) fn fact_name(text: &str) -> gtk::Label {
     let name = gtk::Label::new(Some(text));
     name.set_xalign(0.0);
     name.add_css_class(style::DIM);

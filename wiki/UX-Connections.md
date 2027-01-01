@@ -155,12 +155,20 @@ when something did, at once when it comes on screen and after every action.
   and level each (_Black Toner: 7 %, low_); the print queue of this printer, oldest first, a line per job with its title
   (_Untitled document_ when CUPS keeps it private), owner, state (_Waiting_, _Held_, _Printing_, _Stopped_) and the time
   it was sent (the date too when not today), with _Cancel_, and _Cancel All_ for two or more ("Nothing is waiting to
-  print." without); the description and the location, saved when Enter is pressed in them or the dialog closes, and
-  _Shared_, saved at once (other computers see a shared printer while sharing is on for CUPS as a whole); the model, the
-  address and the queue's name, selectable; and _Remove Printer…_, which asks first (the queue goes for every user, with
-  its jobs) and closes the details once the printer is gone. While something runs, a ring turns next to the state. What
-  goes wrong shows below the printer's line and in the details, or below the job it is about. _Close_, Escape and the
-  compositor's close end it the same way.
+  print." without); the defaults (below); the description and the location, saved when Enter is pressed in them or the
+  dialog closes, and _Shared_, saved at once (other computers see a shared printer while sharing is on for CUPS as a
+  whole); the model, the address and the queue's name, selectable; and _Remove Printer…_, which asks first (the queue
+  goes for every user, with its jobs) and closes the details once the printer is gone. While something runs, a ring
+  turns next to the state. What goes wrong shows below the printer's line and in the details, or below the job it is
+  about. _Close_, Escape and the compositor's close end it the same way.
+- **Defaults:** in the details, a drop-down each for the paper size, _Two-sided_ (_Off_, _Long edge_, _Short edge_) and
+  _Color_ (_Color_, _Grayscale_), with what the printer offers and its default. A choice is saved at once for every
+  user, which the section says. The common paper sizes come first, and a list of more than ten has a search field. An
+  option with one value is plain text (_Not supported_, _Grayscale only_), one the printer doesn't report has no row,
+  and a printer without a driver has no section. The rows are locked while the printer prints ("Can be changed when the
+  printer is done") and while anything is being changed. A choice that fails goes back, with the reason below its row.
+  When `lpoptions` has something else for the printer, a note below the row says so: "Some apps use “Long edge” from
+  ~/.cups/lpoptions instead".
 - **Default printer:** _Set as Default_ sets CUPS's default for every user. When `~/.cups/lpoptions` names another
   printer as the user's own default (`lpoptions -d`), apps use that one: the page marks it as the default and a note at
   the top says where it comes from. The page never writes that file.

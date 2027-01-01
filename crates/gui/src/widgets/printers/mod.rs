@@ -17,6 +17,7 @@
 //! they are only ever set as plain label text.
 
 mod actions;
+mod defaults;
 mod details;
 mod dialogs;
 mod rows;
@@ -37,7 +38,9 @@ use gtk::prelude::*;
 use gtk::subclass::prelude::*;
 use sway_things_core::delegate;
 use sway_things_core::packages::{self, Installer};
-use sway_things_core::printers::{Bus, Cups, Endpoint, Error, START_COMMAND, Snapshot, Watch};
+use sway_things_core::printers::{
+    Bus, Cups, Endpoint, Error, OptionKind, OwnOptions, START_COMMAND, Snapshot, Watch,
+};
 use sway_things_core::shell::Snippet;
 
 use super::list::{heading, hint, labels_in, remove_row, section};
@@ -154,7 +157,7 @@ mod imp {
     use gtk::glib;
     use gtk::prelude::*;
     use gtk::subclass::prelude::*;
-    use sway_things_core::printers::{Cups, Snapshot, Watch};
+    use sway_things_core::printers::{Cups, OwnOptions, Snapshot, Watch};
 
     use super::{PrinterRow, Service};
     use crate::widgets::live::Reader;
@@ -199,6 +202,8 @@ mod imp {
         /// The user's own default printer from `~/.cups/lpoptions`, read when the page comes on
         /// screen rather than with every snapshot.
         pub own_default: RefCell<Option<String>>,
+        /// The options from the user's own `lpoptions`, read at the same time.
+        pub own_options: RefCell<OwnOptions>,
         /// The open details of a printer.
         pub(super) details: RefCell<Option<super::DetailsDialog>>,
         /// The dialog for adding a printer, while it is open.
@@ -504,18 +509,25 @@ impl PrintersPage {
         self.build_scanners();
     }
 
-    /// Reads the user's own default printer, and shows it with the state read last.
+    /// Reads the user's own default printer and options, and shows them with the state read last.
     fn read_own_default(&self) {
         let page = self.downgrade();
         glib::spawn_future_local(async move {
-            let read = gio::spawn_blocking(sway_things_core::printers::own_default).await;
-            let (Some(page), Ok(own)) = (page.upgrade(), read) else {
+            let read = || {
+                (
+                    sway_things_core::printers::own_default(),
+                    OwnOptions::read(),
+                )
+            };
+            let read = gio::spawn_blocking(read).await;
+            let (Some(page), Ok((own, options))) = (page.upgrade(), read) else {
                 return;
             };
             let imp = page.imp();
-            if *imp.own_default.borrow() == own {
+            if *imp.own_default.borrow() == own && *imp.own_options.borrow() == options {
                 return;
             }
+            imp.own_options.replace(options);
             imp.own_default.replace(own.clone());
             let shows = imp.snapshot.borrow_mut().as_mut().map(|snapshot| {
                 snapshot.set_user_default(own.as_deref());
@@ -714,22 +726,33 @@ impl PrintersPage {
     /// gone.
     pub(super) fn update_details(&self) {
         let imp = self.imp();
-        let Some(details) = imp.details.borrow().clone() else {
+        let Some(open) = imp.details.borrow().clone() else {
             return;
         };
         let snapshot = imp.snapshot.borrow();
         let Some(snapshot) = snapshot.as_ref() else {
             return;
         };
-        if let Some(printer) = snapshot.printer(&details.name) {
+        if let Some(printer) = snapshot.printer(&open.name) {
             let is_default = snapshot
                 .effective_default()
                 .is_some_and(|name| name.eq_ignore_ascii_case(&printer.name));
             let jobs: Vec<_> = snapshot.jobs_of(&printer.name).collect();
-            details.update(printer, is_default, &jobs, self.running_on(&printer.name));
+            let running_on = |kind: &OptionKind| {
+                let key = details::option_key(&printer.name, *kind);
+                self.running_on(&key)
+            };
+            let saving = OptionKind::ALL
+                .into_iter()
+                .find(|kind| running_on(kind).is_some());
+            let running = self
+                .running_on(&printer.name)
+                .or_else(|| running_on(&saving?));
+            let own = imp.own_options.borrow();
+            open.update(printer, is_default, &jobs, running, (saving, &own));
         } else {
             imp.details.replace(None);
-            details.window.destroy();
+            open.window.destroy();
         }
     }
 

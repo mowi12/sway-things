@@ -63,3 +63,44 @@ CUPS refuses one (`MaxSubscriptions`), every poll reads a snapshot, and it tries
 once when it comes on screen and after every action, and cancels the subscription when it goes off screen. `delegate`
 starts system-config-printer for printers that need a driver; without it, the page opens CUPS's web interface at the
 port it reaches CUPS on.
+
+## Default options
+
+`printers::options` reads what a queue offers for the paper size (`media`), two-sided printing (`sides`) and color or
+grayscale (`print-color-mode`) from the same snapshot, with the defaults. Temporary queues, classes and queues without a
+driver file have none. Sizes come with a name people know, else with their measurements; the limits of custom sizes are
+left out. CUPS reports a default that was set for the queue (`lpadmin -o sides-default=…`) before the one of the driver
+file, so the last one counts: it is the one print dialogs and `lp` use.
+
+`Cups::set_option` changes the default in the queue's driver file (PPD), which CUPS keeps for driverless printers too:
+
+1. The queue is read. A value it doesn't offer, or a printer that is printing, ends it here.
+2. `CUPS-Get-PPD` gets the driver file. `printers::ppd` replaces the value of the `*Default…` line and nothing else:
+   line ends, spaces and bytes that aren't UTF-8 stay (property-tested). The paper size has up to four such lines
+   (`PageSize`, `PageRegion`, `ImageableArea`, `PaperDimension`). A file over 3 MiB, without the option's choice, or
+   without exactly one readable default line for each of them is refused, and nothing is sent.
+3. The queue is read again, and a printer that began to print ends it. CUPS starts the running job over when it gets a
+   driver file, so pages would come out twice.
+4. `CUPS-Add-Modify-Printer` sends the file without any attribute, so sharing, the login, the description, the location
+   and whether the queue takes jobs stay. A user CUPS refuses goes through cups-pk-helper's `PrinterAddOption`, which
+   makes the same change itself; the printer is checked again just before. It breaks lines over 510 bytes apart, so a
+   file with one isn't left to it, and the error names the group to join.
+5. CUPS clears the reasons of the printer's state with a new driver file, `paused` among them, so a paused printer is
+   paused again.
+6. The driver file is read back: cups-pk-helper also answers that all went well when it didn't.
+7. Only then the default of the queue itself is settled. One that is reported besides the driver's is deleted
+   (`sides-default` with the tag `delete-attribute`, or `PrinterDeleteOptionDefault`). For color, CUPS reports only the
+   default of the queue, so `print-color-mode-default` is set to the same value (`PrinterAddOptionDefault`). If this
+   step fails, the error says that the new default is saved and that some apps still use the earlier one.
+
+**What is left:** a job that starts between step 3 and the moment CUPS has the file, which are milliseconds, is started
+over. Through cups-pk-helper, that lasts as long as the password dialog is open. Warnings such as _Toner low_ are gone
+until the printer reports them again.
+
+A request of 16 KiB or more, which a driver file usually is, asks CUPS first (`Expect: 100-continue`). CUPS refuses a
+user by the header alone and closes the connection, and the refusal could be lost while the body is still being sent. A
+smaller one goes out at once. If the connection closes before everything is sent, an answer that is already there
+counts.
+
+`OwnOptions` reads what the user set in `~/.cups/lpoptions`, or `/etc/cups/lpoptions` sets for everyone. Many apps use
+that instead, so the page shows a note. Neither file is written.
