@@ -26,6 +26,10 @@ its definition there.
   none. The file starts with our header; one without it is reported and neither used nor written. Hand edits are kept:
   the app reads the file again before it changes it. The [history](State-and-Generated-Files.md#state) keeps it with the
   settings.
+- **Earlier bars** (`bar::earlier`): the bars of the [history](State-and-Generated-Files.md#state) as bars to set up,
+  each with its program, its settings and its items, and the templates whose scripts it needs. In place of which bars of
+  the user's it showed isn't part of it: that follows from their sway config as it is now. Settings of other pages never
+  come back with it.
 - **The catalog** (`bar::catalog`) lists the common modules (clock, battery, network, pulseaudio, wireplumber, tray,
   cpu, memory, disk, temperature, backlight, bluetooth, idle_inhibitor, power-profiles-daemon, privacy, mpris, mpd,
   keyboard-state, the sway modules, custom, group, image) with a title, a description, what each needs to work here (a
