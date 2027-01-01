@@ -125,14 +125,14 @@ position = "1920,0"
 - **History:** before a save replaces anything, both files and the bar's items (`bar.jsonc`) as they are on disk go to
   `history/` as one snapshot, also if they were changed outside in the meantime. A snapshot is named after its time in
   UTC (`YYYYMMDDTHHMMSSZ`, written and read with `jiff`), with a counter (`-02`) for more than one in a second. A
-  snapshot equal to the newest one is skipped, and the newest 50 are kept. If the snapshot can't be written, nothing is
-  replaced. A settings file that isn't text is copied to `unreadable-settings.toml` beside the history before an import
-  replaces it. Restoring a snapshot loads both files from it, comments and unknown keys included (a file that didn't
-  exist then becomes empty), and is written by a normal save, which takes a snapshot in turn, so a restore can be
-  undone. A snapshot of a file that can't be loaded can't be restored. `State::differences` says what restoring a
-  snapshot would change, value by value, without changing anything. About & Maintenance and `sway-things history` offer
-  the snapshots; a restore goes through the safety net as a whole
-  ([Applying Settings](Applying-Settings.md#restore-and-import)).
+  snapshot equal to the newest one is skipped, and the newest 50 are kept. A change of the bar writes the items first
+  and the settings a moment later; both are one snapshot. If the snapshot can't be written, nothing is replaced. A
+  settings file that isn't text is copied to `unreadable-settings.toml` beside the history before an import replaces it.
+  Restoring a snapshot loads both files from it, comments and unknown keys included (a file that didn't exist then
+  becomes empty), and is written by a normal save, which takes a snapshot in turn, so a restore can be undone. A
+  snapshot of a file that can't be loaded can't be restored. `State::differences` says what restoring a snapshot would
+  change, value by value, without changing anything. About & Maintenance and `sway-things history` offer the snapshots;
+  a restore goes through the safety net as a whole ([Applying Settings](Applying-Settings.md#restore-and-import)).
 - **Export and import** (`state/transfer.rs`): `State::export` writes both files as one TOML file, a comment with the
   time and the host name, `version`, the shared file's settings under `[shared]` and the overlay's under `[host]`,
   without their comments. `State::import` replaces both files with such a file like a restore: `[shared]` becomes

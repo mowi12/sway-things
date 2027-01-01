@@ -368,6 +368,14 @@ impl Disk {
         }
     }
 
+    /// The text, if the file is there and can be read.
+    fn content(self) -> Option<String> {
+        match self {
+            Self::Text(text) => Some(text),
+            Self::Missing | Self::Unreadable(_) => None,
+        }
+    }
+
     fn parse(&self, registry: &'static Registry) -> SettingsFile {
         match self {
             Self::Missing => SettingsFile::empty(),
@@ -921,7 +929,11 @@ impl State {
         if !self.is_dirty() {
             return Ok(());
         }
-        self.take_snapshot()?;
+        // The items of the bar, written just before the settings that go with them, are part of
+        // the same change: the snapshot taken then holds what was before both.
+        if !self.items_just_changed()? {
+            self.take_snapshot()?;
+        }
         self.write_bar_items()?;
         for layer in Layer::ALL {
             if !self.file(layer).is_dirty() {
@@ -948,20 +960,55 @@ impl State {
     ///
     /// Writes and syncs the snapshot.
     fn take_snapshot(&self) -> Result<(), StateError> {
-        let content = |path: &Path| match Disk::read(path) {
-            Disk::Text(text) => Some(text),
-            Disk::Missing | Disk::Unreadable(_) => None,
-        };
         self.copy_unreadable()?;
-        let mut on_disk = Layer::ALL
-            .map(|layer| (self.paths.relative(layer), content(self.paths.path(layer))))
-            .to_vec();
-        on_disk.push((self.bar_items_name(), content(self.paths.bar_items())));
+        let mut on_disk = self.settings_on_disk();
+        on_disk.push((
+            self.bar_items_name(),
+            Disk::read(self.paths.bar_items()).content(),
+        ));
         history::take(
             self.paths.history(),
             &on_disk,
             SystemTime::now(),
             history::LIMIT,
+        )
+        .map_err(|source| self.history_error(source))
+    }
+
+    /// The settings files as they are on disk, as a snapshot holds them.
+    ///
+    /// # Blocking
+    ///
+    /// Reads the files.
+    fn settings_on_disk(&self) -> Vec<history::File> {
+        Layer::ALL
+            .map(|layer| {
+                let content = Disk::read(self.paths.path(layer)).content();
+                (self.paths.relative(layer), content)
+            })
+            .to_vec()
+    }
+
+    /// Whether a snapshot from a moment ago holds the settings files as they are on disk now: it
+    /// was taken for a change of the bar's items ([`State::snapshot_unblocked`]), which are
+    /// written before the settings that go with them. Another one now would pair the old settings
+    /// with the new items, a bar that never was. Not while this save replaces the items itself.
+    ///
+    /// # Errors
+    ///
+    /// [`StateError::Io`] if the history can't be read.
+    ///
+    /// # Blocking
+    ///
+    /// Reads the files and the newest snapshot.
+    fn items_just_changed(&self) -> Result<bool, StateError> {
+        if self.bar_items.is_some() {
+            return Ok(false);
+        }
+        history::just_taken(
+            self.paths.history(),
+            &self.settings_on_disk(),
+            SystemTime::now(),
         )
         .map_err(|source| self.history_error(source))
     }

@@ -21,7 +21,7 @@ use std::fs;
 use std::io;
 use std::os::unix::fs::PermissionsExt as _;
 use std::path::{Path, PathBuf};
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use jiff::Timestamp;
 use jiff::civil::DateTime;
@@ -31,6 +31,10 @@ use crate::best_effort::repeated_later;
 
 /// How many snapshots are kept. Older ones are deleted.
 pub(super) const LIMIT: usize = 50;
+
+/// How long after a snapshot for the bar's items the settings that go with them are saved at the
+/// latest: the save waits for the changes to stand still, and waybar reads its files in between.
+const ONE_CHANGE: Duration = Duration::from_secs(10);
 
 /// A file of a snapshot: its path relative to the config directory, and its content if it
 /// existed.
@@ -124,6 +128,24 @@ pub(super) fn take(
         repeated_later(fs::remove_dir_all(history.join(old.id())));
     }
     Ok(())
+}
+
+/// Whether the newest snapshot holds `files` and was taken less than [`ONE_CHANGE`] before `now`.
+///
+/// # Blocking
+///
+/// Reads the newest snapshot.
+pub(super) fn just_taken(history: &Path, files: &[File], now: SystemTime) -> io::Result<bool> {
+    let snapshots = list(history)?;
+    let Some(newest) = snapshots.first().filter(|newest| {
+        now.duration_since(newest.taken_at)
+            .is_ok_and(|age| age < ONE_CHANGE)
+    }) else {
+        return Ok(false);
+    };
+    let paths: Vec<&Path> = files.iter().map(|(path, _)| path.as_path()).collect();
+    let contents = read(history, newest.id(), &paths)?;
+    Ok(contents.iter().eq(files.iter().map(|(_, content)| content)))
 }
 
 /// The snapshots, newest first. Anything else in the directory is ignored.
@@ -221,7 +243,7 @@ mod tests {
     use std::path::{Path, PathBuf};
     use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-    use super::{File, list, parse_id, read, take, timestamp};
+    use super::{File, just_taken, list, parse_id, read, take, timestamp};
 
     fn at(seconds: u64) -> SystemTime {
         UNIX_EPOCH + Duration::from_secs(seconds)
@@ -366,6 +388,21 @@ mod tests {
         // Going back to an older state is a new snapshot too.
         take(history, &files(Some("a = 1\n"), None), at(400), 50).unwrap();
         assert_eq!(ids(history).len(), 3);
+    }
+
+    #[test]
+    fn only_a_snapshot_from_a_moment_ago_belongs_to_the_same_change() {
+        let dir = tempfile::tempdir().unwrap();
+        let history = dir.path();
+        let now = files(Some("a = 1\n"), None);
+        assert!(!just_taken(history, &now, at(100)).unwrap());
+        take(history, &now, at(100), 50).unwrap();
+        assert!(just_taken(history, &now, at(101)).unwrap());
+        assert!(!just_taken(history, &now, at(110)).unwrap());
+        // The clock was set back: nothing says how long ago that was.
+        assert!(!just_taken(history, &now, at(99)).unwrap());
+        let other = files(Some("a = 2\n"), None);
+        assert!(!just_taken(history, &other, at(101)).unwrap());
     }
 
     #[test]

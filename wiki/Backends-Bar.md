@@ -24,7 +24,8 @@ its definition there.
   the bar that have no setting (`fixed-center`, `name`, `mode`, …). Options are kept as JSON as they are, so what the
   page doesn't know passes through. A module without a stored definition uses the one of waybar's default config, or
   none. The file starts with our header; one without it is reported and neither used nor written. Hand edits are kept:
-  the app reads the file again before it changes it. It isn't in the [history](State-and-Generated-Files.md#state).
+  the app reads the file again before it changes it. The [history](State-and-Generated-Files.md#state) keeps it with the
+  settings.
 - **The catalog** (`bar::catalog`) lists the common modules (clock, battery, network, pulseaudio, wireplumber, tray,
   cpu, memory, disk, temperature, backlight, bluetooth, idle_inhibitor, power-profiles-daemon, privacy, mpris, mpd,
   keyboard-state, the sway modules, custom, group, image) with a title, a description, what each needs to work here (a
