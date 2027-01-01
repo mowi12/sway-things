@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 // The hash sources of the scripts written into `html`; one with a src is loaded, and falls under 'self'.
 export function scriptHashes(html) {
   const hashes = new Set();
-  for (const [, attributes, code] of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
+  for (const [, attributes, code] of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\b[^>]*>/gi)) {
     if (!/\ssrc\s*=/i.test(attributes)) {
       hashes.add(`'sha256-${createHash('sha256').update(code).digest('base64')}'`);
     }

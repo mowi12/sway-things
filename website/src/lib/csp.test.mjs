@@ -15,6 +15,14 @@ test('every inline script is allowed by its hash, a loaded one by the site', () 
   assert.deepEqual(scriptHashes(html), ["'sha256-J8+4/wmqNoqVGih0Xof49bzVEIwR8aHhR5HvZK1wlzY='"]);
 });
 
+test('a script ends at every end tag a browser takes', () => {
+  const plain = scriptHashes('<script>x()</script>');
+  assert.equal(plain.length, 1);
+  for (const end of ['</script >', '</SCRIPT>', '</script\n>', '</script a="b">']) {
+    assert.deepEqual(scriptHashes(`<script>x()${end}<p></p><script src="/a.js"></script>`), plain, end);
+  }
+});
+
 test('the policy comes before anything else in the head', () => {
   const html = withPolicy('<head><meta charset="utf-8"><title>$& $1</title><script>x()</script></head>');
   assert.match(
