@@ -763,3 +763,25 @@ window.st-dialog {
   background-color: var(--st-selected);
   border-color: var(--st-ink);
 }
+
+/* A thing in a list with a picture over the whole width (src/picture_row.rs) */
+.st-ui st-picture-row {
+  padding: 14px var(--st-row-margin);
+}
+
+.st-ui st-picture-row + st-picture-row {
+  border-top: 1px solid var(--st-line);
+}
+
+/* The edge keeps a picture in the color of the card visible, and the height an empty place. */
+.st-ui st-picture-row > .st-picture {
+  background-color: var(--st-control);
+  border: 1px solid var(--st-line);
+  border-radius: var(--st-small-radius);
+  margin-bottom: 10px;
+  min-height: 32px;
+}
+
+.st-ui st-picture-row:disabled > .st-picture {
+  opacity: 0.5;
+}

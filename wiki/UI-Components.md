@@ -211,6 +211,9 @@ A control changes its shape instead of being swapped for another one. All of the
 - **A row of pictures** (`Shelf` around the `gtk::FlowBox`): one line that goes on sideways, however many there are. A
   touchpad, Shift and the wheel, and the arrow keys move it. A button at each end is there only while there is more that
   way, and goes on by what is seen. `bring` scrolls to a picture.
+- **A row with a wide picture** (`PictureRow`): a thing in a list that is known by how it looks, such as a bar used
+  before. The picture takes the whole width, with the name, a text and a button below it. The picture takes no clicks
+  and no focus, and its place is there before it is drawn.
 - **What stays in view** (`Pinned`): the head of a page, such as a preview, stays at the top while the rest scrolls away
   beneath it. It needs a background of its own. A head that takes more than a quarter of the page scrolls along. What
   gets the focus is never left behind it.
