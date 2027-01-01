@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2027-01-01 17:54+0100\n"
+"POT-Creation-Date: 2027-01-01 18:00+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -4574,6 +4574,34 @@ msgstr ""
 #: crates/core/src/printers/cups.rs
 #, rust-format
 msgid "{endpoint}: {error}"
+msgstr ""
+
+#: crates/core/src/printers/defaults.rs
+msgid "CUPS kept the earlier default of the printer"
+msgstr ""
+
+#: crates/core/src/printers/defaults.rs
+#, rust-format
+msgid ""
+"The new default is saved, but some apps still use the earlier one. {error}"
+msgstr ""
+
+#: crates/core/src/printers/defaults.rs
+#, rust-format
+msgid ""
+"The new default is saved, but the printer may no longer show as paused. "
+"{error}"
+msgstr ""
+
+#: crates/core/src/printers/defaults.rs
+msgid "The printer is printing. Change it when the printer is done."
+msgstr ""
+
+#: crates/core/src/printers/defaults.rs
+#, rust-format
+msgid ""
+"cups-pk-helper can't change the driver file of this printer. Ask to be added "
+"to the group “{group}”."
 msgstr ""
 
 #: crates/core/src/printers/discovery.rs

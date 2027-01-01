@@ -20,6 +20,7 @@
 
 mod admin;
 mod cups;
+mod defaults;
 mod discovery;
 mod http;
 pub mod ipp;

@@ -25,15 +25,16 @@ use crate::i18n::{Text, tr};
 use crate::msg;
 
 /// How long a read may take.
-const READ_TIMEOUT: Duration = Duration::from_secs(10);
+pub(super) const READ_TIMEOUT: Duration = Duration::from_secs(10);
 /// How long adding a printer may take: CUPS asks the printer for what it can do first.
 const ADD_TIMEOUT: Duration = Duration::from_secs(120);
 
 /// IPP operations.
-mod op {
+pub(super) mod op {
     pub const PRINT_JOB: u16 = 0x0002;
     pub const CANCEL_JOB: u16 = 0x0008;
     pub const GET_JOBS: u16 = 0x000A;
+    pub const GET_PRINTER_ATTRIBUTES: u16 = 0x000B;
     pub const PAUSE_PRINTER: u16 = 0x0010;
     pub const RESUME_PRINTER: u16 = 0x0011;
     pub const CREATE_PRINTER_SUBSCRIPTIONS: u16 = 0x0016;
@@ -46,6 +47,7 @@ mod op {
     pub const CUPS_DELETE_PRINTER: u16 = 0x4004;
     pub const CUPS_ACCEPT_JOBS: u16 = 0x4008;
     pub const CUPS_SET_DEFAULT: u16 = 0x400A;
+    pub const CUPS_GET_PPD: u16 = 0x400F;
 }
 
 /// IPP status codes the client tells apart.
@@ -112,7 +114,7 @@ pub(super) enum CallError {
 pub struct Cups {
     endpoint: Endpoint,
     user: String,
-    admin: Bus,
+    pub(super) admin: Bus,
     request_id: Arc<AtomicI32>,
 }
 
@@ -542,7 +544,7 @@ impl Cups {
 
     /// Sends a change: as the user first, and if CUPS wants an administrator, through
     /// cups-pk-helper with `fallback`.
-    async fn change<F, Fut>(
+    pub(super) async fn change<F, Fut>(
         &self,
         request: Message,
         path: &str,
@@ -579,7 +581,7 @@ impl Cups {
     }
 
     /// A request for `operation` on the printer `name`.
-    fn printer_request(&self, operation: u16, name: &str) -> Message {
+    pub(super) fn printer_request(&self, operation: u16, name: &str) -> Message {
         self.target_request(operation, &Printer::uri(name))
     }
 
@@ -598,7 +600,7 @@ impl Cups {
 
     /// Sends `request` to `path` and reads the answer; asks again with the peer credentials if
     /// CUPS wants them.
-    async fn call(
+    pub(super) async fn call(
         &self,
         path: &str,
         request: Message,
@@ -792,7 +794,7 @@ fn header_safe(name: &str) -> String {
 }
 
 /// The path of administrative requests.
-const ADMIN: &str = "/admin/";
+pub(super) const ADMIN: &str = "/admin/";
 
 /// The error of a CUPS that can't be reached at `endpoint`: [`Error::NoAccess`] if the user
 /// may not connect, else [`Error::Unavailable`].
@@ -815,7 +817,7 @@ fn unreachable(endpoint: &Endpoint, error: &std::io::Error) -> Error {
 }
 
 /// The names of the attributes of a printer that are read.
-fn printer_attributes() -> Vec<Value> {
+pub(super) fn printer_attributes() -> Vec<Value> {
     [
         keywords(&PRINTER_ATTRIBUTES),
         keywords(&options::ATTRIBUTES),
@@ -884,7 +886,7 @@ fn endpoint(server: Option<&str>) -> Result<Endpoint, Error> {
 }
 
 /// A printer from its attributes; `None` without a name.
-fn parse_printer(attributes: &[Attribute]) -> Option<Printer> {
+pub(super) fn parse_printer(attributes: &[Attribute]) -> Option<Printer> {
     let get = |name: &str| attributes.iter().find(|attr| attr.name == name);
     let text = |name: &str| {
         get(name)

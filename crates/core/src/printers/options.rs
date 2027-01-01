@@ -55,7 +55,7 @@ impl OptionKind {
     }
 
     /// The names the driver files have for it.
-    fn keywords(self) -> &'static [&'static str] {
+    pub(super) fn keywords(self) -> &'static [&'static str] {
         match self {
             Self::Paper => &[PAGE_SIZE],
             Self::Sides => &DUPLEX,
@@ -71,8 +71,8 @@ pub struct Offer {
     pub choices: Vec<String>,
     /// The value that is the default, if it is one of them.
     pub default: Option<String>,
-    /// Whether CUPS reports a default of the queue's own besides the driver's.
-    pub(super) doubled: bool,
+    /// Whether CUPS reports a default set for the queue besides the one of its driver.
+    pub doubled: bool,
 }
 
 /// What a printer offers for each option; nothing for a queue without a driver file.
@@ -173,11 +173,11 @@ fn offer(attributes: &[Attribute], kind: OptionKind) -> Option<Offer> {
 }
 
 /// The measurements in a self-describing paper name (PWG 5101.1: `iso_a4_210x297mm`).
-struct Size<'a> {
+pub(super) struct Size<'a> {
     /// Who named it (`iso`, `na`, `om`, …).
-    class: &'a str,
+    pub(super) class: &'a str,
     /// Its name there.
-    name: &'a str,
+    pub(super) name: &'a str,
     width: &'a str,
     height: &'a str,
     inches: bool,
@@ -185,7 +185,7 @@ struct Size<'a> {
 
 impl<'a> Size<'a> {
     /// The measurements of `keyword`; `None` for the limits of custom sizes, which are no sizes.
-    fn of(keyword: &'a str) -> Option<Self> {
+    pub(super) fn of(keyword: &'a str) -> Option<Self> {
         let mut parts = keyword.split('_');
         let (class, name, size) = (parts.next()?, parts.next()?, parts.next()?);
         if class == "custom" {
@@ -210,7 +210,7 @@ impl<'a> Size<'a> {
     }
 
     /// Its width and height in points.
-    fn points(&self) -> Option<(f64, f64)> {
+    pub(super) fn points(&self) -> Option<(f64, f64)> {
         let unit = if self.inches { 72.0 } else { 72.0 / 25.4 };
         let points = |text: &str| text.parse::<f64>().ok().map(|n| n * unit);
         Some((points(self.width)?, points(self.height)?))
@@ -321,7 +321,7 @@ fn paper_label(value: &str) -> Text {
 }
 
 /// How far two sizes are apart, if it is at most the 5 points CUPS and Adobe forgive.
-fn near(one: Option<(f64, f64)>, other: Option<(f64, f64)>) -> Option<f64> {
+pub(super) fn near(one: Option<(f64, f64)>, other: Option<(f64, f64)>) -> Option<f64> {
     let (one, other) = (one?, other?);
     let (width, height) = ((one.0 - other.0).abs(), (one.1 - other.1).abs());
     (width <= 5.0 && height <= 5.0).then_some(width + height)
@@ -330,7 +330,7 @@ fn near(one: Option<(f64, f64)>, other: Option<(f64, f64)>) -> Option<f64> {
 /// The value the driver's choice `choice` of `kind` means, by the names CUPS knows. For two-sided
 /// printing, a few old drivers have others (`LongEdge`), which CUPS reports as `one-sided` once
 /// they are the default: they aren't set, as the result couldn't be shown.
-fn means(kind: OptionKind, choice: &str) -> Option<&'static str> {
+pub(super) fn means(kind: OptionKind, choice: &str) -> Option<&'static str> {
     let is = |names: &[&str]| names.iter().any(|name| name.eq_ignore_ascii_case(choice));
     match kind {
         OptionKind::Sides if is(&["None", "False"]) => Some(SIDES[0]),
@@ -343,7 +343,7 @@ fn means(kind: OptionKind, choice: &str) -> Option<&'static str> {
 }
 
 /// The names of color in driver files, best first.
-const COLOR_CHOICES: [&str; 6] = [
+pub(super) const COLOR_CHOICES: [&str; 6] = [
     "RGB",
     "CMYK",
     "Color",
@@ -353,7 +353,7 @@ const COLOR_CHOICES: [&str; 6] = [
 ];
 /// The names of grayscale in driver files, best first. CUPS takes the first three as
 /// `monochrome` by itself.
-const GRAY_CHOICES: [&str; 8] = [
+pub(super) const GRAY_CHOICES: [&str; 8] = [
     "Gray",
     "DeviceGray",
     "FastGray",
