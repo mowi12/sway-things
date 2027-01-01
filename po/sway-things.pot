@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2027-01-01 18:03+0100\n"
+"POT-Creation-Date: 2027-01-01 20:05+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -12950,6 +12950,11 @@ msgstr ""
 msgid "{product} ({output})"
 msgstr ""
 
+#: crates/gui/src/model.rs crates/gui/src/widgets/displays/mirroring.rs
+#: crates/gui/src/widgets/note.rs
+msgid "Keep or revert the change first"
+msgstr ""
+
 #: crates/gui/src/model.rs
 #, rust-format
 msgid "The state of the window can’t be remembered: {error}"
@@ -15744,10 +15749,6 @@ msgstr ""
 #: crates/gui/src/widgets/displays/mod.rs
 #, rust-format
 msgid "Picture of {name}"
-msgstr ""
-
-#: crates/gui/src/widgets/displays/mirroring.rs crates/gui/src/widgets/note.rs
-msgid "Keep or revert the change first"
 msgstr ""
 
 #: crates/gui/src/widgets/displays/mirroring.rs

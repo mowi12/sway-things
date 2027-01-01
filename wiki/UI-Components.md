@@ -253,8 +253,8 @@ The text keeps the normal color.
   that no single control brings back: a palette, a look of the bar, an item of the bar, a page that was reset. It says
   what happened. All of it is saved already, and without a click it stays.
 - **Neither** for everything else: the control itself or its ↺ takes the change back.
-- **Never both:** a note goes when a risky change begins to wait. Until that is decided, what would offer an undo is
-  greyed out and says why.
+- **Never both:** a note goes when a risky change or a new bar begins to wait (`Model::asks_to_keep`). Until that is
+  decided, what would offer an undo is greyed out and says why.
 - **Several that close at once** get smaller one pixel after the other, so the page doesn't jump at the end.
 - **Time that runs out** (`count_down`) shows as a line that gets shorter. The text says the seconds as well.
 - **Screen readers** hear what `say` says, and the text describes the control given to `set_about`. When a message

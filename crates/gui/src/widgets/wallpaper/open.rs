@@ -466,7 +466,7 @@ impl Ui {
     /// Greys the buttons that take something out while a risky change waits, as that offers to undo
     /// something already.
     fn allow_removing(&self) {
-        let waits = self.model.pending_change().is_some();
+        let waits = self.model.asks_to_keep();
         let tooltip = why_greyed_out(waits).unwrap_or_else(|| tr(REMOVE));
         let mut removes = self.editor.removes.borrow_mut();
         removes.retain(|button| button.upgrade().is_some());

@@ -669,6 +669,12 @@ impl Model {
             .and_then(|core| core.pending.clone())
     }
 
+    /// Whether a banner asks to keep something: a risky change or a new bar. Until that is decided,
+    /// nothing else offers to undo itself.
+    pub fn asks_to_keep(&self) -> bool {
+        self.pending_change().is_some() || self.bar().trial().is_some()
+    }
+
     /// The stored changes that wait for a reload of sway or the next login. `None` if the
     /// settings couldn't be loaded.
     pub fn waiting(&self) -> Option<Waiting> {
@@ -738,13 +744,29 @@ impl Model {
     /// the safety net, which asks to keep them like a risky change; nothing is saved until they
     /// are kept. A failure is shown in the banner above the page.
     pub fn try_restore(&self, id: &str) {
+        if self.bar_waits() {
+            return;
+        }
         self.queue(Op::Session(SessionOp::TryRestore(id.to_owned())));
     }
 
     /// Replaces the settings with those of the exported file `text`, like
     /// [`Model::try_restore`].
     pub fn try_import(&self, text: String) {
+        if self.bar_waits() {
+            return;
+        }
         self.queue(Op::Session(SessionOp::TryImport(text)));
+    }
+
+    /// Whether a new bar waits to be kept, which is told: other settings as a whole would bring a
+    /// third bar, and a revert would mix them.
+    fn bar_waits(&self) -> bool {
+        let waits = self.bar().trial().is_some();
+        if waits {
+            self.emit_problem(tr(msg!("Keep or revert the change first")));
+        }
+        waits
     }
 
     /// Saves the settings and writes the generated files that are missing or out of date, as

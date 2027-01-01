@@ -222,8 +222,12 @@ impl Ctx {
         }
     }
 
-    /// Takes the last change back. Says whether there was one.
+    /// Takes the last change back. Says whether there was one. Not while a new bar waits to be
+    /// kept, as only _Revert_ takes that back.
     pub(crate) fn undo(&self) -> bool {
+        if self.model.bar().trial().is_some() {
+            return false;
+        }
         let Some((step, modules)) = self.undo.borrow_mut().pop() else {
             return false;
         };
@@ -412,6 +416,22 @@ pub fn before(model: &Model, body: &gtk::Box) -> gtk::Widget {
         ));
         part.add_controller(shortcuts);
     }
+    // While a new bar waits, only the banner decides: a change made now would be lost on Revert.
+    follow(
+        model,
+        body,
+        glib::clone!(
+            #[weak]
+            model,
+            #[weak]
+            body,
+            move || {
+                let waits = model.bar().trial().is_some();
+                body.set_sensitive(!waits);
+                body.set_tooltip_text(super::note::why_greyed_out(waits));
+            }
+        ),
+    );
     // The page keeps its parts' context as long as it lives.
     let keep = RefCell::new(Some(ctx));
     body.connect_destroy(move |_| drop(keep.take()));

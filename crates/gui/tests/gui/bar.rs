@@ -1711,6 +1711,11 @@ fn check_bar_takeover() -> Outcome {
             && !button_with(card, "Change…").is_ok_and(|button| button.is_sensitive()),
         &format!("  the banner says {:?}", window.bar_banner().text()),
     )?;
+    // Nothing of the bar changes meanwhile, and nothing else offers to undo itself.
+    ensure(
+        !card.is_sensitive() && model.asks_to_keep(),
+        "  the page of the bar can be changed while the new bar waits",
+    )?;
     shoot(window.upcast_ref(), "bar-takeover-trial")?;
     banner_button(&window, "Revert")?.emit_clicked();
     wait_for_model(model)?;
@@ -1728,6 +1733,10 @@ fn check_bar_takeover() -> Outcome {
     let content = window
         .content()
         .ok_or_else(|| "  no content pane".to_owned())?;
+    ensure(
+        card.is_sensitive() && !model.asks_to_keep(),
+        "  the page of the bar stays greyed out after Revert",
+    )?;
     let dialog = set_up("The bar set up here")?;
     button_with(dialog.upcast_ref(), "Use Waybar")?.emit_clicked();
     let said = run_until(Duration::from_secs(15), || {

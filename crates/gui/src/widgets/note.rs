@@ -25,13 +25,13 @@ pub fn place(page: &impl IsA<gtk::Widget>) -> NotePlace {
     NotePlace::new(page, tr(msg!("Undo")), tr(msg!("Dismiss")))
 }
 
-/// Takes the note at `place` away when a risky change of `model` begins to wait.
+/// Takes the note at `place` away when a risky change or a new bar of `model` begins to wait.
 pub fn follow(place: &NotePlace, model: &Model) {
     model.connect_changed(glib::clone!(
         #[weak]
         place,
         move |model| {
-            if model.pending_change().is_some() {
+            if model.asks_to_keep() {
                 place.close();
             }
         }
@@ -79,14 +79,14 @@ pub fn close(part: &gtk::Widget) {
     }
 }
 
-/// Greys `part` out while a risky change of `model` waits, as what it does offers to undo it.
+/// Greys `part` out while a risky change or a new bar of `model` waits, as what it does offers to undo it.
 pub fn not_while_risky(model: &Model, part: &impl IsA<gtk::Widget>) {
     let part = part.as_ref();
     let follow = glib::clone!(
         #[weak]
         part,
         move |model: &Model| {
-            let waits = model.pending_change().is_some();
+            let waits = model.asks_to_keep();
             part.set_sensitive(!waits);
             part.set_tooltip_text(why_greyed_out(waits));
         }

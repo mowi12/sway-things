@@ -97,7 +97,7 @@ pub fn card(ctx: &Rc<Ctx>) -> gtk::Box {
         } else {
             change.remove_css_class("suggested-action");
         }
-        let waits = ctx.model().bar().trial().is_some() || ctx.model().pending_change().is_some();
+        let waits = ctx.model().asks_to_keep();
         change.set_sensitive(ctx.writable() && !waits);
         change.set_tooltip_text(why_greyed_out(waits));
     });
