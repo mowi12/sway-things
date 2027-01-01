@@ -537,6 +537,7 @@ impl Model {
             (SessionOp::StartAutostart(start), access) => {
                 self.start_now(applier, &start, access.ok()).await;
             }
+            (SessionOp::StartBarAnew, _) => applier.sessions_mut().bar().start_anew(),
             (SessionOp::ReloadBar, _) => applier.sessions_mut().bar().reload().await,
             // It stores nothing, so it needs no include line.
             (SessionOp::NextPicture(output), _) => {

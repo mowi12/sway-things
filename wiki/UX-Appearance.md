@@ -180,16 +180,16 @@ ADVANCED your own stylesheet, swaybar's status command, the files Sway Things wr
 - **In place of the user's own bar:** where the user's sway config starts their bar in a `bar { … }` block before our
   include, confirming the dialog stores the IDs of their bars and reloads sway, which shows Sway Things' Waybar as their
   first bar and nothing for the others. The banner at the top of the window, the one risky settings use, says _Starting
-  the new bar…_ until it runs, then asks _Keep this bar? Reverting in 15 s_ with _Keep_ and _Revert_. It stays while the
-  user looks at another page, and closing the window reverts first. Until it is answered, the Bar page is greyed out.
-  The card says _Shows now. Keep it at the top of the window._ meanwhile, and nothing about what starts Waybar. Without
-  _Keep_ everything of the bar is as it was before. If Sway Things' Waybar ends, ends right after it started, or doesn't
-  run 6 s after the reload, it goes back at once, and the card says why (_Your own bar is back, because Sway Things'
-  Waybar ended_, _… didn't start. Is waybar installed?_), with what Waybar wrote under _What Waybar said_. Where
-  waybar's systemd service runs the bar, Sway Things' Waybar gives way to it: the card says so, with the commands that
-  turn the service off and on again. _Your own bar_ in the dialog removes our lines later and reloads, so their bar
-  comes back exactly as before. No editing of the config is needed; the numbered steps above remain only for what can't
-  be taken over (an `exec` line, a script, a unit, a block after our include).
+  the new bar…_ until it runs, then asks _Keep this bar? Reverting in 15 s_ with _Keep_ and _Revert_, for as long as the
+  safety net waits. It stays while the user looks at another page, and closing the window reverts first. Until it is
+  answered, the Bar page is greyed out. The card says _Shows now. Keep it at the top of the window._ meanwhile, and
+  nothing about what starts Waybar. Without _Keep_ everything of the bar is as it was before. If Sway Things' Waybar
+  ends, ends right after it started, or doesn't run 6 s after the reload, it goes back at once, and the card says why
+  (_Your own bar is back. Sway Things' Waybar didn't start. Is waybar installed?_), with what Waybar wrote under _What
+  Waybar said_. Where waybar's systemd service runs the bar, Sway Things' Waybar gives way to it: the card says so, with
+  the commands that turn the service off and on again. _Your own bar_ in the dialog removes our lines later and reloads,
+  so their bar comes back exactly as before. No editing of the config is needed; the numbered steps above remain only
+  for what can't be taken over (an `exec` line, a script, a unit, a block after our include).
 - **The user's files stay theirs** (hard rule 1): the takeover, the handover, the import and the preview of the user's
   stylesheet only read the user's sway config, Waybar config, stylesheet and scripts (and anything under a dotfiles
   folder they link to); they never write, move, rename or touch them. Sway Things writes only its own files:

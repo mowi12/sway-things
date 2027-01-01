@@ -1671,7 +1671,8 @@ fn check_bar_takeover() -> Outcome {
     let dialog = set_up("A new bar")?;
     let said = all_text(dialog.upcast_ref());
     ensure(
-        said.contains("It shows in place of your own bar."),
+        said.contains("It shows in place of your own bar.")
+            && said.contains("If you don't choose “Keep” within 15 seconds, your own bar comes"),
         &format!("  the dialog says {said:?}"),
     )?;
     shoot(&dialog, "bar-set-up")?;

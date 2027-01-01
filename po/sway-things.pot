@@ -12961,27 +12961,43 @@ msgid "The state of the window can’t be remembered: {error}"
 msgstr ""
 
 #: crates/gui/src/model/bar_trial.rs
-msgid ""
-"Your own bar is back, because Sway Things' Waybar ended right after it "
-"started. What Waybar said is below."
+msgid "Your own bar is back."
 msgstr ""
 
 #: crates/gui/src/model/bar_trial.rs
-msgid "Your own bar is back, because waybar's systemd service runs the bar"
+msgid "The bar from before is back."
 msgstr ""
 
 #: crates/gui/src/model/bar_trial.rs
-msgid ""
-"Your own bar is back, because Sway Things' Waybar didn't start. Is waybar "
-"installed?"
+msgid "The new bar is gone again."
 msgstr ""
 
 #: crates/gui/src/model/bar_trial.rs
-msgid "Your own bar is back, because Sway Things' Waybar ended"
+msgid "Sway didn't show the new bar."
 msgstr ""
 
 #: crates/gui/src/model/bar_trial.rs
-msgid "Your own bar is back, because the new one wasn't kept"
+msgid "Sway Things' Waybar ended right after it started."
+msgstr ""
+
+#: crates/gui/src/model/bar_trial.rs
+msgid "waybar's systemd service runs the bar."
+msgstr ""
+
+#: crates/gui/src/model/bar_trial.rs
+msgid "Sway Things' Waybar didn't start. Is waybar installed?"
+msgstr ""
+
+#: crates/gui/src/model/bar_trial.rs
+msgid "The new one ended."
+msgstr ""
+
+#: crates/gui/src/model/bar_trial.rs
+msgid "The new one wasn't kept."
+msgstr ""
+
+#: crates/gui/src/model/bar_trial.rs
+msgid "The new one couldn't be saved."
 msgstr ""
 
 #: crates/gui/src/model/displays.rs
@@ -14593,8 +14609,13 @@ msgstr ""
 #: crates/gui/src/widgets/bar/setup.rs
 msgid ""
 "It shows in place of your own bar. Your sway config and your own Waybar "
-"config stay as they are. If you don't choose “Keep” within 15 seconds, your "
-"own bar comes back."
+"config stay as they are."
+msgstr ""
+
+#: crates/gui/src/widgets/bar/setup.rs
+#, rust-format
+msgid ""
+"If you don't choose “Keep” within {seconds} seconds, your own bar comes back."
 msgstr ""
 
 #: crates/gui/src/widgets/bar/setup.rs

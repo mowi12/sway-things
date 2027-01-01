@@ -48,7 +48,7 @@ mod queue;
 mod watch;
 
 pub use self::bar::BarController;
-pub use self::bar_trial::{BarChange, BarTrial, SwitchedBack};
+pub use self::bar_trial::{BarBefore, BarChange, BarTrial, SwitchedBack};
 use self::changed::Changed;
 pub use self::displays::DisplaysController;
 use self::displays::DisplaysOp;
@@ -169,6 +169,8 @@ enum SessionOp {
     StartAutostart(Start),
     /// Stores the module definitions of the bar and sets up the bar with them.
     BarModules(sway_things_core::bar::Modules),
+    /// Has waybar start again for a bar that is about to be set up as a whole.
+    StartBarAnew,
     /// Has the waybar processes of the session that run our config read it again.
     ReloadBar,
     /// Shows the next picture of the collection of an output, or of every output.

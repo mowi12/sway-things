@@ -534,19 +534,28 @@ fn what_happens(ctx: &Ctx, program: Program, start: &Start) -> String {
         Program::Waybar => {
             let mut said = Vec::new();
             if replaces_own(ctx) {
-                said.push(tr(msg!(
-                    "It shows in place of your own bar. Your sway config and your own Waybar config \
-                     stay as they are. If you don't choose “Keep” within 15 seconds, your own bar \
-                     comes back."
-                )));
+                said.push(
+                    tr(msg!(
+                        "It shows in place of your own bar. Your sway config and your own Waybar \
+                         config stay as they are."
+                    ))
+                    .to_owned(),
+                );
+                said.push(trf(
+                    msg!(
+                        "If you don't choose “Keep” within {seconds} seconds, your own bar comes \
+                         back."
+                    ),
+                    &[("seconds", &ctx.model().bar().keeps_for().as_secs())],
+                ));
             } else if !ctx.model().bar().installed() {
-                said.push(tr(msg!("The bar starts once Waybar is installed.")));
+                said.push(tr(msg!("The bar starts once Waybar is installed.")).to_owned());
             } else if Program::current(ctx) != Program::Waybar {
-                said.push(tr(msg!("Sway Things starts Waybar with files of its own.")));
+                said.push(tr(msg!("Sway Things starts Waybar with files of its own.")).to_owned());
             }
             let kept = Start::all(ctx).contains(&Start::Kept);
             if *start != Start::Kept && kept {
-                said.push(tr(msg!("It replaces the bar set up here before.")));
+                said.push(tr(msg!("It replaces the bar set up here before.")).to_owned());
             }
             said.join(" ")
         }

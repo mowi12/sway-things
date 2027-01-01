@@ -67,7 +67,7 @@ use crate::live::{Until, Waiting};
 use crate::participant::{self, Done, FollowUp};
 pub use error::ApplyError;
 pub use page::{PageReset, PageResetErrors, StoredValue, resets_to_users_line};
-pub use risky::{Countdown, Pending, Trial, Tried, TriedValue, Whole};
+pub use risky::{Countdown, Pending, Trial, Tried, TriedValue, Whole, safety_net_timeout};
 pub use view::{InEffect, in_effect};
 
 use std::collections::{BTreeMap, BTreeSet};

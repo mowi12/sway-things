@@ -6,11 +6,14 @@
 //! has them: the position (top or bottom), the height, the displays, the font, the colors and
 //! the status command.
 
+use std::path::PathBuf;
+
 use super::style::Colors;
 use super::value;
 use crate::command::Color;
 use crate::command::SwayCmd;
 use crate::command::bar::{self, Position, Single, Triple};
+use crate::ipc::Client;
 use crate::registry::{Value, bar as keys};
 use crate::state::State;
 use crate::sway_config::SwayConfig;
@@ -174,6 +177,22 @@ fn colors(state: &State, sway: Option<&SwayConfig>, lines: &mut Vec<Line>) {
         lines.push(workspace(Triple::Urgent, colors.urgent));
         lines.push(workspace(Triple::BindingMode, colors.focused));
     }
+}
+
+/// Whether sway shows the swaybar of Sway Things in the session on `socket`. Not if it can't be
+/// asked.
+pub async fn shows(socket: PathBuf) -> bool {
+    let Ok(mut client) = Client::connect_to(socket).await else {
+        return false;
+    };
+    let made = client
+        .bar_ids()
+        .await
+        .is_ok_and(|ids| ids.iter().any(|known| known == bar::ID));
+    made && client
+        .bar_mode(bar::ID)
+        .await
+        .is_ok_and(|mode| mode != "invisible")
 }
 
 #[cfg(test)]
