@@ -17,7 +17,7 @@ use futures_lite::future;
 use sway_things_core::printers::stand_in::{self, FakePrinter, Services, StandIn};
 use sway_things_core::printers::{
     Bus, Cups, Discovered, Discovery, Endpoint, Error as PrintError, JobState, Level, NewPrinter,
-    PrinterState, ReasonKind, Severity, Snapshot, Watch, queue_name,
+    OptionKind, PrinterState, ReasonKind, Severity, Snapshot, Watch, queue_name,
 };
 
 type Result<T> = std::result::Result<T, Box<dyn Error + Send + Sync>>;
@@ -372,6 +372,162 @@ fn cups_pk_helper_makes_the_changes_cups_refuses() -> Result<()> {
                 Err(PrintError::NotAllowed(_))
             ),
             "a missing cups-pk-helper isn't reported"
+        );
+        Ok(())
+    })
+}
+
+#[test]
+#[ignore = "needs cupsd; run scripts/check-integration.sh"]
+fn the_defaults_of_a_driverless_printer_are_set() -> Result<()> {
+    run(async {
+        let stand_in = StandIn::start(true)?;
+        let fake = FakePrinter::start("Acme Laser 9000")?;
+        let cups = stand_in.cups();
+        let name = cups
+            .add(&NewPrinter {
+                name: "Laser".to_owned(),
+                uri: fake.uri().to_owned(),
+                info: "Laser".to_owned(),
+                location: String::new(),
+            })
+            .await?;
+        let snapshot = cups.snapshot().await?;
+        let options = &snapshot.printer(&name).ok_or("gone")?.options;
+        let paper = options.get(OptionKind::Paper).ok_or("no paper sizes")?;
+        assert_eq!(paper.choices, ["iso_a4_210x297mm", "na_letter_8.5x11in"]);
+        assert_eq!(paper.default.as_deref(), Some("iso_a4_210x297mm"));
+        for (kind, value) in [
+            (OptionKind::Paper, "na_letter_8.5x11in"),
+            (OptionKind::Paper, "iso_a4_210x297mm"),
+            (OptionKind::Sides, "two-sided-long-edge"),
+            (OptionKind::Sides, "two-sided-short-edge"),
+            (OptionKind::Sides, "one-sided"),
+            (OptionKind::Color, "monochrome"),
+            (OptionKind::Color, "color"),
+        ] {
+            cups.set_option(&name, kind, value)
+                .await
+                .map_err(|error| format!("{value}: {error}; CUPS's log:\n{}", stand_in.log()))?;
+            let snapshot = cups.snapshot().await?;
+            let printer = snapshot.printer(&name).ok_or("gone")?;
+            let offer = printer.options.get(kind).ok_or("no choices")?;
+            assert_eq!(offer.default.as_deref(), Some(value));
+            assert!(!offer.doubled, "{value} is reported twice");
+            assert!(printer.accepting);
+            assert!(!printer.shared);
+        }
+        Ok(())
+    })
+}
+
+#[test]
+#[ignore = "needs cupsd; run scripts/check-integration.sh"]
+fn a_new_default_leaves_the_rest_of_the_queue() -> Result<()> {
+    run(async {
+        let conf = SEEDED
+            .replace("Shared No", "Shared Yes")
+            .replace("Accepting Yes", "Accepting No")
+            .replace("Type 4", "Type 4\nAuthInfoRequired username,password")
+            .replace(
+                "</Printer>",
+                "Option sides two-sided-short-edge\n</Printer>",
+            );
+        let mut stand_in = StandIn::start_with_driver(true, &conf, "Seeded")?;
+        let cups = stand_in.cups();
+        let snapshot = cups.snapshot().await?;
+        let before = snapshot.printer("Seeded").ok_or("no printer")?.clone();
+        let sides = before.options.get(OptionKind::Sides).ok_or("no sides")?;
+        assert!(sides.doubled, "{sides:?}");
+        // The driver's counts, as in print dialogs.
+        assert_eq!(sides.default.as_deref(), Some("one-sided"));
+        cups.set_option("Seeded", OptionKind::Sides, "two-sided-long-edge")
+            .await
+            .map_err(|error| format!("{error}; CUPS's log:\n{}", stand_in.log()))?;
+        // At once, and after CUPS wrote its files and read them again.
+        for restarted in [false, true] {
+            if restarted {
+                stand_in.restart()?;
+            }
+            let snapshot = cups.snapshot().await?;
+            let after = snapshot.printer("Seeded").ok_or("gone")?;
+            let sides = after.options.get(OptionKind::Sides).ok_or("no sides")?;
+            assert_eq!(sides.default.as_deref(), Some("two-sided-long-edge"));
+            assert!(!sides.doubled, "the queue's earlier default stays");
+            assert!(after.paused(), "{:?}", after.reasons);
+            assert_eq!(after.info, before.info);
+            assert_eq!(after.location, before.location);
+            assert_eq!(after.device_uri, before.device_uri);
+            assert_eq!((after.accepting, after.shared), (false, true));
+            assert_eq!(after.markers, before.markers);
+        }
+        let conf = stand_in.printers_conf();
+        assert!(
+            conf.contains("AuthInfoRequired username,password"),
+            "{conf}"
+        );
+        assert!(!conf.contains("Option sides"), "{conf}");
+        Ok(())
+    })
+}
+
+#[test]
+#[ignore = "needs cupsd; run scripts/check-integration.sh"]
+fn a_printing_printer_keeps_its_defaults() -> Result<()> {
+    run(async {
+        let conf = SEEDED
+            .replace("State Stopped", "State Idle")
+            .replace("Reason paused\n", "");
+        let stand_in = StandIn::start_with_driver(true, &conf, "Seeded")?;
+        let cups = stand_in.cups();
+        // Nothing listens at its address: CUPS keeps trying to print the page.
+        cups.print_test_page("Seeded").await?;
+        until(&cups, |s| {
+            s.printer("Seeded")
+                .is_some_and(|printer| printer.state == PrinterState::Processing)
+        })
+        .await?;
+        let error = cups
+            .set_option("Seeded", OptionKind::Sides, "two-sided-long-edge")
+            .await
+            .err()
+            .ok_or("changed while it prints")?;
+        assert!(error.to_string().contains("is printing"), "{error}");
+        Ok(())
+    })
+}
+
+#[test]
+#[ignore = "needs cupsd, dbus-daemon and python-dbusmock; run scripts/check-integration.sh"]
+fn cups_pk_helper_is_asked_for_a_new_default_and_checked() -> Result<()> {
+    run(async {
+        let stand_in = StandIn::start_with_driver(false, SEEDED, "Seeded")?;
+        let services = Services::start(true, false).await?;
+        let cups = stand_in.cups().with_admin_bus(services.bus());
+        // The stand-in says that it worked and does nothing, as the real one does when it can't
+        // change the driver file.
+        let error = cups
+            .set_option("Seeded", OptionKind::Sides, "two-sided-long-edge")
+            .await
+            .err()
+            .ok_or("a change that wasn't made is reported as made")?;
+        assert!(error.to_string().contains("kept the earlier"), "{error}");
+        let calls = services.pk_helper_calls("PrinterAddOption").await?;
+        assert_eq!(calls.len(), 1);
+        assert_eq!(stand_in::string(&calls[0][0]).as_deref(), Some("Seeded"));
+        assert_eq!(stand_in::string(&calls[0][1]).as_deref(), Some("Duplex"));
+        let values = format!("{:?}", calls[0][2]);
+        assert!(values.contains("DuplexNoTumble"), "{values}");
+
+        let denied = Services::start(true, true).await?;
+        let cups = stand_in.cups().with_admin_bus(denied.bus());
+        assert!(
+            matches!(
+                cups.set_option("Seeded", OptionKind::Paper, "na_letter_8.5x11in")
+                    .await,
+                Err(PrintError::Denied(_))
+            ),
+            "polkit's refusal isn't reported"
         );
         Ok(())
     })

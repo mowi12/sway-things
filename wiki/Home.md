@@ -23,7 +23,8 @@ This wiki is for developers, human and AI. The user-facing overview is the [READ
 | ↳ [Conflict Detection](Conflict-Detection.md) | which lines of the user's config compete with a setting, and which one sway follows |
 | ↳ [Outputs](Outputs.md) | Displays, kanshi profiles, workspace placement, mirroring |
 | ↳ [Backends](Backends.md) | The services and tools besides sway, the planned backend trait |
-| ↳↳ [Services](Backends-Services.md) | BlueZ, NetworkManager, the sound server, CUPS, SANE, timedated and localed, power |
+| ↳↳ [Services](Backends-Services.md) | BlueZ, NetworkManager, the sound server, SANE, timedated and localed, power |
+| ↳↳ [Printers](Backends-Printers.md) | CUPS, cups-pk-helper and Avahi |
 | ↳↳ [Session tools](Backends-Session-Tools.md) | Screenshots, clipboard and recording, idle and lock, brightness and night light, notifications |
 | ↳↳ [Bar](Backends-Bar.md) | waybar and swaybar |
 | ↳↳ [Desktop integration](Backends-Desktop-Integration.md) | GSettings, wallpaper collections, apps and autostart, environment, portals |

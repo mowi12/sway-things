@@ -1,0 +1,56 @@
+*PPD-Adobe: "4.3"
+*% SPDX-FileCopyrightText: 2026 Sway Things contributors
+*% SPDX-License-Identifier: GPL-3.0-or-later
+*% What CUPS writes for a driverless printer, shortened.
+*FormatVersion: "4.3"
+*LanguageVersion: English
+*LanguageEncoding: ISOLatin1
+*Manufacturer: "Acme"
+*ModelName: "Acme Laser 9000, IPP Everywhere"
+*ColorDevice: True
+*cupsVersion: 2.4
+*cupsFilter2: "image/pwg-raster image/pwg-raster 100 -"
+*OpenUI *PageSize: PickOne
+*OrderDependency: 10 AnySetup *PageSize
+*DefaultPageSize: A4
+*PageSize A4: "<</PageSize[595.27559055 841.88976378]>>setpagedevice"
+*PageSize A4.Borderless: "<</PageSize[595.27559055 841.88976378]>>setpagedevice"
+*PageSize Letter: "<</PageSize[612 792]>>setpagedevice"
+*CloseUI: *PageSize
+*OpenUI *PageRegion: PickOne
+*OrderDependency: 10 AnySetup *PageRegion
+*DefaultPageRegion: A4
+*PageRegion A4: "<</PageSize[595.27559055 841.88976378]>>setpagedevice"
+*PageRegion A4.Borderless: "<</PageSize[595.27559055 841.88976378]>>setpagedevice"
+*PageRegion Letter: "<</PageSize[612 792]>>setpagedevice"
+*CloseUI: *PageRegion
+*DefaultImageableArea: A4
+*DefaultPaperDimension: A4
+*ImageableArea A4: "12 12 583.27559055 829.88976378"
+*PaperDimension A4: "595.27559055 841.88976378"
+*ImageableArea A4.Borderless: "0 0 595.27559055 841.88976378"
+*PaperDimension A4.Borderless: "595.27559055 841.88976378"
+*ImageableArea Letter: "12 12 600 780"
+*PaperDimension Letter: "612 792"
+*% ColorModel from pwg-raster-document-type-supported
+*OpenUI *ColorModel: PickOne
+*OrderDependency: 10 AnySetup *ColorModel
+*en.Translation ColorModel/Color Mode: ""
+*ColorModel Gray: "<</cupsColorSpace 18/cupsBitsPerColor 8/cupsColorOrder 0/cupsCompression 0>>setpagedevice"
+*en.ColorModel Gray/Grayscale: ""
+*ColorModel RGB: "<</cupsColorSpace 19/cupsBitsPerColor 8/cupsColorOrder 0/cupsCompression 0>>setpagedevice"
+*en.ColorModel RGB/Color: ""
+*DefaultColorModel: RGB
+*CloseUI: *ColorModel
+*OpenUI *Duplex: PickOne
+*OrderDependency: 10 AnySetup *Duplex
+*en.Translation Duplex/2-Sided Printing: ""
+*DefaultDuplex: None
+*Duplex None: "<</Duplex false>>setpagedevice"
+*en.Duplex None/Off (1-Sided): ""
+*Duplex DuplexNoTumble: "<</Duplex true/Tumble false>>setpagedevice"
+*en.Duplex DuplexNoTumble/Long-Edge (Portrait): ""
+*Duplex DuplexTumble: "<</Duplex true/Tumble true>>setpagedevice"
+*en.Duplex DuplexTumble/Short-Edge (Landscape): ""
+*CloseUI: *Duplex
+*DefaultResolution: 600dpi

@@ -96,7 +96,9 @@ pub use page_view::PageView;
 pub use pages::build_page;
 pub use place::Place;
 pub use power::{LockScreenPage, PowerBatteryPage};
-pub use printers::{PrintersPage, ScanDialog, ScanService, Service as PrintService};
+pub use printers::{
+    DetailsDialog as PrinterDetails, PrintersPage, ScanDialog, ScanService, Service as PrintService,
+};
 pub use region::RegionTimePage;
 pub use services::{
     Endpoints, OPEN_LINK, RELOAD_SWAY, SHOW_BINDING, SHOW_GENERATED, SHOW_INSTRUCTIONS, Services,

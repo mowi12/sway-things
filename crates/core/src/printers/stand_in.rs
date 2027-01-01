@@ -98,6 +98,10 @@ Schedule-Job-After Cancel-Jobs CUPS-Accept-Jobs CUPS-Reject-Jobs>
 </Policy>
 ";
 
+/// A driver file like the one CUPS makes for a driverless printer: A4, which is the default, also
+/// without borders, and Letter; two-sided printing, off; color and grayscale.
+pub const DRIVER: &str = include_str!("fixtures/everywhere.ppd");
+
 /// A private `cupsd`. Stops when dropped.
 #[derive(Debug)]
 pub struct StandIn {
@@ -138,11 +142,26 @@ impl StandIn {
         printers_conf: &str,
         cupsd_conf: &str,
     ) -> Result<Self, Error> {
-        let cupsd = super::CUPSD
-            .iter()
-            .map(Path::new)
-            .find(|path| path.exists())
-            .ok_or("cupsd isn't installed")?;
+        Self::launch(admin, printers_conf, cupsd_conf, None)
+    }
+
+    /// Starts a CUPS as [`start_with`](Self::start_with), with [`DRIVER`] as the driver file of
+    /// its printer `name`.
+    ///
+    /// # Errors
+    ///
+    /// As [`start`](Self::start).
+    pub fn start_with_driver(admin: bool, printers_conf: &str, name: &str) -> Result<Self, Error> {
+        Self::launch(admin, printers_conf, "", Some(name))
+    }
+
+    fn launch(
+        admin: bool,
+        printers_conf: &str,
+        cupsd_conf: &str,
+        driver_of: Option<&str>,
+    ) -> Result<Self, Error> {
+        let cupsd = installed()?;
         let server_bin = SERVER_BIN
             .iter()
             .map(Path::new)
@@ -176,33 +195,52 @@ impl StandIn {
         if !printers_conf.is_empty() {
             std::fs::write(root.join("printers.conf"), printers_conf)?;
         }
-        let child = Command::new(cupsd)
-            .arg("-f")
-            .arg("-c")
-            .arg(root.join("cupsd.conf"))
-            .arg("-s")
-            .arg(root.join("cups-files.conf"))
-            .env_remove("CUPS_SERVER")
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .spawn()
-            .map_err(|error| format!("can't start cupsd: {error}"))?;
+        if let Some(name) = driver_of {
+            std::fs::create_dir_all(root.join("ppd"))?;
+            std::fs::write(root.join("ppd").join(format!("{name}.ppd")), DRIVER)?;
+        }
         let mut stand_in = Self {
-            cupsd: child,
+            cupsd: run(cupsd, root)?,
             socket,
             dir,
         };
+        stand_in.wait_until_up()?;
+        Ok(stand_in)
+    }
+
+    /// Waits until it listens.
+    fn wait_until_up(&mut self) -> Result<(), Error> {
         let start = Instant::now();
-        while std::os::unix::net::UnixStream::connect(&stand_in.socket).is_err() {
+        while std::os::unix::net::UnixStream::connect(&self.socket).is_err() {
             if start.elapsed() > Duration::from_secs(10)
-                || stand_in.cupsd.try_wait().ok().flatten().is_some()
+                || self.cupsd.try_wait().ok().flatten().is_some()
             {
-                return Err(format!("cupsd didn't start; its log:\n{}", stand_in.log()).into());
+                return Err(format!("cupsd didn't start; its log:\n{}", self.log()).into());
             }
             thread::sleep(Duration::from_millis(50));
         }
-        Ok(stand_in)
+        Ok(())
+    }
+
+    /// Ends it as systemd does, with SIGTERM, so it writes what it kept in memory, and starts it
+    /// again with the same files. CUPS writes its `printers.conf` then, or some time after a
+    /// change; [`stop`](Self::stop) kills it without.
+    ///
+    /// # Errors
+    ///
+    /// If it doesn't end or doesn't come up again within ten seconds each.
+    pub fn restart(&mut self) -> Result<(), Error> {
+        let pid = rustix::process::Pid::from_child(&self.cupsd);
+        rustix::process::kill_process(pid, rustix::process::Signal::TERM)?;
+        let start = Instant::now();
+        while self.cupsd.try_wait()?.is_none() {
+            if start.elapsed() > Duration::from_secs(10) {
+                return Err(format!("cupsd didn't end; its log:\n{}", self.log()).into());
+            }
+            thread::sleep(Duration::from_millis(50));
+        }
+        self.cupsd = run(installed()?, self.dir.path())?;
+        self.wait_until_up()
     }
 
     /// Its domain socket.
@@ -220,6 +258,11 @@ impl StandIn {
         std::fs::read_to_string(self.dir.path().join("log/error_log")).unwrap_or_default()
     }
 
+    /// Its `printers.conf`, which has every change after a [`restart`](Self::restart).
+    pub fn printers_conf(&self) -> String {
+        std::fs::read_to_string(self.dir.path().join("printers.conf")).unwrap_or_default()
+    }
+
     /// Stops it, as when `cups.service` stops.
     pub fn stop(&mut self) {
         crate::child::end(&mut self.cupsd);
@@ -230,6 +273,30 @@ impl Drop for StandIn {
     fn drop(&mut self) {
         self.stop();
     }
+}
+
+/// The distribution's `cupsd`.
+fn installed() -> Result<&'static Path, Error> {
+    let paths = super::CUPSD.iter().map(Path::new);
+    let cupsd = paths.into_iter().find(|path| path.exists());
+    Ok(cupsd.ok_or("cupsd isn't installed")?)
+}
+
+/// Starts `cupsd` with the configuration in `root`.
+fn run(cupsd: &Path, root: &Path) -> Result<Child, Error> {
+    let child = Command::new(cupsd)
+        .arg("-f")
+        .arg("-c")
+        .arg(root.join("cupsd.conf"))
+        .arg("-s")
+        .arg(root.join("cups-files.conf"))
+        .env_remove("CUPS_SERVER")
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .map_err(|error| format!("can't start cupsd: {error}"))?;
+    Ok(child)
 }
 
 /// Fills `bin`, the stand-in's `ServerBin`, from the distribution's `server_bin`. The backends
@@ -521,7 +588,10 @@ fn serve(stream: TcpStream, attributes: &[(&'static str, Vec<IppValue>)], jobs: 
 }
 
 /// Reads one HTTP request and returns its body; `None` once the connection ends.
-fn read_request(reader: &mut BufReader<TcpStream>, writer: &mut TcpStream) -> Option<Vec<u8>> {
+pub(super) fn read_request(
+    reader: &mut BufReader<TcpStream>,
+    writer: &mut TcpStream,
+) -> Option<Vec<u8>> {
     let mut headers = HashMap::new();
     let mut line = String::new();
     // The request line.
@@ -629,7 +699,7 @@ ret = (args[0], args[1], args[2], args[3], args[4], 'printer.local', args[5], ''
 ";
 
 /// What cups-pk-helper's methods do in the stand-in: nothing, or refuse as polkit does.
-const PK_HELPER_METHODS: [(&str, &str); 9] = [
+const PK_HELPER_METHODS: [(&str, &str); 12] = [
     ("PrinterAdd", "sssss"),
     ("PrinterDelete", "s"),
     ("PrinterSetDefault", "s"),
@@ -638,6 +708,9 @@ const PK_HELPER_METHODS: [(&str, &str); 9] = [
     ("PrinterSetInfo", "ss"),
     ("PrinterSetLocation", "ss"),
     ("PrinterSetShared", "sb"),
+    ("PrinterAddOption", "ssas"),
+    ("PrinterAddOptionDefault", "ssas"),
+    ("PrinterDeleteOptionDefault", "ss"),
     ("JobCancelPurge", "ib"),
 ];
 

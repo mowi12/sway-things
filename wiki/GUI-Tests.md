@@ -253,12 +253,13 @@ measurement's lines.
 - Printers & Scanners: the lines of the printers (state with the jobs, the default's badge, the ink as a tooltip,
   _Resume_ where it belongs); the details with the job, the supplies and the right buttons; _Cancel_, _Resume_, _Pause_,
   _Print Test Page_ and _Set as Default_ in the details reach CUPS, and a description changed there is saved when they
-  close; the details close by _Close_, Escape and the close request. The scanners against scanimage with SANE's test
-  backend and Avahi's stand-in: the two test devices and a driverless scanner SANE doesn't list, with the sane-airscan
-  hint; none found; scanimage missing, with Debian's package. The scan dialog against the test backend: the options it
-  offers, a preview, a scan into PNG, a feeder into a PDF of ten pages plus one from the glass, a cancel mid-scan, a
-  scanner that is gone, and the files written (only the one picked). Screenshots of the page, the details, _Add
-  Printer…_ and the scan dialog, light and dark.
+  close; the default options show what the driver has, one is saved, one CUPS refuses goes back with the reason below
+  its row, and all are locked while the printer prints; the details close by _Close_, Escape and the close request. The
+  scanners against scanimage with SANE's test backend and Avahi's stand-in: the two test devices and a driverless
+  scanner SANE doesn't list, with the sane-airscan hint; none found; scanimage missing, with Debian's package. The scan
+  dialog against the test backend: the options it offers, a preview, a scan into PNG, a feeder into a PDF of ten pages
+  plus one from the glass, a cancel mid-scan, a scanner that is gone, and the files written (only the one picked).
+  Screenshots of the page, the details, _Add Printer…_ and the scan dialog, light and dark.
 
 The window works on settings files in a temporary directory and a sway config in memory, without a session or in the
 session of the stand-in for sway (the safety net, the devices, the reload). It never saves by itself, and the files of a
