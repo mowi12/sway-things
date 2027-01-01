@@ -17,8 +17,7 @@ use std::path::Path;
 use std::sync::OnceLock;
 use std::time::Duration;
 
-use futures_lite::FutureExt;
-
+use crate::child::output_within;
 use crate::i18n::{Iso, Text, tr_iso};
 use crate::msg;
 use crate::registry::region::is_utf8;
@@ -125,28 +124,18 @@ pub async fn installed() -> Vec<String> {
 /// Runs `locale <args>`, with `locale` as the only locale of its environment if given, and gives
 /// its output; `None` if it failed, didn't answer in time, or `locale` doesn't exist there.
 async fn run_locale(args: &[&str], locale: Option<&str>) -> Option<String> {
-    let run = async {
-        let mut command = async_process::Command::new("locale");
-        command
-            .args(args)
-            .stdin(async_process::Stdio::null())
-            .env_remove("LANGUAGE");
-        if let Some(locale) = locale {
-            command.env("LC_ALL", locale);
-        }
-        let output = command.output().await.ok()?;
-        // glibc's `locale` warns ("Cannot set LC_ALL to default locale") and goes on with the C
-        // locale when the locale isn't installed.
-        if !output.status.success() || (locale.is_some() && !output.stderr.is_empty()) {
-            return None;
-        }
-        Some(String::from_utf8_lossy(&output.stdout).into_owned())
-    };
-    let timeout = async {
-        async_io::Timer::after(TIMEOUT).await;
-        None
-    };
-    run.or(timeout).await
+    let mut command = async_process::Command::new("locale");
+    command.args(args).env_remove("LANGUAGE");
+    if let Some(locale) = locale {
+        command.env("LC_ALL", locale);
+    }
+    let output = output_within(&mut command, TIMEOUT).await.ok()?;
+    // glibc's `locale` warns ("Cannot set LC_ALL to default locale") and goes on with the C
+    // locale when the locale isn't installed.
+    if !output.status.success() || (locale.is_some() && !output.stderr.is_empty()) {
+        return None;
+    }
+    Some(String::from_utf8_lossy(&output.stdout).into_owned())
 }
 
 /// The keywords of `locale -k` (`d_fmt="%d.%m.%Y"`, `grouping=3;3`) by name, strings without

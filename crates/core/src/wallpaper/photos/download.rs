@@ -105,6 +105,8 @@ pub fn download(index: &Index, photo: &Photo, folder: &Path, curl: &Path) -> Res
     let temporary = folder.join(format!(".{}.part", photo.file_name()));
     let output = Command::new(curl)
         .args([
+            // First: nothing of the user's `~/.curlrc` applies.
+            "--disable",
             "--fail",
             "--silent",
             "--show-error",

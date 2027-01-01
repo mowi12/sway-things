@@ -443,8 +443,9 @@ fn export_settings(from: &gtk::Button, model: &Model) {
                 let path = path.clone();
                 gio::spawn_blocking(move || {
                     // The local time zone may be read from disk.
-                    let text = state.export(&local_time(SystemTime::now()));
-                    std::fs::write(&path, text).map_err(|error| error.to_string())
+                    let exported = local_time(SystemTime::now());
+                    let written = state.export_to(&path, &exported);
+                    written.map_err(|error| error.to_string())
                 })
                 .await
                 .unwrap_or_else(|_| Err("the write stopped".to_owned()))

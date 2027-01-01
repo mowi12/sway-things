@@ -81,23 +81,33 @@ position = "1920,0"
   shared file.
 - **Hand edits allowed:** a file watcher reports when either file may have changed, and the state reloads the files
   whose content differs from what it last loaded or wrote. So its own saves cause no reload. A reload returns the
-  settings whose value in effect changed, for the GUI and the generators. The file on disk wins: a change to that file
-  that wasn't saved yet is dropped and is among the changed settings. Whatever doesn't fit the registry is reported with
-  file and key, never silently dropped, and the rest still loads: unknown keys, values of the wrong type or out of
-  range, entries of `device` that aren't device identifiers, of `display` that can't name an output, of `collection`
-  that aren't collection names, of `workspace` that can't name a workspace or of `app_rule` that can't name an app, and
-  settings in such a table that can't be set for it. A list whose own check refuses some items keeps the others
-  (`Setting::fitting_items`), so one refused environment variable doesn't take the rest with it. The lines stay in the
-  file. A save only changes the lines of the settings that changed; comments, order, formatting and unknown keys
-  survive.
+  settings whose value in effect changed, for the GUI and the generators. The file on disk wins: where it has another
+  value than before, a change of that setting that wasn't saved yet is dropped and is among the changed settings; the
+  other unsaved changes stay. Whatever doesn't fit the registry is reported with file and key, never silently dropped,
+  and the rest still loads: unknown keys, values of the wrong type or out of range, entries of `device` that aren't
+  device identifiers, of `display` that can't name an output, of `collection` that aren't collection names, of
+  `workspace` that can't name a workspace or of `app_rule` that can't name an app, and settings in such a table that
+  can't be set for it. A list whose own check refuses some items keeps the others (`Setting::fitting_items`), so one
+  refused environment variable doesn't take the rest with it. The lines stay in the file. A save only changes the lines
+  of the settings that changed; comments, order, formatting and unknown keys survive.
 - **Schema version:** a top-level `version = 1` key, for migrations. A file without it loads as version 1, and the first
   save adds the line. A file with another version, a syntax error or one that can't be read is reported and left alone:
   nothing in it is in effect, and it is never written. The other file keeps working.
 - **Saving needs the include line:** `State::save` takes the write permission that only an active
   [include status](Reading-Sway.md#include-detection) hands out. Loading, changing values in memory and reading need
   none.
+- **Several writers:** the app, a command and the hooks may save at the same time, and the user edits files by hand. A
+  save (`shared`) takes the lock of the directory, reads the file again, and puts only its own changes on top of what is
+  there now, so none undoes what another one wrote; for a setting both changed, the last save counts. That holds for the
+  settings, for `displays.toml` (per combination) and for `bar.jsonc` (per module and option); the pictures a collection
+  showed before are changed under the lock too. `Applier::persist` holds the lock of the state directory from reading
+  the settings to the last generated file (`State::start_saving`), and sends to the session what others changed. Each
+  generated file is recorded in the manifest as soon as it is in place. The lock is `flock` on the directory itself, so
+  no lock file lies next to the user's files; a save waits for it at most ten seconds. A file that can't be read as
+  settings any more, such as one half edited, is never written over.
 - **Atomic saves:** a changed file is written to a temporary file next to it and renamed over it (`atomic`). If the file
-  is a symbolic link (into a dotfiles repository), the link stays and its target is replaced. The temporary name carries
+  is a symbolic link (into a dotfiles repository), the link stays and its target is replaced, or created if it isn't
+  there yet. The permissions of a replaced file stay, and `history/` is only for the user. The temporary name carries
   the process id; a file of that name left by a crashed process is removed first, so it never blocks a save. Every write
   is synced to the disk (`fsync`) with its directory, so a power loss leaves the old or the new file. Loading is
   synchronous (`std::fs`): two small files, well under a millisecond even while the disk is busy. Saving is not: `fsync`

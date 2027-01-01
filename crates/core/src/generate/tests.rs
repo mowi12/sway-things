@@ -1015,3 +1015,37 @@ fn what_sway_says_without_naming_a_line_is_an_error_only_if_it_fails() {
         }]
     );
 }
+
+/// Tries to save while a file is validated, as another process might.
+struct OtherProcess<'a> {
+    manifest: &'a Path,
+    waited: std::cell::Cell<bool>,
+}
+
+impl Validate for OtherProcess<'_> {
+    fn validate(&self, _staged: &Path) -> impl Future<Output = io::Result<Vec<ConfigError>>> {
+        let lock = fs::File::open(self.manifest.parent().unwrap()).unwrap();
+        let busy = matches!(lock.try_lock(), Err(fs::TryLockError::WouldBlock));
+        self.waited.set(busy);
+        std::future::ready(Ok(Vec::new()))
+    }
+}
+
+#[test]
+fn no_other_process_saves_while_files_are_written() {
+    let written = Written::new();
+    let other = OtherProcess {
+        manifest: written.locations.manifest(),
+        waited: std::cell::Cell::new(false),
+    };
+    let access = WriteAccess::for_tests();
+    block_on(write(
+        &written.files,
+        &written.locations,
+        &other,
+        &[],
+        &access,
+    ))
+    .unwrap();
+    assert!(other.waited.get());
+}

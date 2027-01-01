@@ -14,6 +14,7 @@ use std::path::{Path, PathBuf};
 
 use architecture::baseline::{self, Entry};
 use architecture::blocking::Analysis;
+use architecture::doors;
 use architecture::gallery;
 use architecture::graph::Graph;
 use architecture::own;
@@ -263,6 +264,7 @@ fn the_rules_match_the_baseline() {
     violations.extend(rules::stand_ins(&graph));
     violations.extend(rules::hand_built(&graph));
     violations.extend(rules::gtk_controls(&graph));
+    violations.extend(doors::bypassed(&graph, doors::ALL));
     let sheets = workspace::stylesheets(&root()).unwrap();
     violations.extend(rules::durations(&graph, &sheets));
     let analysis = Analysis::build_with(&graph, &rules::not_blocking(), &rules::blocking_reads());

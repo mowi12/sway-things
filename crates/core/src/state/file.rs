@@ -3,7 +3,7 @@
 
 //! One settings file: its TOML document and the values in it that fit the registry.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use toml_edit::{Array, DocumentMut, Item, Table, TableLike};
 
@@ -282,6 +282,37 @@ impl SettingsFile {
     /// The text to write.
     pub(super) fn text(&self) -> Option<String> {
         self.document.as_ref().map(ToString::to_string)
+    }
+
+    /// The settings, with their device, whose value differs from the one in `other`.
+    pub(super) fn differences(
+        &self,
+        other: &Self,
+        registry: &'static Registry,
+    ) -> Vec<(&'static Setting, Option<String>)> {
+        let differ = |mine: Option<&Values>, theirs: Option<&Values>| {
+            let keys = mine.into_iter().chain(theirs).flat_map(BTreeMap::keys);
+            let keys: BTreeSet<&'static str> = keys.copied().collect();
+            keys.into_iter()
+                .filter(|key| {
+                    mine.and_then(|values| values.get(key))
+                        != theirs.and_then(|values| values.get(key))
+                })
+                .filter_map(|key| registry.get(key))
+                .collect::<Vec<_>>()
+        };
+        let devices: BTreeSet<&String> = self.devices.keys().chain(other.devices.keys()).collect();
+        let session = differ(Some(&self.values), Some(&other.values));
+        let mut found: Vec<_> = session.into_iter().map(|setting| (setting, None)).collect();
+        for device in devices {
+            let settings = differ(self.devices.get(device), other.devices.get(device));
+            found.extend(
+                settings
+                    .into_iter()
+                    .map(|setting| (setting, Some(device.clone()))),
+            );
+        }
+        found
     }
 
     /// Stores a checked value. An invalid value that was at this place is replaced, so its

@@ -38,6 +38,9 @@ window on a display.
   changes that wait for a reload or a re-login and the reload of sway, letting the user's config win, the safety net:
   keep, revert, one change at a time, no session, the lockout cases, for a change and for a reset, an app's opacity set
   again winning for its new windows)
+- Random sequences of changes, imports, saves that fail, reverts and saves of another process: the file has what the
+  user was told (property test `settings_stay_as_told`)
+- Programs that fail, hang or leave a process behind (`fake_program`)
 - Command builders and escaping (property tests against a port of sway's parser)
 - The GTK and icon themes in sample directories (the stylesheet a GTK theme needs, the built-in ones, icon directories,
   hicolor, unreadable files)
@@ -266,6 +269,11 @@ The rules, in `crates/architecture/src/rules.rs`:
   with what it is. A module does when it defines a widget, draws one (`gtk::DrawingArea`), lets something be dragged
   (`gtk::DragSource`, `gtk::DropTarget`, `gtk::GestureDrag`) or has buttons that move something up and down. A new one
   fails until it is a component in the gallery or is listed there. What is only put together from components isn't seen.
+- **R13, doors** (`R13-doors`): some things only one module does, because it does them right for the whole app. `ALL` in
+  `doors.rs` names the calls, the module and what to use instead. D-Bus services are called only through `core::dbus`,
+  so every call says how long it waits. Programs that outlive the app start only through `core::session::detached`,
+  which looks whether they run. No module starts a shell. Files are written through `core::atomic`, except by the
+  modules listed there.
 
 **Ignored tests.** A test file under `crates/*/tests/` with an `#[ignore]` test must be named in a test array of
 `scripts/check-integration.sh`, which runs the ignored tests in the containers

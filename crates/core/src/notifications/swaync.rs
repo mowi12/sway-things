@@ -379,11 +379,9 @@ impl Gtk {
     ///
     /// Waits for `swaync --version`.
     fn ask() -> Self {
-        std::process::Command::new("swaync")
-            .arg("--version")
-            .stdin(std::process::Stdio::null())
-            .stderr(std::process::Stdio::null())
-            .output()
+        let mut swaync = std::process::Command::new("swaync");
+        swaync.arg("--version");
+        crate::child::output_within_blocking(swaync, crate::child::SHORT)
             .ok()
             .and_then(|output| String::from_utf8(output.stdout).ok())
             .and_then(|text| text.split_whitespace().nth(1).map(Self::of_version))

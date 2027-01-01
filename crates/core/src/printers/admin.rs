@@ -7,8 +7,6 @@
 
 use std::path::Path;
 
-use zbus::proxy::MethodFlags;
-
 use super::{Authorization, Error};
 use crate::i18n::Text;
 use crate::msg;
@@ -58,16 +56,12 @@ where
         .await
         .ok_or_else(not_allowed)?
         .map_err(|_| not_allowed())?;
-    let proxy = zbus::Proxy::new(&connection, SERVICE, PATH, SERVICE)
-        .await
-        .map_err(|_| not_allowed())?;
-    let reply: Result<Option<String>, zbus::Error> = proxy
-        .call_with_flags(method, MethodFlags::ALLOW_INTERACTIVE_AUTH, args)
-        .await;
+    let target = (SERVICE, PATH, SERVICE);
+    let reply: Result<String, zbus::Error> =
+        crate::dbus::call_asking(&connection, target, method, args).await;
     match reply {
-        Ok(None) => Ok(()),
-        Ok(Some(error)) if error.is_empty() => Ok(()),
-        Ok(Some(error)) => Err(Error::Failed(Text::data(super::clean(&error)))),
+        Ok(error) if error.is_empty() => Ok(()),
+        Ok(error) => Err(Error::Failed(Text::data(super::clean(&error)))),
         Err(error) => {
             let Some((name, message)) = crate::dbus::answered(&error) else {
                 return Err(Error::Failed(

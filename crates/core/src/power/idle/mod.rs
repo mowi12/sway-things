@@ -28,7 +28,6 @@ mod locking;
 pub mod stand_in;
 
 use std::path::PathBuf;
-use std::process::{Command, Stdio};
 use std::time::Duration;
 
 use sha2::{Digest, Sha256};
@@ -45,6 +44,7 @@ pub use crate::registry::idle::{
     SUSPEND_AC, SUSPEND_AC_AFTER, SUSPEND_BATTERY, SUSPEND_BATTERY_AFTER, SUSPEND_MINUTES,
 };
 use crate::registry::{Registry, Value};
+use crate::session::detached::{Detached, StartError};
 use crate::session::note::Note;
 use crate::session::process;
 use crate::session::{Lock, LockError as SessionLockError};
@@ -413,13 +413,6 @@ pub fn sync(state: &State, external: bool) -> Result<Synced, SyncError> {
     sync_with(|| settings, external)
 }
 
-/// The log of swayidle's standard error, for the reason it ended.
-fn log_path() -> Option<PathBuf> {
-    std::env::var_os("XDG_RUNTIME_DIR")
-        .filter(|dir| !dir.is_empty())
-        .map(|dir| PathBuf::from(dir).join("sway-things-idle.log"))
-}
-
 /// Has exactly the swayidle run that the settings ask for: none while the switch is off, while
 /// the user's config starts one (`external`) or one of the user's own runs, without swayidle or
 /// while nothing is set to happen; else one with the arguments of [`plan`]. Ends the others Sway
@@ -490,53 +483,24 @@ pub fn sync_with(settings: impl FnOnce() -> Settings, external: bool) -> Result<
     Ok(synced)
 }
 
-/// Starts swayidle with `plan` detached, marked with `fingerprint`, and checks a moment later
-/// that it still runs: a swayidle built without logind ends at once when asked for
-/// `before-sleep` or `lock`, and says so.
+/// Starts swayidle with `plan` detached, marked with `fingerprint`: a swayidle built without
+/// logind ends at once when asked for `before-sleep` or `lock`, and says so.
 ///
 /// # Blocking
 ///
-/// Waits for `setsid` to start swayidle, and half a second after.
+/// Waits a moment, to see that it stays.
 fn start(plan: &Plan, fingerprint: &str) -> Result<(), Problem> {
     let path = find(SWAYIDLE).ok_or(Problem::NoSwayidle)?;
-    let log = log_path();
-    let stderr = log
-        .as_ref()
-        .and_then(|log| std::fs::File::create(log).ok())
-        .map_or_else(Stdio::null, Stdio::from);
-    let started = Command::new("setsid")
-        .arg("-f")
-        .arg(path)
+    Detached::new(path)
         .args(&plan.args)
-        .env(MARKER, fingerprint)
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(stderr)
-        .status()
-        .is_ok_and(|status| status.success());
-    if !started {
-        return Err(Problem::Ended(String::new()));
-    }
-    std::thread::sleep(Duration::from_millis(500));
-    if running() {
-        return Ok(());
-    }
-    Err(Problem::Ended(
-        log.map(|log| last_line(&log)).unwrap_or_default(),
-    ))
-}
-
-/// The last line of the file `path` that isn't empty, or nothing.
-fn last_line(path: &std::path::Path) -> String {
-    std::fs::read_to_string(path)
-        .ok()
-        .and_then(|text| {
-            text.lines()
-                .map(str::trim)
-                .rfind(|line| !line.is_empty())
-                .map(ToOwned::to_owned)
+        .marked(MARKER, fingerprint)
+        .logged("sway-things-idle.log")
+        .start_apart()
+        .map(drop)
+        .map_err(|error| match error {
+            StartError::NoSetsid => Problem::Ended(String::new()),
+            StartError::Ended(said) => Problem::Ended(said),
         })
-        .unwrap_or_default()
 }
 
 #[cfg(test)]

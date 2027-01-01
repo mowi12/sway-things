@@ -7,7 +7,7 @@
 
 mod snapshot;
 
-use crate::dbus::Endpoint;
+use crate::dbus::{self, Endpoint};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
@@ -103,8 +103,7 @@ impl NetworkManager {
     ///
     /// [`Error::Unavailable`] without a system bus.
     pub async fn connect() -> Result<Self, Error> {
-        let builder = zbus::connection::Builder::system();
-        Self::build(builder).await
+        Self::at(&Endpoint::System).await
     }
 
     /// Connects to NetworkManager at `endpoint`: [`NetworkManager::connect`] on the system bus,
@@ -114,14 +113,9 @@ impl NetworkManager {
     ///
     /// [`Error::Unavailable`] without a bus there or with [`Endpoint::Off`].
     pub async fn at(endpoint: &Endpoint) -> Result<Self, Error> {
-        match endpoint {
-            Endpoint::System => Self::connect().await,
-            Endpoint::Session => {
-                let builder = zbus::connection::Builder::session();
-                Self::build(builder).await
-            }
-            Endpoint::Address(address) => Self::connect_to(address).await,
-            Endpoint::Off => Err(Error::Unavailable(msg!("no bus").into())),
+        match endpoint.builder() {
+            Some(builder) => Self::build(builder).await,
+            None => Err(Error::Unavailable(msg!("no bus").into())),
         }
     }
 
@@ -132,8 +126,7 @@ impl NetworkManager {
     ///
     /// [`Error::Unavailable`] if there is no bus at `address`.
     pub async fn connect_to(address: &str) -> Result<Self, Error> {
-        let builder = zbus::connection::Builder::address(address);
-        Self::build(builder).await
+        Self::at(&Endpoint::Address(address.to_owned())).await
     }
 
     /// Connects with the agent served from the start: an object added to a connection that is
@@ -168,18 +161,7 @@ impl NetworkManager {
     /// The unique name of the program that owns NetworkManager's bus name now; `None` while it
     /// isn't running. It changes when NetworkManager restarts, which forgets our agent.
     pub async fn owner(&self) -> Option<String> {
-        let reply = self
-            .connection
-            .call_method(
-                Some("org.freedesktop.DBus"),
-                "/org/freedesktop/DBus",
-                Some("org.freedesktop.DBus"),
-                "GetNameOwner",
-                &(SERVICE,),
-            )
-            .await
-            .ok()?;
-        reply.body().deserialize::<String>().ok()
+        dbus::owner(&self.connection, SERVICE).await.ok()
     }
 
     /// NetworkManager's version (`1.52.0`), from its `Version` property; `None` while it isn't
@@ -204,17 +186,14 @@ impl NetworkManager {
     /// [`Error::Unavailable`] while NetworkManager isn't running, [`Error::Failed`] if the reply
     /// can't be read.
     pub async fn snapshot(&self) -> Result<Snapshot, Error> {
-        let reply = self
-            .connection
-            .call_method(
-                Some(SERVICE),
-                ROOT,
-                Some(OBJECT_MANAGER),
-                "GetManagedObjects",
-                &(),
-            )
-            .await
-            .map_err(failure)?;
+        let reply = dbus::call(
+            &self.connection,
+            (SERVICE, ROOT, OBJECT_MANAGER),
+            "GetManagedObjects",
+            &(),
+        )
+        .await
+        .map_err(failure)?;
         let objects: Objects = reply.body().deserialize().map_err(failure)?;
         let manager = match objects
             .iter()
@@ -402,17 +381,14 @@ impl NetworkManager {
         let interface = wireguard::interface_name(&wireguard.name, &taken);
         let uuid = gio::glib::uuid_string_random();
         let settings = wireguard_settings(wireguard, &interface, uuid.as_str());
-        let reply = self
-            .connection
-            .call_method(
-                Some(SERVICE),
-                SETTINGS_PATH,
-                Some(SETTINGS),
-                "AddConnection",
-                &(settings,),
-            )
-            .await
-            .map_err(failure)?;
+        let reply = dbus::call_patient(
+            &self.connection,
+            (SERVICE, SETTINGS_PATH, SETTINGS),
+            "AddConnection",
+            &(settings,),
+        )
+        .await
+        .map_err(failure)?;
         let path: OwnedObjectPath = reply.body().deserialize().map_err(failure)?;
         Ok(path.to_string())
     }
@@ -522,9 +498,7 @@ impl NetworkManager {
             rule = rule.path(active);
         }
         let rule = rule.build().map_err(failure)?;
-        MessageStream::for_match_rule(rule, &self.connection, None)
-            .await
-            .map_err(failure)
+        dbus::signals(&self.connection, rule).await.map_err(failure)
     }
 
     /// [`wait_connected`](Self::wait_connected) with the signals of `ended` (see
@@ -646,17 +620,14 @@ impl NetworkManager {
             ("ipv4", HashMap::from([("method", Variant::from("auto"))])),
             ("ipv6", HashMap::from([("method", Variant::from("auto"))])),
         ]);
-        let reply = self
-            .connection
-            .call_method(
-                Some(SERVICE),
-                SETTINGS_PATH,
-                Some(SETTINGS),
-                "AddConnection",
-                &(settings,),
-            )
-            .await
-            .map_err(failure)?;
+        let reply = dbus::call_patient(
+            &self.connection,
+            (SERVICE, SETTINGS_PATH, SETTINGS),
+            "AddConnection",
+            &(settings,),
+        )
+        .await
+        .map_err(failure)?;
         let path: OwnedObjectPath = reply.body().deserialize().map_err(failure)?;
         Ok(path.to_string())
     }
@@ -809,10 +780,10 @@ impl NetworkManager {
             .arg(0, SERVICE)
             .build()
             .map_err(failure)?;
-        let signals = MessageStream::for_match_rule(signals, &self.connection, None)
+        let signals = dbus::signals(&self.connection, signals)
             .await
             .map_err(failure)?;
-        let owner = MessageStream::for_match_rule(owner, &self.connection, None)
+        let owner = dbus::signals(&self.connection, owner)
             .await
             .map_err(failure)?;
         Ok(signals
@@ -832,17 +803,14 @@ impl NetworkManager {
             object_path(device)?,
             object_path(specific)?,
         );
-        let reply = self
-            .connection
-            .call_method(
-                Some(SERVICE),
-                MANAGER_PATH,
-                Some(MANAGER),
-                "ActivateConnection",
-                &args,
-            )
-            .await
-            .map_err(failure)?;
+        let reply = dbus::call_patient(
+            &self.connection,
+            (SERVICE, MANAGER_PATH, MANAGER),
+            "ActivateConnection",
+            &args,
+        )
+        .await
+        .map_err(failure)?;
         let active: OwnedObjectPath = reply.body().deserialize().map_err(failure)?;
         Ok(active.to_string())
     }
@@ -856,17 +824,14 @@ impl NetworkManager {
         specific: &str,
     ) -> Result<String, Error> {
         let args = (settings, object_path(device)?, object_path(specific)?);
-        let reply = self
-            .connection
-            .call_method(
-                Some(SERVICE),
-                MANAGER_PATH,
-                Some(MANAGER),
-                "AddAndActivateConnection",
-                &args,
-            )
-            .await
-            .map_err(failure)?;
+        let reply = dbus::call_patient(
+            &self.connection,
+            (SERVICE, MANAGER_PATH, MANAGER),
+            "AddAndActivateConnection",
+            &args,
+        )
+        .await
+        .map_err(failure)?;
         let (_, active): (OwnedObjectPath, OwnedObjectPath) =
             reply.body().deserialize().map_err(failure)?;
         Ok(active.to_string())
@@ -875,16 +840,13 @@ impl NetworkManager {
     /// The state of the active connection at `path`; `None` once it is gone.
     async fn active_state(&self, path: &str) -> Result<Option<ActiveState>, Error> {
         let path = object_path(path)?;
-        match self
-            .connection
-            .call_method(
-                Some(SERVICE),
-                path,
-                Some(PROPERTIES),
-                "Get",
-                &(ACTIVE, "State"),
-            )
-            .await
+        match dbus::call(
+            &self.connection,
+            (SERVICE, path.as_str(), PROPERTIES),
+            "Get",
+            &(ACTIVE, "State"),
+        )
+        .await
         {
             Ok(reply) => {
                 let value: OwnedVariant = reply.body().deserialize().map_err(failure)?;
@@ -919,17 +881,14 @@ impl NetworkManager {
     /// All properties of `interface` of the object at `path`.
     async fn properties(&self, path: &str, interface: &str) -> Result<Properties, Error> {
         let path = object_path(path)?;
-        let reply = self
-            .connection
-            .call_method(
-                Some(SERVICE),
-                path,
-                Some(PROPERTIES),
-                "GetAll",
-                &(interface,),
-            )
-            .await
-            .map_err(failure)?;
+        let reply = dbus::call(
+            &self.connection,
+            (SERVICE, path.as_str(), PROPERTIES),
+            "GetAll",
+            &(interface,),
+        )
+        .await
+        .map_err(failure)?;
         reply.body().deserialize().map_err(failure)
     }
 
@@ -980,17 +939,14 @@ impl NetworkManager {
     /// The secrets of `setting` in the saved connection at `path` that NetworkManager keeps.
     async fn secrets(&self, path: &str, setting: &str) -> Result<Settings, Error> {
         let path = object_path(path)?;
-        let reply = self
-            .connection
-            .call_method(
-                Some(SERVICE),
-                path,
-                Some(SETTINGS_CONNECTION),
-                "GetSecrets",
-                &(setting,),
-            )
-            .await
-            .map_err(failure)?;
+        let reply = dbus::call_patient(
+            &self.connection,
+            (SERVICE, path.as_str(), SETTINGS_CONNECTION),
+            "GetSecrets",
+            &(setting,),
+        )
+        .await
+        .map_err(failure)?;
         reply.body().deserialize().map_err(failure)
     }
 
@@ -999,16 +955,13 @@ impl NetworkManager {
     /// agents of our session (without letting them ask).
     async fn kept_secrets(&self, path: &str, setting: &str) -> Result<Settings, Error> {
         let object = object_path(path)?;
-        let reply = self
-            .connection
-            .call_method(
-                Some(SERVICE),
-                object,
-                Some(SETTINGS_CONNECTION),
-                "GetSecrets",
-                &(setting,),
-            )
-            .await;
+        let reply = dbus::call_patient(
+            &self.connection,
+            (SERVICE, object.as_str(), SETTINGS_CONNECTION),
+            "GetSecrets",
+            &(setting,),
+        )
+        .await;
         match reply {
             Ok(reply) => reply.body().deserialize().map_err(failure),
             Err(error)
@@ -1024,17 +977,14 @@ impl NetworkManager {
     /// The settings of the saved connection at `path`, without its passwords.
     async fn settings(&self, path: &str) -> Result<Settings, Error> {
         let path = object_path(path)?;
-        let reply = self
-            .connection
-            .call_method(
-                Some(SERVICE),
-                path,
-                Some(SETTINGS_CONNECTION),
-                "GetSettings",
-                &(),
-            )
-            .await
-            .map_err(failure)?;
+        let reply = dbus::call(
+            &self.connection,
+            (SERVICE, path.as_str(), SETTINGS_CONNECTION),
+            "GetSettings",
+            &(),
+        )
+        .await
+        .map_err(failure)?;
         reply.body().deserialize().map_err(failure)
     }
 
@@ -1050,11 +1000,15 @@ impl NetworkManager {
         B: Serialize + DynamicType,
     {
         let path = object_path(path)?;
-        self.connection
-            .call_method(Some(SERVICE), path, Some(interface), method, body)
-            .await
-            .map(|_| ())
-            .map_err(failure)
+        dbus::call_patient(
+            &self.connection,
+            (SERVICE, path.as_str(), interface),
+            method,
+            body,
+        )
+        .await
+        .map(|_| ())
+        .map_err(failure)
     }
 }
 

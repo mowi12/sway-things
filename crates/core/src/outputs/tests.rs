@@ -1037,6 +1037,7 @@ fn a_starting_picture_gives_the_focus_back_to_the_workspace_that_had_it() {
         &programs,
         &profiles,
         &Outputs::new(&outputs(PROJECTOR)),
+        &mut Vec::new(),
     ));
     assert_eq!(started.unwrap(), 1);
     assert_eq!(

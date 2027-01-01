@@ -95,15 +95,13 @@ pub fn is_effects() -> bool {
     else {
         return false;
     };
-    std::process::Command::new(program)
-        .arg("--help")
-        .stdin(std::process::Stdio::null())
-        .output()
-        .is_ok_and(|output| {
-            [output.stdout, output.stderr]
-                .iter()
-                .any(|text| String::from_utf8_lossy(text).contains("--effect-blur"))
-        })
+    let mut swaylock = std::process::Command::new(program);
+    swaylock.arg("--help");
+    crate::child::output_within_blocking(swaylock, crate::child::SHORT).is_ok_and(|output| {
+        [output.stdout, output.stderr]
+            .iter()
+            .any(|text| String::from_utf8_lossy(text).contains("--effect-blur"))
+    })
 }
 
 /// A display the lock screen shows on, as sway names it.

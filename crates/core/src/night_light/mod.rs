@@ -24,7 +24,6 @@ pub mod location;
 
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
 use std::time::Duration;
 
 use sha2::{Digest, Sha256};
@@ -39,6 +38,7 @@ pub use crate::registry::night_light::{
     SCHEDULE, TEMPERATURE_DAY, TEMPERATURE_NIGHT, TO, TOOL, check_time, parse_time,
 };
 use crate::registry::{Registry, Value};
+use crate::session::detached::{Detached, StartError};
 use crate::session::process;
 use crate::session::{Lock, LockError};
 use crate::state::State;
@@ -638,13 +638,6 @@ pub fn sync(state: &State, external: bool) -> Result<Synced, SyncError> {
     sync_with(|| settings, external)
 }
 
-/// The log of the tool's standard error, for the reason it ended.
-fn log_path() -> Option<PathBuf> {
-    std::env::var_os("XDG_RUNTIME_DIR")
-        .filter(|dir| !dir.is_empty())
-        .map(|dir| PathBuf::from(dir).join("sway-things-night-light.log"))
-}
-
 /// Has exactly the night light run that the settings ask for: none while it is off, while the
 /// user's config starts one (`external`) or one of the user's own runs, without a tool or while
 /// it can't run as set; else the chosen tool (or the other one, if only that is installed) as
@@ -732,47 +725,23 @@ fn wanted_plan(settings: &Settings) -> Result<Plan, Problem> {
     Ok(plan)
 }
 
-/// Starts the tool of `plan` detached, marked with `fingerprint`, and checks a moment later that
-/// it still runs.
+/// Starts the tool of `plan` detached, marked with `fingerprint`.
 ///
 /// # Blocking
 ///
-/// Waits for `setsid` to start the tool.
+/// Waits a moment, to see that it stays.
 fn start(plan: &Plan, fingerprint: &str) -> Result<(), Problem> {
     let path = plan.tool.find().ok_or(Problem::NoTool)?;
-    let log = log_path();
-    let stderr = log
-        .as_ref()
-        .and_then(|log| std::fs::File::create(log).ok())
-        .map_or_else(Stdio::null, Stdio::from);
-    let started = Command::new("setsid")
-        .arg("-f")
-        .arg(path)
+    Detached::new(path)
         .args(&plan.args)
-        .env(MARKER, fingerprint)
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(stderr)
-        .status()
-        .is_ok_and(|status| status.success());
-    let ended = |said: String| Problem::Ended(plan.tool, said);
-    if !started {
-        return Err(ended(String::new()));
-    }
-    std::thread::sleep(Duration::from_millis(500));
-    if process::marked(plan.tool.name(), MARKER).is_empty() {
-        let said = log
-            .and_then(|log| std::fs::read_to_string(log).ok())
-            .and_then(|text| {
-                text.lines()
-                    .map(str::trim)
-                    .rfind(|line| !line.is_empty())
-                    .map(ToOwned::to_owned)
-            })
-            .unwrap_or_default();
-        return Err(ended(said));
-    }
-    Ok(())
+        .marked(MARKER, fingerprint)
+        .logged("sway-things-night-light.log")
+        .start_apart()
+        .map(drop)
+        .map_err(|error| match error {
+            StartError::NoSetsid => Problem::Ended(plan.tool, String::new()),
+            StartError::Ended(said) => Problem::Ended(plan.tool, said),
+        })
 }
 
 #[cfg(test)]

@@ -19,6 +19,7 @@
 
 use std::fs;
 use std::io;
+use std::os::unix::fs::PermissionsExt as _;
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -88,7 +89,9 @@ pub(super) fn take(
     }
 
     // Written under another name first, so a snapshot is complete or not there.
+    // Only for the user, as the settings it copies may be.
     fs::create_dir_all(history)?;
+    fs::set_permissions(history, fs::Permissions::from_mode(0o700))?;
     let temporary = history.join(format!(".{}.tmp", std::process::id()));
     if temporary.exists() {
         fs::remove_dir_all(&temporary)?;

@@ -49,6 +49,7 @@ use crate::command::output::{Mode, Transform, parse_position};
 use crate::i18n::Text;
 use crate::msg;
 use crate::registry::Value;
+use crate::shared::FileLock;
 use crate::state::State;
 use crate::sway_outputs::{Output, Outputs};
 use crate::{push, pushln};
@@ -545,10 +546,21 @@ impl Profile {
 }
 
 /// Every remembered combination, as in `displays.toml`.
-#[derive(Debug, Clone, PartialEq)]
+///
+/// The app, a command and kanshi's hooks may all change them: a save puts only the combinations
+/// changed here on top of what the file has by then.
+#[derive(Debug, Clone)]
 pub struct Profiles {
     path: PathBuf,
     list: Vec<Profile>,
+    /// The combinations as they were read or last saved.
+    loaded: Vec<Profile>,
+}
+
+impl PartialEq for Profiles {
+    fn eq(&self, other: &Self) -> bool {
+        self.path == other.path && self.list == other.list
+    }
 }
 
 impl Profiles {
@@ -557,6 +569,7 @@ impl Profiles {
         Self {
             path: path.to_owned(),
             list: Vec::new(),
+            loaded: Vec::new(),
         }
     }
 
@@ -572,6 +585,16 @@ impl Profiles {
             Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(Self::empty(path)),
             Err(error) => return Err(ProfilesError::Io(error)),
         };
+        let list = Self::parse(&text)?;
+        Ok(Self {
+            path: path.to_owned(),
+            loaded: list.clone(),
+            list,
+        })
+    }
+
+    /// The combinations in `text`, a file as [`Profiles::save`] writes it.
+    fn parse(text: &str) -> Result<Vec<Profile>, ProfilesError> {
         let document: DocumentMut = text.parse().map_err(|_| ProfilesError::Invalid)?;
         if document.get("version").and_then(Item::as_integer) != Some(VERSION) {
             return Err(ProfilesError::Invalid);
@@ -622,10 +645,7 @@ impl Profiles {
                 });
             }
         }
-        Ok(Self {
-            path: path.to_owned(),
-            list: profiles,
-        })
+        Ok(profiles)
     }
 
     /// The file they are saved in.
@@ -772,22 +792,56 @@ impl Profiles {
     /// # Errors
     ///
     /// Those of [`Profiles::save`].
-    pub async fn save_unblocked(&self) -> io::Result<()> {
-        let saving = self.clone();
-        blocking::unblock(move || saving.save()).await
+    pub async fn save_unblocked(&mut self) -> io::Result<()> {
+        let mut saving = self.clone();
+        let (saved, result) = blocking::unblock(move || {
+            let result = saving.save();
+            (saving, result)
+        })
+        .await;
+        *self = saved;
+        result
+    }
+
+    /// Puts the combinations changed here since they were read on top of `theirs`, those in the
+    /// file now.
+    fn on_top_of(&self, mut theirs: Vec<Profile>) -> Vec<Profile> {
+        let position = |list: &[Profile], profile: &Profile| {
+            list.iter()
+                .position(|other| other.combination() == profile.combination())
+        };
+        for profile in &self.list {
+            let known = position(&self.loaded, profile).and_then(|at| self.loaded.get(at));
+            if known == Some(profile) {
+                continue;
+            }
+            match position(&theirs, profile).and_then(|at| theirs.get_mut(at)) {
+                Some(their) => *their = profile.clone(),
+                None => theirs.push(profile.clone()),
+            }
+        }
+        for gone in &self.loaded {
+            if position(&self.list, gone).is_none() {
+                theirs.retain(|profile| profile.combination() != gone.combination());
+            }
+        }
+        theirs
     }
 
     /// Saves the profiles to the file they were loaded from, atomically. What the file has that
-    /// this version doesn't know stays ([`unknown`]).
+    /// this version doesn't know stays ([`unknown`]), and so do the combinations another process
+    /// changed since; they are here too afterwards.
     ///
     /// # Errors
     ///
-    /// The error of writing the file.
+    /// The error of writing the file, or that it isn't one this version reads.
     ///
     /// # Blocking
     ///
-    /// Writes the profiles, synced to the disk.
-    pub fn save(&self) -> io::Result<()> {
+    /// Waits for another process that saves, and writes the profiles, synced to the disk.
+    pub fn save(&mut self) -> io::Result<()> {
+        let _lock = FileLock::wait(self.path.parent().unwrap_or(&self.path))?;
+        let mut theirs = Vec::new();
         let old = match std::fs::read_to_string(&self.path) {
             Ok(old) if !old.starts_with(HEADER) => {
                 return Err(io::Error::new(
@@ -795,14 +849,18 @@ impl Profiles {
                     "it wasn't written by Sway Things, so it is left alone",
                 ));
             }
-            Ok(old) => old.parse().unwrap_or_default(),
+            Ok(old) => {
+                theirs = Self::parse(&old).map_err(|error| io::Error::other(error.to_string()))?;
+                old.parse().unwrap_or_default()
+            }
             Err(error) if error.kind() == io::ErrorKind::NotFound => DocumentMut::new(),
             Err(error) => return Err(error),
         };
         let mut document = DocumentMut::new();
         document.insert("version", value(VERSION));
         let mut tables = toml_edit::ArrayOfTables::new();
-        for profile in &self.list {
+        let list = self.on_top_of(theirs);
+        for profile in &list {
             let mut outputs = Table::new();
             for (name, setup) in &profile.outputs {
                 outputs.insert(name, Item::Table(write_setup(setup)));
@@ -827,7 +885,10 @@ impl Profiles {
         }
         document.insert("profile", Item::ArrayOfTables(tables));
         unknown::keep(&old, &mut document);
-        atomic::write(&self.path, &format!("{HEADER}\n{document}"))
+        atomic::write(&self.path, &format!("{HEADER}\n{document}"))?;
+        self.loaded.clone_from(&list);
+        self.list = list;
+        Ok(())
     }
 }
 
@@ -1296,6 +1357,36 @@ mod tests {
 
     fn outputs(json: &str) -> Outputs {
         Outputs::new(&serde_json::from_str::<Vec<_>>(json).unwrap())
+    }
+
+    #[test]
+    fn a_save_keeps_the_combinations_another_process_changed() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("displays.toml");
+        let profile = |name: &str| {
+            let json = format!(
+                r#"[{{"name":"{name}","make":"M","model":"{name}","serial":"1","active":true,"primary":false,
+                "rect":{{"x":0,"y":0,"width":1920,"height":1080}},"scale":1.0,
+                "transform":"normal"}}]"#
+            );
+            Profile::capture(&outputs(&json)).unwrap()
+        };
+        let mut first = Profiles::empty(&path);
+        first.remember(profile("A"));
+        first.save().unwrap();
+        let mut app = Profiles::load(&path).unwrap();
+        let mut hook = Profiles::load(&path).unwrap();
+        hook.remember(profile("B"));
+        hook.save().unwrap();
+        app.remember(profile("C"));
+        let names = profile("A");
+        app.forget(&names.combination());
+        app.save().unwrap();
+        let saved = Profiles::load(&path).unwrap();
+        assert_eq!(saved.iter().count(), 2);
+        assert!(saved.of(&profile("B").combination()).is_some());
+        assert!(saved.of(&profile("C").combination()).is_some());
+        assert_eq!(app, saved);
     }
 
     use proptest::prelude::*;

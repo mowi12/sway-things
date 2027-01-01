@@ -7,10 +7,12 @@ use std::path::PathBuf;
 
 use gtk::glib;
 use gtk::subclass::prelude::*;
+use sway_things_core::bar::Modules;
 use sway_things_core::devices::{DeviceWatch, Devices};
 use sway_things_core::include::IncludeWatch;
 use sway_things_core::live::ReloadWatch;
 use sway_things_core::sway_outputs::{OutputWatch, Outputs};
+use sway_things_core::watch::{DEBOUNCE, Watcher};
 
 use super::{DisplaysOp, Model, NO_DEVICES, NO_DISPLAYS, NO_RELOADS, Op, SessionOp};
 use crate::i18n::trf;
@@ -32,13 +34,41 @@ impl Model {
         ));
     }
 
-    pub(super) fn watch_state(&self, watcher: sway_things_core::watch::Watcher) {
+    pub(super) fn watch_state(&self, watcher: Watcher) {
         glib::spawn_future_local(glib::clone!(
             #[weak(rename_to = model)]
             self,
             async move {
                 while watcher.changed().await.is_some() {
                     model.queue(Op::Session(SessionOp::Reload));
+                }
+            }
+        ));
+    }
+
+    /// Follows the bar's modules file, which the user may edit: the page shows what it has now,
+    /// and waybar's files are made of it. Without a watch, the page reads it when it is shown.
+    pub(super) fn watch_bar(&self) {
+        let watcher = {
+            let core = self.imp().core.borrow();
+            let path = core.as_ref().and_then(|core| Modules::path_of(&core.state));
+            path.and_then(|path| Watcher::new([path], DEBOUNCE).ok())
+        };
+        let Some(watcher) = watcher else {
+            return;
+        };
+        glib::spawn_future_local(glib::clone!(
+            #[weak(rename_to = model)]
+            self,
+            async move {
+                while watcher.changed().await.is_some() {
+                    model.bar().refresh();
+                    let core = model.imp().core.borrow();
+                    let autosave = core.as_ref().is_some_and(|core| core.autosave);
+                    drop(core);
+                    if autosave {
+                        model.queue(Op::Persist);
+                    }
                 }
             }
         ));

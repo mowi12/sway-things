@@ -22,10 +22,11 @@ use futures_lite::StreamExt as _;
 use sha2::{Digest, Sha256};
 use zbus::Variant;
 use zbus::message::Type;
-use zbus::{Connection, MatchRule, MessageStream};
+use zbus::{Connection, MatchRule};
 
 use super::mirror::{Mirror, Scaling};
 use super::profiles::{Profile, Profiles};
+use crate::dbus;
 use crate::i18n::Text;
 use crate::msg;
 use crate::push;
@@ -271,7 +272,7 @@ fn asking_lock(session: &str, display: &str) -> String {
 /// Without a session bus, and the errors of [`ask_on`].
 pub async fn ask(question: &Question, wait: Duration) -> Result<Asked, zbus::Error> {
     let asked = async {
-        let connection = Connection::session().await?;
+        let connection = dbus::session().await?;
         ask_on(&connection, question, wait).await
     };
     // A bus or a server that doesn't answer at all doesn't keep the hook.
@@ -294,9 +295,7 @@ pub async fn ask_on(
     question: &Question,
     wait: Duration,
 ) -> Result<Asked, zbus::Error> {
-    let reply = connection
-        .call_method(Some(SERVICE), PATH, Some(SERVICE), "GetCapabilities", &())
-        .await?;
+    let reply = dbus::call(connection, (SERVICE, PATH, SERVICE), "GetCapabilities", &()).await?;
     let capabilities: Vec<String> = reply.body().deserialize()?;
     if !capabilities
         .iter()
@@ -310,31 +309,29 @@ pub async fn ask_on(
         .interface(SERVICE)
         .path(PATH)
         .build()?;
-    let mut signals = MessageStream::for_match_rule(rule, connection, None).await?;
+    let mut signals = dbus::signals(connection, rule).await?;
     let mirror = crate::i18n::tr(msg!("Mirror"));
     let extend = crate::i18n::tr(msg!("Extend"));
     let actions = ["default", mirror, "mirror", mirror, "extend", extend];
     let mut hints: HashMap<&str, Variant<'_>> = HashMap::new();
     hints.insert("desktop-entry", Variant::from(APP_ID));
     let timeout = i32::try_from(wait.as_millis()).unwrap_or(i32::MAX);
-    let reply = connection
-        .call_method(
-            Some(SERVICE),
-            PATH,
-            Some(SERVICE),
-            "Notify",
-            &(
-                "Sway Things",
-                0_u32,
-                APP_ID,
-                question.summary().translated(),
-                question.body().translated(),
-                &actions[..],
-                hints,
-                timeout,
-            ),
-        )
-        .await?;
+    let reply = dbus::call(
+        connection,
+        (SERVICE, PATH, SERVICE),
+        "Notify",
+        &(
+            "Sway Things",
+            0_u32,
+            APP_ID,
+            question.summary().translated(),
+            question.body().translated(),
+            &actions[..],
+            hints,
+            timeout,
+        ),
+    )
+    .await?;
     let id: u32 = reply.body().deserialize()?;
     let answer = async {
         while let Some(message) = signals.next().await {
@@ -387,15 +384,13 @@ async fn close(connection: &Connection, id: u32) {
         clippy::let_underscore_must_use,
         reason = "a notification that can't be closed goes when it times out, and the answer stands"
     )]
-    let _ = connection
-        .call_method(
-            Some(SERVICE),
-            PATH,
-            Some(SERVICE),
-            "CloseNotification",
-            &(id,),
-        )
-        .await;
+    let _ = dbus::call(
+        connection,
+        (SERVICE, PATH, SERVICE),
+        "CloseNotification",
+        &(id,),
+    )
+    .await;
 }
 
 #[cfg(test)]

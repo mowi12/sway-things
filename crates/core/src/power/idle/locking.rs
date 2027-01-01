@@ -16,10 +16,11 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
-use super::{MARKER, SWAYLOCK, find, last_line};
+use super::{MARKER, SWAYLOCK, find};
 use crate::i18n::Text;
 use crate::msg;
 use crate::session::Lock;
+use crate::session::detached::last_line;
 use crate::session::note::Note;
 use crate::session::process;
 
@@ -203,7 +204,8 @@ impl Locker {
             }
         }
         let failed = || {
-            let said = self.log.as_deref().map(last_line).unwrap_or_default();
+            let said = self.log.as_ref().and_then(|log| std::fs::read(log).ok());
+            let said = said.map(|said| last_line(&said)).unwrap_or_default();
             LockError::Failed(said)
         };
         let mut child = command

@@ -80,12 +80,7 @@ pub(crate) fn stage(path: &Path, text: &str, suffix: &str) -> io::Result<Staged>
 ///
 /// Writes the temporary file and syncs it to the disk (`fsync`).
 fn stage_bytes(path: &Path, bytes: &[u8], suffix: &str) -> io::Result<Staged> {
-    // Only an existing path can be a link; `canonicalize` follows it to the real file.
-    let target = match fs::canonicalize(path) {
-        Ok(target) => target,
-        Err(error) if error.kind() == io::ErrorKind::NotFound => path.to_owned(),
-        Err(error) => return Err(error),
-    };
+    let target = target(path)?;
     let invalid = || io::Error::new(io::ErrorKind::InvalidInput, "not a file path");
     let directory = target.parent().ok_or_else(invalid)?;
     let name = target.file_name().ok_or_else(invalid)?;
@@ -112,9 +107,56 @@ fn stage_bytes(path: &Path, bytes: &[u8], suffix: &str) -> io::Result<Staged> {
         .write(true)
         .create_new(true)
         .open(&staged.temporary)?;
+    // Before anything is in it: a file the user made private stays so.
+    if let Ok(old) = fs::metadata(&staged.target) {
+        file.set_permissions(old.permissions())?;
+    }
     file.write_all(bytes)?;
     file.sync_all()?;
     Ok(staged)
+}
+
+/// Writes `text` to `path`, a place the user picked: atomically if a file is or will be there, and
+/// straight into anything else, such as a pipe or `/dev/stdout`.
+///
+/// # Errors
+///
+/// The I/O error; a file that was there is unchanged then.
+///
+/// # Blocking
+///
+/// Writes the file, synced to the disk.
+pub fn export(path: &Path, text: &str) -> io::Result<()> {
+    if fs::metadata(path).is_ok_and(|there| !there.is_file()) {
+        fs::write(path, text)
+    } else {
+        write(path, text)
+    }
+}
+
+/// The file a write to `path` replaces: what a symbolic link points to, also if nothing is there
+/// yet (a dotfiles repository that isn't complete), so the link stays; else `path`.
+fn target(path: &Path) -> io::Result<PathBuf> {
+    let mut target = path.to_owned();
+    // As many links in a row as Linux follows.
+    for _ in 0..40 {
+        match fs::read_link(&target) {
+            Ok(to) => {
+                let directory = target.parent().map(Path::to_owned).unwrap_or_default();
+                target = directory.join(to);
+            }
+            Err(error)
+                if matches!(
+                    error.kind(),
+                    io::ErrorKind::NotFound | io::ErrorKind::InvalidInput
+                ) =>
+            {
+                return Ok(target);
+            }
+            Err(error) => return Err(error),
+        }
+    }
+    Err(io::Error::other("too many symbolic links"))
 }
 
 impl Staged {
@@ -203,7 +245,7 @@ mod tests {
     use std::fs;
     use std::os::unix::fs::symlink;
 
-    use super::{create_new, stage, write};
+    use super::{create_new, export, stage, write};
 
     /// The names in `dir`, sorted.
     fn names(dir: &std::path::Path) -> Vec<String> {
@@ -244,6 +286,40 @@ mod tests {
         );
         assert_eq!(fs::read_to_string(&real).unwrap(), "new\n");
         assert_eq!(names(&dir.path().join("dotfiles")), ["settings.toml"]);
+    }
+
+    #[test]
+    fn a_link_to_nothing_stays_and_the_file_is_made_where_it_points() {
+        let dir = tempfile::tempdir().unwrap();
+        let link = dir.path().join("settings.toml");
+        symlink("dotfiles/settings.toml", &link).unwrap();
+        write(&link, "new\n").unwrap();
+        assert!(fs::symlink_metadata(&link).unwrap().is_symlink());
+        let real = dir.path().join("dotfiles/settings.toml");
+        assert_eq!(fs::read_to_string(real).unwrap(), "new\n");
+    }
+
+    #[test]
+    fn an_export_replaces_a_file_and_writes_into_a_device() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("export.toml");
+        export(&path, "one\n").unwrap();
+        export(&path, "two\n").unwrap();
+        assert_eq!(fs::read_to_string(&path).unwrap(), "two\n");
+        export(std::path::Path::new("/dev/null"), "gone\n").unwrap();
+        assert!(export(dir.path(), "a directory\n").is_err());
+    }
+
+    #[test]
+    fn a_private_file_stays_private() {
+        use std::os::unix::fs::PermissionsExt as _;
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("settings.toml");
+        fs::write(&path, "old\n").unwrap();
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o600)).unwrap();
+        write(&path, "new\n").unwrap();
+        let mode = fs::metadata(&path).unwrap().permissions().mode();
+        assert_eq!(mode & 0o777, 0o600);
     }
 
     #[test]

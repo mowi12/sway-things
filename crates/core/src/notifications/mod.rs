@@ -35,6 +35,7 @@ mod tests;
 
 use crate::command::{Color, SwayCmd};
 use crate::registry::{self, Registry, Value, notifications as keys, windows};
+use crate::session::detached::{Detached, StartError};
 use crate::state::State;
 
 pub use bus::{Notifications, Server};
@@ -246,46 +247,37 @@ pub(crate) fn start_now() -> SwayCmd {
         .keyword("notification-daemon")
 }
 
-/// Starts `daemon` as a process of its own and returns at once: sway's `exec` would read paths
+/// Starts `daemon` as a process of its own: sway's `exec` would read paths
 /// through a shell. swaync gets our files with `-c` and `-s` while `ours` is true, else runs with
 /// its own config. Its output goes where ours does (sway's log). Its process id goes to
 /// [`pid_file`], so that a daemon our hook started can be told from one the user started.
 ///
 /// # Errors
 ///
-/// If it can't be started, e.g. isn't installed; [`std::io::ErrorKind::Unsupported`] for
-/// [`Daemon::Other`].
+/// If it doesn't run a moment later, e.g. isn't installed; always for [`Daemon::Other`].
 ///
 /// # Blocking
 ///
-/// Writes the daemon's config, synced to the disk.
-#[allow(
-    clippy::zombie_processes,
-    reason = "the daemon outlives the hook, which ends right after starting it"
-)]
-pub fn spawn(daemon: Daemon, files: &files::Files, ours: bool) -> std::io::Result<()> {
-    use std::os::unix::process::CommandExt as _;
-    let mut command = std::process::Command::new(daemon.program());
+/// Waits a moment, to see that it stays.
+pub fn spawn(daemon: Daemon, files: &files::Files, ours: bool) -> Result<(), StartError> {
+    let mut command = Detached::new(daemon.program()).inherits_output();
     match daemon {
         Daemon::Swaync if ours => {
-            command
-                .arg("-c")
-                .arg(&files.swaync_config)
-                .arg("-s")
-                .arg(&files.swaync_style);
+            command = command
+                .args(["-c"])
+                .args([&files.swaync_config])
+                .args(["-s"])
+                .args([&files.swaync_style]);
         }
         Daemon::Swaync | Daemon::Mako | Daemon::Dunst => {}
-        Daemon::Other => return Err(std::io::ErrorKind::Unsupported.into()),
+        Daemon::Other => return Err(StartError::Ended(String::new())),
     }
-    let child = command
-        .stdin(std::process::Stdio::null())
-        .process_group(0)
-        .spawn()?;
+    let pid = command.start_apart()?;
     if let Some(path) = pid_file() {
         let noted = path
             .parent()
             .map_or(Ok(()), std::fs::create_dir_all)
-            .and_then(|()| crate::atomic::write(&path, &format!("{}\n", child.id())));
+            .and_then(|()| crate::atomic::write(&path, &format!("{pid}\n")));
         // The daemon runs either way.
         #[allow(
             clippy::let_underscore_must_use,

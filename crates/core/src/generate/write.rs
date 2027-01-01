@@ -9,13 +9,13 @@ use std::fs;
 use std::future::Future;
 use std::io;
 use std::path::{Path, PathBuf};
-use std::process::Stdio;
 use std::time::Duration;
 
 use async_process::Command;
 
 use super::{GeneratedFile, Source};
 use crate::atomic;
+use crate::child::output_within;
 use crate::i18n::Text;
 use crate::include::WriteAccess;
 use crate::ipc::Compositor;
@@ -23,6 +23,7 @@ use crate::manifest::{Manifest, Ownership};
 use crate::msg;
 pub use crate::paths::Locations;
 use crate::registry::ConfigFile;
+use crate::state::Saving;
 
 /// How long sway may take to check a file, which takes it a fraction of a second.
 const VALIDATE_TIMEOUT: Duration = Duration::from_secs(10);
@@ -80,11 +81,8 @@ impl SwayValidator {
     ///
     /// The I/O error if the binary can't be run.
     pub async fn compositor(&self) -> io::Result<Option<Compositor>> {
-        let output = Command::new(&self.program)
-            .arg("--version")
-            .stdin(Stdio::null())
-            .output()
-            .await?;
+        let mut sway = Command::new(&self.program);
+        let output = output_within(sway.arg("--version"), self.timeout).await?;
         Ok(Compositor::from_version_output(&String::from_utf8_lossy(
             &output.stdout,
         )))
@@ -100,19 +98,10 @@ impl Default for SwayValidator {
 impl Validate for SwayValidator {
     async fn validate(&self, staged: &Path) -> io::Result<Vec<ConfigError>> {
         // An argument array, never a shell.
-        let output = Command::new(&self.program)
-            .arg("--validate")
-            .arg("--config")
-            .arg(staged)
-            .stdin(Stdio::null())
-            .kill_on_drop(true)
-            .output();
+        let mut sway = Command::new(&self.program);
+        sway.arg("--validate").arg("--config").arg(staged);
         // A sway that hangs would hold every change after this one, a revert too.
-        let output = futures_lite::future::or(output, async {
-            async_io::Timer::after(self.timeout).await;
-            Err(io::ErrorKind::TimedOut.into())
-        })
-        .await?;
+        let output = output_within(&mut sway, self.timeout).await?;
         let log = String::from_utf8_lossy(&output.stderr);
         let mut errors: Vec<ConfigError> = log
             .lines()
@@ -282,8 +271,31 @@ pub fn on_disk(files: &[GeneratedFile], locations: &Locations) -> Vec<OnDisk> {
 /// run. Files written before the failing one stay written and recorded.
 ///
 /// The files and the manifest are read and written on the blocking pool, so the executor that
-/// polls this, such as the app's main context, isn't blocked while the disk is busy.
+/// polls this, such as the app's main context, isn't blocked while the disk is busy. No other
+/// process of Sway Things saves meanwhile.
 pub async fn write(
+    files: &[GeneratedFile],
+    locations: &Locations,
+    validator: &impl Validate,
+    overwrite: &[ConfigFile],
+    access: &WriteAccess,
+) -> Result<Report, WriteError> {
+    let manifest = locations.manifest();
+    let saving = Saving::start(manifest.parent().unwrap_or(manifest)).await;
+    let saving = saving.map_err(|source| WriteError::Io {
+        path: manifest.to_owned(),
+        source,
+    })?;
+    write_within(&saving, files, locations, validator, overwrite, access).await
+}
+
+/// [`write`] while `_saving` lasts.
+///
+/// # Errors
+///
+/// Those of [`write`].
+pub(crate) async fn write_within(
+    _saving: &Saving,
     files: &[GeneratedFile],
     locations: &Locations,
     validator: &impl Validate,
@@ -293,27 +305,23 @@ pub async fn write(
     let path = locations.manifest().to_owned();
     let mut manifest = blocking::unblock(move || Manifest::load(&path)).await;
     let mut report = Vec::with_capacity(files.len());
-    let mut failure = None;
     for file in files {
-        match write_file(file, locations, validator, overwrite, &mut manifest).await {
-            Ok(outcome) => report.push((file.file(), outcome)),
-            Err(error) => {
-                failure = Some(error);
-                break;
-            }
-        }
-    }
-    // Also after a failure: what was written before it is on disk.
-    let saved = blocking::unblock(move || manifest.save())
-        .await
-        .map_err(|source| WriteError::Io {
+        let outcome = write_file(file, locations, validator, overwrite, &mut manifest).await?;
+        report.push((file.file(), outcome));
+        // At once: a file that is in place but not recorded would look edited by the user.
+        let mut saving = manifest.clone();
+        let (saved, result) = blocking::unblock(move || {
+            let result = saving.save();
+            (saving, result)
+        })
+        .await;
+        manifest = saved;
+        result.map_err(|source| WriteError::Io {
             path: locations.manifest().to_owned(),
             source,
-        });
-    match failure {
-        Some(error) => Err(error),
-        None => saved.map(|()| report),
+        })?;
     }
+    Ok(report)
 }
 
 async fn write_file(

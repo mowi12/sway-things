@@ -27,8 +27,10 @@ pub use super::starter::{
     handover_commands, handover_edit, swaybars,
 };
 pub use super::unit::{Enabled, UnitFile, commands as unit_commands};
+use crate::child::{SHORT, output_within_blocking};
 use crate::i18n::Text;
 use crate::msg;
+use crate::session::detached::Detached;
 
 /// A waybar process of this session.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -411,12 +413,9 @@ pub fn stop_started(files: &WaybarFiles) -> Result<usize, ProcessError> {
 ///
 /// Waits for `waybar --version`.
 pub fn version() -> Option<String> {
-    let output = Command::new("waybar")
-        .arg("--version")
-        .stdin(Stdio::null())
-        .stderr(Stdio::null())
-        .output()
-        .ok()?;
+    let mut waybar = Command::new("waybar");
+    waybar.arg("--version");
+    let output = output_within_blocking(waybar, SHORT).ok()?;
     version_in(&String::from_utf8_lossy(&output.stdout))
 }
 
@@ -470,22 +469,10 @@ pub async fn start_checked(files: &WaybarFiles) -> Result<(), ProcessError> {
     if !installed() {
         return Err(ProcessError::NotInstalled);
     }
-    let started = async_process::Command::new("setsid")
-        .arg("-f")
-        .arg("waybar")
-        .arg("-c")
-        .arg(files.config())
-        .arg("-s")
-        .arg(files.style())
-        .stdin(async_process::Stdio::null())
-        .stdout(async_process::Stdio::null())
-        .stderr(async_process::Stdio::null())
-        .status()
+    let waybar = Detached::new("waybar").args(super::takeover::launch_arguments(files));
+    blocking::unblock(move || waybar.launch_apart())
         .await
         .map_err(|_| ProcessError::Tool("setsid"))?;
-    if !started.success() {
-        return Err(ProcessError::Tool("setsid"));
-    }
     // It shows up, and is still there a moment later: a config it can't read ends it at once.
     let until = Instant::now() + Duration::from_secs(3);
     let mut seen = Vec::new();

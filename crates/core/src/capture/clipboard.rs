@@ -25,7 +25,9 @@ use std::time::Duration;
 
 use super::tools::{self, CLIPHIST, WL_COPY, WL_PASTE};
 use super::{CaptureError, HISTORY, MAX_ENTRIES, Settings};
+use crate::child::{SHORT, output_within_blocking};
 use crate::msg;
+use crate::session::detached::{Detached, StartError};
 use crate::session::process;
 use crate::session::{Lock, LockError};
 use crate::state::State;
@@ -57,12 +59,14 @@ fn stores_to_cliphist(args: &[OsString]) -> bool {
 }
 
 /// What [`sync`] did.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Synced {
     /// Watchers that were ended.
     pub ended: usize,
     /// Whether one was started.
     pub started: bool,
+    /// Why the one that was started doesn't run.
+    pub problem: Option<StartError>,
     /// The process number of a watcher of the user's own (a `wl-paste --watch cliphist store`
     /// Sway Things didn't start) that runs in this session; then Sway Things runs none.
     pub foreign: Option<u32>,
@@ -184,16 +188,15 @@ pub fn sync_with(settings: impl FnOnce() -> (bool, u32)) -> Result<Synced, SyncE
     synced.ended = unwanted.len();
     process::signal(&unwanted, "TERM");
     if let (Some(args), false, Some(path)) = (wanted, kept, WL_PASTE.find()) {
-        synced.started = Command::new("setsid")
-            .arg("-f")
-            .arg(path)
+        let started = Detached::new(path)
             .args(args)
-            .env(MARKER, "1")
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .status()
-            .is_ok_and(|status| status.success());
+            .marked(MARKER, "1")
+            .logged("sway-things-clipboard.log")
+            .start_apart();
+        match started {
+            Ok(_) => synced.started = true,
+            Err(error) => synced.problem = Some(error),
+        }
     }
     Ok(synced)
 }
@@ -339,11 +342,9 @@ pub fn clear() -> Result<(), CaptureError> {
 ///
 /// Waits for the clipboard tools to print their version.
 fn version(program: tools::Program, args: &[&str]) -> Option<(u32, u32, u32)> {
-    let output = Command::new(program.find()?)
-        .args(args)
-        .stdin(Stdio::null())
-        .output()
-        .ok()?;
+    let mut tool = Command::new(program.find()?);
+    tool.args(args);
+    let output = output_within_blocking(tool, SHORT).ok()?;
     let mut text = String::from_utf8_lossy(&output.stdout).into_owned();
     text.push('\n');
     text.push_str(&String::from_utf8_lossy(&output.stderr));

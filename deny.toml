@@ -32,6 +32,7 @@ ignore = true
 multiple-versions = "warn"
 wildcards = "deny"
 allow-wildcard-paths = true
+deny = [{ crate = "tokio", reason = "the core stays executor-agnostic, and zbus runs on async-io" }]
 
 [sources]
 unknown-registry = "deny"

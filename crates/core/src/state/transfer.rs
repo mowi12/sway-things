@@ -21,6 +21,8 @@
 //! `[host]` this machine's overlay, wherever the file was exported. What the registry doesn't
 //! know is left out and reported.
 
+use std::path::Path;
+
 use toml_edit::{DocumentMut, Item, Table};
 
 use super::file::{SettingsFile, VERSION};
@@ -80,6 +82,19 @@ impl State {
         let runs = |setting: &crate::registry::Setting| setting.runs_commands();
         self.registry.get(key.key).is_some_and(runs)
             && self.get(key.key, key.device.as_deref()).is_some()
+    }
+
+    /// Writes [`State::export`] to `path`, a place the user picked.
+    ///
+    /// # Errors
+    ///
+    /// The I/O error; a file that was there is unchanged then.
+    ///
+    /// # Blocking
+    ///
+    /// Writes the file, synced to the disk.
+    pub fn export_to(&self, path: &Path, exported: &str) -> std::io::Result<()> {
+        crate::atomic::export(path, &self.export(exported))
     }
 
     /// The settings as one file to export, with `exported` (a local time) and the host name in

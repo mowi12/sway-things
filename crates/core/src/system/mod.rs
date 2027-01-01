@@ -19,6 +19,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use crate::bluetooth::Bluez;
+use crate::child::{SHORT, output_within};
 use crate::dbus::clean;
 use crate::helpers::{self, Look};
 use crate::i18n::{Msg, Text};
@@ -32,13 +33,8 @@ use hardware::{Display, Gpu, InputDevice};
 
 /// The version of GTK the app at `gui` was built with, as its `--version` says.
 async fn app_gtk(gui: &Path) -> Option<String> {
-    let output = async_process::Command::new(gui)
-        .arg("--version")
-        .stdin(async_process::Stdio::null())
-        .stderr(async_process::Stdio::null())
-        .output()
-        .await
-        .ok()?;
+    let mut app = async_process::Command::new(gui);
+    let output = output_within(app.arg("--version"), SHORT).await.ok()?;
     let text = String::from_utf8_lossy(&output.stdout);
     output
         .status

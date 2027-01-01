@@ -6,8 +6,9 @@
 
 use std::ffi::OsStr;
 use std::path::PathBuf;
-use std::process::{Command, Stdio};
+use std::process::Command;
 
+use crate::child::{SHORT, output_within_blocking};
 use crate::delegate::find_program;
 
 /// The name it is run by.
@@ -31,11 +32,9 @@ impl HookProgram {
     /// Waits for `sway-things --version`.
     pub fn find(path: Option<&OsStr>) -> Option<Self> {
         let program = find_program(NAME, path)?;
-        let version = Command::new(&program)
-            .arg("--version")
-            .stdin(Stdio::null())
-            .stderr(Stdio::null())
-            .output()
+        let mut asked = Command::new(&program);
+        asked.arg("--version");
+        let version = output_within_blocking(asked, SHORT)
             .ok()
             .and_then(|output| version_in(&String::from_utf8_lossy(&output.stdout)));
         Some(Self {

@@ -29,7 +29,7 @@ use futures_lite::future;
 use zbus::Connection;
 use zbus::OwnedObjectPath;
 
-use crate::dbus::{Properties, clean, number, text};
+use crate::dbus::{self, Properties, clean, number, text};
 
 /// The bus name of UPower.
 pub(super) const UPOWER: &str = "org.freedesktop.UPower";
@@ -228,16 +228,18 @@ pub(super) async fn upower(connection: &Connection) -> Option<UPowerDevices> {
 pub(super) async fn upower_version(connection: &Connection) -> Option<String> {
     let version = async {
         let owner = upower_owner(connection).await?;
-        let reply = connection
-            .call_method(
-                Some(owner.as_str()),
+        let reply = dbus::call(
+            connection,
+            (
+                owner.as_str(),
                 UPOWER_PATH,
-                Some("org.freedesktop.DBus.Properties"),
-                "Get",
-                &(UPOWER, "DaemonVersion"),
-            )
-            .await
-            .ok()?;
+                "org.freedesktop.DBus.Properties",
+            ),
+            "Get",
+            &(UPOWER, "DaemonVersion"),
+        )
+        .await
+        .ok()?;
         let value: zbus::OwnedVariant = reply.body().deserialize().ok()?;
         let version = clean(&String::try_from(value).ok()?);
         (!version.is_empty()).then_some(version)
@@ -251,16 +253,18 @@ pub(super) async fn upower_version(connection: &Connection) -> Option<String> {
 
 /// Who owns UPower's bus name; `None` while it isn't running.
 async fn upower_owner(connection: &Connection) -> Option<String> {
-    let reply = connection
-        .call_method(
-            Some("org.freedesktop.DBus"),
+    let reply = dbus::call(
+        connection,
+        (
+            "org.freedesktop.DBus",
             "/org/freedesktop/DBus",
-            Some("org.freedesktop.DBus"),
-            "GetNameOwner",
-            &(UPOWER,),
-        )
-        .await
-        .ok()?;
+            "org.freedesktop.DBus",
+        ),
+        "GetNameOwner",
+        &(UPOWER,),
+    )
+    .await
+    .ok()?;
     reply.body().deserialize().ok()
 }
 
@@ -268,29 +272,29 @@ async fn upower_owner(connection: &Connection) -> Option<String> {
 /// owner, so they never start UPower.
 async fn upower_devices(connection: &Connection) -> Option<UPowerDevices> {
     let owner = upower_owner(connection).await?;
-    let reply = connection
-        .call_method(
-            Some(owner.as_str()),
-            UPOWER_PATH,
-            Some(UPOWER),
-            "EnumerateDevices",
-            &(),
-        )
-        .await
-        .ok()?;
+    let reply = dbus::call(
+        connection,
+        (owner.as_str(), UPOWER_PATH, UPOWER),
+        "EnumerateDevices",
+        &(),
+    )
+    .await
+    .ok()?;
     let paths: Vec<OwnedObjectPath> = reply.body().deserialize().ok()?;
     let mut devices = UPowerDevices::default();
     for path in paths {
         // A device that went in between is left out.
-        let Ok(reply) = connection
-            .call_method(
-                Some(owner.as_str()),
+        let Ok(reply) = dbus::call(
+            connection,
+            (
+                owner.as_str(),
                 path.as_str(),
-                Some("org.freedesktop.DBus.Properties"),
-                "GetAll",
-                &(UPOWER_DEVICE,),
-            )
-            .await
+                "org.freedesktop.DBus.Properties",
+            ),
+            "GetAll",
+            &(UPOWER_DEVICE,),
+        )
+        .await
         else {
             continue;
         };

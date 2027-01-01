@@ -36,6 +36,7 @@ pub mod stand_in;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
+use crate::dbus;
 use crate::manifest::HEADER;
 use crate::manifest::Wanted;
 use crate::packages::{self, Package};
@@ -546,10 +547,10 @@ pub async fn check(dirs: &Dirs) -> Check {
 /// Whether `org.freedesktop.portal.Desktop` has an owner on the session bus; `None` where the
 /// bus can't be asked.
 pub async fn running() -> Option<bool> {
-    let connection = zbus::Connection::session().await.ok()?;
-    let bus = zbus::fdo::DBusProxy::new(&connection).await.ok()?;
-    let name = zbus::names::BusName::try_from(Component::Portal.bus_name()).ok()?;
-    bus.name_has_owner(name).await.ok()
+    let connection = dbus::session().await.ok()?;
+    dbus::has_owner(&connection, Component::Portal.bus_name())
+        .await
+        .ok()
 }
 
 /// The path of Sway Things' portal configuration for `dirs`.

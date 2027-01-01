@@ -10,7 +10,6 @@
 
 use std::ffi::OsString;
 use std::os::unix::ffi::OsStringExt as _;
-use std::path::PathBuf;
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
@@ -109,6 +108,33 @@ fn scan(session: Option<[Vec<u8>; 2]>, names: &[&str], marker: &str) -> Vec<(Str
         .collect()
 }
 
+/// The process of this user with `entry` (`NAME=value`) in its environment, and its name. A
+/// program inherits the entry from what started it, so this finds what a start began.
+///
+/// # Blocking
+///
+/// Reads `/proc`.
+pub(crate) fn with_entry(entry: &str) -> Option<(u32, String)> {
+    use std::os::unix::fs::MetadataExt as _;
+    let me = std::fs::metadata("/proc/self").ok()?.uid();
+    let processes = std::fs::read_dir("/proc").ok()?;
+    processes.filter_map(Result::ok).find_map(|process| {
+        let pid: u32 = process.file_name().to_str()?.parse().ok()?;
+        if process.metadata().ok()?.uid() != me {
+            return None;
+        }
+        let environ = std::fs::read(process.path().join("environ")).ok()?;
+        if !environ
+            .split(|byte| *byte == 0)
+            .any(|have| have == entry.as_bytes())
+        {
+            return None;
+        }
+        let name = std::fs::read_to_string(process.path().join("comm")).ok()?;
+        Some((pid, name.trim_end().to_owned()))
+    })
+}
+
 /// The processes of [`find`] that have `marker`: those Sway Things started.
 pub fn marked(name: &str, marker: &str) -> Vec<Found> {
     find(name, marker)
@@ -141,9 +167,18 @@ pub fn signal(pids: &[u32], signal: &str) {
         .status();
 }
 
-/// Whether the process `pid` still runs.
+/// Whether the process `pid` still runs. One that ended stays in `/proc` until its parent asks
+/// for its result, which in a container without an init process may be never: it doesn't count.
 pub fn runs(pid: u32) -> bool {
-    PathBuf::from(format!("/proc/{pid}")).exists()
+    let Ok(stat) = std::fs::read(format!("/proc/{pid}/stat")) else {
+        return false;
+    };
+    // `pid (name) state …`, where the name may have brackets itself.
+    let state = stat
+        .iter()
+        .rposition(|byte| *byte == b')')
+        .and_then(|end| stat.get(end + 2));
+    !matches!(state, Some(b'Z' | b'X'))
 }
 
 /// Ends the processes `pids` and waits up to three seconds for them, then kills those left.
@@ -162,4 +197,22 @@ pub fn end(pids: &[u32]) {
     }
     let left: Vec<u32> = pids.iter().copied().filter(|pid| runs(*pid)).collect();
     signal(&left, "KILL");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_process_that_ended_but_wasnt_waited_for_doesnt_run() {
+        assert!(runs(std::process::id()));
+        let mut child = Command::new("sleep").arg("30").spawn().unwrap();
+        assert!(runs(child.id()));
+        // Nobody asks for its result before `wait`.
+        end(&[child.id()]);
+        assert!(std::path::Path::new(&format!("/proc/{}", child.id())).exists());
+        assert!(!runs(child.id()));
+        child.wait().unwrap();
+        assert!(!runs(child.id()));
+    }
 }

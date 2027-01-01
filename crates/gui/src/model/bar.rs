@@ -242,11 +242,16 @@ impl BarController {
     }
 
     /// Stores `modules` as the module definitions of the bar and sets up the bar with them. They
-    /// are what the page shows from now on, before they are written.
+    /// are what the page shows from now on, before they are written. Only what differs from what
+    /// it showed until now is written: a hand edit of anything else stays.
     pub fn set_modules(&self, modules: Modules) {
-        self.model.imp().bar.borrow_mut().read.modules = Some(Ok(modules.clone()));
-        self.model
-            .queue(Op::Session(SessionOp::BarModules(modules)));
+        let shown = {
+            let read = &mut self.model.imp().bar.borrow_mut().read;
+            read.modules.replace(Ok(modules.clone()))
+        };
+        let shown = shown.and_then(Result::ok).unwrap_or_default();
+        let change = modules.changed_from(&shown);
+        self.model.queue(Op::Session(SessionOp::BarModules(change)));
     }
 
     /// Has the waybar processes of the session that run our config read it again.

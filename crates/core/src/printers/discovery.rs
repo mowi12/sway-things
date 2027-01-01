@@ -11,7 +11,6 @@
 //! Everything Avahi reports comes from the network, so it is data.
 
 use std::collections::{HashMap, HashSet, VecDeque};
-use std::num::NonZeroUsize;
 use std::pin::Pin;
 use std::task::{Context, Poll};
 use std::time::Duration;
@@ -23,6 +22,7 @@ use zbus::message::Type;
 use zbus::{Connection, MatchRule, MessageStream};
 
 use super::{Bus, Error, clean, percent_encode};
+use crate::dbus;
 use crate::i18n::Text;
 use crate::msg;
 
@@ -188,21 +188,19 @@ impl Discovery {
             .interface(BROWSER)
             .build()
             .map_err(|error| unavailable(&error))?;
-        let stream = MessageStream::for_match_rule(rule, &connection, NonZeroUsize::new(64))
+        let stream = dbus::signals(&connection, rule)
             .await
             .map_err(|error| unavailable(&error))?;
         let mut browsers = Vec::new();
         for kind in if printers { PRINTERS } else { SCANNERS } {
-            let reply = connection
-                .call_method(
-                    Some(SERVICE),
-                    "/",
-                    Some(SERVER),
-                    "ServiceBrowserNew",
-                    &(UNSPEC, UNSPEC, kind, "", 0u32),
-                )
-                .await
-                .map_err(|error| unavailable(&error))?;
+            let reply = dbus::call(
+                &connection,
+                (SERVICE, "/", SERVER),
+                "ServiceBrowserNew",
+                &(UNSPEC, UNSPEC, kind, "", 0u32),
+            )
+            .await
+            .map_err(|error| unavailable(&error))?;
             let path: OwnedObjectPath = reply
                 .body()
                 .deserialize()
@@ -405,7 +403,7 @@ async fn resolve(
     domain: &str,
 ) -> Option<(String, HashMap<String, String>)> {
     let args = (interface, protocol, name, kind, domain, UNSPEC, NO_ADDRESS);
-    let call = connection.call_method(Some(SERVICE), "/", Some(SERVER), "ResolveService", &args);
+    let call = dbus::call(connection, (SERVICE, "/", SERVER), "ResolveService", &args);
     let reply = future::or(async { call.await.ok() }, async {
         Timer::after(RESOLVE_TIMEOUT).await;
         None

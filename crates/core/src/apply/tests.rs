@@ -3506,3 +3506,147 @@ fn several_values_are_stored_together_or_not_at_all() {
     );
     assert!(setup.applier.save_due().is_some());
 }
+
+/// Something that happens to the settings, for [`settings_stay_as_told`].
+#[derive(Debug, Clone, Copy)]
+enum Step {
+    Set(i64),
+    /// An import of the settings as they are, with this inner gap.
+    Import(i64),
+    Keep,
+    Revert,
+    Save,
+    /// A save that can't write the history.
+    SaveFails,
+    /// Another process sets the outer gap.
+    OtherProcessSets(i64),
+    /// The watcher reports the files.
+    Reload,
+}
+
+fn any_step() -> impl proptest::strategy::Strategy<Value = Step> {
+    use proptest::prelude::*;
+    prop_oneof![
+        (0..9_i64).prop_map(Step::Set),
+        (0..9_i64).prop_map(Step::Import),
+        Just(Step::Keep),
+        Just(Step::Revert),
+        Just(Step::Save),
+        Just(Step::SaveFails),
+        (0..9_i64).prop_map(Step::OtherProcessSets),
+        Just(Step::Reload),
+    ]
+}
+
+const INNER: &str = "windows.gaps.inner";
+const OUTER: &str = "windows.gaps.outer";
+
+/// What the user was told is set.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Told {
+    inner: i64,
+    outer: i64,
+    /// The inner gap a revert brings back, while an import waits.
+    before: Option<i64>,
+}
+
+impl Setup {
+    /// The inner and the outer gap in `state`.
+    fn gaps(state: &crate::state::State) -> (i64, i64) {
+        let gap = |key| match state.get(key, None) {
+            Some(Value::Integer(gap)) => *gap,
+            other => panic!("{key} is {other:?}"),
+        };
+        (gap(INNER), gap(OUTER))
+    }
+
+    /// The settings on disk, read by someone else.
+    fn read_again(&self) -> crate::state::State {
+        let paths = self.applier.state().paths().clone();
+        crate::state::State::load(crate::registry::Registry::builtin(), paths)
+    }
+
+    /// Does `step` and notes in `told` what the user is told of it.
+    fn step(&mut self, step: Step, told: &mut Told) {
+        match step {
+            Step::Set(gap) => {
+                if self.set(INNER, Value::Integer(gap)).is_ok() {
+                    told.inner = gap;
+                }
+            }
+            Step::Import(gap) => {
+                let (_, outer) = Self::gaps(self.applier.state());
+                let file = format!(
+                    "version = 1\n\n[shared.windows.gaps]\ninner = {gap}\nouter = {outer}\n"
+                );
+                let waited = self.applier.pending().is_some();
+                if block_on(self.applier.try_import(&file)).is_ok() {
+                    assert!(!waited, "two imports at once");
+                    told.before = self.applier.pending().is_some().then_some(told.inner);
+                    told.inner = gap;
+                }
+            }
+            Step::Keep => {
+                if self.applier.keep(&self.access).is_ok() {
+                    told.before = None;
+                }
+            }
+            Step::Revert => {
+                if block_on(self.applier.revert()).is_ok() {
+                    told.inner = told.before.take().expect("something waited");
+                }
+            }
+            Step::Save => {
+                if block_on(self.applier.persist(&[], &self.access)).is_ok() {
+                    assert_eq!(Self::gaps(&self.read_again()), (told.inner, told.outer));
+                }
+            }
+            Step::SaveFails => {
+                let history = self.applier.state().paths().history().to_owned();
+                let aside = history.with_extension("aside");
+                let had = fs::rename(&history, &aside).is_ok();
+                fs::create_dir_all(history.parent().unwrap()).unwrap();
+                fs::write(&history, "").unwrap();
+                let dirty = self.applier.state().is_dirty();
+                let saved = block_on(self.applier.persist(&[], &self.access));
+                assert!(saved.is_err() || !dirty);
+                fs::remove_file(&history).unwrap();
+                if had {
+                    fs::rename(&aside, &history).unwrap();
+                }
+            }
+            Step::OtherProcessSets(gap) => {
+                let mut other = self.read_again();
+                other.set(OUTER, None, Value::Integer(gap), None).unwrap();
+                other.save(&self.access).unwrap();
+                told.outer = gap;
+            }
+            // While an import waits, the app puts it off.
+            Step::Reload if self.applier.pending().is_some() => {}
+            Step::Reload => drop(block_on(self.applier.reload(&self.access))),
+        }
+    }
+}
+
+proptest::proptest! {
+    #![proptest_config(proptest::prelude::ProptestConfig::with_cases(64))]
+
+    /// Memory, disk and what waits to be kept never drift apart, whatever the order: at the end
+    /// the file has what the user was told. It is read again, not asked of the applier.
+    #[test]
+    fn settings_stay_as_told(steps in proptest::collection::vec(any_step(), 1..14)) {
+        let sway = obedient(SWAY);
+        let mut setup =
+            Setup::live(&sway, "version = 1\n\n[windows.gaps]\ninner = 8\nouter = 3\n");
+        let mut told = Told { inner: 8, outer: 3, before: None };
+        for step in steps {
+            setup.step(step, &mut told);
+        }
+        setup.step(Step::Revert, &mut told);
+        if setup.applier.save_due().is_some() {
+            setup.persist(&[]);
+        }
+        let read = setup.read_again();
+        proptest::prop_assert_eq!(Setup::gaps(&read), (told.inner, told.outer));
+    }
+}

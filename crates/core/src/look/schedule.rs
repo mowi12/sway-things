@@ -22,6 +22,7 @@ use jiff::tz::TimeZone;
 use jiff::{RoundMode, SignedDuration, Timestamp, TimestampRound, ToSpan, Unit, ZonedDateTime};
 
 use super::sun;
+use crate::dbus;
 use crate::gsettings::{self, GSettingsError, GSettingsStore};
 use crate::i18n::Text;
 use crate::msg;
@@ -345,10 +346,8 @@ pub async fn darkman_runs() -> bool {
         return true;
     }
     let asked = async {
-        let bus = zbus::Connection::session().await.ok()?;
-        let dbus = zbus::fdo::DBusProxy::new(&bus).await.ok()?;
-        let name = zbus::names::BusName::from_static_str(DARKMAN).ok()?;
-        dbus.name_has_owner(name).await.ok()
+        let bus = dbus::session().await.ok()?;
+        dbus::has_owner(&bus, DARKMAN).await.ok()
     };
     asked.await.unwrap_or(false)
 }

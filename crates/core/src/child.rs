@@ -1,9 +1,55 @@
 // SPDX-FileCopyrightText: 2026 Sway Things contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Ending a child process Sway Things started, once it isn't needed any more: it took too long,
-//! what it was for failed, or a stand-in of a test is done. A child that has ended already can't
-//! be killed, and how it ended isn't asked for, so nothing here returns an error.
+//! The child processes Sway Things starts. [`output_within`] runs a program for its answer and
+//! never waits longer than a limit. The rest ends a child that isn't needed any more: it took too
+//! long, what it was for failed, or a stand-in of a test is done. A child that has ended already
+//! can't be killed, and how it ended isn't asked for, so none of these returns an error.
+
+use std::io;
+use std::process::Output;
+use std::time::Duration;
+
+/// How long a program gets that only says something about itself, such as its version.
+pub const SHORT: Duration = Duration::from_secs(5);
+
+/// Runs `command` without input and returns what it printed and how it ended. After `limit` it
+/// is ended, also if only a process it left behind still holds its output open.
+///
+/// # Errors
+///
+/// The error of starting it, and [`io::ErrorKind::TimedOut`] after `limit`.
+pub async fn output_within(
+    command: &mut async_process::Command,
+    limit: Duration,
+) -> io::Result<Output> {
+    let output = command
+        .stdin(async_process::Stdio::null())
+        .kill_on_drop(true)
+        .output();
+    futures_lite::future::or(output, async {
+        async_io::Timer::after(limit).await;
+        Err(io::Error::new(io::ErrorKind::TimedOut, "no answer"))
+    })
+    .await
+}
+
+/// [`output_within`] for a caller that may block.
+///
+/// # Errors
+///
+/// Those of [`output_within`].
+///
+/// # Blocking
+///
+/// Waits for the program, at most `limit`.
+pub fn output_within_blocking(
+    command: std::process::Command,
+    limit: Duration,
+) -> io::Result<Output> {
+    let mut command = async_process::Command::from(command);
+    async_io::block_on(output_within(&mut command, limit))
+}
 
 /// Ends `child` and waits for it, so it doesn't stay behind as a zombie.
 ///
@@ -56,6 +102,31 @@ pub async fn reap(mut child: async_process::Child) {
 #[cfg(test)]
 mod tests {
     use std::process::{Command, Stdio};
+    use std::time::{Duration, Instant};
+
+    #[test]
+    fn a_program_gets_no_longer_than_its_limit() {
+        use crate::fake_program::{Behavior, fake_program};
+        let dir = tempfile::tempdir().unwrap();
+        let run = |name: &str, behavior| {
+            let program = fake_program(dir.path(), name, behavior);
+            super::output_within_blocking(Command::new(program), Duration::from_millis(500))
+        };
+        let answered = run("answers", Behavior::Succeeds("one\n")).unwrap();
+        assert_eq!(answered.stdout, b"one\n");
+        let failed = run("fails", Behavior::Fails("not today")).unwrap();
+        assert!(!failed.status.success());
+        assert_eq!(failed.stderr, b"not today\n");
+        for (name, behavior) in [
+            ("hangs", Behavior::Hangs),
+            ("leaves", Behavior::LeavesChildBehind),
+        ] {
+            let started = Instant::now();
+            let error = run(name, behavior).unwrap_err();
+            assert_eq!(error.kind(), std::io::ErrorKind::TimedOut, "{name}");
+            assert!(started.elapsed() < Duration::from_secs(3), "{name}");
+        }
+    }
 
     #[test]
     fn an_ended_child_is_gone_and_ending_it_again_does_nothing() {

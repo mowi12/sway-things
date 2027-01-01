@@ -9,6 +9,8 @@ use std::ffi::OsStr;
 use std::os::unix::ffi::OsStrExt as _;
 use std::path::{Path, PathBuf};
 
+use crate::shared::FileLock;
+
 /// How many pictures are remembered.
 const MOST: usize = 50;
 
@@ -45,13 +47,28 @@ fn write(file: &Path, pictures: &[PathBuf]) {
     let _ = written;
 }
 
+/// Has `change` change the pictures in `file`, and writes them if it did. The app, a timer and a
+/// command may do it at the same time: one after the other.
+///
+/// # Blocking
+///
+/// Waits for another process that changes them, and writes the file.
+fn update(file: &Path, change: impl FnOnce(&mut Vec<PathBuf>)) {
+    // Without the lock, a picture less is remembered at worst.
+    let _lock = file.parent().and_then(|folder| FileLock::wait(folder).ok());
+    let was = read(file);
+    let mut pictures = was.clone();
+    change(&mut pictures);
+    if pictures != was {
+        write(file, &pictures);
+    }
+}
+
 /// Adds `picture`, which another one took the place of, to those in `file`, off the executor.
 pub(super) async fn remember(file: PathBuf, picture: Option<PathBuf>) {
     let Some(picture) = picture else { return };
     blocking::unblock(move || {
-        let mut pictures = read(&file);
-        pictures.push(picture);
-        write(&file, &pictures);
+        update(&file, |pictures| pictures.push(picture));
     })
     .await;
 }
@@ -65,11 +82,11 @@ pub(super) fn last(file: &Path, counts: impl Fn(&Path) -> bool) -> Option<PathBu
 /// executor.
 pub(super) async fn forget_from(file: PathBuf, picture: PathBuf) {
     blocking::unblock(move || {
-        let mut pictures = read(&file);
-        if let Some(at) = pictures.iter().rposition(|other| *other == picture) {
-            pictures.truncate(at);
-            write(&file, &pictures);
-        }
+        update(&file, |pictures| {
+            if let Some(at) = pictures.iter().rposition(|other| *other == picture) {
+                pictures.truncate(at);
+            }
+        });
     })
     .await;
 }
@@ -81,6 +98,21 @@ mod tests {
     use async_io::block_on;
 
     use super::{MOST, forget_from, last, read, remember};
+
+    #[test]
+    fn pictures_that_change_at_once_are_all_remembered() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("before/all");
+        std::thread::scope(|scope| {
+            for number in 0..8 {
+                let file = file.clone();
+                scope.spawn(move || {
+                    block_on(remember(file, Some(PathBuf::from(number.to_string()))));
+                });
+            }
+        });
+        assert_eq!(read(&file).len(), 8);
+    }
 
     #[test]
     fn the_way_back_goes_through_the_latest_pictures() {

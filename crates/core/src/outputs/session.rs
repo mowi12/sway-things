@@ -560,9 +560,18 @@ impl Session {
                 .await,
         );
         // Idempotent: kanshi's own `hook mirror` after the reload changes nothing more.
+        let mut problems = Vec::new();
         repeated_later(
-            crate::outputs::mirror::apply_keeping_focus(client, programs, profiles, &outputs).await,
+            crate::outputs::mirror::apply_keeping_focus(
+                client,
+                programs,
+                profiles,
+                &outputs,
+                &mut problems,
+            )
+            .await,
         );
+        self.problem = self.problem.take().or_else(|| problems.pop());
         // Its own content again: its workspaces come back.
         if ending {
             repeated_later(
@@ -572,9 +581,14 @@ impl Session {
         }
         // No workspace named after a picture that ended stays behind on its display.
         repeated_later(crate::outputs::mirror::leave_ended(client, programs, profiles).await);
-        // The display takes workspaces again, or no longer: placed anew. sway keeps the lists of
-        // displays it was told before until it reloads, so the workspaces that aren't open
-        // follow then.
+        self.place_anew(live).await;
+        Ok(())
+    }
+
+    /// Places the workspaces anew after a display takes them again, or no longer. sway keeps the
+    /// lists of displays it was told before until it reloads, so the workspaces that aren't open
+    /// follow then.
+    async fn place_anew(&mut self, live: &mut Live<'_>) {
         if crate::outputs::workspaces::Rule::of(live.state).places() {
             repeated_later(self.place_now(live).await);
             if let Some(setting) = live
@@ -586,7 +600,6 @@ impl Session {
                 live.wait_for_reload(setting, None, was);
             }
         }
-        Ok(())
     }
 
     /// Starts a picture again that the combination connected now asks for but that doesn't run
@@ -695,7 +708,9 @@ impl Session {
             return Ok(forgotten);
         };
         // The pictures end, their displays go back among the others and take their workspaces.
-        crate::outputs::mirror::apply_unblocked(&self.programs, profiles, &outputs).await;
+        repeated_later(
+            crate::outputs::mirror::apply_unblocked(&self.programs, profiles, &outputs).await,
+        );
         for (target, gathered, place) in &pictures {
             repeated_later(
                 crate::outputs::mirror::give_back_workspaces(client, target, gathered, *place)

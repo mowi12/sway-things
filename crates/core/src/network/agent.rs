@@ -694,18 +694,8 @@ mod dbus {
 /// Fails unless the call comes from the program that owns NetworkManager's name.
 async fn from_nm(header: &Header<'_>, connection: &Connection) -> Result<(), AgentError> {
     let sender = header.sender().ok_or_else(denied)?;
-    let owner: String = connection
-        .call_method(
-            Some("org.freedesktop.DBus"),
-            "/org/freedesktop/DBus",
-            Some("org.freedesktop.DBus"),
-            "GetNameOwner",
-            &(SERVICE,),
-        )
+    let owner = crate::dbus::owner(connection, SERVICE)
         .await
-        .map_err(|_| denied())?
-        .body()
-        .deserialize()
         .map_err(|_| denied())?;
     if sender.as_str() == owner {
         Ok(())

@@ -25,7 +25,7 @@ use std::time::Duration;
 
 use futures_lite::{StreamExt, future};
 use zbus::message::Type;
-use zbus::{Connection, MatchRule, MessageStream};
+use zbus::{Connection, MatchRule};
 use zbus::{OwnedObjectPath, OwnedVariant, Variant};
 
 use super::{Bus, clean};
@@ -136,26 +136,28 @@ pub async fn locate(bus: &Bus) -> Result<Place, Error> {
         .await
         .ok_or(Error::Unavailable)?
         .map_err(|_| Error::Unavailable)?;
-    let reply = connection
-        .call_method(Some(SERVICE), MANAGER_PATH, Some(MANAGER), "GetClient", &())
-        .await
-        .map_err(failure)?;
+    let reply = dbus::call(
+        &connection,
+        (SERVICE, MANAGER_PATH, MANAGER),
+        "GetClient",
+        &(),
+    )
+    .await
+    .map_err(failure)?;
     let client: OwnedObjectPath = reply.body().deserialize().map_err(failure)?;
     let set = |name: &'static str, value: Variant<'static>| {
         let connection = connection.clone();
         let client = client.clone();
         async move {
-            connection
-                .call_method(
-                    Some(SERVICE),
-                    client.as_str(),
-                    Some(PROPERTIES),
-                    "Set",
-                    &(CLIENT, name, value),
-                )
-                .await
-                .map(drop)
-                .map_err(failure)
+            dbus::call(
+                &connection,
+                (SERVICE, client.as_str(), PROPERTIES),
+                "Set",
+                &(CLIENT, name, value),
+            )
+            .await
+            .map(drop)
+            .map_err(failure)
         }
     };
     set("DesktopId", Variant::from(DESKTOP_ID)).await?;
@@ -167,19 +169,21 @@ pub async fn locate(bus: &Bus) -> Result<Place, Error> {
         .path(client.as_str())
         .build()
         .map_err(failure)?;
-    let mut updates = MessageStream::for_match_rule(rule, &connection, None)
-        .await
-        .map_err(failure)?;
+    let mut updates = dbus::signals(&connection, rule).await.map_err(failure)?;
     let start = async {
-        connection
-            .call_method(Some(SERVICE), client.as_str(), Some(CLIENT), "Start", &())
-            .await
-            .map(drop)
-            .map_err(|error| match dbus::answered(&error) {
-                // geoclue quit while it held `Start` for an agent.
-                Some((name, _)) if name == NO_REPLY => Error::NotAllowed,
-                _ => failure(error),
-            })
+        dbus::call_patient(
+            &connection,
+            (SERVICE, client.as_str(), CLIENT),
+            "Start",
+            &(),
+        )
+        .await
+        .map(drop)
+        .map_err(|error| match dbus::answered(&error) {
+            // geoclue quit while it held `Start` for an agent.
+            Some((name, _)) if name == NO_REPLY => Error::NotAllowed,
+            _ => failure(error),
+        })
     };
     let waiting = async {
         async_io::Timer::after(START_TIMEOUT).await;
@@ -209,24 +213,20 @@ pub async fn locate(bus: &Bus) -> Result<Place, Error> {
         clippy::let_underscore_must_use,
         reason = "geoclue stops a client whose connection goes as well; what was found counts"
     )]
-    let _ = connection
-        .call_method(Some(SERVICE), client.as_str(), Some(CLIENT), "Stop", &())
-        .await;
+    let _ = dbus::call(&connection, (SERVICE, client.as_str(), CLIENT), "Stop", &()).await;
     found
 }
 
 /// The latitude and longitude of geoclue's location object at `path`.
 async fn place(connection: &Connection, path: &OwnedObjectPath) -> Result<Place, Error> {
-    let reply = connection
-        .call_method(
-            Some(SERVICE),
-            path.as_str(),
-            Some(PROPERTIES),
-            "GetAll",
-            &(LOCATION,),
-        )
-        .await
-        .map_err(failure)?;
+    let reply = dbus::call(
+        connection,
+        (SERVICE, path.as_str(), PROPERTIES),
+        "GetAll",
+        &(LOCATION,),
+    )
+    .await
+    .map_err(failure)?;
     let properties: HashMap<String, OwnedVariant> = reply.body().deserialize().map_err(failure)?;
     let degrees = |name: &str| {
         properties

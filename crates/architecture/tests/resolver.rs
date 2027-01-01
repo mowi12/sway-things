@@ -7,6 +7,7 @@ use std::collections::BTreeMap;
 
 use architecture::baseline::{self, Entry, PLACEHOLDER};
 use architecture::blocking::Analysis;
+use architecture::doors::{self, Door};
 use architecture::gallery;
 use architecture::graph::{Files, Graph, Unit};
 use architecture::rules;
@@ -1420,6 +1421,46 @@ fn how_long_something_moves_is_said_only_in_the_motion_module() -> Result {
             found(rules::MOTION, "page.css", "1.5s"),
             found(rules::MOTION, "page.css", "150ms"),
             found(rules::MOTION, "ui::part", "set_transition_duration"),
+        ]
+    );
+    Ok(())
+}
+
+#[test]
+fn a_door_is_found_in_code_and_macros_but_not_in_its_module_or_in_tests() -> Result {
+    let graph = graph(&[
+        ("lib.rs", "mod door; mod a; mod b;"),
+        (
+            "door.rs",
+            "pub mod inner { fn f() { std::process::Command::new(\"setsid\"); } }",
+        ),
+        (
+            "a.rs",
+            "fn f() { Command::new(\"setsid\").arg(\"-f\"); Command::new(\"other\"); }\n\
+             fn g(bus: Bus) { log!(\"{}\", bus.call_method(1)); }\n\
+             #[cfg(test)] mod tests { fn t() { Command::new(\"setsid\"); } }",
+        ),
+        (
+            "b.rs",
+            "fn f() { run!(Command::new(\"setsid\")); let open = fs::write; }",
+        ),
+    ])?;
+    let doors = [Door {
+        calls: &["Command::new(\"setsid\")", ".call_method", "fs::write"],
+        through: &["core::door"],
+        instead: "Take the door",
+    }];
+    let found: Vec<(String, String)> = doors::bypassed(&graph, &doors)
+        .into_iter()
+        .map(|violation| (violation.from, violation.to))
+        .collect();
+    assert_eq!(
+        found,
+        [
+            edge("core::a", "Command::new(\"setsid\")"),
+            edge("core::a", ".call_method"),
+            edge("core::b", "Command::new(\"setsid\")"),
+            edge("core::b", "fs::write"),
         ]
     );
     Ok(())

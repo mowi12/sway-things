@@ -18,6 +18,7 @@ pub mod baseline;
 pub mod blocking;
 pub mod calls;
 pub mod controls;
+pub mod doors;
 pub mod gallery;
 pub mod graph;
 pub mod literals;

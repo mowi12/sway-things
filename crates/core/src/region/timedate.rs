@@ -9,8 +9,7 @@ use std::collections::HashMap;
 use futures_lite::{Stream, StreamExt};
 use zbus::OwnedVariant;
 use zbus::message::Type;
-use zbus::proxy::MethodFlags;
-use zbus::{Connection, MatchRule, MessageStream};
+use zbus::{Connection, MatchRule};
 
 use super::{Error, clean};
 use crate::dbus::{self, flag, text};
@@ -67,11 +66,14 @@ impl Timedate {
     ///
     /// [`Error::Unavailable`] without timedated, [`Error::Failed`] if it doesn't answer.
     pub async fn clock(&self) -> Result<Clock, Error> {
-        let reply = self
-            .connection
-            .call_method(Some(SERVICE), PATH, Some(PROPERTIES), "GetAll", &(SERVICE,))
-            .await
-            .map_err(failure)?;
+        let reply = dbus::call(
+            &self.connection,
+            (SERVICE, PATH, PROPERTIES),
+            "GetAll",
+            &(SERVICE,),
+        )
+        .await
+        .map_err(failure)?;
         let properties: HashMap<String, OwnedVariant> =
             reply.body().deserialize().map_err(failure)?;
         Ok(Clock {
@@ -88,11 +90,14 @@ impl Timedate {
     ///
     /// [`Error::Unavailable`] without timedated, [`Error::Failed`] if it doesn't answer.
     pub async fn zones(&self) -> Result<Vec<String>, Error> {
-        let reply = self
-            .connection
-            .call_method(Some(SERVICE), PATH, Some(SERVICE), "ListTimezones", &())
-            .await
-            .map_err(failure)?;
+        let reply = dbus::call(
+            &self.connection,
+            (SERVICE, PATH, SERVICE),
+            "ListTimezones",
+            &(),
+        )
+        .await
+        .map_err(failure)?;
         let mut zones: Vec<String> = reply
             .body()
             .deserialize::<Vec<String>>()
@@ -141,14 +146,9 @@ impl Timedate {
     where
         B: serde::Serialize + zbus::DynamicType,
     {
-        let proxy = zbus::Proxy::new(&self.connection, SERVICE, PATH, SERVICE)
+        dbus::call_asking(&self.connection, (SERVICE, PATH, SERVICE), method, args)
             .await
-            .map_err(failure)?;
-        let reply: Result<(), zbus::Error> = proxy
-            .call_with_flags::<_, _, ()>(method, MethodFlags::ALLOW_INTERACTIVE_AUTH, args)
-            .await
-            .map(|_| ());
-        reply.map_err(failure)
+            .map_err(failure)
     }
 
     /// A stream that yields whenever timedated's properties change: a change made here or
@@ -166,7 +166,7 @@ impl Timedate {
             .path(PATH)
             .build()
             .map_err(failure)?;
-        let stream = MessageStream::for_match_rule(rule, &self.connection, None)
+        let stream = dbus::signals(&self.connection, rule)
             .await
             .map_err(failure)?;
         Ok(stream.filter_map(|message| message.ok().map(drop)))
