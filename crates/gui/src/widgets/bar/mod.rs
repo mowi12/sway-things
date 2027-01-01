@@ -31,6 +31,7 @@ mod preview;
 mod script;
 mod setup;
 mod status;
+mod thumb;
 
 pub use self::keep::follow as ask_to_keep;
 

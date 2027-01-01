@@ -41,6 +41,10 @@ pub const OWN_PARTS: &[(&str, &str)] = &[
         "the strip of the desktop the sample bar stands in",
     ),
     (
+        "gui::widgets::bar::thumb",
+        "the wallpaper under a small picture of the bar",
+    ),
+    (
         "gui::widgets::beneath",
         "the place of the page below the banners, beneath which it scrolls away",
     ),
