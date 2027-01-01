@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-31 15:52+0100\n"
+"POT-Creation-Date: 2027-01-01 17:50+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -4734,6 +4734,22 @@ msgstr ""
 msgid ""
 "Type a host name, an IP address, or an address starting with ipp:// or "
 "ipps://"
+msgstr ""
+
+#: crates/core/src/printers/ppd.rs
+msgid "The printer has no usable driver file"
+msgstr ""
+
+#: crates/core/src/printers/ppd.rs
+msgid "The printer's driver file is too large"
+msgstr ""
+
+#: crates/core/src/printers/ppd.rs
+msgid "The printer's driver file doesn't have this choice"
+msgstr ""
+
+#: crates/core/src/printers/ppd.rs
+msgid "The default in the printer's driver file can't be read"
 msgstr ""
 
 #: crates/core/src/region/geo.rs

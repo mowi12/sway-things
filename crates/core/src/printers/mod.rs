@@ -23,6 +23,7 @@ mod cups;
 mod discovery;
 mod http;
 pub mod ipp;
+pub mod ppd;
 #[cfg(any(test, feature = "test-support"))]
 pub mod stand_in;
 mod test_page;
