@@ -217,8 +217,8 @@ its definition there.
   from what works here (`catalog::Present`, the notification daemon): every `bar.*` setting that isn't the bar program
   or the takeover, `None` for a default, the module definitions and the templates whose files it needs. Definitions the
   user made stay. `is_set_up` says whether there is a bar to go on with. The page applies it, or an imported bar
-  (`Setup::of`), in one step with the program. That step can be taken back with Ctrl+Z, also after _Keep_ where the bar
-  took the place of the user's own, which then shows again.
+  (`Setup::of`), in one step with the program. That step can be taken back with Ctrl+Z, also after _Keep_, and the
+  history keeps the bar that was replaced (`State::note_replaced_bar`).
 - **Left and right** (`bar::vertical`): the definitions are made for one line, so `waybar::config` gives a bar at the
   left or right edge fitted ones (`fitted`), as the preview does: short formats get a line per word and `justify`, long
   ones `rotate` (90 at the left, 270 at the right) and a `max-length`, a group without an orientation or with

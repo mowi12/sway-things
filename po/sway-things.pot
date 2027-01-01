@@ -14613,12 +14613,6 @@ msgid ""
 msgstr ""
 
 #: crates/gui/src/widgets/bar/setup.rs
-#, rust-format
-msgid ""
-"If you don't choose “Keep” within {seconds} seconds, your own bar comes back."
-msgstr ""
-
-#: crates/gui/src/widgets/bar/setup.rs
 msgid "The bar starts once Waybar is installed."
 msgstr ""
 
@@ -14628,6 +14622,25 @@ msgstr ""
 
 #: crates/gui/src/widgets/bar/setup.rs
 msgid "It replaces the bar set up here before."
+msgstr ""
+
+#: crates/gui/src/widgets/bar/setup.rs
+#, rust-format
+msgid ""
+"If you don't choose “Keep” within {seconds} seconds, your own bar comes back."
+msgstr ""
+
+#: crates/gui/src/widgets/bar/setup.rs
+#, rust-format
+msgid ""
+"If you don't choose “Keep” within {seconds} seconds, the bar from before "
+"comes back."
+msgstr ""
+
+#: crates/gui/src/widgets/bar/setup.rs
+#, rust-format
+msgid ""
+"If you don't choose “Keep” within {seconds} seconds, it goes away again."
 msgstr ""
 
 #: crates/gui/src/widgets/bar/setup.rs
@@ -14661,6 +14674,14 @@ msgid ""
 msgstr ""
 
 #: crates/gui/src/widgets/bar/status.rs
+msgid "Starts now"
+msgstr ""
+
+#: crates/gui/src/widgets/bar/status.rs
+msgid "Shows now. Keep it at the top of the window."
+msgstr ""
+
+#: crates/gui/src/widgets/bar/status.rs
 msgid "Your own bar stays as it is"
 msgstr ""
 
@@ -14676,14 +14697,6 @@ msgstr ""
 
 #: crates/gui/src/widgets/bar/status.rs
 msgid "Built into sway. A change shows at once."
-msgstr ""
-
-#: crates/gui/src/widgets/bar/status.rs
-msgid "Starts now"
-msgstr ""
-
-#: crates/gui/src/widgets/bar/status.rs
-msgid "Shows now. Keep it at the top of the window."
 msgstr ""
 
 #: crates/gui/src/widgets/bar/status.rs

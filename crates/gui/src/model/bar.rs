@@ -50,6 +50,8 @@ pub(super) struct BarReads {
     own_config: Option<Found>,
     /// Whether waybar is installed.
     installed: bool,
+    /// Whether a waybar of Sway Things runs or would be started, as nothing else starts one.
+    can_start: bool,
     /// The fonts waybar's stylesheet names, which the preview shows too.
     families: Families,
 }
@@ -62,14 +64,20 @@ impl BarReads {
     /// # Blocking
     ///
     /// Reads `bar.jsonc`, the user's stylesheet and their sway config files, looks through
-    /// `PATH` and asks for the installed icon fonts.
+    /// `PATH` and `/proc`, and asks for the installed icon fonts.
     fn read(
         state: &State,
         config: &SwayConfig,
         generated: &std::path::Path,
         families: Option<Families>,
     ) -> Self {
+        let running = process::running();
+        let can_start = WaybarFiles::of(state).is_some_and(|files| {
+            running.iter().any(|waybar| waybar.runs(&files))
+                || !process::Starter::detect(config, generated, &running, &files).is_elsewhere()
+        });
         Self {
+            can_start,
             modules: Modules::path_of(state).map(|path| Modules::load(&path)),
             user_css: UserCss::read(state),
             bars: takeover::bars(config, generated),
@@ -233,6 +241,14 @@ impl BarController {
     /// Whether waybar was installed when last looked.
     pub fn installed(&self) -> bool {
         self.model.imp().bar.borrow().read.installed
+    }
+
+    /// Whether another bar would show right away, of swaybar or else of waybar: only then can the
+    /// user say whether to keep it. Not without a session, without waybar, or where the user's own
+    /// config starts theirs.
+    pub fn shows_at_once(&self, swaybar: bool) -> bool {
+        let read = &self.model.imp().bar.borrow().read;
+        self.model.socket().is_some() && (swaybar || (read.installed && read.can_start))
     }
 
     /// The files Sway Things writes for waybar.

@@ -152,6 +152,17 @@ pub(crate) fn autosaving_fixture(stored: &str) -> Result<Fixture, String> {
     Ok(fixture)
 }
 
+/// A model like [`live_fixture`] that saves by itself, as the app's does. What sway only gets with a
+/// save, such as a swaybar, never reaches it without.
+pub(crate) fn live_autosaving_fixture(sway: &FakeSway, stored: &str) -> Result<Fixture, String> {
+    let (mut fixture, applier, status) =
+        unstarted(SWAY, stored, USERS, true, Some(sway), None, None)?;
+    fixture.model = Model::with_autosave(applier, status);
+    let known = run_until(Duration::from_secs(5), || fixture.model.devices_known());
+    ensure(known, "  the devices weren't read within 5 s")?;
+    Ok(fixture)
+}
+
 /// The parts of a [`fixture_with_gsettings`], whose model isn't made yet.
 fn unstarted(
     compositor: Compositor,

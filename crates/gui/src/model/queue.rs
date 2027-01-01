@@ -529,6 +529,7 @@ impl Model {
                 SessionOp::ReloadSway
                 | SessionOp::Overwrite(_)
                 | SessionOp::BarModules(_)
+                | SessionOp::BarReplaced
                 | SessionOp::TryRestore(_)
                 | SessionOp::TryImport(_),
                 Err(read_only),
@@ -536,6 +537,18 @@ impl Model {
             (SessionOp::SwayReloaded, _) => applier.reloaded(),
             (SessionOp::StartAutostart(start), access) => {
                 self.start_now(applier, &start, access.ok()).await;
+            }
+            (SessionOp::NoteBar, access) => {
+                // What is only in memory yet belongs to the bar of now.
+                if let Ok(access) = &access {
+                    self.save_if_due(applier, access).await;
+                }
+                let state = applier.state().clone();
+                let bar = gtk::gio::spawn_blocking(move || state.bar()).await.ok();
+                self.imp().bar_trials.borrow_mut().note(bar);
+            }
+            (SessionOp::BarReplaced, Ok(access)) => {
+                self.bar_replaced_now(applier, &access).await;
             }
             (SessionOp::StartBarAnew, _) => applier.sessions_mut().bar().start_anew(),
             (SessionOp::ReloadBar, _) => applier.sessions_mut().bar().reload().await,
@@ -604,21 +617,40 @@ impl Model {
         }
     }
 
-    /// Starts `start` in the session, after saving what isn't saved yet with `access`, and tells
-    /// the window if it can't. With no runner stored, there is nothing to start.
-    async fn start_now(&self, applier: &mut Applier, start: &Start, access: Option<WriteAccess>) {
-        // The command may need what is only in memory yet: the unit of the systemd runner, an
-        // entry just changed. Saved first, as before a reload, unless saving is left to the user.
+    /// Saves what isn't saved yet, unless saving is left to the user.
+    async fn save_if_due(&self, applier: &mut Applier, access: &WriteAccess) {
         let autosave = self
             .imp()
             .core
             .borrow()
             .as_ref()
             .is_some_and(|core| core.autosave);
-        if let Some(access) = access.as_ref().filter(|_| autosave)
-            && applier.save_due().is_some()
-        {
+        if autosave && applier.save_due().is_some() {
             self.persist_now(applier, &[], access).await;
+        }
+    }
+
+    /// Has the history keep the noted bar, which another one replaced for good, once that one is
+    /// saved.
+    async fn bar_replaced_now(&self, applier: &mut Applier, access: &WriteAccess) {
+        self.save_if_due(applier, access).await;
+        let Some(bar) = self.imp().bar_trials.borrow_mut().noted() else {
+            return;
+        };
+        let state = applier.state().clone();
+        let noted = gtk::gio::spawn_blocking(move || state.note_replaced_bar(&bar)).await;
+        if let Ok(Err(error)) = noted {
+            self.emit_problem(&error.text().translated());
+        }
+    }
+
+    /// Starts `start` in the session, after saving what isn't saved yet with `access`, and tells
+    /// the window if it can't. With no runner stored, there is nothing to start.
+    async fn start_now(&self, applier: &mut Applier, start: &Start, access: Option<WriteAccess>) {
+        // The command may need what is only in memory yet: the unit of the systemd runner, an
+        // entry just changed. Saved first, as before a reload, unless saving is left to the user.
+        if let Some(access) = &access {
+            self.save_if_due(applier, access).await;
         }
         let mut sessions = applier.sessions_mut();
         let mut autostart = sessions.autostart();

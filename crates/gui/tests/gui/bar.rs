@@ -119,6 +119,10 @@ pub(crate) fn check_bar_pages() -> Vec<(String, Outcome)> {
             check_bar_kept(),
         ),
         (
+            "bar: another program asks to be kept, and goes back without an answer".to_owned(),
+            check_bar_program_kept(),
+        ),
+        (
             "bar: rows show while they change something, the preview while the page scrolls"
                 .to_owned(),
             check_bar_rows(),
@@ -2084,7 +2088,7 @@ fn check_bar_kept() -> Outcome {
     ensure(
         back && backend()? == Some(Value::Choice("none".to_owned()))
             && !window.bar_banner().open()
-            && all_text(&content).contains("because Sway Things' Waybar ended"),
+            && all_text(&content).contains("Your own bar is back. The new one ended."),
         "  the bar before isn't back after waybar ended",
     )?;
 
@@ -2102,6 +2106,65 @@ fn check_bar_kept() -> Outcome {
             && list_value(model, keys::TAKE_OVER)? == strings(&["bar-0"])
             && !window.bar_banner().open()
             && model.bar().switched_back().is_none(),
+        "  the bar wasn't kept",
+    )?;
+    window.destroy();
+    Ok(())
+}
+
+/// Another program waits to be kept too, where it shows at once: without an answer, the bar before
+/// is back when the time of the safety net is up. Kept, Ctrl+Z still takes it back.
+fn check_bar_program_kept() -> Outcome {
+    use sway_things_core::registry::bar as keys;
+    let sway = with_bar(SWAY_1_10, sway_things_core::command::bar::ID);
+    let stored = "version = 1\n[app]\nsafety_net_timeout = 5\n";
+    let fixture = live_autosaving_fixture(&sway, stored)?;
+    let model = &fixture.model;
+    let window = open(&fixture, Page::Bar)?;
+    let content = window
+        .content()
+        .ok_or_else(|| "  no content pane".to_owned())?;
+    let set_up = || -> Outcome {
+        button_with(&content, "Set Up a Bar…")?.emit_clicked();
+        let dialog = window_titled(SET_UP)?;
+        choose(&dialog, "swaybar")?;
+        let said = all_text(dialog.upcast_ref());
+        ensure(
+            said.contains("If you don't choose “Keep” within 5 seconds, it goes away again."),
+            &format!("  the dialog says {said:?}"),
+        )?;
+        button_with(dialog.upcast_ref(), "Use swaybar")?.emit_clicked();
+        let asks = run_until(Duration::from_secs(10), || {
+            let text = window.bar_banner().text();
+            text.starts_with("Keep this bar? Reverting in ")
+        });
+        ensure(
+            asks && value(model, keys::BACKEND)? == Some(Value::Choice("swaybar".to_owned())),
+            &format!("  the banner says {:?}", window.bar_banner().text()),
+        )
+    };
+    let has_none = || -> Result<bool, String> {
+        Ok(matches!(value(model, keys::BACKEND)?, Some(Value::Choice(id)) if id == "none"))
+    };
+    set_up()?;
+    let back = run_until(Duration::from_secs(10), || model.bar().trial().is_none());
+    wait_for_model(model)?;
+    settle(&window)?;
+    ensure(
+        back && has_none()?
+            && !window.bar_banner().open()
+            && all_text(&content).contains("The new bar is gone again. The new one wasn't kept."),
+        "  the bar before isn't back without an answer",
+    )?;
+    set_up()?;
+    banner_button(&window, "Keep")?.emit_clicked();
+    // Longer than it waited to be kept.
+    run_until(Duration::from_secs(6), || false);
+    wait_for_model(model)?;
+    ensure(
+        value(model, keys::BACKEND)? == Some(Value::Choice("swaybar".to_owned()))
+            && model.bar().switched_back().is_none()
+            && !model.asks_to_keep(),
         "  the bar wasn't kept",
     )?;
     window.destroy();

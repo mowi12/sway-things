@@ -169,6 +169,10 @@ enum SessionOp {
     StartAutostart(Start),
     /// Stores the module definitions of the bar and sets up the bar with them.
     BarModules(sway_things_core::bar::Modules),
+    /// Notes the bar as it is now, before another one takes its place as a whole.
+    NoteBar,
+    /// Another bar took the place of the noted one for good.
+    BarReplaced,
     /// Has waybar start again for a bar that is about to be set up as a whole.
     StartBarAnew,
     /// Has the waybar processes of the session that run our config read it again.

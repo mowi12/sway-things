@@ -24,6 +24,7 @@ use gtk::subclass::prelude::*;
 use sway_things_core::apply::safety_net_timeout;
 use sway_things_core::bar::{Modules, WaybarFiles, process, swaybar, takeover};
 use sway_things_core::registry::{Value, bar as keys};
+use sway_things_core::state::StoredBar;
 
 use super::{BarController, Changed, Op, SessionOp};
 use crate::i18n::{Msg, msg};
@@ -153,6 +154,20 @@ pub(super) struct Trials {
     notes: Vec<String>,
     /// The bar before one that was kept, for the Bar page to take back.
     replaced: Option<BarChange>,
+    /// The bar as it was stored before another one was set up, for the history.
+    noted: Option<StoredBar>,
+}
+
+impl Trials {
+    /// Notes `bar`, which another one is about to replace.
+    pub(super) fn note(&mut self, bar: Option<StoredBar>) {
+        self.noted = bar;
+    }
+
+    /// The bar noted last, once.
+    pub(super) fn noted(&mut self) -> Option<StoredBar> {
+        self.noted.take()
+    }
 }
 
 /// What runs while a new bar waits to be kept.
@@ -257,6 +272,7 @@ impl BarController {
         });
         let replaces = BarBefore::of(&change, &before);
         let keep_for = self.keeps_for();
+        self.model.queue(Op::Session(SessionOp::NoteBar));
         self.apply_anew(change);
         {
             let mut trials = self.model.imp().bar_trials.borrow_mut();
@@ -283,6 +299,14 @@ impl BarController {
         self.model
             .with_state(safety_net_timeout)
             .unwrap_or_default()
+    }
+
+    /// Stores `change`, another bar than now, for good: without a question, as it doesn't show yet or
+    /// is the user's own.
+    pub fn replace(&self, change: BarChange) {
+        self.model.queue(Op::Session(SessionOp::NoteBar));
+        self.apply_anew(change);
+        self.model.queue(Op::Session(SessionOp::BarReplaced));
     }
 
     /// Stores `change`, another bar as a whole: its waybar starts even if the one of before ended.
@@ -320,6 +344,7 @@ impl BarController {
             let mut trials = self.model.imp().bar_trials.borrow_mut();
             trials.replaced = trials.now.take().map(|trial| trial.before);
         }
+        self.model.queue(Op::Session(SessionOp::BarReplaced));
         self.model.changed(Changed::nothing());
     }
 

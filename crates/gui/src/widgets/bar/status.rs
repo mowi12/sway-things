@@ -323,6 +323,15 @@ impl Status {
                 );
             }
         }
+        // What starts the bar changes with the reload: nothing to say about it yet.
+        match model.bar().trial() {
+            Some(BarTrial::Starting) => return (tr(msg!("Starts now")).to_owned(), false),
+            Some(BarTrial::Running(_)) => {
+                let shows = tr(msg!("Shows now. Keep it at the top of the window."));
+                return (shows.to_owned(), false);
+            }
+            None => {}
+        }
         match backend {
             Backend::None => (tr(msg!("Your own bar stays as it is")).to_owned(), false),
             Backend::Swaybar if self.attention.get() => (
@@ -345,15 +354,7 @@ impl Status {
                     false,
                 )
             }
-            Backend::Waybar => match model.bar().trial() {
-                // What starts waybar changes with the reload: nothing to say about it yet.
-                Some(BarTrial::Starting) => (tr(msg!("Starts now")).to_owned(), false),
-                Some(BarTrial::Running(_)) => (
-                    tr(msg!("Shows now. Keep it at the top of the window.")).to_owned(),
-                    false,
-                ),
-                None => self.waybar(model, &files, &reads),
-            },
+            Backend::Waybar => self.waybar(model, &files, &reads),
         }
     }
 

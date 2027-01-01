@@ -275,4 +275,22 @@ mod tests {
                 == "bar sway-things colors focused_workspace #285577 #285577 #ffffff"
         )));
     }
+
+    #[test]
+    fn it_shows_while_sway_has_it_and_no_mode_hides_it() {
+        use crate::ipc::stand_in::{SWAY_1_10, with_bar};
+        let sway = with_bar(SWAY_1_10, bar::ID);
+        let shown = || async_io::block_on(shows(sway.socket().to_owned()));
+        assert!(!shown());
+        let mut client = sway.connect();
+        for (command, expected) in [
+            (bar::mode(true), true),
+            (bar::mode(false), false),
+            (bar::mode_hide(), true),
+        ] {
+            async_io::block_on(client.run(&command)).unwrap();
+            assert_eq!(shown(), expected);
+        }
+        assert!(!async_io::block_on(shows("/nowhere".into())));
+    }
 }

@@ -206,6 +206,41 @@ pub fn obedient(version: impl Into<String>) -> FakeSway {
     obedient_with_inputs(version, "[]")
 }
 
+/// A sway of `version` on which every command succeeds and the bar `id` exists from the first
+/// command for it on, in the `mode` it was given last.
+pub fn with_bar(version: impl Into<String>, id: &'static str) -> FakeSway {
+    let mode = Mutex::new(None::<String>);
+    FakeSway::with_version(version, move |kind, payload| {
+        let mut mode = mode.lock().unwrap();
+        let reply = match kind {
+            wire::GET_INPUTS | wire::GET_OUTPUTS => "[]".to_owned(),
+            wire::SUBSCRIBE => r#"{"success": true}"#.to_owned(),
+            wire::GET_BAR_CONFIG if payload.is_empty() => match *mode {
+                Some(_) => format!("[\"{id}\"]"),
+                None => "[]".to_owned(),
+            },
+            wire::GET_BAR_CONFIG => {
+                format!("{{\"mode\": \"{}\"}}", mode.as_deref().unwrap_or("dock"))
+            }
+            _ => {
+                let mut words = payload
+                    .split_whitespace()
+                    .map(|word| word.trim_matches('"'));
+                if words.next() == Some("bar") && words.next() == Some(id) {
+                    let given = match words.next() {
+                        Some("mode") => words.next(),
+                        _ => None,
+                    };
+                    let given = given.map(ToOwned::to_owned);
+                    *mode = given.or(mode.take()).or(Some("dock".to_owned()));
+                }
+                r#"[{"success": true}]"#.to_owned()
+            }
+        };
+        message(kind, &reply)
+    })
+}
+
 /// A sway on which every command succeeds, except those that contain `fail`, and that answers
 /// `GET_INPUTS` with `inputs` and has no outputs. A subscription succeeds and gets no events.
 pub fn obedient_with_inputs(version: impl Into<String>, inputs: impl Into<String>) -> FakeSway {

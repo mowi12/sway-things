@@ -94,7 +94,7 @@ use sway_things_core::gsettings::{GSettingsError, GSettingsStore, INTERFACE, Mem
 use sway_things_core::include::IncludeStatus;
 use sway_things_core::ipc::Compositor;
 use sway_things_core::ipc::stand_in::{
-    FakeSway, SWAY_1_10, obedient_with_inputs, with_inputs, with_outputs,
+    FakeSway, SWAY_1_10, obedient_with_inputs, with_bar, with_inputs, with_outputs,
 };
 use sway_things_core::network::stand_in::{self as nm_stand_in, StandIn as NmStandIn};
 use sway_things_core::paths::Layer;
