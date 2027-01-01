@@ -10,7 +10,6 @@
 
 use std::ffi::OsString;
 use std::os::unix::ffi::OsStringExt as _;
-use std::path::PathBuf;
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
@@ -168,9 +167,18 @@ pub fn signal(pids: &[u32], signal: &str) {
         .status();
 }
 
-/// Whether the process `pid` still runs.
+/// Whether the process `pid` still runs. One that ended stays in `/proc` until its parent asks
+/// for its result, which in a container without an init process may be never: it doesn't count.
 pub fn runs(pid: u32) -> bool {
-    PathBuf::from(format!("/proc/{pid}")).exists()
+    let Ok(stat) = std::fs::read(format!("/proc/{pid}/stat")) else {
+        return false;
+    };
+    // `pid (name) state …`, where the name may have brackets itself.
+    let state = stat
+        .iter()
+        .rposition(|byte| *byte == b')')
+        .and_then(|end| stat.get(end + 2));
+    !matches!(state, Some(b'Z' | b'X'))
 }
 
 /// Ends the processes `pids` and waits up to three seconds for them, then kills those left.
@@ -189,4 +197,22 @@ pub fn end(pids: &[u32]) {
     }
     let left: Vec<u32> = pids.iter().copied().filter(|pid| runs(*pid)).collect();
     signal(&left, "KILL");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_process_that_ended_but_wasnt_waited_for_doesnt_run() {
+        assert!(runs(std::process::id()));
+        let mut child = Command::new("sleep").arg("30").spawn().unwrap();
+        assert!(runs(child.id()));
+        // Nobody asks for its result before `wait`.
+        end(&[child.id()]);
+        assert!(std::path::Path::new(&format!("/proc/{}", child.id())).exists());
+        assert!(!runs(child.id()));
+        child.wait().unwrap();
+        assert!(!runs(child.id()));
+    }
 }
