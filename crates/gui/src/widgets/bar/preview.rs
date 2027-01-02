@@ -174,6 +174,15 @@ pub(crate) fn css(class: &str, look: &Look, shape: Shape) -> String {
     )
 }
 
+/// `look` as swaybar draws it: in its own colors where the bar has those of Waybar, as `theme` says.
+fn on_swaybar(look: Look, theme: &str) -> Look {
+    if matches!(theme, "waybar" | "plain") {
+        swaybar_look(look.font)
+    } else {
+        look
+    }
+}
+
 /// The look of swaybar's own colors (`default_bar_config` in sway's `config/bar.c`).
 fn swaybar_look(font: Option<style::CssFont>) -> Look {
     Look {
@@ -673,8 +682,8 @@ fn refresh(ctx: &Rc<Ctx>, class: &str, provider: &gtk::CssProvider, parts: &Part
         Some(Value::Choice(id)) => id,
         _ => String::new(),
     };
-    if backend == Backend::Swaybar && matches!(theme.as_str(), "waybar" | "plain") {
-        look = swaybar_look(look.font.clone());
+    if backend == Backend::Swaybar {
+        look = on_swaybar(look, &theme);
     }
     let waybar = backend != Backend::Swaybar;
     // The wallpaper under the bar, read again only when it changes.

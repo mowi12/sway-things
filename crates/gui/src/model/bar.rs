@@ -300,6 +300,12 @@ impl BarController {
         })
     }
 
+    /// What the bar `state` sets up looks like.
+    pub fn look_of(&self, state: &State) -> Option<Look> {
+        let core = self.model.imp().core.borrow();
+        Some(style::preview(state, Some(core.as_ref()?.status.config())))
+    }
+
     /// The stylesheet of the Bar page's preview of waybar with the module definitions `modules`
     /// ([`Self::modules`]) and the user's own stylesheet `user` ([`Self::user_css`]), under the
     /// class `root`: ours and the user's own, confined to the preview; `scoped` keeps what was
@@ -325,24 +331,29 @@ impl BarController {
         scoped: &mut Scoped,
     ) -> Option<PreviewCss> {
         let core = self.model.imp().core.borrow();
-        let core = core.as_ref()?;
-        let state = self.shown_state(&core.state);
+        let state = self.shown_state(&core.as_ref()?.state);
+        match preset {
+            Some(id) => self.css_of(&style::on_card(&state, id), root, modules, user, scoped),
+            None => self.css_of(&state, root, modules, user, scoped),
+        }
+    }
+
+    /// The stylesheet of a preview like [`Self::preview_css`], of the bar `state` sets up.
+    pub fn css_of(
+        &self,
+        state: &State,
+        root: &str,
+        modules: &Modules,
+        user: Option<&UserCss>,
+        scoped: &mut Scoped,
+    ) -> Option<PreviewCss> {
+        let core = self.model.imp().core.borrow();
         let cache = self.model.imp().bar.borrow();
         let desktop = Desktop {
-            sway: Some(core.status.config()),
+            sway: Some(core.as_ref()?.status.config()),
             families: Some(&cache.read.families),
         };
-        Some(match preset {
-            Some(id) => stylesheet(
-                &style::on_card(&state, id),
-                desktop,
-                modules,
-                root,
-                user,
-                scoped,
-            ),
-            None => stylesheet(&state, desktop, modules, root, user, scoped),
-        })
+        Some(stylesheet(state, desktop, modules, root, user, scoped))
     }
 
     /// Keeps `setup` as the bar the page shows while none is set up.

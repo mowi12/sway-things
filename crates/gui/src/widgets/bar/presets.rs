@@ -22,10 +22,9 @@ use sway_things_core::registry::{Value, bar as keys};
 use std::cell::RefCell;
 
 use sway_things_core::bar::Modules;
-use sway_things_core::pushln;
 
 use super::preview::fresh_class;
-use super::thumb::{SCALE, preset_integer, thumbnail};
+use super::thumb::{scale_rule, thumbnail};
 use super::{Ctx, follow_present, mimic};
 use crate::i18n::{Msg, msg, tr, trf};
 use crate::model::measure::part;
@@ -193,10 +192,7 @@ fn draw_thumbs(
             }
         }
     });
-    pushln!(
-        rules,
-        ".st-bar-scale {{ transform: scale({SCALE}); transform-origin: 0 0; }}"
-    );
+    rules.push_str(&scale_rule());
     // Loading the rules restyles the whole window: only when their text changed, not when only
     // the items did.
     let mut drawn = drawn.borrow_mut();
@@ -219,6 +215,18 @@ fn draw_thumbs(
             fill_thumb(ctx, thumb, &modules, [&left, &center, &right]);
         }
     });
+}
+
+/// The integer `key` of `preset`, else `default`.
+fn preset_integer(preset: &Preset, key: &str, default: i64) -> i64 {
+    preset_values(preset.id)
+        .iter()
+        .find(|(preset_key, _)| *preset_key == key)
+        .and_then(|(_, value)| match value {
+            Value::Integer(number) => Some(*number),
+            _ => None,
+        })
+        .unwrap_or(default)
 }
 
 /// Puts the small bar of `thumb` with the items `lanes` in its place: in the sizes of its look,
@@ -288,7 +296,13 @@ impl Card {
 
 /// The card of `preset`.
 fn card(ctx: &Rc<Ctx>, preset: &'static Preset, note: &Note, swayfx: bool) -> Card {
-    let (thumb, holder, wallpaper) = thumbnail(preset);
+    let height = [keys::MARGIN_TOP, keys::MARGIN_BOTTOM]
+        .iter()
+        .map(|key| preset_integer(preset, key, 0))
+        .sum::<i64>()
+        + preset_integer(preset, keys::HEIGHT, 30);
+    let height = i32::try_from(height.clamp(0, 400)).unwrap_or(30);
+    let (thumb, holder, wallpaper) = thumbnail(Some(height));
     let title = gtk::Label::new(Some(tr(preset.title)));
     title.set_xalign(0.0);
     title.add_css_class("heading");
