@@ -1,28 +1,31 @@
 // SPDX-FileCopyrightText: 2027 Sway Things contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! _Earlier Bars…_: the bars of the history ([`sway_things_core::bar::earlier`]) in a
+//! _Earlier Bars…_: the bars of the history ([`sway_things_core::bar::earlier`]) as pictures in a
 //! dialog, each with _Restore_. It sets the bar up with the program that showed it, as the dialog of
 //! the bar program does ([`setup::set_up`]), so it waits to be kept and Ctrl+Z takes it back.
 //!
-//! The history is read off the main loop.
+//! The history is read off the main loop. The rows show first and their pictures follow one by one:
+//! each is the bar as the preview draws it, small and at the top, over the wallpaper.
 
 use std::rc::{Rc, Weak};
+use std::time::Duration;
 
 use gtk::prelude::*;
 use gtk::{gio, glib};
 use sway_things_core::bar::Backend;
 use sway_things_core::bar::earlier::{Earlier, earlier};
-use sway_things_core::bar::preview::UserCss;
+use sway_things_core::bar::preview::{Scoped, UserCss};
 use sway_things_core::bar::style::extra_css_active;
 use sway_things_core::home::tilde;
 use sway_things_core::registry::{Value, bar as keys};
 use sway_things_core::state::{State, StateError, local_time};
 use sway_things_ui::{Busy, Empty, PictureRow};
 
-use super::preview::value_in;
+use super::preview::{fresh_class, swaybar_picture, value_in};
 use super::setup::{self, Program};
-use super::{Ctx, picker};
+use super::thumb::{scale_rule, thumbnail};
+use super::{Ctx, mimic, picker, preview};
 use crate::i18n::{Msg, MsgPlural, msg, msg_plural, ntrf, tr, trf};
 use crate::widgets::{list, placeholder, text};
 
@@ -96,7 +99,7 @@ pub fn open(ctx: &Rc<Ctx>, anchor: &gtk::Widget) {
             content.remove(&busy);
             match found {
                 Ok(Ok(entries)) if entries.is_empty() => content.append(&none_yet()),
-                Ok(Ok(entries)) => fill(&ctx, &anchor, &window, &content, entries),
+                Ok(Ok(entries)) => fill(&ctx, &anchor, &window, &content, entries).await,
                 Ok(Err(error)) => content.append(&failed(&error.text().translated())),
                 Err(_) => content.append(&failed("")),
             }
@@ -120,8 +123,8 @@ fn failed(why: &str) -> Empty {
     placeholder::failed(tr(msg!("Couldn’t read the earlier bars")), why)
 }
 
-/// Lists `entries` in `content`.
-fn fill(
+/// Lists `entries` in `content`, then draws their pictures.
+async fn fill(
     ctx: &Weak<Ctx>,
     anchor: &gtk::Widget,
     window: &gtk::Window,
@@ -130,12 +133,13 @@ fn fill(
 ) {
     let Some(strong) = ctx.upgrade() else { return };
     content.append(&text::dim(tr(msg!(
-        "The last bars you used for a while or replaced"
+        "The last bars you used for a while or replaced, with sample values"
     ))));
     let rows = gtk::Box::new(gtk::Orientation::Vertical, 0);
     list::card(&rows, list::Card::Regular);
     rows.add_css_class("st-earlier-bars-list");
     let installed = strong.model().bar().installed();
+    let mut pictures = Vec::new();
     for entry in entries {
         let usable = entry.bar.program != Backend::Waybar || installed;
         let restore = gtk::Button::with_label(tr(msg!("Restore")));
@@ -166,8 +170,10 @@ fn fill(
                 });
             }
         ));
+        pictures.push((row, entry));
     }
     content.append(&rows);
+    draw(&strong, &rows, pictures).await;
 }
 
 /// What `entry` is in words: its program and, for Waybar, its items, and why it isn't `usable` or
@@ -231,6 +237,88 @@ async fn restore_bar(
     };
     setup::set_up(&ctx, program, Some(bar.setup.clone()));
     true
+}
+
+/// Draws the picture of each of `pictures` in its row, one per turn of the main loop, so the rows
+/// show right away; their rules are loaded at once, since that restyles the windows.
+async fn draw(ctx: &Rc<Ctx>, rows: &gtk::Box, pictures: Vec<(PictureRow, Entry)>) {
+    let next = || glib::timeout_future(Duration::from_millis(1));
+    next().await;
+    let wallpaper = mimic::wallpaper_picture(ctx);
+    let waybars = mimic::provider_for(rows);
+    let swaybars = preview::provider_for(rows);
+    let (mut waybar_rules, mut swaybar_rules) = (String::new(), String::new());
+    let mut scoped = Scoped::default();
+    let mut bars = Vec::new();
+    for (row, entry) in pictures {
+        let class = fresh_class("st-wb-earlier");
+        let strip = if entry.bar.program == Backend::Swaybar {
+            let Some((strip, rules)) = swaybar_picture(ctx, &entry.state, &class) else {
+                continue;
+            };
+            swaybar_rules.push_str(&rules);
+            Some(strip)
+        } else {
+            waybar_rules.push_str(&mimic::reset(&class));
+            if let Some(css) = ctx.model().bar().css_of(
+                &entry.state,
+                &class,
+                &entry.bar.setup.modules,
+                entry.user_css.as_ref(),
+                &mut scoped,
+            ) {
+                waybar_rules.push_str(&css.css);
+            }
+            None
+        };
+        bars.push((row, entry, class, strip));
+    }
+    waybar_rules.push_str(&scale_rule());
+    waybars.load_from_string(&waybar_rules);
+    swaybars.load_from_string(&swaybar_rules);
+    for (row, entry, class, strip) in bars {
+        next().await;
+        // The dialog was closed.
+        if rows.root().is_none() {
+            return;
+        }
+        let (place, holder, area) = thumbnail(None);
+        mimic::draw_wallpaper(&area, wallpaper.as_deref(), false);
+        if let Some(strip) = strip {
+            holder.add_css_class(&class);
+            // The colors of the user's bar, not of the app.
+            holder.add_css_class("st-bar-picture");
+            strip.set_hexpand(true);
+            holder.append(&strip);
+        } else {
+            holder.append(&waybar_picture(ctx, &entry, &class));
+        }
+        row.set_picture(&place);
+    }
+}
+
+/// The waybar of `entry`, drawn by the rules of `class`.
+fn waybar_picture(ctx: &Ctx, entry: &Entry, class: &str) -> gtk::Box {
+    let integer = |key| match value_in(&entry.state, key) {
+        Some(Value::Integer(number)) => i32::try_from(number.clamp(0, 200)).unwrap_or(0),
+        _ => 0,
+    };
+    let [left, center, right] = lanes(&entry.state);
+    let height = integer(keys::HEIGHT);
+    let bar = mimic::mini_bar(
+        &ctx.present(),
+        &entry.bar.setup.modules,
+        [&left, &center, &right],
+        class,
+        integer(keys::SPACING),
+        if height > 0 { height } else { -1 },
+    );
+    bar.set_margin_top(integer(keys::MARGIN_TOP));
+    bar.set_margin_bottom(integer(keys::MARGIN_BOTTOM));
+    bar.set_margin_start(integer(keys::MARGIN_LEFT));
+    bar.set_margin_end(integer(keys::MARGIN_RIGHT));
+    bar.set_hexpand(true);
+    bar
 }
 
 #[cfg(test)]

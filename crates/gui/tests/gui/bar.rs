@@ -2236,7 +2236,8 @@ fn check_bar_after_crash() -> Outcome {
     Ok(())
 }
 
-/// _Earlier Bars…_ says when there is none, lists those of the history, the newest first, and _Restore_ brings back the one of its row, which waits to be kept.
+/// _Earlier Bars…_ says when there is none, lists those of the history with a picture each, the
+/// newest first, and _Restore_ brings back the one of its row, which waits to be kept.
 #[expect(
     clippy::too_many_lines,
     reason = "one bar restored, from the list to Keep"
@@ -2300,9 +2301,19 @@ fn check_earlier_bars() -> Outcome {
     let rows_in = |dialog: &gtk::Window| all::<PictureRow>(dialog.upcast_ref());
     let listed = || -> Result<(gtk::Window, Vec<PictureRow>), String> {
         let dialog = show()?;
-        let listed = run_until(Duration::from_secs(5), || rows_in(&dialog).len() == 3);
+        // Their pictures come after the rows.
+        let drawn = run_until(Duration::from_secs(10), || {
+            let rows = rows_in(&dialog);
+            rows.len() == 3
+                && rows
+                    .iter()
+                    .all(|row| find::<gtk::DrawingArea>(row.upcast_ref()).is_some())
+        });
         let rows = rows_in(&dialog);
-        ensure(listed, &format!("  {} earlier bars", rows.len()))?;
+        ensure(
+            drawn,
+            &format!("  {} earlier bars with a picture each", rows.len()),
+        )?;
         Ok((dialog, rows))
     };
     let (dialog, rows) = listed()?;

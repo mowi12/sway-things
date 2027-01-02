@@ -1050,6 +1050,42 @@ pub(super) fn value_in(state: &State, key: &str) -> Option<Value> {
     })
 }
 
+/// A picture of the swaybar that `state` sets up, in the widgets of class `class`, and the rules that
+/// draw it.
+pub(super) fn swaybar_picture(
+    ctx: &Rc<Ctx>,
+    state: &State,
+    class: &str,
+) -> Option<(gtk::CenterBox, String)> {
+    let look = ctx.model().bar().look_of(state)?;
+    let look = match value_in(state, keys::THEME) {
+        Some(Value::Choice(theme)) => on_swaybar(look, &theme),
+        _ => look,
+    };
+    let shape = Shape {
+        height: match value_in(state, keys::HEIGHT) {
+            Some(Value::Integer(height)) => height,
+            _ => 0,
+        },
+        spacing: 0,
+        margins: [0; 4],
+        scale: 1.0,
+    };
+    let strip = gtk::CenterBox::new();
+    strip.add_css_class("st-bar-strip");
+    strip.set_direction(gtk::TextDirection::Ltr);
+    let title = item_title(&Modules::default(), "sway/workspaces");
+    let (workspaces, _) = item_button(ctx, "sway/workspaces", &title, None);
+    strip.set_start_widget(Some(&workspaces));
+    if let Some(Value::Text(command)) = value_in(state, keys::STATUS_COMMAND)
+        && !command.is_empty()
+    {
+        let (status, _) = item_button(ctx, "status", &command, Some(&command));
+        strip.set_end_widget(Some(&status));
+    }
+    Some((strip, css(class, &look, shape)))
+}
+
 /// Whether `widget`'s font has every glyph of `text`.
 fn drawable(widget: &impl IsA<gtk::Widget>, text: &str) -> bool {
     widget

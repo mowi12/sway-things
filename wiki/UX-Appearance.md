@@ -92,7 +92,7 @@ _Advanced_, also in the dialog of an item.
 Preview, close to the real bar: same colors, sizes and fonts, sample values. Select an item to change it.
 Start: Workspaces, Binding mode. Center: Window title (Sway Things). End: …, Clock (14:32), Tray.
 
-┌ ▣ Bar program: Waybar                                        [Change…] ┐
+┌ ▣ Bar program: Waybar                       [Earlier Bars…] [Change…] ┐
 │   Sway Things writes Waybar's config and starts it; yours stays as it is.│
 │   (how the bar runs: what starts it, whether ours runs, the import)      │
 └──────────────────────────────────────────────────────────────────────────┘
@@ -188,6 +188,16 @@ ADVANCED your own stylesheet, swaybar's status command, the files Sway Things wr
   installed?_), with what Waybar wrote under _What Waybar said_. Nothing asks where the user couldn't judge the bar:
   going back to their own, without a session, without Waybar, or while their sway config starts Waybar itself. Nor does
   a look, a size or an item, which have an _Undo_.
+- **Earlier bars:** _Earlier Bars…_ in the card opens the last 10 different bars that were in use for 10 minutes or
+  replaced as a whole, the newest first, without the one set up now. Each row has a picture of the bar over its whole
+  width, drawn as the preview draws it, small and at the top, with sample values. Below it _Until 2026-12-24 09:12_, the
+  program with the number of items (_Waybar, 12 items_) and _Restore_. The rows show first and the pictures follow.
+  _Restore_ closes the dialog and sets up that bar as it was: its program, its settings and its items, with the scripts
+  the items run back in their place. It asks nothing of its own, because the bar waits to be kept like any other, and
+  Ctrl+Z takes it back after _Keep_. Settings of other pages stay as they are. A bar of Waybar's is greyed out while
+  Waybar isn't installed, and a stylesheet of the user's that is gone is named. Without an earlier bar the dialog says
+  what makes one. The list comes from the history of the settings, so About & Maintenance restores the same snapshots
+  with all pages.
 - **In place of the user's own bar:** where the user's sway config starts their bar in a `bar { … }` block before our
   include, confirming the dialog stores the IDs of their bars and reloads sway, which shows Sway Things' Waybar as their
   first bar and nothing for the others. Where waybar's systemd service runs the bar, Sway Things' Waybar gives way to

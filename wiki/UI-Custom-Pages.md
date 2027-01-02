@@ -286,27 +286,29 @@
   `changed` it loads a stylesheet only when its text changed, since that restyles the window, and builds the items again
   only when what they are built from changed: the names, the definitions, the stylesheets and the bar program) and the
   card of the bar program (`backend.rs`: its state in one line, the dialog that sets up a bar and says what the choice
-  does (`setup.rs`), what became of the last one (`outcome.rs`), and in _Details_ how the bar runs, `status.rs`, read
-  again every three seconds while shown and built again only where something changed, so the focus and the scroll
-  position stay). `bar::shown_while_it_matters` hides a row while what its setting depends on is set otherwise, and
-  `PageView::row_or_cause` leads a link to the row that decides it. The rows of the bar program and the item lists are
-  built but not shown (`parts::is_hidden`); their widgets stand for them in deep links (`parts::anchors`). In their
-  place the lanes (`lanes.rs`, and in `lanes/` what they draw, the drag, the menus, the folds, the focus and the
-  changes): three `ListBox`es side by side, the same width each; a row is dragged (`DragSource` with the lane and place,
-  `DropTarget` on the lane, and a `Room` where it lands), moved with Alt and the arrows, or from its ⋯ menu; the focus
-  follows a moved row, a move is announced, and a removal shows a note with _Undo_ (`note.rs`). A folded lane or group
-  hides its list; what is folded is kept with the collapsed sections (`Model::set_collapsed`), and
-  `lanes::folding::Folding` holds what a drag or _Find an Item_ opens for the moment, which is never stored. _Add Item…_
-  opens the picker (`picker.rs`: a search, the catalog and the templates by category, badges for what is missing). An
-  item's dialog (`dialog.rs`) has basic rows per item that fill in the advanced form: a field per option of the catalog,
-  numbers checked against their range, drop-downs with waybar's default first, and the options the catalog doesn't know
-  (or a value of another type, like `"interval": "once"`) as JSON; a command of the user's has its own rows
-  (`script.rs`) with _Test_, which runs it off the main loop. Above the height the sizes, above the colors the looks as
-  cards (`presets.rs`: each card's bar is `mimic::mini_bar` of the first items, with the look's stylesheet from
-  `Model::bar_preset_css` confined to a class of its own in one provider, loaded again only when its text changed, at
-  real size, scaled down by a CSS `transform` and cut to the card), below the text color its contrast, below the status
-  command the files (`files.rs`). Module and file names, the user's config lines, Waybar's options and a command's
-  output are only ever set as plain label text.
+  does (`setup.rs`), the one that goes back to an earlier bar (`earlier.rs`: the history read in `gio::spawn_blocking`,
+  a `sway_things_ui::PictureRow` per bar, and the pictures after the rows, one per turn of the main loop, made as the
+  looks' cards are, with all rules in one provider; _Restore_ goes through `setup::set_up`), what became of the last one
+  (`outcome.rs`), and in _Details_ how the bar runs, `status.rs`, read again every three seconds while shown and built
+  again only where something changed, so the focus and the scroll position stay). `bar::shown_while_it_matters` hides a
+  row while what its setting depends on is set otherwise, and `PageView::row_or_cause` leads a link to the row that
+  decides it. The rows of the bar program and the item lists are built but not shown (`parts::is_hidden`); their widgets
+  stand for them in deep links (`parts::anchors`). In their place the lanes (`lanes.rs`, and in `lanes/` what they draw,
+  the drag, the menus, the folds, the focus and the changes): three `ListBox`es side by side, the same width each; a row
+  is dragged (`DragSource` with the lane and place, `DropTarget` on the lane, and a `Room` where it lands), moved with
+  Alt and the arrows, or from its ⋯ menu; the focus follows a moved row, a move is announced, and a removal shows a note
+  with _Undo_ (`note.rs`). A folded lane or group hides its list; what is folded is kept with the collapsed sections
+  (`Model::set_collapsed`), and `lanes::folding::Folding` holds what a drag or _Find an Item_ opens for the moment,
+  which is never stored. _Add Item…_ opens the picker (`picker.rs`: a search, the catalog and the templates by category,
+  badges for what is missing). An item's dialog (`dialog.rs`) has basic rows per item that fill in the advanced form: a
+  field per option of the catalog, numbers checked against their range, drop-downs with waybar's default first, and the
+  options the catalog doesn't know (or a value of another type, like `"interval": "once"`) as JSON; a command of the
+  user's has its own rows (`script.rs`) with _Test_, which runs it off the main loop. Above the height the sizes, above
+  the colors the looks as cards (`presets.rs`: each card's bar is `mimic::mini_bar` of the first items, with the look's
+  stylesheet from `Model::bar_preset_css` confined to a class of its own in one provider, loaded again only when its
+  text changed, at real size, scaled down by a CSS `transform` and cut to the card), below the text color its contrast,
+  below the status command the files (`files.rs`). Module and file names, the user's config lines, Waybar's options and
+  a command's output are only ever set as plain label text.
 - **Workspaces page** (`crates/gui/src/widgets/workspaces.rs`): below the rows of `workspaces.placement`,
   `workspaces.order` and `workspaces.count`, a map (`Places`) with a screen per display that takes workspaces, holding
   the numbers the placement rule gives it (`DisplaysController::placement`). A click on a number sends it to the next

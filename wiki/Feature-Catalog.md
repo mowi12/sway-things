@@ -382,7 +382,7 @@ include.
       page and `doctor` give the command that turns it off
 - [x] 🟢 The files Sway Things writes for Waybar, read-only, with their paths
 - [ ] 🟡 Per-monitor bars: all screens as the base, overrides per display matched by make, model and serial
-- [ ] 🟡 Keep-or-revert after a change of the bar (15 s), and a history of the last applied bars
+- [x] 🟡 Keep-or-revert after a change of the bar (15 s), and a history of the last applied bars
 - [ ] 🟡 Export and import of the bar as one file, also from the command line
 - [ ] 🟡 Thresholds with colored zones for CPU, memory, temperature and disk; a state simulator under the preview
 - [x] 🟡 More items: microphone, media player filter, notifications (swaync, mako), power menu, privacy indicators

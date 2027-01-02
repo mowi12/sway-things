@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2027-01-02 12:31+0100\n"
+"POT-Creation-Date: 2027-01-02 12:32+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -13811,7 +13811,7 @@ msgid "Couldn’t read the earlier bars"
 msgstr ""
 
 #: crates/gui/src/widgets/bar/earlier.rs
-msgid "The last bars you used for a while or replaced"
+msgid "The last bars you used for a while or replaced, with sample values"
 msgstr ""
 
 #: crates/gui/src/widgets/bar/earlier.rs
