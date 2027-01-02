@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2027-01-01 20:05+0100\n"
+"POT-Creation-Date: 2027-01-02 12:31+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -5830,7 +5830,8 @@ msgstr ""
 msgid "waybar"
 msgstr ""
 
-#: crates/core/src/registry/bar.rs crates/gui/src/widgets/bar/setup.rs
+#: crates/core/src/registry/bar.rs crates/gui/src/widgets/bar/earlier.rs
+#: crates/gui/src/widgets/bar/setup.rs
 msgid "swaybar"
 msgstr ""
 
@@ -13572,6 +13573,10 @@ msgid ""
 msgstr ""
 
 #: crates/gui/src/widgets/bar/backend.rs
+msgid "Earlier Bars…"
+msgstr ""
+
+#: crates/gui/src/widgets/bar/backend.rs
 #: crates/gui/src/widgets/printers/scan.rs
 #: crates/gui/src/widgets/shortcuts/editor.rs
 msgid "Details"
@@ -13763,6 +13768,55 @@ msgstr ""
 
 #: crates/gui/src/widgets/bar/dialog.rs crates/gui/src/widgets/bar/script.rs
 msgid "Plain text"
+msgstr ""
+
+#: crates/gui/src/widgets/bar/earlier.rs
+#, rust-format
+msgid "Until {time}"
+msgstr ""
+
+#: crates/gui/src/widgets/bar/earlier.rs
+#, rust-format
+msgid "Waybar, {count} item"
+msgid_plural "Waybar, {count} items"
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/gui/src/widgets/bar/earlier.rs
+#, rust-format
+msgid "{bar}. Install Waybar to use this bar again."
+msgstr ""
+
+#: crates/gui/src/widgets/bar/earlier.rs
+#, rust-format
+msgid "{bar}. Your stylesheet {file} can’t be read."
+msgstr ""
+
+#: crates/gui/src/widgets/bar/earlier.rs
+msgid "Earlier Bars"
+msgstr ""
+
+#: crates/gui/src/widgets/bar/earlier.rs
+msgid "No earlier bars yet"
+msgstr ""
+
+#: crates/gui/src/widgets/bar/earlier.rs
+msgid ""
+"A bar is listed here once you used it for 10 minutes or replaced it with "
+"another one"
+msgstr ""
+
+#: crates/gui/src/widgets/bar/earlier.rs
+msgid "Couldn’t read the earlier bars"
+msgstr ""
+
+#: crates/gui/src/widgets/bar/earlier.rs
+msgid "The last bars you used for a while or replaced"
+msgstr ""
+
+#: crates/gui/src/widgets/bar/earlier.rs
+#: crates/gui/src/widgets/page_view/backup.rs
+msgid "Restore"
 msgstr ""
 
 #: crates/gui/src/widgets/bar/files.rs
@@ -17667,10 +17721,6 @@ msgstr ""
 #: crates/gui/src/widgets/page_view/backup.rs
 #, rust-format
 msgid "Restore the settings of {time}?"
-msgstr ""
-
-#: crates/gui/src/widgets/page_view/backup.rs
-msgid "Restore"
 msgstr ""
 
 #: crates/gui/src/widgets/page_view/backup.rs

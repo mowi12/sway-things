@@ -68,7 +68,8 @@ impl Program {
         }
     }
 
-    fn title(self) -> &'static str {
+    /// What it is called.
+    pub fn title(self) -> &'static str {
         tr(match self {
             Self::Waybar => msg!("Waybar"),
             Self::Swaybar => msg!("swaybar"),
@@ -490,7 +491,7 @@ fn asks(ctx: &Ctx, program: Program) -> Option<BarBefore> {
 
 /// Has `program` show the bar, `setup` where another one than the bar set up here. It waits to be
 /// kept where it can show right away.
-fn set_up(ctx: &Ctx, program: Program, setup: Option<Setup>) {
+pub(super) fn set_up(ctx: &Ctx, program: Program, setup: Option<Setup>) {
     let bar = ctx.model().bar();
     let asks = asks(ctx, program);
     let mut change = BarChange::default();

@@ -15,7 +15,7 @@ use gtk::prelude::*;
 use sway_things_ui::Folding;
 
 use super::setup::{self, Program};
-use super::{Ctx, follow, outcome, status};
+use super::{Ctx, earlier, follow, outcome, status};
 use crate::i18n::{msg, tr};
 use crate::widgets::note::why_greyed_out;
 
@@ -50,6 +50,15 @@ pub fn card(ctx: &Rc<Ctx>) -> gtk::Box {
             setup::open(&ctx, button.upcast_ref());
         }
     });
+    let earlier = gtk::Button::with_label(tr(msg!("Earlier Bars…")));
+    earlier.set_valign(gtk::Align::Center);
+    let weak = Rc::downgrade(ctx);
+    earlier.connect_clicked(move |button| {
+        if let Some(ctx) = weak.upgrade() {
+            earlier::open(&ctx, button.upcast_ref());
+        }
+    });
+    head.append(&earlier);
     head.append(&change);
     card.append(&head);
     card.append(&outcome::section(ctx));
@@ -98,8 +107,10 @@ pub fn card(ctx: &Rc<Ctx>) -> gtk::Box {
             change.remove_css_class("suggested-action");
         }
         let waits = ctx.model().asks_to_keep();
-        change.set_sensitive(ctx.writable() && !waits);
-        change.set_tooltip_text(why_greyed_out(waits));
+        for button in [&earlier, &change] {
+            button.set_sensitive(ctx.writable() && !waits);
+            button.set_tooltip_text(why_greyed_out(waits));
+        }
     });
     card
 }

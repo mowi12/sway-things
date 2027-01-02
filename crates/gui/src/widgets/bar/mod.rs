@@ -5,7 +5,7 @@
 //! registry:
 //!
 //! - above the rows: the preview of the bar with a text summary ([`preview`]), which stays in view
-//!   while the page scrolls, the card of the bar program with how the bar runs ([`backend`], [`status`]), and the dialog that sets one up ([`setup`]), which the window asks to keep ([`keep`]);
+//!   while the page scrolls, the card of the bar program with how the bar runs ([`backend`], [`status`]), the dialog that sets one up ([`setup`]), which the window asks to keep ([`keep`]), and the one that goes back to an earlier bar ([`earlier`]);
 //! - in place of the item lists' rows: three lanes of items ([`lanes`]), which move by
 //!   dragging, with Alt and the arrow keys or from each item's menu, get items from the picker
 //!   ([`picker`]) and open an item's settings ([`dialog`], [`script`] for a command of the
@@ -19,6 +19,7 @@
 
 mod backend;
 mod dialog;
+mod earlier;
 mod files;
 mod fonts;
 mod keep;

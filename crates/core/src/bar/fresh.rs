@@ -70,6 +70,14 @@ impl Setup {
         }
         state
     }
+
+    /// `state` with this bar set up in memory as a small picture shows it: at the top, which it has
+    /// room for.
+    pub fn on_card(&self, state: &State) -> State {
+        let mut state = self.shown_in(state);
+        in_preview(state.reset(keys::POSITION, None).map(|_| ()));
+        state
+    }
 }
 
 /// The settings of the bar a [`Setup`] stores: all but the program that shows it, the bars it

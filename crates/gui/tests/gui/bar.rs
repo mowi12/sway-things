@@ -7,6 +7,7 @@
 //! the user's sway config starts; screenshots of each part in light and dark.
 
 use super::*;
+use sway_things_ui::PictureRow;
 
 /// The open window titled `title`, waited for.
 fn window_titled(title: &str) -> Result<gtk::Window, String> {
@@ -125,6 +126,10 @@ pub(crate) fn check_bar_pages() -> Vec<(String, Outcome)> {
         (
             "bar: a new bar nobody kept is taken back when the app starts again".to_owned(),
             check_bar_after_crash(),
+        ),
+        (
+            "bar: Earlier Bars restores the bar picked, with its program and items".to_owned(),
+            check_earlier_bars(),
         ),
         (
             "bar: rows show while they change something, the preview while the page scrolls"
@@ -2226,6 +2231,139 @@ fn check_bar_after_crash() -> Outcome {
             "The bar from before is back. Sway Things ended before you kept the new one.",
         ),
         "  the page doesn't say why",
+    )?;
+    window.destroy();
+    Ok(())
+}
+
+/// _Earlier Bars…_ says when there is none, lists those of the history, the newest first, and _Restore_ brings back the one of its row, which waits to be kept.
+#[expect(
+    clippy::too_many_lines,
+    reason = "one bar restored, from the list to Keep"
+)]
+fn check_earlier_bars() -> Outcome {
+    use sway_things_core::registry::bar as keys;
+    let text = |error: std::io::Error| error.to_string();
+    let sway = with_bar(SWAY_1_10, sway_things_core::command::bar::ID);
+    let fixture = live_autosaving_fixture(&sway, "version = 1\n[app]\nsafety_net_timeout = 5\n")?;
+    let model = &fixture.model;
+    let window = open(&fixture, Page::Bar)?;
+    let content = window
+        .content()
+        .ok_or_else(|| "  no content pane".to_owned())?;
+    let show = || -> Result<gtk::Window, String> {
+        button_with(&content, "Earlier Bars…")?.emit_clicked();
+        window_titled("Earlier Bars")
+    };
+    let empty = show()?;
+    let said = run_until(Duration::from_secs(5), || {
+        all_text(empty.upcast_ref()).contains("No earlier bars yet")
+    });
+    ensure(said, "  an empty history isn't said")?;
+    empty.close();
+
+    let history = model
+        .with_state(|state| state.paths().history().to_owned())
+        .ok_or_else(|| "  no state".to_owned())?;
+    let clock = serde_json::json!({"format": "{:%H:%M:%S}"});
+    let mut items = sway_things_core::bar::Modules::default();
+    items.set("clock#mine", clock.as_object().cloned().unwrap_or_default());
+    let bars = [
+        (
+            "20261201T120000Z",
+            "backend = \"waybar\"\nheight = 51\nmodules_left = []\nmodules_center = []\n\
+             modules_right = [\"clock\"]\n",
+            String::new(),
+        ),
+        (
+            "20261202T120000Z",
+            "backend = \"swaybar\"\nheight = 44\nmodules_right = [\"clock#mine\"]\n\
+             [bar.swaybar]\nstatus_command = \"i3status\"\n",
+            items.text(),
+        ),
+        (
+            "20261203T120000Z",
+            "backend = \"swaybar\"\nheight = 33\n",
+            String::new(),
+        ),
+    ];
+    for (id, settings, items) in &bars {
+        let snapshot = history.join(id);
+        std::fs::create_dir_all(&snapshot).map_err(text)?;
+        let settings = format!("version = 1\n[bar]\n{settings}");
+        std::fs::write(snapshot.join("settings.toml"), settings).map_err(text)?;
+        std::fs::write(snapshot.join("bar-since"), "1\n").map_err(text)?;
+        if !items.is_empty() {
+            std::fs::write(snapshot.join("bar.jsonc"), items).map_err(text)?;
+        }
+    }
+    let rows_in = |dialog: &gtk::Window| all::<PictureRow>(dialog.upcast_ref());
+    let listed = || -> Result<(gtk::Window, Vec<PictureRow>), String> {
+        let dialog = show()?;
+        let listed = run_until(Duration::from_secs(5), || rows_in(&dialog).len() == 3);
+        let rows = rows_in(&dialog);
+        ensure(listed, &format!("  {} earlier bars", rows.len()))?;
+        Ok((dialog, rows))
+    };
+    let (dialog, rows) = listed()?;
+    let texts: Vec<String> = rows.iter().map(|row| all_text(row.upcast_ref())).collect();
+    ensure(
+        texts[0].contains("Until 2026-12-03")
+            && texts[1].contains("Until 2026-12-02")
+            && texts[2].contains("Until 2026-12-01")
+            && texts[1].contains("swaybar")
+            && texts[2].contains("Waybar, 1 item"),
+        &format!("  the earlier bars are {texts:?}"),
+    )?;
+    // Without Waybar its bar can't be used, and says so.
+    let installed = model.bar().installed();
+    ensure(
+        rows[2].is_sensitive() == installed
+            && texts[2].contains("Install Waybar to use this bar again.") != installed,
+        &format!(
+            "  with Waybar installed: {installed}, its bar says {:?}",
+            texts[2]
+        ),
+    )?;
+    let restore = |dialog: &gtk::Window, row: &PictureRow| -> Outcome {
+        button_with(row.upcast_ref(), "Restore")?.emit_clicked();
+        let asks = run_until(Duration::from_secs(10), || {
+            let asked = window.bar_banner().text();
+            !dialog.is_visible() && asked.starts_with("Keep this bar? Reverting in ")
+        });
+        ensure(
+            asks,
+            &format!("  the banner says {:?}", window.bar_banner().text()),
+        )?;
+        let defined = model.bar().modules().and_then(Result::ok);
+        ensure(
+            value(model, keys::BACKEND)? == Some(Value::Choice("swaybar".to_owned()))
+                && value(model, keys::HEIGHT)? == Some(Value::Integer(44))
+                && value(model, keys::STATUS_COMMAND)? == Some(Value::Text("i3status".to_owned()))
+                && list_value(model, keys::MODULES_RIGHT)? == ["clock#mine"]
+                && defined.and_then(|all| all.definition("clock#mine"))
+                    == clock.as_object().cloned(),
+            "  another bar than the one picked is back",
+        )
+    };
+    restore(&dialog, &rows[1])?;
+    banner_button(&window, "Revert")?.emit_clicked();
+    run_until(Duration::from_secs(5), || model.bar().trial().is_none());
+    wait_for_model(model)?;
+    settle(&window)?;
+    ensure(
+        value(model, keys::BACKEND)? == Some(Value::Choice("none".to_owned()))
+            && model.with_state(|state| state.get(keys::HEIGHT, None).is_none()) == Some(true),
+        "  Revert doesn't bring back what was before",
+    )?;
+    let (dialog, rows) = listed()?;
+    restore(&dialog, &rows[1])?;
+    banner_button(&window, "Keep")?.emit_clicked();
+    let kept = run_until(Duration::from_secs(5), || model.bar().trial().is_none());
+    wait_for_model(model)?;
+    ensure(
+        kept && value(model, keys::HEIGHT)? == Some(Value::Integer(44)),
+        "  the restored bar wasn't kept",
     )?;
     window.destroy();
     Ok(())

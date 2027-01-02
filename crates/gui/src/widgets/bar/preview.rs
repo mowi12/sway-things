@@ -26,7 +26,8 @@ use sway_things_core::bar::{Backend, Modules, groups, kind_of, modules::members,
 use sway_things_core::command::Color;
 use sway_things_core::home::tilde;
 use sway_things_core::push;
-use sway_things_core::registry::{Value, bar as keys};
+use sway_things_core::registry::{Registry, Value, bar as keys};
+use sway_things_core::state::State;
 
 use super::lanes::lane_name;
 use super::{Ctx, dialog, follow_present, mimic};
@@ -1039,6 +1040,14 @@ fn swaybar_sample(ctx: &Ctx, name: &str) -> Option<String> {
         "sway/mode" => Some("resize".to_owned()),
         _ => None,
     }
+}
+
+/// The value of setting `key` in `state`, or its default.
+pub(super) fn value_in(state: &State, key: &str) -> Option<Value> {
+    state.get(key, None).cloned().or_else(|| {
+        let setting = Registry::builtin().get(key)?;
+        Some(setting.default_value())
+    })
 }
 
 /// Whether `widget`'s font has every glyph of `text`.
