@@ -203,6 +203,18 @@ impl Modules {
         Self::parse(path, &text)
     }
 
+    /// The definitions in `text`, a `bar.jsonc` of the history; an empty one has none.
+    ///
+    /// # Errors
+    ///
+    /// [`ModulesError`] if it isn't what Sway Things writes.
+    pub(super) fn from_text(text: &str) -> Result<Self, ModulesError> {
+        if text.is_empty() {
+            return Ok(Self::default());
+        }
+        Self::parse(Path::new("bar.jsonc"), text)
+    }
+
     /// The definitions in `text`, the content of `path`.
     fn parse(path: &Path, text: &str) -> Result<Self, ModulesError> {
         // A file without our header isn't ours: it is reported, never used.
@@ -306,6 +318,11 @@ impl Modules {
         file.definitions = theirs.0;
         file.bar = theirs.1.into_iter().collect();
         atomic::write(path, &file.text()).map_err(io_error)
+    }
+
+    /// Whether these are the same definitions and options as `other`, however they came here.
+    pub(super) fn same(&self, other: &Self) -> bool {
+        self.contents() == other.contents()
     }
 
     /// The text of `bar.jsonc`.

@@ -68,6 +68,16 @@ impl UserCss {
         let text = read_limited(&path);
         Some(Self { path, text })
     }
+
+    /// Where it is.
+    pub fn path(&self) -> &Path {
+        &self.path
+    }
+
+    /// Whether it could be read.
+    pub fn is_read(&self) -> bool {
+        self.text.is_some()
+    }
 }
 
 /// The stylesheet of the preview of the bar `state` sets up, under the root class `root`: the

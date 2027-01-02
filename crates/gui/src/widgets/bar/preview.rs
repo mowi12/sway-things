@@ -26,7 +26,8 @@ use sway_things_core::bar::{Backend, Modules, groups, kind_of, modules::members,
 use sway_things_core::command::Color;
 use sway_things_core::home::tilde;
 use sway_things_core::push;
-use sway_things_core::registry::{Value, bar as keys};
+use sway_things_core::registry::{Registry, Value, bar as keys};
+use sway_things_core::state::State;
 
 use super::lanes::lane_name;
 use super::{Ctx, dialog, follow_present, mimic};
@@ -172,6 +173,15 @@ pub(crate) fn css(class: &str, look: &Look, shape: Shape) -> String {
         focused = style::css_color(colors.focused, 1.0),
         on_focused = style::css_color(style::text_on(colors.focused, colors.text), 1.0),
     )
+}
+
+/// `look` as swaybar draws it: in its own colors where the bar has those of Waybar, as `theme` says.
+fn on_swaybar(look: Look, theme: &str) -> Look {
+    if matches!(theme, "waybar" | "plain") {
+        swaybar_look(look.font)
+    } else {
+        look
+    }
 }
 
 /// The look of swaybar's own colors (`default_bar_config` in sway's `config/bar.c`).
@@ -673,8 +683,8 @@ fn refresh(ctx: &Rc<Ctx>, class: &str, provider: &gtk::CssProvider, parts: &Part
         Some(Value::Choice(id)) => id,
         _ => String::new(),
     };
-    if backend == Backend::Swaybar && matches!(theme.as_str(), "waybar" | "plain") {
-        look = swaybar_look(look.font.clone());
+    if backend == Backend::Swaybar {
+        look = on_swaybar(look, &theme);
     }
     let waybar = backend != Backend::Swaybar;
     // The wallpaper under the bar, read again only when it changes.
@@ -1030,6 +1040,50 @@ fn swaybar_sample(ctx: &Ctx, name: &str) -> Option<String> {
         "sway/mode" => Some("resize".to_owned()),
         _ => None,
     }
+}
+
+/// The value of setting `key` in `state`, or its default.
+pub(super) fn value_in(state: &State, key: &str) -> Option<Value> {
+    state.get(key, None).cloned().or_else(|| {
+        let setting = Registry::builtin().get(key)?;
+        Some(setting.default_value())
+    })
+}
+
+/// A picture of the swaybar that `state` sets up, in the widgets of class `class`, and the rules that
+/// draw it.
+pub(super) fn swaybar_picture(
+    ctx: &Rc<Ctx>,
+    state: &State,
+    class: &str,
+) -> Option<(gtk::CenterBox, String)> {
+    let look = ctx.model().bar().look_of(state)?;
+    let look = match value_in(state, keys::THEME) {
+        Some(Value::Choice(theme)) => on_swaybar(look, &theme),
+        _ => look,
+    };
+    let shape = Shape {
+        height: match value_in(state, keys::HEIGHT) {
+            Some(Value::Integer(height)) => height,
+            _ => 0,
+        },
+        spacing: 0,
+        margins: [0; 4],
+        scale: 1.0,
+    };
+    let strip = gtk::CenterBox::new();
+    strip.add_css_class("st-bar-strip");
+    strip.set_direction(gtk::TextDirection::Ltr);
+    let title = item_title(&Modules::default(), "sway/workspaces");
+    let (workspaces, _) = item_button(ctx, "sway/workspaces", &title, None);
+    strip.set_start_widget(Some(&workspaces));
+    if let Some(Value::Text(command)) = value_in(state, keys::STATUS_COMMAND)
+        && !command.is_empty()
+    {
+        let (status, _) = item_button(ctx, "status", &command, Some(&command));
+        strip.set_end_widget(Some(&status));
+    }
+    Some((strip, css(class, &look, shape)))
 }
 
 /// Whether `widget`'s font has every glyph of `text`.

@@ -1537,6 +1537,33 @@ fn a_snapshot_brings_the_bar_s_items_back_with_the_settings() {
 }
 
 #[test]
+fn a_change_of_the_bar_s_items_and_its_settings_is_one_snapshot() {
+    let fixture = Fixture::new(Some("version = 1\n[windows.gaps]\ninner = 4\n"), None);
+    let mut state = fixture.load();
+    let path = state.paths().bar_items().to_owned();
+    let access = WriteAccess::for_tests();
+    fs::write(&path, "old").unwrap();
+    // As the bar stores its items: a snapshot, the items, and the settings a moment later.
+    async_io::block_on(state.snapshot_unblocked()).unwrap();
+    fs::write(&path, "new").unwrap();
+    state.set(GAPS, None, Value::Integer(8), None).unwrap();
+    state.save(&access).unwrap();
+    let items_of = |state: &State, id: &str| {
+        fs::read_to_string(state.paths().history().join(id).join("bar.jsonc")).unwrap()
+    };
+    let ids = snapshot_ids(&state);
+    assert_eq!(ids.len(), 1, "the old settings with the new items: {ids:?}");
+    assert_eq!(items_of(&state, &ids[0]), "old");
+
+    // The next change is one of its own.
+    state.set(GAPS, None, Value::Integer(9), None).unwrap();
+    state.save(&access).unwrap();
+    let ids = snapshot_ids(&state);
+    assert_eq!(ids.len(), 2);
+    assert_eq!(items_of(&state, &ids[0]), "new");
+}
+
+#[test]
 fn an_import_keeps_a_copy_of_a_file_that_is_not_text() {
     let fixture = Fixture::new(Some(""), None);
     let path = fixture.load().paths().path(Layer::Shared).to_owned();

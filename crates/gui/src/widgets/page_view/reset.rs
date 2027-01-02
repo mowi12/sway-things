@@ -44,7 +44,7 @@ impl PageView {
             #[weak]
             button,
             move |model: &Model| {
-                let waits = model.pending_change().is_some();
+                let waits = model.asks_to_keep();
                 let writable = model.status().is_some_and(|status| status.is_active());
                 let changed = !model.page_reset(page).removed.is_empty();
                 button.set_sensitive(writable && changed && !waits);

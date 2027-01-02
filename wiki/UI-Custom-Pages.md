@@ -268,33 +268,36 @@
   `BarController::preset_css`, with the stylesheets confined last (`Ctx::scoped`, a `bar::preview::Scoped`). The box of
   how the bar runs (`status.rs`) reads what it shows besides the settings in one `gio::spawn_blocking` per update
   (`Reads`: the running waybars, what starts waybar, the swaybars of the user's config, the handover's commands, the
-  bar's last problem, `PATH`). A bar in place of the user's own waits to be kept in the model (`BarController::try_out`,
-  `model/bar_trial.rs`), so it outlives the page: it looks at what runs twice a second off the main loop, and goes back
-  by itself. The window's banner follows it (`keep.rs`). Its check of waybar's log stays on the main context: it looks
-  at the modification time and reads the log of our own launcher, a few lines, twice a second only while a takeover
-  waits to be kept. Whether a module can work here (a battery, a program in `$PATH`, …) and which programs the templates
-  miss is checked once per build of the page, off the main loop (`bar::catalog::Present::check` in
-  `gio::spawn_blocking`); until it returns everything counts as there, then the preview, the lanes and the looks draw
-  again (`follow_present`), and the picker asks `Ctx::present`. Above the rows (`parts::before_rows`) the preview, which
-  the page keeps in view (`Before::pinned`, a `sway_things_ui::Pinned` around it and the body; `preview.rs`: for waybar,
-  `mimic.rs` builds the widgets waybar builds, with its names and classes, a `widget` node per module from a `Box`
-  subclass and a label that can be turned (`TurnedLabel`; GTK 4's own can't), and draws them with the stylesheet waybar
-  gets, ours and the user's own, confined to the preview by `bar::preview` and loaded above the user's `gtk.css` after a
-  rule that unsets every property; for swaybar a CSS provider of its own from the look, `bar::style::preview`; over the
-  wallpaper of the Wallpaper page, drawn from a scaled copy read off the main loop; its text summary is the accessible
-  description; on a `changed` it loads a stylesheet only when its text changed, since that restyles the window, and
-  builds the items again only when what they are built from changed: the names, the definitions, the stylesheets and the
-  bar program) and the card of the bar program (`backend.rs`: its state in one line, the dialog that sets up a bar and
-  says what the choice does (`setup.rs`), what became of the last one (`outcome.rs`), and in _Details_ how the bar runs,
-  `status.rs`, read again every three seconds while shown and built again only where something changed, so the focus and
-  the scroll position stay). `bar::shown_while_it_matters` hides a row while what its setting depends on is set
-  otherwise, and `PageView::row_or_cause` leads a link to the row that decides it. The rows of the bar program and the
-  item lists are built but not shown (`parts::is_hidden`); their widgets stand for them in deep links
-  (`parts::anchors`). In their place the lanes (`lanes.rs`, and in `lanes/` what they draw, the drag, the menus, the
-  folds, the focus and the changes): three `ListBox`es side by side, the same width each; a row is dragged (`DragSource`
-  with the lane and place, `DropTarget` on the lane, and a `Room` where it lands), moved with Alt and the arrows, or
-  from its ⋯ menu; the focus follows a moved row, a move is announced, and a removal shows a note with _Undo_
-  (`note.rs`). A folded lane or group hides its list; what is folded is kept with the collapsed sections
+  bar's last problem, `PATH`). Another bar as a whole waits to be kept in the model (`BarController::try_out`,
+  `model/bar_trial.rs`), so it outlives the page: it looks twice a second off the main loop whether waybar runs or sway
+  has the swaybar, and goes back by itself. One that can't show yet is stored with `BarController::replace`, without a
+  question. The window's banner follows it (`keep.rs`). Its check of waybar's log stays on the main context: it looks at
+  the modification time and reads the log of our own launcher, a few lines, twice a second only while a new bar waits to
+  be kept. Whether a module can work here (a battery, a program in `$PATH`, …) and which programs the templates miss is
+  checked once per build of the page, off the main loop (`bar::catalog::Present::check` in `gio::spawn_blocking`); until
+  it returns everything counts as there, then the preview, the lanes and the looks draw again (`follow_present`), and
+  the picker asks `Ctx::present`. Above the rows (`parts::before_rows`) the preview, which the page keeps in view
+  (`Before::pinned`, a `sway_things_ui::Pinned` around it and the body; `preview.rs`: for waybar, `mimic.rs` builds the
+  widgets waybar builds, with its names and classes, a `widget` node per module from a `Box` subclass and a label that
+  can be turned (`TurnedLabel`; GTK 4's own can't), and draws them with the stylesheet waybar gets, ours and the user's
+  own, confined to the preview by `bar::preview` and loaded above the user's `gtk.css` after a rule that unsets every
+  property; for swaybar a CSS provider of its own from the look, `bar::style::preview`; over the wallpaper of the
+  Wallpaper page, drawn from a scaled copy read off the main loop; its text summary is the accessible description; on a
+  `changed` it loads a stylesheet only when its text changed, since that restyles the window, and builds the items again
+  only when what they are built from changed: the names, the definitions, the stylesheets and the bar program) and the
+  card of the bar program (`backend.rs`: its state in one line, the dialog that sets up a bar and says what the choice
+  does (`setup.rs`), the one that goes back to an earlier bar (`earlier.rs`: the history read in `gio::spawn_blocking`,
+  a `sway_things_ui::PictureRow` per bar, and the pictures after the rows, one per turn of the main loop, made as the
+  looks' cards are, with all rules in one provider; _Restore_ goes through `setup::set_up`), what became of the last one
+  (`outcome.rs`), and in _Details_ how the bar runs, `status.rs`, read again every three seconds while shown and built
+  again only where something changed, so the focus and the scroll position stay). `bar::shown_while_it_matters` hides a
+  row while what its setting depends on is set otherwise, and `PageView::row_or_cause` leads a link to the row that
+  decides it. The rows of the bar program and the item lists are built but not shown (`parts::is_hidden`); their widgets
+  stand for them in deep links (`parts::anchors`). In their place the lanes (`lanes.rs`, and in `lanes/` what they draw,
+  the drag, the menus, the folds, the focus and the changes): three `ListBox`es side by side, the same width each; a row
+  is dragged (`DragSource` with the lane and place, `DropTarget` on the lane, and a `Room` where it lands), moved with
+  Alt and the arrows, or from its ⋯ menu; the focus follows a moved row, a move is announced, and a removal shows a note
+  with _Undo_ (`note.rs`). A folded lane or group hides its list; what is folded is kept with the collapsed sections
   (`Model::set_collapsed`), and `lanes::folding::Folding` holds what a drag or _Find an Item_ opens for the moment,
   which is never stored. _Add Item…_ opens the picker (`picker.rs`: a search, the catalog and the templates by category,
   badges for what is missing). An item's dialog (`dialog.rs`) has basic rows per item that fill in the advanced form: a

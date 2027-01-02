@@ -498,7 +498,7 @@ impl Ui {
     /// Takes `entry`, a picture or a folder with its pictures, out of the open collection, and
     /// offers to undo it: what was left out of a folder and the order go with it.
     pub(super) fn remove_from_open(self: &Rc<Self>, entry: &str) {
-        let waits = self.model.pending_change().is_some();
+        let waits = self.model.asks_to_keep();
         let Some(before) = self.latest_open().filter(|_| !waits) else {
             return;
         };

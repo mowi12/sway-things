@@ -30,9 +30,9 @@ use sway_things_ui::tile;
 use sway_things_ui::tokens::Wishes;
 use sway_things_ui::{
     Check, Checklist, Code, ColorPicker, DatePicker, Field, Folding, FontPicker, Glyph, KeyPicture,
-    Message, Meter, Pages, Password, Pinned, Places, Radio, Reorder, Room, Scene, Search, Segments,
-    Shelf, Shortcut, Sidebar, Slider, Swap, TurnButton, Unfold, WaitButton, choices, copy_button,
-    glyph, reveal, tabs,
+    Message, Meter, Pages, Password, PictureRow, Pinned, Places, Radio, Reorder, Room, Scene,
+    Search, Segments, Shelf, Shortcut, Sidebar, Slider, Swap, TurnButton, Unfold, WaitButton,
+    choices, copy_button, glyph, reveal, tabs,
 };
 
 /// Long enough for every movement to end.
@@ -1212,6 +1212,60 @@ fn check_tiles() -> Outcome {
         picked.borrow().last() == Some(&3),
         "Space doesn't pick a picture",
     )?;
+    window.destroy();
+    Ok(())
+}
+
+/// The picture takes the whole width and no focus, its place is there before it, and long texts
+/// don't push the button away.
+fn check_picture_row() -> Outcome {
+    let restore = gtk::Button::with_label("Restore");
+    let row = PictureRow::new("Until today", &"Many words ".repeat(40), &restore);
+    // As wide as in a narrow dialog, whatever the text would like.
+    let narrow = gtk::ScrolledWindow::builder()
+        .hscrollbar_policy(gtk::PolicyType::Never)
+        .min_content_width(400)
+        .min_content_height(400)
+        .child(&row)
+        .build();
+    let window = shown(&narrow)?;
+    let place = with_class::<gtk::Widget>(&row, "st-picture");
+    let place = place.first().ok_or("  no place for the picture")?;
+    ensure(
+        place.height() >= 32,
+        "an empty place of the picture has no height",
+    )?;
+    let clicks = Rc::new(Cell::new(0));
+    let picture = gtk::Button::with_label("A bar");
+    row.set_picture(&gtk::Label::new(Some("The one before")));
+    row.set_picture(&picture);
+    restore.connect_clicked(glib::clone!(
+        #[strong]
+        clicks,
+        move |_| clicks.set(clicks.get() + 1)
+    ));
+    let wide = run_until(Duration::from_secs(3), || picture.width() > 300);
+    ensure(
+        wide && place.first_child() == place.last_child(),
+        "the picture doesn't take the width, or the one before stays",
+    )?;
+    let button = restore.compute_bounds(&narrow).ok_or("  no button")?;
+    ensure(
+        restore.is_mapped()
+            && button.width() > 0.0
+            && f64::from(button.x() + button.width()) <= f64::from(narrow.width())
+            && narrow.width() < 500,
+        &format!(
+            "a long text pushes the button away: it is at {button:?} of {}",
+            narrow.width()
+        ),
+    )?;
+    ensure(
+        !picture.grab_focus() && restore.grab_focus(),
+        "the picture takes the focus",
+    )?;
+    restore.emit_clicked();
+    ensure(clicks.get() == 1, "the button does nothing")?;
     window.destroy();
     Ok(())
 }
@@ -2704,6 +2758,10 @@ pub(crate) fn check_components() -> Vec<(String, Outcome)> {
         (
             "components: pictures to pick one from".to_owned(),
             check_tiles(),
+        ),
+        (
+            "components: a row with a wide picture".to_owned(),
+            check_picture_row(),
         ),
         (
             "components: a row of pictures that goes on sideways".to_owned(),

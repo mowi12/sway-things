@@ -688,8 +688,7 @@ impl Window {
             imp.banners.reload.set_text(&reload_text(count));
         }
         imp.banners.reload.set_open(count > 0 && active);
-        imp.reload_button
-            .set_sensitive(model.pending_change().is_none());
+        imp.reload_button.set_sensitive(!model.asks_to_keep());
     }
 
     /// Asks whether to reload sway, and reloads it on yes.

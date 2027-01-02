@@ -24,7 +24,12 @@ its definition there.
   the bar that have no setting (`fixed-center`, `name`, `mode`, …). Options are kept as JSON as they are, so what the
   page doesn't know passes through. A module without a stored definition uses the one of waybar's default config, or
   none. The file starts with our header; one without it is reported and neither used nor written. Hand edits are kept:
-  the app reads the file again before it changes it. It isn't in the [history](State-and-Generated-Files.md#state).
+  the app reads the file again before it changes it. The [history](State-and-Generated-Files.md#state) keeps it with the
+  settings.
+- **Earlier bars** (`bar::earlier`): the bars of the [history](State-and-Generated-Files.md#state) as bars to set up,
+  each with its program, its settings and its items, and the templates whose scripts it needs. In place of which bars of
+  the user's it showed isn't part of it: that follows from their sway config as it is now. Settings of other pages never
+  come back with it.
 - **The catalog** (`bar::catalog`) lists the common modules (clock, battery, network, pulseaudio, wireplumber, tray,
   cpu, memory, disk, temperature, backlight, bluetooth, idle_inhibitor, power-profiles-daemon, privacy, mpris, mpd,
   keyboard-state, the sway modules, custom, group, image) with a title, a description, what each needs to work here (a
@@ -212,8 +217,13 @@ its definition there.
   from what works here (`catalog::Present`, the notification daemon): every `bar.*` setting that isn't the bar program
   or the takeover, `None` for a default, the module definitions and the templates whose files it needs. Definitions the
   user made stay. `is_set_up` says whether there is a bar to go on with. The page applies it, or an imported bar
-  (`Setup::of`), in one step with the program. That step can be taken back with Ctrl+Z, also after _Keep_ where the bar
-  took the place of the user's own, which then shows again.
+  (`Setup::of`), in one step with the program. That step can be taken back with Ctrl+Z, also after _Keep_, and the
+  history keeps the bar that was replaced (`State::note_replaced_bar`).
+- **A new bar that waits to be kept** (`bar::trial`): `bar-trial.json` next to the history holds the bar before and the
+  new one. It is written and synced before anything of the new bar is. _Keep_ removes it first, and only then the banner
+  goes. A revert removes it once the bar before is saved. If the app ends meanwhile, its next start finds the note
+  (`trial::recover`) and brings back what the new bar changed, whatever part of it was written, and the card says so. If
+  the user changed one of those settings or the items since, by hand or from the command line, the bar stays as it is.
 - **Left and right** (`bar::vertical`): the definitions are made for one line, so `waybar::config` gives a bar at the
   left or right edge fitted ones (`fitted`), as the preview does: short formats get a line per word and `justify`, long
   ones `rotate` (90 at the left, 270 at the right) and a `max-length`, a group without an orientation or with

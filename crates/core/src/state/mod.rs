@@ -58,6 +58,7 @@
 //! # Ok::<(), Box<dyn std::error::Error>>(())
 //! ```
 
+mod bars;
 mod file;
 mod history;
 mod read;
@@ -81,6 +82,7 @@ use crate::shared::FileLock;
 use crate::watch::{self, WatchError, Watcher};
 use file::{FileError, SettingsFile};
 
+pub use bars::{EarlierBar, StoredBar};
 pub use history::{Snapshot, local_time};
 pub use read::read_text;
 pub use transfer::{Difference, Imported};
@@ -365,6 +367,14 @@ impl Disk {
             Ok(text) => Self::Text(text),
             Err(error) if error.kind() == io::ErrorKind::NotFound => Self::Missing,
             Err(error) => Self::Unreadable(error.to_string()),
+        }
+    }
+
+    /// The text, if the file is there and can be read.
+    fn content(self) -> Option<String> {
+        match self {
+            Self::Text(text) => Some(text),
+            Self::Missing | Self::Unreadable(_) => None,
         }
     }
 
@@ -836,7 +846,7 @@ impl State {
     ///
     /// Before anything is replaced, both files as they are on disk go to the history as one
     /// [`Snapshot`], unless the newest snapshot already holds the same contents. The history
-    /// keeps the newest 50 snapshots.
+    /// keeps the newest 50 snapshots, and those of the last bars ([`State::earlier_bars`]).
     ///
     /// What another process or the user wrote to a file since it was read stays: only the
     /// changes made here are put on top of it.
@@ -921,7 +931,11 @@ impl State {
         if !self.is_dirty() {
             return Ok(());
         }
-        self.take_snapshot()?;
+        // The items of the bar, written just before the settings that go with them, are part of
+        // the same change: the snapshot taken then holds what was before both.
+        if !self.items_just_changed()? {
+            self.take_snapshot()?;
+        }
         self.write_bar_items()?;
         for layer in Layer::ALL {
             if !self.file(layer).is_dirty() {
@@ -948,20 +962,60 @@ impl State {
     ///
     /// Writes and syncs the snapshot.
     fn take_snapshot(&self) -> Result<(), StateError> {
-        let content = |path: &Path| match Disk::read(path) {
-            Disk::Text(text) => Some(text),
-            Disk::Missing | Disk::Unreadable(_) => None,
-        };
         self.copy_unreadable()?;
-        let mut on_disk = Layer::ALL
-            .map(|layer| (self.paths.relative(layer), content(self.paths.path(layer))))
-            .to_vec();
-        on_disk.push((self.bar_items_name(), content(self.paths.bar_items())));
-        history::take(
+        self.take_snapshot_at(SystemTime::now())
+            .map_err(|source| self.history_error(source))
+    }
+
+    /// [`State::take_snapshot`] as of `now`. The oldest beyond [`history::LIMIT`] go, but not the
+    /// last bars to go back to ([`State::spared_snapshots`]).
+    ///
+    /// # Blocking
+    ///
+    /// Writes and syncs the snapshot.
+    fn take_snapshot_at(&self, now: SystemTime) -> io::Result<()> {
+        let mut on_disk = self.settings_on_disk();
+        on_disk.push((
+            self.bar_items_name(),
+            Disk::read(self.paths.bar_items()).content(),
+        ));
+        let note = self.bar_note(&self.bar_on_disk(&on_disk))?;
+        if history::take(self.paths.history(), &on_disk, note.as_slice(), now)? {
+            history::prune(
+                self.paths.history(),
+                history::LIMIT,
+                &self.spared_snapshots()?,
+            )?;
+        }
+        Ok(())
+    }
+
+    /// The settings files as they are on disk, as a snapshot holds them.
+    fn settings_on_disk(&self) -> Vec<history::File> {
+        Layer::ALL
+            .map(|layer| {
+                let content = Disk::read(self.paths.path(layer)).content();
+                (self.paths.relative(layer), content)
+            })
+            .to_vec()
+    }
+
+    /// Whether a snapshot from a moment ago holds the settings files as they are on disk now: it
+    /// was taken for a change of the bar's items ([`State::snapshot_unblocked`]), which are
+    /// written before the settings that go with them. Another one now would pair the old settings
+    /// with the new items, a bar that never was. Not while this save replaces the items itself.
+    ///
+    /// # Errors
+    ///
+    /// [`StateError::Io`] if the history can't be read.
+    fn items_just_changed(&self) -> Result<bool, StateError> {
+        if self.bar_items.is_some() {
+            return Ok(false);
+        }
+        history::just_taken(
             self.paths.history(),
-            &on_disk,
+            &self.settings_on_disk(),
             SystemTime::now(),
-            history::LIMIT,
         )
         .map_err(|source| self.history_error(source))
     }

@@ -40,6 +40,7 @@
 //! - [`Disc`]: a short number on a disc, such as that of a display.
 //! - [`Row`]: the row of a setting with its control. [`RowLayout`] is how its parts stand, and
 //!   [`Group`] a row that unfolds those that belong together.
+//! - [`PictureRow`]: a thing in a list that is known by how it looks, its picture over the whole width.
 //! - [`PageHeader`], [`Empty`] and [`NotePlace`]: the title of a page, what it shows without content,
 //!   and the note with _Undo_ over its bottom.
 //! - [`badge`](badge()): a word or two about the thing it is next to. [`icon_tile`](icon_tile()):
@@ -95,6 +96,7 @@ mod outline;
 mod page_header;
 pub mod pages;
 pub mod password;
+mod picture_row;
 mod pinned;
 pub mod places;
 mod radio;
@@ -159,6 +161,7 @@ pub use note::NotePlace;
 pub use page_header::PageHeader;
 pub use pages::Pages;
 pub use password::Password;
+pub use picture_row::PictureRow;
 pub use pinned::Pinned;
 pub use places::Places;
 pub use radio::Radio;

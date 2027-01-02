@@ -48,7 +48,7 @@ mod queue;
 mod watch;
 
 pub use self::bar::BarController;
-pub use self::bar_trial::{BarChange, BarTrial, SwitchedBack};
+pub use self::bar_trial::{BarBefore, BarChange, BarTrial, SwitchedBack};
 use self::changed::Changed;
 pub use self::displays::DisplaysController;
 use self::displays::DisplaysOp;
@@ -169,6 +169,8 @@ enum SessionOp {
     StartAutostart(Start),
     /// Stores the module definitions of the bar and sets up the bar with them.
     BarModules(sway_things_core::bar::Modules),
+    /// A step of setting up another bar.
+    Bar(BarOp),
     /// Has the waybar processes of the session that run our config read it again.
     ReloadBar,
     /// Shows the next picture of the collection of an output, or of every output.
@@ -184,6 +186,24 @@ enum SessionOp {
     TryRestore(String),
     /// Imports the settings of this exported file, behind the safety net.
     TryImport(String),
+}
+
+/// A step of setting up another bar than the one of now, and of taking it back.
+#[derive(Debug, Clone, PartialEq)]
+enum BarOp {
+    /// Notes the bar as it is now, before another one takes its place as a whole: this change of it,
+    /// if that waits to be kept.
+    Note(Option<BarChange>),
+    /// Keeps the new bar that waits.
+    Keep,
+    /// The bar before the new one is stored again: nothing waits any more.
+    Reverted,
+    /// Takes back a new bar that nobody kept before the app ended.
+    Recover,
+    /// Another bar took the place of the noted one for good.
+    Replaced,
+    /// Has waybar start again for a bar that is about to be set up as a whole.
+    StartAnew,
 }
 
 /// What the model works with once it is loaded.
@@ -493,6 +513,7 @@ impl Model {
         if autosave {
             let keys = Registry::builtin().iter().map(Setting::key).collect();
             self.queue(Op::AfterChange(keys));
+            self.queue(Op::Session(SessionOp::Bar(BarOp::Recover)));
         }
         if let Some(socket) = socket {
             self.watch_devices(socket.clone());
@@ -669,6 +690,12 @@ impl Model {
             .and_then(|core| core.pending.clone())
     }
 
+    /// Whether a banner asks to keep something: a risky change or a new bar. Until that is decided,
+    /// nothing else offers to undo itself.
+    pub fn asks_to_keep(&self) -> bool {
+        self.pending_change().is_some() || self.bar().trial().is_some()
+    }
+
     /// The stored changes that wait for a reload of sway or the next login. `None` if the
     /// settings couldn't be loaded.
     pub fn waiting(&self) -> Option<Waiting> {
@@ -738,13 +765,29 @@ impl Model {
     /// the safety net, which asks to keep them like a risky change; nothing is saved until they
     /// are kept. A failure is shown in the banner above the page.
     pub fn try_restore(&self, id: &str) {
+        if self.bar_waits() {
+            return;
+        }
         self.queue(Op::Session(SessionOp::TryRestore(id.to_owned())));
     }
 
     /// Replaces the settings with those of the exported file `text`, like
     /// [`Model::try_restore`].
     pub fn try_import(&self, text: String) {
+        if self.bar_waits() {
+            return;
+        }
         self.queue(Op::Session(SessionOp::TryImport(text)));
+    }
+
+    /// Whether a new bar waits to be kept, which is told: other settings as a whole would bring a
+    /// third bar, and a revert would mix them.
+    fn bar_waits(&self) -> bool {
+        let waits = self.bar().trial().is_some();
+        if waits {
+            self.emit_problem(tr(msg!("Keep or revert the change first")));
+        }
+        waits
     }
 
     /// Saves the settings and writes the generated files that are missing or out of date, as

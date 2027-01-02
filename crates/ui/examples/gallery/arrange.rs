@@ -18,8 +18,8 @@ use sway_things_ui::small_desktop::{
     PanelButton, PanelColors, PanelLook, PanelPart, PanelTexts, Side,
 };
 use sway_things_ui::{
-    Checklist, Pages, Places, Reorder, Room, Segments, Slider, SmallDesktop, Switch, TurnButton,
-    choices, fades_in,
+    Checklist, Pages, PictureRow, Places, Reorder, Room, Segments, Slider, SmallDesktop, Switch,
+    TurnButton, choices, fades_in,
 };
 
 use super::item::{card, label, row, section};
@@ -618,8 +618,71 @@ fn workspaces(displays: &[&str]) -> gtk::Box {
     whole
 }
 
+/// A bar as a picture: `look` is the class of its colors, `parts` what it shows at the start, in the
+/// center and at the end.
+fn sample_bar(look: &str, parts: [&str; 3]) -> gtk::CenterBox {
+    let [start, center, end] = parts.map(|text| gtk::Label::new(Some(text)));
+    let bar = gtk::CenterBox::new();
+    bar.add_css_class("sample-past");
+    bar.add_css_class(look);
+    bar.set_start_widget(Some(&start));
+    bar.set_center_widget(Some(&center));
+    bar.set_end_widget(Some(&end));
+    bar
+}
+
+/// Bars used before, to go back to one: the usual ones, one with long texts, one whose picture isn't
+/// there yet, and one that can't be used.
+fn bars_used_before() -> gtk::Box {
+    let list = card(&[]);
+    let end = "Volume 42 %   Wi-Fi   Battery 87 %";
+    let rows = [
+        (
+            "Until today, 14:05",
+            "Waybar, 9 items",
+            Some(sample_bar("dark", ["1  2  3", "Fri 1 Jan  14:05", end])),
+        ),
+        (
+            "Until yesterday, 22:31",
+            "Waybar, 12 items",
+            Some(sample_bar("islands", ["1  2", "22:31", end])),
+        ),
+        (
+            "Until December 24, 2026, 09:12",
+            "swaybar",
+            Some(sample_bar("light", ["1  2  3  4", "", "2026-12-24 09:12"])),
+        ),
+        (
+            "Until Wednesday, December 23, 2026, 23:48, when the displays changed",
+            "Waybar, 31 items, with a stylesheet of your own at the left edge of two displays",
+            Some(sample_bar("dark", ["1", "A window title", end])),
+        ),
+        (
+            "Until December 20, 2026, 17:40",
+            "Its picture isn't there yet",
+            None,
+        ),
+        (
+            "Until December 18, 2026, 08:02",
+            "Can't be used now",
+            Some(sample_bar("dark", ["1  2  3", "08:02", end])),
+        ),
+    ];
+    let usable = rows.len() - 1;
+    for (index, (title, text, picture)) in rows.into_iter().enumerate() {
+        let restore = gtk::Button::with_label("Restore");
+        let row = PictureRow::new(title, text, &restore);
+        if let Some(picture) = picture {
+            row.set_picture(&picture);
+        }
+        row.set_sensitive(index < usable);
+        list.append(&row);
+    }
+    list
+}
+
 /// The sections of the page of the controls.
-pub fn sections() -> [gtk::Box; 11] {
+pub fn sections() -> [gtk::Box; 12] {
     [
         section("Again, and back", &[turns().upcast_ref()]),
         section(
@@ -652,6 +715,10 @@ pub fn sections() -> [gtk::Box; 11] {
             &[comes_and_goes().upcast_ref()],
         ),
         section("Choices with pictures", &[pictures().upcast_ref()]),
+        section(
+            "Things known by how they look",
+            &[bars_used_before().upcast_ref()],
+        ),
         section("Long and short values", &[numbers().upcast_ref()]),
     ]
 }

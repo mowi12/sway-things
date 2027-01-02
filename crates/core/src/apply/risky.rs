@@ -1008,20 +1008,21 @@ impl<V: Validate> Applier<V> {
         }
     }
 
-    /// How long a risky change waits to be kept: the user's preference, or its default.
+    /// How long a risky change waits to be kept.
     pub(super) fn timeout(&self) -> Duration {
-        let seconds = self.state.get(TIMEOUT, None).cloned().or_else(|| {
-            self.state
-                .registry()
-                .get(TIMEOUT)
-                .map(Setting::default_value)
-        });
-        match seconds {
-            Some(Value::Integer(seconds)) => {
-                Duration::from_secs(u64::try_from(seconds).unwrap_or(0))
-            }
-            _ => Duration::from_secs(15),
-        }
+        safety_net_timeout(&self.state)
+    }
+}
+
+/// How long what the user has to keep waits for that: their preference in `state`, or its default.
+pub fn safety_net_timeout(state: &State) -> Duration {
+    let seconds = state
+        .get(TIMEOUT, None)
+        .cloned()
+        .or_else(|| state.registry().get(TIMEOUT).map(Setting::default_value));
+    match seconds {
+        Some(Value::Integer(seconds)) => Duration::from_secs(u64::try_from(seconds).unwrap_or(0)),
+        _ => Duration::from_secs(15),
     }
 }
 

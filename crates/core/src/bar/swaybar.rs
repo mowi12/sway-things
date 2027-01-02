@@ -6,11 +6,14 @@
 //! has them: the position (top or bottom), the height, the displays, the font, the colors and
 //! the status command.
 
+use std::path::PathBuf;
+
 use super::style::Colors;
 use super::value;
 use crate::command::Color;
 use crate::command::SwayCmd;
 use crate::command::bar::{self, Position, Single, Triple};
+use crate::ipc::Client;
 use crate::registry::{Value, bar as keys};
 use crate::state::State;
 use crate::sway_config::SwayConfig;
@@ -176,6 +179,22 @@ fn colors(state: &State, sway: Option<&SwayConfig>, lines: &mut Vec<Line>) {
     }
 }
 
+/// Whether sway shows the swaybar of Sway Things in the session on `socket`. Not if it can't be
+/// asked.
+pub async fn shows(socket: PathBuf) -> bool {
+    let Ok(mut client) = Client::connect_to(socket).await else {
+        return false;
+    };
+    let made = client
+        .bar_ids()
+        .await
+        .is_ok_and(|ids| ids.iter().any(|known| known == bar::ID));
+    made && client
+        .bar_mode(bar::ID)
+        .await
+        .is_ok_and(|mode| mode != "invisible")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -255,5 +274,23 @@ mod tests {
             Line::Command(_, command) if command.render(Target::Config).unwrap()
                 == "bar sway-things colors focused_workspace #285577 #285577 #ffffff"
         )));
+    }
+
+    #[test]
+    fn it_shows_while_sway_has_it_and_no_mode_hides_it() {
+        use crate::ipc::stand_in::{SWAY_1_10, with_bar};
+        let sway = with_bar(SWAY_1_10, bar::ID);
+        let shown = || async_io::block_on(shows(sway.socket().to_owned()));
+        assert!(!shown());
+        let mut client = sway.connect();
+        for (command, expected) in [
+            (bar::mode(true), true),
+            (bar::mode(false), false),
+            (bar::mode_hide(), true),
+        ] {
+            async_io::block_on(client.run(&command)).unwrap();
+            assert_eq!(shown(), expected);
+        }
+        assert!(!async_io::block_on(shows("/nowhere".into())));
     }
 }

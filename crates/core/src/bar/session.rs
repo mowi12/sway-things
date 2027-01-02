@@ -7,7 +7,8 @@
 //! With waybar, the config and stylesheet of Sway Things are written where they changed, and
 //! the waybar processes of this session that run them read them again (`SIGUSR2`). If nothing
 //! else starts waybar and none of ours runs yet, sway starts it now through the hook, as
-//! `75-bar.conf` will at the next login (once per run of the app). With swaybar, its `bar` lines
+//! `75-bar.conf` will at the next login (once per run of the app, and again for a bar that is set
+//! up anew). With swaybar, its `bar` lines
 //! are sent over IPC when they changed, which makes the bar or changes it live. Handing the bar
 //! back hides swaybar until sway reloads, and ends a waybar our hook started.
 
@@ -170,8 +171,10 @@ impl Session {
             self.note_waybar_hold(live).await;
         } else if self.processes && !self.starter(live).await.is_elsewhere() {
             // Handed back: a waybar of ours that our include started ends.
-            if let Err(error) = process::stop_async(&files).await {
-                self.problem = Some(error.text());
+            match process::stop_async(&files).await {
+                // Set up again, it is started again.
+                Ok(_) => self.started = false,
+                Err(error) => self.problem = Some(error.text()),
             }
         }
         // Only the user's own applier looks for a swaybar of ours to hide; one made for tests
@@ -362,6 +365,15 @@ impl<'a> Bar<'a> {
     /// Has the waybar processes of this session that run our config read it again.
     pub async fn reload(&mut self) {
         self.session.reload(&mut self.live).await;
+    }
+
+    /// Another bar is about to be set up, or the one before again: waybar is started for it even
+    /// if the one of before ended, and what went wrong with that one no longer counts.
+    pub fn start_anew(&mut self) {
+        self.session.started = false;
+        if self.session.processes {
+            process::note(None);
+        }
     }
 
     /// How waybar is started outside Sway Things' files.

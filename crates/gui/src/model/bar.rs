@@ -50,6 +50,8 @@ pub(super) struct BarReads {
     own_config: Option<Found>,
     /// Whether waybar is installed.
     installed: bool,
+    /// Whether a waybar of Sway Things runs or would be started, as nothing else starts one.
+    can_start: bool,
     /// The fonts waybar's stylesheet names, which the preview shows too.
     families: Families,
 }
@@ -62,14 +64,20 @@ impl BarReads {
     /// # Blocking
     ///
     /// Reads `bar.jsonc`, the user's stylesheet and their sway config files, looks through
-    /// `PATH` and asks for the installed icon fonts.
+    /// `PATH` and `/proc`, and asks for the installed icon fonts.
     fn read(
         state: &State,
         config: &SwayConfig,
         generated: &std::path::Path,
         families: Option<Families>,
     ) -> Self {
+        let running = process::running();
+        let can_start = WaybarFiles::of(state).is_some_and(|files| {
+            running.iter().any(|waybar| waybar.runs(&files))
+                || !process::Starter::detect(config, generated, &running, &files).is_elsewhere()
+        });
         Self {
+            can_start,
             modules: Modules::path_of(state).map(|path| Modules::load(&path)),
             user_css: UserCss::read(state),
             bars: takeover::bars(config, generated),
@@ -235,6 +243,14 @@ impl BarController {
         self.model.imp().bar.borrow().read.installed
     }
 
+    /// Whether another bar would show right away, of swaybar or else of waybar: only then can the
+    /// user say whether to keep it. Not without a session, without waybar, or where the user's own
+    /// config starts theirs.
+    pub fn shows_at_once(&self, swaybar: bool) -> bool {
+        let read = &self.model.imp().bar.borrow().read;
+        self.model.socket().is_some() && (swaybar || (read.installed && read.can_start))
+    }
+
     /// The files Sway Things writes for waybar.
     pub fn waybar_files(&self) -> Option<WaybarFiles> {
         let core = self.model.imp().core.borrow();
@@ -252,6 +268,11 @@ impl BarController {
         let shown = shown.and_then(Result::ok).unwrap_or_default();
         let change = modules.changed_from(&shown);
         self.model.queue(Op::Session(SessionOp::BarModules(change)));
+    }
+
+    /// Takes `modules` as what the file of the definitions has now.
+    pub(super) fn know_modules(&self, modules: Modules) {
+        self.model.imp().bar.borrow_mut().read.modules = Some(Ok(modules));
     }
 
     /// Has the waybar processes of the session that run our config read it again.
@@ -279,6 +300,12 @@ impl BarController {
         })
     }
 
+    /// What the bar `state` sets up looks like.
+    pub fn look_of(&self, state: &State) -> Option<Look> {
+        let core = self.model.imp().core.borrow();
+        Some(style::preview(state, Some(core.as_ref()?.status.config())))
+    }
+
     /// The stylesheet of the Bar page's preview of waybar with the module definitions `modules`
     /// ([`Self::modules`]) and the user's own stylesheet `user` ([`Self::user_css`]), under the
     /// class `root`: ours and the user's own, confined to the preview; `scoped` keeps what was
@@ -304,24 +331,29 @@ impl BarController {
         scoped: &mut Scoped,
     ) -> Option<PreviewCss> {
         let core = self.model.imp().core.borrow();
-        let core = core.as_ref()?;
-        let state = self.shown_state(&core.state);
+        let state = self.shown_state(&core.as_ref()?.state);
+        match preset {
+            Some(id) => self.css_of(&style::on_card(&state, id), root, modules, user, scoped),
+            None => self.css_of(&state, root, modules, user, scoped),
+        }
+    }
+
+    /// The stylesheet of a preview like [`Self::preview_css`], of the bar `state` sets up.
+    pub fn css_of(
+        &self,
+        state: &State,
+        root: &str,
+        modules: &Modules,
+        user: Option<&UserCss>,
+        scoped: &mut Scoped,
+    ) -> Option<PreviewCss> {
+        let core = self.model.imp().core.borrow();
         let cache = self.model.imp().bar.borrow();
         let desktop = Desktop {
-            sway: Some(core.status.config()),
+            sway: Some(core.as_ref()?.status.config()),
             families: Some(&cache.read.families),
         };
-        Some(match preset {
-            Some(id) => stylesheet(
-                &style::on_card(&state, id),
-                desktop,
-                modules,
-                root,
-                user,
-                scoped,
-            ),
-            None => stylesheet(&state, desktop, modules, root, user, scoped),
-        })
+        Some(stylesheet(state, desktop, modules, root, user, scoped))
     }
 
     /// Keeps `setup` as the bar the page shows while none is set up.

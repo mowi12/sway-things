@@ -7,6 +7,7 @@
 //! the user's sway config starts; screenshots of each part in light and dark.
 
 use super::*;
+use sway_things_ui::PictureRow;
 
 /// The open window titled `title`, waited for.
 fn window_titled(title: &str) -> Result<gtk::Window, String> {
@@ -117,6 +118,18 @@ pub(crate) fn check_bar_pages() -> Vec<(String, Outcome)> {
         (
             "bar: a new bar that runs is kept, and one that ends goes back".to_owned(),
             check_bar_kept(),
+        ),
+        (
+            "bar: another program asks to be kept, and goes back without an answer".to_owned(),
+            check_bar_program_kept(),
+        ),
+        (
+            "bar: a new bar nobody kept is taken back when the app starts again".to_owned(),
+            check_bar_after_crash(),
+        ),
+        (
+            "bar: Earlier Bars restores the bar picked, with its program and items".to_owned(),
+            check_earlier_bars(),
         ),
         (
             "bar: rows show while they change something, the preview while the page scrolls"
@@ -1671,7 +1684,8 @@ fn check_bar_takeover() -> Outcome {
     let dialog = set_up("A new bar")?;
     let said = all_text(dialog.upcast_ref());
     ensure(
-        said.contains("It shows in place of your own bar."),
+        said.contains("It shows in place of your own bar.")
+            && said.contains("If you don't choose “Keep” within 15 seconds, your own bar comes"),
         &format!("  the dialog says {said:?}"),
     )?;
     shoot(&dialog, "bar-set-up")?;
@@ -1711,6 +1725,11 @@ fn check_bar_takeover() -> Outcome {
             && !button_with(card, "Change…").is_ok_and(|button| button.is_sensitive()),
         &format!("  the banner says {:?}", window.bar_banner().text()),
     )?;
+    // Nothing of the bar changes meanwhile, and nothing else offers to undo itself.
+    ensure(
+        !card.is_sensitive() && model.asks_to_keep(),
+        "  the page of the bar can be changed while the new bar waits",
+    )?;
     shoot(window.upcast_ref(), "bar-takeover-trial")?;
     banner_button(&window, "Revert")?.emit_clicked();
     wait_for_model(model)?;
@@ -1728,6 +1747,10 @@ fn check_bar_takeover() -> Outcome {
     let content = window
         .content()
         .ok_or_else(|| "  no content pane".to_owned())?;
+    ensure(
+        card.is_sensitive() && !model.asks_to_keep(),
+        "  the page of the bar stays greyed out after Revert",
+    )?;
     let dialog = set_up("The bar set up here")?;
     button_with(dialog.upcast_ref(), "Use Waybar")?.emit_clicked();
     let said = run_until(Duration::from_secs(15), || {
@@ -2074,7 +2097,7 @@ fn check_bar_kept() -> Outcome {
     ensure(
         back && backend()? == Some(Value::Choice("none".to_owned()))
             && !window.bar_banner().open()
-            && all_text(&content).contains("because Sway Things' Waybar ended"),
+            && all_text(&content).contains("Your own bar is back. The new one ended."),
         "  the bar before isn't back after waybar ended",
     )?;
 
@@ -2093,6 +2116,265 @@ fn check_bar_kept() -> Outcome {
             && !window.bar_banner().open()
             && model.bar().switched_back().is_none(),
         "  the bar wasn't kept",
+    )?;
+    window.destroy();
+    Ok(())
+}
+
+/// Another program waits to be kept too, where it shows at once: without an answer, the bar before
+/// is back when the time of the safety net is up. Kept, Ctrl+Z still takes it back.
+fn check_bar_program_kept() -> Outcome {
+    use sway_things_core::registry::bar as keys;
+    let sway = with_bar(SWAY_1_10, sway_things_core::command::bar::ID);
+    let stored = "version = 1\n[app]\nsafety_net_timeout = 5\n";
+    let fixture = live_autosaving_fixture(&sway, stored)?;
+    let model = &fixture.model;
+    let window = open(&fixture, Page::Bar)?;
+    let content = window
+        .content()
+        .ok_or_else(|| "  no content pane".to_owned())?;
+    let set_up = || -> Outcome {
+        button_with(&content, "Set Up a Bar…")?.emit_clicked();
+        let dialog = window_titled(SET_UP)?;
+        choose(&dialog, "swaybar")?;
+        let said = all_text(dialog.upcast_ref());
+        ensure(
+            said.contains("If you don't choose “Keep” within 5 seconds, it goes away again."),
+            &format!("  the dialog says {said:?}"),
+        )?;
+        button_with(dialog.upcast_ref(), "Use swaybar")?.emit_clicked();
+        let asks = run_until(Duration::from_secs(10), || {
+            let text = window.bar_banner().text();
+            text.starts_with("Keep this bar? Reverting in ")
+        });
+        ensure(
+            asks && value(model, keys::BACKEND)? == Some(Value::Choice("swaybar".to_owned())),
+            &format!("  the banner says {:?}", window.bar_banner().text()),
+        )
+    };
+    // The note that has the next start take the bar back, if the app ended now.
+    let noted = || {
+        let note = model.with_state(|state| state.paths().bar_trial().exists());
+        note == Some(true)
+    };
+    let has_none = || -> Result<bool, String> {
+        Ok(matches!(value(model, keys::BACKEND)?, Some(Value::Choice(id)) if id == "none"))
+    };
+    set_up()?;
+    ensure(noted(), "  nothing notes the bar that waits")?;
+    let back = run_until(Duration::from_secs(10), || model.bar().trial().is_none());
+    wait_for_model(model)?;
+    settle(&window)?;
+    ensure(
+        back && has_none()?
+            && !window.bar_banner().open()
+            && all_text(&content).contains("The new bar is gone again. The new one wasn't kept."),
+        "  the bar before isn't back without an answer",
+    )?;
+    ensure(!noted(), "  the note stays after the bar before is back")?;
+    set_up()?;
+    banner_button(&window, "Keep")?.emit_clicked();
+    let kept = run_until(Duration::from_secs(5), || model.bar().trial().is_none());
+    ensure(
+        kept && !noted(),
+        "  a kept bar would be taken back at the next start",
+    )?;
+    // Longer than it waited to be kept.
+    run_until(Duration::from_secs(6), || false);
+    wait_for_model(model)?;
+    ensure(
+        value(model, keys::BACKEND)? == Some(Value::Choice("swaybar".to_owned()))
+            && model.bar().switched_back().is_none()
+            && !model.asks_to_keep(),
+        "  the bar wasn't kept",
+    )?;
+    window.destroy();
+    Ok(())
+}
+
+/// The app ended while a new bar waited to be kept: the next start brings the one before back, says
+/// so on the page and removes the note.
+fn check_bar_after_crash() -> Outcome {
+    use sway_things_core::bar::trial;
+    use sway_things_core::registry::bar as keys;
+    use sway_things_core::state::StoredBar;
+    let program = |id: &str| Value::Choice(id.to_owned());
+    let stored = "version = 1\n[bar]\nbackend = \"waybar\"\nheight = 40\n";
+    let (mut fixture, applier, status) = unstarted(SWAY, stored, USERS, true, None, None, None)?;
+    let before = StoredBar {
+        values: [(keys::BACKEND, program("swaybar"))].into(),
+        items: Some(String::new()),
+    };
+    let change = [
+        (keys::BACKEND, Some(program("waybar"))),
+        (keys::HEIGHT, Some(Value::Integer(40))),
+    ];
+    trial::begin(applier.state(), &before, &change, None).map_err(|error| error.to_string())?;
+    let note = applier.state().paths().bar_trial().to_owned();
+    fixture.model = Model::with_autosave(applier, status);
+    let model = &fixture.model;
+    let window = open(&fixture, Page::Bar)?;
+    let content = window
+        .content()
+        .ok_or_else(|| "  no content pane".to_owned())?;
+    let ended = run_until(Duration::from_secs(10), || !note.exists());
+    wait_for_model(model)?;
+    settle(&window)?;
+    ensure(
+        ended
+            && value(model, keys::BACKEND)? == Some(program("swaybar"))
+            && model.with_state(|state| state.get(keys::HEIGHT, None).is_none()) == Some(true),
+        "  the bar before isn't back",
+    )?;
+    ensure(
+        all_text(&content).contains(
+            "The bar from before is back. Sway Things ended before you kept the new one.",
+        ),
+        "  the page doesn't say why",
+    )?;
+    window.destroy();
+    Ok(())
+}
+
+/// _Earlier Bars…_ says when there is none, lists those of the history with a picture each, the
+/// newest first, and _Restore_ brings back the one of its row, which waits to be kept.
+#[expect(
+    clippy::too_many_lines,
+    reason = "one bar restored, from the list to Keep"
+)]
+fn check_earlier_bars() -> Outcome {
+    use sway_things_core::registry::bar as keys;
+    let text = |error: std::io::Error| error.to_string();
+    let sway = with_bar(SWAY_1_10, sway_things_core::command::bar::ID);
+    let fixture = live_autosaving_fixture(&sway, "version = 1\n[app]\nsafety_net_timeout = 5\n")?;
+    let model = &fixture.model;
+    let window = open(&fixture, Page::Bar)?;
+    let content = window
+        .content()
+        .ok_or_else(|| "  no content pane".to_owned())?;
+    let show = || -> Result<gtk::Window, String> {
+        button_with(&content, "Earlier Bars…")?.emit_clicked();
+        window_titled("Earlier Bars")
+    };
+    let empty = show()?;
+    let said = run_until(Duration::from_secs(5), || {
+        all_text(empty.upcast_ref()).contains("No earlier bars yet")
+    });
+    ensure(said, "  an empty history isn't said")?;
+    empty.close();
+
+    let history = model
+        .with_state(|state| state.paths().history().to_owned())
+        .ok_or_else(|| "  no state".to_owned())?;
+    let clock = serde_json::json!({"format": "{:%H:%M:%S}"});
+    let mut items = sway_things_core::bar::Modules::default();
+    items.set("clock#mine", clock.as_object().cloned().unwrap_or_default());
+    let bars = [
+        (
+            "20261201T120000Z",
+            "backend = \"waybar\"\nheight = 51\nmodules_left = []\nmodules_center = []\n\
+             modules_right = [\"clock\"]\n",
+            String::new(),
+        ),
+        (
+            "20261202T120000Z",
+            "backend = \"swaybar\"\nheight = 44\nmodules_right = [\"clock#mine\"]\n\
+             [bar.swaybar]\nstatus_command = \"i3status\"\n",
+            items.text(),
+        ),
+        (
+            "20261203T120000Z",
+            "backend = \"swaybar\"\nheight = 33\n",
+            String::new(),
+        ),
+    ];
+    for (id, settings, items) in &bars {
+        let snapshot = history.join(id);
+        std::fs::create_dir_all(&snapshot).map_err(text)?;
+        let settings = format!("version = 1\n[bar]\n{settings}");
+        std::fs::write(snapshot.join("settings.toml"), settings).map_err(text)?;
+        std::fs::write(snapshot.join("bar-since"), "1\n").map_err(text)?;
+        if !items.is_empty() {
+            std::fs::write(snapshot.join("bar.jsonc"), items).map_err(text)?;
+        }
+    }
+    let rows_in = |dialog: &gtk::Window| all::<PictureRow>(dialog.upcast_ref());
+    let listed = || -> Result<(gtk::Window, Vec<PictureRow>), String> {
+        let dialog = show()?;
+        // Their pictures come after the rows.
+        let drawn = run_until(Duration::from_secs(10), || {
+            let rows = rows_in(&dialog);
+            rows.len() == 3
+                && rows
+                    .iter()
+                    .all(|row| find::<gtk::DrawingArea>(row.upcast_ref()).is_some())
+        });
+        let rows = rows_in(&dialog);
+        ensure(
+            drawn,
+            &format!("  {} earlier bars with a picture each", rows.len()),
+        )?;
+        Ok((dialog, rows))
+    };
+    let (dialog, rows) = listed()?;
+    let texts: Vec<String> = rows.iter().map(|row| all_text(row.upcast_ref())).collect();
+    ensure(
+        texts[0].contains("Until 2026-12-03")
+            && texts[1].contains("Until 2026-12-02")
+            && texts[2].contains("Until 2026-12-01")
+            && texts[1].contains("swaybar")
+            && texts[2].contains("Waybar, 1 item"),
+        &format!("  the earlier bars are {texts:?}"),
+    )?;
+    // Without Waybar its bar can't be used, and says so.
+    let installed = model.bar().installed();
+    ensure(
+        rows[2].is_sensitive() == installed
+            && texts[2].contains("Install Waybar to use this bar again.") != installed,
+        &format!(
+            "  with Waybar installed: {installed}, its bar says {:?}",
+            texts[2]
+        ),
+    )?;
+    let restore = |dialog: &gtk::Window, row: &PictureRow| -> Outcome {
+        button_with(row.upcast_ref(), "Restore")?.emit_clicked();
+        let asks = run_until(Duration::from_secs(10), || {
+            let asked = window.bar_banner().text();
+            !dialog.is_visible() && asked.starts_with("Keep this bar? Reverting in ")
+        });
+        ensure(
+            asks,
+            &format!("  the banner says {:?}", window.bar_banner().text()),
+        )?;
+        let defined = model.bar().modules().and_then(Result::ok);
+        ensure(
+            value(model, keys::BACKEND)? == Some(Value::Choice("swaybar".to_owned()))
+                && value(model, keys::HEIGHT)? == Some(Value::Integer(44))
+                && value(model, keys::STATUS_COMMAND)? == Some(Value::Text("i3status".to_owned()))
+                && list_value(model, keys::MODULES_RIGHT)? == ["clock#mine"]
+                && defined.and_then(|all| all.definition("clock#mine"))
+                    == clock.as_object().cloned(),
+            "  another bar than the one picked is back",
+        )
+    };
+    restore(&dialog, &rows[1])?;
+    banner_button(&window, "Revert")?.emit_clicked();
+    run_until(Duration::from_secs(5), || model.bar().trial().is_none());
+    wait_for_model(model)?;
+    settle(&window)?;
+    ensure(
+        value(model, keys::BACKEND)? == Some(Value::Choice("none".to_owned()))
+            && model.with_state(|state| state.get(keys::HEIGHT, None).is_none()) == Some(true),
+        "  Revert doesn't bring back what was before",
+    )?;
+    let (dialog, rows) = listed()?;
+    restore(&dialog, &rows[1])?;
+    banner_button(&window, "Keep")?.emit_clicked();
+    let kept = run_until(Duration::from_secs(5), || model.bar().trial().is_none());
+    wait_for_model(model)?;
+    ensure(
+        kept && value(model, keys::HEIGHT)? == Some(Value::Integer(44)),
+        "  the restored bar wasn't kept",
     )?;
     window.destroy();
     Ok(())

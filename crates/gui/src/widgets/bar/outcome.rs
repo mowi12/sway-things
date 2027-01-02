@@ -55,9 +55,12 @@ pub fn section(ctx: &Rc<Ctx>) -> gtk::Box {
     root
 }
 
-/// Says in `root` why the user's own bar is back.
+/// Says in `root` why the bar before is back.
 fn switched_back(root: &gtk::Box, back: &SwitchedBack) {
-    root.append(&message::new(message::Kind::Warning, tr(back.why)));
+    root.append(&message::new(
+        message::Kind::Warning,
+        format!("{} {}", tr(back.what), tr(back.why)),
+    ));
     if !back.log.is_empty() {
         let lines = text::wrapped(back.log.join("\n"));
         lines.add_css_class("monospace");

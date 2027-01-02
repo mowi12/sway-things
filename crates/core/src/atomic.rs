@@ -31,6 +31,21 @@ pub(crate) fn write_bytes(path: &Path, bytes: &[u8]) -> io::Result<()> {
     stage_bytes(path, bytes, "tmp")?.commit()
 }
 
+/// Removes the file `path`, for good: it doesn't come back if the computer goes off right after. One
+/// that isn't there is no failure.
+///
+/// # Blocking
+///
+/// Syncs the directory to the disk (`fsync`).
+pub(crate) fn remove(path: &Path) -> io::Result<()> {
+    match fs::remove_file(path) {
+        Err(error) if error.kind() != io::ErrorKind::NotFound => return Err(error),
+        _ => {}
+    }
+    sync_directory(path);
+    Ok(())
+}
+
 /// Creates the file `path` with `text`, only if nothing is there: no file, and no symbolic
 /// link, not even a dangling one. The text is staged next to it ([`stage`]) and then linked into
 /// place ([`Staged::commit_new`]), which fails if `path` appeared meanwhile, so nothing is ever

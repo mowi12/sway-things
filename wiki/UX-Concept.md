@@ -218,8 +218,8 @@ collection was removed. It says what happened, stays ten seconds and offers _Und
 a text is typed.
 
 Keeping and undoing never meet. The banner asks only about a change that could take away the screen, the keyboard, the
-pointer or the bar, and nothing is saved until it is answered. What a note is about is saved already. When a risky
-change begins to wait, the note goes, and what would show one is greyed out and says _Keep or revert the change first_.
+pointer or the bar. What a note is about is saved already. When a risky change or a new bar begins to wait, the note
+goes, and what would show one is greyed out and says _Keep or revert the change first_.
 
 ## Per-setting indicators
 

@@ -24,6 +24,7 @@
 //! `75-bar.conf`, built by the typed command builders.
 
 pub mod catalog;
+pub mod earlier;
 pub mod fresh;
 pub mod groups;
 pub mod icon_fonts;
@@ -40,6 +41,7 @@ pub mod style;
 pub mod swaybar;
 pub mod takeover;
 pub mod templates;
+pub mod trial;
 pub mod unit;
 pub mod vertical;
 pub mod waybar;

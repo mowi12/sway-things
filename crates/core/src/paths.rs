@@ -47,6 +47,7 @@ pub struct Paths {
     shared: PathBuf,
     host: PathBuf,
     history: PathBuf,
+    bar_trial: PathBuf,
     ui: PathBuf,
     displays: PathBuf,
     bar: PathBuf,
@@ -78,6 +79,7 @@ impl Paths {
                 .join("settings.d")
                 .join(format!("{hostname}.toml")),
             history: state_dir.join("history"),
+            bar_trial: state_dir.join("bar-trial.json"),
             ui: state_dir.join("ui.toml"),
             displays: config_dir.join("displays.toml"),
             bar: config_dir.join("bar.jsonc"),
@@ -142,6 +144,11 @@ impl Paths {
     /// The directory with the snapshots of the settings files.
     pub fn history(&self) -> &Path {
         &self.history
+    }
+
+    /// The note of a new bar that waits to be kept. See [`bar::trial`](crate::bar::trial).
+    pub fn bar_trial(&self) -> &Path {
+        &self.bar_trial
     }
 
     /// The state of the app's window that isn't a setting (`ui.toml` next to the history):

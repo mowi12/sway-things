@@ -426,6 +426,7 @@ window.st-system-details {
   padding: 0;
 }
 
+window.st-earlier-bars > scrolledwindow,
 .st-history scrolledwindow,
 .st-system-details scrolledwindow {
   border-top: 1px solid var(--st-line);
@@ -852,6 +853,19 @@ st-page button.st-window-preset.st-current {
 st-page .st-bar-thumb {
   padding-bottom: 10px;
   border-radius: 8px;
+}
+
+/* An earlier bar over its slice of the wallpaper, in the frame of its row */
+st-picture-row .st-bar-backdrop {
+  padding-bottom: 10px;
+  background-color: #1d2430;
+  background-image: linear-gradient(160deg, #3a4b63, #1d2430 65%);
+}
+
+st-picture-row .st-bar-backdrop scrolledwindow,
+st-picture-row .st-bar-backdrop viewport {
+  background: none;
+  box-shadow: none;
 }
 
 /* Rows of the page's own: the sizes, the contrast, the files */

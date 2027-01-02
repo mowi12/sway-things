@@ -180,7 +180,12 @@ pub(crate) fn window(anchor: &gtk::Widget, title: &str, width: i32, height: i32)
 }
 
 /// Opens the settings of item `name`, over the window of `anchor`.
+///
+/// Not while a new bar waits to be kept: the preview is in use then, but nothing of the bar changes.
 pub fn open(ctx: &Rc<Ctx>, anchor: &gtk::Widget, name: &str) {
+    if ctx.model().bar().trial().is_some() {
+        return;
+    }
     build(ctx, anchor, name, None);
 }
 

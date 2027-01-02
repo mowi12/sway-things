@@ -5,7 +5,7 @@
 //! registry:
 //!
 //! - above the rows: the preview of the bar with a text summary ([`preview`]), which stays in view
-//!   while the page scrolls, the card of the bar program with how the bar runs ([`backend`], [`status`]), and the dialog that sets one up ([`setup`]), which the window asks to keep ([`keep`]);
+//!   while the page scrolls, the card of the bar program with how the bar runs ([`backend`], [`status`]), the dialog that sets one up ([`setup`]), which the window asks to keep ([`keep`]), and the one that goes back to an earlier bar ([`earlier`]);
 //! - in place of the item lists' rows: three lanes of items ([`lanes`]), which move by
 //!   dragging, with Alt and the arrow keys or from each item's menu, get items from the picker
 //!   ([`picker`]) and open an item's settings ([`dialog`], [`script`] for a command of the
@@ -19,6 +19,7 @@
 
 mod backend;
 mod dialog;
+mod earlier;
 mod files;
 mod fonts;
 mod keep;
@@ -31,6 +32,7 @@ mod preview;
 mod script;
 mod setup;
 mod status;
+mod thumb;
 
 pub use self::keep::follow as ask_to_keep;
 
@@ -222,8 +224,12 @@ impl Ctx {
         }
     }
 
-    /// Takes the last change back. Says whether there was one.
+    /// Takes the last change back. Says whether there was one. Not while a new bar waits to be
+    /// kept, as only _Revert_ takes that back.
     pub(crate) fn undo(&self) -> bool {
+        if self.model.bar().trial().is_some() {
+            return false;
+        }
         let Some((step, modules)) = self.undo.borrow_mut().pop() else {
             return false;
         };
@@ -412,6 +418,22 @@ pub fn before(model: &Model, body: &gtk::Box) -> gtk::Widget {
         ));
         part.add_controller(shortcuts);
     }
+    // While a new bar waits, only the banner decides: a change made now would be lost on Revert.
+    follow(
+        model,
+        body,
+        glib::clone!(
+            #[weak]
+            model,
+            #[weak]
+            body,
+            move || {
+                let waits = model.bar().trial().is_some();
+                body.set_sensitive(!waits);
+                body.set_tooltip_text(super::note::why_greyed_out(waits));
+            }
+        ),
+    );
     // The page keeps its parts' context as long as it lives.
     let keep = RefCell::new(Some(ctx));
     body.connect_destroy(move |_| drop(keep.take()));

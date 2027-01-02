@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2027-01-01 18:03+0100\n"
+"POT-Creation-Date: 2027-01-02 12:32+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -5830,7 +5830,8 @@ msgstr ""
 msgid "waybar"
 msgstr ""
 
-#: crates/core/src/registry/bar.rs crates/gui/src/widgets/bar/setup.rs
+#: crates/core/src/registry/bar.rs crates/gui/src/widgets/bar/earlier.rs
+#: crates/gui/src/widgets/bar/setup.rs
 msgid "swaybar"
 msgstr ""
 
@@ -12950,33 +12951,58 @@ msgstr ""
 msgid "{product} ({output})"
 msgstr ""
 
+#: crates/gui/src/model.rs crates/gui/src/widgets/displays/mirroring.rs
+#: crates/gui/src/widgets/note.rs
+msgid "Keep or revert the change first"
+msgstr ""
+
 #: crates/gui/src/model.rs
 #, rust-format
 msgid "The state of the window can’t be remembered: {error}"
 msgstr ""
 
 #: crates/gui/src/model/bar_trial.rs
-msgid ""
-"Your own bar is back, because Sway Things' Waybar ended right after it "
-"started. What Waybar said is below."
+msgid "Your own bar is back."
 msgstr ""
 
 #: crates/gui/src/model/bar_trial.rs
-msgid "Your own bar is back, because waybar's systemd service runs the bar"
+msgid "The bar from before is back."
 msgstr ""
 
 #: crates/gui/src/model/bar_trial.rs
-msgid ""
-"Your own bar is back, because Sway Things' Waybar didn't start. Is waybar "
-"installed?"
+msgid "The new bar is gone again."
 msgstr ""
 
 #: crates/gui/src/model/bar_trial.rs
-msgid "Your own bar is back, because Sway Things' Waybar ended"
+msgid "Sway didn't show the new bar."
 msgstr ""
 
 #: crates/gui/src/model/bar_trial.rs
-msgid "Your own bar is back, because the new one wasn't kept"
+msgid "Sway Things' Waybar ended right after it started."
+msgstr ""
+
+#: crates/gui/src/model/bar_trial.rs
+msgid "waybar's systemd service runs the bar."
+msgstr ""
+
+#: crates/gui/src/model/bar_trial.rs
+msgid "Sway Things' Waybar didn't start. Is waybar installed?"
+msgstr ""
+
+#: crates/gui/src/model/bar_trial.rs
+msgid "Sway Things ended before you kept the new one."
+msgstr ""
+
+#: crates/gui/src/model/bar_trial.rs
+msgid "The new one ended."
+msgstr ""
+
+#: crates/gui/src/model/bar_trial.rs
+msgid "The new one wasn't kept."
+msgstr ""
+
+#: crates/gui/src/model/bar_trial.rs
+msgid "The new one couldn't be saved."
 msgstr ""
 
 #: crates/gui/src/model/displays.rs
@@ -13026,6 +13052,16 @@ msgstr ""
 #: crates/gui/src/model/queue.rs crates/gui/src/widgets/page_view/backup.rs
 #, rust-format
 msgid "The settings weren’t imported: {error}"
+msgstr ""
+
+#: crates/gui/src/model/queue.rs
+#, rust-format
+msgid "If Sway Things ends before you choose, the new bar stays: {error}"
+msgstr ""
+
+#: crates/gui/src/model/queue.rs
+#, rust-format
+msgid "The next start may bring the bar from before back: {error}"
 msgstr ""
 
 #: crates/gui/src/model/queue.rs crates/gui/src/widgets/keyboard.rs
@@ -13537,6 +13573,10 @@ msgid ""
 msgstr ""
 
 #: crates/gui/src/widgets/bar/backend.rs
+msgid "Earlier Bars…"
+msgstr ""
+
+#: crates/gui/src/widgets/bar/backend.rs
 #: crates/gui/src/widgets/printers/scan.rs
 #: crates/gui/src/widgets/shortcuts/editor.rs
 msgid "Details"
@@ -13728,6 +13768,55 @@ msgstr ""
 
 #: crates/gui/src/widgets/bar/dialog.rs crates/gui/src/widgets/bar/script.rs
 msgid "Plain text"
+msgstr ""
+
+#: crates/gui/src/widgets/bar/earlier.rs
+#, rust-format
+msgid "Until {time}"
+msgstr ""
+
+#: crates/gui/src/widgets/bar/earlier.rs
+#, rust-format
+msgid "Waybar, {count} item"
+msgid_plural "Waybar, {count} items"
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/gui/src/widgets/bar/earlier.rs
+#, rust-format
+msgid "{bar}. Install Waybar to use this bar again."
+msgstr ""
+
+#: crates/gui/src/widgets/bar/earlier.rs
+#, rust-format
+msgid "{bar}. Your stylesheet {file} can’t be read."
+msgstr ""
+
+#: crates/gui/src/widgets/bar/earlier.rs
+msgid "Earlier Bars"
+msgstr ""
+
+#: crates/gui/src/widgets/bar/earlier.rs
+msgid "No earlier bars yet"
+msgstr ""
+
+#: crates/gui/src/widgets/bar/earlier.rs
+msgid ""
+"A bar is listed here once you used it for 10 minutes or replaced it with "
+"another one"
+msgstr ""
+
+#: crates/gui/src/widgets/bar/earlier.rs
+msgid "Couldn’t read the earlier bars"
+msgstr ""
+
+#: crates/gui/src/widgets/bar/earlier.rs
+msgid "The last bars you used for a while or replaced, with sample values"
+msgstr ""
+
+#: crates/gui/src/widgets/bar/earlier.rs
+#: crates/gui/src/widgets/page_view/backup.rs
+msgid "Restore"
 msgstr ""
 
 #: crates/gui/src/widgets/bar/files.rs
@@ -14588,8 +14677,7 @@ msgstr ""
 #: crates/gui/src/widgets/bar/setup.rs
 msgid ""
 "It shows in place of your own bar. Your sway config and your own Waybar "
-"config stay as they are. If you don't choose “Keep” within 15 seconds, your "
-"own bar comes back."
+"config stay as they are."
 msgstr ""
 
 #: crates/gui/src/widgets/bar/setup.rs
@@ -14602,6 +14690,25 @@ msgstr ""
 
 #: crates/gui/src/widgets/bar/setup.rs
 msgid "It replaces the bar set up here before."
+msgstr ""
+
+#: crates/gui/src/widgets/bar/setup.rs
+#, rust-format
+msgid ""
+"If you don't choose “Keep” within {seconds} seconds, your own bar comes back."
+msgstr ""
+
+#: crates/gui/src/widgets/bar/setup.rs
+#, rust-format
+msgid ""
+"If you don't choose “Keep” within {seconds} seconds, the bar from before "
+"comes back."
+msgstr ""
+
+#: crates/gui/src/widgets/bar/setup.rs
+#, rust-format
+msgid ""
+"If you don't choose “Keep” within {seconds} seconds, it goes away again."
 msgstr ""
 
 #: crates/gui/src/widgets/bar/setup.rs
@@ -14635,6 +14742,14 @@ msgid ""
 msgstr ""
 
 #: crates/gui/src/widgets/bar/status.rs
+msgid "Starts now"
+msgstr ""
+
+#: crates/gui/src/widgets/bar/status.rs
+msgid "Shows now. Keep it at the top of the window."
+msgstr ""
+
+#: crates/gui/src/widgets/bar/status.rs
 msgid "Your own bar stays as it is"
 msgstr ""
 
@@ -14650,14 +14765,6 @@ msgstr ""
 
 #: crates/gui/src/widgets/bar/status.rs
 msgid "Built into sway. A change shows at once."
-msgstr ""
-
-#: crates/gui/src/widgets/bar/status.rs
-msgid "Starts now"
-msgstr ""
-
-#: crates/gui/src/widgets/bar/status.rs
-msgid "Shows now. Keep it at the top of the window."
 msgstr ""
 
 #: crates/gui/src/widgets/bar/status.rs
@@ -15744,10 +15851,6 @@ msgstr ""
 #: crates/gui/src/widgets/displays/mod.rs
 #, rust-format
 msgid "Picture of {name}"
-msgstr ""
-
-#: crates/gui/src/widgets/displays/mirroring.rs crates/gui/src/widgets/note.rs
-msgid "Keep or revert the change first"
 msgstr ""
 
 #: crates/gui/src/widgets/displays/mirroring.rs
@@ -17618,10 +17721,6 @@ msgstr ""
 #: crates/gui/src/widgets/page_view/backup.rs
 #, rust-format
 msgid "Restore the settings of {time}?"
-msgstr ""
-
-#: crates/gui/src/widgets/page_view/backup.rs
-msgid "Restore"
 msgstr ""
 
 #: crates/gui/src/widgets/page_view/backup.rs

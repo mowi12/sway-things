@@ -175,10 +175,10 @@ impl Ui {
             }
         ));
         if let Some(model) = self.model.upgrade() {
-            self.reload.set_sensitive(model.pending_change().is_none());
+            self.reload.set_sensitive(!model.asks_to_keep());
             model.connect_changed(move |model| {
                 let Some(ui) = weak.upgrade() else { return };
-                ui.reload.set_sensitive(model.pending_change().is_none());
+                ui.reload.set_sensitive(!model.asks_to_keep());
                 let mapped = ui.list.upgrade().is_some_and(|list| on_screen(&list));
                 if ui.after_change.get() && !model.is_busy() && mapped {
                     ui.after_change.set(false);

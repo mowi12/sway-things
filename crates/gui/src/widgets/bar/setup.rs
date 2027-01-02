@@ -8,8 +8,8 @@
 //! too.
 //!
 //! What it does with the bars there are is said below the choices. Where the user's sway config
-//! starts a bar of theirs that ours can show in place of, it does, and waits to be kept
-//! ([`crate::model::BarTrial`]). Switching the program drops nothing: every setting stays saved.
+//! starts a bar of theirs that ours can show in place of, it does. Another bar waits to be kept
+//! ([`crate::model::BarTrial`]) if it shows right away; going back to the user's own never asks. Switching the program drops nothing: every setting stays saved.
 
 use std::rc::Rc;
 
@@ -26,7 +26,7 @@ use sway_things_ui::Radio;
 use super::preview::item_title;
 use super::{Ctx, picker};
 use crate::i18n::{Msg, msg, msg_plural, ntrf, tr, trf};
-use crate::model::BarChange;
+use crate::model::{BarBefore, BarChange};
 use crate::widgets::dialog::tell;
 use crate::widgets::{install, list, message, text};
 
@@ -68,7 +68,8 @@ impl Program {
         }
     }
 
-    fn title(self) -> &'static str {
+    /// What it is called.
+    pub fn title(self) -> &'static str {
         tr(match self {
             Self::Waybar => msg!("Waybar"),
             Self::Swaybar => msg!("swaybar"),
@@ -473,10 +474,26 @@ fn is_now(ctx: &Ctx, program: Program, start: &Start) -> bool {
         && (program != Program::Waybar || (*start == Start::Kept && !replaces_own(ctx)))
 }
 
-/// Has `program` show the bar, `setup` where another one than the bar set up here. In place of a
-/// bar of the user's, it waits to be kept.
-fn set_up(ctx: &Ctx, program: Program, setup: Option<Setup>) {
+/// What comes back unless the bar of `program` is kept; `None` where nothing asks.
+fn asks(ctx: &Ctx, program: Program) -> Option<BarBefore> {
+    let replaces = program == Program::Waybar && replaces_own(ctx);
     let bar = ctx.model().bar();
+    if program == Program::Own || !(replaces || bar.shows_at_once(program == Program::Swaybar)) {
+        None
+    } else if replaces {
+        Some(BarBefore::Own)
+    } else if Program::current(ctx) == Program::Own {
+        Some(BarBefore::Nothing)
+    } else {
+        Some(BarBefore::Here)
+    }
+}
+
+/// Has `program` show the bar, `setup` where another one than the bar set up here. It waits to be
+/// kept where it can show right away.
+pub(super) fn set_up(ctx: &Ctx, program: Program, setup: Option<Setup>) {
+    let bar = ctx.model().bar();
+    let asks = asks(ctx, program);
     let mut change = BarChange::default();
     if let Some(setup) = setup {
         change.values = setup.values;
@@ -503,12 +520,12 @@ fn set_up(ctx: &Ctx, program: Program, setup: Option<Setup>) {
             .then(|| bar.modules().and_then(Result::ok))
             .flatten(),
     };
-    if replaces {
+    if asks.is_some() {
         // The page remembers what was before once the new one is kept.
         bar.try_out(change, before);
     } else {
         ctx.remember_with(before.values, before.modules);
-        bar.apply(change);
+        bar.replace(change);
     }
 }
 
@@ -517,40 +534,63 @@ fn what_happens(ctx: &Ctx, program: Program, start: &Start) -> String {
     if is_now(ctx, program, start) {
         return tr(msg!("This bar is set up now")).to_owned();
     }
+    let mut said = Vec::new();
     match program {
-        Program::Swaybar => format!(
-            "{} {}",
+        Program::Swaybar => {
+            said.push(
+                tr(msg!(
+                    "Kept: the position (top or bottom), height, font and colors, and the \
+                     workspaces."
+                ))
+                .to_owned(),
+            );
+            said.push(trf(SWAYBAR_DROPS, &[("items", &dropped(ctx))]));
+        }
+        Program::Own => said.push(
             tr(msg!(
-                "Kept: the position (top or bottom), height, font and colors, and the \
-                 workspaces."
-            )),
-            trf(SWAYBAR_DROPS, &[("items", &dropped(ctx))])
+                "Your own bar shows again, exactly as your sway config sets it up. The bar set up \
+                 here stays saved."
+            ))
+            .to_owned(),
         ),
-        Program::Own => tr(msg!(
-            "Your own bar shows again, exactly as your sway config sets it up. The bar set up here \
-             stays saved."
-        ))
-        .to_owned(),
         Program::Waybar => {
-            let mut said = Vec::new();
             if replaces_own(ctx) {
-                said.push(tr(msg!(
-                    "It shows in place of your own bar. Your sway config and your own Waybar config \
-                     stay as they are. If you don't choose “Keep” within 15 seconds, your own bar \
-                     comes back."
-                )));
+                said.push(
+                    tr(msg!(
+                        "It shows in place of your own bar. Your sway config and your own Waybar \
+                         config stay as they are."
+                    ))
+                    .to_owned(),
+                );
             } else if !ctx.model().bar().installed() {
-                said.push(tr(msg!("The bar starts once Waybar is installed.")));
+                said.push(tr(msg!("The bar starts once Waybar is installed.")).to_owned());
             } else if Program::current(ctx) != Program::Waybar {
-                said.push(tr(msg!("Sway Things starts Waybar with files of its own.")));
+                said.push(tr(msg!("Sway Things starts Waybar with files of its own.")).to_owned());
             }
             let kept = Start::all(ctx).contains(&Start::Kept);
             if *start != Start::Kept && kept {
-                said.push(tr(msg!("It replaces the bar set up here before.")));
+                said.push(tr(msg!("It replaces the bar set up here before.")).to_owned());
             }
-            said.join(" ")
         }
     }
+    if let Some(before) = asks(ctx, program) {
+        said.push(trf(
+            match before {
+                BarBefore::Own => msg!(
+                    "If you don't choose “Keep” within {seconds} seconds, your own bar comes back."
+                ),
+                BarBefore::Here => msg!(
+                    "If you don't choose “Keep” within {seconds} seconds, the bar from before \
+                     comes back."
+                ),
+                BarBefore::Nothing => {
+                    msg!("If you don't choose “Keep” within {seconds} seconds, it goes away again.")
+                }
+            },
+            &[("seconds", &ctx.model().bar().keeps_for().as_secs())],
+        ));
+    }
+    said.join(" ")
 }
 
 /// The items of the bar swaybar can't show, the first few by name.
